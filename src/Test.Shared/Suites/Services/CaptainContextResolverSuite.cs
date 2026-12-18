@@ -32,28 +32,13 @@ namespace Test.Shared.Suites.Services
                     else await AssertThrowsAsync<InvalidOperationException>(() => CaptainContextResolver.ReadDockAsync(db, captain, ct));
                     AssertEqual(first.Id, (await CaptainContextResolver.ReadDockAsync(db, captain.ForMission(mission), ct))!.Id);
                 }));
-            foreach (bool refinement in new[] { false, true })
-                cases.Add(new(suite, refinement ? "refinement_dock" : "planning_dock", refinement ? "Refinement has no dock and cannot borrow a mission worktree" : "Planning resolves only its recorded dock and refuses a foreign owner", async ct =>
-                {
-                    using TestDatabase f = await TestDatabaseHelper.CreateDatabaseAsync(); var db = f.Driver;
-                    Vessel vessel = await db.Vessels.CreateAsync(new Vessel("session", "https://example.invalid/repo"), ct);
-                    Captain captain = await db.Captains.CreateAsync(new Captain("session"), ct);
-                    Dock dock = await db.Docks.CreateAsync(new Dock(vessel.Id) { WorktreePath = "/session" }, ct);
-                    if (refinement)
-                    {
-                        Objective objective = await db.Objectives.CreateAsync(new Objective { Title = "refine" }, ct);
-                        ObjectiveRefinementSession session = await db.ObjectiveRefinementSessions.CreateAsync(new ObjectiveRefinementSession { ObjectiveId = objective.Id, CaptainId = captain.Id, VesselId = vessel.Id, Status = ObjectiveRefinementSessionStatusEnum.Responding }, ct);
-                        captain.CurrentSessionId = session.Id;
-                    }
-                    else
-                    {
-                        PlanningSession session = await db.PlanningSessions.CreateAsync(new PlanningSession { CaptainId = captain.Id, VesselId = vessel.Id, DockId = dock.Id, Status = PlanningSessionStatusEnum.Responding }, ct);
-                        captain.CurrentSessionId = session.Id;
-                    }
-                    if (refinement) AssertNull(await CaptainContextResolver.ReadDockAsync(db, captain, ct));
-                    else AssertEqual(dock.Id, (await CaptainContextResolver.ReadDockAsync(db, captain, ct))!.Id);
-                    captain.Id = "another-captain"; AssertNull(await CaptainContextResolver.ReadDockAsync(db, captain, ct));
-                }));
+            cases.Add(new(suite, "exclusive_session_has_no_dock", "A captain held by an exclusive session borrows no mission worktree", async ct =>
+            {
+                using TestDatabase f = await TestDatabaseHelper.CreateDatabaseAsync(); var db = f.Driver;
+                Captain captain = await db.Captains.CreateAsync(new Captain("session"), ct);
+                captain.CurrentSessionId = "session-held";
+                AssertNull(await CaptainContextResolver.ReadDockAsync(db, captain, ct));
+            }));
             return new(suite, "Captain execution context", cases);
         }
     }

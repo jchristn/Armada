@@ -197,7 +197,7 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// The open lineage of the same root, or a new one. For work that a person starts again and again on one thing, such as
-        /// the turns of a planning session.
+        /// the turns of a conversation.
         /// </summary>
         /// <param name="opening">What starts it, and for whom. RootReference names the thing.</param>
         /// <param name="token">Cancellation token.</param>

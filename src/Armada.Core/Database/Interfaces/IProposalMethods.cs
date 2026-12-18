@@ -74,6 +74,17 @@ namespace Armada.Core.Database.Interfaces
         Task<bool> TryExplainAsync(string tenantId, string id, string? reason, DateTime? expiresUtc, CancellationToken token = default);
 
         /// <summary>
+        /// Change what a pending proposal asks for: the person's edit before approving it (a hire request, AG-3.1).
+        /// </summary>
+        /// <param name="tenantId">Tenant identifier.</param>
+        /// <param name="id">Proposal identifier.</param>
+        /// <param name="argumentsText">The new tool arguments.</param>
+        /// <param name="summaryText">The new summary.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when the proposal was pending and changed.</returns>
+        Task<bool> TryEditAsync(string tenantId, string id, string argumentsText, string summaryText, CancellationToken token = default);
+
+        /// <summary>
         /// Read a conversation's proposals, oldest first, optionally filtered by status.
         /// </summary>
         /// <param name="tenantId">Tenant identifier.</param>

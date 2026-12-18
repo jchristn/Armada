@@ -5,10 +5,10 @@ namespace Armada.Tui.Routing
 
     /// <summary>
     /// Links to destinations that became hub tabs in the v1.2.0 navigation consolidation, mirroring the dashboard's
-    /// <c>components/LegacyNavRedirects.tsx</c>: Planning is a Dispatch tab, Jobs an Activity tab, the Black Box a
-    /// Missions tab, and Storage and CLI Tool Permissions are Settings tabs. The old paths (<c>/planning</c>,
-    /// <c>/planning/:id</c>, <c>/jobs</c>, <c>/blackbox</c>, <c>/storage</c>, <c>/cli-permissions</c>) still redirect
-    /// here. Thread-safe (stateless).
+    /// <c>components/LegacyNavRedirects.tsx</c>: Jobs is an Activity tab, the Black Box a Missions tab, and Storage and
+    /// CLI Tool Permissions are Settings tabs. The old paths (<c>/jobs</c>, <c>/blackbox</c>, <c>/storage</c>,
+    /// <c>/cli-permissions</c>) still redirect here; <c>/planning</c> opens the executives and <c>/planning/:id</c> the
+    /// conversation the session became (<see cref="RetiredAddresses"/>). Thread-safe (stateless).
     /// </summary>
     public static class TabLinks
     {
@@ -50,11 +50,6 @@ namespace Armada.Tui.Routing
         public const string LineagesPath = "/activity?source=lineages";
 
         /// <summary>
-        /// Dispatch, Planning tab.
-        /// </summary>
-        public const string PlanningPath = "/dispatch?tab=planning";
-
-        /// <summary>
         /// Activity, Jobs tab.
         /// </summary>
         public const string JobsPath = "/activity?source=jobs";
@@ -78,11 +73,6 @@ namespace Armada.Tui.Routing
         /// Settings, CLI Tool Permissions tab.
         /// </summary>
         public const string CliPermissionsPath = "/server?tab=cli-permissions";
-
-        /// <summary>
-        /// Query parameter naming the Planning session on the Dispatch Planning tab.
-        /// </summary>
-        public const string SessionParam = "session";
 
         /// <summary>
         /// Query parameter naming the CLI Tool Permissions section (<c>requests</c> or <c>rules</c>).
@@ -115,26 +105,6 @@ namespace Armada.Tui.Routing
             if (!String.IsNullOrEmpty(employeeId)) query["employee"] = employeeId;
             if (!String.IsNullOrEmpty(lineageId)) query["lineage"] = lineageId;
             return "/activity" + RouteMatch.BuildQuery(query);
-        }
-
-        /// <summary>
-        /// Link to the Planning tab, optionally opening one session, with extra query parameters.
-        /// </summary>
-        /// <param name="sessionId">Session id, or null for the session list.</param>
-        /// <param name="extra">Extra query parameters, or null.</param>
-        /// <returns>Path and query.</returns>
-        public static string Planning(string? sessionId = null, IReadOnlyDictionary<string, string>? extra = null)
-        {
-            Dictionary<string, string> query = new Dictionary<string, string>(StringComparer.Ordinal);
-            if (extra != null)
-            {
-                foreach (KeyValuePair<string, string> kvp in extra) query[kvp.Key] = kvp.Value;
-            }
-
-            query["tab"] = "planning";
-            if (!String.IsNullOrEmpty(sessionId)) query[SessionParam] = sessionId!;
-            else query.Remove(SessionParam);
-            return "/dispatch" + RouteMatch.BuildQuery(query);
         }
 
         /// <summary>

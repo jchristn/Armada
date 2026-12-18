@@ -47,6 +47,11 @@ namespace Armada.Server.Ask
         public HarborCheckoutDirectory? HarborCheckouts { get; set; } = null;
 
         /// <summary>
+        /// Reading docks of conversations on a vessel (AG-3.13). Null runs such turns without a checkout.
+        /// </summary>
+        public ReadingDockService? ReadingDocks { get; set; } = null;
+
+        /// <summary>
         /// Called with the text of each user message and captain reply, so the black box cards of the missions it
         /// mentions can be linked (<see cref="AskActionService.LinkMentionedBlackBoxesAsync"/>). Null links none. Errors
         /// are logged and never fail the turn.
@@ -486,6 +491,25 @@ namespace Armada.Server.Ask
             }
         }
 
+        // A conversation on a vessel reads it in its reading dock, with the vessel's context and playbooks in the prompt, and
+        // what the conversation quotes from an imported objective wrapped (AG-3.13).
+        private async Task ApplyReadingDockAsync(CaptainChatTurnOptions options, Conversation conversation, Captain captain, CancellationToken token)
+        {
+            ReadingDockService? readingDocks = ReadingDocks;
+            if (readingDocks == null || String.IsNullOrEmpty(conversation.VesselId)) return;
+            ReadingDockTurn? reading = await readingDocks.PrepareAsync(conversation, captain, token).ConfigureAwait(false);
+            if (reading == null) return;
+            if (reading.WorkingDirectory != null)
+            {
+                if (!String.Equals(options.HarborId, reading.HarborId, StringComparison.Ordinal)) options.HarborName = null;
+                options.WorkingDirectory = reading.WorkingDirectory;
+                options.HarborId = reading.HarborId;
+            }
+
+            List<Objective> imported = await new ImportedObjectiveText(_Database).ForConversationAsync(conversation, token).ConfigureAwait(false);
+            options.Prompt = ReadingDockPrompt.Compose(options.Prompt, imported, reading.PromptSection);
+        }
+
         private async Task RunTurnAsync(Conversation conversation, AskTurnHandle handle)
         {
             string state = "failed";
@@ -558,6 +582,7 @@ namespace Armada.Server.Ask
                 HarborCheckoutDirectory? harborCheckouts = HarborCheckouts;
                 if (harborCheckouts != null)
                     options.HarborContext = (harborId, cancel) => AskHarborCheckoutContext.BuildAsync(_Database, harborCheckouts, _Conversations, current, harborId, cancel);
+                await ApplyReadingDockAsync(options, current, captain, handle.Cancellation.Token).ConfigureAwait(false);
                 string turnId = handle.TurnId;
                 // Every streamed event is also recorded on the handle: a client that opens the conversation mid-turn restores the
                 // live reply from conversation detail, and a turn that is stopped or crashes still persists its tool calls.
@@ -1004,7 +1029,8 @@ namespace Armada.Server.Ask
             }
 
             if (executive == null) return null;
-            if (executive.Status == EmployeeStatusEnum.Retired) return new AskTurnStart(409, null, executive.Name + " is retired. Start a conversation with another executive.");
+            if (executive.Status == EmployeeStatusEnum.Retired) return new AskTurnStart(409, null, executive.Name + " is retired. Start a conversation with another employee.");
+            if (!executive.HasOffice) return await _Offices.ReadConversableAsync(auth, executive.Id, token).ConfigureAwait(false) != null ? null : new AskTurnStart(403, null, "You can no longer see " + executive.Name + ".");
             return await _Offices.CanConverseAsync(auth, executive, token).ConfigureAwait(false) ? null : new AskTurnStart(403, null, "You are no longer a member of this office. Ask the executive's owner to add you.");
         }
 

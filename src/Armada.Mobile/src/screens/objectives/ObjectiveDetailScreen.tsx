@@ -3,11 +3,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
-  createBacklogItem,
-  deleteBacklogItem,
-  getBacklogItem,
+  createObjective,
+  deleteObjective,
+  getObjective,
   importObjectiveFromGitHub,
-  updateBacklogItem,
+  updateObjective,
 } from 'armada-ai-client';
 import type { Objective, WebSocketMessage } from 'armada-ai-client/types/models';
 import { emptyObjectiveForm, objectiveFormFrom, objectivePayloadFromForm, replacePrimaryLinkedId, type ObjectiveFormState } from '@dashboard/lib/backlogForm';
@@ -19,15 +19,14 @@ import { useLiveResource } from '../../build/useLiveResource';
 import { statusTone } from '../../components/ask/statusTone';
 import { AppText, Banner, Button, ConfirmDialog, ErrorState, FormActions, KeyboardAvoidingPane, ListRow, LoadingState, Section, StatusBadge, StickyFooter } from '../../components/ui';
 import { useLocale } from '../../i18n/LocaleContext';
+import { openPlanningConversation } from '../../navigation/planningConversation';
 import { useSocket } from '../../socket/SocketContext';
 import { useTheme } from '../../theme/ThemeContext';
 import { spacing } from '../../theme/typography';
 import { ObjectiveForm } from './ObjectiveForm';
-import { armadaLinkGroups, backlogItemPath, dispatchHref, historyHref, planningHref, releaseHref } from './objectiveLinks';
+import { armadaLinkGroups, backlogItemPath, dispatchHref, historyHref, planningRequest, releaseHref } from './objectiveLinks';
 import { JsonSheet, Stat, StatGrid, Tags } from './parts';
-import { RefinementPanel } from './RefinementPanel';
 import { useBacklogReference } from './useBacklogReference';
-import { useRefinement } from './useRefinement';
 import { confirmOpenExternalUrl, externalUrl } from '../../lib/externalLinks';
 
 export interface ObjectiveDetailScreenProps {
@@ -37,8 +36,6 @@ export interface ObjectiveDetailScreenProps {
   embedded?: boolean;
   /** Prefill for a new item (the dashboard's /backlog/new?vesselId=). */
   prefillVesselId?: string | null;
-  /** Transcript to open (?refinementSessionId=). */
-  refinementSessionId?: string | null;
   /** After a create; defaults to replacing the route with the new item. */
   onCreated?: (objective: Objective) => void;
   /** After a delete; defaults to going back. */
@@ -49,12 +46,11 @@ export interface ObjectiveDetailScreenProps {
 
 /**
  * A backlog item (the dashboard's ObjectiveDetail at /backlog/:id and /objectives/:id; 'new' creates one): header
- * tags and info tiles, the actions (History, Refresh GitHub, Start Planning, Open In Dispatch, Draft Release,
- * Duplicate, View JSON, Delete with confirmation), the GitHub source, the editor with Save, Armada links, and Backlog
- * Refinement. Live: objective.changed reloads the item (unsaved edits are kept), refinement events update the
- * transcript in place.
+ * tags and info tiles, the actions (History, Refresh GitHub, Plan This, Open In Dispatch, Draft Release, Duplicate,
+ * View JSON, Delete with confirmation), the GitHub source, the editor with Save, and Armada links. Live:
+ * objective.changed reloads the item (unsaved edits are kept).
  */
-export function ObjectiveDetailScreen({ id, embedded = false, prefillVesselId, refinementSessionId, onCreated, onDeleted, onOpenItem }: ObjectiveDetailScreenProps) {
+export function ObjectiveDetailScreen({ id, embedded = false, prefillVesselId, onCreated, onDeleted, onOpenItem }: ObjectiveDetailScreenProps) {
   const { t, formatDateTime, formatRelativeTime } = useLocale();
   const { colors } = useTheme();
   const router = useRouter();
@@ -72,7 +68,7 @@ export function ObjectiveDetailScreen({ id, embedded = false, prefillVesselId, r
   const dirtyRef = useRef(false);
   useEffect(() => { dirtyRef.current = dirty; }, [dirty]);
 
-  const item = useLiveResource(() => getBacklogItem(id), [id], { enabled: !createMode });
+  const item = useLiveResource(() => getObjective(id), [id], { enabled: !createMode });
   const objective = item.data;
   const setObjective = item.setData;
 
@@ -111,8 +107,6 @@ export function ObjectiveDetailScreen({ id, embedded = false, prefillVesselId, r
     });
   }, [createMode, id, subscribe, hydrate, setObjective]);
 
-  const refinement = useRefinement(createMode ? null : objective?.id ?? null, refinementSessionId ?? '', hydrate);
-
   const change = (next: ObjectiveFormState) => { setForm(next); setDirty(true); setFormError(null); };
 
   const openItem = onOpenItem ?? ((itemId: string) => router.push(backlogItemPath(itemId) as Href));
@@ -125,22 +119,20 @@ export function ObjectiveDetailScreen({ id, embedded = false, prefillVesselId, r
     void run('save', async () => {
       const payload = objectivePayloadFromForm(form);
       if (createMode) {
-        const created = await createBacklogItem(payload);
+        const created = await createObjective(payload);
         setDirty(false);
         if (onCreated) onCreated(created);
         else router.replace(backlogItemPath(created.id) as Href);
         return created;
       }
-      const updated = await updateBacklogItem(id, payload);
+      const updated = await updateObjective(id, payload);
       hydrate(updated);
       return updated;
     }, createMode ? t('Backlog item "{{title}}" created.', { title: form.title.trim() }) : t('Backlog item "{{title}}" saved.', { title: form.title.trim() }));
   };
 
   const linkedVesselIds = splitList(form.vesselIds);
-  const linkedFleetIds = splitList(form.fleetIds);
   const primaryVesselId = linkedVesselIds[0] || objective?.vesselIds[0] || '';
-  const primaryFleetId = linkedFleetIds[0] || objective?.fleetIds[0] || '';
   const primaryVesselName = primaryVesselId ? reference.vesselNames.get(primaryVesselId) ?? primaryVesselId : '';
   const title = createMode ? t('Create Backlog Item') : objective?.title ?? t('Backlog Item');
 
@@ -193,7 +185,19 @@ export function ObjectiveDetailScreen({ id, embedded = false, prefillVesselId, r
                       testID="objective-github-refresh"
                     />
                   ) : null}
-                  <Button label={t('Start Planning')} variant="secondary" disabled={!primaryVesselId} onPress={() => router.push(planningHref(objective, primaryFleetId, primaryVesselId) as Href)} accessibilityHint={t('Open a planning session for this backlog item using the linked vessel and suggested context.')} testID="objective-start-planning" />
+                  <Button
+                    label={t('Plan This')}
+                    variant="secondary"
+                    disabled={!primaryVesselId}
+                    busy={busy === 'plan'}
+                    onPress={() => void run('plan', async () => {
+                      const href = await openPlanningConversation(planningRequest(objective, primaryVesselId));
+                      router.push(href as Href);
+                      return href;
+                    })}
+                    accessibilityHint={t('Open a conversation about this item on its vessel, with a planning prompt built from its scope ready to send. Needs a vessel.')}
+                    testID="objective-plan-this"
+                  />
                   <Button label={t('Open In Dispatch')} variant="secondary" disabled={!primaryVesselId} onPress={() => router.push(dispatchHref(objective, primaryVesselId, reference.pipelines) as Href)} accessibilityHint={t('Create dispatch-ready implementation work from this backlog item.')} testID="objective-open-dispatch" />
                   <Button label={t('Draft Release')} variant="secondary" disabled={!primaryVesselId} onPress={() => router.push(releaseHref(objective, primaryVesselId) as Href)} accessibilityHint={t('Draft release notes and release metadata from this backlog item.')} testID="objective-draft-release" />
                   {canManage ? (
@@ -202,7 +206,7 @@ export function ObjectiveDetailScreen({ id, embedded = false, prefillVesselId, r
                       variant="secondary"
                       busy={busy === 'duplicate'}
                       onPress={() => void run('duplicate', async () => {
-                        const created = await createBacklogItem(buildObjectiveDuplicatePayload(objective));
+                        const created = await createObjective(buildObjectiveDuplicatePayload(objective));
                         openItem(created.id);
                         return created;
                       }, t('Backlog item "{{title}}" duplicated.', { title: objective.title }))}
@@ -216,7 +220,7 @@ export function ObjectiveDetailScreen({ id, embedded = false, prefillVesselId, r
                 <StatGrid>
                   <Stat label={t('Rank')} value={objective.rank} />
                   <Stat label={t('Owner')} value={objective.owner || t('Unassigned')} />
-                  <Stat label={t('Refinement Sessions')} value={objective.refinementSessionIds.length} />
+                  <Stat label={t('Conversations')} value={objective.conversationIds.length} />
                   <Stat label={t('Linked Releases')} value={objective.releaseIds.length} />
                   <Stat label={t('Linked Incidents')} value={objective.incidentIds.length} />
                   <Stat label={t('Last Updated')} value={formatRelativeTime(objective.lastUpdateUtc)} />
@@ -234,10 +238,9 @@ export function ObjectiveDetailScreen({ id, embedded = false, prefillVesselId, r
                   </Section>
                 ) : null}
 
-                <Banner tone="info" title={t('Refinement is lighter than planning: it uses a selected captain to sharpen the backlog item, but it does not imply repository mutation, dock provisioning, or dispatch by itself.')} />
                 {primaryVesselId
                   ? <Banner tone="info" title={t('Primary vessel {{vessel}} is linked, so planning, dispatch, and release drafting can start from this backlog item.', { vessel: primaryVesselName })} />
-                  : <Banner tone="warning" title={t('This backlog item can be refined now, but it still needs a vessel before repository-aware planning or dispatch can start.')} />}
+                  : <Banner tone="warning" title={t('This backlog item still needs a vessel before planning or dispatch can start.')} />}
               </>
             ) : null}
 
@@ -252,9 +255,6 @@ export function ObjectiveDetailScreen({ id, embedded = false, prefillVesselId, r
               </Section>
             ) : null}
 
-            {objective ? (
-              <RefinementPanel objective={objective} refinement={refinement} reference={reference} pipelines={reference.pipelines} canManage={canManage} />
-            ) : null}
           </View>
         </ScrollView>
         {/* Save stays reachable below the long form (and above the keyboard), wherever the page is scrolled. */}
@@ -282,7 +282,7 @@ export function ObjectiveDetailScreen({ id, embedded = false, prefillVesselId, r
           onConfirm={() => {
             setConfirmDelete(false);
             void run('delete', async () => {
-              await deleteBacklogItem(objective.id);
+              await deleteObjective(objective.id);
               if (onDeleted) onDeleted();
               else if (router.canGoBack()) router.back();
               else router.replace('/dispatch?tab=backlog' as Href);

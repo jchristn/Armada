@@ -75,6 +75,11 @@ namespace Armada.Core.Authorization
         public List<object?>? Authority { get; set; } = null;
 
         /// <summary>
+        /// Whether a manifest apply grants the authority the manifest asks for.
+        /// </summary>
+        public bool? GrantAuthority { get; set; } = null;
+
+        /// <summary>
         /// Whether a new executive would get authority. Only the starting point that gives none, by its name, counts as none.
         /// </summary>
         [JsonIgnore]

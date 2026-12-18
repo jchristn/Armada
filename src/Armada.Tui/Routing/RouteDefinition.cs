@@ -36,7 +36,7 @@ namespace Armada.Tui.Routing
         /// <summary>
         /// Redirect target (path and query), or null. Query values written as <c>:name</c> take the matched route
         /// parameter of that name (for example <c>/planning/:id</c> redirects to
-        /// <c>/dispatch?tab=planning&amp;session=:id</c>); the source query is carried over for keys the target does not
+        /// <c>/conversations/:id</c>); the source query is carried over for keys the target does not
         /// set.
         /// </summary>
         public string? RedirectTo { get; }

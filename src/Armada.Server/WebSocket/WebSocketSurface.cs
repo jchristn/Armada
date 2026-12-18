@@ -183,9 +183,12 @@ namespace Armada.Server.WebSocket
             events.Add(new WebSocketEventDescriptor("captain.changed", "tenant", false, null, new[] { "id", "name", "state", "loginId" }, false));
             events.Add(new WebSocketEventDescriptor("login.changed", "tenant", false, null, new[] { "loginId", "name", "runtime", "harborId", "kind", "status", "captainId", "changedUtc" }, false));
             events.Add(new WebSocketEventDescriptor("employee.changed", "tenant", false, null, new[] { "employeeId", "name", "kind", "status", "parentEmployeeId", "revisionId", "changedUtc" }, false));
+            events.Add(new WebSocketEventDescriptor("employee.hired", "tenant", true, "ArmadaEvent", null, false));
             events.Add(new WebSocketEventDescriptor("lineage.changed", "tenant", false, null, new[] { "id", "rootLineageId", "state" }, false));
             events.Add(new WebSocketEventDescriptor("task.changed", "tenant", false, null, new[] { "id", "kind", "state", "employeeId", "callerEmployeeId", "lineageId" }, false));
             events.Add(new WebSocketEventDescriptor("freeze.changed", "tenant", false, null, new[] { "id", "scope", "scopeId", "state" }, false));
+            events.Add(new WebSocketEventDescriptor("employee.retuned", "tenant", false, null, new[] { "employeeId", "revisionId", "origin", "classes", "effect", "trialId", "changedUtc" }, false));
+            events.Add(new WebSocketEventDescriptor("trial.changed", "tenant", false, null, new[] { "trialId", "employeeId", "revisionId", "state", "outcome", "changedUtc" }, false));
             events.Add(new WebSocketEventDescriptor("credential.revealed", "tenant", false, null, new[] { "revealId", "credentialId", "ownerUserId", "revealedByUserId", "reason", "createdUtc" }, false));
             events.Add(new WebSocketEventDescriptor("secret.revealed", "tenant", false, null, new[] { "revealId", "secretId", "revealedByUserId", "tokenId", "scopedByUserId", "reason", "createdUtc" }, false));
             events.Add(new WebSocketEventDescriptor("account.changed_from_outside", "tenant", false, "ArmadaEvent", null, false));
@@ -199,23 +202,7 @@ namespace Armada.Server.WebSocket
             events.Add(new WebSocketEventDescriptor("runbook-execution.changed", "tenant", false, "RunbookExecution", null, false));
             events.Add(new WebSocketEventDescriptor("approval-needed", "tenant", false, null, new[] { "entityType", "entityId", "missionId", "title", "status", "vesselId", "voyageId", "reviewRequestedUtc" }, false));
 
-            // Planning sessions
-            events.Add(new WebSocketEventDescriptor("planning-session.changed", "tenant", true, null, new[] { "session" }, false));
-            events.Add(new WebSocketEventDescriptor("planning-session.message.created", "tenant", true, null, new[] { "sessionId", "message" }, false));
-            events.Add(new WebSocketEventDescriptor("planning-session.message.updated", "tenant", true, null, new[] { "sessionId", "message" }, false));
-            events.Add(new WebSocketEventDescriptor("planning-session.summary.created", "tenant", true, null, new[] { "sessionId", "messageId", "draft" }, false));
-            events.Add(new WebSocketEventDescriptor("planning-session.dispatch.created", "tenant", true, null, new[] { "sessionId", "voyageId", "messageId" }, false));
-            events.Add(new WebSocketEventDescriptor("planning-session.deleted", "tenant", true, null, new[] { "sessionId" }, false));
-            events.Add(new WebSocketEventDescriptor("planning-session.thinking", "tenant", true, null, new[] { "sessionId", "messageId", "delta" }, false));
-            events.Add(new WebSocketEventDescriptor("planning-session.tool", "tenant", true, null, new[] { "sessionId", "messageId", "phase", "id", "name", "arguments", "ok", "elapsedMs", "result" }, false));
 
-            // Objective refinement sessions
-            events.Add(new WebSocketEventDescriptor("objective-refinement-session.changed", "tenant", true, null, new[] { "session" }, false));
-            events.Add(new WebSocketEventDescriptor("objective-refinement-session.message.created", "tenant", true, null, new[] { "sessionId", "objectiveId", "message" }, false));
-            events.Add(new WebSocketEventDescriptor("objective-refinement-session.message.updated", "tenant", true, null, new[] { "sessionId", "objectiveId", "message" }, false));
-            events.Add(new WebSocketEventDescriptor("objective-refinement-session.summary.created", "tenant", true, null, new[] { "sessionId", "messageId", "summary" }, false));
-            events.Add(new WebSocketEventDescriptor("objective-refinement-session.applied", "tenant", true, null, new[] { "sessionId", "objectiveId", "summary" }, false));
-            events.Add(new WebSocketEventDescriptor("objective-refinement-session.deleted", "tenant", true, null, new[] { "sessionId", "objectiveId" }, false));
 
             // Conversations (the person who started one, and the readers of a shared one)
             events.Add(new WebSocketEventDescriptor("employee.inbox.changed", "user", false, null, new[] { "employeeId", "conversationId", "queuedMessageIds", "waitReason", "waitDetail" }, false));
@@ -244,8 +231,6 @@ namespace Armada.Server.WebSocket
                 "mission.pull_request_open", "mission.restarted", "mission.review_approved", "mission.review_denied",
                 "mission.work_produced",
                 "mission.stage_tiered_up_for_time", "mission.stage_over_budget", "mission.stage_rerouted", "mission.waiting_for_approval", "mission.approval_answered",
-                "objective-refinement-session.created", "objective-refinement-session.stopped",
-                "planning-session.created", "planning-session.stopped",
                 "signal.batch_deleted",
                 "vessel.batch_deleted",
                 "voyage.batch_deleted", "voyage.deleted"

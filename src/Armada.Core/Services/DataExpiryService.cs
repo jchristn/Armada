@@ -22,7 +22,7 @@ namespace Armada.Core.Services
     /// remaining mission names it as parent, rescue original or dependency, while it holds a captain slot or session, has
     /// an open wait interval or an unfinished merge entry, or is referenced by a deployment, an incident or a black box
     /// entry or success that has not expired. A voyage is kept while a mission, deployment, incident or unexpired black
-    /// box record points at it, and its missions are kept with it. A dock is kept while a mission, slot, planning session
+    /// box record points at it, and its missions are kept with it. A dock is kept while a mission, slot, conversation
     /// or unexpired black box entry points at it, and a merge entry while an unexpired black box entry does. Check runs
     /// keep their row with the mission or voyage link cleared, as every provider's ON DELETE SET NULL declares.
     /// </para>
@@ -249,10 +249,10 @@ namespace Armada.Core.Services
                 DataExpiryReferences.AddId(keep.VoyageIds, row[1]);
             }
 
-            // Planning sessions own their dock (the table exists only where planning sessions are stored relationally).
-            if (_Dialect.HasColumn("planning_sessions", "dock_id"))
+            // A conversation on a vessel owns its reading dock (AG-3.13).
+            if (_Dialect.HasColumn("conversations", "dock_id"))
             {
-                foreach (string?[] row in await QueryAsync(conn, "SELECT dock_id FROM planning_sessions WHERE dock_id IS NOT NULL;", null, token).ConfigureAwait(false))
+                foreach (string?[] row in await QueryAsync(conn, "SELECT dock_id FROM conversations WHERE dock_id IS NOT NULL;", null, token).ConfigureAwait(false))
                     DataExpiryReferences.AddId(keep.DockIds, row[0]);
             }
 

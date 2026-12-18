@@ -137,7 +137,8 @@ namespace Test.Shared.Suites.Database
             AssertEqual(4242, running.ProcessId); AssertEqual("dck_upgrade", running.DockId); AssertEqual(running.StartedUtc, running.AssignedUtc);
             AssertEqual(4242, await db.Captains.ReadMissionProcessAsync(captain.Id, running.Id, ct));
             Captain session = (await db.Captains.ReadAsync("cpt_session", ct))!;
-            AssertEqual("psn_legacy", session.CurrentSessionId); AssertEqual(8123, session.ProcessId); AssertEqual(0, session.ActiveMissionCount);
+            // 2.0.0 (AG-3.17): planning sessions are gone, so a captain one still held is idle again.
+            AssertNull(session.CurrentSessionId); AssertNull(session.ProcessId); AssertEqual(CaptainStateEnum.Idle, session.State); AssertEqual(0, session.ActiveMissionCount);
             Vessel serial = (await db.Vessels.ReadAsync("vsl_upgrade", ct))!, parallel = (await db.Vessels.ReadAsync("vsl_parallel", ct))!;
             AssertEqual(1, serial.MaxParallelVoyages); AssertEqual(1, serial.MaxParallelMissionsPerVoyage); AssertEqual(0, parallel.MaxParallelVoyages); AssertEqual(0, parallel.MaxParallelMissionsPerVoyage);
             Mission rescue = (await db.Missions.ReadAsync("msn_rescue", ct))!; AssertEqual("msn_original", rescue.RescueOfMissionId); AssertNull(rescue.ParentMissionId);

@@ -20,7 +20,7 @@ def _get_kwargs(
     parent_objective_id: str | Unset = UNSET,
     vessel_id: str | Unset = UNSET,
     fleet_id: str | Unset = UNSET,
-    planning_session_id: str | Unset = UNSET,
+    conversation_id: str | Unset = UNSET,
     voyage_id: str | Unset = UNSET,
     mission_id: str | Unset = UNSET,
     check_run_id: str | Unset = UNSET,
@@ -57,7 +57,7 @@ def _get_kwargs(
 
     params["fleetId"] = fleet_id
 
-    params["planningSessionId"] = planning_session_id
+    params["conversationId"] = conversation_id
 
     params["voyageId"] = voyage_id
 
@@ -128,7 +128,7 @@ def sync(
     parent_objective_id: str | Unset = UNSET,
     vessel_id: str | Unset = UNSET,
     fleet_id: str | Unset = UNSET,
-    planning_session_id: str | Unset = UNSET,
+    conversation_id: str | Unset = UNSET,
     voyage_id: str | Unset = UNSET,
     mission_id: str | Unset = UNSET,
     check_run_id: str | Unset = UNSET,
@@ -164,7 +164,7 @@ def sync(
         parent_objective_id (str | Unset): Optional parent objective filter
         vessel_id (str | Unset): Optional vessel filter
         fleet_id (str | Unset): Optional fleet filter
-        planning_session_id (str | Unset): Optional planning-session filter
+        conversation_id (str | Unset): Optional conversation filter
         voyage_id (str | Unset): Optional voyage filter
         mission_id (str | Unset): Optional mission filter
         check_run_id (str | Unset): Optional check-run filter
@@ -194,7 +194,7 @@ def sync(
             parent_objective_id=parent_objective_id,
             vessel_id=vessel_id,
             fleet_id=fleet_id,
-            planning_session_id=planning_session_id,
+            conversation_id=conversation_id,
             voyage_id=voyage_id,
             mission_id=mission_id,
             check_run_id=check_run_id,
@@ -227,7 +227,7 @@ async def asyncio(
     parent_objective_id: str | Unset = UNSET,
     vessel_id: str | Unset = UNSET,
     fleet_id: str | Unset = UNSET,
-    planning_session_id: str | Unset = UNSET,
+    conversation_id: str | Unset = UNSET,
     voyage_id: str | Unset = UNSET,
     mission_id: str | Unset = UNSET,
     check_run_id: str | Unset = UNSET,
@@ -263,7 +263,7 @@ async def asyncio(
         parent_objective_id (str | Unset): Optional parent objective filter
         vessel_id (str | Unset): Optional vessel filter
         fleet_id (str | Unset): Optional fleet filter
-        planning_session_id (str | Unset): Optional planning-session filter
+        conversation_id (str | Unset): Optional conversation filter
         voyage_id (str | Unset): Optional voyage filter
         mission_id (str | Unset): Optional mission filter
         check_run_id (str | Unset): Optional check-run filter
@@ -293,7 +293,7 @@ async def asyncio(
             parent_objective_id=parent_objective_id,
             vessel_id=vessel_id,
             fleet_id=fleet_id,
-            planning_session_id=planning_session_id,
+            conversation_id=conversation_id,
             voyage_id=voyage_id,
             mission_id=mission_id,
             check_run_id=check_run_id,

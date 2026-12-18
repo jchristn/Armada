@@ -16,6 +16,27 @@ namespace Armada.Core.Services.Authority
         private static readonly JsonSerializerOptions _Options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
         private static readonly string[] _PlaceFields = { "parentEmployeeId", "ownerUserId", "scope", "shared" };
 
+        private static readonly Dictionary<string, RetuneClassEnum> _ClassFields = new Dictionary<string, RetuneClassEnum>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "promptTemplateName", RetuneClassEnum.Instructions },
+            { "instructions", RetuneClassEnum.Instructions },
+            { "additionalInstructions", RetuneClassEnum.Instructions },
+            { "description", RetuneClassEnum.Instructions },
+            { "skillIds", RetuneClassEnum.Skills },
+            { "duties", RetuneClassEnum.Duties },
+            { "routing", RetuneClassEnum.Routing },
+            { "defaultCaptainId", RetuneClassEnum.Routing },
+            { "captainPriorities", RetuneClassEnum.Routing },
+            { "ladder", RetuneClassEnum.Routing },
+            { "selectionStrategy", RetuneClassEnum.Routing },
+            { "priorityAvailability", RetuneClassEnum.Routing },
+            { "priorityExhaustion", RetuneClassEnum.Routing },
+            { "firstResponseTimeoutMs", RetuneClassEnum.Routing },
+            { "stageBudgetMinutes", RetuneClassEnum.Routing },
+            { "overrunAction", RetuneClassEnum.Routing },
+            { "turnSettings", RetuneClassEnum.WakeTuning }
+        };
+
         public string? VesselId { get; set; } = null;
 
         public string? MissionId { get; set; } = null;
@@ -54,6 +75,8 @@ namespace Armada.Core.Services.Authority
 
         public string? DefaultCaptainId { get; set; } = null;
 
+        public string? TemplateId { get; set; } = null;
+
         public string? RepoUrl { get; set; } = null;
 
         public string? DeploymentId { get; set; } = null;
@@ -71,6 +94,10 @@ namespace Armada.Core.Services.Authority
         [JsonIgnore]
         public bool ChangesPlace { get; private set; } = false;
 
+        // The retune classes the call names, by the fields it sends.
+        [JsonIgnore]
+        public List<RetuneClassEnum> RetuneClasses { get; private set; } = new List<RetuneClassEnum>();
+
         internal static AuthorityToolArguments? Read(string? json)
         {
             if (String.IsNullOrWhiteSpace(json)) return new AuthorityToolArguments();
@@ -80,6 +107,7 @@ namespace Armada.Core.Services.Authority
                 if (args == null) return null;
                 Dictionary<string, object?> named = JsonSerializer.Deserialize<Dictionary<string, object?>>(json, _Options) ?? new Dictionary<string, object?>();
                 args.ChangesPlace = named.Keys.Any(k => _PlaceFields.Contains(k, StringComparer.OrdinalIgnoreCase));
+                args.RetuneClasses = named.Keys.Where(k => _ClassFields.ContainsKey(k)).Select(k => _ClassFields[k]).Distinct().OrderBy(c => c).ToList();
                 args.ReadItem();
                 return args;
             }

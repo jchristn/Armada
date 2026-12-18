@@ -26,13 +26,6 @@ namespace Armada.Runtimes
         public abstract bool SupportsResume { get; }
 
         /// <summary>
-        /// Whether this runtime can participate in planning sessions. Defaults to
-        /// <see cref="Armada.Core.Services.AgentRuntimeCapabilities.SupportsPlanningSessions"/> for the runtime type, the
-        /// same answer the captain model reports.
-        /// </summary>
-        public virtual bool SupportsPlanningSessions => Armada.Core.Services.AgentRuntimeCapabilities.SupportsPlanningSessions(RuntimeType);
-
-        /// <summary>
         /// Event raised when the agent writes a line to either stdout or stderr.
         /// </summary>
         public event Action<int, string>? OnOutputReceived;
@@ -89,6 +82,17 @@ namespace Armada.Runtimes
         /// already streams JSON (chat). Default false.
         /// </summary>
         public bool StructuredProgress { get; set; } = false;
+
+        /// <summary>
+        /// Run the harness in its own read-only mode: no file edits and no commands that change anything. Set for a shadow
+        /// run (AG-3.7). A runtime whose <see cref="SupportsReadOnly"/> is false refuses to start with it set.
+        /// </summary>
+        public bool ReadOnly { get; set; } = false;
+
+        /// <summary>
+        /// Whether the harness has a read-only mode Armada can turn on. False unless a runtime says otherwise.
+        /// </summary>
+        public virtual bool SupportsReadOnly => false;
 
         /// <summary>
         /// When true together with <see cref="StructuredProgress"/>, the CLI still runs with its structured mission output

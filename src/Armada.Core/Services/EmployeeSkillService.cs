@@ -13,7 +13,7 @@ namespace Armada.Core.Services
     /// The skills of an employee (AG-3.8): those attached to it, and those whose reach takes them to it. A skill reaches the
     /// prompt as it does for a project profile, plus the employee's own. Thread safe.
     /// </summary>
-    public sealed class EmployeeSkillService
+    public sealed class EmployeeSkillService : IEmployeeSkillWriter
     {
         #region Private-Members
 
@@ -134,6 +134,35 @@ namespace Armada.Core.Services
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// Replace the skills attached to an employee for a retune, whose caller the retune has checked already. Each id must
+        /// name a skill of the employee's tenant.
+        /// </summary>
+        /// <param name="tenantId">Tenant id.</param>
+        /// <param name="employeeId">Employee id.</param>
+        /// <param name="skillIds">Skill ids after the change.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when tenantId, employeeId or skillIds is null.</exception>
+        /// <exception cref="KeyNotFoundException">Thrown when an id names no skill of the tenant.</exception>
+        public async Task WriteAsync(string tenantId, string employeeId, IReadOnlyList<string> skillIds, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(tenantId);
+            ArgumentNullException.ThrowIfNull(employeeId);
+            ArgumentNullException.ThrowIfNull(skillIds);
+            List<Skill> tenant = await _Database.Skills.EnumerateAllAsync(new SkillQuery { TenantId = tenantId, MaxResults = CollectionLimits.MaxPageSize }, token).ConfigureAwait(false);
+            List<string> ids = new List<string>();
+            foreach (string reference in skillIds.Where(r => !String.IsNullOrWhiteSpace(r)).Select(r => r.Trim()))
+            {
+                Skill? skill = tenant.FirstOrDefault(s => String.Equals(s.Id, reference, StringComparison.Ordinal))
+                    ?? tenant.FirstOrDefault(s => String.Equals(s.Name, reference, StringComparison.OrdinalIgnoreCase));
+                if (skill == null) throw new KeyNotFoundException("Skill not found: " + reference + ". List the skills with enumerate entityType skills.");
+                if (!ids.Contains(skill.Id)) ids.Add(skill.Id);
+            }
+
+            await _Database.EmployeeSkills.ReplaceAsync(tenantId, employeeId, ids, null, null, token).ConfigureAwait(false);
         }
 
         #endregion

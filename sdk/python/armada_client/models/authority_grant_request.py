@@ -20,10 +20,13 @@ T = TypeVar("T", bound="AuthorityGrantRequest")
 _WIRE_NAMES = camel_names(
     "Scopes",
     "Delegable",
+    "TrialRequired",
     "Kind",
     "ParallelLimit",
     "HeadcountLimit",
     "DepthLimit",
+    "RetuneLimit",
+    "RetunePeriodHours",
     "ExpiresUtc",
     "Reason",
 )
@@ -35,20 +38,26 @@ class AuthorityGrantRequest:
     Attributes:
         scopes (list[AuthorityScope]):
         delegable (bool):
+        trial_required (bool):
         kind (AuthorityKindEnum | None | Unset):
         parallel_limit (int | None | Unset):
         headcount_limit (int | None | Unset):
         depth_limit (int | None | Unset):
+        retune_limit (int | None | Unset):
+        retune_period_hours (int | None | Unset):
         expires_utc (datetime.datetime | None | Unset):
         reason (None | str | Unset):
     """
 
     scopes: list[AuthorityScope]
     delegable: bool
+    trial_required: bool
     kind: AuthorityKindEnum | None | Unset = UNSET
     parallel_limit: int | None | Unset = UNSET
     headcount_limit: int | None | Unset = UNSET
     depth_limit: int | None | Unset = UNSET
+    retune_limit: int | None | Unset = UNSET
+    retune_period_hours: int | None | Unset = UNSET
     expires_utc: datetime.datetime | None | Unset = UNSET
     reason: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -60,6 +69,8 @@ class AuthorityGrantRequest:
             scopes.append(scopes_item)
 
         delegable = self.delegable
+
+        trial_required = self.trial_required
 
         kind: None | str | Unset
         if isinstance(self.kind, Unset):
@@ -87,6 +98,18 @@ class AuthorityGrantRequest:
         else:
             depth_limit = self.depth_limit
 
+        retune_limit: int | None | Unset
+        if isinstance(self.retune_limit, Unset):
+            retune_limit = UNSET
+        else:
+            retune_limit = self.retune_limit
+
+        retune_period_hours: int | None | Unset
+        if isinstance(self.retune_period_hours, Unset):
+            retune_period_hours = UNSET
+        else:
+            retune_period_hours = self.retune_period_hours
+
         expires_utc: None | str | Unset
         if isinstance(self.expires_utc, Unset):
             expires_utc = UNSET
@@ -107,6 +130,7 @@ class AuthorityGrantRequest:
             {
                 "Scopes": scopes,
                 "Delegable": delegable,
+                "TrialRequired": trial_required,
             }
         )
         if kind is not UNSET:
@@ -117,6 +141,10 @@ class AuthorityGrantRequest:
             field_dict["HeadcountLimit"] = headcount_limit
         if depth_limit is not UNSET:
             field_dict["DepthLimit"] = depth_limit
+        if retune_limit is not UNSET:
+            field_dict["RetuneLimit"] = retune_limit
+        if retune_period_hours is not UNSET:
+            field_dict["RetunePeriodHours"] = retune_period_hours
         if expires_utc is not UNSET:
             field_dict["ExpiresUtc"] = expires_utc
         if reason is not UNSET:
@@ -137,6 +165,8 @@ class AuthorityGrantRequest:
             scopes.append(scopes_item)
 
         delegable = d.pop("Delegable")
+
+        trial_required = d.pop("TrialRequired")
 
         def _parse_kind(data: object) -> AuthorityKindEnum | None | Unset:
             if data is None:
@@ -182,6 +212,24 @@ class AuthorityGrantRequest:
 
         depth_limit = _parse_depth_limit(d.pop("DepthLimit", UNSET))
 
+        def _parse_retune_limit(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        retune_limit = _parse_retune_limit(d.pop("RetuneLimit", UNSET))
+
+        def _parse_retune_period_hours(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        retune_period_hours = _parse_retune_period_hours(d.pop("RetunePeriodHours", UNSET))
+
         def _parse_expires_utc(data: object) -> datetime.datetime | None | Unset:
             if data is None:
                 return data
@@ -211,10 +259,13 @@ class AuthorityGrantRequest:
         authority_grant_request = cls(
             scopes=scopes,
             delegable=delegable,
+            trial_required=trial_required,
             kind=kind,
             parallel_limit=parallel_limit,
             headcount_limit=headcount_limit,
             depth_limit=depth_limit,
+            retune_limit=retune_limit,
+            retune_period_hours=retune_period_hours,
             expires_utc=expires_utc,
             reason=reason,
         )

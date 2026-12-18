@@ -75,48 +75,6 @@ namespace Armada.Client.Socket
         /// <summary>incident.changed: an incident changed (<see cref="EntityChangedEvent"/>).</summary>
         public const string IncidentChanged = "incident.changed";
 
-        /// <summary>planning-session.changed (<see cref="PlanningSessionEvent"/>).</summary>
-        public const string PlanningSessionChanged = "planning-session.changed";
-
-        /// <summary>planning-session.message.created (<see cref="PlanningSessionEvent"/>).</summary>
-        public const string PlanningSessionMessageCreated = "planning-session.message.created";
-
-        /// <summary>planning-session.message.updated (<see cref="PlanningSessionEvent"/>).</summary>
-        public const string PlanningSessionMessageUpdated = "planning-session.message.updated";
-
-        /// <summary>planning-session.tool (<see cref="PlanningSessionEvent"/>).</summary>
-        public const string PlanningSessionTool = "planning-session.tool";
-
-        /// <summary>planning-session.thinking (<see cref="PlanningSessionEvent"/>).</summary>
-        public const string PlanningSessionThinking = "planning-session.thinking";
-
-        /// <summary>planning-session.summary.created (<see cref="PlanningSessionEvent"/>).</summary>
-        public const string PlanningSessionSummaryCreated = "planning-session.summary.created";
-
-        /// <summary>planning-session.dispatch.created (<see cref="PlanningSessionEvent"/>).</summary>
-        public const string PlanningSessionDispatchCreated = "planning-session.dispatch.created";
-
-        /// <summary>planning-session.deleted (<see cref="PlanningSessionEvent"/>).</summary>
-        public const string PlanningSessionDeleted = "planning-session.deleted";
-
-        /// <summary>objective-refinement-session.changed (<see cref="RefinementSessionEvent"/>).</summary>
-        public const string RefinementSessionChanged = "objective-refinement-session.changed";
-
-        /// <summary>objective-refinement-session.message.created (<see cref="RefinementSessionEvent"/>).</summary>
-        public const string RefinementSessionMessageCreated = "objective-refinement-session.message.created";
-
-        /// <summary>objective-refinement-session.message.updated (<see cref="RefinementSessionEvent"/>).</summary>
-        public const string RefinementSessionMessageUpdated = "objective-refinement-session.message.updated";
-
-        /// <summary>objective-refinement-session.summary.created (<see cref="RefinementSessionEvent"/>).</summary>
-        public const string RefinementSessionSummaryCreated = "objective-refinement-session.summary.created";
-
-        /// <summary>objective-refinement-session.applied (<see cref="RefinementSessionEvent"/>).</summary>
-        public const string RefinementSessionApplied = "objective-refinement-session.applied";
-
-        /// <summary>objective-refinement-session.deleted (<see cref="RefinementSessionEvent"/>).</summary>
-        public const string RefinementSessionDeleted = "objective-refinement-session.deleted";
-
         /// <summary>conversation.chunk: reply tokens for a running turn (<see cref="ConversationDeltaEvent"/>).</summary>
         public const string ConversationChunk = "conversation.chunk";
 
@@ -165,10 +123,6 @@ namespace Armada.Client.Socket
         public static IReadOnlyList<string> Parity { get; } = new List<string>
         {
             MissionChanged, VoyageChanged, CaptainChanged, DeploymentChanged, ObjectiveChanged, IncidentChanged,
-            PlanningSessionChanged, PlanningSessionMessageCreated, PlanningSessionMessageUpdated, PlanningSessionTool,
-            PlanningSessionThinking, PlanningSessionSummaryCreated, PlanningSessionDispatchCreated, PlanningSessionDeleted,
-            RefinementSessionChanged, RefinementSessionMessageCreated, RefinementSessionMessageUpdated,
-            RefinementSessionSummaryCreated, RefinementSessionApplied, RefinementSessionDeleted,
             ConversationChunk, ConversationThinking, ConversationTool, TurnChanged, ConversationMessage, ProposalChanged, ConversationWork, ConversationChanged, CaptainSelectionChanged
         }.AsReadOnly();
 
@@ -205,10 +159,6 @@ namespace Armada.Client.Socket
             map[VoyageBlockersChanged] = typeof(Armada.Core.Models.VoyageBlockersChange);
             foreach (string t in new[] { MissionTieredUp, MissionRepaired, MissionAttemptChanged })
                 map[t] = typeof(Armada.Core.Models.MissionAttemptChange);
-            foreach (string t in new[] { PlanningSessionChanged, PlanningSessionMessageCreated, PlanningSessionMessageUpdated, PlanningSessionTool, PlanningSessionThinking, PlanningSessionSummaryCreated, PlanningSessionDispatchCreated, PlanningSessionDeleted })
-                map[t] = typeof(PlanningSessionEvent);
-            foreach (string t in new[] { RefinementSessionChanged, RefinementSessionMessageCreated, RefinementSessionMessageUpdated, RefinementSessionSummaryCreated, RefinementSessionApplied, RefinementSessionDeleted })
-                map[t] = typeof(RefinementSessionEvent);
             map[ConversationChunk] = typeof(ConversationDeltaEvent);
             map[ConversationThinking] = typeof(ConversationDeltaEvent);
             map[ConversationTool] = typeof(ConversationToolEvent);

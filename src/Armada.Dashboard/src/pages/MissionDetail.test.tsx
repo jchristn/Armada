@@ -139,13 +139,13 @@ describe('MissionDetail waiting and landing', () => {
       status: 'Pending',
       assignmentBlocker: {
         reason: 'NoIdleCaptain',
-        summary: "Waiting for a captain: Setup Captain is refining backlog item 'Add retries'.",
+        summary: "Waiting for a captain: Setup Captain is working on mission 'Add retries'.",
         untilUtc: null,
         dependsOnMissionId: null,
         blockingMissionIds: [],
         captains: [{
-          captainId: 'cpt_1', captainName: 'Setup Captain', state: 'Refining', detail: "refining backlog item 'Add retries'",
-          missionId: null, planningSessionId: null, refinementSessionId: 'ors_1', objectiveId: 'obj_1', quarantineUntilUtc: null, quarantineReason: null,
+          captainId: 'cpt_1', captainName: 'Setup Captain', state: 'Working', detail: "working on mission 'Add retries'",
+          missionId: 'msn_1', quarantineUntilUtc: null, quarantineReason: null,
         }],
         computedUtc: '2026-10-05T00:00:00Z',
       },
@@ -159,15 +159,14 @@ describe('MissionDetail waiting and landing', () => {
     renderPage();
 
     expect(await screen.findByText('Why This Mission Is Waiting')).toBeInTheDocument();
-    expect(screen.getByText("Waiting for a captain: Setup Captain is refining backlog item 'Add retries'.")).toBeInTheDocument();
+    expect(screen.getByText("Waiting for a captain: Setup Captain is working on mission 'Add retries'.")).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Setup Captain' })).toHaveAttribute('href', '/captains/cpt_1');
-    expect(screen.getByRole('link', { name: 'Open backlog item' })).toHaveAttribute('href', '/backlog/obj_1');
     expect(await screen.findByText('Not Ready Yet')).toBeInTheDocument();
     expect(screen.queryByText('Ready To Land')).not.toBeInTheDocument();
   });
 
   it('dims idle captains that may not take the mission and keeps eligible ones plain', async () => {
-    const idle = { missionId: null, planningSessionId: null, refinementSessionId: null, objectiveId: null, quarantineUntilUtc: null, quarantineReason: null };
+    const idle = { missionId: null, quarantineUntilUtc: null, quarantineReason: null };
     vi.mocked(getMission).mockResolvedValue(mission({
       status: 'Pending',
       assignmentBlocker: {

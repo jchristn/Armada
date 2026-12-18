@@ -242,158 +242,6 @@
     },
     {
       "method": "GET",
-      "route": "/api/v1/backlog",
-      "auth": "Authenticated",
-      "resource": "Objective:Read",
-      "requestType": null,
-      "requestRequired": false,
-      "responses": {
-        "200": "EnumerationResult<Objective>"
-      },
-      "tags": [
-        "Objectives"
-      ],
-      "summary": "List backlog items",
-      "experimental": false
-    },
-    {
-      "method": "POST",
-      "route": "/api/v1/backlog",
-      "auth": "TenantAdmin",
-      "resource": "Objective:Create",
-      "requestType": "ObjectiveUpsertRequest",
-      "requestRequired": true,
-      "responses": {
-        "201": "Objective"
-      },
-      "tags": [
-        "Objectives"
-      ],
-      "summary": "Create a backlog item",
-      "experimental": false
-    },
-    {
-      "method": "POST",
-      "route": "/api/v1/backlog/enumerate",
-      "auth": "Authenticated",
-      "resource": "Objective:Read",
-      "requestType": "ObjectiveQuery",
-      "requestRequired": false,
-      "responses": {
-        "200": "EnumerationResult<Objective>"
-      },
-      "tags": [
-        "Objectives"
-      ],
-      "summary": "Enumerate backlog items",
-      "experimental": false
-    },
-    {
-      "method": "POST",
-      "route": "/api/v1/backlog/reorder",
-      "auth": "TenantAdmin",
-      "resource": "Objective:Execute",
-      "requestType": "ObjectiveReorderRequest",
-      "requestRequired": true,
-      "responses": {
-        "200": "ObjectiveReorderResult",
-        "400": ""
-      },
-      "tags": [
-        "Objectives"
-      ],
-      "summary": "Reorder backlog items",
-      "experimental": false
-    },
-    {
-      "method": "DELETE",
-      "route": "/api/v1/backlog/{id}",
-      "auth": "TenantAdmin",
-      "resource": "Objective:Delete",
-      "requestType": null,
-      "requestRequired": false,
-      "responses": {
-        "204": "",
-        "404": ""
-      },
-      "tags": [
-        "Objectives"
-      ],
-      "summary": "Delete a backlog item",
-      "experimental": false
-    },
-    {
-      "method": "GET",
-      "route": "/api/v1/backlog/{id}",
-      "auth": "Authenticated",
-      "resource": "Objective:Read",
-      "requestType": null,
-      "requestRequired": false,
-      "responses": {
-        "200": "Objective",
-        "404": ""
-      },
-      "tags": [
-        "Objectives"
-      ],
-      "summary": "Get a backlog item",
-      "experimental": false
-    },
-    {
-      "method": "PUT",
-      "route": "/api/v1/backlog/{id}",
-      "auth": "TenantAdmin",
-      "resource": "Objective:Update",
-      "requestType": "ObjectiveUpsertRequest",
-      "requestRequired": true,
-      "responses": {
-        "200": "Objective",
-        "404": ""
-      },
-      "tags": [
-        "Objectives"
-      ],
-      "summary": "Update a backlog item",
-      "experimental": false
-    },
-    {
-      "method": "POST",
-      "route": "/api/v1/backlog/{id}/refinement-sessions",
-      "auth": "TenantAdmin",
-      "resource": "ObjectiveRefinementSession:Create",
-      "requestType": "ObjectiveRefinementSessionCreateRequest",
-      "requestRequired": true,
-      "responses": {
-        "201": "ObjectiveRefinementSessionDetail",
-        "400": "",
-        "404": "",
-        "501": "ApiStatusErrorResponse"
-      },
-      "tags": [
-        "Objectives"
-      ],
-      "summary": "Create a backlog refinement session",
-      "experimental": false
-    },
-    {
-      "method": "POST",
-      "route": "/api/v1/backlog/{id}/refinement-sessions/enumerate",
-      "auth": "Authenticated",
-      "resource": "ObjectiveRefinementSession:Read",
-      "requestType": "EnumerationQuery",
-      "requestRequired": false,
-      "responses": {
-        "200": "EnumerationResult<ObjectiveRefinementSession>",
-        "404": ""
-      },
-      "tags": [
-        "Backlog"
-      ],
-      "summary": "Enumerate refinement sessions for a backlog item",
-      "experimental": false
-    },
-    {
-      "method": "GET",
       "route": "/api/v1/backup",
       "auth": "AdminOnly",
       "resource": "Backup:Admin",
@@ -3188,6 +3036,189 @@
     },
     {
       "method": "POST",
+      "route": "/api/v1/employee-templates",
+      "auth": "TenantAdmin",
+      "resource": "EmployeeTemplate:Create",
+      "requestType": "EmployeeTemplateRequest",
+      "requestRequired": true,
+      "responses": {
+        "201": "EmployeeTemplate",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Employee Templates"
+      ],
+      "summary": "Create an employee template",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/employee-templates/enumerate",
+      "auth": "Authenticated",
+      "resource": "EmployeeTemplate:Read",
+      "requestType": "EmployeeTemplateEnumerateRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<EmployeeTemplate>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Employee Templates"
+      ],
+      "summary": "Enumerate employee templates",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/employee-templates/import",
+      "auth": "TenantAdmin",
+      "resource": "EmployeeTemplate:Create",
+      "requestType": "EmployeeTemplateImportRequest",
+      "requestRequired": true,
+      "responses": {
+        "201": "EmployeeTemplate",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Employee Templates"
+      ],
+      "summary": "Import an employee template",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/employee-templates/library",
+      "auth": "Authenticated",
+      "resource": "EmployeeTemplate:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<EmployeeTemplateLibraryEntry>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Employee Templates"
+      ],
+      "summary": "List the template library",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/employee-templates/library/enumerate",
+      "auth": "Authenticated",
+      "resource": "EmployeeTemplate:Read",
+      "requestType": "PagedQuery",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<EmployeeTemplateLibraryEntry>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Employee Templates"
+      ],
+      "summary": "Enumerate the template library",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/employee-templates/library/{name}",
+      "auth": "Authenticated",
+      "resource": "EmployeeTemplate:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EmployeeTemplateLibraryEntry",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Employee Templates"
+      ],
+      "summary": "Get a library template",
+      "experimental": false
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/v1/employee-templates/{id}",
+      "auth": "TenantAdmin",
+      "resource": "EmployeeTemplate:Delete",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EmployeeTemplate",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Employee Templates"
+      ],
+      "summary": "Delete an employee template",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/employee-templates/{id}",
+      "auth": "Authenticated",
+      "resource": "EmployeeTemplate:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EmployeeTemplate",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Employee Templates"
+      ],
+      "summary": "Get an employee template",
+      "experimental": false
+    },
+    {
+      "method": "PUT",
+      "route": "/api/v1/employee-templates/{id}",
+      "auth": "TenantAdmin",
+      "resource": "EmployeeTemplate:Update",
+      "requestType": "EmployeeTemplateRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "EmployeeTemplate",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Employee Templates"
+      ],
+      "summary": "Update an employee template",
+      "experimental": false
+    },
+    {
+      "method": "POST",
       "route": "/api/v1/employees",
       "auth": "Authenticated",
       "resource": "Employee:Create",
@@ -3245,6 +3276,48 @@
         "Employees"
       ],
       "summary": "Enumerate employees",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/employees/hire",
+      "auth": "Authenticated",
+      "resource": "Employee:Create",
+      "requestType": "HireRequest",
+      "requestRequired": true,
+      "responses": {
+        "201": "HireResult",
+        "202": "HireResult",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Hiring"
+      ],
+      "summary": "Hire an employee",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/employees/hire/preview",
+      "auth": "Authenticated",
+      "resource": "Employee:Read",
+      "requestType": "HireRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "HirePreview",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Hiring"
+      ],
+      "summary": "Preview a hire",
       "experimental": false
     },
     {
@@ -3488,6 +3561,216 @@
       "experimental": false
     },
     {
+      "method": "DELETE",
+      "route": "/api/v1/employees/{id}/locks",
+      "auth": "Authenticated",
+      "resource": "Employee:Update",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EmployeeLocks",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Employees"
+      ],
+      "summary": "Unlock an employee",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/employees/{id}/locks",
+      "auth": "Authenticated",
+      "resource": "Employee:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EmployeeLocks",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Employees"
+      ],
+      "summary": "Get the locks of an employee",
+      "experimental": false
+    },
+    {
+      "method": "PUT",
+      "route": "/api/v1/employees/{id}/locks",
+      "auth": "Authenticated",
+      "resource": "Employee:Update",
+      "requestType": "EmployeeLockRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "EmployeeLocks",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Employees"
+      ],
+      "summary": "Lock an employee against retuning",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/employees/{id}/move",
+      "auth": "Authenticated",
+      "resource": "Employee:Update",
+      "requestType": "MoveRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "TreeOperationResult",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Employees"
+      ],
+      "summary": "Move an employee",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/employees/{id}/move/preview",
+      "auth": "Authenticated",
+      "resource": "Employee:Read",
+      "requestType": "MoveRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "MovePreview",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Employees"
+      ],
+      "summary": "Preview a move",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/employees/{id}/restore",
+      "auth": "Authenticated",
+      "resource": "Employee:Update",
+      "requestType": "RestoreRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "TreeOperationResult",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Employees"
+      ],
+      "summary": "Restore a retired employee",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/employees/{id}/retire",
+      "auth": "Authenticated",
+      "resource": "Employee:Delete",
+      "requestType": "RetireRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "TreeOperationResult",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Employees"
+      ],
+      "summary": "Retire an employee",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/employees/{id}/retire/preview",
+      "auth": "Authenticated",
+      "resource": "Employee:Read",
+      "requestType": "RetireRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "RetirePreview",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Employees"
+      ],
+      "summary": "Preview a retirement",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/employees/{id}/retune",
+      "auth": "Authenticated",
+      "resource": "Employee:Update",
+      "requestType": "RetuneRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "RetuneResult",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Employees"
+      ],
+      "summary": "Retune an employee",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/employees/{id}/retune/preview",
+      "auth": "Authenticated",
+      "resource": "Employee:Read",
+      "requestType": "RetuneRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "RetunePreview",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Employees"
+      ],
+      "summary": "Preview a retune",
+      "experimental": false
+    },
+    {
       "method": "POST",
       "route": "/api/v1/employees/{id}/revisions/enumerate",
       "auth": "Authenticated",
@@ -3582,6 +3865,27 @@
         "Skills"
       ],
       "summary": "Set the skills of an employee",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/employees/{id}/trials",
+      "auth": "Authenticated",
+      "resource": "Trial:Create",
+      "requestType": "TrialStartRequest",
+      "requestRequired": true,
+      "responses": {
+        "201": "RetuneTrial",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Trials"
+      ],
+      "summary": "Start a trial",
       "experimental": false
     },
     {
@@ -3681,6 +3985,69 @@
         "Environments"
       ],
       "summary": "Update an environment",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/evaluation-sets",
+      "auth": "Authenticated",
+      "resource": "EvaluationSet:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "List<EvaluationSetApproval>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Trials"
+      ],
+      "summary": "List evaluation sets",
+      "experimental": false
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/v1/evaluation-sets/{packId}",
+      "auth": "Authenticated",
+      "resource": "EvaluationSet:Delete",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "204": "",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Trials"
+      ],
+      "summary": "Withdraw an evaluation set",
+      "experimental": false
+    },
+    {
+      "method": "PUT",
+      "route": "/api/v1/evaluation-sets/{packId}",
+      "auth": "Authenticated",
+      "resource": "EvaluationSet:Update",
+      "requestType": "EvaluationSetApprovalRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "EvaluationSetApproval",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Trials"
+      ],
+      "summary": "Approve an evaluation set",
       "experimental": false
     },
     {
@@ -4730,6 +5097,88 @@
       ],
       "summary": "[Experimental] Probe a Harbor",
       "experimental": true
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/hire-requests/enumerate",
+      "auth": "Authenticated",
+      "resource": "Proposal:Read",
+      "requestType": "HireRequestEnumerateRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<HireRequestRecord>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Hiring"
+      ],
+      "summary": "Enumerate hire requests",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/hire-requests/{id}",
+      "auth": "Authenticated",
+      "resource": "Proposal:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "HireRequestRecord",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Hiring"
+      ],
+      "summary": "Get a hire request",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/hire-requests/{id}/approve",
+      "auth": "Authenticated",
+      "resource": "Proposal:Execute",
+      "requestType": "HireRequestAnswer",
+      "requestRequired": false,
+      "responses": {
+        "200": "HireRequestRecord",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Hiring"
+      ],
+      "summary": "Approve a hire request",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/hire-requests/{id}/deny",
+      "auth": "Authenticated",
+      "resource": "Proposal:Execute",
+      "requestType": "HireRequestAnswer",
+      "requestRequired": false,
+      "responses": {
+        "200": "HireRequestRecord",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Hiring"
+      ],
+      "summary": "Deny a hire request",
+      "experimental": false
     },
     {
       "method": "GET",
@@ -6558,133 +7007,6 @@
       "experimental": false
     },
     {
-      "method": "DELETE",
-      "route": "/api/v1/objective-refinement-sessions/{id}",
-      "auth": "TenantAdmin",
-      "resource": "ObjectiveRefinementSession:Delete",
-      "requestType": null,
-      "requestRequired": false,
-      "responses": {
-        "204": "",
-        "404": "",
-        "501": "ApiStatusErrorResponse"
-      },
-      "tags": [
-        "Objectives"
-      ],
-      "summary": "Delete an objective refinement session",
-      "experimental": false
-    },
-    {
-      "method": "GET",
-      "route": "/api/v1/objective-refinement-sessions/{id}",
-      "auth": "Authenticated",
-      "resource": "ObjectiveRefinementSession:Read",
-      "requestType": null,
-      "requestRequired": false,
-      "responses": {
-        "200": "ObjectiveRefinementSessionDetail",
-        "404": "",
-        "501": "ApiStatusErrorResponse"
-      },
-      "tags": [
-        "Objectives"
-      ],
-      "summary": "Get an objective refinement session",
-      "experimental": false
-    },
-    {
-      "method": "POST",
-      "route": "/api/v1/objective-refinement-sessions/{id}/apply",
-      "auth": "TenantAdmin",
-      "resource": "ObjectiveRefinementSession:Execute",
-      "requestType": "ObjectiveRefinementApplyRequest",
-      "requestRequired": false,
-      "responses": {
-        "200": "ObjectiveRefinementApplyResponse",
-        "404": "",
-        "501": "ApiStatusErrorResponse"
-      },
-      "tags": [
-        "Objectives"
-      ],
-      "summary": "Apply an objective refinement summary",
-      "experimental": false
-    },
-    {
-      "method": "POST",
-      "route": "/api/v1/objective-refinement-sessions/{id}/messages",
-      "auth": "TenantAdmin",
-      "resource": "ObjectiveRefinementSession:Execute",
-      "requestType": "ObjectiveRefinementMessageRequest",
-      "requestRequired": true,
-      "responses": {
-        "200": "ObjectiveRefinementSessionDetail",
-        "400": "",
-        "404": "",
-        "501": "ApiStatusErrorResponse"
-      },
-      "tags": [
-        "Objectives"
-      ],
-      "summary": "Send an objective refinement message",
-      "experimental": false
-    },
-    {
-      "method": "POST",
-      "route": "/api/v1/objective-refinement-sessions/{id}/messages/enumerate",
-      "auth": "Authenticated",
-      "resource": "ObjectiveRefinementSession:Read",
-      "requestType": "EnumerationQuery",
-      "requestRequired": false,
-      "responses": {
-        "200": "EnumerationResult<ObjectiveRefinementMessage>",
-        "400": "",
-        "404": ""
-      },
-      "tags": [
-        "Objectives"
-      ],
-      "summary": "Enumerate an objective refinement session's transcript",
-      "experimental": false
-    },
-    {
-      "method": "POST",
-      "route": "/api/v1/objective-refinement-sessions/{id}/stop",
-      "auth": "TenantAdmin",
-      "resource": "ObjectiveRefinementSession:Execute",
-      "requestType": null,
-      "requestRequired": false,
-      "responses": {
-        "200": "ObjectiveRefinementSessionDetail",
-        "404": "",
-        "501": "ApiStatusErrorResponse"
-      },
-      "tags": [
-        "Objectives"
-      ],
-      "summary": "Stop an objective refinement session",
-      "experimental": false
-    },
-    {
-      "method": "POST",
-      "route": "/api/v1/objective-refinement-sessions/{id}/summarize",
-      "auth": "TenantAdmin",
-      "resource": "ObjectiveRefinementSession:Execute",
-      "requestType": "ObjectiveRefinementSummaryRequest",
-      "requestRequired": false,
-      "responses": {
-        "200": "ObjectiveRefinementSummaryResponse",
-        "404": "",
-        "501": "ApiStatusErrorResponse"
-      },
-      "tags": [
-        "Objectives"
-      ],
-      "summary": "Summarize an objective refinement session",
-      "experimental": false
-    },
-    {
       "method": "GET",
       "route": "/api/v1/objectives",
       "auth": "Authenticated",
@@ -6819,42 +7141,6 @@
     },
     {
       "method": "POST",
-      "route": "/api/v1/objectives/{id}/refinement-sessions",
-      "auth": "TenantAdmin",
-      "resource": "ObjectiveRefinementSession:Create",
-      "requestType": "ObjectiveRefinementSessionCreateRequest",
-      "requestRequired": true,
-      "responses": {
-        "201": "ObjectiveRefinementSessionDetail",
-        "400": "",
-        "404": "",
-        "501": "ApiStatusErrorResponse"
-      },
-      "tags": [
-        "Objectives"
-      ],
-      "summary": "Create an objective refinement session",
-      "experimental": false
-    },
-    {
-      "method": "POST",
-      "route": "/api/v1/objectives/{id}/refinement-sessions/enumerate",
-      "auth": "Authenticated",
-      "resource": "ObjectiveRefinementSession:Read",
-      "requestType": "EnumerationQuery",
-      "requestRequired": false,
-      "responses": {
-        "200": "EnumerationResult<ObjectiveRefinementSession>",
-        "404": ""
-      },
-      "tags": [
-        "Objectives"
-      ],
-      "summary": "Enumerate refinement sessions for a objective",
-      "experimental": false
-    },
-    {
-      "method": "POST",
       "route": "/api/v1/onboarding",
       "auth": "NoAuthRequired",
       "resource": "User:Execute",
@@ -6870,6 +7156,167 @@
         "Authentication"
       ],
       "summary": "Self-register a new user",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/organization/advice",
+      "auth": "Authenticated",
+      "resource": "Employee:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<OrganizationAdvice>",
+        "400": "ApiErrorResponse",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Organization"
+      ],
+      "summary": "List organization advice",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/organization/advice/enumerate",
+      "auth": "Authenticated",
+      "resource": "Employee:Read",
+      "requestType": "OrganizationAdviceQuery",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<OrganizationAdvice>",
+        "400": "ApiErrorResponse",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Organization"
+      ],
+      "summary": "Enumerate organization advice",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/organization/manifest",
+      "auth": "Authenticated",
+      "resource": "Employee:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "ManifestExport",
+        "400": "ApiErrorResponse",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Organization"
+      ],
+      "summary": "Export the organization as a manifest",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/organization/manifest/applies/enumerate",
+      "auth": "Authenticated",
+      "resource": "Employee:Read",
+      "requestType": "EnumerationQuery",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<ManifestApply>",
+        "400": "ApiErrorResponse",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Organization"
+      ],
+      "summary": "Enumerate manifest applies",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/organization/manifest/applies/{id}",
+      "auth": "Authenticated",
+      "resource": "Employee:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "ManifestApply",
+        "400": "ApiErrorResponse",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Organization"
+      ],
+      "summary": "Get a manifest apply",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/organization/manifest/applies/{id}/revert",
+      "auth": "Authenticated",
+      "resource": "Employee:Update",
+      "requestType": "ManifestRevertRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "ManifestApply",
+        "400": "ApiErrorResponse",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Organization"
+      ],
+      "summary": "Revert a manifest apply",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/organization/manifest/apply",
+      "auth": "Authenticated",
+      "resource": "Employee:Create",
+      "requestType": "ManifestApplyRequest",
+      "requestRequired": true,
+      "responses": {
+        "201": "ManifestApply",
+        "400": "ApiErrorResponse",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Organization"
+      ],
+      "summary": "Apply a manifest",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/organization/manifest/apply/preview",
+      "auth": "Authenticated",
+      "resource": "Employee:Read",
+      "requestType": "ManifestApplyRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "ManifestPlan",
+        "400": "ApiErrorResponse",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Organization"
+      ],
+      "summary": "Preview a manifest apply",
       "experimental": false
     },
     {
@@ -7048,183 +7495,22 @@
     },
     {
       "method": "POST",
-      "route": "/api/v1/planning-sessions",
-      "auth": "TenantAdmin",
-      "resource": "PlanningSession:Create",
-      "requestType": "PlanningSessionCreateRequest",
-      "requestRequired": true,
-      "responses": {
-        "201": "PlanningSessionDetail",
-        "400": "",
-        "404": "",
-        "501": "ApiStatusErrorResponse"
-      },
-      "tags": [
-        "Planning"
-      ],
-      "summary": "Create a planning session",
-      "experimental": false
-    },
-    {
-      "method": "POST",
-      "route": "/api/v1/planning-sessions/enumerate",
+      "route": "/api/v1/pipelines/{name}/resolution/preview",
       "auth": "Authenticated",
-      "resource": "PlanningSession:Read",
-      "requestType": "EnumerationQuery",
+      "resource": "Pipeline:Read",
+      "requestType": "StageResolutionPreviewRequest",
       "requestRequired": false,
       "responses": {
-        "200": "EnumerationResult<PlanningSession>"
+        "200": "StageResolutionPreview",
+        "400": "ApiErrorResponse",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
       },
       "tags": [
-        "Planning Sessions"
+        "Pipelines"
       ],
-      "summary": "Enumerate planning sessions",
-      "experimental": false
-    },
-    {
-      "method": "DELETE",
-      "route": "/api/v1/planning-sessions/{id}",
-      "auth": "TenantAdmin",
-      "resource": "PlanningSession:Delete",
-      "requestType": null,
-      "requestRequired": false,
-      "responses": {
-        "204": "",
-        "404": "",
-        "501": "ApiStatusErrorResponse"
-      },
-      "tags": [
-        "Planning"
-      ],
-      "summary": "Delete a planning session",
-      "experimental": false
-    },
-    {
-      "method": "GET",
-      "route": "/api/v1/planning-sessions/{id}",
-      "auth": "Authenticated",
-      "resource": "PlanningSession:Read",
-      "requestType": null,
-      "requestRequired": false,
-      "responses": {
-        "200": "PlanningSessionDetail",
-        "404": "",
-        "501": "ApiStatusErrorResponse"
-      },
-      "tags": [
-        "Planning"
-      ],
-      "summary": "Get a planning session",
-      "experimental": false
-    },
-    {
-      "method": "POST",
-      "route": "/api/v1/planning-sessions/{id}/dispatch",
-      "auth": "TenantAdmin",
-      "resource": "PlanningSession:Execute",
-      "requestType": "PlanningSessionDispatchRequest",
-      "requestRequired": false,
-      "responses": {
-        "200": "Voyage",
-        "404": "",
-        "501": "ApiStatusErrorResponse"
-      },
-      "tags": [
-        "Planning"
-      ],
-      "summary": "Dispatch from a planning session",
-      "experimental": false
-    },
-    {
-      "method": "POST",
-      "route": "/api/v1/planning-sessions/{id}/messages",
-      "auth": "TenantAdmin",
-      "resource": "PlanningSession:Execute",
-      "requestType": "PlanningSessionMessageRequest",
-      "requestRequired": true,
-      "responses": {
-        "200": "PlanningSessionDetail",
-        "400": "",
-        "404": "",
-        "501": "ApiStatusErrorResponse"
-      },
-      "tags": [
-        "Planning"
-      ],
-      "summary": "Send a planning message",
-      "experimental": false
-    },
-    {
-      "method": "POST",
-      "route": "/api/v1/planning-sessions/{id}/messages/enumerate",
-      "auth": "Authenticated",
-      "resource": "PlanningSession:Read",
-      "requestType": "EnumerationQuery",
-      "requestRequired": false,
-      "responses": {
-        "200": "EnumerationResult<PlanningSessionMessage>",
-        "400": "",
-        "404": "",
-        "501": "ApiStatusErrorResponse"
-      },
-      "tags": [
-        "Planning"
-      ],
-      "summary": "Enumerate a planning session's transcript",
-      "experimental": false
-    },
-    {
-      "method": "POST",
-      "route": "/api/v1/planning-sessions/{id}/stop",
-      "auth": "TenantAdmin",
-      "resource": "PlanningSession:Execute",
-      "requestType": null,
-      "requestRequired": false,
-      "responses": {
-        "200": "PlanningSessionDetail",
-        "404": "",
-        "501": "ApiStatusErrorResponse"
-      },
-      "tags": [
-        "Planning"
-      ],
-      "summary": "Stop a planning session",
-      "experimental": false
-    },
-    {
-      "method": "POST",
-      "route": "/api/v1/planning-sessions/{id}/stop-turn",
-      "auth": "TenantAdmin",
-      "resource": "PlanningSession:Execute",
-      "requestType": null,
-      "requestRequired": false,
-      "responses": {
-        "200": "PlanningSessionDetail",
-        "404": "",
-        "501": "ApiStatusErrorResponse"
-      },
-      "tags": [
-        "Planning"
-      ],
-      "summary": "Stop the current planning turn",
-      "experimental": false
-    },
-    {
-      "method": "POST",
-      "route": "/api/v1/planning-sessions/{id}/summarize",
-      "auth": "TenantAdmin",
-      "resource": "PlanningSession:Execute",
-      "requestType": "PlanningSessionSummaryRequest",
-      "requestRequired": false,
-      "responses": {
-        "200": "PlanningSessionSummaryResponse",
-        "404": "",
-        "501": "ApiStatusErrorResponse"
-      },
-      "tags": [
-        "Planning"
-      ],
-      "summary": "Summarize planning output into a dispatch draft",
+      "summary": "Preview who does each stage of a pipeline",
       "experimental": false
     },
     {
@@ -9849,6 +10135,69 @@
       "experimental": false
     },
     {
+      "method": "POST",
+      "route": "/api/v1/trials/enumerate",
+      "auth": "Authenticated",
+      "resource": "Trial:Read",
+      "requestType": "TrialEnumerateRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<RetuneTrial>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Trials"
+      ],
+      "summary": "Enumerate trials",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/trials/{id}",
+      "auth": "Authenticated",
+      "resource": "Trial:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "RetuneTrial",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Trials"
+      ],
+      "summary": "Get a trial",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/trials/{id}/stop",
+      "auth": "Authenticated",
+      "resource": "Trial:Update",
+      "requestType": "TrialStopRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "RetuneTrial",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Trials"
+      ],
+      "summary": "Stop a trial",
+      "experimental": false
+    },
+    {
       "method": "GET",
       "route": "/api/v1/upgrade-report",
       "auth": "Authenticated",
@@ -11860,45 +12209,6 @@
       "experimental": false
     },
     {
-      "name": "apply_backlog_refinement_summary",
-      "auth": "TenantAdmin",
-      "resource": "ObjectiveRefinementSession:Execute",
-      "arguments": [
-        {
-          "name": "endSession",
-          "type": "boolean",
-          "required": false
-        },
-        {
-          "name": "idempotencyKey",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "markMessageSelected",
-          "type": "boolean",
-          "required": false
-        },
-        {
-          "name": "messageId",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "promoteBacklogState",
-          "type": "boolean",
-          "required": false
-        },
-        {
-          "name": "sessionId",
-          "type": "string",
-          "required": true
-        }
-      ],
-      "description": "Apply a refinement summary back to the linked backlog item and optionally promote its backlog state. Ends the session and releases its captain unless endSession is false.",
-      "experimental": false
-    },
-    {
       "name": "apply_blackbox_recommendation",
       "auth": "Authenticated",
       "resource": "BlackBox:Execute",
@@ -11964,6 +12274,40 @@
         }
       ],
       "description": "Apply fleet recommendations to an import batch: reuses tenant fleets with the same name (case-insensitive) or creates them, and assigns each listed vessel. Pass fleets to apply an edited list, or omit it to apply the captain's stored recommendations unchanged. A fleet named Uncategorized is not created. Requires tenant admin.",
+      "experimental": false
+    },
+    {
+      "name": "apply_manifest",
+      "auth": "Authenticated",
+      "resource": "Employee:Create",
+      "arguments": [
+        {
+          "name": "grantAuthority",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "idempotencyKey",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "manifest",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "only",
+          "type": "array<string>",
+          "required": false
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Apply an organization manifest: hire, change, move and retire employees as it says, with revisions of origin Manifest, and record the apply so that revert_manifest undoes it. Ends with a setup checklist in the order to do it. Employees left out of the file are untouched. A run of an employee applies what its own authority covers and files the rest as one request in Needs You. A manifest that does not validate is refused with ManifestInvalid, naming the line of each error.",
       "experimental": false
     },
     {
@@ -12225,7 +12569,7 @@
           "required": false
         }
       ],
-      "description": "Assign work to one of your direct reports. Kinds: Question (answered by its next turn; needs instructions), Objective (it plans and assigns the work itself; needs objectiveId), Mission (one mission it runs; needs vesselId and instructions) and Voyage (a voyage on a pipeline; needs vesselId). A Mission or a Voyage is dispatched now and needs your Dispatch authority; without it the call is refused with AuthorityRequired, and you ask your manager or use request_authority. Question and Objective go to an employee that runs turns (the Manage duty, or an office). Returns the task (tsk_); when it ends, its result comes back to you as a note. Assignments nested deeper than the delegation depth are refused with GuardTripped.",
+      "description": "Assign work to one of your direct reports. Kinds: Question (answered by its next turn; needs instructions), Objective (it plans and assigns the work itself; needs objectiveId), Mission (one mission it runs; needs vesselId and instructions) and Voyage (a voyage on a pipeline; needs vesselId). A Mission or a Voyage is dispatched now and needs your Dispatch authority; without it the call is refused with AuthorityRequired, and you ask your manager or use request_authority. Question and Objective go to an employee that runs turns (the Manage duty, or an office). Returns the task (tsk_); when it ends, its result comes back to you as a note. Assignments nested deeper than the delegation depth are refused with GuardTripped. To reach an employee who is not your direct report, look it up in the directory (find_employees, get_agent_card) and consult it; work itself goes down the tree.",
       "experimental": false
     },
     {
@@ -12537,268 +12881,6 @@
         }
       ],
       "description": "Join two teams, the subtrees under two employees, so that their employees reach each other directly. As their common manager you connect teams below you; across organizations a person does.",
-      "experimental": false
-    },
-    {
-      "name": "create_backlog_item",
-      "auth": "TenantAdmin",
-      "resource": "Objective:Create",
-      "arguments": [
-        {
-          "name": "acceptanceCriteria",
-          "type": "array<string>",
-          "required": false
-        },
-        {
-          "name": "backlogState",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "blockedByObjectiveIds",
-          "type": "array<string>",
-          "required": false
-        },
-        {
-          "name": "category",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "checkRunIds",
-          "type": "array<string>",
-          "required": false
-        },
-        {
-          "name": "deploymentIds",
-          "type": "array<string>",
-          "required": false
-        },
-        {
-          "name": "description",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "dueUtc",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "effort",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "evidenceLinks",
-          "type": "array<string>",
-          "required": false
-        },
-        {
-          "name": "fleetIds",
-          "type": "array<string>",
-          "required": false
-        },
-        {
-          "name": "idempotencyKey",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "incidentIds",
-          "type": "array<string>",
-          "required": false
-        },
-        {
-          "name": "kind",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "missionIds",
-          "type": "array<string>",
-          "required": false
-        },
-        {
-          "name": "nonGoals",
-          "type": "array<string>",
-          "required": false
-        },
-        {
-          "name": "owner",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "parentObjectiveId",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "planningSessionIds",
-          "type": "array<string>",
-          "required": false
-        },
-        {
-          "name": "priority",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "rank",
-          "type": "integer",
-          "required": false
-        },
-        {
-          "name": "refinementSessionIds",
-          "type": "array<string>",
-          "required": false
-        },
-        {
-          "name": "refinementSummary",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "releaseIds",
-          "type": "array<string>",
-          "required": false
-        },
-        {
-          "name": "rolloutConstraints",
-          "type": "array<string>",
-          "required": false
-        },
-        {
-          "name": "status",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "suggestedPipelineId",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "tags",
-          "type": "array<string>",
-          "required": false
-        },
-        {
-          "name": "targetVersion",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "title",
-          "type": "string",
-          "required": true
-        },
-        {
-          "name": "vesselIds",
-          "type": "array<string>",
-          "required": false
-        },
-        {
-          "name": "voyageIds",
-          "type": "array<string>",
-          "required": false
-        }
-      ],
-      "description": "Create a backlog item that can link vessels, planning sessions, voyages, checks, releases, deployments, and incidents.",
-      "experimental": false
-    },
-    {
-      "name": "create_backlog_planning_session",
-      "auth": "TenantAdmin",
-      "resource": "PlanningSession:Create",
-      "arguments": [
-        {
-          "name": "captainId",
-          "type": "string",
-          "required": true
-        },
-        {
-          "name": "fleetId",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "idempotencyKey",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "objectiveId",
-          "type": "string",
-          "required": true
-        },
-        {
-          "name": "pipelineId",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "selectedPlaybooks",
-          "type": "array<object>",
-          "required": false
-        },
-        {
-          "name": "title",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "vesselId",
-          "type": "string",
-          "required": true
-        }
-      ],
-      "description": "Create a repository-aware planning session from a backlog item while preserving the objective linkage.",
-      "experimental": false
-    },
-    {
-      "name": "create_backlog_refinement_session",
-      "auth": "TenantAdmin",
-      "resource": "ObjectiveRefinementSession:Create",
-      "arguments": [
-        {
-          "name": "captainId",
-          "type": "string",
-          "required": true
-        },
-        {
-          "name": "fleetId",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "idempotencyKey",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "initialMessage",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "objectiveId",
-          "type": "string",
-          "required": true
-        },
-        {
-          "name": "title",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "vesselId",
-          "type": "string",
-          "required": false
-        }
-      ],
-      "description": "Start a captain-backed refinement session for a backlog item. The caller must specify the captain explicitly.",
       "experimental": false
     },
     {
@@ -13242,7 +13324,7 @@
           "required": false
         }
       ],
-      "description": "Create an employee in your tenant. With no manager it is a root that answers to a person.",
+      "description": "Create an employee in your tenant. With no manager it is a root that answers to a person. A person's act: a run of an employee hires with hire_employee.",
       "experimental": false
     },
     {
@@ -13754,6 +13836,11 @@
           "required": false
         },
         {
+          "name": "conversationIds",
+          "type": "array<string>",
+          "required": false
+        },
+        {
           "name": "deploymentIds",
           "type": "array<string>",
           "required": false
@@ -13819,11 +13906,6 @@
           "required": false
         },
         {
-          "name": "planningSessionIds",
-          "type": "array<string>",
-          "required": false
-        },
-        {
           "name": "priority",
           "type": "string",
           "required": false
@@ -13831,11 +13913,6 @@
         {
           "name": "rank",
           "type": "integer",
-          "required": false
-        },
-        {
-          "name": "refinementSessionIds",
-          "type": "array<string>",
           "required": false
         },
         {
@@ -13889,7 +13966,7 @@
           "required": false
         }
       ],
-      "description": "Create an internal-first objective or intake-style record that can link vessels, planning sessions, voyages, checks, releases, deployments, and incidents.",
+      "description": "Create an internal-first objective or intake-style record that can link vessels, conversations, voyages, checks, releases, deployments, and incidents.",
       "experimental": false
     },
     {
@@ -14397,20 +14474,6 @@
         }
       ],
       "description": "Allow once, allow and remember (store an allow rule; admins only), allow for the conversation (set the conversation to Bypass; the admin thread owner only), or deny a pending CLI permission request. Deciding requires a global admin or a tenant admin of the request's tenant, or the mission or conversation owner when Permissions.AllowOwnerApproval is on. Requires a credential (not the unauthenticated loopback identity) and is refused for captain sessions, so a captain can never approve its own prompt.",
-      "experimental": false
-    },
-    {
-      "name": "delete_backlog_item",
-      "auth": "TenantAdmin",
-      "resource": "Objective:Delete",
-      "arguments": [
-        {
-          "name": "objectiveId",
-          "type": "string",
-          "required": true
-        }
-      ],
-      "description": "Delete one backlog item and its snapshot history.",
       "experimental": false
     },
     {
@@ -15081,45 +15144,6 @@
       "experimental": false
     },
     {
-      "name": "dispatch_backlog_planning_session",
-      "auth": "TenantAdmin",
-      "resource": "PlanningSession:Execute",
-      "arguments": [
-        {
-          "name": "captainTarget",
-          "type": "object",
-          "required": false
-        },
-        {
-          "name": "description",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "idempotencyKey",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "messageId",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "sessionId",
-          "type": "string",
-          "required": true
-        },
-        {
-          "name": "title",
-          "type": "string",
-          "required": false
-        }
-      ],
-      "description": "Dispatch a voyage from a planning session and link it to every backlog item linked to the session. Returns the voyage and linkedObjectiveCount; list the items with list_backlog filtered by voyageId.",
-      "experimental": false
-    },
-    {
       "name": "draft_failure_cause_rule",
       "auth": "Authenticated",
       "resource": "StageOutcome:Read",
@@ -15452,6 +15476,11 @@
           "required": false
         },
         {
+          "name": "source",
+          "type": "string",
+          "required": false
+        },
+        {
           "name": "status",
           "type": "string",
           "required": false
@@ -15492,7 +15521,7 @@
           "required": false
         }
       ],
-      "description": "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, team_connections, agent_audit, agent_tasks, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), blackbox (black box entry summaries, newest first), reveals and secrets (the vault by name and kind, never a value). Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
+      "description": "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), employee_templates, employee_template_library, hire_requests, cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, team_connections, trials, agent_audit, agent_tasks, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), blackbox (black box entry summaries, newest first), reveals and secrets (the vault by name and kind, never a value). Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
       "experimental": false
     },
     {
@@ -15649,6 +15678,25 @@
       "experimental": false
     },
     {
+      "name": "export_manifest",
+      "auth": "Authenticated",
+      "resource": "Employee:Read",
+      "arguments": [
+        {
+          "name": "employeeId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Write the employees you may see, or the subtree below one, as an organization manifest (YAML): executives, employees, managers, duties, instructions, routing by captain and login name, and authority as requests. Never writes secrets, secret grants, people or ids.",
+      "experimental": false
+    },
+    {
       "name": "find_employees",
       "auth": "Authenticated",
       "resource": "Directory:Read",
@@ -15776,48 +15824,6 @@
         }
       ],
       "description": "Read a task with its history: who assigned what to whom, its state (A2A's: Submitted, Working, InputRequired, AuthRequired, Completed, Failed, Canceled, Rejected), the voyage, mission or conversation it stands for, and its result.",
-      "experimental": false
-    },
-    {
-      "name": "get_backlog_item",
-      "auth": "Authenticated",
-      "resource": "Objective:Read",
-      "arguments": [
-        {
-          "name": "objectiveId",
-          "type": "string",
-          "required": true
-        }
-      ],
-      "description": "Inspect one backlog item including linked repositories, planning sessions, voyages, releases, deployments, incidents, and acceptance criteria.",
-      "experimental": false
-    },
-    {
-      "name": "get_backlog_planning_session",
-      "auth": "Authenticated",
-      "resource": "PlanningSession:Read",
-      "arguments": [
-        {
-          "name": "sessionId",
-          "type": "string",
-          "required": true
-        }
-      ],
-      "description": "Inspect one planning session created from backlog/objective work: the session, its captain and vessel, messageCount, and linkedObjectiveCount. Read the transcript with list_backlog_planning_session_messages and the linked items with list_backlog filtered by planningSessionId.",
-      "experimental": false
-    },
-    {
-      "name": "get_backlog_refinement_session",
-      "auth": "Authenticated",
-      "resource": "ObjectiveRefinementSession:Read",
-      "arguments": [
-        {
-          "name": "sessionId",
-          "type": "string",
-          "required": true
-        }
-      ],
-      "description": "Inspect one backlog refinement session: the session, its captain, vessel, and linked backlog item, and messageCount. Read the transcript with list_backlog_refinement_session_messages.",
       "experimental": false
     },
     {
@@ -16705,7 +16711,41 @@
           "required": true
         }
       ],
-      "description": "Inspect one objective including linked repositories, planning sessions, voyages, releases, deployments, incidents, and acceptance criteria.",
+      "description": "Inspect one objective including linked repositories, conversations, voyages, releases, deployments, incidents, and acceptance criteria.",
+      "experimental": false
+    },
+    {
+      "name": "get_organization_advice",
+      "auth": "Authenticated",
+      "resource": "Employee:Read",
+      "arguments": [
+        {
+          "name": "continuationToken",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "employeeId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "maxResults",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "skip",
+          "type": "integer",
+          "required": false
+        }
+      ],
+      "description": "Read advice about the organization: employees with no work in 30 days, managers at their span limit, two employees with the same definition, employees no captain may serve, and Agent Cards that fail the lint. Each comes with a suggestion. Changes nothing. A run of an employee sees its own subtree.",
       "experimental": false
     },
     {
@@ -16991,6 +17031,20 @@
       "experimental": false
     },
     {
+      "name": "get_trial",
+      "auth": "Authenticated",
+      "resource": "Trial:Read",
+      "arguments": [
+        {
+          "name": "trialId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Read a trial or shadow run with its counts, outcome and summary.",
+      "experimental": false
+    },
+    {
       "name": "get_usage_pricing_status",
       "auth": "Authenticated",
       "resource": "Usage:Read",
@@ -17170,6 +17224,80 @@
       "experimental": false
     },
     {
+      "name": "hire_employee",
+      "auth": "Authenticated",
+      "resource": "Employee:Create",
+      "arguments": [
+        {
+          "name": "authority",
+          "type": "array<object>",
+          "required": false
+        },
+        {
+          "name": "captainPriorities",
+          "type": "array<object>",
+          "required": false
+        },
+        {
+          "name": "defaultCaptainId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "duties",
+          "type": "array<string>",
+          "required": false
+        },
+        {
+          "name": "idempotencyKey",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "instructions",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "parentEmployeeId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "promptTemplateName",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "templateId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Hire an employee under you or an employee below you, inside your Hire authority. Its authority is what you ask for cut down to what you may pass on. Too deep or too many direct reports is refused (GuardTripped); past the headcount or the day's hire limit the hire becomes a hire request that a person decides on. Without Hire authority, in a conversation, the hire becomes a proposal. Try preview_hire first.",
+      "experimental": false
+    },
+    {
       "name": "ignore_model_alert",
       "auth": "Authenticated",
       "resource": "ModelAlert:Update",
@@ -17279,187 +17407,6 @@
         }
       ],
       "description": "Lint a mission brief before dispatch: BRIEF-DEP-001 dependency language (\"after mission 2 lands\", \"depends on\", \"mission N\") without dependsOnMissionId, BRIEF-NOOP-001 a verification-only brief that is likely to fail as NoOp, BRIEF-PATH-001 a path whose top-level directory the vessel does not have (needs vesselId), BRIEF-PATH-002 a host or parent-relative path. At most 50 findings with a suggestion each. Warnings only; dispatch runs the same lint and never refuses a brief.",
-      "experimental": false
-    },
-    {
-      "name": "list_backlog",
-      "auth": "Authenticated",
-      "resource": "Objective:Read",
-      "arguments": [
-        {
-          "name": "backlogState",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "category",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "continuationToken",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "effort",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "fleetId",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "kind",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "maxResults",
-          "type": "integer",
-          "required": false
-        },
-        {
-          "name": "owner",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "parentObjectiveId",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "priority",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "search",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "skip",
-          "type": "integer",
-          "required": false
-        },
-        {
-          "name": "status",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "targetVersion",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "vesselId",
-          "type": "string",
-          "required": false
-        }
-      ],
-      "description": "Enumerate backlog items with optional vessel, fleet, status, backlog-state, priority, and free-text filters.",
-      "experimental": false
-    },
-    {
-      "name": "list_backlog_planning_session_messages",
-      "auth": "Authenticated",
-      "resource": "PlanningSession:Read",
-      "arguments": [
-        {
-          "name": "continuationToken",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "maxResults",
-          "type": "integer",
-          "required": false
-        },
-        {
-          "name": "order",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "sessionId",
-          "type": "string",
-          "required": true
-        },
-        {
-          "name": "skip",
-          "type": "integer",
-          "required": false
-        }
-      ],
-      "description": "Read one page of a planning session's transcript (paged in the database). Newest first by default; pass order CreatedAscending for oldest first. totalRecords is the transcript length.",
-      "experimental": false
-    },
-    {
-      "name": "list_backlog_refinement_session_messages",
-      "auth": "Authenticated",
-      "resource": "ObjectiveRefinementSession:Read",
-      "arguments": [
-        {
-          "name": "continuationToken",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "maxResults",
-          "type": "integer",
-          "required": false
-        },
-        {
-          "name": "order",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "sessionId",
-          "type": "string",
-          "required": true
-        },
-        {
-          "name": "skip",
-          "type": "integer",
-          "required": false
-        }
-      ],
-      "description": "Read one page of a backlog refinement session's transcript (paged in the database). Newest first by default; pass order CreatedAscending for oldest first. totalRecords is the transcript length.",
-      "experimental": false
-    },
-    {
-      "name": "list_backlog_refinement_sessions",
-      "auth": "Authenticated",
-      "resource": "ObjectiveRefinementSession:Read",
-      "arguments": [
-        {
-          "name": "continuationToken",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "maxResults",
-          "type": "integer",
-          "required": false
-        },
-        {
-          "name": "objectiveId",
-          "type": "string",
-          "required": true
-        },
-        {
-          "name": "skip",
-          "type": "integer",
-          "required": false
-        }
-      ],
-      "description": "List captain-backed refinement sessions for one backlog item, one page at a time (paged in the database). Returns session metadata only, most-recently-updated first; read a session's transcript with list_backlog_refinement_session_messages.",
       "experimental": false
     },
     {
@@ -18533,6 +18480,35 @@
       "experimental": false
     },
     {
+      "name": "move_employee",
+      "auth": "Authenticated",
+      "resource": "Employee:Update",
+      "arguments": [
+        {
+          "name": "employeeId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "managerId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "ownerUserId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Move an employee, with everyone below it, under another manager. An agent moves only within its own subtree. Authority passed down by a manager that no longer stands above its holder is revoked.",
+      "experimental": false
+    },
+    {
       "name": "open_runtime_login_terminal",
       "auth": "TenantAdmin",
       "resource": "RuntimeLogin:Execute",
@@ -18786,6 +18762,99 @@
       "experimental": false
     },
     {
+      "name": "preview_hire",
+      "auth": "Authenticated",
+      "resource": "Employee:Read",
+      "arguments": [
+        {
+          "name": "authority",
+          "type": "array<object>",
+          "required": false
+        },
+        {
+          "name": "captainPriorities",
+          "type": "array<object>",
+          "required": false
+        },
+        {
+          "name": "defaultCaptainId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "duties",
+          "type": "array<string>",
+          "required": false
+        },
+        {
+          "name": "instructions",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "parentEmployeeId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "promptTemplateName",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "templateId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Show what hire_employee would do without doing it: the employee, the authority asked and what it is cut down to, each guard with its limit and count, and whether it would be hired, requested or refused.",
+      "experimental": false
+    },
+    {
+      "name": "preview_manifest",
+      "auth": "Authenticated",
+      "resource": "Employee:Read",
+      "arguments": [
+        {
+          "name": "grantAuthority",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "manifest",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "only",
+          "type": "array<string>",
+          "required": false
+        }
+      ],
+      "description": "Say what applying an organization manifest would do: each create, change, move, retire, template and grant with its line, and the setup checklist. A manifest that does not validate comes back with Valid false and each error with its line. Changes nothing.",
+      "experimental": false
+    },
+    {
       "name": "preview_mission_overlap",
       "auth": "Authenticated",
       "resource": "BlackBox:Read",
@@ -18817,6 +18886,162 @@
         }
       ],
       "description": "Before dispatching a mission, preview what it would overlap on a vessel: its likely files (scoped-files directive plus repository paths in the brief that exist in the vessel), the active missions whose files it shares, black box conflict hotspots and directories reserved by active missions, strongest first (at most 50), the mission dispatch would chain it after when the vessel has serializeOverlappingMissions (suggestedDependsOnMissionId), and the brief lint findings. Read-only: nothing is dispatched. dispatch and create_mission return the same warnings as overlapWarnings.",
+      "experimental": false
+    },
+    {
+      "name": "preview_move",
+      "auth": "Authenticated",
+      "resource": "Employee:Read",
+      "arguments": [
+        {
+          "name": "employeeId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "managerId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "ownerUserId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Show what moving an employee would do: where it goes, how many move with it, the authority they would lose, and why it would be refused. Changes nothing.",
+      "experimental": false
+    },
+    {
+      "name": "preview_retire",
+      "auth": "Authenticated",
+      "resource": "Employee:Read",
+      "arguments": [
+        {
+          "name": "employeeId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "successorId",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Show what retiring an employee would do: who takes its direct reports, the work and inbox items it holds, and the authority that stops with it. Changes nothing.",
+      "experimental": false
+    },
+    {
+      "name": "preview_retune",
+      "auth": "Authenticated",
+      "resource": "Employee:Read",
+      "arguments": [
+        {
+          "name": "additionalInstructions",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "confirmationMessageId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "duties",
+          "type": "array<string>",
+          "required": false
+        },
+        {
+          "name": "employeeId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "evidence",
+          "type": "array<string>",
+          "required": false
+        },
+        {
+          "name": "fleetId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "instructions",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "promptTemplateName",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "routing",
+          "type": "object",
+          "required": false
+        },
+        {
+          "name": "skillIds",
+          "type": "array<string>",
+          "required": false
+        },
+        {
+          "name": "trial",
+          "type": "object",
+          "required": false
+        },
+        {
+          "name": "vesselId",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Show what a retune would do: classes, diff, the origin the server derives, evidence found, locked fields, an earlier revision it brings back, its effect and refusals. Changes nothing.",
+      "experimental": false
+    },
+    {
+      "name": "preview_stage_resolution",
+      "auth": "Authenticated",
+      "resource": "Pipeline:Read",
+      "arguments": [
+        {
+          "name": "dispatchingEmployee",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "duty",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "employeeId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "pipeline",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Say who would do each stage of a pipeline if it were dispatched now, and why: the employee assigned, the one the stage names, the nearest employee with the duty below the employee that dispatches, a shared employee with the duty, or the built-in one. Changes nothing.",
       "experimental": false
     },
     {
@@ -19343,20 +19568,6 @@
       "experimental": false
     },
     {
-      "name": "reorder_backlog_items",
-      "auth": "TenantAdmin",
-      "resource": "Objective:Update",
-      "arguments": [
-        {
-          "name": "items",
-          "type": "array<object>",
-          "required": true
-        }
-      ],
-      "description": "Apply one or more explicit backlog rank updates using backlog terminology.",
-      "experimental": false
-    },
-    {
       "name": "reorder_objectives",
       "auth": "TenantAdmin",
       "resource": "Objective:Update",
@@ -19545,12 +19756,17 @@
           "required": true
         },
         {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        },
+        {
           "name": "successorId",
           "type": "string",
           "required": false
         }
       ],
-      "description": "Retire an employee. Its record, history and name stay, and its direct reports move to the successor, or to its manager.",
+      "description": "Retire an employee. Its record, history and name stay, its direct reports move to the successor, or to its manager, its open inbox items close and its authority is revoked. preview_retire shows what it would do.",
       "experimental": false
     },
     {
@@ -19589,6 +19805,99 @@
         }
       ],
       "description": "Land the finished work of a mission that did not land: a landing that failed, or one that is held (LandingHeld) because the employee that asked for the work may not land it. The call allows a held landing. Rebases the mission branch onto the current target and lands it.",
+      "experimental": false
+    },
+    {
+      "name": "retune_employee",
+      "auth": "Authenticated",
+      "resource": "Employee:Update",
+      "arguments": [
+        {
+          "name": "additionalInstructions",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "confirmationMessageId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "duties",
+          "type": "array<string>",
+          "required": false
+        },
+        {
+          "name": "employeeId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "evidence",
+          "type": "array<string>",
+          "required": false
+        },
+        {
+          "name": "fleetId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "instructions",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "promptTemplateName",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "routing",
+          "type": "object",
+          "required": false
+        },
+        {
+          "name": "skillIds",
+          "type": "array<string>",
+          "required": false
+        },
+        {
+          "name": "trial",
+          "type": "object",
+          "required": false
+        },
+        {
+          "name": "vesselId",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Change the instructions, skills, duties or routing of an employee below you. A self-initiated retune cites evidence and is limited by the retune guards; one a person accepted cites confirmationMessageId. With trial it is tried first; with vesselId or fleetId it is written as a project override.",
+      "experimental": false
+    },
+    {
+      "name": "revert_manifest",
+      "auth": "Authenticated",
+      "resource": "Employee:Update",
+      "arguments": [
+        {
+          "name": "applyId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Undo a manifest apply, last step first: retire the employees it hired, roll back the definitions it changed, move employees back and revoke what it granted. A step whose employee changed again since is left, with the reason. A signed-in person only.",
       "experimental": false
     },
     {
@@ -20176,30 +20485,6 @@
       "experimental": false
     },
     {
-      "name": "send_backlog_refinement_message",
-      "auth": "TenantAdmin",
-      "resource": "ObjectiveRefinementSession:Execute",
-      "arguments": [
-        {
-          "name": "content",
-          "type": "string",
-          "required": true
-        },
-        {
-          "name": "idempotencyKey",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "sessionId",
-          "type": "string",
-          "required": true
-        }
-      ],
-      "description": "Append one user message to a backlog refinement session and launch the next captain turn.",
-      "experimental": false
-    },
-    {
       "name": "send_conversation_message",
       "auth": "Authenticated",
       "resource": "Conversation:Execute",
@@ -20432,30 +20717,45 @@
       "experimental": false
     },
     {
-      "name": "status",
+      "name": "start_trial",
       "auth": "Authenticated",
-      "resource": "Status:Read",
-      "arguments": [],
-      "description": "Get aggregate status of active work in Armada: captain counts by state, mission counts by status, active voyage counts (ActiveVoyages, InProgressVoyages, OpenVoyages), and the 10 most recent signals. Page through the active voyages with progress with list_voyage_progress. A global administrator sees every tenant; any other caller sees only its own tenant.",
-      "experimental": false
-    },
-    {
-      "name": "stop_backlog_refinement_session",
-      "auth": "TenantAdmin",
-      "resource": "ObjectiveRefinementSession:Execute",
+      "resource": "Employee:Create",
       "arguments": [
+        {
+          "name": "employeeId",
+          "type": "string",
+          "required": true
+        },
         {
           "name": "idempotencyKey",
           "type": "string",
           "required": false
         },
         {
-          "name": "sessionId",
+          "name": "options",
+          "type": "object",
+          "required": false
+        },
+        {
+          "name": "reason",
           "type": "string",
+          "required": false
+        },
+        {
+          "name": "revisionNumber",
+          "type": "integer",
           "required": true
         }
       ],
-      "description": "Request stop for one active backlog refinement session and release the selected captain.",
+      "description": "Try a draft revision of an employee: a trial on a share of its real missions, or a shadow run that replays its finished missions read only.",
+      "experimental": false
+    },
+    {
+      "name": "status",
+      "auth": "Authenticated",
+      "resource": "Status:Read",
+      "arguments": [],
+      "description": "Get aggregate status of active work in Armada: captain counts by state, mission counts by status, active voyage counts (ActiveVoyages, InProgressVoyages, OpenVoyages), and the 10 most recent signals. Page through the active voyages with progress with list_voyage_progress. A global administrator sees every tenant; any other caller sees only its own tenant.",
       "experimental": false
     },
     {
@@ -20510,27 +20810,22 @@
       "experimental": false
     },
     {
-      "name": "summarize_backlog_refinement_session",
-      "auth": "TenantAdmin",
-      "resource": "ObjectiveRefinementSession:Execute",
+      "name": "stop_trial",
+      "auth": "Authenticated",
+      "resource": "Trial:Update",
       "arguments": [
         {
-          "name": "idempotencyKey",
+          "name": "reason",
           "type": "string",
           "required": false
         },
         {
-          "name": "messageId",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "sessionId",
+          "name": "trialId",
           "type": "string",
           "required": true
         }
       ],
-      "description": "Create or select a structured backlog-refinement summary from one refinement session.",
+      "description": "Stop a trial or shadow run early. Its revision is rolled back. A person, or a manager above the employee.",
       "experimental": false
     },
     {
@@ -20730,175 +21025,6 @@
         }
       ],
       "description": "Write over the Agent Card of an employee below you (a person: one they may edit). Replaces every override: description, documentationUrl, iconUrl, providerOrganization, providerUrl, defaultInputModes, defaultOutputModes, and skills (by the Id of a generated skill such as duty-build, with name, description, tags, examples or hidden; a new Id adds a skill). Send none to restore the generated card.",
-      "experimental": false
-    },
-    {
-      "name": "update_backlog_item",
-      "auth": "TenantAdmin",
-      "resource": "Objective:Update",
-      "arguments": [
-        {
-          "name": "acceptanceCriteria",
-          "type": "array<string>",
-          "required": false
-        },
-        {
-          "name": "backlogState",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "blockedByObjectiveIds",
-          "type": "array<string>",
-          "required": false
-        },
-        {
-          "name": "category",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "checkRunIds",
-          "type": "array<string>",
-          "required": false
-        },
-        {
-          "name": "deploymentIds",
-          "type": "array<string>",
-          "required": false
-        },
-        {
-          "name": "description",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "dueUtc",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "effort",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "evidenceLinks",
-          "type": "array<string>",
-          "required": false
-        },
-        {
-          "name": "fleetIds",
-          "type": "array<string>",
-          "required": false
-        },
-        {
-          "name": "incidentIds",
-          "type": "array<string>",
-          "required": false
-        },
-        {
-          "name": "kind",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "missionIds",
-          "type": "array<string>",
-          "required": false
-        },
-        {
-          "name": "nonGoals",
-          "type": "array<string>",
-          "required": false
-        },
-        {
-          "name": "objectiveId",
-          "type": "string",
-          "required": true
-        },
-        {
-          "name": "owner",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "parentObjectiveId",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "planningSessionIds",
-          "type": "array<string>",
-          "required": false
-        },
-        {
-          "name": "priority",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "rank",
-          "type": "integer",
-          "required": false
-        },
-        {
-          "name": "refinementSessionIds",
-          "type": "array<string>",
-          "required": false
-        },
-        {
-          "name": "refinementSummary",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "releaseIds",
-          "type": "array<string>",
-          "required": false
-        },
-        {
-          "name": "rolloutConstraints",
-          "type": "array<string>",
-          "required": false
-        },
-        {
-          "name": "status",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "suggestedPipelineId",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "tags",
-          "type": "array<string>",
-          "required": false
-        },
-        {
-          "name": "targetVersion",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "title",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "vesselIds",
-          "type": "array<string>",
-          "required": false
-        },
-        {
-          "name": "voyageIds",
-          "type": "array<string>",
-          "required": false
-        }
-      ],
-      "description": "Update one backlog item, including prioritization, category, linked entities, and refinement metadata.",
       "experimental": false
     },
     {
@@ -21793,6 +21919,11 @@
           "required": false
         },
         {
+          "name": "conversationIds",
+          "type": "array<string>",
+          "required": false
+        },
+        {
           "name": "deploymentIds",
           "type": "array<string>",
           "required": false
@@ -21858,11 +21989,6 @@
           "required": false
         },
         {
-          "name": "planningSessionIds",
-          "type": "array<string>",
-          "required": false
-        },
-        {
           "name": "priority",
           "type": "string",
           "required": false
@@ -21870,11 +21996,6 @@
         {
           "name": "rank",
           "type": "integer",
-          "required": false
-        },
-        {
-          "name": "refinementSessionIds",
-          "type": "array<string>",
           "required": false
         },
         {
@@ -22915,8 +23036,11 @@
       "answer_inbox_item",
       "apply_blackbox_recommendation",
       "apply_fleet_recommendations",
+      "apply_manifest",
       "apply_model_alert_action",
       "approve_deployment",
+      "approve_evaluation_set",
+      "approve_hire_request",
       "approve_mission_review",
       "approve_proposal",
       "authorize_captain_selection_recovery",
@@ -22949,6 +23073,7 @@
       "create_credential",
       "create_deployment",
       "create_employee",
+      "create_employee_template",
       "create_enrollment_code",
       "create_environment",
       "create_executive",
@@ -22996,6 +23121,7 @@
       "delete_deployment",
       "delete_dock",
       "delete_docks",
+      "delete_employee_template",
       "delete_environment",
       "delete_event",
       "delete_events",
@@ -23033,6 +23159,7 @@
       "delete_workflow_profiles",
       "delete_workspace_entry",
       "deny_deployment",
+      "deny_hire_request",
       "deny_mission_review",
       "diff_blackbox_entries",
       "disable_harbor",
@@ -23051,6 +23178,7 @@
       "evaluate_model_endpoint",
       "evaluate_vessel_health",
       "export_blackbox_fixture",
+      "export_manifest",
       "find_employees",
       "fleet_action_run_status",
       "freeze",
@@ -23091,8 +23219,11 @@
       "get_employee",
       "get_employee_by_name",
       "get_employee_duties",
+      "get_employee_locks",
       "get_employee_revision",
       "get_employee_skills",
+      "get_employee_template",
+      "get_employee_template_library_entry",
       "get_environment",
       "get_event",
       "get_executive",
@@ -23105,10 +23236,12 @@
       "get_handoff_artifact",
       "get_harbor",
       "get_harbor_metrics",
+      "get_hire_request",
       "get_inbox_item",
       "get_incident",
       "get_job",
       "get_lineage",
+      "get_manifest_apply",
       "get_memory",
       "get_merge_entry",
       "get_mission",
@@ -23129,6 +23262,7 @@
       "get_model_scorecard",
       "get_mux_endpoint",
       "get_objective",
+      "get_organization_advice",
       "get_organization_tree",
       "get_outbound_allowed_networks",
       "get_pipeline",
@@ -23157,6 +23291,7 @@
       "get_tenant_entitlements",
       "get_tenant_export",
       "get_tenant_usage",
+      "get_trial",
       "get_upgrade_report",
       "get_usage_pricing_status",
       "get_usage_series",
@@ -23183,8 +23318,10 @@
       "get_workspace_tree",
       "grant_authority",
       "health_check_model_endpoints",
+      "hire_employee",
       "ignore_model_alert",
       "import_check_run",
+      "import_employee_template",
       "import_github_objectives",
       "import_runtime_login",
       "import_vessels",
@@ -23214,7 +23351,9 @@
       "list_conversations",
       "list_credentials",
       "list_docks",
+      "list_employee_template_library",
       "list_environments",
+      "list_evaluation_sets",
       "list_events",
       "list_executive_templates",
       "list_executives",
@@ -23225,6 +23364,7 @@
       "list_harbor_jobs",
       "list_history",
       "list_installed_runtimes",
+      "list_manifest_applies",
       "list_merge_queue",
       "list_mission_blackbox_entries",
       "list_mission_pull_request_checks",
@@ -23239,6 +23379,7 @@
       "list_mux_endpoints",
       "list_objectives",
       "list_office_members",
+      "list_organization_advice",
       "list_prompt_templates",
       "list_proposals",
       "list_push_devices",
@@ -23265,12 +23406,14 @@
       "list_voyage_progress",
       "list_voyages",
       "list_workspace_active_missions",
+      "lock_employee",
       "mark_account_notice_sent",
       "mark_conversation_read",
       "mark_conversation_unread",
       "mark_upgrade_report_seen",
       "merge_vessel_branches",
       "migrate_blackbox_storage",
+      "move_employee",
       "open_runtime_login_terminal",
       "open_workspace_terminal",
       "pin_blackbox",
@@ -23280,8 +23423,14 @@
       "preview_employee_prompt",
       "preview_executive",
       "preview_freeze",
+      "preview_hire",
+      "preview_manifest",
       "preview_mission_captain_selection",
       "preview_mission_overlap",
+      "preview_move",
+      "preview_retire",
+      "preview_retune",
+      "preview_stage_resolution",
       "preview_workflow_profile",
       "probe_harbor",
       "process_merge_entry",
@@ -23316,12 +23465,15 @@
       "restart_mission",
       "restart_server",
       "restore",
+      "restore_employee",
       "retire_employee",
       "retire_executive",
       "retry_check_run",
       "retry_landing",
+      "retune_employee",
       "reveal_credential",
       "reveal_secret",
+      "revert_manifest",
       "revoke_authority",
       "rollback_deployment",
       "rollback_employee",
@@ -23351,16 +23503,19 @@
       "set_vessel_health_override",
       "snooze_inbox_item",
       "start_runbook_execution",
+      "start_trial",
       "status",
       "stop_captain",
       "stop_harbor_job",
       "stop_server",
+      "stop_trial",
       "summarize_conversation",
       "sync_github_actions",
       "test_push_device",
       "token_usage_summary",
       "transition_mission_status",
       "unfreeze",
+      "unlock_employee",
       "unpin_blackbox",
       "unstick_dock",
       "update_agent_card",
@@ -23373,6 +23528,7 @@
       "update_credential_reveal_scope",
       "update_deployment",
       "update_employee",
+      "update_employee_template",
       "update_environment",
       "update_executive",
       "update_failure_cause_rule",
@@ -23416,6 +23572,7 @@
       "vessel_health",
       "voyage_tree",
       "whoami",
+      "withdraw_evaluation_set",
       "write_battery_pack_file"
     ],
     "commandRoutes": {
@@ -23424,8 +23581,11 @@
       "answer_inbox_item": "POST /api/v1/inbox/{id}/answer",
       "apply_blackbox_recommendation": "POST /api/v1/blackbox/{id}/recommendations/{recommendationId}/apply",
       "apply_fleet_recommendations": "POST /api/v1/vessels/import/batches/{id}/fleet-recommendations/apply",
+      "apply_manifest": "POST /api/v1/organization/manifest/apply",
       "apply_model_alert_action": "POST /api/v1/model-alerts/{id}/apply",
       "approve_deployment": "POST /api/v1/deployments/{id}/approve",
+      "approve_evaluation_set": "PUT /api/v1/evaluation-sets/{packId}",
+      "approve_hire_request": "POST /api/v1/hire-requests/{id}/approve",
       "approve_mission_review": "POST /api/v1/missions/{id}/review/approve",
       "approve_proposal": "POST /api/v1/conversations/{id}/proposals/{pid}/approve",
       "authorize_captain_selection_recovery": "POST /api/v1/missions/{id}/captain-selection/recovery",
@@ -23457,6 +23617,7 @@
       "create_credential": "POST /api/v1/credentials",
       "create_deployment": "POST /api/v1/deployments",
       "create_employee": "POST /api/v1/employees",
+      "create_employee_template": "POST /api/v1/employee-templates",
       "create_enrollment_code": "POST /api/v1/credentials/enrollment-codes",
       "create_environment": "POST /api/v1/environments",
       "create_executive": "POST /api/v1/executives",
@@ -23504,6 +23665,7 @@
       "delete_deployment": "DELETE /api/v1/deployments/{id}",
       "delete_dock": "DELETE /api/v1/docks/{id}",
       "delete_docks": "POST /api/v1/docks/delete/multiple",
+      "delete_employee_template": "DELETE /api/v1/employee-templates/{id}",
       "delete_environment": "DELETE /api/v1/environments/{id}",
       "delete_event": "DELETE /api/v1/events/{id}",
       "delete_events": "POST /api/v1/events/delete/multiple",
@@ -23541,6 +23703,7 @@
       "delete_workflow_profiles": "POST /api/v1/workflow-profiles/delete/multiple",
       "delete_workspace_entry": "DELETE /api/v1/workspace/vessels/{vesselId}/entry",
       "deny_deployment": "POST /api/v1/deployments/{id}/deny",
+      "deny_hire_request": "POST /api/v1/hire-requests/{id}/deny",
       "deny_mission_review": "POST /api/v1/missions/{id}/review/deny",
       "diff_blackbox_entries": "GET /api/v1/blackbox/{id}/diff/{otherId}",
       "disable_harbor": "POST /api/v1/harbors/{id}/disable",
@@ -23558,6 +23721,7 @@
       "evaluate_model_endpoint": "POST /api/v1/model-endpoints/{id}/evaluate",
       "evaluate_vessel_health": "POST /api/v1/vessel-health/evaluate",
       "export_blackbox_fixture": "POST /api/v1/blackbox/{id}/export-fixture",
+      "export_manifest": "GET /api/v1/organization/manifest",
       "find_employees": "GET /api/v1/directory",
       "fleet_action_run_status": "GET /api/v1/fleet-action-runs/{id}",
       "freeze": "POST /api/v1/freezes",
@@ -23598,8 +23762,11 @@
       "get_employee": "GET /api/v1/employees/{id}",
       "get_employee_by_name": "GET /api/v1/employees/by-name/{name}",
       "get_employee_duties": "GET /api/v1/employees/{id}/duties",
+      "get_employee_locks": "GET /api/v1/employees/{id}/locks",
       "get_employee_revision": "GET /api/v1/employees/{id}/revisions/{number}",
       "get_employee_skills": "GET /api/v1/employees/{id}/skills",
+      "get_employee_template": "GET /api/v1/employee-templates/{id}",
+      "get_employee_template_library_entry": "GET /api/v1/employee-templates/library/{name}",
       "get_environment": "GET /api/v1/environments/{id}",
       "get_event": "GET /api/v1/events/{id}",
       "get_executive": "GET /api/v1/executives/{id}",
@@ -23612,10 +23779,12 @@
       "get_handoff_artifact": "GET /api/v1/handoff-artifacts/{id}",
       "get_harbor": "GET /api/v1/harbors/{id}",
       "get_harbor_metrics": "GET /api/v1/harbors/{id}/metrics",
+      "get_hire_request": "GET /api/v1/hire-requests/{id}",
       "get_inbox_item": "GET /api/v1/inbox/{id}",
       "get_incident": "GET /api/v1/incidents/{id}",
       "get_job": "GET /api/v1/jobs/{id}",
       "get_lineage": "GET /api/v1/lineages/{id}",
+      "get_manifest_apply": "GET /api/v1/organization/manifest/applies/{id}",
       "get_memory": "GET /api/v1/memories/{id}",
       "get_merge_entry": "GET /api/v1/merge-queue/{id}",
       "get_mission": "GET /api/v1/missions/{id}",
@@ -23636,6 +23805,7 @@
       "get_model_scorecard": "GET /api/v1/model-profiles/{id}/scorecard",
       "get_mux_endpoint": "GET /api/v1/runtimes/mux/endpoints/{name}",
       "get_objective": "GET /api/v1/objectives/{id}",
+      "get_organization_advice": "GET /api/v1/organization/advice",
       "get_organization_tree": "GET /api/v1/organization/tree",
       "get_outbound_allowed_networks": "GET /api/v1/outbound/allowed-networks",
       "get_pipeline": "GET /api/v1/pipelines/{name}",
@@ -23664,6 +23834,7 @@
       "get_tenant_entitlements": "GET /api/v1/tenants/{id}/entitlements",
       "get_tenant_export": "GET /api/v1/tenants/{id}/exports/{exportId}",
       "get_tenant_usage": "GET /api/v1/tenants/{id}/usage",
+      "get_trial": "GET /api/v1/trials/{id}",
       "get_upgrade_report": "GET /api/v1/upgrade-report",
       "get_usage_pricing_status": "GET /api/v1/usage/pricing",
       "get_usage_series": "GET /api/v1/usage/series",
@@ -23690,8 +23861,10 @@
       "get_workspace_tree": "GET /api/v1/workspace/vessels/{vesselId}/tree",
       "grant_authority": "POST /api/v1/employees/{id}/authority",
       "health_check_model_endpoints": "POST /api/v1/model-endpoints/health-check",
+      "hire_employee": "POST /api/v1/employees/hire",
       "ignore_model_alert": "POST /api/v1/model-alerts/{id}/ignore",
       "import_check_run": "POST /api/v1/check-runs/import",
+      "import_employee_template": "POST /api/v1/employee-templates/import",
       "import_github_objectives": "POST /api/v1/objectives/import/github",
       "import_runtime_login": "POST /api/v1/runtime-logins/{id}/import",
       "import_vessels": "POST /api/v1/vessels/import",
@@ -23721,7 +23894,9 @@
       "list_conversations": "POST /api/v1/conversations/enumerate",
       "list_credentials": "POST /api/v1/credentials/enumerate",
       "list_docks": "POST /api/v1/docks/enumerate",
+      "list_employee_template_library": "GET /api/v1/employee-templates/library",
       "list_environments": "POST /api/v1/environments/enumerate",
+      "list_evaluation_sets": "GET /api/v1/evaluation-sets",
       "list_events": "POST /api/v1/events/enumerate",
       "list_executive_templates": "GET /api/v1/executives/templates",
       "list_executives": "POST /api/v1/executives/enumerate",
@@ -23732,6 +23907,7 @@
       "list_harbor_jobs": "POST /api/v1/harbors/{id}/jobs/enumerate",
       "list_history": "POST /api/v1/history/enumerate",
       "list_installed_runtimes": "GET /api/v1/runtimes/installed",
+      "list_manifest_applies": "POST /api/v1/organization/manifest/applies/enumerate",
       "list_merge_queue": "POST /api/v1/merge-queue/enumerate",
       "list_mission_blackbox_entries": "POST /api/v1/missions/{id}/blackbox/entries/enumerate",
       "list_mission_pull_request_checks": "POST /api/v1/missions/{id}/github/pull-request/checks/enumerate",
@@ -23746,6 +23922,7 @@
       "list_mux_endpoints": "POST /api/v1/runtimes/mux/endpoints/enumerate",
       "list_objectives": "POST /api/v1/objectives/enumerate",
       "list_office_members": "POST /api/v1/executives/{id}/members/enumerate",
+      "list_organization_advice": "POST /api/v1/organization/advice/enumerate",
       "list_prompt_templates": "POST /api/v1/prompt-templates/enumerate",
       "list_proposals": "POST /api/v1/conversations/{id}/proposals/enumerate",
       "list_push_devices": "POST /api/v1/push/devices/enumerate",
@@ -23772,12 +23949,14 @@
       "list_voyage_progress": "POST /api/v1/voyages/progress/enumerate",
       "list_voyages": "POST /api/v1/voyages/enumerate",
       "list_workspace_active_missions": "POST /api/v1/workspace/vessels/{vesselId}/active-missions/enumerate",
+      "lock_employee": "PUT /api/v1/employees/{id}/locks",
       "mark_account_notice_sent": "POST /api/v1/account-notices/{id}/sent",
       "mark_conversation_read": "POST /api/v1/conversations/{id}/read",
       "mark_conversation_unread": "POST /api/v1/conversations/{id}/unread",
       "mark_upgrade_report_seen": "POST /api/v1/upgrade-report/seen",
       "merge_vessel_branches": "POST /api/v1/vessels/{id}/branches/merge",
       "migrate_blackbox_storage": "POST /api/v1/blackbox/storage/migrate",
+      "move_employee": "POST /api/v1/employees/{id}/move",
       "open_runtime_login_terminal": "POST /api/v1/runtime-logins/{id}/open-terminal",
       "open_workspace_terminal": "POST /api/v1/workspace/vessels/{vesselId}/open-terminal",
       "pin_blackbox": "POST /api/v1/blackbox/{id}/pin",
@@ -23787,8 +23966,14 @@
       "preview_employee_prompt": "GET /api/v1/project-profiles/{id}/employee-preview/{employee}",
       "preview_executive": "POST /api/v1/executives/preview",
       "preview_freeze": "POST /api/v1/freezes/preview",
+      "preview_hire": "POST /api/v1/employees/hire/preview",
+      "preview_manifest": "POST /api/v1/organization/manifest/apply/preview",
       "preview_mission_captain_selection": "POST /api/v1/missions/{id}/captain-selection/preview",
       "preview_mission_overlap": "POST /api/v1/vessels/{id}/overlap-preview",
+      "preview_move": "POST /api/v1/employees/{id}/move/preview",
+      "preview_retire": "POST /api/v1/employees/{id}/retire/preview",
+      "preview_retune": "POST /api/v1/employees/{id}/retune/preview",
+      "preview_stage_resolution": "POST /api/v1/pipelines/{name}/resolution/preview",
       "preview_workflow_profile": "GET /api/v1/workflow-profiles/preview/vessels/{vesselId}",
       "probe_harbor": "POST /api/v1/harbors/{id}/probe",
       "process_merge_entry": "POST /api/v1/merge-queue/{id}/process",
@@ -23822,12 +24007,15 @@
       "resolve_workflow_profile": "GET /api/v1/workflow-profiles/resolve/vessels/{vesselId}",
       "restart_mission": "POST /api/v1/missions/{id}/restart",
       "restart_server": "POST /api/v1/server/restart",
+      "restore_employee": "POST /api/v1/employees/{id}/restore",
       "retire_employee": "DELETE /api/v1/employees/{id}",
       "retire_executive": "DELETE /api/v1/executives/{id}",
       "retry_check_run": "POST /api/v1/check-runs/{id}/retry",
       "retry_landing": "POST /api/v1/missions/{id}/retry-landing",
+      "retune_employee": "POST /api/v1/employees/{id}/retune",
       "reveal_credential": "POST /api/v1/credentials/{id}/reveal",
       "reveal_secret": "POST /api/v1/secrets/{id}/reveal",
+      "revert_manifest": "POST /api/v1/organization/manifest/applies/{id}/revert",
       "revoke_authority": "DELETE /api/v1/employees/{id}/authority/{itemId}",
       "rollback_deployment": "POST /api/v1/deployments/{id}/rollback",
       "rollback_employee": "POST /api/v1/employees/{id}/revisions/{number}/rollback",
@@ -23857,16 +24045,19 @@
       "set_vessel_health_override": "PUT /api/v1/vessels/{id}/health/overrides/{criterion}",
       "snooze_inbox_item": "POST /api/v1/inbox/{id}/snooze",
       "start_runbook_execution": "POST /api/v1/runbooks/{id}/executions",
+      "start_trial": "POST /api/v1/employees/{id}/trials",
       "status": "GET /api/v1/status",
       "stop_captain": "POST /api/v1/captains/{id}/stop",
       "stop_harbor_job": "POST /api/v1/harbors/{id}/jobs/{jobId}/stop",
       "stop_server": "POST /api/v1/server/stop",
+      "stop_trial": "POST /api/v1/trials/{id}/stop",
       "summarize_conversation": "POST /api/v1/conversations/{id}/summarize",
       "sync_github_actions": "POST /api/v1/check-runs/sync/github-actions",
       "test_push_device": "POST /api/v1/push/devices/{id}/test",
       "token_usage_summary": "GET /api/v1/token-usage/summary",
       "transition_mission_status": "PUT /api/v1/missions/{id}/status",
       "unfreeze": "POST /api/v1/freezes/{id}/release",
+      "unlock_employee": "DELETE /api/v1/employees/{id}/locks",
       "unpin_blackbox": "POST /api/v1/blackbox/{id}/unpin",
       "unstick_dock": "POST /api/v1/docks/{id}/unstick",
       "update_agent_card": "PUT /api/v1/employees/{id}/agent-card",
@@ -23879,6 +24070,7 @@
       "update_credential_reveal_scope": "PUT /api/v1/credentials/{id}/reveal-scope",
       "update_deployment": "PUT /api/v1/deployments/{id}",
       "update_employee": "PUT /api/v1/employees/{id}",
+      "update_employee_template": "PUT /api/v1/employee-templates/{id}",
       "update_environment": "PUT /api/v1/environments/{id}",
       "update_executive": "PUT /api/v1/executives/{id}",
       "update_failure_cause_rule": "PUT /api/v1/failure-cause-rules/{id}",
@@ -23922,6 +24114,7 @@
       "vessel_health": "GET /api/v1/vessels/{id}/health",
       "voyage_tree": "GET /api/v1/voyages/{id}/tree",
       "whoami": "GET /api/v1/whoami",
+      "withdraw_evaluation_set": "DELETE /api/v1/evaluation-sets/{packId}",
       "write_battery_pack_file": "PUT /api/v1/battery/packs/{packId}/files"
     },
     "events": [
@@ -24382,6 +24575,14 @@
         "generic": false
       },
       {
+        "type": "employee.hired",
+        "scope": "tenant",
+        "hasMessage": true,
+        "payloadType": "ArmadaEvent",
+        "fields": [],
+        "generic": false
+      },
+      {
         "type": "employee.inbox.changed",
         "scope": "user",
         "hasMessage": false,
@@ -24392,6 +24593,22 @@
           "queuedMessageIds",
           "waitReason",
           "waitDetail"
+        ],
+        "generic": false
+      },
+      {
+        "type": "employee.retuned",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "employeeId",
+          "revisionId",
+          "origin",
+          "classes",
+          "effect",
+          "trialId",
+          "changedUtc"
         ],
         "generic": false
       },
@@ -24917,236 +25134,11 @@
         "generic": true
       },
       {
-        "type": "objective-refinement-session.applied",
-        "scope": "tenant",
-        "hasMessage": true,
-        "payloadType": null,
-        "fields": [
-          "sessionId",
-          "objectiveId",
-          "summary"
-        ],
-        "generic": false
-      },
-      {
-        "type": "objective-refinement-session.changed",
-        "scope": "tenant",
-        "hasMessage": true,
-        "payloadType": null,
-        "fields": [
-          "session"
-        ],
-        "generic": false
-      },
-      {
-        "type": "objective-refinement-session.created",
-        "scope": "tenant",
-        "hasMessage": true,
-        "payloadType": null,
-        "fields": [
-          "entityType",
-          "entityId",
-          "captainId",
-          "missionId",
-          "vesselId",
-          "voyageId"
-        ],
-        "generic": true
-      },
-      {
-        "type": "objective-refinement-session.deleted",
-        "scope": "tenant",
-        "hasMessage": true,
-        "payloadType": null,
-        "fields": [
-          "sessionId",
-          "objectiveId"
-        ],
-        "generic": false
-      },
-      {
-        "type": "objective-refinement-session.message.created",
-        "scope": "tenant",
-        "hasMessage": true,
-        "payloadType": null,
-        "fields": [
-          "sessionId",
-          "objectiveId",
-          "message"
-        ],
-        "generic": false
-      },
-      {
-        "type": "objective-refinement-session.message.updated",
-        "scope": "tenant",
-        "hasMessage": true,
-        "payloadType": null,
-        "fields": [
-          "sessionId",
-          "objectiveId",
-          "message"
-        ],
-        "generic": false
-      },
-      {
-        "type": "objective-refinement-session.stopped",
-        "scope": "tenant",
-        "hasMessage": true,
-        "payloadType": null,
-        "fields": [
-          "entityType",
-          "entityId",
-          "captainId",
-          "missionId",
-          "vesselId",
-          "voyageId"
-        ],
-        "generic": true
-      },
-      {
-        "type": "objective-refinement-session.summary.created",
-        "scope": "tenant",
-        "hasMessage": true,
-        "payloadType": null,
-        "fields": [
-          "sessionId",
-          "messageId",
-          "summary"
-        ],
-        "generic": false
-      },
-      {
         "type": "objective.changed",
         "scope": "tenant",
         "hasMessage": false,
         "payloadType": "Objective",
         "fields": [],
-        "generic": false
-      },
-      {
-        "type": "planning-session.changed",
-        "scope": "tenant",
-        "hasMessage": true,
-        "payloadType": null,
-        "fields": [
-          "session"
-        ],
-        "generic": false
-      },
-      {
-        "type": "planning-session.created",
-        "scope": "tenant",
-        "hasMessage": true,
-        "payloadType": null,
-        "fields": [
-          "entityType",
-          "entityId",
-          "captainId",
-          "missionId",
-          "vesselId",
-          "voyageId"
-        ],
-        "generic": true
-      },
-      {
-        "type": "planning-session.deleted",
-        "scope": "tenant",
-        "hasMessage": true,
-        "payloadType": null,
-        "fields": [
-          "sessionId"
-        ],
-        "generic": false
-      },
-      {
-        "type": "planning-session.dispatch.created",
-        "scope": "tenant",
-        "hasMessage": true,
-        "payloadType": null,
-        "fields": [
-          "sessionId",
-          "voyageId",
-          "messageId"
-        ],
-        "generic": false
-      },
-      {
-        "type": "planning-session.message.created",
-        "scope": "tenant",
-        "hasMessage": true,
-        "payloadType": null,
-        "fields": [
-          "sessionId",
-          "message"
-        ],
-        "generic": false
-      },
-      {
-        "type": "planning-session.message.updated",
-        "scope": "tenant",
-        "hasMessage": true,
-        "payloadType": null,
-        "fields": [
-          "sessionId",
-          "message"
-        ],
-        "generic": false
-      },
-      {
-        "type": "planning-session.stopped",
-        "scope": "tenant",
-        "hasMessage": true,
-        "payloadType": null,
-        "fields": [
-          "entityType",
-          "entityId",
-          "captainId",
-          "missionId",
-          "vesselId",
-          "voyageId"
-        ],
-        "generic": true
-      },
-      {
-        "type": "planning-session.summary.created",
-        "scope": "tenant",
-        "hasMessage": true,
-        "payloadType": null,
-        "fields": [
-          "sessionId",
-          "messageId",
-          "draft"
-        ],
-        "generic": false
-      },
-      {
-        "type": "planning-session.thinking",
-        "scope": "tenant",
-        "hasMessage": true,
-        "payloadType": null,
-        "fields": [
-          "sessionId",
-          "messageId",
-          "delta"
-        ],
-        "generic": false
-      },
-      {
-        "type": "planning-session.tool",
-        "scope": "tenant",
-        "hasMessage": true,
-        "payloadType": null,
-        "fields": [
-          "sessionId",
-          "messageId",
-          "phase",
-          "id",
-          "name",
-          "arguments",
-          "ok",
-          "elapsedMs",
-          "result"
-        ],
         "generic": false
       },
       {
@@ -25221,6 +25213,21 @@
           "employeeId",
           "callerEmployeeId",
           "lineageId"
+        ],
+        "generic": false
+      },
+      {
+        "type": "trial.changed",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "trialId",
+          "employeeId",
+          "revisionId",
+          "state",
+          "outcome",
+          "changedUtc"
         ],
         "generic": false
       },
@@ -31392,6 +31399,148 @@
       ]
     },
     {
+      "command": "employee hire",
+      "description": "Hire an employee from a template or a definition; --dry-run prints the preview",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "captain",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "dry-run",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "duty",
+          "short": null,
+          "valueKind": "vector",
+          "type": "String[]",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "instructions-file",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "manager",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reason",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "template",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "title",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
       "command": "employee ladder",
       "description": "Show or replace an employee's tier-up ladder",
       "parameters": [
@@ -31556,6 +31705,210 @@
       ]
     },
     {
+      "command": "employee lock",
+      "description": "Lock an employee, or fields of it, against retuning",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "field",
+          "short": null,
+          "valueKind": "vector",
+          "type": "String[]",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reason",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "employee move",
+      "description": "Move an employee, with everyone below it, under another manager; --dry-run shows what it would do",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "dry-run",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "manager",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reason",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "root",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
       "command": "employee priorities",
       "description": "Replace an employee's captain priorities, or set its selection strategy",
       "parameters": [
@@ -31653,6 +32006,368 @@
           "short": null,
           "valueKind": "flag",
           "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "employee restore",
+      "description": "Bring a retired employee back",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "manager",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reason",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "employee retire",
+      "description": "Retire an employee; --dry-run shows its open work and the authority that stops",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "dry-run",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reason",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "successor",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "employee retune",
+      "description": "Change an employee's instructions or duties; --trial or --shadow tries it first, --dry-run shows the diff",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "dry-run",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "duty",
+          "short": null,
+          "valueKind": "vector",
+          "type": "String[]",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "evidence",
+          "short": null,
+          "valueKind": "vector",
+          "type": "String[]",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "fleet",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "instructions",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "instructions-file",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reason",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "shadow",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "template",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "trial",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "vessel",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
           "required": false
         }
       ]
@@ -32005,6 +32720,404 @@
           "short": null,
           "valueKind": "scalar",
           "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "employee unlock",
+      "description": "Remove locks from an employee",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "field",
+          "short": null,
+          "valueKind": "vector",
+          "type": "String[]",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reason",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "employee-template import",
+      "description": "Add a template from a role file, or from the library by name",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "file-or-library-name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "employee-template library",
+      "description": "List the role templates that ship with Armada, in the order a company is hired in",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "employee-template list",
+      "description": "List employee templates: the built-in ones, then the tenant's own",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "employee-template show",
+      "description": "Show an employee template with its instructions",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "template",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
           "required": false
         },
         {
@@ -36320,6 +37433,202 @@
       ]
     },
     {
+      "command": "org advice",
+      "description": "Show advice about the organization; changes nothing",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "kind",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "org apply",
+      "description": "Apply an organization manifest; --dry-run prints what it would do",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "file",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "dry-run",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "grant-authority",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "only",
+          "short": null,
+          "valueKind": "vector",
+          "type": "String[]",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reason",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
       "command": "org connect",
       "description": "Connect the teams under two employees, so that their employees reach each other",
       "parameters": [
@@ -36452,6 +37761,186 @@
         {
           "kind": "option",
           "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "org export",
+      "description": "Write the organization, or one subtree, as a manifest (YAML)",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "manifest-name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "out",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "org revert",
+      "description": "Undo a manifest apply",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "id",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reason",
           "short": null,
           "valueKind": "scalar",
           "type": "String",
@@ -39642,6 +41131,382 @@
       ]
     },
     {
+      "command": "trial list",
+      "description": "List running trials; --all lists ended ones too",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "all",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "trial show",
+      "description": "Show a trial with its counts and outcome",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "id",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reason",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "trial start",
+      "description": "Try a draft revision as a trial, or with --shadow as a read-only replay",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "argument",
+          "name": "revision",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "missions",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reason",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "shadow",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "share",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "trial stop",
+      "description": "Stop a trial early; its revision is rolled back",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "id",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reason",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
       "command": "tui",
       "description": "Open the Armada terminal UI",
       "parameters": [
@@ -42334,6 +44199,18 @@
       "experimental": false
     },
     {
+      "key": "conversations",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "conversations.readingDockIdleMinutes",
+      "type": "int",
+      "default": "120",
+      "experimental": false
+    },
+    {
       "key": "dashboardPath",
       "type": "string",
       "default": "null",
@@ -42753,6 +44630,42 @@
       "experimental": false
     },
     {
+      "key": "guards.headcount",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "guards.headcount.enabled",
+      "type": "bool",
+      "default": "true",
+      "experimental": false
+    },
+    {
+      "key": "guards.headcount.limit",
+      "type": "int",
+      "default": "50",
+      "experimental": false
+    },
+    {
+      "key": "guards.hireRate",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "guards.hireRate.enabled",
+      "type": "bool",
+      "default": "true",
+      "experimental": false
+    },
+    {
+      "key": "guards.hireRate.limit",
+      "type": "int",
+      "default": "10",
+      "experimental": false
+    },
+    {
       "key": "guards.lineageAge",
       "type": "object",
       "default": null,
@@ -42807,6 +44720,60 @@
       "experimental": false
     },
     {
+      "key": "guards.retuneEvidence",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "guards.retuneEvidence.enabled",
+      "type": "bool",
+      "default": "true",
+      "experimental": false
+    },
+    {
+      "key": "guards.retuneEvidence.limit",
+      "type": "int",
+      "default": "10",
+      "experimental": false
+    },
+    {
+      "key": "guards.retuneInterval",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "guards.retuneInterval.enabled",
+      "type": "bool",
+      "default": "true",
+      "experimental": false
+    },
+    {
+      "key": "guards.retuneInterval.limit",
+      "type": "int",
+      "default": "24",
+      "experimental": false
+    },
+    {
+      "key": "guards.retuneOscillation",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "guards.retuneOscillation.enabled",
+      "type": "bool",
+      "default": "true",
+      "experimental": false
+    },
+    {
+      "key": "guards.retuneOscillation.limit",
+      "type": "int",
+      "default": "1",
+      "experimental": false
+    },
+    {
       "key": "guards.rootsOpened",
       "type": "object",
       "default": null,
@@ -42840,6 +44807,60 @@
       "key": "guards.runsPerDay.limit",
       "type": "int",
       "default": "2000",
+      "experimental": false
+    },
+    {
+      "key": "guards.shadowReplays",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "guards.shadowReplays.enabled",
+      "type": "bool",
+      "default": "true",
+      "experimental": false
+    },
+    {
+      "key": "guards.shadowReplays.limit",
+      "type": "int",
+      "default": "20",
+      "experimental": false
+    },
+    {
+      "key": "guards.span",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "guards.span.enabled",
+      "type": "bool",
+      "default": "true",
+      "experimental": false
+    },
+    {
+      "key": "guards.span.limit",
+      "type": "int",
+      "default": "12",
+      "experimental": false
+    },
+    {
+      "key": "guards.treeDepth",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "guards.treeDepth.enabled",
+      "type": "bool",
+      "default": "true",
+      "experimental": false
+    },
+    {
+      "key": "guards.treeDepth.limit",
+      "type": "int",
+      "default": "5",
       "experimental": false
     },
     {
@@ -43413,24 +45434,6 @@
         "ApproveInArmada",
         "Bypass"
       ]
-    },
-    {
-      "key": "planningSessionAbandonmentTimeoutMinutes",
-      "type": "int",
-      "default": "240",
-      "experimental": false
-    },
-    {
-      "key": "planningSessionInactivityTimeoutMinutes",
-      "type": "int",
-      "default": "60",
-      "experimental": false
-    },
-    {
-      "key": "planningSessionRetentionDays",
-      "type": "int",
-      "default": "0",
-      "experimental": false
     },
     {
       "key": "portalUrl",

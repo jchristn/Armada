@@ -7,7 +7,5 @@ class HarborJobKindEnum(OpenStrEnum):
     MISSION = "Mission"
     MODEL_PROBE = "ModelProbe"
     OTHER = "Other"
-    PLANNING = "Planning"
-    REFINEMENT = "Refinement"
     UNKNOWN = "Unknown"
     USAGE_PROBE = "UsageProbe"

@@ -73,6 +73,16 @@ namespace Armada.Core.Harbor
         public string? Duty { get; set; } = null;
 
         /// <summary>
+        /// The employee's title (for example "Staff Engineer"), or null when it has none.
+        /// </summary>
+        public string? EmployeeTitle { get; set; } = null;
+
+        /// <summary>
+        /// Name of the employee's manager in the organization, or null for an executive or when unknown.
+        /// </summary>
+        public string? ManagerName { get; set; } = null;
+
+        /// <summary>
         /// Name of the executive whose organization the job works for, or null when a person started it directly; filled from
         /// <see cref="HarborLaunchRequest.ExecutiveName"/> the same way.
         /// </summary>
@@ -116,6 +126,8 @@ namespace Armada.Core.Harbor
                 Stage = Stage,
                 EmployeeName = EmployeeName,
                 Duty = Duty,
+                EmployeeTitle = EmployeeTitle,
+                ManagerName = ManagerName,
                 ExecutiveName = ExecutiveName,
                 BranchName = BranchName,
                 ConversationId = ConversationId,
@@ -140,6 +152,8 @@ namespace Armada.Core.Harbor
                 && String.IsNullOrWhiteSpace(Stage)
                 && String.IsNullOrWhiteSpace(EmployeeName)
                 && String.IsNullOrWhiteSpace(Duty)
+                && String.IsNullOrWhiteSpace(EmployeeTitle)
+                && String.IsNullOrWhiteSpace(ManagerName)
                 && String.IsNullOrWhiteSpace(ExecutiveName)
                 && String.IsNullOrWhiteSpace(BranchName)
                 && String.IsNullOrWhiteSpace(ConversationId)

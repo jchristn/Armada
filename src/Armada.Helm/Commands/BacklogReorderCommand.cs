@@ -51,7 +51,7 @@ namespace Armada.Helm.Commands
                 return 1;
             }
 
-            ObjectiveReorderResult? updated = await GetApiClient().ReorderBacklogAsync(new ObjectiveReorderRequest
+            ObjectiveReorderResult? updated = await GetApiClient().ReorderObjectivesAsync(new ObjectiveReorderRequest
             {
                 Items = new List<ObjectiveReorderItem>
                 {
@@ -64,7 +64,7 @@ namespace Armada.Helm.Commands
             }, cancellationToken).ConfigureAwait(false);
 
             Objective? refreshed = updated != null && updated.Updated > 0
-                ? await GetApiClient().GetBacklogItemAsync(objective.Id, cancellationToken).ConfigureAwait(false)
+                ? await GetApiClient().GetObjectiveAsync(objective.Id, cancellationToken).ConfigureAwait(false)
                 : null;
             if (refreshed == null)
             {

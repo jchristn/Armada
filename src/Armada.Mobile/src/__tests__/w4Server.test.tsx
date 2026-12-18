@@ -22,7 +22,6 @@ const HEALTH = { contractVersion: '2.0',
 function settings(over: Record<string, unknown> = {}) {
   return {
     admiralPort: 7890, mcpPort: 7891, maxCaptains: 5, heartbeatIntervalSeconds: 30, stallThresholdMinutes: 10, 
-    planningSessionInactivityTimeoutMinutes: 60, planningSessionAbandonmentTimeoutMinutes: 240, planningSessionRetentionDays: 30,
     landingMode: 'MergeAndPush', dataDirectory: '/data', databasePath: '/data/armada.db', logDirectory: '/data/logs', docksDirectory: '/data/docks',
     reposDirectory: '/data/repos', selfVesselId: null, rebuildSlotRetentionCount: 3,
     remoteControl: {

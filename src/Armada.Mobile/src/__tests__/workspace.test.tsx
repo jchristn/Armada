@@ -30,7 +30,7 @@ const ROUTES = {
   '(work)/vessels/index': () => <WorkspaceTab />,
   '(work)/workspace/[vesselId]/index': WorkspaceRoute,
   '(work)/workspace/[vesselId]/[panel]': WorkspacePanelRoute,
-  '(work)/dispatch': () => <Text>Planning screen</Text>,
+  '(ask)/conversations/[conversationId]': () => <Text>Conversation screen</Text>,
 };
 
 describe('workspace', () => {
@@ -106,11 +106,13 @@ describe('workspace', () => {
     expect(screen.getByTestId('workspace-selection')).toBeTruthy();
     expect(screen.getByText('Active mission overlap')).toBeTruthy();
     expect(screen.getByText('Fix docs (InProgress)')).toBeTruthy();
+    api.createConversation.mockResolvedValue({ id: 'cnv_ws' } as never);
     await act(async () => { await fireEvent.press(screen.getByText('Plan')); });
-    await waitFor(() => expect(screen.getByText('Planning screen')).toBeTruthy());
-    // Planning is the Dispatch hub's Planning tab, prefilled from the selection.
-    expect(result.getPathname()).toBe('/dispatch');
-    expect(result.getSearchParams()).toEqual(expect.objectContaining({ tab: 'planning', from: 'workspace', vesselId: 'vsl_1' }));
+    await waitFor(() => expect(screen.getByText('Conversation screen')).toBeTruthy());
+    // 2.0.0: Plan opens a conversation on the vessel with the planning prompt as its draft.
+    expect(api.createConversation).toHaveBeenCalledWith(expect.objectContaining({ vesselId: 'vsl_1' }));
+    expect(result.getPathname()).toBe('/conversations/cnv_ws');
+    expect(result.getSearchParams()).toEqual(expect.objectContaining({ prompt: expect.any(String) }));
   });
 
   it('opens on a panel: search, changes with a per-file diff, and terminal', async () => {

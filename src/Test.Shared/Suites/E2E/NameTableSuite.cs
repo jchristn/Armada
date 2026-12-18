@@ -53,6 +53,49 @@ namespace Test.Shared.Suites.E2E
                 Events = new List<string> { "employee.changed" },
                 IdPrefix = "erv_"
             },
+            new NameTableRow("Tree operations")
+            {
+                Word = "employee",
+                Routes = new List<string>
+                {
+                    "POST /api/v1/employees/{id}/move/preview", "POST /api/v1/employees/{id}/move", "POST /api/v1/employees/{id}/retire/preview",
+                    "POST /api/v1/employees/{id}/retire", "POST /api/v1/employees/{id}/restore"
+                },
+                Tools = new List<string> { "move_employee", "preview_move", "preview_retire" },
+                SocketCommands = new List<string> { "restore_employee" },
+                Commands = new List<string> { "employee move", "employee retire", "employee restore" },
+                Client = "EmployeesClient"
+            },
+            new NameTableRow("Retune")
+            {
+                Word = "employee",
+                Routes = new List<string>
+                {
+                    "POST /api/v1/employees/{id}/retune", "POST /api/v1/employees/{id}/retune/preview", "GET /api/v1/employees/{id}/locks",
+                    "PUT /api/v1/employees/{id}/locks", "DELETE /api/v1/employees/{id}/locks"
+                },
+                Tools = new List<string> { "retune_employee", "preview_retune" },
+                SocketCommands = new List<string> { "get_employee_locks", "lock_employee", "unlock_employee" },
+                Commands = new List<string> { "employee retune", "employee lock", "employee unlock" },
+                Client = "RetuneClient",
+                Events = new List<string> { "employee.retuned" }
+            },
+            new NameTableRow("Trial")
+            {
+                Word = "trial",
+                Routes = new List<string>
+                {
+                    "POST /api/v1/employees/{id}/trials", "POST /api/v1/trials/enumerate", "GET /api/v1/trials/{id}", "POST /api/v1/trials/{id}/stop",
+                    "GET /api/v1/evaluation-sets", "PUT /api/v1/evaluation-sets/{packId}", "DELETE /api/v1/evaluation-sets/{packId}"
+                },
+                Tools = new List<string> { "start_trial", "stop_trial", "get_trial" },
+                SocketCommands = new List<string> { "list_evaluation_sets", "approve_evaluation_set", "withdraw_evaluation_set" },
+                EntityTypes = new List<string> { "trials" },
+                Commands = new List<string> { "trial list", "trial show", "trial start", "trial stop" },
+                Client = "RetuneClient",
+                Events = new List<string> { "trial.changed" },
+                IdPrefix = "trl_"
+            },
             new NameTableRow("Lineage")
             {
                 Word = "lineage",
@@ -88,6 +131,40 @@ namespace Test.Shared.Suites.E2E
                 Events = new List<string> { "freeze.changed" },
                 IdPrefix = "frz_"
             },
+            new NameTableRow("Hiring")
+            {
+                Word = "employee",
+                Routes = new List<string>
+                {
+                    "POST /api/v1/employees/hire", "POST /api/v1/employees/hire/preview", "POST /api/v1/hire-requests/enumerate", "GET /api/v1/hire-requests/{id}",
+                    "POST /api/v1/hire-requests/{id}/approve", "POST /api/v1/hire-requests/{id}/deny"
+                },
+                Tools = new List<string> { "hire_employee", "preview_hire" },
+                SocketCommands = new List<string> { "get_hire_request", "approve_hire_request", "deny_hire_request" },
+                EntityTypes = new List<string> { "hire_requests" },
+                Commands = new List<string> { "employee hire" },
+                Client = "HiringClient",
+                Events = new List<string> { "employee.hired" }
+            },
+            new NameTableRow("Template")
+            {
+                Word = "employee",
+                Routes = new List<string>
+                {
+                    "POST /api/v1/employee-templates", "POST /api/v1/employee-templates/enumerate", "POST /api/v1/employee-templates/import",
+                    "GET /api/v1/employee-templates/library", "POST /api/v1/employee-templates/library/enumerate", "GET /api/v1/employee-templates/library/{name}",
+                    "GET /api/v1/employee-templates/{id}", "PUT /api/v1/employee-templates/{id}", "DELETE /api/v1/employee-templates/{id}"
+                },
+                SocketCommands = new List<string>
+                {
+                    "create_employee_template", "import_employee_template", "get_employee_template", "update_employee_template", "delete_employee_template",
+                    "list_employee_template_library", "get_employee_template_library_entry"
+                },
+                EntityTypes = new List<string> { "employee_templates", "employee_template_library" },
+                Commands = new List<string> { "employee-template list", "employee-template show", "employee-template import", "employee-template library" },
+                Client = "EmployeeTemplatesClient",
+                IdPrefix = "etp_"
+            },
             new NameTableRow("Executive")
             {
                 Word = "executive",
@@ -110,9 +187,10 @@ namespace Test.Shared.Suites.E2E
             new NameTableRow("Organization tree")
             {
                 Word = "organization",
-                Routes = new List<string> { "GET /api/v1/organization/tree", "GET /api/v1/organization/tree/{id}" },
-                Tools = new List<string> { "get_organization_tree" },
-                Commands = new List<string> { "org tree" },
+                Routes = new List<string> { "GET /api/v1/organization/tree", "GET /api/v1/organization/tree/{id}", "GET /api/v1/organization/advice", "POST /api/v1/organization/advice/enumerate" },
+                Tools = new List<string> { "get_organization_tree", "get_organization_advice" },
+                SocketCommands = new List<string> { "list_organization_advice" },
+                Commands = new List<string> { "org tree", "org advice" },
                 Client = "OrganizationClient"
             },
             new NameTableRow("Agent Card and directory")
@@ -161,6 +239,20 @@ namespace Test.Shared.Suites.E2E
                 Client = "SecretsClient",
                 Events = new List<string> { "secret.revealed" },
                 IdPrefix = "sec_"
+            },
+            new NameTableRow("Organization manifest")
+            {
+                Word = "organization/manifest",
+                Routes = new List<string>
+                {
+                    "GET /api/v1/organization/manifest", "POST /api/v1/organization/manifest/apply/preview", "POST /api/v1/organization/manifest/apply",
+                    "POST /api/v1/organization/manifest/applies/enumerate", "GET /api/v1/organization/manifest/applies/{id}", "POST /api/v1/organization/manifest/applies/{id}/revert"
+                },
+                Tools = new List<string> { "export_manifest", "preview_manifest", "apply_manifest", "revert_manifest" },
+                SocketCommands = new List<string> { "list_manifest_applies", "get_manifest_apply" },
+                Commands = new List<string> { "org export", "org apply", "org revert" },
+                Client = "ManifestClient",
+                IdPrefix = "mfa_"
             },
             new NameTableRow("Agent act")
             {

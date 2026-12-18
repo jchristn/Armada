@@ -28,7 +28,6 @@ _WIRE_NAMES = camel_names(
     "Id",
     "Name",
     "Runtime",
-    "SupportsPlanningSessions",
     "AllowedDuties",
     "UsageCaptureIntervalSeconds",
     "UsageCaptureMode",
@@ -45,7 +44,6 @@ _WIRE_NAMES = camel_names(
     "LastUpdateUtc",
     "TenantId",
     "UserId",
-    "PlanningSessionSupportReason",
     "Model",
     "ModelEndpointId",
     "ModelProfileId",
@@ -79,7 +77,6 @@ class Captain:
         id (str):
         name (str):
         runtime (AgentRuntimeEnum):
-        supports_planning_sessions (bool):
         allowed_duties (list[DutyEnum]):
         usage_capture_interval_seconds (int):
         usage_capture_mode (UsageCaptureModeEnum):
@@ -96,7 +93,6 @@ class Captain:
         last_update_utc (datetime.datetime):
         tenant_id (None | str | Unset):
         user_id (None | str | Unset):
-        planning_session_support_reason (None | str | Unset):
         model (None | str | Unset):
         model_endpoint_id (None | str | Unset):
         model_profile_id (None | str | Unset):
@@ -125,7 +121,6 @@ class Captain:
     id: str
     name: str
     runtime: AgentRuntimeEnum
-    supports_planning_sessions: bool
     allowed_duties: list[DutyEnum]
     usage_capture_interval_seconds: int
     usage_capture_mode: UsageCaptureModeEnum
@@ -142,7 +137,6 @@ class Captain:
     last_update_utc: datetime.datetime
     tenant_id: None | str | Unset = UNSET
     user_id: None | str | Unset = UNSET
-    planning_session_support_reason: None | str | Unset = UNSET
     model: None | str | Unset = UNSET
     model_endpoint_id: None | str | Unset = UNSET
     model_profile_id: None | str | Unset = UNSET
@@ -176,8 +170,6 @@ class Captain:
         name = self.name
 
         runtime = self.runtime.value
-
-        supports_planning_sessions = self.supports_planning_sessions
 
         allowed_duties = []
         for allowed_duties_item_data in self.allowed_duties:
@@ -221,12 +213,6 @@ class Captain:
             user_id = UNSET
         else:
             user_id = self.user_id
-
-        planning_session_support_reason: None | str | Unset
-        if isinstance(self.planning_session_support_reason, Unset):
-            planning_session_support_reason = UNSET
-        else:
-            planning_session_support_reason = self.planning_session_support_reason
 
         model: None | str | Unset
         if isinstance(self.model, Unset):
@@ -389,7 +375,6 @@ class Captain:
                 "Id": id,
                 "Name": name,
                 "Runtime": runtime,
-                "SupportsPlanningSessions": supports_planning_sessions,
                 "AllowedDuties": allowed_duties,
                 "UsageCaptureIntervalSeconds": usage_capture_interval_seconds,
                 "UsageCaptureMode": usage_capture_mode,
@@ -410,8 +395,6 @@ class Captain:
             field_dict["TenantId"] = tenant_id
         if user_id is not UNSET:
             field_dict["UserId"] = user_id
-        if planning_session_support_reason is not UNSET:
-            field_dict["PlanningSessionSupportReason"] = planning_session_support_reason
         if model is not UNSET:
             field_dict["Model"] = model
         if model_endpoint_id is not UNSET:
@@ -472,8 +455,6 @@ class Captain:
 
         runtime = AgentRuntimeEnum(d.pop("Runtime"))
 
-        supports_planning_sessions = d.pop("SupportsPlanningSessions")
-
         allowed_duties = []
         _allowed_duties = d.pop("AllowedDuties")
         for allowed_duties_item_data in _allowed_duties:
@@ -524,17 +505,6 @@ class Captain:
             return cast(None | str | Unset, data)
 
         user_id = _parse_user_id(d.pop("UserId", UNSET))
-
-        def _parse_planning_session_support_reason(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
-        planning_session_support_reason = _parse_planning_session_support_reason(
-            d.pop("PlanningSessionSupportReason", UNSET)
-        )
 
         def _parse_model(data: object) -> None | str | Unset:
             if data is None:
@@ -811,7 +781,6 @@ class Captain:
             id=id,
             name=name,
             runtime=runtime,
-            supports_planning_sessions=supports_planning_sessions,
             allowed_duties=allowed_duties,
             usage_capture_interval_seconds=usage_capture_interval_seconds,
             usage_capture_mode=usage_capture_mode,
@@ -828,7 +797,6 @@ class Captain:
             last_update_utc=last_update_utc,
             tenant_id=tenant_id,
             user_id=user_id,
-            planning_session_support_reason=planning_session_support_reason,
             model=model,
             model_endpoint_id=model_endpoint_id,
             model_profile_id=model_profile_id,

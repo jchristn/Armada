@@ -117,7 +117,7 @@ Open [Ask Armada](#ask-armada) and type "What failed overnight on my-api? Restar
 
 ### Agents on your machine, Admiral elsewhere (experimental)
 
-Run the Admiral in Docker or on a server and install the [Harbor](#harbor-run-agents-on-your-machine) tray app on your machine. The Harbor dials out to the Admiral, so it works from behind NAT. Ask Armada turns, captain chat, and planning sessions run on the Harbor with your CLI logins, and missions run in a worktree of the checkout you already have on that machine: the Harbor finds it from a path you set or by matching the vessel's remote URL under folders you list, falls back to its own clone, and does the commit and landing there.
+Run the Admiral in Docker or on a server and install the [Harbor](#harbor-run-agents-on-your-machine) tray app on your machine. The Harbor dials out to the Admiral, so it works from behind NAT. Conversation turns and captain chat run on the Harbor with your CLI logins, and missions run in a worktree of the checkout you already have on that machine: the Harbor finds it from a path you set or by matching the vessel's remote URL under folders you list, falls back to its own clone, and does the commit and landing there.
 
 ### Let AI manage AI
 
@@ -193,7 +193,7 @@ why it ran where it did. Optional **usage cost** prices token usage from Weather
 - [Pipelines](#pipelines) of employees, with human review gates you can turn on per stage.
 - Per-employee captain priorities with runtime/model/endpoint matching and configurable availability policies ([Employee Captain Priorities](#employee-captain-priorities)).
 - [Playbooks](#playbooks): reusable markdown guidance attached at dispatch time.
-- Planning sessions: chat with a captain, then dispatch the agreed plan without copy and paste.
+- Planning in a conversation: talk the work through with an employee on a vessel, then dispatch the agreed plan without copy and paste.
 - Backlog of scoped objectives with acceptance criteria, optionally imported from GitHub issues or PRs.
 
 **Black box: failure forensics**
@@ -299,13 +299,10 @@ To let Claude Code (or Codex, Gemini, Cursor, Mux, OpenCode, pi, Antigravity) dr
 
 ### Planning Before Dispatch
 
-To negotiate a plan with a captain first, open **Dispatch > Planning** in the dashboard (`/dispatch?tab=planning`), choose a captain, vessel, optional pipeline, and playbooks, and chat until the plan is ready. Select a reply and summarize it into a dispatch draft, open it on the Dispatch tab, or dispatch directly.
+To work out a plan first, open a conversation on the vessel: **Plan** on a vessel's Workspace, **Plan This** on a backlog item, or **Plan Hotfix** on an incident opens one with the planning prompt as a draft. Talk it through with an executive or any employee, then dispatch from the conversation. 2.0.0 replaced planning sessions with these conversations; `/planning` and `/planning/{id}` redirect.
 
-- Planning supports the `ClaudeCode`, `Codex`, `Gemini`, `Antigravity`, `Cursor`, `Mux`, `OpenCode`, and `Pi` runtimes (not `ApiEndpoint` or `Custom`).
-- A session reserves its captain and a dock on the vessel. The captain can read and modify the repository while planning; treat it as tool-capable, not read-only.
-- Each turn relaunches the runtime against the saved transcript and repository context. The chat shows Markdown replies, live tool calls, per-turn metrics, and a Stop button.
-- Planning-session persistence is implemented for SQLite; other database backends answer `501 Not Supported`.
-- Idle sessions stop after `PlanningSessionInactivityTimeoutMinutes` (60); `PlanningSessionRetentionDays` deletes old transcripts.
+- A conversation on a vessel reads the code in a reading dock: a checkout of the vessel made at its first turn, on the Admiral or on the Harbor that serves the vessel. Nothing lands from it; it is removed when the conversation is archived or deleted, or after `conversations.readingDockIdleMinutes` (120) idle minutes.
+- Each turn shows Markdown replies, live tool calls, and a Stop button.
 
 ### First Sign-In
 
@@ -441,7 +438,7 @@ flowchart TD
     landfail --> rescue
 ```
 
-1. **You choose the entry point.** `armada go`, the Dispatch page, an Ask Armada conversation, a planning session, MCP, or REST.
+1. **You choose the entry point.** `armada go`, the Dispatch page, a conversation, MCP, or REST.
 2. **The Admiral resolves the pipeline** (dispatch parameter, then vessel default, then fleet default, then `WorkerOnly`) and creates one mission per task per stage, chained so each stage waits for the previous one.
 3. **Missions are assigned** to an idle captain: the preferred captain when one was chosen, otherwise any captain allowed to serve the employee at or above the fallback tier. A Pending mission shows why it is waiting.
 4. **Each mission gets a dock**, a git worktree on its own branch, and the captain runs with the mission prompt, vessel context, playbooks, and (for later stages) the prior stage's output and diff.
@@ -486,7 +483,6 @@ Armada recovers from these kinds of trouble without you:
 | **Pipeline** | Workflow | An ordered sequence of employee stages, set per fleet or vessel and overridable per dispatch. |
 | **Prompt Template** | Instructions | A user-editable template; every prompt Armada sends is template-driven with `{Placeholder}` parameters. |
 | **Playbook** | Reusable guidance | A markdown document attached to missions at dispatch time. |
-| **Planning Session** | Interactive draft | A dashboard chat with a captain on a reserved dock that can turn into a dispatch. |
 | **Workflow Profile** | Delivery recipe | Vessel- or fleet-scoped commands for build, test, package, deploy, rollback, and verify. |
 | **Check Run** | Structured validation | A durable record of a build, test, deploy, or verification run, with logs and artifacts. |
 | **Harbor** | Host runner | A tray app (`Armada.Harbor`) that runs captains, git, and worktrees on a developer machine and dials out to the Admiral (split mode). |
@@ -1180,9 +1176,7 @@ armada config init              # Interactive setup (optional)
 | `Permissions.PromptParkSeconds` | 600 | Seconds a run waits for an answer before it is stopped with its work kept; the request stays open (10-3600) |
 | `TerminalBell` | true | Ring terminal bell during `armada watch` |
 | `DefaultRuntime` | null (auto-detect) | Default agent runtime |
-| `PlanningSessionInactivityTimeoutMinutes` | 60 | Stop idle planning sessions after this many minutes; 0 disables |
-| `PlanningSessionAbandonmentTimeoutMinutes` | 240 | Clean up abandoned planning sessions with no running process; 0 disables |
-| `PlanningSessionRetentionDays` | 0 | Delete stopped or failed planning transcripts after this many days; 0 disables |
+| `Conversations.ReadingDockIdleMinutes` | 120 | Idle minutes before a conversation's reading dock is removed (5-10080) |
 
 The file uses camelCase keys (for example `mcp.toolCallsPerSecond`). The full list is in [docs/API_SURFACE_2.0.md](docs/API_SURFACE_2.0.md#settings), and the operational settings (ports, TLS, backups, retention) are explained in [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
@@ -1219,7 +1213,7 @@ curl -H "$AUTH" $API/captains            # List captains
 curl $API/status/health                  # Health check (no auth required)
 ```
 
-Full CRUD is available for fleets, vessels, missions, voyages, captains, signals, events, playbooks, prompt templates, employees, pipelines, model endpoints, Harbors, tenants, users, and credentials. Beyond those, the API covers Ask Armada threads, the vessel Workspace, workflow profiles, check runs, objectives and backlog, releases, environments, deployments, incidents, runbooks, the cross-entity history timeline, planning sessions, request history, push devices, and Mux endpoint discovery. Live OpenAPI is at `/openapi.json` and `/swagger`, and the dashboard's API Explorer can run any route.
+Full CRUD is available for fleets, vessels, missions, voyages, captains, signals, events, playbooks, prompt templates, employees, pipelines, model endpoints, Harbors, tenants, users, and credentials. Beyond those, the API covers Ask Armada threads, the vessel Workspace, workflow profiles, check runs, objectives and backlog, releases, environments, deployments, incidents, runbooks, the cross-entity history timeline, request history, push devices, and Mux endpoint discovery. Live OpenAPI is at `/openapi.json` and `/swagger`, and the dashboard's API Explorer can run any route.
 
 See [docs/REST_API.md](docs/REST_API.md), [docs/WEBSOCKET_API.md](docs/WEBSOCKET_API.md), [docs/DELIVERY_OPERATIONS.md](docs/DELIVERY_OPERATIONS.md) for the delivery workflow, and [docs/TELEMETRY.md](docs/TELEMETRY.md) for metrics and dashboards.
 

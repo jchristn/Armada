@@ -137,6 +137,8 @@ namespace Armada.Server.Routes
                 Post("/employees/{id}/revisions/enumerate", query, _Dates),
                 Post("/employees/{id}/authority/enumerate", query, _Dates),
                 Get("/organization/tree", query, "?includeRetired"),
+                Pair("/organization/advice", typeof(OrganizationAdviceQuery), "*"),
+                Post("/organization/manifest/applies/enumerate", query, _Dates),
                 Post("/executives/enumerate", typeof(EmployeeEnumerateRequest), With(new string[] { "*", "-hasOffice", "status" }, _Dates)),
                 Post("/executives/{id}/members/enumerate", query),
                 Post("/conversations/enumerate", typeof(ConversationEnumerateRequest), "*").PostReads(ListPostQuerystringEnum.Nothing),
@@ -152,12 +154,12 @@ namespace Armada.Server.Routes
                 Post("/freezes/enumerate", typeof(FreezeEnumerateRequest), With(new string[] { "*", "status" }, _Dates)),
                 Get("/directory", typeof(DirectorySearchRequest), "*"),
                 Post("/team-connections/enumerate", typeof(TeamConnectionEnumerateRequest), With(new string[] { "*" }, _Dates)),
+                Post("/trials/enumerate", typeof(TrialEnumerateRequest), With(new string[] { "*", "status" }, _Dates)),
+                Post("/employee-templates/enumerate", typeof(EmployeeTemplateEnumerateRequest), With(new string[] { "*" }, _Dates)),
+                Get("/employee-templates/library", typeof(PagedQuery)),
+                Post("/employee-templates/library/enumerate", typeof(PagedQuery)),
+                Post("/hire-requests/enumerate", typeof(HireRequestEnumerateRequest), "*", "order"),
                 Post("/audit/agents/enumerate", typeof(AgentActQuery), "*"),
-                Post("/planning-sessions/enumerate", query, With(_Owner, _Dates, "status", "captainId", "fleetId", "vesselId")),
-                Post("/planning-sessions/{id}/messages/enumerate", query, "order"),
-                Post("/objectives/{id}/refinement-sessions/enumerate", query, With(_Owner, _Dates, "status", "captainId", "vesselId")),
-                Post("/backlog/{id}/refinement-sessions/enumerate", query, With(_Owner, _Dates, "status", "captainId", "vesselId")),
-                Post("/objective-refinement-sessions/{id}/messages/enumerate", query, "order"),
                 Pair("/memories", typeof(MemoryEnumerateRequest), With(new string[] { "*", "vesselId", "voyageId", "missionId" }, _Owner, _Dates)),
 
                 // Configuration
@@ -176,7 +178,6 @@ namespace Armada.Server.Routes
 
                 // Delivery
                 Pair("/objectives", typeof(ObjectiveQuery), "*", "@tenantId", "@userId"),
-                Pair("/backlog", typeof(ObjectiveQuery), "*", "@tenantId", "@userId"),
                 Pair("/check-runs", typeof(CheckRunQuery), "*", "@tenantId", "@userId"),
                 Pair("/releases", typeof(ReleaseQuery), "*", "@tenantId", "@userId"),
                 Post("/releases/{id}/github/pull-requests/enumerate", query),

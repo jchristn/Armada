@@ -1,7 +1,9 @@
 namespace Armada.Core.Models
 {
     using System;
+    using System.Collections.Generic;
     using Armada.Core.Enums;
+    using Armada.Core.Services;
 
     /// <summary>
     /// Body of PUT /api/v1/conversations/{id}. Absent fields are left unchanged; CaptainId or CliPermissionPolicy
@@ -49,6 +51,13 @@ namespace Armada.Core.Models
         /// New objective (obj_ prefix) the conversation is focused on. Null leaves it unchanged; an empty string clears it.
         /// </summary>
         public string? ObjectiveId { get; set; } = null;
+
+        /// <summary>
+        /// Playbooks for a conversation on a vessel, placed in each turn's prompt beside the vessel's context. Null leaves them
+        /// as they are; an empty list clears them.
+        /// </summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
+        public List<SelectedPlaybook>? SelectedPlaybooks { get; set; } = null;
 
         /// <summary>
         /// Whether the owner and the members of the office may read the conversation, or null to leave it unchanged.

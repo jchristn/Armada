@@ -38,7 +38,7 @@ export interface SavedHistoryView {
 }
 
 /** Timeline events that can add or change history rows. */
-export const HISTORY_LIVE_PREFIXES = ['mission.', 'voyage.', 'deployment.', 'incident.', 'objective.', 'planning-session.', 'check-run.', 'runbook-execution.'];
+export const HISTORY_LIVE_PREFIXES = ['mission.', 'voyage.', 'deployment.', 'incident.', 'objective.', 'check-run.', 'runbook-execution.'];
 
 const PAGE_SIZE = 100;
 const DEFAULT_FILTERS: HistoryFilterState = { objectiveId: 'all', text: '', actor: '', vesselId: 'all', sourceType: 'all', postmortemOnly: false, showReadRequests: false };
@@ -54,7 +54,7 @@ function useDebounced(value: string, ms: number): string {
 }
 
 /**
- * Activity > All Activity (the dashboard's History page): the unified timeline across backlog, planning, dispatch,
+ * Activity > All Activity (the dashboard's History page): the unified timeline across backlog, conversations, dispatch,
  * releases, deployments, incidents, requests, and events, with summary counts, text / actor / backlog item / vessel /
  * source type filters, postmortem-only and GET-request toggles, saved views, exports (JSON, CSV, Markdown through the
  * share sheet), and row actions (View JSON, Open Workspace, Delete for request rows). Rows open their route.

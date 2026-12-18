@@ -81,5 +81,43 @@ namespace Armada.Core.Database
                 bind, _Rows.FromReader, token).ConfigureAwait(false);
             return EnumerationResult<EmployeeRevision>.Create(query, page, total);
         }
+    
+        /// <inheritdoc />
+        public async Task<EmployeeRevision> CreateDraftAsync(EmployeeRevision revision, CancellationToken token = default)
+        {
+            if (revision == null) throw new ArgumentNullException(nameof(revision));
+            if (String.IsNullOrEmpty(revision.TenantId)) throw new ArgumentException("A revision needs a tenant.", nameof(revision));
+            await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
+            {
+                // The same lock as every write of the employee's revisions, so no other writer takes the number.
+                await _Sql.ExecuteAsync(conn, tx, "UPDATE employees SET last_update_utc = last_update_utc WHERE id = @id AND tenant_id = @tenant_id;", cmd =>
+                {
+                    _Sql.Add(cmd, "@id", revision.EmployeeId);
+                    _Sql.Add(cmd, "@tenant_id", revision.TenantId);
+                }, token).ConfigureAwait(false);
+                await _Rows.InsertDraftAsync(conn, tx, revision, token).ConfigureAwait(false);
+            }, token).ConfigureAwait(false);
+            return revision;
+        }
+
+        /// <inheritdoc />
+        public async Task<bool> SetDraftStateAsync(string tenantId, string id, EmployeeRevisionStateEnum state, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
+            if (String.IsNullOrEmpty(id)) throw new ArgumentNullException(nameof(id));
+            if (state == EmployeeRevisionStateEnum.Active) throw new ArgumentException("A revision becomes active through an update of its employee.", nameof(state));
+            int written = 0;
+            await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
+            {
+                written = await _Sql.ExecuteAsync(conn, tx, "UPDATE employee_revisions SET state = @state WHERE id = @id AND tenant_id = @tenant_id AND state <> @active;", cmd =>
+                {
+                    _Sql.Add(cmd, "@state", state.ToString());
+                    _Sql.Add(cmd, "@id", id);
+                    _Sql.Add(cmd, "@tenant_id", tenantId);
+                    _Sql.Add(cmd, "@active", EmployeeRevisionStateEnum.Active.ToString());
+                }, token).ConfigureAwait(false);
+            }, token).ConfigureAwait(false);
+            return written == 1;
+        }
     }
 }

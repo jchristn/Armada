@@ -160,6 +160,24 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public async Task<bool> TryEditAsync(string tenantId, string id, string argumentsText, string summaryText, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
+            if (String.IsNullOrEmpty(id)) throw new ArgumentNullException(nameof(id));
+            ArgumentNullException.ThrowIfNull(argumentsText);
+            ArgumentNullException.ThrowIfNull(summaryText);
+            return await ExecuteAsync("UPDATE proposals SET arguments_text = @arguments, summary_text = @summary, last_update_utc = @now WHERE tenant_id = @tenant_id AND id = @id AND status = @pending;", cmd =>
+            {
+                _Sql.Add(cmd, "@arguments", argumentsText);
+                _Sql.Add(cmd, "@summary", summaryText);
+                _Sql.AddDate(cmd, "@now", DateTime.UtcNow);
+                _Sql.Add(cmd, "@tenant_id", tenantId);
+                _Sql.Add(cmd, "@id", id);
+                _Sql.Add(cmd, "@pending", ProposalStatusEnum.Pending.ToString());
+            }, token).ConfigureAwait(false) == 1;
+        }
+
+        /// <inheritdoc />
         public async Task<List<Proposal>> EnumerateByConversationAsync(string tenantId, string conversationId, ProposalStatusEnum? status, CancellationToken token = default)
         {
             return await _Sql.QueryAsync("SELECT " + _Columns + ConversationWhere(tenantId, conversationId, status) + " ORDER BY created_utc ASC, id ASC;",

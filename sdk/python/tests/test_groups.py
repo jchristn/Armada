@@ -18,18 +18,24 @@ from armada_client.api.agent_cards import (
     get_employees_by_id_agent_card_lint,
     put_employees_by_id_agent_card,
 )
-from armada_client.api.backlog import post_backlog_by_id_refinement_sessions_enumerate
 from armada_client.api.backup import get_backup, post_restore
 from armada_client.api.captain_selection import get_missions_by_id_captain_selection_history
 from armada_client.api.employee_authority import post_employees_by_id_authority_enumerate
-from armada_client.api.employees import post_employees, post_employees_enumerate
+from armada_client.api.employee_templates import get_employee_templates_library_by_name
+from armada_client.api.employees import (
+    get_employees_by_id_locks,
+    post_employees,
+    post_employees_by_id_retire_preview,
+    post_employees_by_id_retune_preview,
+    post_employees_enumerate,
+)
 from armada_client.api.executives import post_executives_enumerate
 from armada_client.api.fleets import delete_fleets_by_id, post_fleets
 from armada_client.api.handoff_artifacts import get_missions_by_id_handoff_artifacts
+from armada_client.api.hiring import post_employees_hire_preview
 from armada_client.api.missions import post_missions
 from armada_client.api.objectives import post_objectives
 from armada_client.api.outbound import get_outbound_allowed_networks, put_outbound_allowed_networks
-from armada_client.api.planning import delete_planning_sessions_by_id, get_planning_sessions_by_id
 from armada_client.api.secrets import (
     delete_secrets_by_id,
     get_secrets_by_id,
@@ -53,15 +59,22 @@ from armada_client.models import (
     AgentCardOverridesInput,
     DutyEnum,
     EmployeeCreateRequest,
+    EmployeeLocks,
     EnumerationQuery,
     Fleet,
     FleetInput,
+    HireOutcomeEnum,
+    HireRequestInput,
     Mission,
     MissionInput,
     Objective,
     ObjectiveUpsertRequest,
     OutboundAllowedNetworkEntry,
     OutboundAllowedNetworksRequest,
+    RetirePreview,
+    RetireRequest,
+    RetunePreview,
+    RetuneRequest,
     RevealRequest,
     Secret,
     SecretKindEnum,
@@ -87,11 +100,9 @@ BODIES: dict[str, Any] = {
 # Groups in which every call needs something to exist first. Each has a test below.
 TESTED_ALONE = {
     "agent_cards",
-    "backlog",
     "captain_selection",
     "employee_authority",
     "handoff_artifacts",
-    "planning",
     "stage_submissions",
     "synthetic_activity",
     "workspace",
@@ -188,25 +199,29 @@ def test_employee_authority(client: ArmadaClient) -> None:
     assert items.total_records >= 0
 
 
-def test_backlog(client: ArmadaClient) -> None:
+def test_retune_and_retire_previews(client: ArmadaClient) -> None:
+    """Previews change nothing and read into their types; a built-in employee is refused, not failed."""
+    employee = post_employees_enumerate.sync(client=client, body=EnumerationQuery()).objects[0]
+    preview = post_employees_by_id_retune_preview.sync(
+        employee.id, client=client, body=RetuneRequest(instructions="Be brief.")
+    )
+    assert isinstance(preview, RetunePreview)
+    assert preview.employee_id == employee.id
+    assert isinstance(
+        post_employees_by_id_retire_preview.sync(employee.id, client=client, body=RetireRequest()), RetirePreview
+    )
+    assert isinstance(get_employees_by_id_locks.sync(employee.id, client=client), EmployeeLocks)
+
+
+def test_objectives(client: ArmadaClient) -> None:
     objective = post_objectives.sync(client=client, body=ObjectiveUpsertRequest(title="From the SDK"))
     assert isinstance(objective, Objective)
-    sessions = post_backlog_by_id_refinement_sessions_enumerate.sync(
-        objective.id, client=client, body=EnumerationQuery()
-    )
-    assert sessions.objects == []
+    assert objective.conversation_ids == []
 
 
 def test_executive_authority(client: ArmadaClient) -> None:
     executive = post_executives_enumerate.sync(client=client).objects[0]
     assert post_employees_by_id_authority_enumerate.sync(executive.id, client=client).total_records >= 0
-
-
-def test_planning(client: ArmadaClient) -> None:
-    for call in (get_planning_sessions_by_id.sync, delete_planning_sessions_by_id.sync):
-        with pytest.raises(ArmadaApiError) as caught:
-            call("psn_none", client=client)
-        assert caught.value.status == 404
 
 
 def test_synthetic_activity(client: ArmadaClient) -> None:
@@ -278,3 +293,13 @@ def test_outbound_allowed_networks(client: ArmadaClient) -> None:
     )
     assert [n.network for n in networks.networks] == ["10.30.0.0/16"]
     assert get_outbound_allowed_networks.sync(client=client).networks[0].reason == "SDK"
+
+
+def test_hiring(client: ArmadaClient) -> None:
+    entry = get_employee_templates_library_by_name.sync("qa-engineer", client=client)
+    assert entry.markdown.startswith("---")
+    preview = post_employees_hire_preview.sync(
+        client=client, body=HireRequestInput(name="SDK Tester", template_id="etp_builtin_test")
+    )
+    assert preview.outcome == HireOutcomeEnum.HIRED
+    assert preview.employee.name == "SDK Tester"

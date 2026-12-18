@@ -108,12 +108,13 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
   }
 
   // A prefilled /executives (?prompt=) starts a new conversation with the text in the composer (applied below, once the
-  // composer shows the new conversation).
+  // composer shows the new conversation). A prefilled /conversations/:id (Plan This on a backlog item) puts the text in
+  // that conversation's composer.
   const [seenPrefill, setSeenPrefill] = useState<string | null>(null);
   const appliedPrefillRef = useRef<string | null>(null);
   if (prefill && prefill !== seenPrefill) {
     setSeenPrefill(prefill);
-    if (conversationId !== null) setConversationId(null);
+    if (conversationId !== null && !routeConversationId) setConversationId(null);
   }
 
   // The bare /executives route reopens the last conversation once per app session (not when it carries a prompt or an executive).
@@ -165,10 +166,10 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
 
   // Runs after the effect above, so the prompt replaces the cleared draft of the new conversation.
   useEffect(() => {
-    if (!seenPrefill || conversationId !== null || appliedPrefillRef.current === seenPrefill) return;
+    if (!seenPrefill || conversationId !== (routeConversationId || null) || appliedPrefillRef.current === seenPrefill) return;
     appliedPrefillRef.current = seenPrefill;
     composerRef.current?.reset({ text: seenPrefill, focus: true });
-  }, [conversationId, seenPrefill]);
+  }, [conversationId, routeConversationId, seenPrefill]);
 
   const { mcpMissing, ungated, noCaptain } = askCaptainAccess(activeCaptainId, tools);
   // The captain cannot change mid-turn, so the dropdown closes when a turn starts.

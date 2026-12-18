@@ -205,11 +205,6 @@ namespace Armada.Server
                         return entry?.TenantId;
                     }
 
-                    if (type == "planning-session")
-                    {
-                        PlanningSession? session = await _Components.Database.PlanningSessions.ReadAsync(entityId).ConfigureAwait(false);
-                        return session?.TenantId;
-                    }
                 }
             }
             catch (Exception ex)

@@ -71,6 +71,7 @@ namespace Test.Shared.Suites.Client
             ["DELETE /api/v1/signals/{id}"] = "Single delete; the dashboard deletes through POST /api/v1/signals/delete/multiple (DeleteSignalsBatchAsync)",
             ["GET /api/v1/credentials/{id}"] = "The dashboard reads credentials from the list",
             ["GET /api/v1/missions/{id}/evaluate-autoland"] = "Auto-land evaluation, also the MCP tool evaluate_autoland; no dashboard function",
+            ["GET /api/v1/employee-templates/library"] = "GET twin of the enumerate route; the client uses POST /api/v1/employee-templates/library/enumerate (EnumerateLibraryAsync)",
             ["GET /api/v1/storage/hosts"] = "GET twin of the enumerate route; the dashboard and the client use POST /api/v1/storage/hosts/enumerate (ListStorageHostsAsync)",
             ["GET /api/v1/tenants/{id}"] = "The dashboard reads tenants from the list",
             ["GET /api/v1/token-usage"] = "Raw token-usage records; the dashboard uses the summary (GetTokenUsageAsync)",

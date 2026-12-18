@@ -117,6 +117,11 @@ namespace Armada.Server.Mcp
         /// </summary>
         public DutyEnum? Duty { get; set; }
 
+        /// <summary>
+        /// Only templates from this source (employee_templates only).
+        /// </summary>
+        public EmployeeTemplateSourceEnum? Source { get; set; }
+
         /// <summary>Explicit tenant for standalone selection inspection; global administrators only.</summary>
         public string? TenantId { get; set; }
 

@@ -15,7 +15,7 @@ import {
 
 function captain(over: Partial<Captain> = {}): Captain {
   return {
-    id: 'cpt_1', tenantId: null, name: 'Ada', runtime: 'ClaudeCode', supportsPlanningSessions: true, planningSessionSupportReason: null,
+    id: 'cpt_1', tenantId: null, name: 'Ada', runtime: 'ClaudeCode',
     systemInstructions: null, model: null, allowedDuties: [], state: 'Idle', processId: null, recoveryAttempts: 0, lastHeartbeatUtc: null, createdUtc: '2026-01-01T00:00:00Z', lastUpdateUtc: '2026-01-01T00:00:00Z',
     ...over,
   };
@@ -107,7 +107,7 @@ describe('captainForm', () => {
     expect(cliPolicyChanged(captain(), { cliPermissionPolicy: null })).toBe(false);
     expect(cliPolicyChanged(captain({ cliPermissionPolicy: 'Bypass' }), { cliPermissionPolicy: null })).toBe(true);
     expect(captainDetailActions('Working')).toEqual({ recall: true, stop: true });
-    expect(captainDetailActions('Planning')).toEqual({ recall: false, stop: true });
+    expect(captainDetailActions('Analyzing')).toEqual({ recall: false, stop: false });
     expect(captainDetailActions('Idle')).toEqual({ recall: false, stop: false });
   });
 

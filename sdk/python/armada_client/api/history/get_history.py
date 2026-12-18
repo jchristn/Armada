@@ -112,8 +112,8 @@ def sync(
 ) -> EnumerationResultOfHistoricalTimelineEntry:
     """List historical timeline entries
 
-     Returns a unified cross-entity timeline spanning missions, voyages, planning sessions, checks,
-    requests, merge entries, and events.
+     Returns a unified cross-entity timeline spanning missions, voyages, conversations, checks, requests,
+    merge entries, and events.
 
     Args:
         max_results (int | Unset): Most records to return, 1 to 1000 (default 50)
@@ -190,8 +190,8 @@ async def asyncio(
 ) -> EnumerationResultOfHistoricalTimelineEntry:
     """List historical timeline entries
 
-     Returns a unified cross-entity timeline spanning missions, voyages, planning sessions, checks,
-    requests, merge entries, and events.
+     Returns a unified cross-entity timeline spanning missions, voyages, conversations, checks, requests,
+    merge entries, and events.
 
     Args:
         max_results (int | Unset): Most records to return, 1 to 1000 (default 50)

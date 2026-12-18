@@ -21,8 +21,7 @@ namespace Armada.Core.Enums
         Removed,
 
         /// <summary>
-        /// 501: the operation is not supported here (for example a planning or refinement session on a runtime that
-        /// does not support it, or model context building on a server without it).
+        /// 501: the operation is not supported here (for example model context building on a server without it).
         /// </summary>
         NotImplemented,
 

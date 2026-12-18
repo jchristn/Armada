@@ -21,12 +21,12 @@ namespace Armada.Core.Database.Sqlite.Implementations
         #region Private-Members
 
         private static readonly string _Insert = @"INSERT INTO conversations
-            (id, tenant_id, user_id, employee_id, vessel_id, objective_id, shared, title, captain_id, cli_permission_policy, harbor_id, working_directory, summary_text, summary_utc, pinned, archived, last_message_utc, message_count, unread_count, created_utc, last_update_utc)
+            (id, tenant_id, user_id, employee_id, vessel_id, objective_id, shared, title, captain_id, cli_permission_policy, harbor_id, working_directory, dock_id, selected_playbooks_json, summary_text, summary_utc, pinned, archived, last_message_utc, message_count, unread_count, created_utc, last_update_utc)
             VALUES
-            (@id, @tenant_id, @user_id, @employee_id, @vessel_id, @objective_id, @shared, @title, @captain_id, @cli_permission_policy, @harbor_id, @working_directory, @summary_text, @summary_utc, @pinned, @archived, @last_message_utc, @message_count, @unread_count, @created_utc, @last_update_utc);";
+            (@id, @tenant_id, @user_id, @employee_id, @vessel_id, @objective_id, @shared, @title, @captain_id, @cli_permission_policy, @harbor_id, @working_directory, @dock_id, @selected_playbooks_json, @summary_text, @summary_utc, @pinned, @archived, @last_message_utc, @message_count, @unread_count, @created_utc, @last_update_utc);";
 
         private static readonly string _Update = @"UPDATE conversations SET
-            title = @title, vessel_id = @vessel_id, objective_id = @objective_id, shared = @shared, captain_id = @captain_id, harbor_id = @harbor_id, working_directory = @working_directory,
+            title = @title, vessel_id = @vessel_id, objective_id = @objective_id, shared = @shared, captain_id = @captain_id, harbor_id = @harbor_id, working_directory = @working_directory, dock_id = @dock_id, selected_playbooks_json = @selected_playbooks_json,
             summary_text = @summary_text, summary_utc = @summary_utc,
             pinned = @pinned, archived = @archived, last_update_utc = @last_update_utc
             WHERE tenant_id = @tenant_id AND id = @id;";
@@ -119,6 +119,21 @@ namespace Armada.Core.Database.Sqlite.Implementations
         }
 
         /// <inheritdoc />
+        public async Task<List<Conversation>> EnumerateIdleDocksAsync(DateTime idleBeforeUtc, int maxResults, CancellationToken token = default)
+        {
+            if (maxResults < 1) maxResults = 1;
+            if (maxResults > 1000) maxResults = 1000;
+
+            return await SqliteCommandHelper.QueryAsync(_ConnectionString,
+                "SELECT * FROM conversations WHERE dock_id IS NOT NULL AND (archived = @archived OR COALESCE(last_message_utc, created_utc) < @cutoff) ORDER BY COALESCE(last_message_utc, created_utc) ASC LIMIT " + maxResults + ";",
+                cmd =>
+                {
+                    SqliteCommandHelper.Add(cmd, "@archived", true);
+                    SqliteCommandHelper.AddDate(cmd, "@cutoff", idleBeforeUtc);
+                }, FromReader, token).ConfigureAwait(false);
+        }
+
+        /// <inheritdoc />
         public async Task<bool> UpdateCliPermissionPolicyAsync(string tenantId, string id, CliPermissionPolicyEnum? policy, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
@@ -158,6 +173,8 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     SqliteCommandHelper.Add(cmd, "@captain_id", conversation.CaptainId);
                     SqliteCommandHelper.Add(cmd, "@harbor_id", conversation.HarborId);
                     SqliteCommandHelper.Add(cmd, "@working_directory", conversation.WorkingDirectory);
+                    SqliteCommandHelper.Add(cmd, "@dock_id", conversation.DockId);
+                    SqliteCommandHelper.Add(cmd, "@selected_playbooks_json", ConversationPlaybooks.Serialize(conversation.SelectedPlaybooks));
                     SqliteCommandHelper.Add(cmd, "@summary_text", conversation.SummaryText);
                     SqliteCommandHelper.AddDate(cmd, "@summary_utc", conversation.SummaryUtc);
                     SqliteCommandHelper.Add(cmd, "@pinned", conversation.Pinned);
@@ -357,6 +374,8 @@ namespace Armada.Core.Database.Sqlite.Implementations
             SqliteCommandHelper.Add(cmd, "@cli_permission_policy", conversation.CliPermissionPolicy?.ToString());
             SqliteCommandHelper.Add(cmd, "@harbor_id", conversation.HarborId);
             SqliteCommandHelper.Add(cmd, "@working_directory", conversation.WorkingDirectory);
+            SqliteCommandHelper.Add(cmd, "@dock_id", conversation.DockId);
+            SqliteCommandHelper.Add(cmd, "@selected_playbooks_json", ConversationPlaybooks.Serialize(conversation.SelectedPlaybooks));
             SqliteCommandHelper.Add(cmd, "@summary_text", conversation.SummaryText);
             SqliteCommandHelper.AddDate(cmd, "@summary_utc", conversation.SummaryUtc);
             SqliteCommandHelper.Add(cmd, "@pinned", conversation.Pinned);
@@ -384,6 +403,8 @@ namespace Armada.Core.Database.Sqlite.Implementations
             conversation.CliPermissionPolicy = cliPolicy != null && Enum.TryParse<CliPermissionPolicyEnum>(cliPolicy, true, out CliPermissionPolicyEnum parsedPolicy) ? parsedPolicy : (CliPermissionPolicyEnum?)null;
             conversation.HarborId = SqliteCommandHelper.ReadString(reader["harbor_id"]);
             conversation.WorkingDirectory = SqliteCommandHelper.ReadString(reader["working_directory"]);
+            conversation.DockId = SqliteCommandHelper.ReadString(reader["dock_id"]);
+            conversation.SelectedPlaybooks = ConversationPlaybooks.Deserialize(SqliteCommandHelper.ReadString(reader["selected_playbooks_json"]), conversation.Id);
             conversation.SummaryText = SqliteCommandHelper.ReadString(reader["summary_text"]);
             conversation.SummaryUtc = SqliteCommandHelper.ReadNullableDate(reader["summary_utc"]);
             conversation.Pinned = SqliteCommandHelper.ReadBool(reader["pinned"], false);

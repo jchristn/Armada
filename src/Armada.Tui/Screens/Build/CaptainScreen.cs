@@ -106,7 +106,7 @@ namespace Armada.Tui.Screens.Build
             Action("json", "View JSON", () => ShowJson(Tr("Captain: {{name}}", LocalizationArgs.Of("name", Captain!.Name)), Captain), "j", () => Captain != null, true);
             Action("unquarantine", "Lift Quarantine", Unquarantine, "q", () => Captain != null && Captain.State == CaptainStateEnum.Quarantined, true);
             Action("recall", "Recall Captain", Recall, "R", () => Captain != null && (Captain.State == CaptainStateEnum.Working || Captain.State == CaptainStateEnum.Stalled));
-            Action("stop", "Stop Captain", Stop, "x", () => Captain != null && (Captain.State == CaptainStateEnum.Working || Captain.State == CaptainStateEnum.Stalled || Captain.State == CaptainStateEnum.Planning), false, true);
+            Action("stop", "Stop Captain", Stop, "x", () => Captain != null && (Captain.State == CaptainStateEnum.Working || Captain.State == CaptainStateEnum.Stalled), false, true);
             Action("remove", "Remove", Remove, "del", () => Captain != null, false, true);
             Action("mission", "View Mission", () => Context.Navigate("/missions/" + Uri.EscapeDataString(Captain!.ActiveMissionIds[0])), "m", () => Captain?.ActiveMissionIds.Count == 1);
             Action("copy-id", "Copy ID", () => Copy(CaptainId, "Captain ID"), "y");

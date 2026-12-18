@@ -22,18 +22,6 @@ namespace Armada.Core.Enums
         Working,
 
         /// <summary>
-        /// Captain is reserved for a planning session.
-        /// </summary>
-        [EnumMember(Value = "Planning")]
-        Planning,
-
-        /// <summary>
-        /// Captain is reserved for a backlog refinement session.
-        /// </summary>
-        [EnumMember(Value = "Refining")]
-        Refining,
-
-        /// <summary>
         /// Captain process appears stalled.
         /// </summary>
         [EnumMember(Value = "Stalled")]

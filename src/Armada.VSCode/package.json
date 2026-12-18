@@ -690,7 +690,7 @@
       },
       {
         "command": "armada.planning.new",
-        "title": "New Planning Session...",
+        "title": "Plan on a Vessel...",
         "category": "Armada",
         "icon": "$(comment-discussion)"
       },
@@ -2075,7 +2075,7 @@
         },
         {
           "command": "armada.captain.stop",
-          "when": "viewItem =~ /armadaCaptain\\.(Working|Planning|Refining|Analyzing|Stalled)\\b/",
+          "when": "viewItem =~ /armadaCaptain\\.(Working|Analyzing|Stalled)\\b/",
           "group": "3_act@1"
         },
         {

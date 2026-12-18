@@ -31,6 +31,41 @@ namespace Armada.Core.Enums
         /// <summary>
         /// Assignments nested inside assignments.
         /// </summary>
-        DelegationDepth
+        DelegationDepth,
+
+        /// <summary>
+        /// Self-initiated retunes of one employee: one per interval, and only after enough finished missions.
+        /// </summary>
+        RetuneInterval,
+
+        /// <summary>
+        /// A retune whose definition matches an earlier revision of the same employee.
+        /// </summary>
+        RetuneOscillation,
+
+        /// <summary>
+        /// Missions replayed in one shadow run, charged to the lineage that asked for it.
+        /// </summary>
+        ShadowReplays,
+
+        /// <summary>
+        /// Levels below a root executive. A hire or a move that goes deeper is refused.
+        /// </summary>
+        TreeDepth,
+
+        /// <summary>
+        /// Direct reports of one manager. A hire or a move that adds one more is refused.
+        /// </summary>
+        Span,
+
+        /// <summary>
+        /// Employees in one organization. A hire past it becomes a hire request.
+        /// </summary>
+        Headcount,
+
+        /// <summary>
+        /// Hires by one manager in a day (UTC). A hire past it becomes a hire request.
+        /// </summary>
+        HireRate
     }
 }

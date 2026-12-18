@@ -70,7 +70,7 @@ function snapshot(fiveHourUsed: number | null, weeklyUsed: number | null): Usage
 
 function captain(over: Partial<Captain> = {}): Captain {
   return {
-    id: 'cpt_ada', tenantId: 'ten_1', name: 'Ada', runtime: 'ClaudeCode', supportsPlanningSessions: true, planningSessionSupportReason: null,
+    id: 'cpt_ada', tenantId: 'ten_1', name: 'Ada', runtime: 'ClaudeCode',
     systemInstructions: null, model: null, allowedDuties: [], state: 'Idle', processId: null, recoveryAttempts: 0,
     lastHeartbeatUtc: NOW, createdUtc: NOW, lastUpdateUtc: NOW, ...over,
   };

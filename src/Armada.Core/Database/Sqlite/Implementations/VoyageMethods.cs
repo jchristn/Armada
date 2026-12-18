@@ -58,8 +58,8 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
-                    cmd.CommandText = @"INSERT INTO voyages (id, tenant_id, user_id, title, description, status, created_utc, completed_utc, last_update_utc, auto_merge_pull_requests, landing_mode, source_planning_session_id, source_planning_message_id, approval_options_json, is_evaluation, last_blackbox_entry_id, judge_strength, max_architect_slices, max_parallel_slices, lineage_id, hop, lineage_depth, requested_by_employee_id, allowed_captain_set_id, landing_held)
-                            VALUES (@id, @tenant_id, @user_id, @title, @description, @status, @created_utc, @completed_utc, @last_update_utc, @auto_merge_pull_requests, @landing_mode, @source_planning_session_id, @source_planning_message_id, @approval_options_json, @is_evaluation, @last_blackbox_entry_id, @judge_strength, @max_architect_slices, @max_parallel_slices, @lineage_id, @hop, @lineage_depth, @requested_by_employee_id, @allowed_captain_set_id, @landing_held);";
+                    cmd.CommandText = @"INSERT INTO voyages (id, tenant_id, user_id, title, description, status, created_utc, completed_utc, last_update_utc, auto_merge_pull_requests, landing_mode, source_conversation_id, source_message_id, approval_options_json, is_evaluation, last_blackbox_entry_id, judge_strength, max_architect_slices, max_parallel_slices, lineage_id, hop, lineage_depth, requested_by_employee_id, allowed_captain_set_id, landing_held)
+                            VALUES (@id, @tenant_id, @user_id, @title, @description, @status, @created_utc, @completed_utc, @last_update_utc, @auto_merge_pull_requests, @landing_mode, @source_conversation_id, @source_message_id, @approval_options_json, @is_evaluation, @last_blackbox_entry_id, @judge_strength, @max_architect_slices, @max_parallel_slices, @lineage_id, @hop, @lineage_depth, @requested_by_employee_id, @allowed_captain_set_id, @landing_held);";
                     cmd.Parameters.AddWithValue("@id", voyage.Id);
                     cmd.Parameters.AddWithValue("@tenant_id", (object?)voyage.TenantId ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@user_id", (object?)voyage.UserId ?? DBNull.Value);
@@ -71,8 +71,8 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     cmd.Parameters.AddWithValue("@last_update_utc", SqliteDatabaseDriver.ToIso8601(voyage.LastUpdateUtc));
                     cmd.Parameters.AddWithValue("@auto_merge_pull_requests", voyage.AutoMergePullRequests.HasValue ? (object)(voyage.AutoMergePullRequests.Value ? 1 : 0) : DBNull.Value);
                     cmd.Parameters.AddWithValue("@landing_mode", voyage.LandingMode.HasValue ? voyage.LandingMode.Value.ToString() : DBNull.Value);
-                    cmd.Parameters.AddWithValue("@source_planning_session_id", (object?)voyage.SourcePlanningSessionId ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@source_planning_message_id", (object?)voyage.SourcePlanningMessageId ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@source_conversation_id", (object?)voyage.SourceConversationId ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@source_message_id", (object?)voyage.SourceMessageId ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@approval_options_json", (object?)RunApprovalOptions.ToJson(voyage.ApprovalOptions) ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@is_evaluation", (voyage.IsEvaluation ? 1 : 0));
                     cmd.Parameters.AddWithValue("@judge_strength", voyage.JudgeStrength.HasValue ? (object)voyage.JudgeStrength.Value.ToString() : DBNull.Value);
@@ -147,8 +147,8 @@ namespace Armada.Core.Database.Sqlite.Implementations
                             last_update_utc = @last_update_utc,
                             auto_merge_pull_requests = @auto_merge_pull_requests,
                             landing_mode = @landing_mode,
-                            source_planning_session_id = @source_planning_session_id,
-                            source_planning_message_id = @source_planning_message_id,
+                            source_conversation_id = @source_conversation_id,
+                            source_message_id = @source_message_id,
                             approval_options_json = @approval_options_json, is_evaluation = @is_evaluation, judge_strength = @judge_strength, max_architect_slices = @max_architect_slices, max_parallel_slices = @max_parallel_slices, last_blackbox_entry_id = COALESCE(@last_blackbox_entry_id, last_blackbox_entry_id)
                             WHERE id = @id;";
                     cmd.Parameters.AddWithValue("@id", voyage.Id);
@@ -161,8 +161,8 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     cmd.Parameters.AddWithValue("@last_update_utc", SqliteDatabaseDriver.ToIso8601(voyage.LastUpdateUtc));
                     cmd.Parameters.AddWithValue("@auto_merge_pull_requests", voyage.AutoMergePullRequests.HasValue ? (object)(voyage.AutoMergePullRequests.Value ? 1 : 0) : DBNull.Value);
                     cmd.Parameters.AddWithValue("@landing_mode", voyage.LandingMode.HasValue ? voyage.LandingMode.Value.ToString() : DBNull.Value);
-                    cmd.Parameters.AddWithValue("@source_planning_session_id", (object?)voyage.SourcePlanningSessionId ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@source_planning_message_id", (object?)voyage.SourcePlanningMessageId ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@source_conversation_id", (object?)voyage.SourceConversationId ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@source_message_id", (object?)voyage.SourceMessageId ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@approval_options_json", (object?)RunApprovalOptions.ToJson(voyage.ApprovalOptions) ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@is_evaluation", (voyage.IsEvaluation ? 1 : 0));
                     cmd.Parameters.AddWithValue("@judge_strength", voyage.JudgeStrength.HasValue ? (object)voyage.JudgeStrength.Value.ToString() : DBNull.Value);

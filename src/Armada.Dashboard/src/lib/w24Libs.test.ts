@@ -49,7 +49,7 @@ describe('dispatchRequest', () => {
     expect(hasDispatchPrefill({ fromVessel: true, vesselId: 'v' })).toBe(true);
     expect(hasDispatchPrefill(null)).toBe(false);
     expect(dispatchPrefillNotice({ fromVessel: true })).toBeNull();
-    expect(dispatchPrefillNotice({ fromObjective: true, fromPlanning: true })).toContain('backlog item');
+    expect(dispatchPrefillNotice({ fromObjective: true, fromIncident: true })).toContain('backlog item');
     expect(dispatchPrefillNotice({ fromIncident: true })).toContain('incident');
   });
 

@@ -824,7 +824,14 @@ namespace Test.Shared.Suites.Upgrade
             List<string> schema = await isolated.SnapshotSchemaAsync(ct).ConfigureAwait(false);
             foreach (string column in new[] { "voyages.captain_overrides_json:", "voyages.auto_push:", "voyages.auto_create_pull_requests:", "vessels.auto_approve:", "conversations.auto_approve:", "personas.", "persona_captain_priorities.", "persona_escalation_rungs.", "captains.allowed_personas:", "captains.preferred_persona:" })
                 AssertFalse(schema.Any(line => line.StartsWith(column, StringComparison.Ordinal)), column + " is dropped");
-            AssertEqual(11, report.Detail.Dropped.Count, "dropped: " + string.Join(", ", report.Detail.Dropped));
+            // AG-3.17 drops the planning and refinement tables and columns the baseline has (1.7.0 kept planning sessions in
+            // SQLite only, so PostgreSQL reports fewer); the other drops are the eleven of the 2.0 move.
+            string[] planningDrops = new[] { "table planning_session_messages", "table planning_sessions", "table objective_refinement_messages", "table objective_refinement_sessions", "column voyages.source_planning_session_id", "column voyages.source_planning_message_id", "column objectives.planning_session_ids_json", "column objectives.refinement_session_ids_json" };
+            AssertEqual(11, report.Detail.Dropped.Count(d => !planningDrops.Contains(d)), "dropped: " + string.Join(", ", report.Detail.Dropped));
+            foreach (string required in new[] { "table objective_refinement_messages", "table objective_refinement_sessions", "column objectives.planning_session_ids_json", "column objectives.refinement_session_ids_json" })
+                AssertTrue(report.Detail.Dropped.Contains(required), required + " is reported dropped");
+            foreach (string table in new[] { "planning_sessions.", "planning_session_messages.", "objective_refinement_sessions.", "objective_refinement_messages." })
+                AssertFalse(schema.Any(line => line.StartsWith(table, StringComparison.Ordinal)), table + " is dropped");
         }
 
         private async Task VerifySystenAsync(CancellationToken ct)

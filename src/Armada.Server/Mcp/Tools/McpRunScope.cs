@@ -59,6 +59,7 @@ namespace Armada.Server.Mcp.Tools
             "get_mission_diff",
             "get_mission_log",
             "get_mission_submissions",
+            "get_organization_advice",
             "get_organization_tree",
             "get_pipeline",
             "get_playbook",
@@ -66,6 +67,7 @@ namespace Armada.Server.Mcp.Tools
             "get_vessel",
             "list_handoff_artifacts",
             "mission_status",
+            "preview_stage_resolution",
             "search_memory",
             "voyage_status"
         }.AsReadOnly();
@@ -142,9 +144,10 @@ namespace Armada.Server.Mcp.Tools
         /// <param name="caller">Caller.</param>
         /// <param name="toolName">Tool name.</param>
         /// <param name="token">Cancellation token.</param>
+        /// <param name="database">Database driver, to find a shadow run; null skips that check.</param>
         /// <returns>The refusal, or null.</returns>
         /// <exception cref="ArgumentNullException">Thrown when freezes or caller is null.</exception>
-        public static async Task<McpToolError?> FindRefusalAsync(IFreezeGate freezes, AuthContext caller, string toolName, CancellationToken token = default)
+        public static async Task<McpToolError?> FindRefusalAsync(IFreezeGate freezes, AuthContext caller, string toolName, CancellationToken token = default, DatabaseDriver? database = null)
         {
             if (freezes == null) throw new ArgumentNullException(nameof(freezes));
             if (caller == null) throw new ArgumentNullException(nameof(caller));
@@ -156,6 +159,14 @@ namespace Armada.Server.Mcp.Tools
             if (IsReadOutsideRun(caller, toolName))
                 return McpToolError.Forbidden("A mission cannot call " + toolName + ". It may read its work, record what it learned and submit its result; put follow-up work in the result.");
             if (finishes || reads) return null;
+
+            // A shadow run replays past work against a draft revision: it reads and submits, and every writing tool is refused.
+            if (database != null && IsMissionRun(caller))
+            {
+                Mission? own = await ReadOwnMissionAsync(database, caller).ConfigureAwait(false);
+                if (own != null && own.IsEvaluation && !String.IsNullOrEmpty(own.VoyageId) && ShadowRuns.IsShadow(await database.Voyages.ReadAsync(own.VoyageId!, token).ConfigureAwait(false)))
+                    return McpToolError.Forbidden("A shadow run cannot call " + toolName + ". It may read and submit its result; nothing it does is written.", "ShadowRun");
+            }
 
             // A freeze that cancels running work has already ended the run; any other one lets it finish what it has in hand.
             FreezeHold? hold = await freezes.FindHoldAsync(caller.TenantId ?? Constants.DefaultTenantId, caller.EmployeeId, caller.LineageId, token).ConfigureAwait(false);

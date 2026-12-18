@@ -43,6 +43,11 @@ namespace Armada.Core.Enums
         /// Executives. Built-in and retired ones do not count.
         /// </summary>
         [EnumMember(Value = "Executives")]
-        Executives
+        Executives,
+
+        /// <summary>
+        /// Missions shadow runs replayed in the last 24 hours.
+        /// </summary>
+        ShadowReplays
     }
 }

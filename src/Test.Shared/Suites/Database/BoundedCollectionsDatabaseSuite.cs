@@ -140,50 +140,6 @@ namespace Test.Shared.Suites.Database
                 AssertEqual(0, (await db.ConversationToolCalls.CountByMessagesAsync("ten_other", thread.Id, new List<string> { a.Id }).ConfigureAwait(false)).Count, "tenant scoped");
             }));
 
-            cases.Add(CaseAsync("refinement_sessions_and_transcript_pages", "Refinement sessions page per objective and scope; transcripts page by sequence in both orders", TestTags.Positive, async () =>
-            {
-                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
-                DatabaseDriver db = testDb.Driver;
-                Captain captain = await db.Captains.CreateAsync(new Captain("bounded-refiner")).ConfigureAwait(false);
-                string userRef = await CreateUserAsync(db, Constants.DefaultTenantId, "bounded-ref").ConfigureAwait(false);
-                string userRef2 = await CreateUserAsync(db, Constants.DefaultTenantId, "bounded-ref2").ConfigureAwait(false);
-                Objective objective = await db.Objectives.CreateAsync(NewObjective("Refine me", Constants.DefaultTenantId, userRef)).ConfigureAwait(false);
-                Objective other = await db.Objectives.CreateAsync(NewObjective("Other", Constants.DefaultTenantId, userRef)).ConfigureAwait(false);
-                List<ObjectiveRefinementSession> sessions = new List<ObjectiveRefinementSession>();
-                for (int i = 0; i < 3; i++) sessions.Add(await db.ObjectiveRefinementSessions.CreateAsync(NewRefinement(objective, captain, i == 2 ? userRef2 : userRef)).ConfigureAwait(false));
-                await db.ObjectiveRefinementSessions.CreateAsync(NewRefinement(other, captain, userRef)).ConfigureAwait(false);
-
-                EnumerationResult<ObjectiveRefinementSession> all = await db.ObjectiveRefinementSessions.EnumeratePageByObjectiveAsync(objective.Id, Constants.DefaultTenantId, null, Query(1, 2)).ConfigureAwait(false);
-                AssertEqual(3L, all.TotalRecords, "only this objective's sessions");
-                EnumerationResult<ObjectiveRefinementSession> mine = await db.ObjectiveRefinementSessions.EnumeratePageByObjectiveAsync(objective.Id, Constants.DefaultTenantId, userRef, Query(1, 10)).ConfigureAwait(false);
-                AssertEqual(2L, mine.TotalRecords, "user scope applies before counting");
-                AssertEqual(0L, (await db.ObjectiveRefinementSessions.EnumeratePageByObjectiveAsync(objective.Id, "ten_other", null, Query(1, 10)).ConfigureAwait(false)).TotalRecords, "another tenant sees none");
-                EnumerationResult<ObjectiveRefinementSession> stopped = await db.ObjectiveRefinementSessions.EnumeratePageByObjectiveAsync(objective.Id, null, null, new EnumerationQuery { Status = "Stopped" }).ConfigureAwait(false);
-                AssertEqual(0L, stopped.TotalRecords, "status filter");
-
-                ObjectiveRefinementSession session = sessions[0];
-                for (int i = 1; i <= 5; i++)
-                {
-                    ObjectiveRefinementMessage message = new ObjectiveRefinementMessage();
-                    message.ObjectiveRefinementSessionId = session.Id;
-                    message.ObjectiveId = objective.Id;
-                    message.TenantId = session.TenantId;
-                    message.UserId = session.UserId;
-                    message.Role = i % 2 == 1 ? "User" : "Assistant";
-                    message.Sequence = i;
-                    message.Content = "m" + i;
-                    await db.ObjectiveRefinementMessages.CreateAsync(message).ConfigureAwait(false);
-                }
-
-                EnumerationResult<ObjectiveRefinementMessage> newest = await db.ObjectiveRefinementMessages.EnumeratePageBySessionAsync(session.Id, Query(1, 2)).ConfigureAwait(false);
-                AssertEqual(5L, newest.TotalRecords, "transcript length");
-                AssertEqual("m5,m4", String.Join(",", newest.Objects.Select(m => m.Content)), "newest first by default");
-                EnumerationResult<ObjectiveRefinementMessage> oldest = await db.ObjectiveRefinementMessages.EnumeratePageBySessionAsync(session.Id, Query(3, 2, EnumerationOrderEnum.CreatedAscending)).ConfigureAwait(false);
-                AssertEqual("m5", String.Join(",", oldest.Objects.Select(m => m.Content)), "final ascending page");
-                AssertEqual(5L, await db.ObjectiveRefinementMessages.CountBySessionAsync(session.Id).ConfigureAwait(false), "count");
-                AssertEqual(0L, await db.ObjectiveRefinementMessages.CountBySessionAsync(sessions[1].Id).ConfigureAwait(false), "empty transcript");
-            }));
-
             cases.Add(CaseAsync("objective_pages_filters_and_scope", "Objective pages filter in SQL: link ids, tags, free text, enums, wildcards, scope, and max rank", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
@@ -240,47 +196,6 @@ namespace Test.Shared.Suites.Database
                 AssertEqual(11, await db.Objectives.ReadMaxRankAsync(Constants.DefaultTenantId, null).ConfigureAwait(false), "max rank in the tenant");
                 AssertEqual(7, await db.Objectives.ReadMaxRankAsync(Constants.DefaultTenantId, userObj).ConfigureAwait(false), "max rank for the user");
                 AssertNull(await db.Objectives.ReadMaxRankAsync("ten_none", null).ConfigureAwait(false), "no objectives, no rank");
-            }));
-
-            cases.Add(CaseAsync("planning_session_pages", "Planning sessions and transcripts page on SQLite; the server providers report that planning is SQLite-only", TestTags.Positive, async () =>
-            {
-                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
-                DatabaseDriver db = testDb.Driver;
-                if (!TestDatabaseConfig.IsSqlite)
-                {
-                    await AssertThrowsAsync<NotSupportedException>(() => db.PlanningSessions.EnumeratePageAsync(null, null, new EnumerationQuery())).ConfigureAwait(false);
-                    await AssertThrowsAsync<NotSupportedException>(() => db.PlanningSessionMessages.EnumeratePageBySessionAsync("psn_x", new EnumerationQuery())).ConfigureAwait(false);
-                    return;
-                }
-
-                string userPlan = await CreateUserAsync(db, Constants.DefaultTenantId, "bounded-plan").ConfigureAwait(false);
-                string userPlan2 = await CreateUserAsync(db, Constants.DefaultTenantId, "bounded-plan2").ConfigureAwait(false);
-                List<PlanningSession> created = new List<PlanningSession>();
-                for (int i = 0; i < 3; i++)
-                {
-                    PlanningSession session = new PlanningSession { CaptainId = "cpt_p", VesselId = "vsl_p", Title = "plan " + i, Status = i == 0 ? PlanningSessionStatusEnum.Stopped : PlanningSessionStatusEnum.Active };
-                    session.TenantId = Constants.DefaultTenantId;
-                    session.UserId = i == 2 ? userPlan2 : userPlan;
-                    created.Add(await db.PlanningSessions.CreateAsync(session).ConfigureAwait(false));
-                }
-
-                EnumerationResult<PlanningSession> all = await db.PlanningSessions.EnumeratePageAsync(Constants.DefaultTenantId, null, Query(1, 2)).ConfigureAwait(false);
-                AssertEqual(3L, all.TotalRecords, "tenant total");
-                AssertEqual(2, all.Objects.Count, "first page");
-                AssertEqual(2L, (await db.PlanningSessions.EnumeratePageAsync(Constants.DefaultTenantId, userPlan, Query(1, 10)).ConfigureAwait(false)).TotalRecords, "user scope");
-                AssertEqual(1L, (await db.PlanningSessions.EnumeratePageAsync(Constants.DefaultTenantId, null, new EnumerationQuery { Status = "Stopped" }).ConfigureAwait(false)).TotalRecords, "status filter");
-
-                for (int i = 1; i <= 4; i++)
-                {
-                    PlanningSessionMessage message = new PlanningSessionMessage { PlanningSessionId = created[1].Id, Role = "User", Sequence = i, Content = "p" + i };
-                    await db.PlanningSessionMessages.CreateAsync(message).ConfigureAwait(false);
-                }
-
-                EnumerationResult<PlanningSessionMessage> newest = await db.PlanningSessionMessages.EnumeratePageBySessionAsync(created[1].Id, Query(1, 3)).ConfigureAwait(false);
-                AssertEqual(4L, newest.TotalRecords, "transcript length");
-                AssertEqual("p4,p3,p2", String.Join(",", newest.Objects.Select(m => m.Content)), "newest first");
-                AssertEqual("p1", String.Join(",", (await db.PlanningSessionMessages.EnumeratePageBySessionAsync(created[1].Id, Query(2, 3)).ConfigureAwait(false)).Objects.Select(m => m.Content)), "final page");
-                AssertEqual(4L, await db.PlanningSessionMessages.CountBySessionAsync(created[1].Id).ConfigureAwait(false), "count");
             }));
 
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Bounded collections (Ask, planning, refinement, objectives) paging", cases: cases);
@@ -340,20 +255,6 @@ namespace Test.Shared.Suites.Database
             objective.TenantId = tenantId;
             objective.UserId = userId;
             return objective;
-        }
-
-        private static ObjectiveRefinementSession NewRefinement(Objective objective, Captain captain, string userId)
-        {
-            ObjectiveRefinementSession session = new ObjectiveRefinementSession();
-            session.ObjectiveId = objective.Id;
-            session.TenantId = objective.TenantId;
-            session.UserId = userId;
-            session.CaptainId = captain.Id;
-            session.Title = "Refine " + objective.Title;
-            session.Status = ObjectiveRefinementSessionStatusEnum.Active;
-            session.CreatedUtc = _Fixed;
-            session.LastUpdateUtc = _Fixed;
-            return session;
         }
 
         private static async Task AssertThrowsAsync<TException>(Func<Task> body) where TException : Exception

@@ -64,9 +64,9 @@ namespace Armada.Server
 
             HarborLaunchDisplay display = runtime.Display?.Clone() ?? new HarborLaunchDisplay();
             display.ExecutiveName = executive?.Name;
+            await DescribeEmployeeAsync(database, display, run.EmployeeId, executive, logging, token).ConfigureAwait(false);
             try
             {
-                if (run.EmployeeId != null) display.EmployeeName = run.EmployeeId == executive?.Id ? executive.Name : (await database.Employees.ReadAsync(run.EmployeeId, token).ConfigureAwait(false))?.Name;
                 if (run.TurnId != null) runtime.RevisionId = (await database.Turns.ReadAsync(run.TurnId, token).ConfigureAwait(false))?.RevisionId;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -75,6 +75,38 @@ namespace Armada.Server
             }
 
             runtime.Display = display;
+        }
+
+        /// <summary>
+        /// Name the employee a job works as on its display, with its title and its manager (AG-3.27). An executive has no
+        /// manager shown. A lookup that fails leaves the fields as they were.
+        /// </summary>
+        /// <param name="database">Database driver.</param>
+        /// <param name="display">The display to fill.</param>
+        /// <param name="employeeId">The employee, or null to change nothing.</param>
+        /// <param name="executive">The executive of the job's lineage, when already read, or null.</param>
+        /// <param name="logging">Logging module.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="ArgumentNullException">The display is null.</exception>
+        internal static async Task DescribeEmployeeAsync(DatabaseDriver database, HarborLaunchDisplay display, string? employeeId, Employee? executive, LoggingModule logging, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(display);
+            if (String.IsNullOrEmpty(employeeId)) return;
+            try
+            {
+                Employee? employee = employeeId == executive?.Id ? executive : await database.Employees.ReadAsync(employeeId, token).ConfigureAwait(false);
+                if (employee == null) return;
+                display.EmployeeName = employee.Name;
+                display.EmployeeTitle = String.IsNullOrWhiteSpace(employee.Title) ? null : employee.Title!.Trim();
+                if (String.IsNullOrEmpty(employee.ParentEmployeeId)) return;
+                Employee? manager = employee.ParentEmployeeId == executive?.Id ? executive : await database.Employees.ReadAsync(employee.ParentEmployeeId, token).ConfigureAwait(false);
+                display.ManagerName = manager?.Name;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logging.Debug(_Header + "could not read employee " + employeeId + " for the launch display: " + ex.Message);
+            }
         }
     }
 }

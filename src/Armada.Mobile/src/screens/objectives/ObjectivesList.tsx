@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { createBacklogItem, deleteBacklogItem, listBacklog, reorderBacklog } from 'armada-ai-client';
+import { createObjective, deleteObjective, listObjectives, reorderObjectives } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import type { Objective } from 'armada-ai-client/types/models';
 import {
@@ -80,7 +80,7 @@ export function ObjectivesList({ embedded = false, testID = 'objectives-list' }:
   const openItem = embedded ? (id: string) => router.push(backlogItemPath(id) as Href) : selection.open;
 
   const list = useLiveResource(
-    async () => (await listAll(listBacklog, { userId: userScope || undefined }))?.objects ?? [],
+    async () => (await listAll(listObjectives, { userId: userScope || undefined }))?.objects ?? [],
     [userScope],
     { live: BACKLOG_LIVE },
   );
@@ -93,14 +93,14 @@ export function ObjectivesList({ embedded = false, testID = 'objectives-list' }:
     const request = backlogRankSwap(objectives, objective.id, direction);
     if (!request) return;
     void run(`move-${objective.id}`, async () => {
-      const updated = await reorderBacklog(request);
+      const updated = await reorderObjectives(request);
       list.setData((prev) => applyBacklogReorder(prev ?? [], updated));
     }, t('Backlog ranking updated.'));
   };
 
   const duplicate = (objective: Objective) => {
     void run(`dup-${objective.id}`, async () => {
-      const created = await createBacklogItem(buildObjectiveDuplicatePayload(objective));
+      const created = await createObjective(buildObjectiveDuplicatePayload(objective));
       openItem(created.id);
       void list.reload();
       return created;
@@ -110,7 +110,7 @@ export function ObjectivesList({ embedded = false, testID = 'objectives-list' }:
   const remove = (objective: Objective) => {
     setConfirmDelete(null);
     void run(`del-${objective.id}`, async () => {
-      await deleteBacklogItem(objective.id);
+      await deleteObjective(objective.id);
       if (selection.selectedId === objective.id) selection.clear();
       await list.reload();
     }, t('Backlog item "{{title}}" deleted.', { title: objective.title }));

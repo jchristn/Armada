@@ -1,0 +1,145 @@
+{
+  "title": "Armada Organization",
+  "uid": "armada-organization",
+  "tags": [
+    "armada",
+    "organization"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "timezone": "browser",
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "links": [
+    {
+      "title": "Armada Guards and Freezes",
+      "type": "link",
+      "url": "/d/armada-guards"
+    },
+    {
+      "title": "Armada Attention and Escalations",
+      "type": "link",
+      "url": "/d/armada-attention"
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Hires in the last day",
+      "description": "Employees hired in the last 24 hours, by who hired them: a person, or an executive's run (an employee with Hire authority).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 8,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "sum by (origin) (increase(armada_hires_total{outcome=\"created\"}[24h]))",
+          "refId": "A",
+          "legendFormat": "{{origin}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Hire requests in the last day",
+      "description": "Hires by employees that became a hire request for a person to decide, because a guard (headcount or hire rate) was passed or the employee lacked Hire authority in a conversation.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 8,
+        "x": 8,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "sum(increase(armada_hires_total{outcome=\"requested\"}[24h]))",
+          "refId": "A",
+          "legendFormat": "requested"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Hires refused in the last day",
+      "description": "Hires refused: past the tree depth or span guard, without authority, or with a bad request.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 8,
+        "x": 16,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "sum(increase(armada_hires_total{outcome=\"refused\"}[24h]))",
+          "refId": "A",
+          "legendFormat": "refused"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Hires",
+      "description": "Hires per hour by origin and outcome. Created added an employee; requested filed a hire request; refused added nothing.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 5
+      },
+      "targets": [
+        {
+          "expr": "sum by (origin,outcome) (increase(armada_hires_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{origin}} {{outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Hire guard trips",
+      "description": "The hire guards that tripped per hour. Tree depth and span refuse the hire; headcount and hire rate turn it into a hire request (escalated).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 5
+      },
+      "targets": [
+        {
+          "expr": "sum by (guard,action) (increase(armada_guards_trips_total{guard=~\"tree_depth|span|headcount|hire_rate\"}[1h]))",
+          "refId": "A",
+          "legendFormat": "{{guard}} {{action}}"
+        }
+      ]
+    }
+  ]
+}

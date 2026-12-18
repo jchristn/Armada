@@ -296,10 +296,10 @@ namespace Test.Shared.Suites.Services
                 await AssertThrowsAsync<ArgumentNullException>(() => service.ApplyUsageQuotaAsync("cpt_x", null!), "a null decision is refused").ConfigureAwait(false);
 
                 Captain assigned = await CreateCaptainAsync(db, "quota-assigned", CaptainStateEnum.Idle, null).ConfigureAwait(false);
-                AssertTrue(await db.Driver.Captains.TryClaimExclusiveAsync(assigned.Id, "psn_quota", CaptainStateEnum.Planning));
+                AssertTrue(await db.Driver.Captains.TryClaimExclusiveAsync(assigned.Id, "psn_quota", CaptainStateEnum.Analyzing));
                 AssertEqual(UsageQuotaOutcomeEnum.SkippedBusy, await service.ApplyUsageQuotaAsync(assigned.Id, hold).ConfigureAwait(false), "an exclusive session is not moved into a quota hold");
                 Captain assignedAfter = (await db.Driver.Captains.ReadAsync(assigned.Id).ConfigureAwait(false))!;
-                AssertEqual(CaptainStateEnum.Planning, assignedAfter.State);
+                AssertEqual(CaptainStateEnum.Analyzing, assignedAfter.State);
                 AssertEqual("psn_quota", assignedAfter.CurrentSessionId);
                 AssertNull(assignedAfter.QuarantineReason);
 

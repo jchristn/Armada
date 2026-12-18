@@ -3,7 +3,7 @@ namespace Armada.Tui.Screens.Operations
     using System;
 
     /// <summary>
-    /// One row of the backlog item's Links panel: a linked record (fleet, vessel, planning session, refinement session,
+    /// One row of the backlog item's Links panel: a linked record (fleet, vessel, conversation,
     /// voyage, mission, check, release, deployment, or incident) and the route that opens it.
     /// </summary>
     public class BacklogLink

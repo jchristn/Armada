@@ -24,6 +24,9 @@ _WIRE_NAMES = camel_names(
     "ParallelLimit",
     "HeadcountLimit",
     "DepthLimit",
+    "RetuneLimit",
+    "RetunePeriodHours",
+    "TrialRequired",
     "ExpiresUtc",
     "Reason",
 )
@@ -39,6 +42,9 @@ class AuthorityGrantRequestInput:
         parallel_limit (int | None | Unset):
         headcount_limit (int | None | Unset):
         depth_limit (int | None | Unset):
+        retune_limit (int | None | Unset):
+        retune_period_hours (int | None | Unset):
+        trial_required (bool | Unset):
         expires_utc (datetime.datetime | None | Unset):
         reason (None | str | Unset):
     """
@@ -49,6 +55,9 @@ class AuthorityGrantRequestInput:
     parallel_limit: int | None | Unset = UNSET
     headcount_limit: int | None | Unset = UNSET
     depth_limit: int | None | Unset = UNSET
+    retune_limit: int | None | Unset = UNSET
+    retune_period_hours: int | None | Unset = UNSET
+    trial_required: bool | Unset = UNSET
     expires_utc: datetime.datetime | None | Unset = UNSET
     reason: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -89,6 +98,20 @@ class AuthorityGrantRequestInput:
         else:
             depth_limit = self.depth_limit
 
+        retune_limit: int | None | Unset
+        if isinstance(self.retune_limit, Unset):
+            retune_limit = UNSET
+        else:
+            retune_limit = self.retune_limit
+
+        retune_period_hours: int | None | Unset
+        if isinstance(self.retune_period_hours, Unset):
+            retune_period_hours = UNSET
+        else:
+            retune_period_hours = self.retune_period_hours
+
+        trial_required = self.trial_required
+
         expires_utc: None | str | Unset
         if isinstance(self.expires_utc, Unset):
             expires_utc = UNSET
@@ -118,6 +141,12 @@ class AuthorityGrantRequestInput:
             field_dict["HeadcountLimit"] = headcount_limit
         if depth_limit is not UNSET:
             field_dict["DepthLimit"] = depth_limit
+        if retune_limit is not UNSET:
+            field_dict["RetuneLimit"] = retune_limit
+        if retune_period_hours is not UNSET:
+            field_dict["RetunePeriodHours"] = retune_period_hours
+        if trial_required is not UNSET:
+            field_dict["TrialRequired"] = trial_required
         if expires_utc is not UNSET:
             field_dict["ExpiresUtc"] = expires_utc
         if reason is not UNSET:
@@ -186,6 +215,26 @@ class AuthorityGrantRequestInput:
 
         depth_limit = _parse_depth_limit(d.pop("DepthLimit", UNSET))
 
+        def _parse_retune_limit(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        retune_limit = _parse_retune_limit(d.pop("RetuneLimit", UNSET))
+
+        def _parse_retune_period_hours(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        retune_period_hours = _parse_retune_period_hours(d.pop("RetunePeriodHours", UNSET))
+
+        trial_required = d.pop("TrialRequired", UNSET)
+
         def _parse_expires_utc(data: object) -> datetime.datetime | None | Unset:
             if data is None:
                 return data
@@ -219,6 +268,9 @@ class AuthorityGrantRequestInput:
             parallel_limit=parallel_limit,
             headcount_limit=headcount_limit,
             depth_limit=depth_limit,
+            retune_limit=retune_limit,
+            retune_period_hours=retune_period_hours,
+            trial_required=trial_required,
             expires_utc=expires_utc,
             reason=reason,
         )

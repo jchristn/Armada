@@ -137,6 +137,13 @@ namespace Armada.Runtimes
             }
 
             string jobId = request.JobId;
+            if (request.ReadOnly)
+            {
+                if (!(runtime is BaseAgentRuntime readOnly) || !readOnly.SupportsReadOnly)
+                    throw new NotSupportedException(runtimeType + " has no read-only mode on this host, so it cannot run a shadow run.");
+                readOnly.ReadOnly = true;
+            }
+
 
             // A mission whose Admiral decodes the structured output itself (StructuredProgress with StreamJsonOutput): run
             // the CLI in its mission structured mode (Claude Code stream-json without partial messages, Codex exec

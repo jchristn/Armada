@@ -39,7 +39,7 @@ namespace Armada.Helm.Commands
             }
 
             ObjectiveUpsertRequest request = BacklogCommandSupport.BuildUpsertRequest(settings);
-            Objective? updated = await GetApiClient().UpdateBacklogItemAsync(existing.Id, request, cancellationToken).ConfigureAwait(false);
+            Objective? updated = await GetApiClient().UpdateObjectiveAsync(existing.Id, request, cancellationToken).ConfigureAwait(false);
             if (updated == null)
             {
                 HelmConsole.Error.MarkupLine("[red]Backlog item update failed.[/]");

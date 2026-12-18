@@ -332,7 +332,7 @@ namespace Test.Shared.Suites.Services
                 }
 
                 AssertEqual(0, offenders.Count, "runtime launches that skip RuntimeLoginBinding (call RuntimeLoginBinding.BindAsync with the factory's LoginResolver before StartAsync):\n" + String.Join("\n", offenders));
-                AssertTrue(launchSites >= 11, "the scan finds the known launch sites (" + launchSites + ")");
+                AssertTrue(launchSites >= 7, "the scan finds the known launch sites (" + launchSites + "; planning and refinement launches left in 2.0.0)");
                 AssertTrue(_RuntimeStartCall.IsMatch("                processId = await runtime.StartAsync("), "the scan recognizes a launch");
                 AssertTrue(_LoginBindCall.IsMatch("                await Armada.Runtimes.Logins.RuntimeLoginBinding.BindAsync(runtime, captain, resolver, token).ConfigureAwait(false);"), "the scan recognizes a bind");
                 AssertFalse(_RuntimeStartCall.IsMatch("                await _FleetActionRunner.StartAsync(token).ConfigureAwait(false);"), "other StartAsync calls are not launches");

@@ -799,14 +799,8 @@ namespace Armada.Server.Routes
                 if (body.StageCheckTimeoutMinutes.HasValue)
                     _settings.StageCheckTimeoutMinutes = body.StageCheckTimeoutMinutes.Value;
 
-                if (body.PlanningSessionInactivityTimeoutMinutes.HasValue)
-                    _settings.PlanningSessionInactivityTimeoutMinutes = body.PlanningSessionInactivityTimeoutMinutes.Value;
 
-                if (body.PlanningSessionAbandonmentTimeoutMinutes.HasValue)
-                    _settings.PlanningSessionAbandonmentTimeoutMinutes = body.PlanningSessionAbandonmentTimeoutMinutes.Value;
 
-                if (body.PlanningSessionRetentionDays.HasValue)
-                    _settings.PlanningSessionRetentionDays = body.PlanningSessionRetentionDays.Value;
 
                 if (body.LandingMode.HasValue)
                     _settings.LandingMode = body.LandingMode.Value;
@@ -891,6 +885,8 @@ namespace Armada.Server.Routes
                     _settings.Permissions = body.Permissions;
                 if (body.Executives != null)
                     _settings.Executives = body.Executives;
+                if (body.Conversations != null)
+                    _settings.Conversations = body.Conversations;
                 if (body.UsageCapture != null)
                 {
                     // UsageAccessService and passive header handlers retain this object. Apply in place,
@@ -1120,9 +1116,6 @@ namespace Armada.Server.Routes
                 HeartbeatIntervalSeconds = _settings.HeartbeatIntervalSeconds,
                 StallThresholdMinutes = _settings.StallThresholdMinutes,
                 StageCheckTimeoutMinutes = _settings.StageCheckTimeoutMinutes,
-                PlanningSessionInactivityTimeoutMinutes = _settings.PlanningSessionInactivityTimeoutMinutes,
-                PlanningSessionAbandonmentTimeoutMinutes = _settings.PlanningSessionAbandonmentTimeoutMinutes,
-                PlanningSessionRetentionDays = _settings.PlanningSessionRetentionDays,
                 LandingMode = _settings.LandingMode ?? LandingModeEnum.MergeAndPush,
                 DataDirectory = _settings.DataDirectory,
                 DatabasePath = _settings.DatabasePath,
@@ -1170,6 +1163,7 @@ namespace Armada.Server.Routes
                 BlackBox = Armada.Core.BlackBox.BlackBoxSettingsSecrets.Mask(_settings.BlackBox, RedactedSecret),
                 Permissions = _settings.Permissions,
                 Executives = _settings.Executives,
+                Conversations = _settings.Conversations,
                 Push = RedactPush(_settings.Push),
                 Weathertop = _settings.Weathertop
             };

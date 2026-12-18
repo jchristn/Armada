@@ -90,24 +90,6 @@ namespace Armada.Core.Database
         }
 
         /// <summary>
-        /// Planning session operations.
-        /// </summary>
-        public IPlanningSessionMethods PlanningSessions
-        {
-            get => _PlanningSessions;
-            protected set => _PlanningSessions = DuplicateEntityTranslationProxy.Wrap(value);
-        }
-
-        /// <summary>
-        /// Planning session message operations.
-        /// </summary>
-        public IPlanningSessionMessageMethods PlanningSessionMessages
-        {
-            get => _PlanningSessionMessages;
-            protected set => _PlanningSessionMessages = DuplicateEntityTranslationProxy.Wrap(value);
-        }
-
-        /// <summary>
         /// Background job operations.
         /// </summary>
         public IJobMethods Jobs
@@ -123,24 +105,6 @@ namespace Armada.Core.Database
         {
             get => _Objectives;
             protected set => _Objectives = DuplicateEntityTranslationProxy.Wrap(value);
-        }
-
-        /// <summary>
-        /// Objective refinement session operations.
-        /// </summary>
-        public IObjectiveRefinementSessionMethods ObjectiveRefinementSessions
-        {
-            get => _ObjectiveRefinementSessions;
-            protected set => _ObjectiveRefinementSessions = DuplicateEntityTranslationProxy.Wrap(value);
-        }
-
-        /// <summary>
-        /// Objective refinement transcript message operations.
-        /// </summary>
-        public IObjectiveRefinementMessageMethods ObjectiveRefinementMessages
-        {
-            get => _ObjectiveRefinementMessages;
-            protected set => _ObjectiveRefinementMessages = DuplicateEntityTranslationProxy.Wrap(value);
         }
 
         /// <summary>
@@ -269,6 +233,24 @@ namespace Armada.Core.Database
         {
             get => _AuthorityItems;
             protected set => _AuthorityItems = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// Trials and shadow runs of revisions.
+        /// </summary>
+        public IRetuneTrialMethods RetuneTrials
+        {
+            get => _RetuneTrials;
+            protected set => _RetuneTrials = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// Retune locks and approved evaluation sets.
+        /// </summary>
+        public IEmployeeLockMethods EmployeeLocks
+        {
+            get => _EmployeeLocks;
+            protected set => _EmployeeLocks = DuplicateEntityTranslationProxy.Wrap(value);
         }
 
         /// <summary>
@@ -502,12 +484,39 @@ namespace Armada.Core.Database
         public IOutboundAllowedNetworkMethods OutboundAllowedNetworks { get; protected set; } = null!;
 
         /// <summary>
+        /// Employee templates: the job descriptions an employee is hired from.
+        /// </summary>
+        public IEmployeeTemplateMethods EmployeeTemplates
+        {
+            get => _EmployeeTemplates;
+            protected set => _EmployeeTemplates = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
         /// Trips of the guards.
         /// </summary>
         public IGuardEventMethods GuardEvents
         {
             get => _GuardEvents;
             protected set => _GuardEvents = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// Records of manifest applies.
+        /// </summary>
+        public IManifestApplyMethods ManifestApplies
+        {
+            get => _ManifestApplies;
+            protected set => _ManifestApplies = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// Reads about employees for the organization advice and stage resolution.
+        /// </summary>
+        public IOrganizationReadMethods Organization
+        {
+            get => _Organization;
+            protected set => _Organization = DuplicateEntityTranslationProxy.Wrap(value);
         }
 
         /// <summary>
@@ -979,12 +988,8 @@ namespace Armada.Core.Database
         private ICaptainMethods _Captains = null!;
         private IMissionMethods _Missions = null!;
         private IVoyageMethods _Voyages = null!;
-        private IPlanningSessionMethods _PlanningSessions = null!;
-        private IPlanningSessionMessageMethods _PlanningSessionMessages = null!;
         private IJobMethods _Jobs = null!;
         private IObjectiveMethods _Objectives = null!;
-        private IObjectiveRefinementSessionMethods _ObjectiveRefinementSessions = null!;
-        private IObjectiveRefinementMessageMethods _ObjectiveRefinementMessages = null!;
         private IDockMethods _Docks = null!;
         private ISignalMethods _Signals = null!;
         private IEventMethods _Events = null!;
@@ -998,6 +1003,8 @@ namespace Armada.Core.Database
         private IEmployeeMethods _Employees = null!;
         private IEmployeeRevisionMethods _EmployeeRevisions = null!;
         private IAuthorityItemMethods _AuthorityItems = null!;
+        private IRetuneTrialMethods _RetuneTrials = null!;
+        private IEmployeeLockMethods _EmployeeLocks = null!;
         private ICredentialApprovalMethods _CredentialApprovals = null!;
         private IOfficeMemberMethods _OfficeMembers = null!;
         private IPipelineMethods _Pipelines = null!;
@@ -1017,9 +1024,12 @@ namespace Armada.Core.Database
         private IAgentCardOverrideMethods _AgentCardOverrides = null!;
         private ITeamConnectionMethods _TeamConnections = null!;
         private ISecretMethods _VaultSecrets = null!;
+        private IEmployeeTemplateMethods _EmployeeTemplates = null!;
         private IDispatchTermsMethods _DispatchTerms = null!;
         private IGuardEventMethods _GuardEvents = null!;
         private IEmployeeTrackRecordMethods _EmployeeTrackRecords = null!;
+        private IManifestApplyMethods _ManifestApplies = null!;
+        private IOrganizationReadMethods _Organization = null!;
         private IStageSubmissionMethods _StageSubmissions = null!;
         private IModelEndpointMethods _ModelEndpoints = null!;
         private IHarborMethods _Harbors = null!;

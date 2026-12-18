@@ -102,6 +102,17 @@ namespace Armada.Tui.Routing
                 }
 
                 if (best == null) return new RouteMatch(RouteTable.NotFound, path, new Dictionary<string, string>(), query);
+                if (best.Hub != null && query.TryGetValue(best.Hub.QueryParam, out string? recordTab)
+                    && RetiredAddresses.TabRecords.TryGetValue(best.Pattern + "?" + best.Hub.QueryParam + "=" + recordTab, out RetiredTabRecord? record)
+                    && query.TryGetValue(record.Param, out string? recordId) && !String.IsNullOrWhiteSpace(recordId))
+                {
+                    query.Remove(best.Hub.QueryParam);
+                    query.Remove(record.Param);
+                    carriedQuery = query;
+                    current = record.Prefix + Uri.EscapeDataString(recordId);
+                    continue;
+                }
+
                 if (best.Hub != null && query.TryGetValue(best.Hub.QueryParam, out string? tab)
                     && RetiredAddresses.Tabs.TryGetValue(best.Pattern + "?" + best.Hub.QueryParam + "=" + tab, out string? successor))
                 {

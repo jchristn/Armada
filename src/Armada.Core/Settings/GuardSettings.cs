@@ -12,6 +12,14 @@ namespace Armada.Core.Settings
         private GuardLimitSettings _RootsOpened = new GuardLimitSettings(200);
         private GuardLimitSettings _RunsPerDay = new GuardLimitSettings(2000);
         private GuardLimitSettings _DelegationDepth = new GuardLimitSettings(4);
+        private GuardLimitSettings _RetuneInterval = new GuardLimitSettings(24);
+        private GuardLimitSettings _RetuneEvidence = new GuardLimitSettings(10);
+        private GuardLimitSettings _RetuneOscillation = new GuardLimitSettings(1);
+        private GuardLimitSettings _ShadowReplays = new GuardLimitSettings(20);
+        private GuardLimitSettings _TreeDepth = new GuardLimitSettings(5);
+        private GuardLimitSettings _Span = new GuardLimitSettings(12);
+        private GuardLimitSettings _Headcount = new GuardLimitSettings(50);
+        private GuardLimitSettings _HireRate = new GuardLimitSettings(10);
 
         /// <summary>
         /// Turns and missions under one root.
@@ -66,6 +74,79 @@ namespace Armada.Core.Settings
         {
             get => _DelegationDepth;
             set => _DelegationDepth = value ?? new GuardLimitSettings(4);
+        }
+
+        /// <summary>
+        /// Hours between two self-initiated retunes of one employee. Default 24.
+        /// </summary>
+        public GuardLimitSettings RetuneInterval
+        {
+            get => _RetuneInterval;
+            set => _RetuneInterval = value ?? new GuardLimitSettings(24);
+        }
+
+        /// <summary>
+        /// Finished missions an employee needs before its manager may retune it by itself. It is on when
+        /// <see cref="RetuneInterval"/> is on. Default 10.
+        /// </summary>
+        public GuardLimitSettings RetuneEvidence
+        {
+            get => _RetuneEvidence;
+            set => _RetuneEvidence = value ?? new GuardLimitSettings(10);
+        }
+
+        /// <summary>
+        /// A retune back to the definition of any earlier revision needs a person's approval. The limit is not used.
+        /// </summary>
+        public GuardLimitSettings RetuneOscillation
+        {
+            get => _RetuneOscillation;
+            set => _RetuneOscillation = value ?? new GuardLimitSettings(1);
+        }
+
+        /// <summary>
+        /// Missions replayed in one shadow run. Default 20.
+        /// </summary>
+        public GuardLimitSettings ShadowReplays
+        {
+            get => _ShadowReplays;
+            set => _ShadowReplays = value ?? new GuardLimitSettings(20);
+        }
+
+        /// <summary>
+        /// Levels below a root executive that an employee may hire into.
+        /// </summary>
+        public GuardLimitSettings TreeDepth
+        {
+            get => _TreeDepth;
+            set => _TreeDepth = value ?? new GuardLimitSettings(5);
+        }
+
+        /// <summary>
+        /// Direct reports of one manager.
+        /// </summary>
+        public GuardLimitSettings Span
+        {
+            get => _Span;
+            set => _Span = value ?? new GuardLimitSettings(12);
+        }
+
+        /// <summary>
+        /// Employees in one organization, not counting retired ones.
+        /// </summary>
+        public GuardLimitSettings Headcount
+        {
+            get => _Headcount;
+            set => _Headcount = value ?? new GuardLimitSettings(50);
+        }
+
+        /// <summary>
+        /// Hires by one manager in a day (UTC).
+        /// </summary>
+        public GuardLimitSettings HireRate
+        {
+            get => _HireRate;
+            set => _HireRate = value ?? new GuardLimitSettings(10);
         }
     }
 }

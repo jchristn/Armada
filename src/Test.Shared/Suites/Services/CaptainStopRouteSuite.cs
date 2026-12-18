@@ -136,15 +136,6 @@ namespace Test.Shared.Suites.Services
                         await CaptainAssignmentFixture.UpdateAsync(db, held);
                     }
                     Vessel foreignVessel = await db.Vessels.CreateAsync(new Vessel("foreign vessel", "https://example.test/fixture.git") { TenantId = otherTenant.Id, UserId = otherUser.Id }).ConfigureAwait(false);
-                    Objective foreignObjective = await db.Objectives.CreateAsync(new Objective { Title = "foreign objective", TenantId = otherTenant.Id, UserId = otherUser.Id }).ConfigureAwait(false);
-                    PlanningSession foreignPlan = await db.PlanningSessions.CreateAsync(new PlanningSession
-                    {
-                        TenantId = otherTenant.Id, UserId = otherUser.Id, CaptainId = other.Id, VesselId = foreignVessel.Id, Status = PlanningSessionStatusEnum.Active
-                    }).ConfigureAwait(false);
-                    ObjectiveRefinementSession foreignRefinement = await db.ObjectiveRefinementSessions.CreateAsync(new ObjectiveRefinementSession
-                    {
-                        TenantId = otherTenant.Id, UserId = otherUser.Id, CaptainId = other.Id, ObjectiveId = foreignObjective.Id, VesselId = foreignVessel.Id, Status = ObjectiveRefinementSessionStatusEnum.Active
-                    }).ConfigureAwait(false);
                     IAdmiralService admiral = fx.Server.Admiral;
                     Func<Captain, Task>? originalStop = admiral.Captains.OnStopAgent;
                     List<string> stopped = new List<string>();
@@ -155,8 +146,6 @@ namespace Test.Shared.Suites.Services
                         AssertEqual(HttpStatusCode.Created, response.StatusCode);
                         AssertEqual(CaptainStateEnum.Idle, (await db.Captains.ReadAsync(own.Id).ConfigureAwait(false))!.State);
                         AssertEqual(CaptainStateEnum.Working, (await db.Captains.ReadAsync(other.Id).ConfigureAwait(false))!.State, "Foreign captain must be untouched.");
-                        AssertEqual(PlanningSessionStatusEnum.Active, (await db.PlanningSessions.ReadAsync(foreignPlan.Id).ConfigureAwait(false))!.Status, "Foreign planning session must be untouched.");
-                        AssertEqual(ObjectiveRefinementSessionStatusEnum.Active, (await db.ObjectiveRefinementSessions.ReadAsync(foreignRefinement.Id).ConfigureAwait(false))!.Status, "Foreign refinement session must be untouched.");
                         AssertEqual(1, stopped.Count);
                         AssertEqual(own.Id, stopped[0]);
                     }

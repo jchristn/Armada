@@ -6,12 +6,12 @@ import type { PlaybookDeliveryMode, SelectedPlaybook } from 'armada-ai-client/ty
  * the app carries the same draft in the query string, so it also works as a deep link:
  *
  *   /dispatch?from=vessel&vesselId=vsl_1
- *   /dispatch?from=planning|workspace|incident|objective&vesselId=...&pipeline=...&prompt=...&voyageTitle=...
+ *   /dispatch?from=workspace|incident|objective&vesselId=...&pipeline=...&prompt=...&voyageTitle=...
  *            &objectiveId=...&playbooks=[{"playbookId":"pbk_1","deliveryMode":"InlineFullContent"}]
  */
-export type DispatchSource = 'vessel' | 'planning' | 'workspace' | 'incident' | 'objective';
+export type DispatchSource = 'vessel' | 'workspace' | 'incident' | 'objective';
 
-const SOURCES: DispatchSource[] = ['vessel', 'planning', 'workspace', 'incident', 'objective'];
+const SOURCES: DispatchSource[] = ['vessel', 'workspace', 'incident', 'objective'];
 const MODES: PlaybookDeliveryMode[] = ['InlineFullContent', 'InstructionWithReference', 'AttachIntoWorktree'];
 
 type Params = Record<string, string | string[] | undefined>;
@@ -47,7 +47,6 @@ export function dispatchPrefillFromParams(params: Params): DispatchPrefillState 
   if (!source) return null;
   const prefill: DispatchPrefillState = {
     fromVessel: source === 'vessel',
-    fromPlanning: source === 'planning',
     fromWorkspace: source === 'workspace',
     fromIncident: source === 'incident',
     fromObjective: source === 'objective',
@@ -66,8 +65,8 @@ export function dispatchPrefillFromParams(params: Params): DispatchPrefillState 
   return prefill;
 }
 
-/** The app link that opens Dispatch with a draft (for Vessel detail, Planning, Workspace, Incident, Backlog). */
-export function dispatchHref(source: DispatchSource, draft: Omit<DispatchPrefillState, 'fromVessel' | 'fromPlanning' | 'fromWorkspace' | 'fromIncident' | 'fromObjective'> = {}): string {
+/** The app link that opens Dispatch with a draft (for Vessel detail, Workspace, Incident, Backlog). */
+export function dispatchHref(source: DispatchSource, draft: Omit<DispatchPrefillState, 'fromVessel' | 'fromWorkspace' | 'fromIncident' | 'fromObjective'> = {}): string {
   const query: string[] = [`from=${source}`];
   const add = (key: string, value: string | undefined) => { if (value) query.push(`${key}=${encodeURIComponent(value)}`); };
   add('vesselId', draft.vesselId);

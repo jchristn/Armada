@@ -42,8 +42,8 @@ _WIRE_NAMES = camel_names(
     "CompletedUtc",
     "AutoMergePullRequests",
     "LandingMode",
-    "SourcePlanningSessionId",
-    "SourcePlanningMessageId",
+    "SourceConversationId",
+    "SourceMessageId",
     "LineageId",
     "RequestedByEmployeeId",
     "AllowedCaptainSetId",
@@ -78,8 +78,8 @@ class Voyage:
         completed_utc (datetime.datetime | None | Unset):
         auto_merge_pull_requests (bool | None | Unset):
         landing_mode (LandingModeEnum | None | Unset):
-        source_planning_session_id (None | str | Unset):
-        source_planning_message_id (None | str | Unset):
+        source_conversation_id (None | str | Unset):
+        source_message_id (None | str | Unset):
         lineage_id (None | str | Unset):
         requested_by_employee_id (None | str | Unset):
         allowed_captain_set_id (None | str | Unset):
@@ -109,8 +109,8 @@ class Voyage:
     completed_utc: datetime.datetime | None | Unset = UNSET
     auto_merge_pull_requests: bool | None | Unset = UNSET
     landing_mode: LandingModeEnum | None | Unset = UNSET
-    source_planning_session_id: None | str | Unset = UNSET
-    source_planning_message_id: None | str | Unset = UNSET
+    source_conversation_id: None | str | Unset = UNSET
+    source_message_id: None | str | Unset = UNSET
     lineage_id: None | str | Unset = UNSET
     requested_by_employee_id: None | str | Unset = UNSET
     allowed_captain_set_id: None | str | Unset = UNSET
@@ -201,17 +201,17 @@ class Voyage:
         else:
             landing_mode = self.landing_mode
 
-        source_planning_session_id: None | str | Unset
-        if isinstance(self.source_planning_session_id, Unset):
-            source_planning_session_id = UNSET
+        source_conversation_id: None | str | Unset
+        if isinstance(self.source_conversation_id, Unset):
+            source_conversation_id = UNSET
         else:
-            source_planning_session_id = self.source_planning_session_id
+            source_conversation_id = self.source_conversation_id
 
-        source_planning_message_id: None | str | Unset
-        if isinstance(self.source_planning_message_id, Unset):
-            source_planning_message_id = UNSET
+        source_message_id: None | str | Unset
+        if isinstance(self.source_message_id, Unset):
+            source_message_id = UNSET
         else:
-            source_planning_message_id = self.source_planning_message_id
+            source_message_id = self.source_message_id
 
         lineage_id: None | str | Unset
         if isinstance(self.lineage_id, Unset):
@@ -312,10 +312,10 @@ class Voyage:
             field_dict["AutoMergePullRequests"] = auto_merge_pull_requests
         if landing_mode is not UNSET:
             field_dict["LandingMode"] = landing_mode
-        if source_planning_session_id is not UNSET:
-            field_dict["SourcePlanningSessionId"] = source_planning_session_id
-        if source_planning_message_id is not UNSET:
-            field_dict["SourcePlanningMessageId"] = source_planning_message_id
+        if source_conversation_id is not UNSET:
+            field_dict["SourceConversationId"] = source_conversation_id
+        if source_message_id is not UNSET:
+            field_dict["SourceMessageId"] = source_message_id
         if lineage_id is not UNSET:
             field_dict["LineageId"] = lineage_id
         if requested_by_employee_id is not UNSET:
@@ -465,23 +465,23 @@ class Voyage:
 
         landing_mode = _parse_landing_mode(d.pop("LandingMode", UNSET))
 
-        def _parse_source_planning_session_id(data: object) -> None | str | Unset:
+        def _parse_source_conversation_id(data: object) -> None | str | Unset:
             if data is None:
                 return data
             if isinstance(data, Unset):
                 return data
             return cast(None | str | Unset, data)
 
-        source_planning_session_id = _parse_source_planning_session_id(d.pop("SourcePlanningSessionId", UNSET))
+        source_conversation_id = _parse_source_conversation_id(d.pop("SourceConversationId", UNSET))
 
-        def _parse_source_planning_message_id(data: object) -> None | str | Unset:
+        def _parse_source_message_id(data: object) -> None | str | Unset:
             if data is None:
                 return data
             if isinstance(data, Unset):
                 return data
             return cast(None | str | Unset, data)
 
-        source_planning_message_id = _parse_source_planning_message_id(d.pop("SourcePlanningMessageId", UNSET))
+        source_message_id = _parse_source_message_id(d.pop("SourceMessageId", UNSET))
 
         def _parse_lineage_id(data: object) -> None | str | Unset:
             if data is None:
@@ -617,8 +617,8 @@ class Voyage:
             completed_utc=completed_utc,
             auto_merge_pull_requests=auto_merge_pull_requests,
             landing_mode=landing_mode,
-            source_planning_session_id=source_planning_session_id,
-            source_planning_message_id=source_planning_message_id,
+            source_conversation_id=source_conversation_id,
+            source_message_id=source_message_id,
             lineage_id=lineage_id,
             requested_by_employee_id=requested_by_employee_id,
             allowed_captain_set_id=allowed_captain_set_id,

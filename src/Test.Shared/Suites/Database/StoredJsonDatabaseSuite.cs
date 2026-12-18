@@ -133,31 +133,19 @@ namespace Test.Shared.Suites.Database
                 }
             }));
 
-            // Planning-session persistence exists on SQLite only. The other providers throw
-            // NotSupportedException and have no reader, so this case is an explicit skip there.
-            bool skipPlanning = !TestDatabaseConfig.IsSqlite;
-            cases.Add(CaseAsync(
-                "planning_session_invalid_playbooks_json_fails",
-                "Invalid selected playbooks JSON fails",
-                TestTags.Negative,
-                async () =>
+            cases.Add(CaseAsync("conversation_invalid_playbooks_json_fails", "Invalid selected playbooks JSON on a conversation fails", TestTags.Negative, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
-                    using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
-                    {
-                        PlanningSession session = new PlanningSession
-                        {
-                            CaptainId = "cpt_test",
-                            VesselId = "vsl_test",
-                            Title = UniqueName("stored-json-planning")
-                        };
-                        await testDb.Driver.PlanningSessions.CreateAsync(session);
-                        await SetInvalidJsonAsync(testDb, "planning_sessions", "selected_playbooks_json", session.Id);
-                        await AssertReadFailsAsync(() => testDb.Driver.PlanningSessions.ReadAsync(session.Id), "selected_playbooks_json", session.Id);
-                        await AssertStoredJsonAsync(testDb, "planning_sessions", "selected_playbooks_json", session.Id);
-                    }
-                },
-                skipPlanning,
-                skipPlanning ? "Planning sessions are implemented for SQLite-backed deployments only." : null));
+                    Conversation conversation = new Conversation { TenantId = Armada.Core.Constants.DefaultTenantId, UserId = "usr_stored_json", Title = UniqueName("stored-json-conversation") };
+                    conversation.SelectedPlaybooks.Add(new SelectedPlaybook { PlaybookId = "pbk_stored" });
+                    await testDb.Driver.Conversations.CreateAsync(conversation);
+                    AssertEqual("pbk_stored", (await testDb.Driver.Conversations.ReadByIdAsync(conversation.Id))!.SelectedPlaybooks[0].PlaybookId, "round trip");
+                    await SetInvalidJsonAsync(testDb, "conversations", "selected_playbooks_json", conversation.Id);
+                    await AssertReadFailsAsync(() => testDb.Driver.Conversations.ReadByIdAsync(conversation.Id), "selected_playbooks_json", conversation.Id);
+                    await AssertStoredJsonAsync(testDb, "conversations", "selected_playbooks_json", conversation.Id);
+                }
+            }));
 
             return new TestSuiteDescriptor(SuiteId, "Stored JSON persistence", cases);
         }

@@ -4,7 +4,6 @@ import { StyleSheet, View } from 'react-native';
 import { deleteCaptain, getStageSpeed, getUsageLatest, listCaptains } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import { slowCaptainMap } from '@dashboard/lib/stageSpeed';
-import { canCaptainStartPlanning } from '@dashboard/lib/captains';
 import type { Captain } from 'armada-ai-client/types/models';
 import { ListPane } from '../../build/ListPane';
 import { MasterDetail, useSelection } from '../../build/MasterDetail';
@@ -13,7 +12,6 @@ import { statusTone } from '../../components/ask/statusTone';
 import { AppText, BottomSheet, Button, ConfirmDialog, ListRow, Pager, StatusBadge, SwipeRow, type IconName } from '../../components/ui';
 import { SelectField, type SelectOption } from '../../components/ui/SelectSheet';
 import { useLocale } from '../../i18n/LocaleContext';
-import { planningHref } from '../../navigation/hubLinks';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { useTheme } from '../../theme/ThemeContext';
 import { spacing } from '../../theme/typography';
@@ -69,7 +67,7 @@ const DEFAULT_FILTERS: CaptainFilters = { search: '', runtime: '', state: '', so
  * The Captains tab of the Captains hub (the dashboard's Captains page): every captain with its tier, runtime, state
  * (with the quarantine end), current mission, and heartbeat. Search, a filter sheet (runtime, state, user scope for
  * admins, sort), create, stop all, swipe actions (edit, stop, delete), a long-press action sheet with the rest of the
- * row menu (start planning, duplicate, recall, restart, select), and bulk delete. Tablets show the captain beside the
+ * row menu (duplicate, recall, restart, select), and bulk delete. Tablets show the captain beside the
  * list. Live: reloads on captain events.
  */
 export function CaptainsTab() {
@@ -270,9 +268,6 @@ export function CaptainsTab() {
         {menuFor ? (
           <View>
             <MenuItem icon="open-outline" label={t('View Detail')} onPress={() => { const c = menuFor; setMenuFor(null); router.push(`/captains/${c.id}` as Href); }} />
-            {canCaptainStartPlanning(menuFor) ? (
-              <MenuItem icon="bulb-outline" label={t('Start Planning')} onPress={() => { const c = menuFor; setMenuFor(null); router.push(planningHref(null, { captainId: c.id }) as Href); }} />
-            ) : null}
             <MenuItem icon="stats-chart-outline" label={t('View Usage')} onPress={() => { const c = menuFor; setMenuFor(null); selection.open(c.id); }} />
             <MenuItem icon="create-outline" label={t('Edit')} onPress={() => { const c = menuFor; setMenuFor(null); setForm({ open: true, captain: c }); }} />
             <MenuItem icon="copy-outline" label={t('Duplicate')} onPress={() => { const c = menuFor; setMenuFor(null); void actions.duplicate(c).then((created) => { if (created) { void resource.reload(); selection.open(created.id); } }); }} />

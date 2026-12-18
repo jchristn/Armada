@@ -8,9 +8,10 @@
 
 import * as vscode from 'vscode';
 import * as api from 'armada-ai-client';
-import type { Harbor, UsageCost } from 'armada-ai-client/types/models';
+import type { Harbor, Objective, UsageCost } from 'armada-ai-client/types/models';
 import { listAll } from 'armada-ai-client/paging';
 import { CreateField, ResourceRecord, ResourceSpec, rowsOf } from './resourceSpec';
+import { buildObjectivePlanningPrompt } from '@dashboard/lib/backlogUtils';
 import { buildHistoryTimelineQuery } from '@dashboard/lib/historyExport';
 import * as host from '../../transport/hostClient';
 import { HOST_PLATFORM_LABELS, LOGIN_MODE_TEXT, runtimeLabel } from '@dashboard/lib/runtimeLogins';
@@ -29,15 +30,18 @@ export interface CatalogDeps {
   pickCaptain(title: string): Promise<string | undefined>;
   /** Single vessel picker; undefined when cancelled. */
   pickVessel(title: string): Promise<string | undefined>;
-  /** Opens a planning session's chat. */
-  openPlanning(sessionId: string): Promise<void>;
-  /** Opens a refinement session's chat. */
-  openRefinement(sessionId: string): Promise<void>;
+  /** Opens a conversation with the built-in executive about some work, with a planning prompt as its draft. */
+  openPlanningConversation(request: { title: string; vesselId: string; objectiveId?: string; prompt: string }): Promise<void>;
 }
 
 const recent = { maxResults: 200 };
 const str = (r: ResourceRecord, k: string): string => (typeof r[k] === 'string' ? (r[k] as string) : '');
 const id = (r: ResourceRecord): string => String(r.id ?? '');
+
+/** The first message of a conversation that plans a backlog item (the dashboard's Plan This). */
+export function planningPrompt(r: ResourceRecord): string {
+  return buildObjectivePlanningPrompt(r as unknown as Objective);
+}
 const asRecord = (value: unknown): ResourceRecord => (value && typeof value === 'object' ? (value as ResourceRecord) : {});
 const join = (...parts: Array<string | false | null | undefined>): string => parts.filter(Boolean).join(' · ');
 
@@ -370,11 +374,11 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     // Backlog
     {
       key: 'backlog', label: 'Backlog Item', plural: 'Backlog', icon: 'lightbulb', view: 'backlog',
-      list: async () => rowsOf(await listAll(api.listBacklog)),
-      get: async (i) => asRecord(await api.getBacklogItem(i)),
-      create: (d) => api.createBacklogItem(d as never),
-      update: (i, d) => api.updateBacklogItem(i, d as never),
-      remove: (i) => api.deleteBacklogItem(i),
+      list: async () => rowsOf(await listAll(api.listObjectives)),
+      get: async (i) => asRecord(await api.getObjective(i)),
+      create: (d) => api.createObjective(d as never),
+      update: (i, d) => api.updateObjective(i, d as never),
+      remove: (i) => api.deleteObjective(i),
       describe: (r) => join(str(r, 'status'), str(r, 'priority'), str(r, 'kind')),
       createFields: [
         { key: 'title', label: 'Title', type: 'text', required: true },
@@ -383,38 +387,18 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       ],
       actions: [
         {
-          label: 'Refine with a Captain...',
+          // 2.0.0: planning happens in a conversation on the item's vessel, as on the dashboard's Plan This.
+          label: 'Plan in a Conversation...',
           run: async (r) => {
-            const captainId = await deps.pickCaptain(`Refine "${str(r, 'title')}" with`);
-            if (!captainId) return undefined;
-            const session = await api.createObjectiveRefinementSession(id(r), { captainId, title: str(r, 'title') });
-            await deps.openRefinement(session.session.id);
-            return session;
-          },
-        },
-        {
-          label: 'Plan with a Captain...',
-          run: async (r) => {
-            const captainId = await deps.pickCaptain(`Plan "${str(r, 'title')}" with`);
-            if (!captainId) return undefined;
-            const vesselId = await deps.pickVessel('Plan on vessel');
+            const linked = Array.isArray(r.vesselIds) ? (r.vesselIds as unknown[]).filter((v): v is string => typeof v === 'string') : [];
+            const vesselId = linked[0] ?? (await deps.pickVessel('Plan on vessel'));
             if (!vesselId) return undefined;
-            const session = await api.createPlanningSession({ captainId, vesselId, title: str(r, 'title'), objectiveId: id(r) });
-            await deps.openPlanning(session.session.id);
-            return session;
+            await deps.openPlanningConversation({ title: `${str(r, 'title')} Planning`, vesselId, objectiveId: id(r), prompt: planningPrompt(r) });
+            return undefined;
           },
         },
       ],
       route: (r) => `/backlog/${id(r)}`,
-    },
-    {
-      key: 'planningSession', label: 'Planning Session', plural: 'Planning Sessions', icon: 'comment-discussion', view: 'backlog',
-      list: async () => rowsOf(await listAll(api.listPlanningSessions)),
-      remove: (i) => api.deletePlanningSession(i),
-      describe: (r) => join(str(r, 'status'), str(r, 'createdUtc').slice(0, 10)),
-      open: (r) => deps.openPlanning(id(r)),
-      createCommand: 'armada.planning.new',
-      route: (r) => `/dispatch?tab=planning&session=${id(r)}`,
     },
 
     // Fleet Actions

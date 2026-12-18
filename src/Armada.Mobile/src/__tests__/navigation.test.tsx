@@ -14,7 +14,7 @@ import { LocaleProvider } from '../i18n/LocaleContext';
 import { appPathFromLink, isRootLink } from '../navigation/deepLinks';
 import { redirectSystemPath } from '../app/+native-intent';
 import { DASHBOARD_ROUTES } from '../navigation/dashboardRoutes.generated';
-import { cliPermissionsHref, planningHref } from '../navigation/hubLinks';
+import { cliPermissionsHref, conversationHref } from '../navigation/hubLinks';
 import { NAV_SECTIONS, activeNavKey, allNavItems, sectionsForTab } from '../navigation/navItems';
 import { planningRedirectTarget } from '../navigation/retiredRedirects';
 import { matchRoute } from '../navigation/routeMatch';
@@ -103,9 +103,8 @@ describe('routes that became hub tabs', () => {
   it('builds the new tab links', () => {
     expect(cliPermissionsHref()).toBe('/server?tab=cli-permissions');
     expect(cliPermissionsHref({ requestId: 'cpr_1', section: 'requests' })).toBe('/server?tab=cli-permissions&section=requests&request=cpr_1');
-    expect(planningHref()).toBe('/dispatch?tab=planning');
-    expect(planningHref('pls 1', { prompt: 'a b', empty: '', none: null, tab: 'x', session: 'y' })).toBe('/dispatch?tab=planning&session=pls%201&prompt=a%20b');
-    expect(planningHref(null, { captainId: 'cpt_1' })).toBe('/dispatch?tab=planning&captainId=cpt_1');
+    expect(conversationHref('psn 1')).toBe('/conversations/psn%201');
+    expect(conversationHref('cnv_1', { prompt: 'a b', empty: '', none: null })).toBe('/conversations/cnv_1?prompt=a%20b');
   });
 
   it('keeps redirects only for the addresses 2.0.0 retires', () => {
@@ -116,10 +115,11 @@ describe('routes that became hub tabs', () => {
     expect(matchRoute('/employees/emp_1')?.params).toEqual({ id: 'emp_1' });
   });
 
-  it('maps old /planning params to the Planning tab', () => {
-    expect(planningRedirectTarget({})).toBe('/dispatch?tab=planning');
-    expect(planningRedirectTarget({ id: 'pls_1', prompt: 'Hi there' })).toBe('/dispatch?tab=planning&session=pls_1&prompt=Hi%20there');
-    expect(planningRedirectTarget({ new: '1', vesselId: 'vsl_1' })).toBe('/dispatch?tab=planning&new=1&vesselId=vsl_1');
+  it('maps old /planning addresses to the executives or the conversation the session became', () => {
+    expect(planningRedirectTarget({})).toBe('/executives');
+    expect(planningRedirectTarget({ new: '1', vesselId: 'vsl_1' })).toBe('/executives');
+    expect(planningRedirectTarget({ id: 'psn_1', prompt: 'Hi there' })).toBe('/conversations/psn_1?prompt=Hi%20there');
+    expect(planningRedirectTarget({ session: 'ors_1' })).toBe('/conversations/ors_1');
   });
 
   it('server links to the new locations resolve to their hubs', () => {

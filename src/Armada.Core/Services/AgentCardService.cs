@@ -20,7 +20,7 @@ namespace Armada.Core.Services
     /// it is generated when it is read, it changes with every revision and with the name or the title, and every employee
     /// has one from the day it is created. Thread safe.
     /// </summary>
-    public sealed class AgentCardService
+    public sealed class AgentCardService : IAgentCardWithdrawal
     {
         #region Public-Members
 
@@ -93,12 +93,31 @@ namespace Armada.Core.Services
         /// <param name="token">Cancellation token.</param>
         /// <returns>The card with its overrides and lint.</returns>
         /// <exception cref="ArgumentNullException">Thrown when caller is null.</exception>
-        /// <exception cref="KeyNotFoundException">Thrown when the caller sees no such employee.</exception>
+        /// <exception cref="KeyNotFoundException">Thrown when the caller sees no such employee, or it is retired.</exception>
         public async Task<AgentCardDetail> ReadAsync(AuthContext caller, string employeeId, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(caller);
             Employee employee = await RequireVisibleAsync(caller, employeeId, token).ConfigureAwait(false);
+            if (employee.Status == EmployeeStatusEnum.Retired) throw new KeyNotFoundException(employee.Name + " is retired, and its Agent Card is withdrawn. Restore the employee to bring the card back.");
             return await GenerateAsync(employee, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Withdraw the card of a retired employee. A card is generated from the employee as it is, so a retired employee's
+        /// card is no longer served (<see cref="ReadAsync"/> answers not found); what was written over it stays, so that a
+        /// restore brings the same card back.
+        /// </summary>
+        /// <param name="tenantId">Tenant id.</param>
+        /// <param name="employeeId">Employee id.</param>
+        /// <param name="reason">Why, or null.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when tenantId or employeeId is null.</exception>
+        public Task WithdrawAsync(string tenantId, string employeeId, string? reason, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(tenantId);
+            ArgumentNullException.ThrowIfNull(employeeId);
+            return Task.CompletedTask;
         }
 
         /// <summary>

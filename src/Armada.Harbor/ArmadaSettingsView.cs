@@ -35,9 +35,7 @@ namespace Armada.Harbor
         private readonly NumericUpDown _HeartbeatSeconds = Number(5, 3600);
         private readonly NumericUpDown _StallMinutes = Number(1, 1440);
         private readonly NumericUpDown _StageCheckMinutes = Number(1, 240);
-        private readonly NumericUpDown _PlanningInactivityMinutes = Number(0, 10080);
-        private readonly NumericUpDown _PlanningAbandonMinutes = Number(0, 43200);
-        private readonly NumericUpDown _PlanningRetentionDays = Number(0, 3650);
+        private readonly NumericUpDown _ReadingDockIdleMinutes = Number(Armada.Core.Settings.ConversationSettings.MinReadingDockIdleMinutes, Armada.Core.Settings.ConversationSettings.MaxReadingDockIdleMinutes);
         private readonly ComboBox _LandingMode = new ComboBox { ItemsSource = Enum.GetNames(typeof(LandingModeEnum)), MinWidth = 160 };
         private readonly NumericUpDown _AdmiralPort = Number(1, 65535);
         private readonly NumericUpDown _McpPort = Number(1, 65535);
@@ -115,9 +113,7 @@ namespace Armada.Harbor
             AddField(form, "Heartbeat interval (seconds)", _HeartbeatSeconds, "At least 5.", "Seconds between the Admiral's health checks of running captains (at least 5). Shorter notices a dead captain sooner at the cost of more checks.");
             AddField(form, "Stall threshold (minutes)", _StallMinutes, "A captain with no progress this long is stalled.", "Minutes a working captain may go without any output or progress before the Admiral marks it Stalled and its mission needs attention.");
             AddField(form, "Stage check timeout (minutes)", _StageCheckMinutes, "Each build or test check after a stage may run this long.", "Minutes each stage-check command (a vessel's build and unit-test commands, run after a stage) may take before it is reported as timed out. Set it above the slowest command, or give the workflow profile a narrower test command.");
-            AddField(form, "Planning inactivity timeout (minutes)", _PlanningInactivityMinutes, "0 never stops an inactive planning session.", "Minutes a planning session may go without a message before it is stopped. Its transcript is kept. 0 never stops an inactive session.");
-            AddField(form, "Planning abandonment timeout (minutes)", _PlanningAbandonMinutes, "0 turns abandonment cleanup off.", "Minutes after which a planning session whose captain process is no longer running is reclaimed, even when the inactivity timeout is off. 0 turns this cleanup off.");
-            AddField(form, "Planning session retention (days)", _PlanningRetentionDays, "0 keeps stopped and failed sessions.", "Days to keep stopped and failed planning sessions before they are deleted. 0 keeps them forever.");
+            AddField(form, "Reading dock idle time (minutes)", _ReadingDockIdleMinutes, "5 to 10,080.", "Minutes a conversation on a vessel may go without a message before the checkout its turns read is removed. The next message checks the vessel out again.");
             AddField(form, "Landing mode", _LandingMode, "Default for completed missions; vessels and voyages can override it.", "What happens to a completed mission's branch by default: LocalMerge merges it into the vessel's working directory, MergeAndPush also pushes, PullRequest opens a pull request, MergeQueue tests it in the merge queue first, and None leaves the branch for you. A vessel or voyage can override this.");
             AddField(form, "Admiral port", _AdmiralPort, "Takes effect after a restart; Harbor's Admiral address must follow it.", "TCP port the Admiral's REST API and dashboard listen on. Changes take effect after the Admiral restarts; update Harbor's Admiral address to match.");
             AddField(form, "MCP port", _McpPort, "Takes effect after a restart.", "TCP port the Admiral's MCP server listens on, used by captains and MCP clients. Changes take effect after the Admiral restarts; update MCP client configurations to match.");
@@ -226,9 +222,7 @@ namespace Armada.Harbor
             _HeartbeatSeconds.Value = data.HeartbeatIntervalSeconds;
             _StallMinutes.Value = data.StallThresholdMinutes;
             _StageCheckMinutes.Value = data.StageCheckTimeoutMinutes ?? 15;
-            _PlanningInactivityMinutes.Value = data.PlanningSessionInactivityTimeoutMinutes;
-            _PlanningAbandonMinutes.Value = data.PlanningSessionAbandonmentTimeoutMinutes;
-            _PlanningRetentionDays.Value = data.PlanningSessionRetentionDays;
+            _ReadingDockIdleMinutes.Value = data.Conversations?.ReadingDockIdleMinutes ?? 120;
             _LandingMode.SelectedItem = data.LandingMode?.ToString();
             _AdmiralPort.Value = data.AdmiralPort;
             _McpPort.Value = data.McpPort;
@@ -246,9 +240,7 @@ namespace Armada.Harbor
             if ((value = Changed(_HeartbeatSeconds, _Loaded.HeartbeatIntervalSeconds)).HasValue) { changes.HeartbeatIntervalSeconds = value; count++; }
             if ((value = Changed(_StallMinutes, _Loaded.StallThresholdMinutes)).HasValue) { changes.StallThresholdMinutes = value; count++; }
             if ((value = Changed(_StageCheckMinutes, _Loaded.StageCheckTimeoutMinutes ?? 15)).HasValue) { changes.StageCheckTimeoutMinutes = value; count++; }
-            if ((value = Changed(_PlanningInactivityMinutes, _Loaded.PlanningSessionInactivityTimeoutMinutes)).HasValue) { changes.PlanningSessionInactivityTimeoutMinutes = value; count++; }
-            if ((value = Changed(_PlanningAbandonMinutes, _Loaded.PlanningSessionAbandonmentTimeoutMinutes)).HasValue) { changes.PlanningSessionAbandonmentTimeoutMinutes = value; count++; }
-            if ((value = Changed(_PlanningRetentionDays, _Loaded.PlanningSessionRetentionDays)).HasValue) { changes.PlanningSessionRetentionDays = value; count++; }
+            if ((value = Changed(_ReadingDockIdleMinutes, _Loaded.Conversations?.ReadingDockIdleMinutes ?? 120)).HasValue) { changes.Conversations = new Armada.Core.Settings.ConversationSettings { ReadingDockIdleMinutes = value.Value }; count++; }
             bool portChanged = false;
             if ((value = Changed(_AdmiralPort, _Loaded.AdmiralPort)).HasValue) { changes.AdmiralPort = value; count++; portChanged = true; }
             if ((value = Changed(_McpPort, _Loaded.McpPort)).HasValue) { changes.McpPort = value; count++; portChanged = true; }

@@ -1,4 +1,4 @@
-// Tool-call activity events (ask.tool / planning-session.tool), folded into a per-message tool list. Shared with
+// Tool-call activity events (ask.tool), folded into a per-message tool list. Shared with
 // the mobile app; the dashboard renders them with ChatToolChips.
 
 export interface ToolEvent {
@@ -12,7 +12,7 @@ export interface ToolEvent {
   permissionDenied?: boolean;
 }
 
-// A raw tool event delivered over the WebSocket (ask.tool / planning-session.tool).
+// A raw tool event delivered over the WebSocket (ask.tool).
 export interface ToolEventMessage {
   phase?: string;
   id?: string;

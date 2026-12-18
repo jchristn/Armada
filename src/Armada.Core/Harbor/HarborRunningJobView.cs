@@ -53,10 +53,15 @@ namespace Armada.Core.Harbor
         public string? Captain { get; set; } = null;
 
         /// <summary>
-        /// Which employee it works as and its duty, for example "Ada  -  Judge duty"; only the name, or only the duty, when
-        /// the other is unknown; null when both are.
+        /// Which employee it works as, with its title, and its duty, for example "Ada, Staff Engineer  -  Judge duty"; only
+        /// the name, or only the duty, when the other is unknown; null when both are.
         /// </summary>
         public string? Employee { get; set; } = null;
+
+        /// <summary>
+        /// The employee's manager, for example "Reports to Grace"; null for an executive or when unknown.
+        /// </summary>
+        public string? Manager { get; set; } = null;
 
         /// <summary>
         /// The executive whose organization the job works for ("Executive Ada"), "Direct" for work a person started without
@@ -154,6 +159,7 @@ namespace Armada.Core.Harbor
             view.Title = TitleOf(job, display);
             view.Context = ContextOf(display);
             view.Employee = EmployeeOf(job, display);
+            view.Manager = Blank(display.ManagerName) is string manager && view.Employee != null ? "Reports to " + manager : null;
             view.Executive = ExecutiveOf(job, display);
             view.LineageId = job.LineageId;
             view.Captain = CaptainOf(display, job.Model, job.Kind);
@@ -212,6 +218,8 @@ namespace Armada.Core.Harbor
         private static string? EmployeeOf(HarborJobInfo job, HarborLaunchDisplay display)
         {
             string? name = Blank(display.EmployeeName);
+            string? title = Blank(display.EmployeeTitle);
+            if (name != null && title != null) name += ", " + title;
             string? duty = Blank(display.Duty);
             // A turn runs as the executive itself, which its own text names.
             if (duty == null && job.ExecutiveId != null && job.ExecutiveId == job.EmployeeId && Blank(display.ExecutiveName) != null) return null;

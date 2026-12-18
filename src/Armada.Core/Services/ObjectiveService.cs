@@ -126,8 +126,7 @@ namespace Armada.Core.Services
                 EvidenceLinks = DistinctNormalized(request.EvidenceLinks),
                 FleetIds = DistinctNormalized(request.FleetIds),
                 VesselIds = DistinctNormalized(request.VesselIds),
-                PlanningSessionIds = DistinctNormalized(request.PlanningSessionIds),
-                RefinementSessionIds = DistinctNormalized(request.RefinementSessionIds),
+                ConversationIds = DistinctNormalized(request.ConversationIds),
                 VoyageIds = DistinctNormalized(request.VoyageIds),
                 MissionIds = DistinctNormalized(request.MissionIds),
                 CheckRunIds = DistinctNormalized(request.CheckRunIds),
@@ -185,8 +184,7 @@ namespace Armada.Core.Services
             if (request.EvidenceLinks != null) objective.EvidenceLinks = DistinctNormalized(request.EvidenceLinks);
             if (request.FleetIds != null) objective.FleetIds = DistinctNormalized(request.FleetIds);
             if (request.VesselIds != null) objective.VesselIds = DistinctNormalized(request.VesselIds);
-            if (request.PlanningSessionIds != null) objective.PlanningSessionIds = DistinctNormalized(request.PlanningSessionIds);
-            if (request.RefinementSessionIds != null) objective.RefinementSessionIds = DistinctNormalized(request.RefinementSessionIds);
+            if (request.ConversationIds != null) objective.ConversationIds = DistinctNormalized(request.ConversationIds);
             if (request.VoyageIds != null) objective.VoyageIds = DistinctNormalized(request.VoyageIds);
             if (request.MissionIds != null) objective.MissionIds = DistinctNormalized(request.MissionIds);
             if (request.CheckRunIds != null) objective.CheckRunIds = DistinctNormalized(request.CheckRunIds);
@@ -330,137 +328,34 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Enumerate every objective linked to a planning session, reading bounded pages of 1000 until the last one.
-        /// For server-side work that must touch each linked objective (dispatch linking); responses use a page or
-        /// <see cref="CountByPlanningSessionAsync"/> instead.
+        /// Link a conversation to an objective: one focused on it, or one whose plan dispatched work for it.
         /// </summary>
         /// <param name="auth">Caller.</param>
-        /// <param name="planningSessionId">Planning session identifier.</param>
+        /// <param name="objectiveId">Objective identifier.</param>
+        /// <param name="conversationId">Conversation identifier.</param>
         /// <param name="token">Cancellation token.</param>
-        /// <returns>The linked objectives.</returns>
-        /// <exception cref="ArgumentNullException">Thrown when auth or planningSessionId is null.</exception>
-        public async Task<List<Objective>> EnumerateByPlanningSessionAsync(
-            AuthContext auth,
-            string planningSessionId,
-            CancellationToken token = default)
-        {
-            if (auth == null) throw new ArgumentNullException(nameof(auth));
-            if (String.IsNullOrWhiteSpace(planningSessionId)) throw new ArgumentNullException(nameof(planningSessionId));
-
-            List<Objective> all = new List<Objective>();
-            ObjectiveQuery query = new ObjectiveQuery { MaxResults = CollectionLimits.MaxPageSize, PlanningSessionId = planningSessionId };
-            while (true)
-            {
-                token.ThrowIfCancellationRequested();
-                EnumerationResult<Objective> page = await EnumerateAsync(auth, query, token).ConfigureAwait(false);
-                all.AddRange(page.Objects);
-                if (!query.MoveNext(page)) break;
-            }
-
-            return all;
-        }
-
-        /// <summary>
-        /// Count the objectives linked to a planning session that the caller can see.
-        /// </summary>
-        /// <param name="auth">Caller.</param>
-        /// <param name="planningSessionId">Planning session identifier.</param>
-        /// <param name="token">Cancellation token.</param>
-        /// <returns>The number of linked objectives.</returns>
-        /// <exception cref="ArgumentNullException">Thrown when auth or planningSessionId is null.</exception>
-        public async Task<long> CountByPlanningSessionAsync(AuthContext auth, string planningSessionId, CancellationToken token = default)
-        {
-            if (auth == null) throw new ArgumentNullException(nameof(auth));
-            if (String.IsNullOrWhiteSpace(planningSessionId)) throw new ArgumentNullException(nameof(planningSessionId));
-            EnumerationResult<Objective> page = await EnumerateAsync(auth, new ObjectiveQuery
-            {
-                MaxResults = 1,
-                PlanningSessionId = planningSessionId
-            }, token).ConfigureAwait(false);
-            return page.TotalRecords;
-        }
-
-        /// <summary>
-        /// Link a refinement session to an objective and promote the objective into refinement.
-        /// </summary>
-        public async Task<Objective> LinkRefinementSessionAsync(
+        /// <returns>The objective.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is missing.</exception>
+        /// <exception cref="KeyNotFoundException">Thrown when the objective or the conversation is not visible to the caller.</exception>
+        public async Task<Objective> LinkConversationAsync(
             AuthContext auth,
             string objectiveId,
-            string refinementSessionId,
+            string conversationId,
             CancellationToken token = default)
         {
             if (auth == null) throw new ArgumentNullException(nameof(auth));
             if (String.IsNullOrWhiteSpace(objectiveId)) throw new ArgumentNullException(nameof(objectiveId));
-            if (String.IsNullOrWhiteSpace(refinementSessionId)) throw new ArgumentNullException(nameof(refinementSessionId));
+            if (String.IsNullOrWhiteSpace(conversationId)) throw new ArgumentNullException(nameof(conversationId));
 
             Objective objective = await ReadAsync(auth, objectiveId, token).ConfigureAwait(false)
                 ?? throw new KeyNotFoundException("Objective not found.");
-            ObjectiveRefinementSession? session = await ReadObjectiveRefinementSessionEntityAsync(auth, refinementSessionId, token).ConfigureAwait(false);
-            if (session == null)
-                throw new KeyNotFoundException("Objective refinement session not found or not accessible: " + refinementSessionId);
+            Conversation? conversation = await ReadConversationEntityAsync(auth, conversationId, token).ConfigureAwait(false);
+            if (conversation == null)
+                throw new KeyNotFoundException("Conversation not found or not accessible: " + conversationId);
+            if (objective.ConversationIds.Contains(conversation.Id, StringComparer.OrdinalIgnoreCase)) return objective;
 
-            AddIfMissing(objective.RefinementSessionIds, session.Id);
-            AddIfMissing(objective.VesselIds, session.VesselId);
-            AddIfMissing(objective.FleetIds, session.FleetId);
-            PromoteStatus(objective, ObjectiveStatusEnum.Scoped);
-            objective.BacklogState = ObjectiveBacklogStateEnum.Refining;
-            return await PersistLinkedObjectiveAsync(auth, objective, token).ConfigureAwait(false);
-        }
-
-        /// <summary>
-        /// Remove a refinement session link from an objective.
-        /// </summary>
-        public async Task<Objective> UnlinkRefinementSessionAsync(
-            AuthContext auth,
-            string objectiveId,
-            string refinementSessionId,
-            CancellationToken token = default)
-        {
-            if (auth == null) throw new ArgumentNullException(nameof(auth));
-            if (String.IsNullOrWhiteSpace(objectiveId)) throw new ArgumentNullException(nameof(objectiveId));
-            if (String.IsNullOrWhiteSpace(refinementSessionId)) throw new ArgumentNullException(nameof(refinementSessionId));
-
-            Objective objective = await ReadAsync(auth, objectiveId, token).ConfigureAwait(false)
-                ?? throw new KeyNotFoundException("Objective not found.");
-
-            objective.RefinementSessionIds = objective.RefinementSessionIds
-                .Where(id => !String.Equals(id, refinementSessionId, StringComparison.OrdinalIgnoreCase))
-                .ToList();
-
-            if (objective.BacklogState == ObjectiveBacklogStateEnum.Refining && objective.RefinementSessionIds.Count == 0)
-            {
-                objective.BacklogState = objective.VesselIds.Count > 0
-                    ? ObjectiveBacklogStateEnum.ReadyForPlanning
-                    : ObjectiveBacklogStateEnum.Triaged;
-            }
-
-            return await PersistLinkedObjectiveAsync(auth, objective, token).ConfigureAwait(false);
-        }
-
-        /// <summary>
-        /// Link a planning session to an objective and promote the objective into planning.
-        /// </summary>
-        public async Task<Objective> LinkPlanningSessionAsync(
-            AuthContext auth,
-            string objectiveId,
-            string planningSessionId,
-            CancellationToken token = default)
-        {
-            if (auth == null) throw new ArgumentNullException(nameof(auth));
-            if (String.IsNullOrWhiteSpace(objectiveId)) throw new ArgumentNullException(nameof(objectiveId));
-            if (String.IsNullOrWhiteSpace(planningSessionId)) throw new ArgumentNullException(nameof(planningSessionId));
-
-            Objective objective = await ReadAsync(auth, objectiveId, token).ConfigureAwait(false)
-                ?? throw new KeyNotFoundException("Objective not found.");
-            PlanningSession? session = await ReadPlanningSessionEntityAsync(auth, planningSessionId, token).ConfigureAwait(false);
-            if (session == null)
-                throw new KeyNotFoundException("Planning session not found or not accessible: " + planningSessionId);
-
-            AddIfMissing(objective.PlanningSessionIds, session.Id);
-            AddIfMissing(objective.VesselIds, session.VesselId);
-            AddIfMissing(objective.FleetIds, session.FleetId);
-            PromoteStatus(objective, ObjectiveStatusEnum.Planned);
-            objective.BacklogState = ObjectiveBacklogStateEnum.ReadyForDispatch;
+            AddIfMissing(objective.ConversationIds, conversation.Id);
+            AddIfMissing(objective.VesselIds, conversation.VesselId);
             return await PersistLinkedObjectiveAsync(auth, objective, token).ConfigureAwait(false);
         }
 
@@ -806,8 +701,7 @@ namespace Armada.Core.Services
             await ValidateIdsAsync(objective.BlockedByObjectiveIds, async id => await ReadObjectiveExistsAsync(auth, id, token).ConfigureAwait(false), "Blocking objective").ConfigureAwait(false);
             await ValidateIdsAsync(objective.FleetIds, async id => await ReadFleetAsync(auth, id, token).ConfigureAwait(false), "Fleet").ConfigureAwait(false);
             await ValidateIdsAsync(objective.VesselIds, async id => await ReadVesselAsync(auth, id, token).ConfigureAwait(false), "Vessel").ConfigureAwait(false);
-            await ValidateIdsAsync(objective.PlanningSessionIds, async id => await ReadPlanningSessionAsync(auth, id, token).ConfigureAwait(false), "Planning session").ConfigureAwait(false);
-            await ValidateIdsAsync(objective.RefinementSessionIds, async id => await ReadObjectiveRefinementSessionAsync(auth, id, token).ConfigureAwait(false), "Refinement session").ConfigureAwait(false);
+            await ValidateIdsAsync(objective.ConversationIds, async id => await ReadConversationAsync(auth, id, token).ConfigureAwait(false), "Conversation").ConfigureAwait(false);
             await ValidateIdsAsync(objective.VoyageIds, async id => await ReadVoyageAsync(auth, id, token).ConfigureAwait(false), "Voyage").ConfigureAwait(false);
             await ValidateIdsAsync(objective.MissionIds, async id => await ReadMissionAsync(auth, id, token).ConfigureAwait(false), "Mission").ConfigureAwait(false);
             await ValidateIdsAsync(objective.CheckRunIds, async id => await ReadCheckRunAsync(auth, id, token).ConfigureAwait(false), "Check run").ConfigureAwait(false);
@@ -863,23 +757,17 @@ namespace Armada.Core.Services
             return vessel != null;
         }
 
-        private async Task<bool> ReadPlanningSessionAsync(AuthContext auth, string id, CancellationToken token)
+        private async Task<bool> ReadConversationAsync(AuthContext auth, string id, CancellationToken token)
         {
-            PlanningSession? session = auth.IsAdmin
-                ? await _Database.PlanningSessions.ReadAsync(id, token).ConfigureAwait(false)
-                : auth.IsTenantAdmin
-                    ? await _Database.PlanningSessions.ReadAsync(auth.TenantId!, id, token).ConfigureAwait(false)
-                    : await _Database.PlanningSessions.ReadAsync(auth.TenantId!, auth.UserId!, id, token).ConfigureAwait(false);
-            return session != null;
+            return await ReadConversationEntityAsync(auth, id, token).ConfigureAwait(false) != null;
         }
 
-        private async Task<PlanningSession?> ReadPlanningSessionEntityAsync(AuthContext auth, string id, CancellationToken token)
+        private async Task<Conversation?> ReadConversationEntityAsync(AuthContext auth, string id, CancellationToken token)
         {
-            if (auth.IsAdmin)
-                return await _Database.PlanningSessions.ReadAsync(id, token).ConfigureAwait(false);
-            if (auth.IsTenantAdmin)
-                return await _Database.PlanningSessions.ReadAsync(auth.TenantId!, id, token).ConfigureAwait(false);
-            return await _Database.PlanningSessions.ReadAsync(auth.TenantId!, auth.UserId!, id, token).ConfigureAwait(false);
+            Conversation? conversation = await _Database.Conversations.ReadByIdAsync(id, token).ConfigureAwait(false);
+            if (conversation == null) return null;
+            if (auth.IsAdmin) return conversation;
+            return String.Equals(conversation.TenantId, auth.TenantId, StringComparison.Ordinal) ? conversation : null;
         }
 
         private async Task<bool> ReadVoyageAsync(AuthContext auth, string id, CancellationToken token)
@@ -959,25 +847,6 @@ namespace Armada.Core.Services
         {
             Objective? objective = await ReadObjectiveRowAsync(auth, id, token).ConfigureAwait(false);
             return objective != null;
-        }
-
-        private async Task<bool> ReadObjectiveRefinementSessionAsync(AuthContext auth, string id, CancellationToken token)
-        {
-            ObjectiveRefinementSession? session = auth.IsAdmin
-                ? await _Database.ObjectiveRefinementSessions.ReadAsync(id, token).ConfigureAwait(false)
-                : auth.IsTenantAdmin
-                    ? await _Database.ObjectiveRefinementSessions.ReadAsync(auth.TenantId!, id, token).ConfigureAwait(false)
-                    : await _Database.ObjectiveRefinementSessions.ReadAsync(auth.TenantId!, auth.UserId!, id, token).ConfigureAwait(false);
-            return session != null;
-        }
-
-        private async Task<ObjectiveRefinementSession?> ReadObjectiveRefinementSessionEntityAsync(AuthContext auth, string id, CancellationToken token)
-        {
-            if (auth.IsAdmin)
-                return await _Database.ObjectiveRefinementSessions.ReadAsync(id, token).ConfigureAwait(false);
-            if (auth.IsTenantAdmin)
-                return await _Database.ObjectiveRefinementSessions.ReadAsync(auth.TenantId!, id, token).ConfigureAwait(false);
-            return await _Database.ObjectiveRefinementSessions.ReadAsync(auth.TenantId!, auth.UserId!, id, token).ConfigureAwait(false);
         }
 
         private async Task<bool> ReadPipelineAsync(string id, CancellationToken token)
@@ -1232,8 +1101,7 @@ namespace Armada.Core.Services
             objective.EvidenceLinks = DistinctNormalized(objective.EvidenceLinks);
             objective.FleetIds = DistinctNormalized(objective.FleetIds);
             objective.VesselIds = DistinctNormalized(objective.VesselIds);
-            objective.PlanningSessionIds = DistinctNormalized(objective.PlanningSessionIds);
-            objective.RefinementSessionIds = DistinctNormalized(objective.RefinementSessionIds);
+            objective.ConversationIds = DistinctNormalized(objective.ConversationIds);
             objective.VoyageIds = DistinctNormalized(objective.VoyageIds);
             objective.MissionIds = DistinctNormalized(objective.MissionIds);
             objective.CheckRunIds = DistinctNormalized(objective.CheckRunIds);

@@ -98,9 +98,21 @@ namespace Armada.Server
             AgentLaunchMcp mcp = await PlanMcpAsync(launch).ConfigureAwait(false);
             Voyage? approvalVoyage = String.IsNullOrEmpty(mission.VoyageId) ? null : await _Handler.Database.Voyages.ReadAsync(mission.VoyageId).ConfigureAwait(false);
             AgentLaunchPermission permission = await PlanPermissionAsync(launch, mcp.SessionToken != null, approvalVoyage?.ApprovalOptions).ConfigureAwait(false);
+
+            // A shadow run launches as a consult does: the command policy Refuse and the harness's own read-only mode.
+            bool shadow = ShadowRuns.IsShadow(approvalVoyage);
+            if (shadow)
+            {
+                permission = new AgentLaunchPermission { Policy = CliPermissionPolicyEnum.Refuse, PromptTimeoutSeconds = permission.PromptTimeoutSeconds };
+                WriteMissionLogNote(launch.LogFilePath, "shadow run: command policy Refuse, harness read only");
+            }
             HarborLaunchDisplay? display = remote == null ? null : await BuildDisplayAsync(launch).ConfigureAwait(false);
             Employee? executive = display == null ? null : await HarborLaunchOrigin.ExecutiveAsync(_Handler.Database, mission.LineageId, _Handler.Logging).ConfigureAwait(false);
-            if (display != null) display.ExecutiveName = executive?.Name;
+            if (display != null)
+            {
+                display.ExecutiveName = executive?.Name;
+                await HarborLaunchOrigin.DescribeEmployeeAsync(_Handler.Database, display, mission.EmployeeId, executive, _Handler.Logging).ConfigureAwait(false);
+            }
 
             AgentLaunchEnvironment environment = new AgentLaunchEnvironment();
             if (remote == null) AddMcpConnection(environment, mcp);
@@ -130,7 +142,8 @@ namespace Armada.Server
                 Login = await _Handler.RuntimeFactory.LoginResolver.ResolveAsync(captain, CancellationToken.None).ConfigureAwait(false),
                 LogFilePath = launch.LogFilePath,
                 FinalMessageFilePath = launch.FinalMessageFilePath,
-                Display = display
+                Display = display,
+                ReadOnly = shadow
             };
         }
 

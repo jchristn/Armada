@@ -1,5 +1,5 @@
 /**
- * Test harness for the Build screens (W3: vessels, fleets, captains, fleet actions, planning, objectives). Mock the
+ * Test harness for the Build screens (W3: vessels, fleets, captains, fleet actions, objectives). Mock the
  * client with buildClientMock.ts (every server call a jest.fn()):
  *
  *   jest.mock('armada-ai-client', () => require('../test/buildClientMock').buildClientMockFactory());

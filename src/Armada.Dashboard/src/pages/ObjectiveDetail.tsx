@@ -1,24 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
-  applyObjectiveRefinementSummary,
-  createBacklogItem,
-  createBacklogRefinementSession,
-  deleteBacklogItem,
-  deleteObjectiveRefinementSession,
-  getBacklogItem,
+  createObjective,
+  deleteObjective,
+  getObjective,
   importObjectiveFromGitHub,
-  listBacklog,
-  listBacklogRefinementSessions,
-  listObjectiveRefinementMessages,
+  listObjectives,
   listCaptains,
   listFleets,
   listPipelines,
   listVessels,
-  sendObjectiveRefinementMessage,
-  stopObjectiveRefinementSession,
-  summarizeObjectiveRefinementSession,
-  updateBacklogItem,
+  updateObjective,
 } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import type {
@@ -29,9 +21,6 @@ import type {
   ObjectiveEffort,
   ObjectiveKind,
   ObjectivePriority,
-  ObjectiveRefinementSession,
-  ObjectiveRefinementSessionView,
-  ObjectiveRefinementSummaryResponse,
   ObjectiveStatus,
   ObjectiveUpsertRequest,
   Pipeline,
@@ -43,7 +32,6 @@ import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import { useWebSocket } from '../context/WebSocketContext';
-import BacklogRefinementSessionList from '../components/backlog/BacklogRefinementSessionList';
 import {
   buildObjectiveDispatchPrompt,
   buildObjectivePlanningPrompt,
@@ -57,13 +45,6 @@ import {
   OBJECTIVE_STATUSES,
   splitList,
 } from '../lib/backlogUtils';
-import {
-  getLatestAssistantRefinementMessage,
-  mergeCaptainState,
-  removeRefinementSession,
-  upsertRefinementMessage,
-  upsertRefinementSession,
-} from '../lib/backlogRefinement';
 import {
   createEmptyTagEntry,
   objectivePayloadFromForm,
@@ -80,16 +61,9 @@ import PageHeader from '../components/shared/PageHeader';
 import { ErrorState } from '../components/shared/StateBlocks';
 import StatusBadge from '../components/shared/StatusBadge';
 import { buildObjectiveDuplicatePayload } from '../lib/duplicates';
-import { refinementSummaryFromEvent } from '../lib/refinementSummary';
-import { newerOf } from '../lib/liveMerge';
-import { loadNewestTranscript, loadOlderTranscript, mergeTranscript } from '../lib/pagedTranscript';
-import { asRefinementView, loadRefinementSessionView as loadRefinementView, withStoppedSession } from '../lib/sessionViews';
-
-/** Refinement sessions read per page of the session list. */
-const REFINEMENT_SESSION_PAGE_SIZE = 100;
-
 import { sortByName } from '../lib/sortByName';
-import { PLANNING_PATH, planningHref } from '../lib/navTargets';
+import { conversationPath } from '../lib/askNavigation';
+import { openPlanningConversation } from '../lib/planningConversation';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
 
 /** Fields the backlog editor hydrates. A live event uses this to tell an unsaved edit from the last loaded copy. */
@@ -118,16 +92,13 @@ interface ObjectiveEditorSnapshot {
   evidenceLinks: string;
   fleetIds: string;
   vesselIds: string;
-  planningSessionIds: string;
-  refinementSessionIds: string;
+  conversationIds: string;
   voyageIds: string;
   missionIds: string;
   checkRunIds: string;
   releaseIds: string;
   deploymentIds: string;
   incidentIds: string;
-  refinementFleetId: string;
-  refinementVesselId: string;
 }
 
 function objectiveEditorSnapshot(next: Objective): ObjectiveEditorSnapshot {
@@ -156,16 +127,13 @@ function objectiveEditorSnapshot(next: Objective): ObjectiveEditorSnapshot {
     evidenceLinks: joinList(next.evidenceLinks),
     fleetIds: joinList(next.fleetIds),
     vesselIds: joinList(next.vesselIds),
-    planningSessionIds: joinList(next.planningSessionIds),
-    refinementSessionIds: joinList(next.refinementSessionIds),
+    conversationIds: joinList(next.conversationIds),
     voyageIds: joinList(next.voyageIds),
     missionIds: joinList(next.missionIds),
     checkRunIds: joinList(next.checkRunIds),
     releaseIds: joinList(next.releaseIds),
     deploymentIds: joinList(next.deploymentIds),
     incidentIds: joinList(next.incidentIds),
-    refinementFleetId: next.fleetIds[0] || '',
-    refinementVesselId: next.vesselIds[0] || '',
   };
 }
 
@@ -233,8 +201,8 @@ export default function ObjectiveDetail() {
   const [evidenceLinks, setEvidenceLinks] = useState('');
   const [fleetIds, setFleetIds] = useState('');
   const [vesselIds, setVesselIds] = useState('');
-  const [planningSessionIds, setPlanningSessionIds] = useState('');
-  const [refinementSessionIds, setRefinementSessionIds] = useState('');
+  const [conversationIds, setConversationIds] = useState('');
+  const [planning, setPlanning] = useState(false);
   const [voyageIds, setVoyageIds] = useState('');
   const [missionIds, setMissionIds] = useState('');
   const [checkRunIds, setCheckRunIds] = useState('');
@@ -255,33 +223,9 @@ export default function ObjectiveDetail() {
     onConfirm: () => {},
   });
 
-  const [refinementSessions, setRefinementSessions] = useState<ObjectiveRefinementSession[]>([]);
-  const [selectedRefinementSessionId, setSelectedRefinementSessionId] = useState('');
-  const [refinementDetail, setRefinementDetail] = useState<ObjectiveRefinementSessionView | null>(null);
-  const [refinementDetailLoading, setRefinementDetailLoading] = useState(false);
-  const [refinementSessionsTotal, setRefinementSessionsTotal] = useState(0);
-  const [loadingOlderRefinement, setLoadingOlderRefinement] = useState(false);
-  const [refinementCaptainId, setRefinementCaptainId] = useState('');
-  const [refinementFleetId, setRefinementFleetId] = useState('');
-  const [refinementVesselId, setRefinementVesselId] = useState('');
-  const [refinementTitle, setRefinementTitle] = useState('');
-  const [refinementInitialMessage, setRefinementInitialMessage] = useState('');
-  const [refinementComposer, setRefinementComposer] = useState('');
-  const [selectedRefinementMessageId, setSelectedRefinementMessageId] = useState('');
-  const [refinementSummaryDraft, setRefinementSummaryDraft] = useState<ObjectiveRefinementSummaryResponse | null>(null);
-  const [creatingRefinement, setCreatingRefinement] = useState(false);
-  const [sendingRefinement, setSendingRefinement] = useState(false);
-  const [summarizingRefinement, setSummarizingRefinement] = useState(false);
-  const [applyingRefinement, setApplyingRefinement] = useState(false);
-  const [stoppingRefinement, setStoppingRefinement] = useState(false);
-  const [deletingRefinement, setDeletingRefinement] = useState(false);
-
-  const refinementTranscriptRef = useRef<HTMLDivElement | null>(null);
   const loadedEditorSnapshotRef = useRef<ObjectiveEditorSnapshot | null>(null);
   const editorSnapshotRef = useRef<ObjectiveEditorSnapshot | null>(null);
   const acceptLiveObjectiveRef = useRef<(next: Objective) => void>(() => {});
-  const refinementStickToBottomRef = useRef(true);
-  const refinementTranscriptLoadedRef = useRef(false);
 
   const fleetMap = useMemo(() => new Map(fleets.map((fleet) => [fleet.id, fleet.name])), [fleets]);
   const vesselMap = useMemo(() => new Map(vessels.map((vessel) => [vessel.id, vessel.name])), [vessels]);
@@ -308,16 +252,11 @@ export default function ObjectiveDetail() {
     () => blockedByObjectiveIds.filter((blockedId) => !selectableObjectiveIdSet.has(blockedId)),
     [blockedByObjectiveIds, selectableObjectiveIdSet],
   );
-  const requestedRefinementSessionId = useMemo(
-    () => new URLSearchParams(location.search).get('refinementSessionId') || '',
-    [location.search],
-  );
   const gitHubSourceNumber = objective?.sourceNumber ?? null;
   const gitHubSourceType = objective?.sourceType === 'PullRequest' ? 'PullRequest' : 'Issue';
   const primaryVesselName = primaryVesselId ? vesselMap.get(primaryVesselId) || primaryVesselId : '';
   const hasArmadaActivityLinks = useMemo(() => (
-    splitList(planningSessionIds).length > 0
-    || splitList(refinementSessionIds).length > 0
+    splitList(conversationIds).length > 0
     || splitList(voyageIds).length > 0
     || splitList(missionIds).length > 0
     || splitList(checkRunIds).length > 0
@@ -328,16 +267,11 @@ export default function ObjectiveDetail() {
     checkRunIds,
     deploymentIds,
     incidentIds,
+    conversationIds,
     missionIds,
-    planningSessionIds,
-    refinementSessionIds,
     releaseIds,
     voyageIds,
   ]);
-  const selectedRefinementCaptain = useMemo(
-    () => captains.find((captain) => captain.id === refinementCaptainId) || null,
-    [captains, refinementCaptainId],
-  );
   const fieldHelp = useMemo(() => ({
     title: t('Short headline for the work, shown in backlog lists and reused as the default planning, voyage and release title. Required. Example: Add SSO login.'),
     vessel: t('Main repository this work targets. Planning, dispatch and release drafting from this page use it, and its fleet is linked automatically. Blank means none yet.'),
@@ -363,26 +297,14 @@ export default function ObjectiveDetail() {
     suggestedPipeline: t('Pipeline preselected when you start planning or open this item in Dispatch. None leaves the vessel or fleet pipeline in effect.'),
     blockedByObjectiveIds: t('Other backlog items that must be finished before this one can proceed. Ctrl-click or Cmd-click to select several. Items here show as Blocked.'),
     suggestedPlaybooks: t('Playbooks to preselect in Dispatch, one per line as playbook-id:mode. Modes: InlineFullContent, InstructionWithReference, AttachIntoWorktree.'),
-    refinementCaptain: t('Captain to chat with about this item. Refinement only discusses scope; it does not change the repository. Required to start.'),
-    refinementVessel: t('Optional repository the captain can use as context while refining. No vessel context keeps the chat general.'),
-    refinementFleet: t('Optional fleet to give as context when the work spans several of its vessels.'),
-    refinementTitle: t('Optional name for the refinement session, shown in the session list. Leave blank for a default name.'),
-    refinementInitialMessage: t('Optional first message to the captain. Example: Tighten the acceptance criteria and list what is out of scope.'),
-    refinementComposer: t('Your next message to the captain in this refinement session, for example a question about scope or acceptance criteria.'),
   }), [t]);
   const actionHelp = useMemo(() => ({
-    planning: t('Open Planning prefilled with this item\'s vessel, suggested pipeline and a prompt built from its scope. Needs a vessel.'),
+    planning: t('Open a conversation about this item on its vessel, with a planning prompt built from its scope ready to send. Needs a vessel.'),
     dispatch: t('Open Dispatch prefilled with this item\'s vessel, pipeline, playbooks and a prompt built from its scope. Nothing runs until you dispatch. Needs a vessel.'),
     release: t('Start a new release draft prefilled with this item\'s title, description and notes. Needs a vessel.'),
     deleteBacklog: t('Delete this backlog item and its history. Linked missions, releases, deployments and incidents are kept. You confirm first.'),
     back: t('Return to the backlog list. Unsaved changes on this page are lost.'),
     save: t('Save every field on this page to the backlog item.'),
-    startRefinement: t('Start a refinement chat with the selected captain about this item. The captain is busy until the session is stopped.'),
-    stopRefinement: t('End this refinement session and release the captain. The transcript is kept.'),
-    deleteRefinement: t('Delete this refinement session and its transcript, stopping it first if needed. Cannot be undone.'),
-    sendRefinement: t('Send your message to the captain and wait for its reply.'),
-    summarizeRefinement: t('Build a structured draft (summary, acceptance criteria, non-goals, rollout constraints) from the selected message. Nothing is saved yet.'),
-    applyRefinement: t('Summarize the selected message and save it into this item, replacing its refinement summary, acceptance criteria, non-goals, rollout constraints and suggested pipeline.'),
   }), [t]);
 
   function hydrateObjectiveForm(next: Objective) {
@@ -411,16 +333,13 @@ export default function ObjectiveDetail() {
     setEvidenceLinks(joinList(next.evidenceLinks));
     setFleetIds(joinList(next.fleetIds));
     setVesselIds(joinList(next.vesselIds));
-    setPlanningSessionIds(joinList(next.planningSessionIds));
-    setRefinementSessionIds(joinList(next.refinementSessionIds));
+    setConversationIds(joinList(next.conversationIds));
     setVoyageIds(joinList(next.voyageIds));
     setMissionIds(joinList(next.missionIds));
     setCheckRunIds(joinList(next.checkRunIds));
     setReleaseIds(joinList(next.releaseIds));
     setDeploymentIds(joinList(next.deploymentIds));
     setIncidentIds(joinList(next.incidentIds));
-    setRefinementFleetId(next.fleetIds[0] || '');
-    setRefinementVesselId(next.vesselIds[0] || '');
     const snapshot = objectiveEditorSnapshot(next);
     loadedEditorSnapshotRef.current = snapshot;
     editorSnapshotRef.current = snapshot;
@@ -431,8 +350,8 @@ export default function ObjectiveDetail() {
     return objectivePayloadFromForm({
       title, description, status, kind, category, priority, rank, backlogState, effort, owner, targetVersion, dueUtc,
       parentObjectiveId, blockedByObjectiveIds, refinementSummary, suggestedPipelineId, suggestedPlaybooks, tagEntries,
-      acceptanceCriteria, nonGoals, rolloutConstraints, evidenceLinks, fleetIds, vesselIds, planningSessionIds,
-      refinementSessionIds, voyageIds, missionIds, checkRunIds, releaseIds, deploymentIds, incidentIds,
+      acceptanceCriteria, nonGoals, rolloutConstraints, evidenceLinks, fleetIds, vesselIds, conversationIds,
+      voyageIds, missionIds, checkRunIds, releaseIds, deploymentIds, incidentIds,
     });
   }
 
@@ -478,59 +397,6 @@ export default function ObjectiveDetail() {
     setFleetIds('');
   }
 
-  async function refreshRefinementTranscript(sessionId: string) {
-    try {
-      const transcript = await loadNewestTranscript((query) => listObjectiveRefinementMessages(sessionId, query));
-      setRefinementDetail((current) => (current && current.session.id === sessionId
-        ? { ...current, messages: mergeTranscript(current.messages, transcript.messages), messageCount: Math.max(transcript.total, current.messageCount ?? 0) }
-        : current));
-    } catch { /* the socket delivers new messages; this is only reconciliation */ }
-  }
-
-  async function loadOlderRefinementMessages() {
-    if (!refinementDetail || loadingOlderRefinement) return;
-    const sessionId = refinementDetail.session.id;
-    try {
-      setLoadingOlderRefinement(true);
-      const transcript = await loadOlderTranscript((query) => listObjectiveRefinementMessages(sessionId, query), refinementDetail.messages);
-      setRefinementDetail((current) => (current && current.session.id === sessionId
-        ? { ...current, messages: mergeTranscript(current.messages, transcript.messages), messageCount: Math.max(transcript.total, current.messageCount ?? 0) }
-        : current));
-    } finally {
-      setLoadingOlderRefinement(false);
-    }
-  }
-
-  async function loadMoreRefinementSessions(objectiveId: string) {
-    const page = await listBacklogRefinementSessions(objectiveId, {
-      maxResults: REFINEMENT_SESSION_PAGE_SIZE, skip: refinementSessions.length,
-    });
-    setRefinementSessions((current) => {
-      let next = current;
-      for (const session of page?.objects ?? []) if (!next.some((item) => item.id === session.id)) next = [...next, session];
-      return next;
-    });
-    setRefinementSessionsTotal(page?.totalRecords ?? refinementSessionsTotal);
-  }
-
-  async function loadRefinementSessions(objectiveId: string, preferredSessionId?: string) {
-    const page = await listBacklogRefinementSessions(objectiveId, { maxResults: REFINEMENT_SESSION_PAGE_SIZE });
-    const sessions = page?.objects ?? [];
-    setRefinementSessions(sessions);
-    setRefinementSessionsTotal(page?.totalRecords ?? sessions.length);
-    const selectedId = preferredSessionId
-      || (sessions.some((session) => session.id === selectedRefinementSessionId) ? selectedRefinementSessionId : '')
-      || sessions[0]?.id
-      || '';
-    setSelectedRefinementSessionId(selectedId);
-    if (selectedId) {
-      const detail = await loadRefinementView(selectedId);
-      setRefinementDetail(detail);
-    } else {
-      setRefinementDetail(null);
-    }
-  }
-
   useEffect(() => {
     let cancelled = false;
 
@@ -539,7 +405,7 @@ export default function ObjectiveDetail() {
       listAll(listVessels),
       listAll(listCaptains),
       listAll(listPipelines),
-      listAll(listBacklog),
+      listAll(listObjectives),
     ]).then(([fleetResult, vesselResult, captainResult, pipelineResult, objectiveResult]) => {
       if (cancelled) return;
       setFleets(fleetResult.objects || []);
@@ -578,10 +444,9 @@ export default function ObjectiveDetail() {
     async function load() {
       try {
         setLoading(true);
-        const result = await getBacklogItem(backlogId);
+        const result = await getObjective(backlogId);
         if (!mounted) return;
         hydrateObjectiveForm(result);
-        await loadRefinementSessions(result.id, requestedRefinementSessionId || undefined);
         setError('');
       } catch (err: unknown) {
         if (mounted) setLoadFailure({ id, message: err instanceof Error ? err.message : t('Failed to load backlog item.') });
@@ -592,45 +457,7 @@ export default function ObjectiveDetail() {
 
     void load();
     return () => { mounted = false; };
-  }, [createMode, id, requestedRefinementSessionId, t]);
-
-  useEffect(() => {
-    if (!selectedRefinementSessionId) return;
-    let cancelled = false;
-    setRefinementDetailLoading(true);
-    loadRefinementView(selectedRefinementSessionId)
-      .then((detail) => {
-        if (!cancelled) setRefinementDetail(detail);
-      })
-      .catch(() => {
-        if (!cancelled) setRefinementDetail(null);
-      })
-      .finally(() => {
-        if (!cancelled) setRefinementDetailLoading(false);
-      });
-    return () => { cancelled = true; };
-  }, [selectedRefinementSessionId]);
-
-  useEffect(() => {
-    const latestAssistant = refinementDetail ? getLatestAssistantRefinementMessage(refinementDetail.messages) : null;
-    if (!latestAssistant) {
-      setSelectedRefinementMessageId('');
-      return;
-    }
-
-    const selectedExists = refinementDetail?.messages.some((message) => message.id === selectedRefinementMessageId);
-    if (!selectedRefinementMessageId || !selectedExists) {
-      setSelectedRefinementMessageId(latestAssistant.id);
-    }
-  }, [refinementDetail, selectedRefinementMessageId]);
-
-  useEffect(() => {
-    if (!refinementTranscriptRef.current) return;
-    if (!refinementTranscriptLoadedRef.current || refinementStickToBottomRef.current) {
-      refinementTranscriptRef.current.scrollTop = refinementTranscriptRef.current.scrollHeight;
-      refinementTranscriptLoadedRef.current = true;
-    }
-  }, [refinementDetail?.messages]);
+  }, [createMode, id, t]);
 
   useEffect(() => {
     const unsubscribe = subscribe((msg: WebSocketMessage) => {
@@ -638,82 +465,11 @@ export default function ObjectiveDetail() {
         const payload = msg.data as Objective | undefined;
         if (!payload || payload.id !== objective?.id) return;
         acceptLiveObjectiveRef.current(payload);
-        return;
-      }
-
-      if (msg.type === 'captain.changed') {
-        const payload = msg.data as { id?: string; name?: string; state?: string } | undefined;
-        if (!payload?.id || !payload.state) return;
-        setCaptains((current) => mergeCaptainState(current, { id: payload.id!, state: payload.state!, name: payload.name }));
-        setRefinementDetail((current) => {
-          if (!current?.captain || current.captain.id !== payload.id) return current;
-          return {
-            ...current,
-            captain: {
-              ...current.captain,
-              state: payload.state!,
-              name: payload.name ?? current.captain.name,
-            },
-          };
-        });
-        return;
-      }
-
-      if (msg.type === 'objective-refinement-session.changed') {
-        const payload = msg.data as { session?: ObjectiveRefinementSession } | undefined;
-        if (!payload?.session || payload.session.objectiveId !== objective?.id) return;
-        setRefinementSessions((current) => upsertRefinementSession(current, payload.session!));
-        setRefinementDetail((current) => current && current.session.id === payload.session!.id
-          ? { ...current, session: payload.session! }
-          : current);
-        return;
-      }
-
-      if (msg.type === 'objective-refinement-session.message.created' || msg.type === 'objective-refinement-session.message.updated') {
-        const payload = msg.data as { sessionId?: string; objectiveId?: string; message?: ObjectiveRefinementSessionView['messages'][number] } | undefined;
-        if (!payload?.sessionId || payload.objectiveId !== objective?.id || !payload.message) return;
-        setRefinementDetail((current) => {
-          if (!current || current.session.id !== payload.sessionId) return current;
-          const known = current.messages.some((message) => message.id === payload.message!.id);
-          return {
-            ...current,
-            messages: upsertRefinementMessage(current.messages, payload.message!),
-            messageCount: known ? current.messageCount : (current.messageCount ?? 0) + 1,
-          };
-        });
-        return;
-      }
-
-      if (msg.type === 'objective-refinement-session.summary.created') {
-        const draft = refinementSummaryFromEvent(msg.data);
-        if (!draft || draft.sessionId !== selectedRefinementSessionId) return;
-        setRefinementSummaryDraft(draft);
-        if (draft.messageId) setSelectedRefinementMessageId(draft.messageId);
-        return;
-      }
-
-      if (msg.type === 'objective-refinement-session.applied') {
-        const payload = msg.data as { objective?: Objective; summary?: ObjectiveRefinementSummaryResponse } | undefined;
-        if (!payload?.objective || payload.objective.id !== objective?.id) return;
-        acceptLiveObjectiveRef.current(payload.objective);
-        if (payload.summary) setRefinementSummaryDraft(payload.summary);
-        return;
-      }
-
-      if (msg.type === 'objective-refinement-session.deleted') {
-        const payload = msg.data as { sessionId?: string; objectiveId?: string } | undefined;
-        if (!payload?.sessionId || payload.objectiveId !== objective?.id) return;
-        setRefinementSessions((current) => removeRefinementSession(current, payload.sessionId!));
-        if (selectedRefinementSessionId === payload.sessionId) {
-          setSelectedRefinementSessionId('');
-          setRefinementDetail(null);
-          setRefinementSummaryDraft(null);
-        }
       }
     });
 
     return unsubscribe;
-  }, [objective?.id, refinementDetail, selectedRefinementSessionId, subscribe]);
+  }, [objective?.id, subscribe]);
 
   async function handleSave() {
     if (!canManage) return;
@@ -726,14 +482,14 @@ export default function ObjectiveDetail() {
       setSaving(true);
       const payload = buildPayload();
       if (createMode) {
-        const created = await createBacklogItem(payload);
+        const created = await createObjective(payload);
         pushToast('success', t('Backlog item "{{title}}" created.', { title: created.title }));
         navigate(canonicalItemPath(created.id));
         return;
       }
 
       if (!id) return;
-      const updated = await updateBacklogItem(id, payload);
+      const updated = await updateObjective(id, payload);
       hydrateObjectiveForm(updated);
       pushToast('success', t('Backlog item "{{title}}" saved.', { title: updated.title }));
     } catch (err: unknown) {
@@ -771,7 +527,7 @@ export default function ObjectiveDetail() {
       message: t('Delete "{{title}}"? This removes the backlog item and its objective snapshot history only.', { title: objective.title }),
       onConfirm: async () => {
         setConfirm((current) => ({ ...current, open: false }));
-        if (!(await deletion.run({ kind: 'backlogItem', action: () => deleteBacklogItem(objective.id), errorMessage: (err) => err instanceof Error ? err.message : t('Delete failed.') }))) return;
+        if (!(await deletion.run({ kind: 'backlogItem', action: () => deleteObjective(objective.id), errorMessage: (err) => err instanceof Error ? err.message : t('Delete failed.') }))) return;
         pushToast('warning', t('Backlog item "{{title}}" deleted.', { title: objective.title }));
         navigate(canonicalListPath);
       },
@@ -782,7 +538,7 @@ export default function ObjectiveDetail() {
     if (!objective || !canManage) return;
     try {
       setSaving(true);
-      const created = await createBacklogItem(buildObjectiveDuplicatePayload(objective));
+      const created = await createObjective(buildObjectiveDuplicatePayload(objective));
       pushToast('success', t('Backlog item "{{title}}" duplicated.', { title: created.title }));
       navigate(canonicalItemPath(created.id));
     } catch (err: unknown) {
@@ -792,133 +548,20 @@ export default function ObjectiveDetail() {
     }
   }
 
-  async function handleCreateRefinementSession() {
-    if (!objective || !refinementCaptainId) return;
-
+  async function handlePlan() {
+    if (!objective || !primaryVesselId) return;
     try {
-      setCreatingRefinement(true);
-      const detail = await createBacklogRefinementSession(objective.id, {
-        captainId: refinementCaptainId,
-        fleetId: refinementFleetId || undefined,
-        vesselId: refinementVesselId || undefined,
-        title: refinementTitle.trim() || undefined,
-        initialMessage: refinementInitialMessage.trim() || undefined,
-      });
-      setRefinementSessions((current) => upsertRefinementSession(current, detail.session));
-      setSelectedRefinementSessionId(detail.session.id);
-      setRefinementSessionsTotal((total) => total + 1);
-      setRefinementDetail({ ...detail, messages: [] });
-      void refreshRefinementTranscript(detail.session.id);
-      setRefinementInitialMessage('');
-      setRefinementTitle('');
-      setRefinementSummaryDraft(null);
-      pushToast('success', t('Refinement session started with {{captain}}.', { captain: detail.captain?.name || detail.session.captainId }));
-      await loadRefinementSessions(objective.id, detail.session.id);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : t('Failed to start refinement session.'));
-    } finally {
-      setCreatingRefinement(false);
-    }
-  }
-
-  async function handleSendRefinementMessage() {
-    if (!refinementDetail || !refinementComposer.trim()) return;
-
-    try {
-      setSendingRefinement(true);
-      const detail = await sendObjectiveRefinementMessage(refinementDetail.session.id, { content: refinementComposer.trim() });
-      setRefinementComposer('');
-      // A fast captain can finish the turn (over the WebSocket) before this response arrives; keep the newer state.
-      setRefinementDetail((current) => asRefinementView(detail, current));
-      void refreshRefinementTranscript(detail.session.id);
-      setRefinementSessions((current) => {
-        const existing = current.find((item) => item.id === detail.session.id);
-        return upsertRefinementSession(current, existing ? newerOf(existing, detail.session) : detail.session);
+      setPlanning(true);
+      await openPlanningConversation(navigate, {
+        title: `${objective.title} Planning`,
+        vesselId: primaryVesselId,
+        objectiveId: objective.id,
+        prompt: buildObjectivePlanningPrompt(objective),
       });
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : t('Failed to send refinement message.'));
+      setError(err instanceof Error ? err.message : t('Failed to open a conversation.'));
     } finally {
-      setSendingRefinement(false);
-    }
-  }
-
-  async function handleSummarizeRefinement() {
-    if (!refinementDetail) return;
-
-    try {
-      setSummarizingRefinement(true);
-      const summary = await summarizeObjectiveRefinementSession(refinementDetail.session.id, {
-        messageId: selectedRefinementMessageId || undefined,
-      });
-      setRefinementSummaryDraft(summary);
-      if (summary.messageId) setSelectedRefinementMessageId(summary.messageId);
-      pushToast('success', t('Refinement summary generated.'));
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : t('Failed to summarize refinement session.'));
-    } finally {
-      setSummarizingRefinement(false);
-    }
-  }
-
-  async function handleApplyRefinementSummary() {
-    if (!refinementDetail || !objective) return;
-
-    try {
-      setApplyingRefinement(true);
-      const result = await applyObjectiveRefinementSummary(refinementDetail.session.id, {
-        messageId: selectedRefinementMessageId || undefined,
-        markMessageSelected: true,
-        promoteBacklogState: true,
-      });
-      hydrateObjectiveForm(result.objective);
-      setRefinementSummaryDraft(result.summary);
-      pushToast('success', t('Applied refinement summary back to the backlog item.'));
-      await loadRefinementSessions(objective.id, refinementDetail.session.id);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : t('Failed to apply refinement summary.'));
-    } finally {
-      setApplyingRefinement(false);
-    }
-  }
-
-  async function handleStopRefinementSession() {
-    if (!refinementDetail) return;
-
-    try {
-      setStoppingRefinement(true);
-      const detail = await stopObjectiveRefinementSession(refinementDetail.session.id);
-      setRefinementDetail((current) => withStoppedSession(current, detail));
-      setRefinementSessions((current) => upsertRefinementSession(current, detail.session));
-      pushToast('warning', t('Refinement session is stopping.'));
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : t('Failed to stop refinement session.'));
-    } finally {
-      setStoppingRefinement(false);
-    }
-  }
-
-  async function handleDeleteRefinementSession() {
-    if (!refinementDetail || !objective) return;
-
-    const sessionId = refinementDetail.session.id;
-    const objectiveId = objective.id;
-    try {
-      setDeletingRefinement(true);
-      const done = await deletion.run({
-        kind: 'refinementSession',
-        action: () => deleteObjectiveRefinementSession(sessionId),
-        errorMessage: (err) => (err instanceof Error ? err.message : t('Failed to delete refinement session.')),
-      });
-      if (!done) return;
-      setRefinementSessions((current) => removeRefinementSession(current, sessionId));
-      setRefinementSessionsTotal((total) => Math.max(0, total - 1));
-      setSelectedRefinementSessionId('');
-      setRefinementDetail(null);
-      setRefinementSummaryDraft(null);
-      pushToast('warning', t('Refinement session deleted.'));
-      await loadRefinementSessions(objectiveId);
-    } finally {
-      setDeletingRefinement(false);
+      setPlanning(false);
     }
   }
 
@@ -948,16 +591,13 @@ export default function ObjectiveDetail() {
       evidenceLinks,
       fleetIds,
       vesselIds,
-      planningSessionIds,
-      refinementSessionIds,
+      conversationIds,
       voyageIds,
       missionIds,
       checkRunIds,
       releaseIds,
       deploymentIds,
       incidentIds,
-      refinementFleetId,
-      refinementVesselId,
     };
   }
 
@@ -981,7 +621,7 @@ export default function ObjectiveDetail() {
     return (
       <div className="playbook-empty-state">
         <strong>{t('Loading backlog item...')}</strong>
-        <span>{t('Refreshing backlog metadata, linked delivery records, and captain-backed refinement transcripts.')}</span>
+        <span>{t('Refreshing backlog metadata and linked delivery records.')}</span>
       </div>
     );
   }
@@ -1037,21 +677,11 @@ export default function ObjectiveDetail() {
           {!createMode && objective && (
             <button
               className="btn btn-sm"
-              disabled={!primaryVesselId}
+              disabled={!primaryVesselId || planning}
               title={actionHelp.planning}
-              onClick={() => navigate(PLANNING_PATH, {
-                state: {
-                  fromObjective: true,
-                  objectiveId: objective.id,
-                  title: `${objective.title} Planning`,
-                  fleetId: primaryFleetId || undefined,
-                  vesselId: primaryVesselId || undefined,
-                  pipelineId: objective.suggestedPipelineId || undefined,
-                  initialPrompt: buildObjectivePlanningPrompt(objective),
-                },
-              })}
+              onClick={() => void handlePlan()}
             >
-              {t('Start Planning')}
+              {planning ? t('Opening...') : t('Plan This')}
             </button>
           )}
           {!createMode && objective && (
@@ -1147,8 +777,8 @@ export default function ObjectiveDetail() {
             <strong>{objective.owner || t('Unassigned')}</strong>
           </div>
           <div className="info-card">
-            <span title={t('Number of refinement chats held about this item.')}>{t('Refinement Sessions')}</span>
-            <strong>{objective.refinementSessionIds.length}</strong>
+            <span title={t('Number of conversations about this item.')}>{t('Conversations')}</span>
+            <strong>{objective.conversationIds.length}</strong>
           </div>
           <div className="info-card">
             <span title={t('Number of releases that include this item.')}>{t('Linked Releases')}</span>
@@ -1198,9 +828,6 @@ export default function ObjectiveDetail() {
 
       {!createMode && objective && (
         <>
-          <div className="alert" style={{ marginBottom: '1rem' }}>
-            {t('Refinement is lighter than planning: it uses a selected captain to sharpen the backlog item, but it does not imply repository mutation, dock provisioning, or dispatch by itself.')}
-          </div>
           {primaryVesselId ? (
             <div className="alert alert-success backlog-action-note" style={{ marginBottom: '1rem' }}>
               {t('Primary vessel {{vessel}} is linked, so planning, dispatch, and release drafting can start from this backlog item.', { vessel: primaryVesselName })}
@@ -1208,7 +835,7 @@ export default function ObjectiveDetail() {
           ) : null}
           {!primaryVesselId && (
             <div className="alert alert-warning backlog-action-note" style={{ marginBottom: '1rem' }}>
-              {t('This backlog item can be refined now, but it still needs a vessel before repository-aware planning or dispatch can start.')}
+              {t('This backlog item still needs a vessel before planning or dispatch can start.')}
             </div>
           )}
         </>
@@ -1458,19 +1085,10 @@ export default function ObjectiveDetail() {
               {t('Armada records these automatically as planning, execution, release, deployment, and incident work references this backlog item.')}
             </div>
             <div className="detail-form-grid">
-              {objective.planningSessionIds.length > 0 && (
+              {objective.conversationIds.length > 0 && (
                 <div>
-                  <h4 title={t('Planning sessions started from this item.')}>{t('Planning Sessions')}</h4>
-                  {renderRouteLinks(objective.planningSessionIds, (id) => planningHref(id))}
-                </div>
-              )}
-              {objective.refinementSessionIds.length > 0 && (
-                <div>
-                  <h4 title={t('Refinement chats held about this item.')}>{t('Refinement Sessions')}</h4>
-                  {renderRouteLinks(
-                    objective.refinementSessionIds,
-                    (sessionId) => `/backlog/${objective.id}?refinementSessionId=${encodeURIComponent(sessionId)}`,
-                  )}
+                  <h4 title={t('Conversations about this item, including the planning and refinement sessions of earlier releases.')}>{t('Conversations')}</h4>
+                  {renderRouteLinks(objective.conversationIds, (conversationId) => conversationPath(conversationId))}
                 </div>
               )}
               {objective.voyageIds.length > 0 && (
@@ -1513,249 +1131,6 @@ export default function ObjectiveDetail() {
           </div>
         )}
 
-        {!createMode && objective && (
-          <div className="card detail-section">
-            <div className="detail-section-header">
-              <h3 title={t('Chat with a captain to sharpen this item\'s scope, then apply the result back to the fields above. Refinement never changes the repository.')}>{t('Backlog Refinement')}</h3>
-            </div>
-            <div className="backlog-refinement-layout">
-              <div className="backlog-refinement-column">
-                <div className="backlog-refinement-note">
-                  {t('Choose the captain explicitly here. Refinement is a backlog workflow, separate from repository-aware planning and dispatch.')}
-                </div>
-                <div className="detail-form-grid">
-                  <div className="form-field">
-                    <label title={fieldHelp.refinementCaptain}>{t('Captain')}</label>
-                    <select aria-label={fieldHelp.refinementCaptain} value={refinementCaptainId} onChange={(event) => setRefinementCaptainId(event.target.value)} disabled={!canManage || creatingRefinement} title={fieldHelp.refinementCaptain}>
-                      <option value="">{t('Select a captain')}</option>
-                      {captains.map((captain) => (
-                        <option key={captain.id} value={captain.id}>
-                          {captain.name} ({captain.state})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="form-field">
-                    <label title={fieldHelp.refinementVessel}>{t('Vessel Context')}</label>
-                    <select aria-label={fieldHelp.refinementVessel} value={refinementVesselId} onChange={(event) => setRefinementVesselId(event.target.value)} disabled={!canManage || creatingRefinement} title={fieldHelp.refinementVessel}>
-                      <option value="">{t('No vessel context')}</option>
-                      {vessels.map((vessel) => (
-                        <option key={vessel.id} value={vessel.id}>{vessel.name}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="form-field">
-                    <label title={fieldHelp.refinementFleet}>{t('Fleet Context')}</label>
-                    <select aria-label={fieldHelp.refinementFleet} value={refinementFleetId} onChange={(event) => setRefinementFleetId(event.target.value)} disabled={!canManage || creatingRefinement} title={fieldHelp.refinementFleet}>
-                      <option value="">{t('No fleet context')}</option>
-                      {fleets.map((fleet) => (
-                        <option key={fleet.id} value={fleet.id}>{fleet.name}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="form-field">
-                    <label title={fieldHelp.refinementTitle}>{t('Session Title')}</label>
-                    <input aria-label={fieldHelp.refinementTitle} value={refinementTitle} onChange={(event) => setRefinementTitle(event.target.value)} disabled={!canManage || creatingRefinement} placeholder={t('Optional refinement session title')} title={fieldHelp.refinementTitle} />
-                  </div>
-                  <div className="form-field" style={{ gridColumn: '1 / -1' }}>
-                    <label title={fieldHelp.refinementInitialMessage}>{t('Initial Refinement Prompt')}</label>
-                    <textarea aria-label={fieldHelp.refinementInitialMessage} rows={4} value={refinementInitialMessage} onChange={(event) => setRefinementInitialMessage(event.target.value)} disabled={!canManage || creatingRefinement} placeholder={t('Optional kickoff prompt for the selected captain')} title={fieldHelp.refinementInitialMessage} />
-                  </div>
-                </div>
-                {selectedRefinementCaptain && (
-                  <div className="backlog-refinement-helper text-dim">
-                    {t('Selected captain {{captain}} is currently {{state}}. Armada will fail fast if that captain cannot accept a refinement session.', {
-                      captain: selectedRefinementCaptain.name,
-                      state: selectedRefinementCaptain.state,
-                    })}
-                  </div>
-                )}
-                {canManage && (
-                  <div className="form-actions">
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      disabled={creatingRefinement || !refinementCaptainId}
-                      title={refinementCaptainId ? actionHelp.startRefinement : t('Select a captain first.')}
-                      onClick={() => void handleCreateRefinementSession()}
-                    >
-                      {creatingRefinement ? t('Starting...') : t('Start Refinement')}
-                    </button>
-                  </div>
-                )}
-
-                <BacklogRefinementSessionList
-                  sessions={refinementSessions}
-                  activeSessionId={selectedRefinementSessionId}
-                  captainNameById={captainNameById}
-                  formatRelativeTime={formatRelativeTime}
-                  onSelect={setSelectedRefinementSessionId}
-                />
-                {refinementSessionsTotal > refinementSessions.length && objective && (
-                  <button type="button" className="btn btn-sm" onClick={() => void loadMoreRefinementSessions(objective.id)} title={t('Load the next page of refinement sessions.')}>
-                    {t('Load more ({{shown}} of {{total}})', { shown: refinementSessions.length, total: refinementSessionsTotal })}
-                  </button>
-                )}
-              </div>
-
-              <div className="backlog-refinement-column backlog-refinement-main">
-                {!refinementDetail && selectedRefinementSessionId && refinementDetailLoading ? (
-                  <LoadingIndicator compact label={t('Loading...')} />
-                ) : !refinementDetail ? (
-                  <div className="playbook-empty-state">
-                    <strong>{t('No active refinement transcript selected.')}</strong>
-                    <span>{t('Start a session with a selected captain or choose an existing transcript from the left.')}</span>
-                  </div>
-                ) : (
-                  <>
-                    <div className="card backlog-refinement-card">
-                      <div className="detail-header" style={{ marginBottom: '0.75rem' }}>
-                        <div>
-                          <h3 style={{ marginTop: 0 }}>{refinementDetail.session.title}</h3>
-                          <p className="text-dim">
-                            {t('Captain {{captain}} {{vesselClause}}', {
-                              captain: refinementDetail.captain?.name || refinementDetail.session.captainId,
-                              vesselClause: refinementDetail.vessel ? t('with optional vessel context {{vessel}}', { vessel: refinementDetail.vessel.name }) : t('without vessel context'),
-                            })}
-                          </p>
-                        </div>
-                        <div className="inline-actions">
-                          <span title={t('Active is ready for your next message, Responding is the captain replying, Stopped or Completed means it has ended, Failed means it could not continue.')}><StatusBadge status={refinementDetail.session.status} /></span>
-                          <button type="button" className="btn btn-sm" disabled={stoppingRefinement} onClick={() => void handleStopRefinementSession()} title={actionHelp.stopRefinement}>
-                            {stoppingRefinement ? t('Stopping...') : t('Stop Session')}
-                          </button>
-                          <button type="button" className="btn btn-sm" disabled={deletingRefinement} onClick={() => void handleDeleteRefinementSession()} title={actionHelp.deleteRefinement}>
-                            {deletingRefinement ? t('Deleting...') : t('Delete Session')}
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="detail-grid" style={{ marginBottom: '1rem' }}>
-                        <div className="detail-field">
-                          <span className="detail-label" title={t('Captain running this refinement session.')}>{t('Selected Captain')}</span>
-                          <span>{refinementDetail.captain?.name || refinementDetail.session.captainId}</span>
-                        </div>
-                        <div className="detail-field">
-                          <span className="detail-label" title={t('What the captain is doing now, such as Idle or Working.')}>{t('Captain State')}</span>
-                          <span>{refinementDetail.captain?.state || '-'}</span>
-                        </div>
-                        <div className="detail-field">
-                          <span className="detail-label" title={t('Repository given to the captain as context, if any.')}>{t('Vessel Context')}</span>
-                          <span>{refinementDetail.vessel?.name || t('None')}</span>
-                        </div>
-                        <div className="detail-field">
-                          <span className="detail-label" title={t('When this session last changed, such as a new message.')}>{t('Updated')}</span>
-                          <span title={formatDateTime(refinementDetail.session.lastUpdateUtc)}>{formatRelativeTime(refinementDetail.session.lastUpdateUtc)}</span>
-                        </div>
-                      </div>
-
-                      {(refinementDetail.messageCount ?? 0) > refinementDetail.messages.length && (
-                        <button type="button" className="btn btn-sm" onClick={() => void loadOlderRefinementMessages()} disabled={loadingOlderRefinement} title={t('Load the next older page of the transcript.')}>
-                          {loadingOlderRefinement ? t('Loading earlier messages...') : t('Load earlier messages ({{shown}} of {{total}})', { shown: refinementDetail.messages.length, total: refinementDetail.messageCount })}
-                        </button>
-                      )}
-                      <div
-                        ref={refinementTranscriptRef}
-                        className="backlog-refinement-transcript"
-                        onScroll={() => {
-                          const transcript = refinementTranscriptRef.current;
-                          if (!transcript) return;
-                          refinementStickToBottomRef.current = transcript.scrollHeight - transcript.scrollTop - transcript.clientHeight < 140;
-                        }}
-                      >
-                        {refinementDetail.messages.map((message) => (
-                          <button
-                            key={message.id}
-                            type="button"
-                            className={`backlog-refinement-message${selectedRefinementMessageId === message.id ? ' selected' : ''}`}
-                            onClick={() => setSelectedRefinementMessageId(message.id)}
-                            title={t('Select this message. Summarize and Apply To Backlog Item work from the selected message.')}
-                          >
-                            <div className="backlog-refinement-message-head">
-                              <strong>{message.role}</strong>
-                              <span className="text-dim">{formatRelativeTime(message.lastUpdateUtc)}</span>
-                            </div>
-                            <div className="backlog-refinement-message-body">{message.content || t('Waiting for content...')}</div>
-                          </button>
-                        ))}
-                      </div>
-
-                      <div className="form-field" style={{ marginTop: '1rem' }}>
-                        <label title={fieldHelp.refinementComposer}>{t('Send Refinement Message')}</label>
-                        <textarea aria-label={fieldHelp.refinementComposer} rows={4} value={refinementComposer} onChange={(event) => setRefinementComposer(event.target.value)} disabled={!canManage || sendingRefinement} placeholder={t('Ask the selected captain to sharpen scope, acceptance criteria, non-goals, or rollout constraints.')} title={fieldHelp.refinementComposer} />
-                      </div>
-
-                      <div className="form-actions">
-                        <button type="button" className="btn btn-primary" disabled={!canManage || sendingRefinement || !refinementComposer.trim()} onClick={() => void handleSendRefinementMessage()} title={actionHelp.sendRefinement}>
-                          {sendingRefinement ? t('Sending...') : t('Send')}
-                        </button>
-                        <button type="button" className="btn" disabled={!canManage || summarizingRefinement || !selectedRefinementMessageId} onClick={() => void handleSummarizeRefinement()} title={actionHelp.summarizeRefinement}>
-                          {summarizingRefinement ? t('Summarizing...') : t('Summarize')}
-                        </button>
-                        <button type="button" className="btn" disabled={!canManage || applyingRefinement || !selectedRefinementMessageId} onClick={() => void handleApplyRefinementSummary()} title={actionHelp.applyRefinement}>
-                          {applyingRefinement ? t('Applying...') : t('Apply To Backlog Item')}
-                        </button>
-                      </div>
-                      {!selectedRefinementMessageId && (
-                        <div className="backlog-refinement-helper text-dim">
-                          {t('Select a transcript message before summarizing or applying refinement back to the backlog item.')}
-                        </div>
-                      )}
-
-                      {refinementDetail.session.failureReason && (
-                        <div className="alert alert-error" style={{ marginTop: '1rem' }}>
-                          {refinementDetail.session.failureReason}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="card backlog-refinement-card">
-                      <div className="detail-section-header">
-                        <h3 title={t('Preview of what Apply To Backlog Item would save. Nothing here is saved until you apply it.')}>{t('Refinement Summary Draft')}</h3>
-                      </div>
-                      {!refinementSummaryDraft ? (
-                        <p className="text-dim">{t('Generate a summary from a selected assistant message, then apply it back into the backlog item.')}</p>
-                      ) : (
-                        <div className="detail-form-grid">
-                          <div className="detail-field" style={{ gridColumn: '1 / -1' }}>
-                            <span className="detail-label" title={t('Short summary that would replace this item\'s refinement summary.')}>{t('Summary')}</span>
-                            <span>{refinementSummaryDraft.summary}</span>
-                          </div>
-                          <div className="detail-field">
-                            <span className="detail-label" title={t('Pipeline the summary recommends for this work.')}>{t('Suggested Pipeline')}</span>
-                            <span>{pipelines.find((pipeline) => pipeline.id === refinementSummaryDraft.suggestedPipelineId)?.name || refinementSummaryDraft.suggestedPipelineId || '-'}</span>
-                          </div>
-                          <div className="detail-field">
-                            <span className="detail-label" title={t('How the draft was built: runtime-json means the captain returned structured data; assistant-fallback means it was pulled from the reply text.')}>{t('Method')}</span>
-                            <span>{refinementSummaryDraft.method}</span>
-                          </div>
-                          <div>
-                            <h4>{t('Acceptance Criteria')}</h4>
-                            <ul className="backlog-summary-list">
-                              {refinementSummaryDraft.acceptanceCriteria.map((item) => <li key={item}>{item}</li>)}
-                            </ul>
-                          </div>
-                          <div>
-                            <h4>{t('Non-Goals')}</h4>
-                            <ul className="backlog-summary-list">
-                              {refinementSummaryDraft.nonGoals.map((item) => <li key={item}>{item}</li>)}
-                            </ul>
-                          </div>
-                          <div style={{ gridColumn: '1 / -1' }}>
-                            <h4>{t('Rollout Constraints')}</h4>
-                            <ul className="backlog-summary-list">
-                              {refinementSummaryDraft.rolloutConstraints.map((item) => <li key={item}>{item}</li>)}
-                            </ul>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
       </div>
 
       <div className="detail-footer">

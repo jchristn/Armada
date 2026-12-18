@@ -2,13 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import PageHeader from '../components/shared/PageHeader';
 import {
-  createBacklogItem,
-  deleteBacklogItem,
+  createObjective,
+  deleteObjective,
   importObjectiveFromGitHub,
-  listBacklog,
+  listObjectives,
   listFleets,
   listVessels,
-  reorderBacklog,
+  reorderObjectives,
 } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import type {
@@ -102,7 +102,7 @@ export default function Objectives() {
     try {
       setLoading(true);
       const [objectiveResult, fleetResult, vesselResult] = await Promise.all([
-        listAll(listBacklog, { userId: userScope || undefined }),
+        listAll(listObjectives, { userId: userScope || undefined }),
         listAll(listFleets),
         listAll(listVessels),
       ]);
@@ -209,7 +209,7 @@ export default function Objectives() {
     if (!request) return;
 
     try {
-      const updated = await reorderBacklog(request);
+      const updated = await reorderObjectives(request);
       setObjectives((existing) => applyBacklogReorder(existing, updated));
       pushToast('success', t('Backlog ranking updated.'));
     } catch (err: unknown) {
@@ -224,7 +224,7 @@ export default function Objectives() {
       message: t('Delete "{{title}}"? This removes the backlog item and its objective snapshot history, but leaves linked missions, releases, deployments, and incidents intact.', { title: objective.title }),
       onConfirm: async () => {
         setConfirm((current) => ({ ...current, open: false }));
-        if (!(await deletion.run({ kind: 'backlogItem', action: () => deleteBacklogItem(objective.id), errorMessage: (err) => err instanceof Error ? err.message : t('Delete failed.') }))) return;
+        if (!(await deletion.run({ kind: 'backlogItem', action: () => deleteObjective(objective.id), errorMessage: (err) => err instanceof Error ? err.message : t('Delete failed.') }))) return;
         pushToast('warning', t('Backlog item "{{title}}" deleted.', { title: objective.title }));
         await load();
       },
@@ -233,7 +233,7 @@ export default function Objectives() {
 
   async function handleDuplicate(objective: Objective) {
     try {
-      const created = await createBacklogItem(buildObjectiveDuplicatePayload(objective));
+      const created = await createObjective(buildObjectiveDuplicatePayload(objective));
       pushToast('success', t('Backlog item "{{title}}" duplicated.', { title: created.title }));
       navigate(`/backlog/${created.id}`);
     } catch (err: unknown) {

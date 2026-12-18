@@ -77,9 +77,6 @@ namespace Armada.Runtimes
         public TimeSpan LivenessInterval { get; set; } = TimeSpan.FromSeconds(60);
 
         /// <inheritdoc />
-        public bool SupportsPlanningSessions => Armada.Core.Services.AgentRuntimeCapabilities.SupportsPlanningSessions(Armada.Core.Enums.AgentRuntimeEnum.ApiEndpoint);
-
-        /// <inheritdoc />
         public event Action<int, string>? OnOutputReceived;
 
         /// <inheritdoc />

@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Resources\UsageSelectionMessages.json" LogicalName="Armada.Core.UsageSelectionMessages.json" />
+    <EmbeddedResource Include="..\..\examples\employee-templates\*.md" LogicalName="Armada.Core.EmployeeTemplates.%(Filename).md" />
     <EmbeddedResource Include="Prompts\employee-improvements.json" />
     <EmbeddedResource Include="Prompts\employee-briefs.json" />
     <EmbeddedResource Include="Prompts\employee-briefs-v1.json" />
@@ -41,6 +42,7 @@
     <PackageReference Include="PrettyId" Version="2.0.2" />
     <PackageReference Include="SyslogLogging" Version="2.4.1" />
     <PackageReference Include="Voltaic" Version="2.7.0" />
+    <PackageReference Include="YamlDotNet" Version="16.3.0" />
   </ItemGroup>
 
 </Project>

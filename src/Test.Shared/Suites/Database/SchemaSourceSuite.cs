@@ -77,10 +77,15 @@ namespace Test.Shared.Suites.Database
             UpgradeReportViewsSchema.Definition,
             ProposalTakenOnSchema.Definition,
             SystemTenantMoveSchema.Definition,
+            EmployeeTemplateTableSchema.Definition,
+            RetuneTrialsSchema.Definition,
+            RetuneLimitsSchema.Definition,
             AgentTasksSchema.Definition,
             DirectorySchema.Definition,
             AgentCardSchema.Definition,
             TeamConnectionsSchema.Definition,
+            ManifestAppliesSchema.Definition,
+            ConversationCarrySchema.Definition,
             SecretsSchema.Definition,
             VaultAccessSchema.Definition
         };

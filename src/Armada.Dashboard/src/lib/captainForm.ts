@@ -185,8 +185,8 @@ export function cliPolicyChanged(captain: Pick<Captain, 'cliPermissionPolicy'>, 
   return (captain.cliPermissionPolicy ?? null) !== form.cliPermissionPolicy;
 }
 
-/** Captain states that can be recalled or stopped from the detail page (Planning can only be stopped). */
+/** Captain states that can be recalled or stopped from the detail page. */
 export function captainDetailActions(state: string | null | undefined): { recall: boolean; stop: boolean } {
   const working = state === 'Working' || state === 'Stalled';
-  return { recall: working, stop: working || state === 'Planning' };
+  return { recall: working, stop: working };
 }

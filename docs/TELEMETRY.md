@@ -212,13 +212,14 @@ Added in 2.0.0. No id, name, reason or message text is ever a label. A value tha
 | `armada_guards_frozen_lineages` | gauge | none | Lineages a guard froze and nobody released |
 | `armada_guards_release_duration_seconds` | histogram | none | Time from a guard's freeze to its release |
 | `armada_freezes_total`, `armada_freezes_active` | counter, gauge | `scope`, `origin` | Freezes placed, and freezes in force |
+| `armada_hires_total` | counter | `origin`, `outcome` | Hires. `origin` is `person` or `executive`; `outcome` is `created`, `requested` (a hire request) or `refused` |
 | `armada_lineages_open` | gauge | `root` | Lineages that are not closed |
 | `armada_lineages_frozen_longest_seconds` | gauge | none | How long the oldest freeze on a lineage has held, by a guard or a person; 0 when none does |
 | `armada_lineages_closed_total` | counter | `root`, `outcome` | Lineages closed. `outcome` is `finished` or `closed_by_person` |
 | `armada_lineages_hops`, `armada_lineages_work_items`, `armada_lineages_duration_seconds` | histogram | `root` | Size and length of a lineage, recorded when it closes |
 
 The gauges are counted by the health check, at most once a minute. "Armada Attention and Escalations" and "Armada Guards and
-Freezes" show these series.
+Freezes" and "Armada Organization" show these series.
 
 ### One trace per turn
 

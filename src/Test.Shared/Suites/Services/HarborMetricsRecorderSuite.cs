@@ -106,7 +106,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual((long?)4000, stopped.DurationMs, "duration from the Admiral's clock when the Harbor reports none");
                 AssertNull(stopped.TimeToFirstOutputMs, "no output");
 
-                await manager.LaunchAsync("hbr_life", Launch("job_refused", HarborJobKindEnum.Planning, "Gemini"), new RecordingHarborJobListener()).ConfigureAwait(false);
+                await manager.LaunchAsync("hbr_life", Launch("job_refused", HarborJobKindEnum.AskTurn, "Gemini"), new RecordingHarborJobListener()).ConfigureAwait(false);
                 await manager.OnMessageAsync("hbr_life", new HarborError { JobId = "job_refused", Message = "no gemini here" }).ConfigureAwait(false);
                 HarborJobRecord refused = (await testDb.Driver.HarborJobs.ReadByJobIdAsync("job_refused").ConfigureAwait(false))!;
                 AssertEqual(HarborJobOutcomeEnum.Failed, refused.Outcome, "a refused launch fails");

@@ -3,25 +3,24 @@ import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import { ApiError, getEmployeeByName } from 'armada-ai-client';
 import { EmptyState, ErrorState, LoadingState } from './shared/StateBlocks';
 import { useLocale } from '../context/LocaleContext';
-import { conversationPath } from '../lib/askNavigation';
+import { conversationPath, EXECUTIVES_PATH } from '../lib/askNavigation';
 
 /**
  * Redirects for the addresses that 2.x still keeps after a page moved: Ask Armada (now executives),
  * personas (now employees), planning and signals.
  * The addresses that 1.2.0 folded into tabs open Not Found since 2.0.0. Plain `<Navigate>` drops the query string and
- * router state, so these keep both: a Planning handoff that carries its draft in `location.state` arrives intact.
+ * router state, so these keep both.
  */
 
-/** `/planning` and `/planning/:id` -> Dispatch > Planning, keeping the session id, the query, and the router state. */
+/**
+ * `/planning` -> the executives, and `/planning/:id` -> the conversation the planning session became (2.0.0 carried
+ * every session over as an archived conversation with the same id). The query and router state are kept.
+ */
 export function PlanningRedirect() {
   const location = useLocation();
   const { id } = useParams();
-  const params = new URLSearchParams(location.search);
-  params.delete('tab');
-  const next = new URLSearchParams({ tab: 'planning' });
-  if (id) next.set('session', id);
-  params.forEach((value, key) => next.set(key, value));
-  return <Navigate to={`/dispatch?${next.toString()}`} state={location.state} replace />;
+  const target = id ? conversationPath(id) : EXECUTIVES_PATH;
+  return <Navigate to={`${target}${location.search}${location.hash}`} state={location.state} replace />;
 }
 
 /** `/ask/:conversationId` -> the conversation that the thread became; it kept its id. */

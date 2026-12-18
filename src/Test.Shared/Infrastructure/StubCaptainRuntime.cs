@@ -32,7 +32,7 @@ namespace Test.Shared.Infrastructure
         public override bool SupportsResume => false;
 
         /// <inheritdoc />
-        public override bool SupportsPlanningSessions => true;
+        public override bool SupportsReadOnly => true;
 
         #endregion
 

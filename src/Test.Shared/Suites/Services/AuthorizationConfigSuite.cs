@@ -142,9 +142,9 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(PermissionLevel.Authenticated, level);
             }));
 
-            cases.Add(Case("planning_sessions_enumerate_is_authenticated", "PlanningSessions enumerate (POST) IsAuthenticated", TestTags.Positive, () =>
+            cases.Add(Case("conversations_enumerate_is_authenticated", "Conversations enumerate (POST) IsAuthenticated", TestTags.Positive, () =>
             {
-                PermissionLevel level = AuthorizationConfig.GetPermissionLevel("POST", "/api/v1/planning-sessions/enumerate");
+                PermissionLevel level = AuthorizationConfig.GetPermissionLevel("POST", "/api/v1/conversations/enumerate");
                 AssertEqual(PermissionLevel.Authenticated, level);
             }));
 
@@ -184,10 +184,10 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(PermissionLevel.TenantAdmin, level);
             }));
 
-            cases.Add(Case("planning_sessions_post_is_tenant_admin", "PlanningSessions POST IsTenantAdmin", TestTags.Positive, () =>
+            cases.Add(Case("conversations_post_is_authenticated", "Conversations POST IsAuthenticated (planning happens in a conversation since 2.0.0)", TestTags.Positive, () =>
             {
-                PermissionLevel level = AuthorizationConfig.GetPermissionLevel("POST", "/api/v1/planning-sessions");
-                AssertEqual(PermissionLevel.TenantAdmin, level);
+                PermissionLevel level = AuthorizationConfig.GetPermissionLevel("POST", "/api/v1/conversations");
+                AssertEqual(PermissionLevel.Authenticated, level);
             }));
 
             cases.Add(Case("request_history_get_is_authenticated", "RequestHistory GET IsAuthenticated", TestTags.Positive, () =>

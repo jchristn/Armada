@@ -24,6 +24,14 @@ namespace Test.Shared.Infrastructure.OpenApi
                 "POST server/rollback",
                 "POST server/stop"
             } },
+            { "It tries a draft revision, and the only way to write one, a retune with a trial, starts that trial. Services.Trials calls it.", new string[]
+            {
+                "POST employees/{id}/trials"
+            } },
+            { "A move needs a second employee to move under, and the tour has one. Services.TreeOperations moves one.", new string[]
+            {
+                "POST employees/{id}/move"
+            } },
             { "Only a call of an employee makes the row it reads, and the tour is a person. E2E.Records reads one.", new string[]
             {
                 "GET audit/agents/{id}"
@@ -31,6 +39,12 @@ namespace Test.Shared.Infrastructure.OpenApi
             { "Only a call of an employee (assign_work) makes the task it reads, and the tour is a person. Services.AgentTasks reads one.", new string[]
             {
                 "GET agent-tasks/{id}"
+            } },
+            { "Only an employee's hire past a guard, or without Hire authority, files a hire request, and the tour is a person. Services.Hiring reads and edits one.", new string[]
+            {
+                "GET hire-requests/{id}",
+                "POST hire-requests/{id}/approve",
+                "POST hire-requests/{id}/deny"
             } },
             { "Only a hosted Admiral has the notice it marks. E2E.TokenReveal calls it.", new string[]
             {
@@ -107,7 +121,6 @@ namespace Test.Shared.Infrastructure.OpenApi
                 "GET conversations/{id}/work/{workId}",
                 "POST conversations/{id}/work/{workId}/missions/enumerate",
                 "POST conversations/{id}/work/{workId}/targets/enumerate",
-                "POST backlog/{id}/refinement-sessions",
                 "POST captains/{id}/chat",
                 "POST captains/{id}/evaluate",
                 "GET cli-permissions/requests/{id}",
@@ -130,18 +143,6 @@ namespace Test.Shared.Infrastructure.OpenApi
                 "POST missions/{id}/retry-landing",
                 "POST missions/{id}/review/approve",
                 "POST missions/{id}/review/deny",
-                "GET objective-refinement-sessions/{id}",
-                "DELETE objective-refinement-sessions/{id}",
-                "POST objective-refinement-sessions/{id}/apply",
-                "POST objective-refinement-sessions/{id}/messages",
-                "POST objective-refinement-sessions/{id}/messages/enumerate",
-                "POST objective-refinement-sessions/{id}/stop",
-                "POST objective-refinement-sessions/{id}/summarize",
-                "POST objectives/{id}/refinement-sessions",
-                "POST planning-sessions/{id}/dispatch",
-                "POST planning-sessions/{id}/messages",
-                "POST planning-sessions/{id}/stop-turn",
-                "POST planning-sessions/{id}/summarize",
                 "POST vessels/import/batches/{id}/categorize",
                 "POST vessels/import/batches/{id}/fleet-recommendations/apply",
                 "POST vessels/{id}/build-context",

@@ -560,6 +560,39 @@ namespace Armada.Server.WebSocket
         }
 
         /// <summary>
+        /// Broadcast a retune (<c>employee.retuned</c>) or a trial that started, counted or ended (<c>trial.changed</c>) to
+        /// those who may read the employee.
+        /// </summary>
+        /// <param name="change">The change.</param>
+        public void BroadcastOrganizationChange(OrganizationChangeEvent change)
+        {
+            if (change == null) return;
+            object data = change.EventType == OrganizationChangeEvent.TrialChangedEventType
+                ? (object)new
+                {
+                    trialId = change.TrialId,
+                    employeeId = change.EmployeeId,
+                    revisionId = change.RevisionId,
+                    state = change.TrialState?.ToString(),
+                    outcome = change.Outcome?.ToString(),
+                    changedUtc = change.ChangedUtc
+                }
+                : (object)new
+                {
+                    employeeId = change.EmployeeId,
+                    revisionId = change.RevisionId,
+                    origin = change.Origin?.ToString(),
+                    classes = change.Classes.Select(c => c.ToString()).ToList(),
+                    effect = change.Effect?.ToString(),
+                    trialId = change.TrialId,
+                    changedUtc = change.ChangedUtc
+                };
+            if (change.UserId == null) BroadcastToTenant(change.TenantId, change.EventType, data);
+            else BroadcastToRecordReaders(change.TenantId, change.UserId, change.EventType, data);
+            if (change.TrialId != null) RaiseEntityChanged("trial", change.TrialId);
+        }
+
+        /// <summary>
         /// Broadcast a lineage change (<c>lineage.changed</c>) to the lineage's tenant.
         /// </summary>
         /// <param name="change">The change.</param>

@@ -140,12 +140,6 @@ namespace Armada.Core.Models
         public List<SelectedPlaybook> SuggestedPlaybooks { get; set; } = new List<SelectedPlaybook>();
 
         /// <summary>
-        /// Linked objective refinement session identifiers.
-        /// </summary>
-        [CollectionBound(CollectionLimits.MaxLinkedIds)]
-        public List<string> RefinementSessionIds { get; set; } = new List<string>();
-
-        /// <summary>
         /// Freeform tags.
         /// </summary>
         [CollectionBound(CollectionLimits.MaxConfigItems)]
@@ -188,10 +182,11 @@ namespace Armada.Core.Models
         public List<string> VesselIds { get; set; } = new List<string>();
 
         /// <summary>
-        /// Linked planning-session identifiers.
+        /// Conversations about this objective: a conversation focused on it, and the planning and refinement sessions of
+        /// 1.x that the upgrade carried over as conversations with the same ids.
         /// </summary>
         [CollectionBound(CollectionLimits.MaxLinkedIds)]
-        public List<string> PlanningSessionIds { get; set; } = new List<string>();
+        public List<string> ConversationIds { get; set; } = new List<string>();
 
         /// <summary>
         /// Linked voyage identifiers.

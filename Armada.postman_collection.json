@@ -581,6 +581,14 @@
         {
             "key": "secretId",
             "value": ""
+        },
+        {
+            "key": "hireRequestId",
+            "value": ""
+        },
+        {
+            "key": "employeeTemplateId",
+            "value": ""
         }
     ],
     "item": [
@@ -12645,7 +12653,7 @@
         },
         {
             "name": "Organization",
-            "description": "The organization tree (2.0.0): who reports to whom, as far as the caller may see. An employee whose manager the caller may not see stands at the top of a tree of its own. Move an employee with Update Employee and ParentEmployeeId.",
+            "description": "The organization tree (2.0.0): who reports to whom, as far as the caller may see. An employee whose manager the caller may not see stands at the top of a tree of its own. Move an employee with Update Employee and ParentEmployeeId. Manifests (AG-3.12) write the organization as one YAML file to export, preview, apply and revert; advice (AG-3.15) suggests changes. See docs/ORG_MANIFESTS.md.",
             "item": [
                 {
                     "name": "Get Organization Tree",
@@ -12705,6 +12713,229 @@
                             ]
                         },
                         "description": "The employee with everyone below it."
+                    }
+                },
+                {
+                    "name": "Get Organization Advice",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/organization/advice?maxResults=100",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "organization",
+                                "advice"
+                            ],
+                            "query": [
+                                {
+                                    "key": "maxResults",
+                                    "value": "100",
+                                    "description": "Items in a page"
+                                }
+                            ]
+                        },
+                        "description": "A page of advice: Idle, AtSpanLimit, DuplicateDefinition, NoCaptain, CardLint. Changes nothing."
+                    }
+                },
+                {
+                    "name": "Enumerate Organization Advice",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/organization/advice/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "organization",
+                                "advice",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "The same advice with the filters in the body.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Kind\": \"NoCaptain\",\n  \"MaxResults\": 100\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Export Organization Manifest",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/organization/manifest",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "organization",
+                                "manifest"
+                            ]
+                        },
+                        "description": "The organization (or the subtree below employeeId) as a manifest; the YAML is in Text."
+                    }
+                },
+                {
+                    "name": "Preview Manifest Apply",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/organization/manifest/apply/preview",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "organization",
+                                "manifest",
+                                "apply",
+                                "preview"
+                            ]
+                        },
+                        "description": "What applying the manifest would do, step by step with lines, and the setup checklist. Writes nothing.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Manifest\": \"apiVersion: armada.organization/v1\\nkind: Organization\\nemployees:\\n  - name: Platform Builder\\n    duties: [Build]\\n\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Apply Manifest",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/organization/manifest/apply",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "organization",
+                                "manifest",
+                                "apply"
+                            ]
+                        },
+                        "description": "Applies the manifest. 400 ManifestInvalid names each line. GrantAuthority true needs a signed-in person.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Manifest\": \"apiVersion: armada.organization/v1\\nkind: Organization\\nemployees:\\n  - name: Platform Builder\\n    duties: [Build]\\n\",\n  \"Reason\": \"First hire\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Enumerate Manifest Applies",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/organization/manifest/applies/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "organization",
+                                "manifest",
+                                "applies",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "Applies, newest first.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"MaxResults\": 100\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Get Manifest Apply",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/organization/manifest/applies/{{manifestApplyId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "organization",
+                                "manifest",
+                                "applies",
+                                "{{manifestApplyId}}"
+                            ]
+                        },
+                        "description": "One apply with its steps and checklist."
+                    }
+                },
+                {
+                    "name": "Revert Manifest Apply",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/organization/manifest/applies/{{manifestApplyId}}/revert",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "organization",
+                                "manifest",
+                                "applies",
+                                "{{manifestApplyId}}",
+                                "revert"
+                            ]
+                        },
+                        "description": "Undoes each step whose employee has not changed since. A signed-in person only; 409 when reverted already.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Reason\": \"Not yet\"\n}"
+                        }
                     }
                 }
             ]
@@ -13193,6 +13424,412 @@
             "description": "Freezes (2.0.0, in place of stop all): hold part of the work, or all of it, and release it later. An executive may freeze the employees below it."
         },
         {
+            "name": "Hiring",
+            "description": "Hiring (2.0.0): a person or an employee hires an employee from a template or a definition. Past a guard, or without Hire authority, an employee's hire becomes a hire request a person decides.",
+            "item": [
+                {
+                    "name": "Preview Hire",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/hire/preview",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "hire",
+                                "preview"
+                            ]
+                        },
+                        "description": "What a hire would do: the employee, the authority cut, the guards and the outcome. Creates nothing.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Name\": \"Data Analyst\",\n    \"TemplateId\": \"data-analyst\",\n    \"ParentEmployeeId\": \"{{employeeId}}\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Hire Employee",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/hire",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "hire"
+                            ]
+                        },
+                        "description": "Hire an employee. 201 with the employee, or 202 with the hire request when a person must decide.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Name\": \"Data Analyst\",\n    \"TemplateId\": \"data-analyst\",\n    \"ParentEmployeeId\": \"{{employeeId}}\",\n    \"Reason\": \"We need the numbers\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Enumerate Hire Requests",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/hire-requests/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "hire-requests",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "The hire requests the caller may decide on, newest first.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Status\": \"Pending\",\n    \"MaxResults\": 25\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Get Hire Request",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/hire-requests/{{hireRequestId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "hire-requests",
+                                "{{hireRequestId}}"
+                            ]
+                        },
+                        "description": "One hire request."
+                    }
+                },
+                {
+                    "name": "Approve Hire Request",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/hire-requests/{{hireRequestId}}/approve",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "hire-requests",
+                                "{{hireRequestId}}",
+                                "approve"
+                            ]
+                        },
+                        "description": "Approve a hire request; Hire, when set, replaces the hire asked for.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Reason\": \"Go ahead\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Deny Hire Request",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/hire-requests/{{hireRequestId}}/deny",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "hire-requests",
+                                "{{hireRequestId}}",
+                                "deny"
+                            ]
+                        },
+                        "description": "Deny a hire request.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Reason\": \"Not now\"\n}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Employee Templates",
+            "description": "Employee templates (2.0.0): the job descriptions employees are hired from, and the library of 31 roles that ships with Armada. Writes are for a tenant admin.",
+            "item": [
+                {
+                    "name": "Enumerate Employee Templates",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employee-templates/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employee-templates",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "The built-in templates, then the tenant's own.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Source\": \"Library\",\n    \"MaxResults\": 50\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Create Employee Template",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employee-templates",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employee-templates"
+                            ]
+                        },
+                        "description": "Store a template.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Name\": \"release-captain\",\n    \"Title\": \"Release Captain\",\n    \"Duties\": [\n        \"Build\",\n        \"Test\"\n    ],\n    \"Instructions\": \"You ship the release.\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Get Employee Template",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employee-templates/{{employeeTemplateId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employee-templates",
+                                "{{employeeTemplateId}}"
+                            ]
+                        },
+                        "description": "One template by id or name."
+                    }
+                },
+                {
+                    "name": "Update Employee Template",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employee-templates/{{employeeTemplateId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employee-templates",
+                                "{{employeeTemplateId}}"
+                            ]
+                        },
+                        "description": "Change a template.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Title\": \"Release Lead\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Delete Employee Template",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employee-templates/{{employeeTemplateId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employee-templates",
+                                "{{employeeTemplateId}}"
+                            ]
+                        },
+                        "description": "Remove a template."
+                    }
+                },
+                {
+                    "name": "Import Employee Template",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employee-templates/import",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employee-templates",
+                                "import"
+                            ]
+                        },
+                        "description": "Add a template from a role file (Markdown) or from the library (LibraryName).",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"LibraryName\": \"qa-engineer\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "List Employee Template Library",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employee-templates/library",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employee-templates",
+                                "library"
+                            ]
+                        },
+                        "description": "The library, in the order a company is hired in."
+                    }
+                },
+                {
+                    "name": "Enumerate Employee Template Library",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employee-templates/library/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employee-templates",
+                                "library",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "The library, in the order a company is hired in.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 50\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Get Employee Template Library Entry",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employee-templates/library/qa-engineer",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employee-templates",
+                                "library",
+                                "qa-engineer"
+                            ]
+                        },
+                        "description": "One library role with its whole file."
+                    }
+                }
+            ]
+        },
+        {
             "name": "Pipelines",
             "item": [
                 {
@@ -13391,6 +14028,37 @@
                             ]
                         },
                         "description": "A stage may carry a CaptainTarget. Here the Judge stage runs on lowest usage Codex. Precedence: mission target, then voyage assignment, then stage target, then employee priorities, then the employee default captain. An invalid target is 400."
+                    }
+                },
+                {
+                    "name": "Preview Stage Resolution",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/pipelines/{{pipelineName}}/resolution/preview",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "pipelines",
+                                "{{pipelineName}}",
+                                "resolution",
+                                "preview"
+                            ]
+                        },
+                        "description": "Who would do each stage of the pipeline, and why (AG-3.14).",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"DispatchingEmployee\": \"Area Lead\"\n}"
+                        }
                     }
                 }
             ]

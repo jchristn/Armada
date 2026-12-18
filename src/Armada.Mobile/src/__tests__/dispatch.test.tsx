@@ -136,7 +136,7 @@ describe('Dispatch', () => {
 
   it('shows the server error when dispatch fails', async () => {
     api.createVoyage.mockRejectedValue(new Error('vessel is busy'));
-    await renderScreen(<DispatchForm prefill={{ fromPlanning: true, vesselId: 'vsl_a', prompt: 'From planning' }} schedule={() => undefined} />);
+    await renderScreen(<DispatchForm prefill={{ fromWorkspace: true, vesselId: 'vsl_a', prompt: 'From the workspace' }} schedule={() => undefined} />);
     expect(await screen.findByTestId('dispatch-prefill-notice')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('dispatch-submit'));
     expect(await screen.findByText('Failed: vessel is busy')).toBeTruthy();

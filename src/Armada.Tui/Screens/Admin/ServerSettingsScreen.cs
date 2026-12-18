@@ -151,14 +151,8 @@ namespace Armada.Tui.Screens.Admin
         /// <summary>Agent: captain that runs the format-only repair turn (blank: the stage's own captain).</summary>
         public InputField OutputRepairNormalizer { get; } = new InputField();
 
-        /// <summary>Planning idle timeout.</summary>
-        public InputField PlanningInactivity { get; } = new InputField();
-
-        /// <summary>Planning abandonment timeout.</summary>
-        public InputField PlanningAbandonment { get; } = new InputField();
-
-        /// <summary>Planning transcript retention.</summary>
-        public InputField PlanningRetention { get; } = new InputField();
+        /// <summary>Minutes a conversation on a vessel stays idle before its reading dock is reclaimed.</summary>
+        public InputField ReadingDockIdle { get; } = new InputField();
 
         /// <summary>Repository health numeric fields by key (intervalMinutes, ..., thresholds.behindWarn, ...).</summary>
         public Dictionary<string, InputField> HealthFields { get; } = new Dictionary<string, InputField>(StringComparer.Ordinal);
@@ -676,7 +670,7 @@ namespace Armada.Tui.Screens.Admin
             // Agent Settings.
             Form.AddSection("Agent Settings");
             ServerSettingsGroup agent = Group("agent", "Save Agent Settings", SaveAgentSettings, null);
-            AddNumber(agent, "Heartbeat Interval (seconds)", HeartbeatInterval, "Health check interval, minimum 5 seconds", v => ServerSettingsRules.AtLeast(Context.Loc, v, 5, null));
+            AddNumber(agent, "Heartbeat Interval (seconds)", HeartbeatInterval, "Health check interval, minimum 5 seconds", v => ServerSettingsRules.Between(Context.Loc, v, 5, 10080));
             AddNumber(agent, "Stall Threshold (minutes)", StallThreshold, "Minutes before a captain is considered stalled", v => ServerSettingsRules.AtLeast(Context.Loc, v, 1, null));
             // Empty when the server does not report it (an older Admiral): left out of the save rather than refused.
             AddNumber(agent, "Stage Check Timeout (minutes)", StageCheckTimeout, "Minutes each stage-check command may run", v => String.IsNullOrWhiteSpace(v) ? null : ServerSettingsRules.Between(Context.Loc, v, 1, 240));
@@ -695,14 +689,11 @@ namespace Armada.Tui.Screens.Admin
             AddTracked(agent, "Format Repair Captain", OutputRepairNormalizer, "Captain ID that restates a stage's report in its contract's format when the work is done but the format is wrong. Blank uses the stage's own captain.");
             AddButtons(agent);
 
-            // Planning Session Settings.
-            Form.AddSection("Planning Session Settings");
-            AddNote("Idle planning sessions are only auto-ended when there is no running planning process. Set a value to 0 to disable the corresponding cleanup rule.");
-            ServerSettingsGroup planning = Group("planning", "Save Planning Session Settings", SavePlanningSettings, null);
-            AddNumber(planning, "Idle Session Timeout (minutes)", PlanningInactivity, "Minutes before an idle planning session is automatically ended (0 = disabled)", v => ServerSettingsRules.AtLeast(Context.Loc, v, 0, null));
-            AddNumber(planning, "Abandonment Timeout (minutes)", PlanningAbandonment, "Minutes before a stale planning session is force-ended (0 = disabled)", v => ServerSettingsRules.AtLeast(Context.Loc, v, 0, null));
-            AddNumber(planning, "Transcript Retention (days)", PlanningRetention, "Days to keep stopped or failed planning sessions before deleting them (0 = disabled)", v => ServerSettingsRules.AtLeast(Context.Loc, v, 0, null));
-            AddButtons(planning);
+            // Conversation Settings.
+            Form.AddSection("Conversation Settings");
+            ServerSettingsGroup conversations = Group("conversations", "Save Conversation Settings", SaveConversationSettings, null);
+            AddNumber(conversations, "Reading Dock Idle (minutes)", ReadingDockIdle, "Minutes a conversation on a vessel may sit idle before its reading dock is reclaimed (5 to 10080)", v => ServerSettingsRules.Between(Context.Loc, v, 5, 10080));
+            AddButtons(conversations);
 
             BuildRepositoryHealth();
             BuildImportAndFleet();
@@ -1579,11 +1570,9 @@ namespace Armada.Tui.Screens.Admin
                 OutputRepairNormalizer.Visible = s.OutputRepairNormalizerCaptainId != null;
                 OutputRepairNormalizer.Value = s.OutputRepairNormalizerCaptainId ?? "";
             });
-            Apply("planning", force, () =>
+            Apply("conversations", force, () =>
             {
-                PlanningInactivity.Value = Num(s.PlanningSessionInactivityTimeoutMinutes);
-                PlanningAbandonment.Value = Num(s.PlanningSessionAbandonmentTimeoutMinutes);
-                PlanningRetention.Value = Num(s.PlanningSessionRetentionDays);
+                ReadingDockIdle.Value = Num(s.Conversations?.ReadingDockIdleMinutes ?? 120);
             });
             Apply("repositoryHealth", force, () =>
             {
@@ -1981,16 +1970,14 @@ namespace Armada.Tui.Screens.Admin
             }, "Agent settings saved");
         }
 
-        private void SavePlanningSettings()
+        private void SaveConversationSettings()
         {
-            SaveWith(_Groups["planning"], () =>
+            SaveWith(_Groups["conversations"], () =>
             {
                 SettingsData d = new SettingsData();
-                d.PlanningSessionInactivityTimeoutMinutes = IntOf(PlanningInactivity);
-                d.PlanningSessionAbandonmentTimeoutMinutes = IntOf(PlanningAbandonment);
-                d.PlanningSessionRetentionDays = IntOf(PlanningRetention);
+                d.Conversations = new Armada.Core.Settings.ConversationSettings { ReadingDockIdleMinutes = IntOf(ReadingDockIdle) };
                 return d;
-            }, "Planning session settings saved");
+            }, "Conversation settings saved");
         }
 
         private void SaveRepositoryHealth()

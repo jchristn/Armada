@@ -44,7 +44,6 @@ namespace Test.Shared.Suites.E2E
         private string _FleetAId = null!;
         private string _CaptainAId = null!;
         private string _ObjectiveAId = null!;
-        private string _RefinementSessionAId = null!;
         private string _VesselAId = null!;
         private string _MissionAId = null!;
         private string _VoyageAId = null!;
@@ -251,7 +250,7 @@ namespace Test.Shared.Suites.E2E
             {
                 await E2EServerFixture.AcquireAsync(this);
 
-                HttpResponseMessage response = await _ClientA!.PostAsync("/api/v1/backlog",
+                HttpResponseMessage response = await _ClientA!.PostAsync("/api/v1/objectives",
                     JsonHelper.ToJsonContent(new
                     {
                         Title = "xt-backlog-A-" + Guid.NewGuid().ToString("N").Substring(0, 8),
@@ -274,7 +273,7 @@ namespace Test.Shared.Suites.E2E
             {
                 await E2EServerFixture.AcquireAsync(this);
 
-                HttpResponseMessage response = await _ClientA!.GetAsync("/api/v1/backlog?maxResults=100").ConfigureAwait(false);
+                HttpResponseMessage response = await _ClientA!.GetAsync("/api/v1/objectives?maxResults=100").ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, response.StatusCode);
 
                 EnumerationResult<Objective> result = await JsonHelper.DeserializeAsync<EnumerationResult<Objective>>(response).ConfigureAwait(false);
@@ -285,7 +284,7 @@ namespace Test.Shared.Suites.E2E
             {
                 await E2EServerFixture.AcquireAsync(this);
 
-                HttpResponseMessage response = await _ClientB!.GetAsync("/api/v1/backlog?maxResults=100").ConfigureAwait(false);
+                HttpResponseMessage response = await _ClientB!.GetAsync("/api/v1/objectives?maxResults=100").ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, response.StatusCode);
 
                 EnumerationResult<Objective> result = await JsonHelper.DeserializeAsync<EnumerationResult<Objective>>(response).ConfigureAwait(false);
@@ -296,7 +295,7 @@ namespace Test.Shared.Suites.E2E
             {
                 await E2EServerFixture.AcquireAsync(this);
 
-                HttpResponseMessage response = await _ClientB!.GetAsync("/api/v1/backlog/" + _ObjectiveAId).ConfigureAwait(false);
+                HttpResponseMessage response = await _ClientB!.GetAsync("/api/v1/objectives/" + _ObjectiveAId).ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.NotFound, response.StatusCode);
             }));
 
@@ -304,7 +303,7 @@ namespace Test.Shared.Suites.E2E
             {
                 await E2EServerFixture.AcquireAsync(this);
 
-                HttpResponseMessage response = await _ClientB!.DeleteAsync("/api/v1/backlog/" + _ObjectiveAId).ConfigureAwait(false);
+                HttpResponseMessage response = await _ClientB!.DeleteAsync("/api/v1/objectives/" + _ObjectiveAId).ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.NotFound, response.StatusCode);
             }));
 
@@ -312,90 +311,18 @@ namespace Test.Shared.Suites.E2E
             {
                 await E2EServerFixture.AcquireAsync(this);
 
-                HttpResponseMessage response = await _ClientA!.GetAsync("/api/v1/backlog/" + _ObjectiveAId).ConfigureAwait(false);
+                HttpResponseMessage response = await _ClientA!.GetAsync("/api/v1/objectives/" + _ObjectiveAId).ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, response.StatusCode);
 
                 Objective objective = await JsonHelper.DeserializeAsync<Objective>(response).ConfigureAwait(false);
                 AssertEqual(_ObjectiveAId, objective.Id);
             }));
 
-            cases.Add(CaseAsync("backlog_refinement_create_in_tenant_a_returns_201", "BacklogRefinement_CreateInTenantA_Returns201", TestTags.Positive, async () =>
-            {
-                await E2EServerFixture.AcquireAsync(this);
-
-                HttpResponseMessage response = await _ClientA!.PostAsync("/api/v1/backlog/" + _ObjectiveAId + "/refinement-sessions",
-                    JsonHelper.ToJsonContent(new
-                    {
-                        CaptainId = _CaptainAId,
-                        Title = "xt-refinement-A-" + Guid.NewGuid().ToString("N").Substring(0, 8)
-                    })).ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.Created, response.StatusCode);
-
-                ObjectiveRefinementSessionDetail detail = await JsonHelper.DeserializeAsync<ObjectiveRefinementSessionDetail>(response).ConfigureAwait(false);
-                AssertNotNull(detail.Session.Id, "Refinement session ID");
-                _RefinementSessionAId = detail.Session.Id;
-                AssertEqual(_ObjectiveAId, detail.Session.ObjectiveId);
-            }));
-
-            cases.Add(CaseAsync("backlog_refinement_list_from_tenant_a_contains_session", "BacklogRefinement_ListFromTenantA_ContainsSession", TestTags.Positive, async () =>
-            {
-                await E2EServerFixture.AcquireAsync(this);
-
-                HttpResponseMessage response = await _ClientA!.PostAsync("/api/v1/backlog/" + _ObjectiveAId + "/refinement-sessions/enumerate", JsonHelper.ToJsonContent(new { MaxResults = 1000 })).ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.OK, response.StatusCode);
-
-                List<ObjectiveRefinementSession> sessions = (await JsonHelper.DeserializeAsync<EnumerationResult<ObjectiveRefinementSession>>(response).ConfigureAwait(false)).Objects;
-                AssertTrue(sessions.Any(session => session.Id == _RefinementSessionAId), "Expected refinement session in tenant-A list");
-            }));
-
-            cases.Add(CaseAsync("backlog_refinement_list_from_tenant_b_returns_404", "BacklogRefinement_ListFromTenantB_Returns404", TestTags.Negative, async () =>
-            {
-                await E2EServerFixture.AcquireAsync(this);
-
-                HttpResponseMessage response = await _ClientB!.PostAsync("/api/v1/backlog/" + _ObjectiveAId + "/refinement-sessions/enumerate", JsonHelper.ToJsonContent(new { MaxResults = 1000 })).ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.NotFound, response.StatusCode);
-            }));
-
-            cases.Add(CaseAsync("backlog_refinement_read_from_tenant_b_returns_404", "BacklogRefinement_ReadFromTenantB_Returns404", TestTags.Negative, async () =>
-            {
-                await E2EServerFixture.AcquireAsync(this);
-
-                HttpResponseMessage response = await _ClientB!.GetAsync("/api/v1/objective-refinement-sessions/" + _RefinementSessionAId).ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.NotFound, response.StatusCode);
-            }));
-
-            cases.Add(CaseAsync("backlog_refinement_delete_from_tenant_b_returns_404", "BacklogRefinement_DeleteFromTenantB_Returns404", TestTags.Negative, async () =>
-            {
-                await E2EServerFixture.AcquireAsync(this);
-
-                HttpResponseMessage response = await _ClientB!.DeleteAsync("/api/v1/objective-refinement-sessions/" + _RefinementSessionAId).ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.NotFound, response.StatusCode);
-            }));
-
-            cases.Add(CaseAsync("backlog_refinement_still_exists_in_tenant_a_after_tenant_b_delete_attempt", "BacklogRefinement_StillExistsInTenantA_AfterTenantBDeleteAttempt", TestTags.Positive, async () =>
-            {
-                await E2EServerFixture.AcquireAsync(this);
-
-                HttpResponseMessage response = await _ClientA!.GetAsync("/api/v1/objective-refinement-sessions/" + _RefinementSessionAId).ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.OK, response.StatusCode);
-
-                ObjectiveRefinementSessionDetail detail = await JsonHelper.DeserializeAsync<ObjectiveRefinementSessionDetail>(response).ConfigureAwait(false);
-                AssertEqual(_RefinementSessionAId, detail.Session.Id);
-            }));
-
-            cases.Add(CaseAsync("backlog_refinement_delete_from_tenant_a_returns_204", "BacklogRefinement_DeleteFromTenantA_Returns204", TestTags.Positive, async () =>
-            {
-                await E2EServerFixture.AcquireAsync(this);
-
-                HttpResponseMessage response = await _ClientA!.DeleteAsync("/api/v1/objective-refinement-sessions/" + _RefinementSessionAId).ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.NoContent, response.StatusCode);
-            }));
-
             cases.Add(CaseAsync("backlog_delete_from_tenant_a_returns_204", "Backlog_DeleteFromTenantA_Returns204", TestTags.Positive, async () =>
             {
                 await E2EServerFixture.AcquireAsync(this);
 
-                HttpResponseMessage response = await _ClientA!.DeleteAsync("/api/v1/backlog/" + _ObjectiveAId).ConfigureAwait(false);
+                HttpResponseMessage response = await _ClientA!.DeleteAsync("/api/v1/objectives/" + _ObjectiveAId).ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.NoContent, response.StatusCode);
             }));
 

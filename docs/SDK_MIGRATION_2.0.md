@@ -100,13 +100,24 @@ await client.Employees.UpdateAsync(builder.Id, new EmployeeUpdateRequest
 | `Employees.RollbackAsync(id, number, EmployeeChangeNote?)` | `POST /api/v1/employees/{id}/revisions/{number}/rollback` |
 | `Organization.GetTreeAsync(PagedQuery?, includeRetired)` | `GET /api/v1/organization/tree` |
 | `Organization.GetSubtreeAsync(employeeId, includeRetired)` | `GET /api/v1/organization/tree/{id}` |
+| `Organization.GetAdviceAsync(OrganizationAdviceQuery?)` | `GET /api/v1/organization/advice` |
+| `Organization.EnumerateAdviceAsync(OrganizationAdviceQuery?)` | `POST /api/v1/organization/advice/enumerate` |
+| `Manifest.ExportAsync(employeeId, name)` | `GET /api/v1/organization/manifest` |
+| `Manifest.PreviewAsync(ManifestApplyRequest)` | `POST /api/v1/organization/manifest/apply/preview` |
+| `Manifest.ApplyAsync(ManifestApplyRequest)` | `POST /api/v1/organization/manifest/apply` |
+| `Manifest.EnumerateAppliesAsync(EnumerationQuery?)` | `POST /api/v1/organization/manifest/applies/enumerate` |
+| `Manifest.GetApplyAsync(id)` | `GET /api/v1/organization/manifest/applies/{id}` |
+| `Manifest.RevertAsync(id, ManifestRevertRequest?)` | `POST /api/v1/organization/manifest/applies/{id}/revert` |
+| `Pipelines.PreviewResolutionAsync(name, StageResolutionPreviewRequest?)` | `POST /api/v1/pipelines/{name}/resolution/preview` |
 | `CaptainSelection.PreviewEmployeePrioritiesAsync(EmployeePriorityPreviewRequest)` | `POST /api/v1/captain-selection/employee-priorities/preview` |
 
 ### TypeScript
 
 `enumerateEmployees`, `getEmployee`, `getEmployeeByName`, `createEmployee`, `updateEmployee`, `retireEmployee`,
 `getEmployeeDuties`, `enumerateEmployeeRevisions`, `getEmployeeRevision`, `rollbackEmployee`, `getOrganizationTree`,
-`getOrganizationSubtree` and `previewEmployeePriorities` call the same routes. `updateEmployee` needs no flags: a field set
+`getOrganizationSubtree`, `getOrganizationAdvice`, `enumerateOrganizationAdvice`, `exportManifest`, `previewManifest`,
+`applyManifest`, `enumerateManifestApplies`, `getManifestApply`, `revertManifest`, `previewStageResolution` and
+`previewEmployeePriorities` call the same routes. `updateEmployee` needs no flags: a field set
 to `null` is sent as null and clears the value, and one left out stays.
 
 ### Event
@@ -166,6 +177,60 @@ Authority and the agent audit have their own clients. Granting authority takes a
 | `client.Inbox.AnswerAsync`, `SnoozeAsync` | `answerInboxItem`, `snoozeInboxItem` | `POST /api/v1/inbox/{id}/answer`, `/snooze` |
 
 `Proposal.DecidedByEmployeeId` names the manager that took a request on (the MCP tool `act_for_team`).
+
+## Planning, refinement and the backlog aliases
+
+Planning sessions, refinement sessions and the `/api/v1/backlog` aliases were removed
+([UPGRADING.md](UPGRADING.md#planning-sessions-are-conversations)). Plan in a conversation on the vessel, focused on the
+backlog item:
+
+```csharp
+Conversation planning = (await client.Conversations.CreateAsync(new ConversationCreateRequest { Title = "Plan retries", VesselId = vesselId, ObjectiveId = objectiveId }))!;
+await client.Conversations.SendMessageAsync(planning.Id, prompt);
+```
+
+The seven backlog methods of `ObjectivesClient` (`client.Objectives`):
+
+| Removed | Use instead |
+|---|---|
+| `ListBacklogAsync(ObjectiveQuery?)` | `ListAsync(ObjectiveQuery?)` |
+| `EnumerateBacklogAsync(ObjectiveQuery?)` | `EnumerateAsync(ObjectiveQuery?)` |
+| `ReorderBacklogAsync(ObjectiveReorderRequest)` | `ReorderAsync(ObjectiveReorderRequest)` |
+| `GetBacklogItemAsync(id)` | `GetAsync(id)` |
+| `CreateBacklogItemAsync(ObjectiveUpsertRequest)` | `CreateAsync(ObjectiveUpsertRequest)` |
+| `UpdateBacklogItemAsync(id, ObjectiveUpsertRequest)` | `UpdateAsync(id, ObjectiveUpsertRequest)` |
+| `DeleteBacklogItemAsync(id)` | `DeleteAsync(id)` |
+
+The refinement methods of `ObjectivesClient` and the whole `PlanningSessionsClient` (`client.PlanningSessions`):
+
+| Removed | Use instead |
+|---|---|
+| `ListRefinementSessionsAsync`, `ListBacklogRefinementSessionsAsync`, `PlanningSessions.ListAsync` | `Conversations.EnumerateAsync` with `ObjectiveId` or `VesselId` |
+| `CreateRefinementSessionAsync`, `CreateBacklogRefinementSessionAsync`, `PlanningSessions.CreateAsync` | `Conversations.CreateAsync` with `VesselId` and `ObjectiveId` |
+| `GetRefinementSessionAsync`, `PlanningSessions.GetAsync` | `Conversations.GetAsync` (a carried session keeps its id) |
+| `ListRefinementMessagesAsync`, `PlanningSessions.ListMessagesAsync` | `Conversations.EnumerateMessagesAsync` |
+| `SendRefinementMessageAsync`, `PlanningSessions.SendMessageAsync` | `Conversations.SendMessageAsync` |
+| `StopRefinementSessionAsync`, `PlanningSessions.StopAsync`, `PlanningSessions.StopTurnAsync` | `Conversations.CancelTurnAsync`; archive with `Conversations.UpdateAsync` |
+| `DeleteRefinementSessionAsync`, `PlanningSessions.DeleteAsync` | `Conversations.DeleteAsync` |
+| `SummarizeRefinementSessionAsync`, `PlanningSessions.SummarizeAsync` | `Conversations.SummarizeAsync` |
+| `ApplyRefinementSummaryAsync` | `Objectives.UpdateAsync` with the fields the conversation settled |
+| `PlanningSessions.DispatchAsync` | Dispatch from the conversation (its dispatch proposal records `SourceConversationId` on the voyage) |
+
+Types and members that went with them: `PlanningSession*`, `ObjectiveRefinement*`, the socket events
+`PlanningSessionEvent`, `PlanningSessionDraft` and `RefinementSessionEvent` and their `ArmadaEventTypes` constants,
+`Voyage.SourcePlanningSessionId` and `SourcePlanningMessageId` (now `SourceConversationId` and `SourceMessageId`),
+`Objective.PlanningSessionIds` and `RefinementSessionIds` (now `ConversationIds`), `Captain.SupportsPlanningSessions` and
+`PlanningSessionSupportReason`, and the three planning settings of `SettingsData`.
+
+TypeScript (`armada-ai-client`): `listBacklog`, `enumerateBacklog`, `reorderBacklog`, `getBacklogItem`, `createBacklogItem`,
+`updateBacklogItem` and `deleteBacklogItem` become `listObjectives`, `enumerateObjectives`, `reorderObjectives`,
+`getObjective`, `createObjective`, `updateObjective` and `deleteObjective`. The `*ObjectiveRefinement*`,
+`*BacklogRefinement*` and `*PlanningSession*` functions (and `stopPlanningTurn`) become `createConversation`,
+`enumerateConversations`, `getConversation`, `enumerateConversationMessages`, `sendConversationMessage`, `cancelTurn`,
+`summarizeConversation` and `deleteConversation`, as in the table above.
+
+Python (`armada_client`): the `api.backlog`, `api.planning` and `api.planning_sessions` modules and the refinement and
+backlog calls of `api.objectives` were removed; use `api.objectives` and `api.conversations`.
 
 ## Freezes instead of stop all
 

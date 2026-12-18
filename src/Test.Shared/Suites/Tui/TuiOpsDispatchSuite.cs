@@ -24,14 +24,14 @@ namespace Test.Shared.Suites.Tui
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
-            cases.Add(TuiCase.Sync(Suite, "prefill_and_dispatch", "A planning handoff pre-fills the form; Ctrl+S creates the voyage with the pipeline and step captains", () =>
+            cases.Add(TuiCase.Sync(Suite, "prefill_and_dispatch", "A backlog handoff pre-fills the form; Ctrl+S creates the voyage with the pipeline and step captains", () =>
             {
-                StubHttpHandler stub = TuiOpsPlanningSuite.Stub();
+                StubHttpHandler stub = Stub();
                 stub.Json("POST", "/api/v1/voyages", "{\"Id\":\"vyg_9\",\"Title\":\"My voyage\"}");
                 string playbooks = Uri.EscapeDataString("[{\"PlaybookId\":\"pbk_1\",\"DeliveryMode\":\"AttachIntoWorktree\"}]");
-                using (TuiTestHost host = TuiCase.SignedIn(150, 55, "/dispatch?from=planning&vesselId=vsl_demo&prompt=Fix%20it&voyageTitle=My%20voyage&pipelineName=Reviewed&playbooks=" + playbooks, stub))
+                using (TuiTestHost host = TuiCase.SignedIn(150, 55, "/dispatch?from=objective&vesselId=vsl_demo&prompt=Fix%20it&voyageTitle=My%20voyage&pipelineName=Reviewed&playbooks=" + playbooks, stub))
                 {
-                    AssertTrue(host.WaitForText("Prefilled from a planning session. Review the draft below and dispatch when ready."), "banner\n" + host.Screen());
+                    AssertTrue(host.WaitForText("Prefilled from a backlog item. Review the scoped draft below and dispatch when ready."), "banner\n" + host.Screen());
                     DispatchScreen screen = (DispatchScreen)((HubScreen)host.Tui.Shell.Screen!).Content;
                     AssertTrue(host.PumpUntil(() => screen.Vessel.Value == "vsl_demo" && screen.Pipeline.Value == "Reviewed"), "vessel and pipeline pre-filled");
                     AssertTrue(host.PumpUntil(() => screen.StepCaptains.ContainsKey("Judge")), "pipeline steps");
@@ -56,7 +56,7 @@ namespace Test.Shared.Suites.Tui
 
             cases.Add(TuiCase.Sync(Suite, "validation_and_failure", "Dispatch needs a description and a vessel; a failure shows the dashboard's message", () =>
             {
-                StubHttpHandler stub = TuiOpsPlanningSuite.Stub();
+                StubHttpHandler stub = Stub();
                 stub.On("POST", "/api/v1/voyages", b => StubHttpHandler.Response(System.Net.HttpStatusCode.BadRequest, "{\"Error\":\"BadRequest\",\"Message\":\"Vessel is busy\"}"));
                 using (TuiTestHost host = TuiCase.SignedIn(150, 55, "/dispatch", stub))
                 {
@@ -80,6 +80,20 @@ namespace Test.Shared.Suites.Tui
             }));
 
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "TUI dispatch", cases: cases);
+        }
+
+        internal static StubHttpHandler Stub()
+        {
+            StubHttpHandler stub = TuiFixtures.SignedInServer();
+            stub.Json("GET", "/api/v1/vessels", "{\"Success\":true,\"Objects\":[{\"Id\":\"vsl_demo\",\"Name\":\"DemoRepo\",\"FleetId\":\"flt_1\",\"DefaultBranch\":\"main\"}],\"TotalRecords\":1}");
+            stub.Json("GET", "/api/v1/captains", "{\"Success\":true,\"Objects\":[{\"Id\":\"cpt_1\",\"Name\":\"claude-1\",\"Runtime\":\"ClaudeCode\",\"State\":\"Idle\"},{\"Id\":\"cpt_2\",\"Name\":\"busy-1\",\"Runtime\":\"Codex\",\"State\":\"Working\"}],\"TotalRecords\":2}");
+            stub.Json("GET", "/api/v1/fleets", "{\"Success\":true,\"Objects\":[{\"Id\":\"flt_1\",\"Name\":\"Main\"}],\"TotalRecords\":1}");
+            stub.Json("GET", "/api/v1/pipelines", "{\"Success\":true,\"Objects\":[{\"Id\":\"ppl_r\",\"Name\":\"Reviewed\",\"Stages\":[{\"Id\":\"s1\",\"Order\":1,\"EmployeeName\":\"Worker\"},{\"Id\":\"s2\",\"Order\":2,\"EmployeeName\":\"Judge\"}]}],\"TotalRecords\":1}");
+            stub.Json("POST", "/api/v1/employees/enumerate", "{\"Success\":true,\"Objects\":[{\"Id\":\"emp_w\",\"Name\":\"Worker\",\"PromptTemplateName\":\"w\",\"DefaultCaptainId\":\"cpt_1\"}],\"TotalRecords\":1}");
+            stub.Json("GET", "/api/v1/playbooks", "{\"Success\":true,\"Objects\":[{\"Id\":\"pbk_1\",\"FileName\":\"style.md\",\"Content\":\"x\",\"Active\":true}],\"TotalRecords\":1}");
+            stub.Json("GET", "/api/v1/vessels/vsl_demo/readiness", "{\"VesselId\":\"vsl_demo\",\"HasWorkingDirectory\":true,\"HasRepositoryContext\":true,\"AvailableCheckTypes\":[\"Build\"],\"Issues\":[],\"ErrorCount\":0,\"WarningCount\":0}");
+            stub.Json("GET", "/api/v1/voyages/vyg_9", "{\"Id\":\"vyg_9\",\"Title\":\"Event title\"}");
+            return stub;
         }
     }
 }

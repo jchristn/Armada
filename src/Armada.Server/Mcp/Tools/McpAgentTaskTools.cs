@@ -34,7 +34,8 @@ namespace Armada.Server.Mcp.Tools
                 "Assign work to one of your direct reports. Kinds: Question (answered by its next turn; needs instructions), Objective (it plans and assigns the work itself; needs objectiveId), "
                 + "Mission (one mission it runs; needs vesselId and instructions) and Voyage (a voyage on a pipeline; needs vesselId). A Mission or a Voyage is dispatched now and needs your Dispatch "
                 + "authority; without it the call is refused with AuthorityRequired, and you ask your manager or use request_authority. Question and Objective go to an employee that runs turns "
-                + "(the Manage duty, or an office). Returns the task (tsk_); when it ends, its result comes back to you as a note. Assignments nested deeper than the delegation depth are refused with GuardTripped.",
+                + "(the Manage duty, or an office). Returns the task (tsk_); when it ends, its result comes back to you as a note. Assignments nested deeper than the delegation depth are refused with GuardTripped. "
+                + "To reach an employee who is not your direct report, look it up in the directory (find_employees, get_agent_card) and consult it; work itself goes down the tree.",
                 new
                 {
                     type = "object",

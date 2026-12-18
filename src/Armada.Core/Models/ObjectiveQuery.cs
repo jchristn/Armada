@@ -45,9 +45,9 @@ namespace Armada.Core.Models
         public string? FleetId { get; set; } = null;
 
         /// <summary>
-        /// Optional planning-session filter.
+        /// Optional conversation filter.
         /// </summary>
-        public string? PlanningSessionId { get; set; } = null;
+        public string? ConversationId { get; set; } = null;
 
         /// <summary>
         /// Optional voyage filter.

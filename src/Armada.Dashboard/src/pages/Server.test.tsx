@@ -46,8 +46,7 @@ vi.mock('../components/usage/UsageSelectionSettingsPanel', () => ({ default: () 
 
 const baseSettings = {
   admiralPort: 7890, mcpPort: 7891, maxCaptains: 4, heartbeatIntervalSeconds: 30, stallThresholdMinutes: 10,
-  planningSessionInactivityTimeoutMinutes: 60, planningSessionAbandonmentTimeoutMinutes: 1440,
-  planningSessionRetentionDays: 30, dataDirectory: '/d', databasePath: '/d/db', logDirectory: '/d/logs',
+  dataDirectory: '/d', databasePath: '/d/db', logDirectory: '/d/logs',
   docksDirectory: '/d/docks', reposDirectory: '/d/repos', remoteControl: { enabled: false },
 };
 
@@ -127,7 +126,7 @@ describe('Server agent settings Harbor requirement', () => {
   });
 });
 
-const PLANNING_TIMEOUT = 'Minutes before an idle planning session is automatically ended (0 = disabled)';
+const STALL_THRESHOLD = 'Minutes before a captain is considered stalled';
 const ADMIRAL_PORT = 'REST API port (1-65535)';
 const MAX_CAPTAINS = 'Maximum captains (0 = unlimited)';
 const TUNNEL_URL = 'Proxy base URL or tunnel endpoint. http/https will be normalized to ws/wss and /tunnel will be added automatically when needed.';
@@ -184,52 +183,52 @@ describe('Server page unsaved settings', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(15_000); });
   }
 
-  it('keeps an edited planning timeout when auto-refresh returns the stored value', async () => {
-    vi.mocked(getSettings).mockResolvedValue(serverSettings({ planningSessionInactivityTimeoutMinutes: 60 }) as never);
+  it('keeps an edited stall threshold when auto-refresh returns the stored value', async () => {
+    vi.mocked(getSettings).mockResolvedValue(serverSettings({ stallThresholdMinutes: 60 }) as never);
     renderServer();
 
-    const planning = await shown(PLANNING_TIMEOUT);
-    expect(planning.value).toBe('60');
-    fireEvent.change(planning, { target: { value: '90' } });
-    expect(planning.value).toBe('90');
+    const stall = await shown(STALL_THRESHOLD);
+    expect(stall.value).toBe('60');
+    fireEvent.change(stall, { target: { value: '90' } });
+    expect(stall.value).toBe('90');
 
     await advanceRefresh();
     await waitFor(() => expect(getSettings).toHaveBeenCalledTimes(2));
-    expect((await shown(PLANNING_TIMEOUT)).value).toBe('90');
+    expect((await shown(STALL_THRESHOLD)).value).toBe('90');
   });
 
-  it('keeps an unsaved planning timeout when the port section is saved and adopts the stored port', async () => {
-    vi.mocked(getSettings).mockResolvedValue(serverSettings({ admiralPort: 7890, planningSessionInactivityTimeoutMinutes: 60 }) as never);
+  it('keeps an unsaved stall threshold when the port section is saved and adopts the stored port', async () => {
+    vi.mocked(getSettings).mockResolvedValue(serverSettings({ admiralPort: 7890, stallThresholdMinutes: 60 }) as never);
     vi.mocked(updateSettings).mockImplementation((data) => Promise.resolve(serverSettings({
       ...(data as Record<string, unknown>),
       admiralPort: 8001,
-      planningSessionInactivityTimeoutMinutes: 60,
+      stallThresholdMinutes: 60,
     }) as never));
     renderServer();
 
-    const planning = await shown(PLANNING_TIMEOUT);
-    fireEvent.change(planning, { target: { value: '90' } });
+    const stall = await shown(STALL_THRESHOLD);
+    fireEvent.change(stall, { target: { value: '90' } });
     fireEvent.change(await shown(ADMIRAL_PORT), { target: { value: '8000' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save Server Config' }));
 
     await waitFor(() => expect(updateSettings).toHaveBeenCalledTimes(1));
     expect((onlyCallArgs(vi.mocked(updateSettings))[0] as Record<string, unknown>).admiralPort).toBe(8000);
     expect((await shown(ADMIRAL_PORT)).value).toBe('8001');
-    expect((await shown(PLANNING_TIMEOUT)).value).toBe('90');
+    expect((await shown(STALL_THRESHOLD)).value).toBe('90');
   });
 
   it('adopts a newer server value for a field the operator did not edit', async () => {
     vi.mocked(getSettings)
-      .mockResolvedValueOnce(serverSettings({ maxCaptains: 4, planningSessionInactivityTimeoutMinutes: 60 }) as never)
-      .mockResolvedValue(serverSettings({ maxCaptains: 9, planningSessionInactivityTimeoutMinutes: 60 }) as never);
+      .mockResolvedValueOnce(serverSettings({ maxCaptains: 4, stallThresholdMinutes: 60 }) as never)
+      .mockResolvedValue(serverSettings({ maxCaptains: 9, stallThresholdMinutes: 60 }) as never);
     renderServer();
 
-    const planning = await shown(PLANNING_TIMEOUT);
-    fireEvent.change(planning, { target: { value: '90' } });
+    const stall = await shown(STALL_THRESHOLD);
+    fireEvent.change(stall, { target: { value: '90' } });
     await advanceRefresh();
     await waitFor(() => expect(getSettings).toHaveBeenCalledTimes(2));
     expect((await shown(MAX_CAPTAINS)).value).toBe('9');
-    expect((await shown(PLANNING_TIMEOUT)).value).toBe('90');
+    expect((await shown(STALL_THRESHOLD)).value).toBe('90');
   });
 
   it('keeps an edited tunnel URL and a typed proxy password when another section is saved', async () => {
@@ -256,12 +255,12 @@ describe('Server page unsaved settings', () => {
   });
 
   it('leaves an unedited redacted secret unchanged when another section is saved', async () => {
-    vi.mocked(getSettings).mockResolvedValue(serverSettings({ planningSessionInactivityTimeoutMinutes: 60 }) as never);
+    vi.mocked(getSettings).mockResolvedValue(serverSettings({ stallThresholdMinutes: 60 }) as never);
     vi.mocked(updateSettings).mockImplementation((data) => Promise.resolve(serverSettings(data as Record<string, unknown>) as never));
     renderServer();
 
-    const planning = await shown(PLANNING_TIMEOUT);
-    fireEvent.change(planning, { target: { value: '90' } });
+    const stall = await shown(STALL_THRESHOLD);
+    fireEvent.change(stall, { target: { value: '90' } });
     expect((await shown(PROXY_PASSWORD)).value).toBe(REDACTED_SECRET);
     fireEvent.click(screen.getByRole('button', { name: 'Save Server Config' }));
 
@@ -269,35 +268,35 @@ describe('Server page unsaved settings', () => {
     const body = onlyCallArgs(vi.mocked(updateSettings))[0] as Record<string, unknown>;
     expect(body).not.toHaveProperty('remoteControl');
     expect((await shown(PROXY_PASSWORD)).value).toBe(REDACTED_SECRET);
-    expect((await shown(PLANNING_TIMEOUT)).value).toBe('90');
+    expect((await shown(STALL_THRESHOLD)).value).toBe('90');
   });
 
   it('replaces unsaved edits when the operator uses the reload button', async () => {
-    vi.mocked(getSettings).mockResolvedValue(serverSettings({ planningSessionInactivityTimeoutMinutes: 60 }) as never);
+    vi.mocked(getSettings).mockResolvedValue(serverSettings({ stallThresholdMinutes: 60 }) as never);
     renderServer();
 
-    const planning = await shown(PLANNING_TIMEOUT);
-    fireEvent.change(planning, { target: { value: '90' } });
+    const stall = await shown(STALL_THRESHOLD);
+    fireEvent.change(stall, { target: { value: '90' } });
     fireEvent.click(screen.getByRole('button', { name: RELOAD_SETTINGS }));
     await waitFor(() => expect(getSettings).toHaveBeenCalledTimes(2));
-    expect((await shown(PLANNING_TIMEOUT)).value).toBe('60');
+    expect((await shown(STALL_THRESHOLD)).value).toBe('60');
   });
 
-  it('keeps an unsaved planning timeout when Ask settings are saved', async () => {
-    vi.mocked(getSettings).mockResolvedValue(serverSettings({ planningSessionInactivityTimeoutMinutes: 60 }) as never);
+  it('keeps an unsaved stall threshold when Ask settings are saved', async () => {
+    vi.mocked(getSettings).mockResolvedValue(serverSettings({ stallThresholdMinutes: 60 }) as never);
     vi.mocked(updateSettings).mockImplementation((data) => Promise.resolve(serverSettings({
       ...(data as Record<string, unknown>),
-      planningSessionInactivityTimeoutMinutes: 60,
+      stallThresholdMinutes: 60,
     }) as never));
     renderServer();
 
-    const planning = await shown(PLANNING_TIMEOUT);
-    fireEvent.change(planning, { target: { value: '90' } });
+    const stall = await shown(STALL_THRESHOLD);
+    fireEvent.change(stall, { target: { value: '90' } });
     fireEvent.change(await shown('Conversation history (messages)'), { target: { value: '40' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save Executive Settings' }));
 
     await waitFor(() => expect(updateSettings).toHaveBeenCalledTimes(1));
-    expect((await shown(PLANNING_TIMEOUT)).value).toBe('90');
+    expect((await shown(STALL_THRESHOLD)).value).toBe('90');
     expect((await shown('Conversation history (messages)')).value).toBe('40');
   });
 });

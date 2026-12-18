@@ -54,7 +54,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("History")
                 .WithSummary("List historical timeline entries")
-                .WithDescription("Returns a unified cross-entity timeline spanning missions, voyages, planning sessions, checks, requests, merge entries, and events.")
+                .WithDescription("Returns a unified cross-entity timeline spanning missions, voyages, conversations, checks, requests, merge entries, and events.")
                 .WithPaging(50)
                 .WithParameter(OpenApiParameterMetadata.Query("order", "CreatedDescending (newest first, default) or CreatedAscending", false))
                 .WithParameter(OpenApiParameterMetadata.Query("objectiveId", "Optional objective filter", false))

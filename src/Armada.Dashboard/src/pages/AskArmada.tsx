@@ -401,6 +401,14 @@ export default function AskArmada({ executiveId, onExecutive }: AskArmadaProps) 
     else setConvLoading(false);
   }, [routeConversationId, loadConversation, saveDraft, draftFor]);
 
+  // A page that opened a conversation for a purpose (Plan This on a backlog item) carries its first message as a draft.
+  useEffect(() => {
+    const state = location.state as AskRouteState | null;
+    if (!routeConversationId || !state?.draft) return;
+    composerRef.current?.reset({ text: state.draft, focus: true });
+    navigate(location.pathname + location.search, { replace: true, state: null });
+  }, [routeConversationId, location.state, location.pathname, location.search, navigate]);
+
   // After a reconnect, refetch the open conversation so nothing missed while offline is lost.
   useEffect(() => {
     if (reconnectCount === 0) return;

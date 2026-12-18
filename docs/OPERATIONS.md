@@ -252,11 +252,11 @@ fills a disk.
 |------|---------|---------|
 | Completed voyages, missions, signals, events | `dataRetentionDays` (0 disables) | 30 days |
 | Request history | `requestHistoryRetentionDays` (0 disables); `requestHistoryMaxBodyBytes` caps stored bodies | 30 days; 32 KB per body |
-| Stopped or failed planning sessions | `planningSessionRetentionDays` (0 disables) | 0 (kept) |
 | Fleet action runs | `fleetActions.runRetentionDays` (1 to 3650) | 30 days |
 | Server rebuild slots | `rebuildSlotRetentionCount` | 3 |
 | Captain log files | `maxLogFileSizeBytes`, `maxLogFileCount` (rotation) | 10 MB, 5 files |
 | Inactive conversations (pinned threads are kept) | `retention.conversationArchiveAfterDays`, `retention.conversationDeleteAfterDays` (0 disables each) | archive after 90 days; never delete |
+| Reading docks of conversations on a vessel (the checkout a turn reads; also reclaimed when the conversation is archived or deleted) | `conversations.readingDockIdleMinutes` (5 to 10080) | 120 minutes idle |
 | Finished background jobs (the newest of each kind is kept) | `retention.jobRetentionDays` (0 disables) | 30 days |
 | Harbor metrics: ended Harbor job records, per-minute link samples, and link events (each Harbor's latest event is kept) | `retention.jobRetentionDays` (0 disables) | 30 days |
 | Finished vessel import batches | `retention.importBatchRetentionDays` (0 disables) | 90 days |
@@ -502,7 +502,7 @@ Everything the Admiral writes lives under the log directory, `~/.armada/logs` by
 | `diffs/` | Diffs captured at landing |
 | `instructions/` | Snapshots of the instruction files a mission was launched with |
 | `docks/` | Dock start metadata |
-| `playbooks/`, `planning-sessions/`, `objective-refinement-sessions/` | Per-run material for playbooks, planning sessions, and objective refinement |
+| `playbooks/` | Per-run material for playbooks (2.0.0 no longer writes `planning-sessions/` or `objective-refinement-sessions/`; an upgraded data directory may still hold them, and they can be deleted) |
 
 The Admiral also sends its log stream to the syslog targets in `syslogServers` (by default `127.0.0.1:514`) and, with
 telemetry on, to Loki. In Docker, `docker compose logs armada-server` shows the console output. Armada.Proxy logs to
@@ -681,7 +681,16 @@ are set on the model profile, described in [REST_API.md](REST_API.md#model-profi
 A freeze holds work until a person releases it, and guards place freezes by themselves when agents keep causing more work.
 `armada freeze tenant --cancel --reason "..."` stops everything in the tenant now and holds the rest, also across a restart;
 `armada unfreeze <freeze>` lets it go. The Stop All buttons of the clients do the same. What a freeze does to each kind of
-work, who may place and release one, and the `guards.*` settings are in [FREEZES.md](FREEZES.md).
+work, who may place and release one, and the `guards.*` settings are in [FREEZES.md](FREEZES.md). The retune guards
+(`guards.retuneInterval`, `guards.retuneEvidence`, `guards.retuneOscillation`, `guards.shadowReplays`) are in
+[RETUNING.md](RETUNING.md#guards).
+
+## Hiring
+
+People and employees with `Hire` authority add employees from templates (`armada employee hire`, `hire_employee`). The
+guards `guards.treeDepth` (5), `guards.span` (12), `guards.headcount` (50) and `guards.hireRate` (10 a day) bound what
+employees hire: the first two refuse, the last two turn the hire into a hire request a person decides. The template
+library, role files and hire requests are in [HIRING.md](HIRING.md).
 
 ## Stage time
 

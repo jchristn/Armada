@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from ..models.black_box_settings_input import BlackBoxSettingsInput
     from ..models.cli_permission_settings_input import CliPermissionSettingsInput
     from ..models.concurrency_patch import ConcurrencyPatch
+    from ..models.conversation_settings_input import ConversationSettingsInput
     from ..models.executive_settings_input import ExecutiveSettingsInput
     from ..models.fleet_action_settings_input import FleetActionSettingsInput
     from ..models.push_settings_input import PushSettingsInput
@@ -46,9 +47,6 @@ _WIRE_NAMES = camel_names(
     "HeartbeatIntervalSeconds",
     "StallThresholdMinutes",
     "StageCheckTimeoutMinutes",
-    "PlanningSessionInactivityTimeoutMinutes",
-    "PlanningSessionAbandonmentTimeoutMinutes",
-    "PlanningSessionRetentionDays",
     "LandingMode",
     "SelfVesselId",
     "RebuildSlotRetentionCount",
@@ -64,6 +62,7 @@ _WIRE_NAMES = camel_names(
     "BlackBox",
     "Permissions",
     "Executives",
+    "Conversations",
     "Push",
     "Weathertop",
     "TimeoutScaleReferenceTokensPerSecond",
@@ -113,9 +112,6 @@ class SettingsUpdateRequest:
         heartbeat_interval_seconds (int | None | Unset):
         stall_threshold_minutes (int | None | Unset):
         stage_check_timeout_minutes (int | None | Unset):
-        planning_session_inactivity_timeout_minutes (int | None | Unset):
-        planning_session_abandonment_timeout_minutes (int | None | Unset):
-        planning_session_retention_days (int | None | Unset):
         landing_mode (LandingModeEnum | None | Unset):
         self_vessel_id (None | str | Unset):
         rebuild_slot_retention_count (int | None | Unset):
@@ -131,6 +127,7 @@ class SettingsUpdateRequest:
         black_box (BlackBoxSettingsInput | None | Unset):
         permissions (CliPermissionSettingsInput | None | Unset):
         executives (ExecutiveSettingsInput | None | Unset):
+        conversations (ConversationSettingsInput | None | Unset):
         push (None | PushSettingsInput | Unset):
         weathertop (None | Unset | WeathertopSettingsInput):
         timeout_scale_reference_tokens_per_second (int | None | Unset):
@@ -175,9 +172,6 @@ class SettingsUpdateRequest:
     heartbeat_interval_seconds: int | None | Unset = UNSET
     stall_threshold_minutes: int | None | Unset = UNSET
     stage_check_timeout_minutes: int | None | Unset = UNSET
-    planning_session_inactivity_timeout_minutes: int | None | Unset = UNSET
-    planning_session_abandonment_timeout_minutes: int | None | Unset = UNSET
-    planning_session_retention_days: int | None | Unset = UNSET
     landing_mode: LandingModeEnum | None | Unset = UNSET
     self_vessel_id: None | str | Unset = UNSET
     rebuild_slot_retention_count: int | None | Unset = UNSET
@@ -193,6 +187,7 @@ class SettingsUpdateRequest:
     black_box: BlackBoxSettingsInput | None | Unset = UNSET
     permissions: CliPermissionSettingsInput | None | Unset = UNSET
     executives: ExecutiveSettingsInput | None | Unset = UNSET
+    conversations: ConversationSettingsInput | None | Unset = UNSET
     push: None | PushSettingsInput | Unset = UNSET
     weathertop: None | Unset | WeathertopSettingsInput = UNSET
     timeout_scale_reference_tokens_per_second: int | None | Unset = UNSET
@@ -228,6 +223,7 @@ class SettingsUpdateRequest:
         from ..models.black_box_settings_input import BlackBoxSettingsInput  # noqa: PLC0415
         from ..models.cli_permission_settings_input import CliPermissionSettingsInput  # noqa: PLC0415
         from ..models.concurrency_patch import ConcurrencyPatch  # noqa: PLC0415
+        from ..models.conversation_settings_input import ConversationSettingsInput  # noqa: PLC0415
         from ..models.executive_settings_input import ExecutiveSettingsInput  # noqa: PLC0415
         from ..models.fleet_action_settings_input import FleetActionSettingsInput  # noqa: PLC0415
         from ..models.push_settings_input import PushSettingsInput  # noqa: PLC0415
@@ -325,24 +321,6 @@ class SettingsUpdateRequest:
             stage_check_timeout_minutes = UNSET
         else:
             stage_check_timeout_minutes = self.stage_check_timeout_minutes
-
-        planning_session_inactivity_timeout_minutes: int | None | Unset
-        if isinstance(self.planning_session_inactivity_timeout_minutes, Unset):
-            planning_session_inactivity_timeout_minutes = UNSET
-        else:
-            planning_session_inactivity_timeout_minutes = self.planning_session_inactivity_timeout_minutes
-
-        planning_session_abandonment_timeout_minutes: int | None | Unset
-        if isinstance(self.planning_session_abandonment_timeout_minutes, Unset):
-            planning_session_abandonment_timeout_minutes = UNSET
-        else:
-            planning_session_abandonment_timeout_minutes = self.planning_session_abandonment_timeout_minutes
-
-        planning_session_retention_days: int | None | Unset
-        if isinstance(self.planning_session_retention_days, Unset):
-            planning_session_retention_days = UNSET
-        else:
-            planning_session_retention_days = self.planning_session_retention_days
 
         landing_mode: None | str | Unset
         if isinstance(self.landing_mode, Unset):
@@ -453,6 +431,14 @@ class SettingsUpdateRequest:
             executives = self.executives.to_dict()
         else:
             executives = self.executives
+
+        conversations: dict[str, Any] | None | Unset
+        if isinstance(self.conversations, Unset):
+            conversations = UNSET
+        elif isinstance(self.conversations, ConversationSettingsInput):
+            conversations = self.conversations.to_dict()
+        else:
+            conversations = self.conversations
 
         push: dict[str, Any] | None | Unset
         if isinstance(self.push, Unset):
@@ -667,12 +653,6 @@ class SettingsUpdateRequest:
             field_dict["StallThresholdMinutes"] = stall_threshold_minutes
         if stage_check_timeout_minutes is not UNSET:
             field_dict["StageCheckTimeoutMinutes"] = stage_check_timeout_minutes
-        if planning_session_inactivity_timeout_minutes is not UNSET:
-            field_dict["PlanningSessionInactivityTimeoutMinutes"] = planning_session_inactivity_timeout_minutes
-        if planning_session_abandonment_timeout_minutes is not UNSET:
-            field_dict["PlanningSessionAbandonmentTimeoutMinutes"] = planning_session_abandonment_timeout_minutes
-        if planning_session_retention_days is not UNSET:
-            field_dict["PlanningSessionRetentionDays"] = planning_session_retention_days
         if landing_mode is not UNSET:
             field_dict["LandingMode"] = landing_mode
         if self_vessel_id is not UNSET:
@@ -703,6 +683,8 @@ class SettingsUpdateRequest:
             field_dict["Permissions"] = permissions
         if executives is not UNSET:
             field_dict["Executives"] = executives
+        if conversations is not UNSET:
+            field_dict["Conversations"] = conversations
         if push is not UNSET:
             field_dict["Push"] = push
         if weathertop is not UNSET:
@@ -769,6 +751,7 @@ class SettingsUpdateRequest:
         from ..models.black_box_settings_input import BlackBoxSettingsInput  # noqa: PLC0415
         from ..models.cli_permission_settings_input import CliPermissionSettingsInput  # noqa: PLC0415
         from ..models.concurrency_patch import ConcurrencyPatch  # noqa: PLC0415
+        from ..models.conversation_settings_input import ConversationSettingsInput  # noqa: PLC0415
         from ..models.executive_settings_input import ExecutiveSettingsInput  # noqa: PLC0415
         from ..models.fleet_action_settings_input import FleetActionSettingsInput  # noqa: PLC0415
         from ..models.push_settings_input import PushSettingsInput  # noqa: PLC0415
@@ -931,39 +914,6 @@ class SettingsUpdateRequest:
             return cast(int | None | Unset, data)
 
         stage_check_timeout_minutes = _parse_stage_check_timeout_minutes(d.pop("StageCheckTimeoutMinutes", UNSET))
-
-        def _parse_planning_session_inactivity_timeout_minutes(data: object) -> int | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(int | None | Unset, data)
-
-        planning_session_inactivity_timeout_minutes = _parse_planning_session_inactivity_timeout_minutes(
-            d.pop("PlanningSessionInactivityTimeoutMinutes", UNSET)
-        )
-
-        def _parse_planning_session_abandonment_timeout_minutes(data: object) -> int | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(int | None | Unset, data)
-
-        planning_session_abandonment_timeout_minutes = _parse_planning_session_abandonment_timeout_minutes(
-            d.pop("PlanningSessionAbandonmentTimeoutMinutes", UNSET)
-        )
-
-        def _parse_planning_session_retention_days(data: object) -> int | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(int | None | Unset, data)
-
-        planning_session_retention_days = _parse_planning_session_retention_days(
-            d.pop("PlanningSessionRetentionDays", UNSET)
-        )
 
         def _parse_landing_mode(data: object) -> LandingModeEnum | None | Unset:
             if data is None:
@@ -1183,6 +1133,23 @@ class SettingsUpdateRequest:
             return cast(ExecutiveSettingsInput | None | Unset, data)
 
         executives = _parse_executives(d.pop("Executives", UNSET))
+
+        def _parse_conversations(data: object) -> ConversationSettingsInput | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                conversations_type_0 = ConversationSettingsInput.from_dict(data)
+
+                return conversations_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(ConversationSettingsInput | None | Unset, data)
+
+        conversations = _parse_conversations(d.pop("Conversations", UNSET))
 
         def _parse_push(data: object) -> None | PushSettingsInput | Unset:
             if data is None:
@@ -1517,9 +1484,6 @@ class SettingsUpdateRequest:
             heartbeat_interval_seconds=heartbeat_interval_seconds,
             stall_threshold_minutes=stall_threshold_minutes,
             stage_check_timeout_minutes=stage_check_timeout_minutes,
-            planning_session_inactivity_timeout_minutes=planning_session_inactivity_timeout_minutes,
-            planning_session_abandonment_timeout_minutes=planning_session_abandonment_timeout_minutes,
-            planning_session_retention_days=planning_session_retention_days,
             landing_mode=landing_mode,
             self_vessel_id=self_vessel_id,
             rebuild_slot_retention_count=rebuild_slot_retention_count,
@@ -1535,6 +1499,7 @@ class SettingsUpdateRequest:
             black_box=black_box,
             permissions=permissions,
             executives=executives,
+            conversations=conversations,
             push=push,
             weathertop=weathertop,
             timeout_scale_reference_tokens_per_second=timeout_scale_reference_tokens_per_second,

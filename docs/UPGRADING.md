@@ -518,6 +518,40 @@ Sending a message while a turn runs answers `202` with `TurnId` null and a `Queu
 50 messages wait in a conversation. A conversation without a captain starts its turn on the executive's own routing. A freeze
 holds turns until it is lifted; they are not refused.
 
+#### Planning sessions are conversations
+
+Planning sessions and backlog refinement sessions are gone. Planning is a conversation on a vessel with any employee you
+can see: **Plan** on a vessel's Workspace, **Plan This** on a backlog item and **Plan Hotfix** on an incident open one with
+the planning prompt as a draft. A conversation on a vessel reads the code in a reading dock, a checkout made at its first
+turn on the Admiral or on a Harbor, reclaimed when the conversation is archived, deleted, or idle for
+`conversations.readingDockIdleMinutes` (default 120). Nothing lands from it.
+
+Migration 221 carries every stored session over as an archived conversation of the built-in executive with the same id
+(`psn_` or `ors_`), private to the person who held it (a session whose person was deleted goes to the tenant's first
+administrator), with its messages. A captain a session still held is idle again. A session with no tenant, or whose tenant
+has no user left, is not carried over; the upgrade report counts it and the backup holds it. The tables
+`planning_sessions`, `planning_session_messages`, `objective_refinement_sessions` and `objective_refinement_messages`,
+and the columns `voyages.source_planning_session_id`, `voyages.source_planning_message_id`,
+`objectives.planning_session_ids_json` and `objectives.refinement_session_ids_json` are dropped at the end.
+
+| 1.x | 2.0.0 |
+|---|---|
+| `/api/v1/planning-sessions/...`, `/api/v1/objective-refinement-sessions/...`, `/api/v1/objectives/{id}/refinement-sessions...` | `/api/v1/conversations/...` (`VesselId`, `ObjectiveId`); the old routes answer `410` |
+| `/api/v1/backlog/...` | `/api/v1/objectives/...`; the old routes answer `410` |
+| MCP `list_backlog`, `get_backlog_item`, `create_backlog_item`, `update_backlog_item`, `reorder_backlog_items`, `delete_backlog_item` | `list_objectives`, `get_objective`, `create_objective`, `update_objective`, `reorder_objectives`, `delete_objective` |
+| MCP refinement and planning handoff tools (`*_backlog_refinement_*`, `*_backlog_planning_session*`) | `create_conversation` and `send_conversation_message`; `enumerate` with `conversations` or `conversation_messages` |
+| Voyage `SourcePlanningSessionId`, `SourcePlanningMessageId` | `SourceConversationId`, `SourceMessageId` (the values are kept) |
+| Objective `PlanningSessionIds`, `RefinementSessionIds` | `ConversationIds` (both lists, joined) |
+| Captain states `Planning`, `Refining`; captain fields `SupportsPlanningSessions`, `PlanningSessionSupportReason` | Nothing |
+| Settings `planningSessionInactivityTimeoutMinutes`, `planningSessionAbandonmentTimeoutMinutes`, `planningSessionRetentionDays` | Nothing; the keys are ignored |
+| Events `planning-session.*`, `objective-refinement-session.*` | The conversation events |
+| Harbor job kinds `Planning`, `Refinement` | `AskTurn` (a turn in a reading dock). Stored rows read as `Unknown` |
+| `/planning`, `/dispatch?tab=planning` | `/executives` |
+| `/planning/{id}`, `/dispatch?tab=planning&session={id}` | `/conversations/{id}` |
+
+The `armada backlog` commands keep their names and call the objective routes. The SDK methods that went are listed in
+[SDK_MIGRATION_2.0.md](SDK_MIGRATION_2.0.md).
+
 #### Unknown list filters are refused
 
 A list request that sends a filter its list does not take now answers `400` with `UnknownFilter` where 1.x ignored it, for
@@ -653,7 +687,7 @@ Some behavior changes without a setting to flip:
   `CODEX_HOME`, and `HOME` for Gemini and Cursor, at an empty temporary directory, which also hid the CLI's sign-in.
   1.6.0 isolates only the MCP configuration: Codex gets `-c` overrides, Gemini a scoped system settings file through
   `GEMINI_CLI_SYSTEM_SETTINGS_PATH`, and the credential location stays the login's or the host default's. No symbolic
-  links are used.
+  links are used. (Since 2.0.0 every launch is isolated and the `IsolateCaptainLaunch` key is ignored.)
 - **Cursor writes `.cursor/mcp.json` into the dock.** Isolated Cursor launches keep the login's `HOME` and put the
   Armada MCP entry in a project `.cursor/mcp.json` in the working directory. The file is added to the repository's git
   exclude list, so it never shows up as a change, and it is removed (or the original restored) when the captain exits.
@@ -1159,7 +1193,7 @@ v1.0.0 is the first stable release: security hardening, a frozen and documented 
 - A vessel with Landing Mode `None` stops at WorkProduced and `MergeQueue` enqueues; neither merges into the vessel's working directory any more.
 - Codex captains run with `--sandbox workspace-write` (codex 0.159 removed `--full-auto`).
 
-**New settings worth reviewing:** `mcp.toolCallsPerSecond`, `mcp.allowUnauthenticatedLoopback` (default true), `ask.*` (including `captainAutoApprove`, default false), `retention.*` (Ask threads archive after 90 idle days, finished jobs deleted after 30), `loginRateLimit`, `database.migrationBackupRetentionCount`, `database.requireBackupConfirmationForMigrations`, and the per-vessel `AutoApprove` override.
+**New settings worth reviewing:** `mcp.toolCallsPerSecond`, `mcp.allowUnauthenticatedLoopback` (default true), `ask.*` (including `captainAutoApprove`, default false; 2.0.0 replaced it with `permissions.turnDefaultPolicy`), `retention.*` (Ask threads archive after 90 idle days, finished jobs deleted after 30), `loginRateLimit`, `database.migrationBackupRetentionCount`, `database.requireBackupConfirmationForMigrations`, and the per-vessel `AutoApprove` override.
 
 ### v1.0.0 to v1.0.1
 

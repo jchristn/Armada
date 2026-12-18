@@ -29,8 +29,6 @@ namespace Armada.Server.Routes
         private readonly CaptainToolService _captainTools;
         private readonly Func<string, string, string?, string?, string?, string?, string?, string?, Task> _emitEvent;
         private readonly JsonSerializerOptions _jsonOptions;
-        private readonly PlanningSessionCoordinator? _planningSessions;
-        private readonly ObjectiveRefinementCoordinator? _objectiveRefinementSessions;
 
         /// <summary>
         /// Invoked after a captain create or update stored a usage capture configuration that differs from the
@@ -65,8 +63,6 @@ namespace Armada.Server.Routes
         /// <param name="captainTools">Captain tool availability service.</param>
         /// <param name="emitEvent">Event broadcast callback.</param>
         /// <param name="jsonOptions">JSON serializer options.</param>
-        /// <param name="planningSessions">Optional planning session coordinator for captain-planning ownership handoff.</param>
-        /// <param name="objectiveRefinementSessions">Optional objective refinement coordinator for captain-refinement ownership handoff.</param>
         public CaptainRoutes(
             DatabaseDriver database,
             IAdmiralService admiral,
@@ -74,9 +70,7 @@ namespace Armada.Server.Routes
             AgentLifecycleHandler agentLifecycle,
             CaptainToolService captainTools,
             Func<string, string, string?, string?, string?, string?, string?, string?, Task> emitEvent,
-            JsonSerializerOptions jsonOptions,
-            PlanningSessionCoordinator? planningSessions = null,
-            ObjectiveRefinementCoordinator? objectiveRefinementSessions = null)
+            JsonSerializerOptions jsonOptions)
         {
             _database = database;
             _admiral = admiral;
@@ -85,8 +79,6 @@ namespace Armada.Server.Routes
             _captainTools = captainTools;
             _emitEvent = emitEvent;
             _jsonOptions = jsonOptions;
-            _planningSessions = planningSessions;
-            _objectiveRefinementSessions = objectiveRefinementSessions;
         }
 
         private async Task<string> ReadFileSharedAsync(string path)
@@ -534,45 +526,6 @@ namespace Armada.Server.Routes
                         : await _database.Captains.ReadAsync(ctx.TenantId!, ctx.UserId!, id).ConfigureAwait(false);
                 if (captain == null) { req.Http.Response.StatusCode = 404; return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Captain not found" }; }
 
-                if (captain.State == CaptainStateEnum.Planning)
-                {
-                    PlanningSession? planningSession = (await _database.PlanningSessions.EnumerateByCaptainAsync(captain.Id).ConfigureAwait(false))
-                        .Where(s =>
-                            s.Status == PlanningSessionStatusEnum.Active ||
-                            s.Status == PlanningSessionStatusEnum.Responding ||
-                            s.Status == PlanningSessionStatusEnum.Stopping)
-                        .OrderByDescending(s => s.LastUpdateUtc)
-                        .FirstOrDefault();
-
-                    if (planningSession == null || _planningSessions == null)
-                    {
-                        req.Http.Response.StatusCode = 409;
-                        return (object)new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = "Captain is currently reserved by a planning session, but Armada could not resolve that session for coordinated stop." };
-                    }
-
-                    PlanningSession stopped = await _planningSessions.StopAsync(planningSession).ConfigureAwait(false);
-                    return new CaptainStopResult { Status = "stopped", PlanningSessionId = stopped.Id };
-                }
-                else if (captain.State == CaptainStateEnum.Refining)
-                {
-                    ObjectiveRefinementSession? refinementSession = (await _database.ObjectiveRefinementSessions.EnumerateByCaptainAsync(captain.Id).ConfigureAwait(false))
-                        .Where(s =>
-                            s.Status == ObjectiveRefinementSessionStatusEnum.Active ||
-                            s.Status == ObjectiveRefinementSessionStatusEnum.Responding ||
-                            s.Status == ObjectiveRefinementSessionStatusEnum.Stopping)
-                        .OrderByDescending(s => s.LastUpdateUtc)
-                        .FirstOrDefault();
-
-                    if (refinementSession == null || _objectiveRefinementSessions == null)
-                    {
-                        req.Http.Response.StatusCode = 409;
-                        return (object)new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = "Captain is currently reserved by an objective refinement session, but Armada could not resolve that session for coordinated stop." };
-                    }
-
-                    ObjectiveRefinementSession stopped = await _objectiveRefinementSessions.StopAsync(refinementSession).ConfigureAwait(false);
-                    return new CaptainStopResult { Status = "stopped", ObjectiveRefinementSessionId = stopped.Id };
-                }
-
                 // Recall invokes the owner-aware lifecycle and requires its stop confirmation before releasing state.
                 try { await _admiral.RecallCaptainAsync(id, new OperatorStopContext(OperatorStopContext.SourceRestStopCaptain, ctx.UserId)).ConfigureAwait(false); }
                 catch (InvalidOperationException ex)
@@ -690,10 +643,10 @@ namespace Armada.Server.Routes
                 if (captain == null) { req.Http.Response.StatusCode = 404; return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Captain not found" }; }
 
                 // Block deletion of working captains
-                if (captain.State == CaptainStateEnum.Working || captain.State == CaptainStateEnum.Planning || captain.State == CaptainStateEnum.Refining || captain.State == CaptainStateEnum.Analyzing)
+                if (captain.State == CaptainStateEnum.Working || captain.State == CaptainStateEnum.Analyzing)
                 {
                     req.Http.Response.StatusCode = 409;
-                    return (object)new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = "Cannot delete captain while state is Working, Planning, Refining, or Analyzing. Stop the captain first." };
+                    return (object)new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = "Cannot delete captain while state is Working or Analyzing. Stop the captain first." };
                 }
 
                 // Block deletion if captain has active missions
@@ -714,7 +667,7 @@ namespace Armada.Server.Routes
                 else
                     await _database.Captains.DeleteAsync(ctx.TenantId!, ctx.UserId!, id).ConfigureAwait(false);
 
-                // Remove dependents (telemetry events + planning sessions) that referenced this captain.
+                // Remove dependents (telemetry events) that referenced this captain.
                 await CascadeCleanup.RemoveDependentsForCaptainAsync(_database, id).ConfigureAwait(false);
 
                 req.Http.Response.StatusCode = 204;
@@ -767,9 +720,9 @@ namespace Armada.Server.Routes
                         result.Skipped.Add(new DeleteMultipleSkipped(id, "Not found"));
                         continue;
                     }
-                    if (captain.State == CaptainStateEnum.Working || captain.State == CaptainStateEnum.Planning || captain.State == CaptainStateEnum.Refining || captain.State == CaptainStateEnum.Analyzing)
+                    if (captain.State == CaptainStateEnum.Working || captain.State == CaptainStateEnum.Analyzing)
                     {
-                        result.Skipped.Add(new DeleteMultipleSkipped(id, "Cannot delete captain while state is Working, Planning, Refining, or Analyzing. Stop the captain first."));
+                        result.Skipped.Add(new DeleteMultipleSkipped(id, "Cannot delete captain while state is Working or Analyzing. Stop the captain first."));
                         continue;
                     }
                     List<Mission> captainMissions = ctx.IsAdmin

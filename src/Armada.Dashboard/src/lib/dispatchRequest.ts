@@ -1,7 +1,7 @@
 /**
  * Pure logic of the Dispatch page, shared by the dashboard and the mobile app: which pipeline steps get a captain
  * picker, how the per-step assignments are seeded from employee defaults, how a dispatch prefill (from a vessel,
- * planning session, workspace, incident, or backlog item) is described, and the createVoyage request it sends.
+ * workspace, incident, or backlog item) is described, and the createVoyage request it sends.
  */
 import type {
   CaptainAssignmentOverride,
@@ -22,7 +22,6 @@ export interface StepAssignment {
 
 /** Where a dispatch was opened from, with the draft it carries (the dashboard passes it as router state). */
 export interface DispatchPrefillState {
-  fromPlanning?: boolean;
   fromWorkspace?: boolean;
   fromIncident?: boolean;
   fromObjective?: boolean;
@@ -71,14 +70,13 @@ export function seedStepAssignments(
 
 /** Whether a prefill should be applied at all. */
 export function hasDispatchPrefill(prefill: DispatchPrefillState | null | undefined): boolean {
-  return !!(prefill?.fromPlanning || prefill?.fromWorkspace || prefill?.fromIncident || prefill?.fromObjective || prefill?.fromVessel || prefill?.fromBlackBox);
+  return !!(prefill?.fromWorkspace || prefill?.fromIncident || prefill?.fromObjective || prefill?.fromVessel || prefill?.fromBlackBox);
 }
 
 /** The English notice shown above a prefilled draft (none for a plain vessel prefill). */
 export function dispatchPrefillNotice(prefill: DispatchPrefillState | null | undefined): string | null {
   if (prefill?.fromBlackBox) return 'Prefilled from a black box entry: an Armada fix mission on the Armada vessel. Review the brief below and dispatch when ready.';
   if (prefill?.fromObjective) return 'Prefilled from a backlog item. Review the scoped draft below and dispatch when ready.';
-  if (prefill?.fromPlanning) return 'Prefilled from a planning session. Review the draft below and dispatch when ready.';
   if (prefill?.fromIncident) return 'Prefilled from an incident. Review the hotfix draft below and dispatch when ready.';
   if (prefill?.fromWorkspace) return 'Prefilled from Workspace selection. Review the scoped draft below and dispatch when ready.';
   return null;

@@ -389,7 +389,7 @@
       "status": "implemented",
       "mobile": "src/app/(app)/(work)/planning/index.tsx",
       "workstream": "W3.3",
-      "notes": "PlanningRedirect (navigation/legacyRedirects): to /dispatch?tab=planning, keeping ?new=1 and the prefill params"
+      "notes": "PlanningRedirect (navigation/retiredRedirects): to /executives (2.0.0: planning happens in a conversation)"
     },
     {
       "kind": "route",
@@ -397,7 +397,7 @@
       "status": "implemented",
       "mobile": "src/app/(app)/(work)/planning/[id].tsx",
       "workstream": "W3.3",
-      "notes": "PlanningRedirect (navigation/legacyRedirects): to /dispatch?tab=planning&session=:id, keeping ?prompt= and other params"
+      "notes": "PlanningRedirect (navigation/retiredRedirects): to /conversations/:id, the conversation the session became"
     },
     {
       "kind": "route",
@@ -897,14 +897,6 @@
     },
     {
       "kind": "tab",
-      "key": "DispatchHub:planning",
-      "status": "implemented",
-      "mobile": "src/screens/planning/PlanningTab.tsx",
-      "workstream": "W3.3",
-      "notes": "PlanningScreen embedded under the hub tabs; ?session= opens a session (own screen on phones, beside the list on tablets); /planning and /planning/:id redirect here"
-    },
-    {
-      "kind": "tab",
       "key": "FleetActions:actions",
       "status": "implemented",
       "mobile": "src/screens/fleetActions/FleetActionsTab.tsx",
@@ -1113,6 +1105,14 @@
     },
     {
       "kind": "api",
+      "key": "applyManifest",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-1.30",
+      "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "applyModelAlertAction",
       "status": "not-applicable",
       "mobile": "",
@@ -1121,19 +1121,27 @@
     },
     {
       "kind": "api",
-      "key": "applyObjectiveRefinementSummary",
-      "status": "implemented",
-      "mobile": "src/screens/objectives/useRefinement.ts",
-      "workstream": "W3.3",
-      "notes": "objective refinement panel"
-    },
-    {
-      "kind": "api",
       "key": "approveDeployment",
       "status": "implemented",
       "mobile": "src/screens/delivery/DeploymentsTab.tsx, DeploymentDetail.tsx",
       "workstream": "W4.1",
       "notes": "Deployments"
+    },
+    {
+      "kind": "api",
+      "key": "approveEvaluationSet",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "approveHireRequest",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-3.25",
+      "notes": "Hiring and employee templates (2.0.0)"
     },
     {
       "kind": "api",
@@ -1329,22 +1337,6 @@
     },
     {
       "kind": "api",
-      "key": "createBacklogItem",
-      "status": "implemented",
-      "mobile": "src/screens/objectives",
-      "workstream": "W3.3",
-      "notes": "Objectives (backlog)"
-    },
-    {
-      "kind": "api",
-      "key": "createBacklogRefinementSession",
-      "status": "implemented",
-      "mobile": "src/screens/objectives/useRefinement.ts",
-      "workstream": "W3.3",
-      "notes": "objective refinement panel"
-    },
-    {
-      "kind": "api",
       "key": "createBatteryPack",
       "status": "not-applicable",
       "mobile": "",
@@ -1398,6 +1390,14 @@
       "mobile": "EmployeeFormSheet, EmployeesTab, EmployeeDetail",
       "workstream": "AG-1.30",
       "notes": "create and duplicate"
+    },
+    {
+      "kind": "api",
+      "key": "createEmployeeTemplate",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-3.25",
+      "notes": "Hiring and employee templates (2.0.0)"
     },
     {
       "kind": "api",
@@ -1521,27 +1521,11 @@
     },
     {
       "kind": "api",
-      "key": "createObjectiveRefinementSession",
-      "status": "not-applicable",
-      "mobile": "",
-      "workstream": "W3.3",
-      "notes": "no dashboard page calls it: the backlog pages use the /backlog aliases of the same server resource (listBacklog, getBacklogItem, ...), and so does the app"
-    },
-    {
-      "kind": "api",
       "key": "createPipeline",
       "status": "implemented",
       "mobile": "src/screens/configuration/PipelinesTab, PipelineDetail",
       "workstream": "W4.2",
       "notes": "Pipelines"
-    },
-    {
-      "kind": "api",
-      "key": "createPlanningSession",
-      "status": "implemented",
-      "mobile": "src/screens/planning",
-      "workstream": "W3.3",
-      "notes": "Planning Sessions"
     },
     {
       "kind": "api",
@@ -1673,14 +1657,6 @@
     },
     {
       "kind": "api",
-      "key": "deleteBacklogItem",
-      "status": "implemented",
-      "mobile": "src/screens/objectives",
-      "workstream": "W3.3",
-      "notes": "Objectives (backlog)"
-    },
-    {
-      "kind": "api",
       "key": "deleteBatteryPack",
       "status": "not-applicable",
       "mobile": "",
@@ -1774,6 +1750,14 @@
       "mobile": "DockDetail",
       "workstream": "W2.4",
       "notes": "Docks"
+    },
+    {
+      "kind": "api",
+      "key": "deleteEmployeeTemplate",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-3.25",
+      "notes": "Hiring and employee templates (2.0.0)"
     },
     {
       "kind": "api",
@@ -1881,27 +1865,11 @@
     },
     {
       "kind": "api",
-      "key": "deleteObjectiveRefinementSession",
-      "status": "implemented",
-      "mobile": "src/screens/objectives/useRefinement.ts",
-      "workstream": "W3.3",
-      "notes": "objective refinement panel"
-    },
-    {
-      "kind": "api",
       "key": "deletePipeline",
       "status": "implemented",
       "mobile": "src/screens/configuration/PipelinesTab, PipelineDetail",
       "workstream": "W4.2",
       "notes": "Pipelines"
-    },
-    {
-      "kind": "api",
-      "key": "deletePlanningSession",
-      "status": "implemented",
-      "mobile": "src/screens/planning",
-      "workstream": "W3.3",
-      "notes": "Planning Sessions"
     },
     {
       "kind": "api",
@@ -2065,6 +2033,14 @@
     },
     {
       "kind": "api",
+      "key": "denyHireRequest",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-3.25",
+      "notes": "Hiring and employee templates (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "denyMissionReview",
       "status": "implemented",
       "mobile": "MissionDetail",
@@ -2118,14 +2094,6 @@
       "mobile": "src/screens/system/SetupWizard.tsx",
       "workstream": "W4.4",
       "notes": "called by the Setup wizard (W4.4); the Operations screens create missions with createMission and voyages with createVoyage"
-    },
-    {
-      "kind": "api",
-      "key": "dispatchPlanningSession",
-      "status": "implemented",
-      "mobile": "src/screens/planning",
-      "workstream": "W3.3",
-      "notes": "Planning Sessions"
     },
     {
       "kind": "api",
@@ -2212,7 +2180,7 @@
       "key": "enumerateAgentTasks",
       "status": "planned",
       "mobile": "",
-      "workstream": "AG-3.25",
+      "workstream": "AG-3.4",
       "notes": "Agent tasks (2.0.0)"
     },
     {
@@ -2222,14 +2190,6 @@
       "mobile": "src/screens/organization/EmployeeAuthority.tsx",
       "workstream": "AG-2.40",
       "notes": "Executives"
-    },
-    {
-      "kind": "api",
-      "key": "enumerateBacklog",
-      "status": "not-applicable",
-      "mobile": "",
-      "workstream": "W3.3",
-      "notes": "no dashboard page calls it: the backlog pages use the /backlog aliases of the same server resource (listBacklog, getBacklogItem, ...), and so does the app"
     },
     {
       "kind": "api",
@@ -2329,6 +2289,22 @@
     },
     {
       "kind": "api",
+      "key": "enumerateEmployeeTemplateLibrary",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-3.25",
+      "notes": "Hiring and employee templates (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateEmployeeTemplates",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-3.25",
+      "notes": "Hiring and employee templates (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateEmployees",
       "status": "implemented",
       "mobile": "src/resource/employees.ts",
@@ -2393,6 +2369,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateHireRequests",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-3.25",
+      "notes": "Hiring and employee templates (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateHistoryTimeline",
       "status": "implemented",
       "mobile": "src/screens/activity/HistoryTab.tsx",
@@ -2414,6 +2398,14 @@
       "mobile": "src/screens/operations/LineagesList.tsx",
       "workstream": "AG-2.40",
       "notes": "Lineages and freezes (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateManifestApplies",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-1.30",
+      "notes": "Employees and the organization (2.0.0)"
     },
     {
       "kind": "api",
@@ -2486,6 +2478,14 @@
       "mobile": "src/screens/executives/ExecutiveDetailScreen.tsx",
       "workstream": "AG-2.40",
       "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateOrganizationAdvice",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-1.30",
+      "notes": "Employees and the organization (2.0.0)"
     },
     {
       "kind": "api",
@@ -2569,6 +2569,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateTrials",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "enumerateVesselHealth",
       "status": "implemented",
       "mobile": "src/screens/vessels/health",
@@ -2649,6 +2657,14 @@
     },
     {
       "kind": "api",
+      "key": "exportManifest",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-1.30",
+      "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "findEmployees",
       "status": "not-applicable",
       "mobile": "",
@@ -2676,16 +2692,8 @@
       "key": "getAgentTask",
       "status": "planned",
       "mobile": "",
-      "workstream": "AG-3.25",
+      "workstream": "AG-3.4",
       "notes": "Agent tasks (2.0.0)"
-    },
-    {
-      "kind": "api",
-      "key": "getBacklogItem",
-      "status": "implemented",
-      "mobile": "src/screens/objectives",
-      "workstream": "W3.3",
-      "notes": "Objectives (backlog)"
     },
     {
       "kind": "api",
@@ -2953,6 +2961,14 @@
     },
     {
       "kind": "api",
+      "key": "getEmployeeLocks",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "getEmployeeRevision",
       "status": "not-applicable",
       "mobile": "",
@@ -2966,6 +2982,22 @@
       "mobile": "",
       "workstream": "AG-3.9",
       "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
+    },
+    {
+      "kind": "api",
+      "key": "getEmployeeTemplate",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-3.25",
+      "notes": "Hiring and employee templates (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getEmployeeTemplateLibraryEntry",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-3.25",
+      "notes": "Hiring and employee templates (2.0.0)"
     },
     {
       "kind": "api",
@@ -3097,6 +3129,14 @@
     },
     {
       "kind": "api",
+      "key": "getHireRequest",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-3.25",
+      "notes": "Hiring and employee templates (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getInbox",
       "status": "implemented",
       "mobile": "ApprovalsContext",
@@ -3142,6 +3182,14 @@
       "mobile": "src/screens/operations/LineageDetail.tsx",
       "workstream": "AG-2.40",
       "notes": "Lineages and freezes (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getManifestApply",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-1.30",
+      "notes": "Employees and the organization (2.0.0)"
     },
     {
       "kind": "api",
@@ -3297,11 +3345,11 @@
     },
     {
       "kind": "api",
-      "key": "getObjectiveRefinementSession",
-      "status": "implemented",
-      "mobile": "src/screens/objectives/useRefinement.ts",
-      "workstream": "W3.3",
-      "notes": "objective refinement panel"
+      "key": "getOrganizationAdvice",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-1.30",
+      "notes": "Employees and the organization (2.0.0)"
     },
     {
       "kind": "api",
@@ -3334,14 +3382,6 @@
       "mobile": "src/screens/configuration/PipelinesTab, PipelineDetail",
       "workstream": "W4.2",
       "notes": "Pipelines"
-    },
-    {
-      "kind": "api",
-      "key": "getPlanningSession",
-      "status": "implemented",
-      "mobile": "src/screens/planning",
-      "workstream": "W3.3",
-      "notes": "Planning Sessions"
     },
     {
       "kind": "api",
@@ -3566,6 +3606,14 @@
       "mobile": "useAskConversation",
       "workstream": "W1.1",
       "notes": "Ask Armada (shared lib/askConversation, askThreads, askEvents)"
+    },
+    {
+      "kind": "api",
+      "key": "getTrial",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -3849,6 +3897,14 @@
     },
     {
       "kind": "api",
+      "key": "hireEmployee",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-3.25",
+      "notes": "Hiring and employee templates (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "ignoreModelAlert",
       "status": "not-applicable",
       "mobile": "",
@@ -3862,6 +3918,14 @@
       "mobile": "",
       "workstream": "W4.1",
       "notes": "no dashboard page calls it (check runs are imported by CI through the REST API)"
+    },
+    {
+      "kind": "api",
+      "key": "importEmployeeTemplate",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-3.25",
+      "notes": "Hiring and employee templates (2.0.0)"
     },
     {
       "kind": "api",
@@ -3942,22 +4006,6 @@
       "mobile": "src/Armada.Mobile/src/screens/workspace/WorkspacePanels.tsx",
       "workstream": "W3.1",
       "notes": "Used by the existing native workflow, directly or through its shared paged data loader."
-    },
-    {
-      "kind": "api",
-      "key": "listBacklog",
-      "status": "implemented",
-      "mobile": "src/screens/objectives",
-      "workstream": "W3.3",
-      "notes": "Objectives (backlog)"
-    },
-    {
-      "kind": "api",
-      "key": "listBacklogRefinementSessions",
-      "status": "implemented",
-      "mobile": "src/screens/objectives/useRefinement.ts",
-      "workstream": "W3.3",
-      "notes": "objective refinement panel"
     },
     {
       "kind": "api",
@@ -4070,6 +4118,14 @@
       "mobile": "src/screens/delivery/EnvironmentsTab.tsx, EnvironmentDetail.tsx",
       "workstream": "W4.1",
       "notes": "Environments"
+    },
+    {
+      "kind": "api",
+      "key": "listEvaluationSets",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -4233,22 +4289,6 @@
     },
     {
       "kind": "api",
-      "key": "listObjectiveRefinementMessages",
-      "status": "implemented",
-      "mobile": "src/Armada.Dashboard/src/lib/sessionViews.ts",
-      "workstream": "W3.3",
-      "notes": "Used by the existing native workflow, directly or through its shared paged data loader."
-    },
-    {
-      "kind": "api",
-      "key": "listObjectiveRefinementSessions",
-      "status": "not-applicable",
-      "mobile": "",
-      "workstream": "W3.3",
-      "notes": "no dashboard page calls it: the backlog pages use the /backlog aliases of the same server resource (listBacklog, getBacklogItem, ...), and so does the app"
-    },
-    {
-      "kind": "api",
       "key": "listObjectives",
       "status": "implemented",
       "mobile": "src/screens/delivery/ReleaseDetail.tsx, src/screens/activity/HistoryTab.tsx",
@@ -4262,22 +4302,6 @@
       "mobile": "src/screens/configuration/PipelinesTab, PipelineDetail",
       "workstream": "W4.2",
       "notes": "Pipelines"
-    },
-    {
-      "kind": "api",
-      "key": "listPlanningSessionMessages",
-      "status": "implemented",
-      "mobile": "src/Armada.Dashboard/src/lib/sessionViews.ts",
-      "workstream": "W3.3",
-      "notes": "Used by the existing native workflow, directly or through its shared paged data loader."
-    },
-    {
-      "kind": "api",
-      "key": "listPlanningSessions",
-      "status": "implemented",
-      "mobile": "src/screens/planning",
-      "workstream": "W3.3",
-      "notes": "Planning Sessions"
     },
     {
       "kind": "api",
@@ -4481,6 +4505,14 @@
     },
     {
       "kind": "api",
+      "key": "lockEmployee",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "logoutProxy",
       "status": "implemented",
       "mobile": "proxyApi.logout (AuthContext.proxySignOut)",
@@ -4585,6 +4617,14 @@
     },
     {
       "kind": "api",
+      "key": "moveEmployee",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "openRuntimeLoginTerminal",
       "status": "implemented",
       "mobile": "RuntimeLoginDetailScreen",
@@ -4665,11 +4705,59 @@
     },
     {
       "kind": "api",
+      "key": "previewHire",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-3.25",
+      "notes": "Hiring and employee templates (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "previewManifest",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-1.30",
+      "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "previewMissionOverlap",
       "status": "implemented",
       "mobile": "src/screens/blackbox/DispatchWarnings.tsx",
       "workstream": "W2.2",
       "notes": "live overlap and brief check (debounced) on Dispatch, Create Voyage (per mission) and Create Mission; create responses show OverlapWarnings and BriefLintWarnings in a sheet"
+    },
+    {
+      "kind": "api",
+      "key": "previewMove",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "previewRetire",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "previewRetune",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "previewStageResolution",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-1.30",
+      "notes": "Employees and the organization (2.0.0)"
     },
     {
       "kind": "api",
@@ -4833,14 +4921,6 @@
     },
     {
       "kind": "api",
-      "key": "reorderBacklog",
-      "status": "implemented",
-      "mobile": "src/screens/objectives",
-      "workstream": "W3.3",
-      "notes": "Objectives (backlog)"
-    },
-    {
-      "kind": "api",
       "key": "reorderObjectives",
       "status": "not-applicable",
       "mobile": "",
@@ -4921,11 +5001,27 @@
     },
     {
       "kind": "api",
+      "key": "restoreEmployee",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "retireEmployee",
       "status": "implemented",
       "mobile": "useRetireEmployee",
       "workstream": "AG-1.30",
       "notes": "retire, with an optional successor for the direct reports"
+    },
+    {
+      "kind": "api",
+      "key": "retireEmployeeWithReason",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -4953,6 +5049,14 @@
     },
     {
       "kind": "api",
+      "key": "retuneEmployee",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "revealCredential",
       "status": "not-applicable",
       "mobile": "",
@@ -4966,6 +5070,14 @@
       "mobile": "",
       "workstream": "W4.4",
       "notes": "Vault (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "revertManifest",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-1.30",
+      "notes": "Employees and the organization (2.0.0)"
     },
     {
       "kind": "api",
@@ -5105,22 +5217,6 @@
     },
     {
       "kind": "api",
-      "key": "sendObjectiveRefinementMessage",
-      "status": "implemented",
-      "mobile": "src/screens/objectives/useRefinement.ts",
-      "workstream": "W3.3",
-      "notes": "objective refinement panel"
-    },
-    {
-      "kind": "api",
-      "key": "sendPlanningSessionMessage",
-      "status": "implemented",
-      "mobile": "src/screens/planning",
-      "workstream": "W3.3",
-      "notes": "Planning Sessions"
-    },
-    {
-      "kind": "api",
       "key": "sendSignal",
       "status": "implemented",
       "mobile": "SignalsList",
@@ -5225,6 +5321,14 @@
     },
     {
       "kind": "api",
+      "key": "startTrial",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "stopCaptain",
       "status": "implemented",
       "mobile": "src/screens/captains",
@@ -5241,30 +5345,6 @@
     },
     {
       "kind": "api",
-      "key": "stopObjectiveRefinementSession",
-      "status": "implemented",
-      "mobile": "src/screens/objectives/useRefinement.ts",
-      "workstream": "W3.3",
-      "notes": "objective refinement panel"
-    },
-    {
-      "kind": "api",
-      "key": "stopPlanningSession",
-      "status": "implemented",
-      "mobile": "src/screens/planning",
-      "workstream": "W3.3",
-      "notes": "Planning Sessions"
-    },
-    {
-      "kind": "api",
-      "key": "stopPlanningTurn",
-      "status": "implemented",
-      "mobile": "src/screens/planning",
-      "workstream": "W3.3",
-      "notes": "Planning Sessions"
-    },
-    {
-      "kind": "api",
       "key": "stopServer",
       "status": "implemented",
       "mobile": "src/screens/system/ServerSettingsTab.tsx (Server*Sections)",
@@ -5273,27 +5353,19 @@
     },
     {
       "kind": "api",
+      "key": "stopTrial",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "summarizeConversation",
       "status": "implemented",
       "mobile": "AskContext",
       "workstream": "W1.1",
       "notes": "Ask Armada (shared lib/askConversation, askThreads, askEvents)"
-    },
-    {
-      "kind": "api",
-      "key": "summarizeObjectiveRefinementSession",
-      "status": "implemented",
-      "mobile": "src/screens/objectives/useRefinement.ts",
-      "workstream": "W3.3",
-      "notes": "objective refinement panel"
-    },
-    {
-      "kind": "api",
-      "key": "summarizePlanningSession",
-      "status": "implemented",
-      "mobile": "src/screens/planning",
-      "workstream": "W3.3",
-      "notes": "Planning Sessions"
     },
     {
       "kind": "api",
@@ -5310,6 +5382,14 @@
       "mobile": "MissionsList",
       "workstream": "W2.2",
       "notes": "Missions"
+    },
+    {
+      "kind": "api",
+      "key": "unlockEmployee",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -5334,14 +5414,6 @@
       "mobile": "",
       "workstream": "AG-3.9",
       "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
-    },
-    {
-      "kind": "api",
-      "key": "updateBacklogItem",
-      "status": "implemented",
-      "mobile": "src/screens/objectives",
-      "workstream": "W3.3",
-      "notes": "Objectives (backlog)"
     },
     {
       "kind": "api",
@@ -5406,6 +5478,14 @@
       "mobile": "EmployeeFormSheet, EmployeeDetail",
       "workstream": "AG-1.30",
       "notes": "edit, with the reason kept on the revision"
+    },
+    {
+      "kind": "api",
+      "key": "updateEmployeeTemplate",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-3.25",
+      "notes": "Hiring and employee templates (2.0.0)"
     },
     {
       "kind": "api",
@@ -5689,6 +5769,14 @@
     },
     {
       "kind": "api",
+      "key": "withdrawEvaluationSet",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "writeBatteryPackFile",
       "status": "not-applicable",
       "mobile": "",
@@ -5817,123 +5905,11 @@
     },
     {
       "kind": "event",
-      "key": "objective-refinement-session.applied",
-      "status": "implemented",
-      "mobile": "src/screens/objectives/useRefinement.ts",
-      "workstream": "W3.3",
-      "notes": "live refinement transcript, summary, apply, session list"
-    },
-    {
-      "kind": "event",
-      "key": "objective-refinement-session.changed",
-      "status": "implemented",
-      "mobile": "src/screens/objectives/useRefinement.ts",
-      "workstream": "W3.3",
-      "notes": "live refinement transcript, summary, apply, session list"
-    },
-    {
-      "kind": "event",
-      "key": "objective-refinement-session.deleted",
-      "status": "implemented",
-      "mobile": "src/screens/objectives/useRefinement.ts",
-      "workstream": "W3.3",
-      "notes": "live refinement transcript, summary, apply, session list"
-    },
-    {
-      "kind": "event",
-      "key": "objective-refinement-session.message.created",
-      "status": "implemented",
-      "mobile": "src/screens/objectives/useRefinement.ts",
-      "workstream": "W3.3",
-      "notes": "live refinement transcript, summary, apply, session list"
-    },
-    {
-      "kind": "event",
-      "key": "objective-refinement-session.message.updated",
-      "status": "implemented",
-      "mobile": "src/screens/objectives/useRefinement.ts",
-      "workstream": "W3.3",
-      "notes": "live refinement transcript, summary, apply, session list"
-    },
-    {
-      "kind": "event",
-      "key": "objective-refinement-session.summary.created",
-      "status": "implemented",
-      "mobile": "src/screens/objectives/useRefinement.ts",
-      "workstream": "W3.3",
-      "notes": "live refinement transcript, summary, apply, session list"
-    },
-    {
-      "kind": "event",
       "key": "objective.changed",
       "status": "implemented",
       "mobile": "NotificationContext",
       "workstream": "W0.6",
       "notes": "notification center and toast (shared lib/notificationEvents)"
-    },
-    {
-      "kind": "event",
-      "key": "planning-session.changed",
-      "status": "implemented",
-      "mobile": "src/screens/planning/PlanningScreen.tsx",
-      "workstream": "W3.3",
-      "notes": "list reloads; the open session updates in place"
-    },
-    {
-      "kind": "event",
-      "key": "planning-session.deleted",
-      "status": "implemented",
-      "mobile": "src/screens/planning/PlanningScreen.tsx",
-      "workstream": "W3.3",
-      "notes": "list reloads; the open session updates in place"
-    },
-    {
-      "kind": "event",
-      "key": "planning-session.dispatch.created",
-      "status": "implemented",
-      "mobile": "src/screens/planning/PlanningScreen.tsx",
-      "workstream": "W3.3",
-      "notes": "list reloads; the open session updates in place"
-    },
-    {
-      "kind": "event",
-      "key": "planning-session.message.created",
-      "status": "implemented",
-      "mobile": "src/screens/planning/usePlanningSession.ts",
-      "workstream": "W3.3",
-      "notes": "live transcript and dispatch draft"
-    },
-    {
-      "kind": "event",
-      "key": "planning-session.message.updated",
-      "status": "implemented",
-      "mobile": "src/screens/planning/usePlanningSession.ts",
-      "workstream": "W3.3",
-      "notes": "live transcript and dispatch draft"
-    },
-    {
-      "kind": "event",
-      "key": "planning-session.summary.created",
-      "status": "implemented",
-      "mobile": "src/screens/planning/usePlanningSession.ts",
-      "workstream": "W3.3",
-      "notes": "live transcript and dispatch draft"
-    },
-    {
-      "kind": "event",
-      "key": "planning-session.thinking",
-      "status": "implemented",
-      "mobile": "src/screens/planning/usePlanningSession.ts",
-      "workstream": "W3.3",
-      "notes": "live transcript and dispatch draft"
-    },
-    {
-      "kind": "event",
-      "key": "planning-session.tool",
-      "status": "implemented",
-      "mobile": "src/screens/planning/usePlanningSession.ts",
-      "workstream": "W3.3",
-      "notes": "live transcript and dispatch draft"
     },
     {
       "kind": "event",
@@ -6220,30 +6196,6 @@
       "key": "settings.permissions.turnDefaultPolicy",
       "status": "implemented",
       "mobile": "src/screens/system/ServerPolicySections.tsx",
-      "workstream": "W4.4",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.planningSessionAbandonmentTimeoutMinutes",
-      "status": "implemented",
-      "mobile": "src/screens/system/ServerSettingsTab.tsx",
-      "workstream": "W4.4",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.planningSessionInactivityTimeoutMinutes",
-      "status": "implemented",
-      "mobile": "src/screens/system/ServerSettingsTab.tsx",
-      "workstream": "W4.4",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.planningSessionRetentionDays",
-      "status": "implemented",
-      "mobile": "src/screens/system/ServerSettingsTab.tsx",
       "workstream": "W4.4",
       "notes": ""
     },

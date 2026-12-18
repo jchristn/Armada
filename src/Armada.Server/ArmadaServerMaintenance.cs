@@ -297,8 +297,13 @@ namespace Armada.Server
                         string captainLogDir = Path.Combine(_Components.Settings.LogDirectory, "captains");
                         _Components.LogRotation.RotateAllInDirectory(captainLogDir);
                         _Components.LogRotation.RotateIfNeeded(Path.Combine(_Components.Settings.LogDirectory, "admiral.log"));
-                        await _Components.PlanningSessions.MaintainSessionsAsync(token).ConfigureAwait(false);
-                        await _Components.ObjectiveRefinementSessions.MaintainSessionsAsync(token).ConfigureAwait(false);
+
+                        // Reading docks of conversations archived or idle past conversations.readingDockIdleMinutes (AG-3.13).
+                        if (_Components.ReadingDocks != null)
+                        {
+                            try { await _Components.ReadingDocks.SweepAsync(token).ConfigureAwait(false); }
+                            catch (Exception dockEx) when (!(dockEx is OperationCanceledException)) { _Components.Logging.Warn(_Header + "reading dock sweep error: " + dockEx.Message); }
+                        }
 
                         // Sweep managed model endpoints, deduplicated by base URL, so their health status stays current.
                         try { await _Components.ModelEndpointService.CheckHealthAllAsync(token).ConfigureAwait(false); }

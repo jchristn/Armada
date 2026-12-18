@@ -75,14 +75,14 @@ namespace Armada.Core.Models
         public string? ObjectiveId { get; set; } = null;
 
         /// <summary>
-        /// Planning session the voyage came from, or null.
+        /// Conversation the voyage was dispatched from, or null.
         /// </summary>
-        public string? SourcePlanningSessionId { get; set; } = null;
+        public string? SourceConversationId { get; set; } = null;
 
         /// <summary>
-        /// Planning session message the voyage came from, or null.
+        /// Message of that conversation the voyage came from, or null.
         /// </summary>
-        public string? SourcePlanningMessageId { get; set; } = null;
+        public string? SourceMessageId { get; set; } = null;
 
         /// <summary>
         /// Whether a request with no vessel or no missions creates a bare voyage (missions added later) rather than

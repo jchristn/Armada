@@ -70,6 +70,16 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public Task<List<EmployeeInboxItem>> EnumerateOpenByEmployeeAsync(string tenantId, string employeeId, int limit, CancellationToken token = default)
+        {
+            return QueryAsync("tenant_id=@tenant AND employee_id=@employee AND state='Pending'", cmd =>
+            {
+                _Sql.Add(cmd, "@tenant", tenantId);
+                _Sql.Add(cmd, "@employee", employeeId);
+            }, limit, token);
+        }
+
+        /// <inheritdoc />
         public Task<List<EmployeeInboxItem>> EnumerateByTurnAsync(string turnId, CancellationToken token = default)
         {
             return QueryAsync("turn_id=@turn", cmd => _Sql.Add(cmd, "@turn", turnId), 1000, token);

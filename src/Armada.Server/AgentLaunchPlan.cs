@@ -74,6 +74,9 @@ namespace Armada.Server
         /// <summary>What a Harbor shows for the job; null on the Admiral host.</summary>
         public HarborLaunchDisplay? Display { get; init; } = null;
 
+        /// <summary>Whether the harness runs in its own read-only mode: a shadow run (AG-3.7).</summary>
+        public bool ReadOnly { get; init; } = false;
+
         #endregion
 
         #region Public-Methods

@@ -61,8 +61,8 @@ namespace Test.Shared.Suites.Tui
                 {
                     AssertTrue(host.WaitForText("Fix login"), "rows");
                     host.Type("\u001b[1;3B");
-                    AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/backlog/reorder") == 1), "reorder call");
-                    StubRequest reorder = stub.Last("POST", "/api/v1/backlog/reorder");
+                    AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/objectives/reorder") == 1), "reorder call");
+                    StubRequest reorder = stub.Last("POST", "/api/v1/objectives/reorder");
                     List<Armada.Core.Models.ObjectiveReorderItem> items = reorder.BodyAs<Armada.Core.Models.ObjectiveReorderRequest>().Items;
                     AssertTrue(items.Any(i => i.ObjectiveId == "obj_a" && i.Rank == 2), "obj_a moves to rank 2: " + reorder.Body);
                     AssertTrue(items.Any(i => i.ObjectiveId == "obj_b" && i.Rank == 1), "obj_b moves to rank 1: " + reorder.Body);
@@ -76,13 +76,13 @@ namespace Test.Shared.Suites.Tui
                     host.Press("del");
                     TuiCase.Contains(host.Screen(), "but leaves linked missions", "delete text");
                     host.Press("y");
-                    AssertTrue(host.PumpUntil(() => stub.CountFor("DELETE", "/api/v1/backlog/obj_a") == 1), "delete call");
+                    AssertTrue(host.PumpUntil(() => stub.CountFor("DELETE", "/api/v1/objectives/obj_a") == 1), "delete call");
                     host.Press("j");
                     AssertTrue(host.PumpUntil(() => host.App.Modals.IsActive), "json");
                     host.Press("esc");
                     host.Press("u");
-                    AssertTrue(host.PumpUntil(() => stub.Saw("POST", "/api/v1/backlog", r => r.TryBodyAs<Armada.Core.Models.ObjectiveUpsertRequest>()?.Title == "Fix login (Copy)")), "duplicate call");
-                    AssertTrue(stub.BodiesFor<Armada.Core.Models.ObjectiveUpsertRequest>("POST", "/api/v1/backlog").Any(b => b.Title == "Fix login (Copy)" && b.BacklogState == Armada.Core.Enums.ObjectiveBacklogStateEnum.Inbox && b.Status == Armada.Core.Enums.ObjectiveStatusEnum.Draft), "duplicate payload");
+                    AssertTrue(host.PumpUntil(() => stub.Saw("POST", "/api/v1/objectives", r => r.TryBodyAs<Armada.Core.Models.ObjectiveUpsertRequest>()?.Title == "Fix login (Copy)")), "duplicate call");
+                    AssertTrue(stub.BodiesFor<Armada.Core.Models.ObjectiveUpsertRequest>("POST", "/api/v1/objectives").Any(b => b.Title == "Fix login (Copy)" && b.BacklogState == Armada.Core.Enums.ObjectiveBacklogStateEnum.Inbox && b.Status == Armada.Core.Enums.ObjectiveStatusEnum.Draft), "duplicate payload");
                     AssertTrue(host.PumpUntil(() => host.Tui.Context.Router.Current!.FullPath == "/backlog/obj_new"), "navigates to the copy");
                 }
             }));
@@ -130,7 +130,7 @@ namespace Test.Shared.Suites.Tui
         {
             return "{\"Id\":\"" + id + "\",\"Title\":\"" + title + "\",\"Rank\":" + rank + ",\"Status\":\"" + status + "\",\"Kind\":\"Feature\",\"Priority\":\"P1\",\"Effort\":\"M\",\"BacklogState\":\"" + state
                 + "\",\"Owner\":\"joel\",\"VesselIds\":[\"vsl_demo\"],\"FleetIds\":[\"flt_1\"],\"BlockedByObjectiveIds\":[" + blockedBy + "],\"Tags\":[\"area:auth\"],\"AcceptanceCriteria\":[\"Users can log in\"],"
-                + "\"NonGoals\":[],\"RolloutConstraints\":[],\"EvidenceLinks\":[],\"SuggestedPlaybooks\":[],\"RefinementSessionIds\":[],\"PlanningSessionIds\":[],\"VoyageIds\":[],\"MissionIds\":[],\"CheckRunIds\":[],"
+                + "\"NonGoals\":[],\"RolloutConstraints\":[],\"EvidenceLinks\":[],\"SuggestedPlaybooks\":[],\"ConversationIds\":[],\"VoyageIds\":[],\"MissionIds\":[],\"CheckRunIds\":[],"
                 + "\"ReleaseIds\":[],\"DeploymentIds\":[],\"IncidentIds\":[],\"CreatedUtc\":\"2026-10-01T10:00:00Z\",\"LastUpdateUtc\":\"2026-10-04T10:00:00Z\"" + extra + "}";
         }
 
@@ -140,15 +140,15 @@ namespace Test.Shared.Suites.Tui
             string items = "[" + Objective("obj_a", "Fix login", 1, "Draft", "Inbox", "") + ","
                 + Objective("obj_b", "Plan billing", 2, "Scoped", "ReadyForPlanning", "") + ","
                 + Objective("obj_c", "Ship exports", 3, "Blocked", "ReadyForDispatch", "\"obj_a\"") + "]";
-            stub.Json("GET", "/api/v1/backlog", "{\"Success\":true,\"MaxResults\":9999,\"TotalRecords\":3,\"Objects\":" + items + "}");
+            stub.Json("GET", "/api/v1/objectives", "{\"Success\":true,\"MaxResults\":9999,\"TotalRecords\":3,\"Objects\":" + items + "}");
             stub.Json("GET", "/api/v1/vessels", "{\"Success\":true,\"Objects\":[{\"Id\":\"vsl_demo\",\"Name\":\"DemoRepo\",\"FleetId\":\"flt_1\",\"DefaultBranch\":\"main\"}],\"TotalRecords\":1}");
             stub.Json("GET", "/api/v1/fleets", "{\"Success\":true,\"Objects\":[{\"Id\":\"flt_1\",\"Name\":\"Core\"}],\"TotalRecords\":1}");
             stub.Json("GET", "/api/v1/users", "{\"Success\":true,\"Objects\":[],\"TotalRecords\":0}");
             stub.Json("GET", "/api/v1/captains", "{\"Success\":true,\"Objects\":[{\"Id\":\"cpt_1\",\"Name\":\"claude-1\",\"Runtime\":\"ClaudeCode\",\"State\":\"Idle\"}],\"TotalRecords\":1}");
             stub.Json("GET", "/api/v1/pipelines", "{\"Success\":true,\"Objects\":[{\"Id\":\"ppl_1\",\"Name\":\"Reviewed\"}],\"TotalRecords\":1}");
-            stub.Json("POST", "/api/v1/backlog/reorder", "{\"Updated\":2,\"Items\":[{\"ObjectiveId\":\"obj_b\",\"Rank\":1},{\"ObjectiveId\":\"obj_a\",\"Rank\":2}]}");
-            stub.On("DELETE", "/api/v1/backlog/obj_a", b => StubHttpHandler.Response(HttpStatusCode.NoContent, ""));
-            stub.Json("POST", "/api/v1/backlog", Objective("obj_new", "Fix login (Copy)", 4, "Draft", "Inbox", ""));
+            stub.Json("POST", "/api/v1/objectives/reorder", "{\"Updated\":2,\"Items\":[{\"ObjectiveId\":\"obj_b\",\"Rank\":1},{\"ObjectiveId\":\"obj_a\",\"Rank\":2}]}");
+            stub.On("DELETE", "/api/v1/objectives/obj_a", b => StubHttpHandler.Response(HttpStatusCode.NoContent, ""));
+            stub.Json("POST", "/api/v1/objectives", Objective("obj_new", "Fix login (Copy)", 4, "Draft", "Inbox", ""));
             stub.Json("POST", "/api/v1/objectives/import/github", Objective("obj_imp", "Imported issue", 5, "Draft", "Inbox", ""));
             return stub;
         }

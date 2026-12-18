@@ -63,17 +63,14 @@ namespace Test.Shared.Suites.Services
                     };
                     await testDb.Driver.Vessels.CreateAsync(vessel).ConfigureAwait(false);
 
-                    PlanningSession planningSession = new PlanningSession
+                    Conversation planningConversation = new Conversation
                     {
                         TenantId = tenantId,
                         UserId = userId,
-                        CaptainId = "cpt_objective",
                         VesselId = vessel.Id,
-                        FleetId = vessel.FleetId,
-                        Title = "Objective Planning Session",
-                        Status = PlanningSessionStatusEnum.Active
+                        Title = "Objective planning conversation"
                     };
-                    await testDb.Driver.PlanningSessions.CreateAsync(planningSession).ConfigureAwait(false);
+                    await testDb.Driver.Conversations.CreateAsync(planningConversation).ConfigureAwait(false);
 
                     Voyage voyage = new Voyage("Objective Voyage", "Implementation voyage")
                     {
@@ -176,9 +173,10 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(1, filtered.Objects.Count);
                     AssertEqual(created.Id, filtered.Objects[0].Id);
 
-                    Objective planned = await objectives.LinkPlanningSessionAsync(auth, created.Id, planningSession.Id).ConfigureAwait(false);
-                    AssertTrue(planned.PlanningSessionIds.Contains(planningSession.Id), "Expected planning session link.");
-                    AssertEqual(ObjectiveStatusEnum.Planned, planned.Status);
+                    Objective planned = await objectives.LinkConversationAsync(auth, created.Id, planningConversation.Id).ConfigureAwait(false);
+                    AssertTrue(planned.ConversationIds.Contains(planningConversation.Id), "Expected conversation link.");
+                    AssertTrue(planned.VesselIds.Contains(vessel.Id), "the conversation's vessel is linked too");
+                    AssertEqual(planned.ConversationIds.Count, (await objectives.LinkConversationAsync(auth, created.Id, planningConversation.Id).ConfigureAwait(false)).ConversationIds.Count, "linking twice adds nothing");
 
                     Objective inProgress = await objectives.LinkVoyageAsync(auth, created.Id, voyage.Id).ConfigureAwait(false);
                     AssertTrue(inProgress.VoyageIds.Contains(voyage.Id), "Expected voyage link.");

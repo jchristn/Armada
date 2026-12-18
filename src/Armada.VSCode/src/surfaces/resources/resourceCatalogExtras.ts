@@ -437,9 +437,8 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
   });
   add('backlog', {
     actions: [
-      { label: 'Move to the Top', run: (r) => api.reorderBacklog({ items: [{ objectiveId: id(r), rank: 0 }] }) },
-      { label: 'Move to the Bottom', run: (r) => api.reorderBacklog({ items: [{ objectiveId: id(r), rank: 1000000 }] }) },
-      { label: 'Show Refinement Sessions', showResult: 'Refinement sessions', run: (r) => api.listObjectiveRefinementSessions(id(r), { maxResults: 50 } as never) },
+      { label: 'Move to the Top', run: (r) => api.reorderObjectives({ items: [{ objectiveId: id(r), rank: 0 }] }) },
+      { label: 'Move to the Bottom', run: (r) => api.reorderObjectives({ items: [{ objectiveId: id(r), rank: 1000000 }] }) },
     ],
   });
   add('harbor', {
@@ -737,22 +736,5 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
       },
     ],
     route: () => '/vessels/import',
-  });
-
-  add('backlog', {
-    actions: [{
-      label: 'Delete a Refinement Session...',
-      run: async (r) => {
-        const sessions = rowsOf(await api.listObjectiveRefinementSessions(id(r), { maxResults: 100 } as never));
-        if (!sessions.length) {
-          void vscode.window.showInformationMessage('Armada: this item has no refinement sessions.');
-          return undefined;
-        }
-        const picked = await vscode.window.showQuickPick(sessions.map((x) => ({ label: str(x, 'title') || id(x), description: str(x, 'status'), id: id(x) })), { title: 'Delete which refinement session?' });
-        if (!picked) return undefined;
-        if ((await vscode.window.showWarningMessage(`Delete the refinement session "${picked.label}"?`, { modal: true }, 'Delete')) !== 'Delete') return undefined;
-        return api.deleteObjectiveRefinementSession(picked.id);
-      },
-    }],
   });
 }

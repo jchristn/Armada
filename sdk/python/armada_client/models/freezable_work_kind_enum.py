@@ -6,6 +6,4 @@ class FreezableWorkKindEnum(OpenStrEnum):
     CHECK_RUN = "CheckRun"
     FLEET_ACTION_RUN = "FleetActionRun"
     MISSION = "Mission"
-    PLANNING_SESSION = "PlanningSession"
-    REFINEMENT_SESSION = "RefinementSession"
     TURN = "Turn"

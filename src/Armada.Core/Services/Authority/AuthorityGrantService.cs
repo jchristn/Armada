@@ -40,6 +40,9 @@ namespace Armada.Core.Services.Authority
         /// </summary>
         public Containment.ContainmentService? Containment { get; set; } = null;
 
+        // The authority service the grants check against, for the services that build on it (hiring).
+        internal AuthorityService Authority => _Authority;
+
         #endregion
 
         #region Private-Members
@@ -314,6 +317,9 @@ namespace Armada.Core.Services.Authority
                 ParallelLimit = request.ParallelLimit,
                 HeadcountLimit = request.HeadcountLimit,
                 DepthLimit = request.DepthLimit,
+                RetuneLimit = request.RetuneLimit,
+                RetunePeriodHours = request.RetuneLimit.HasValue ? request.RetunePeriodHours ?? 24 : request.RetunePeriodHours,
+                TrialRequired = request.TrialRequired,
                 Reason = String.IsNullOrWhiteSpace(request.Reason) ? null : request.Reason.Trim(),
                 ExpiresUtc = expires
             };
@@ -335,7 +341,12 @@ namespace Armada.Core.Services.Authority
         {
             if (request.ParallelLimit.HasValue && !kind.HasParallelLimit) return kind.Kind + " takes no ParallelLimit.";
             if ((request.HeadcountLimit.HasValue || request.DepthLimit.HasValue) && !kind.HasTreeLimits) return kind.Kind + " takes no HeadcountLimit or DepthLimit.";
-            return request.ParallelLimit < 1 || request.HeadcountLimit < 1 || request.DepthLimit < 1 ? "A limit must be 1 or more. Leave it out for no limit." : null;
+            if ((request.RetuneLimit.HasValue || request.RetunePeriodHours.HasValue || request.TrialRequired) && kind.Kind != AuthorityKindEnum.Retune)
+                return kind.Kind + " takes no RetuneLimit, RetunePeriodHours or TrialRequired.";
+            if (request.RetunePeriodHours.HasValue && !request.RetuneLimit.HasValue) return "RetunePeriodHours counts RetuneLimit: send both.";
+            if (request.RetunePeriodHours > 24 * 365) return "RetunePeriodHours must be at most 8760.";
+            return request.ParallelLimit < 1 || request.HeadcountLimit < 1 || request.DepthLimit < 1 || request.RetuneLimit < 1 || request.RetunePeriodHours < 1
+                ? "A limit must be 1 or more. Leave it out for no limit." : null;
         }
 
         // The stored value: the id, or the exact name of an enum value. Null when there is no such thing.
@@ -362,6 +373,7 @@ namespace Armada.Core.Services.Authority
                 case AuthorityScopeKindEnum.Tier: return NameOf<CaptainTierEnum>(value);
                 case AuthorityScopeKindEnum.Runtime: return NameOf<AgentRuntimeEnum>(value);
                 case AuthorityScopeKindEnum.LandingMode: return NameOf<LandingModeEnum>(value);
+                case AuthorityScopeKindEnum.RetuneClass: return NameOf<RetuneClassEnum>(value);
                 default: return value.Length <= 450 ? value : null;
             }
         }

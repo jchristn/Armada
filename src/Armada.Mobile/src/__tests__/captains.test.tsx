@@ -40,7 +40,7 @@ const NOW = '2026-10-07T12:00:00Z';
 
 function captain(over: Partial<Captain> = {}): Captain {
   return {
-    id: 'cpt_1', tenantId: 'ten_1', name: 'Ada', runtime: 'ClaudeCode', supportsPlanningSessions: true, planningSessionSupportReason: null,
+    id: 'cpt_1', tenantId: 'ten_1', name: 'Ada', runtime: 'ClaudeCode',
     systemInstructions: null, model: null, allowedDuties: [], state: 'Idle', processId: null, recoveryAttempts: 0, lastHeartbeatUtc: NOW, createdUtc: NOW, lastUpdateUtc: NOW,
     ...over,
   };

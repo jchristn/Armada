@@ -92,7 +92,6 @@ namespace Test.Shared.Suites.E2E
                 await AssertStatusAsync(client, HttpMethod.Post, "/api/v1/deployments/dpl_missing/verify", "{}", 404, ApiResultEnum.NotFound).ConfigureAwait(false);
                 await AssertStatusAsync(client, HttpMethod.Post, "/api/v1/deployments/dpl_missing/rollback", "{}", 404, ApiResultEnum.NotFound).ConfigureAwait(false);
                 await AssertStatusAsync(client, HttpMethod.Put, "/api/v1/objectives/obj_missing", "{}", 404, ApiResultEnum.NotFound).ConfigureAwait(false);
-                await AssertStatusAsync(client, HttpMethod.Put, "/api/v1/backlog/obj_missing", "{}", 404, ApiResultEnum.NotFound).ConfigureAwait(false);
                 await AssertStatusAsync(client, HttpMethod.Put, "/api/v1/runbooks/pbk_missing", "{}", 404, ApiResultEnum.NotFound).ConfigureAwait(false);
                 await AssertStatusAsync(client, HttpMethod.Post, "/api/v1/runbooks/pbk_missing/executions", "{}", 404, ApiResultEnum.NotFound).ConfigureAwait(false);
                 await AssertStatusAsync(client, HttpMethod.Put, "/api/v1/runbook-executions/rbx_missing", "{}", 404, ApiResultEnum.NotFound).ConfigureAwait(false);

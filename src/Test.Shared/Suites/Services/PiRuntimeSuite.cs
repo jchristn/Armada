@@ -165,7 +165,6 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("\"Pi\"", System.Text.Json.JsonSerializer.Serialize(AgentRuntimeEnum.Pi));
                 AssertEqual(AgentRuntimeEnum.Pi, System.Text.Json.JsonSerializer.Deserialize<AgentRuntimeEnum>("\"Pi\""));
                 AssertTrue((int)AgentRuntimeEnum.Pi > (int)AgentRuntimeEnum.Custom, "appended last so ordinals do not shift");
-                AssertTrue(AgentRuntimeCapabilities.SupportsPlanningSessions(AgentRuntimeEnum.Pi), "pi supports planning sessions");
                 AssertEqual("pi", Armada.Core.Harbor.HarborRuntimeDetector.CommandFor(AgentRuntimeEnum.Pi));
                 AssertContains("pi.dev", RuntimeDetectionService.GetInstallHint(AgentRuntimeEnum.Pi));
             }));

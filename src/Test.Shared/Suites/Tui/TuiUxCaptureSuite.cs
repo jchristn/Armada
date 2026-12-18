@@ -96,7 +96,7 @@ namespace Test.Shared.Suites.Tui
 
                 cases.Add(TuiCase.Sync(Suite, "dispatch_target_" + suffix, "Dispatch target selector at " + suffix + " in Login and Lowest usage modes with the preview", () =>
                 {
-                    StubHttpHandler stub = TuiOpsPlanningSuite.Stub();
+                    StubHttpHandler stub = TuiOpsDispatchSuite.Stub();
                     stub.Json("GET", "/api/v1/runtime-logins", RuntimeLoginFixtures.List());
                     CaptainSelectionPreview preview = new CaptainSelectionPreview { ReasonCode = UsageSelectionReasonCodes.SelectedForHeadroom, ActualCaptainId = "cpt_1", SelectedLoginId = "rlg_personal",
                         SelectedAvailablePercent = 62, CandidateCount = 3, EligibleCount = 2, EvaluatedUtc = DateTime.UtcNow };

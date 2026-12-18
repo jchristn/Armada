@@ -240,6 +240,16 @@ namespace Armada.Client
         public FreezesClient Freezes { get; }
 
         /// <summary>
+        /// Hiring: hires, previews and hire requests.
+        /// </summary>
+        public HiringClient Hiring { get; }
+
+        /// <summary>
+        /// Employee templates and the template library.
+        /// </summary>
+        public EmployeeTemplatesClient EmployeeTemplates { get; }
+
+        /// <summary>
         /// The agent audit: what employees and peers did, for whom and with what result.
         /// </summary>
         public AgentAuditClient AgentAudit { get; }
@@ -248,6 +258,11 @@ namespace Armada.Client
         /// Authority of employees: what each may do without asking.
         /// </summary>
         public AuthorityClient Authority { get; }
+
+        /// <summary>
+        /// Retunes, locks, trials, shadow runs and evaluation sets.
+        /// </summary>
+        public RetuneClient Retune { get; }
 
         /// <summary>
         /// The organization tree and the connections between teams.
@@ -270,14 +285,14 @@ namespace Armada.Client
         public AgentCardsClient AgentCards { get; }
 
         /// <summary>
+        /// Organization manifests: export, preview, apply and revert.
+        /// </summary>
+        public ManifestClient Manifest { get; }
+
+        /// <summary>
         /// Pipelines API calls.
         /// </summary>
         public PipelinesClient Pipelines { get; }
-
-        /// <summary>
-        /// PlanningSessions API calls.
-        /// </summary>
-        public PlanningSessionsClient PlanningSessions { get; }
 
         /// <summary>
         /// Playbooks API calls.
@@ -490,15 +505,18 @@ namespace Armada.Client
             Employees = new EmployeesClient(_Transport);
             AgentAudit = new AgentAuditClient(_Transport);
             Authority = new AuthorityClient(_Transport);
+            Retune = new RetuneClient(_Transport);
             Organization = new OrganizationClient(_Transport);
             Directory = new DirectoryClient(_Transport);
             Secrets = new SecretsClient(_Transport);
             AgentCards = new AgentCardsClient(_Transport);
+            Manifest = new ManifestClient(_Transport);
             Lineages = new LineagesClient(_Transport);
             AgentTasks = new AgentTasksClient(_Transport);
             Freezes = new FreezesClient(_Transport);
+            Hiring = new HiringClient(_Transport);
+            EmployeeTemplates = new EmployeeTemplatesClient(_Transport);
             Pipelines = new PipelinesClient(_Transport);
-            PlanningSessions = new PlanningSessionsClient(_Transport);
             Playbooks = new PlaybooksClient(_Transport);
             ProjectProfiles = new ProjectProfilesClient(_Transport);
             PromptTemplates = new PromptTemplatesClient(_Transport);

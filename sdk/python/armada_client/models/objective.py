@@ -32,7 +32,6 @@ _WIRE_NAMES = camel_names(
     "Effort",
     "BlockedByObjectiveIds",
     "SuggestedPlaybooks",
-    "RefinementSessionIds",
     "Tags",
     "AcceptanceCriteria",
     "NonGoals",
@@ -40,7 +39,7 @@ _WIRE_NAMES = camel_names(
     "EvidenceLinks",
     "FleetIds",
     "VesselIds",
-    "PlanningSessionIds",
+    "ConversationIds",
     "VoyageIds",
     "MissionIds",
     "CheckRunIds",
@@ -84,7 +83,6 @@ class Objective:
         effort (ObjectiveEffortEnum):
         blocked_by_objective_ids (list[str]):
         suggested_playbooks (list[SelectedPlaybook]):
-        refinement_session_ids (list[str]):
         tags (list[str]):
         acceptance_criteria (list[str]):
         non_goals (list[str]):
@@ -92,7 +90,7 @@ class Objective:
         evidence_links (list[str]):
         fleet_ids (list[str]):
         vessel_ids (list[str]):
-        planning_session_ids (list[str]):
+        conversation_ids (list[str]):
         voyage_ids (list[str]):
         mission_ids (list[str]):
         check_run_ids (list[str]):
@@ -131,7 +129,6 @@ class Objective:
     effort: ObjectiveEffortEnum
     blocked_by_objective_ids: list[str]
     suggested_playbooks: list[SelectedPlaybook]
-    refinement_session_ids: list[str]
     tags: list[str]
     acceptance_criteria: list[str]
     non_goals: list[str]
@@ -139,7 +136,7 @@ class Objective:
     evidence_links: list[str]
     fleet_ids: list[str]
     vessel_ids: list[str]
-    planning_session_ids: list[str]
+    conversation_ids: list[str]
     voyage_ids: list[str]
     mission_ids: list[str]
     check_run_ids: list[str]
@@ -192,8 +189,6 @@ class Objective:
             suggested_playbooks_item = suggested_playbooks_item_data.to_dict()
             suggested_playbooks.append(suggested_playbooks_item)
 
-        refinement_session_ids = self.refinement_session_ids
-
         tags = self.tags
 
         acceptance_criteria = self.acceptance_criteria
@@ -208,7 +203,7 @@ class Objective:
 
         vessel_ids = self.vessel_ids
 
-        planning_session_ids = self.planning_session_ids
+        conversation_ids = self.conversation_ids
 
         voyage_ids = self.voyage_ids
 
@@ -354,7 +349,6 @@ class Objective:
                 "Effort": effort,
                 "BlockedByObjectiveIds": blocked_by_objective_ids,
                 "SuggestedPlaybooks": suggested_playbooks,
-                "RefinementSessionIds": refinement_session_ids,
                 "Tags": tags,
                 "AcceptanceCriteria": acceptance_criteria,
                 "NonGoals": non_goals,
@@ -362,7 +356,7 @@ class Objective:
                 "EvidenceLinks": evidence_links,
                 "FleetIds": fleet_ids,
                 "VesselIds": vessel_ids,
-                "PlanningSessionIds": planning_session_ids,
+                "ConversationIds": conversation_ids,
                 "VoyageIds": voyage_ids,
                 "MissionIds": mission_ids,
                 "CheckRunIds": check_run_ids,
@@ -442,8 +436,6 @@ class Objective:
 
             suggested_playbooks.append(suggested_playbooks_item)
 
-        refinement_session_ids = cast(list[str], d.pop("RefinementSessionIds"))
-
         tags = cast(list[str], d.pop("Tags"))
 
         acceptance_criteria = cast(list[str], d.pop("AcceptanceCriteria"))
@@ -458,7 +450,7 @@ class Objective:
 
         vessel_ids = cast(list[str], d.pop("VesselIds"))
 
-        planning_session_ids = cast(list[str], d.pop("PlanningSessionIds"))
+        conversation_ids = cast(list[str], d.pop("ConversationIds"))
 
         voyage_ids = cast(list[str], d.pop("VoyageIds"))
 
@@ -673,7 +665,6 @@ class Objective:
             effort=effort,
             blocked_by_objective_ids=blocked_by_objective_ids,
             suggested_playbooks=suggested_playbooks,
-            refinement_session_ids=refinement_session_ids,
             tags=tags,
             acceptance_criteria=acceptance_criteria,
             non_goals=non_goals,
@@ -681,7 +672,7 @@ class Objective:
             evidence_links=evidence_links,
             fleet_ids=fleet_ids,
             vessel_ids=vessel_ids,
-            planning_session_ids=planning_session_ids,
+            conversation_ids=conversation_ids,
             voyage_ids=voyage_ids,
             mission_ids=mission_ids,
             check_run_ids=check_run_ids,

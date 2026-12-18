@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, TypeVar, cast
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
@@ -9,6 +9,10 @@ from attrs import field as _attrs_field
 from ..models.cli_permission_policy_enum import CliPermissionPolicyEnum
 from ..types import UNSET, Unset
 from ..wire import camel_names
+
+if TYPE_CHECKING:
+    from ..models.selected_playbook_input import SelectedPlaybookInput
+
 
 T = TypeVar("T", bound="ConversationUpdateRequest")
 
@@ -18,6 +22,7 @@ _WIRE_NAMES = camel_names(
     "CliPermissionPolicy",
     "VesselId",
     "ObjectiveId",
+    "SelectedPlaybooks",
     "Shared",
     "Pinned",
     "Archived",
@@ -35,6 +40,7 @@ class ConversationUpdateRequest:
         cli_permission_policy (CliPermissionPolicyEnum | None | Unset):
         vessel_id (None | str | Unset):
         objective_id (None | str | Unset):
+        selected_playbooks (list[SelectedPlaybookInput] | None | Unset):
         shared (bool | None | Unset):
         pinned (bool | None | Unset):
         archived (bool | None | Unset):
@@ -47,6 +53,7 @@ class ConversationUpdateRequest:
     cli_permission_policy: CliPermissionPolicyEnum | None | Unset = UNSET
     vessel_id: None | str | Unset = UNSET
     objective_id: None | str | Unset = UNSET
+    selected_playbooks: list[SelectedPlaybookInput] | None | Unset = UNSET
     shared: bool | None | Unset = UNSET
     pinned: bool | None | Unset = UNSET
     archived: bool | None | Unset = UNSET
@@ -86,6 +93,18 @@ class ConversationUpdateRequest:
             objective_id = UNSET
         else:
             objective_id = self.objective_id
+
+        selected_playbooks: list[dict[str, Any]] | None | Unset
+        if isinstance(self.selected_playbooks, Unset):
+            selected_playbooks = UNSET
+        elif isinstance(self.selected_playbooks, list):
+            selected_playbooks = []
+            for selected_playbooks_type_0_item_data in self.selected_playbooks:
+                selected_playbooks_type_0_item = selected_playbooks_type_0_item_data.to_dict()
+                selected_playbooks.append(selected_playbooks_type_0_item)
+
+        else:
+            selected_playbooks = self.selected_playbooks
 
         shared: bool | None | Unset
         if isinstance(self.shared, Unset):
@@ -130,6 +149,8 @@ class ConversationUpdateRequest:
             field_dict["VesselId"] = vessel_id
         if objective_id is not UNSET:
             field_dict["ObjectiveId"] = objective_id
+        if selected_playbooks is not UNSET:
+            field_dict["SelectedPlaybooks"] = selected_playbooks
         if shared is not UNSET:
             field_dict["Shared"] = shared
         if pinned is not UNSET:
@@ -145,6 +166,8 @@ class ConversationUpdateRequest:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.selected_playbook_input import SelectedPlaybookInput  # noqa: PLC0415
+
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
 
         def _parse_title(data: object) -> None | str | Unset:
@@ -200,6 +223,30 @@ class ConversationUpdateRequest:
 
         objective_id = _parse_objective_id(d.pop("ObjectiveId", UNSET))
 
+        def _parse_selected_playbooks(data: object) -> list[SelectedPlaybookInput] | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                selected_playbooks_type_0 = []
+                _selected_playbooks_type_0 = data
+                for selected_playbooks_type_0_item_data in _selected_playbooks_type_0:
+                    selected_playbooks_type_0_item = SelectedPlaybookInput.from_dict(
+                        selected_playbooks_type_0_item_data
+                    )
+
+                    selected_playbooks_type_0.append(selected_playbooks_type_0_item)
+
+                return selected_playbooks_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(list[SelectedPlaybookInput] | None | Unset, data)
+
+        selected_playbooks = _parse_selected_playbooks(d.pop("SelectedPlaybooks", UNSET))
+
         def _parse_shared(data: object) -> bool | None | Unset:
             if data is None:
                 return data
@@ -251,6 +298,7 @@ class ConversationUpdateRequest:
             cli_permission_policy=cli_permission_policy,
             vessel_id=vessel_id,
             objective_id=objective_id,
+            selected_playbooks=selected_playbooks,
             shared=shared,
             pinned=pinned,
             archived=archived,

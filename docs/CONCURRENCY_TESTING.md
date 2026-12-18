@@ -102,7 +102,7 @@ To validate manually, fill an explicitly pinned captain while leaving an unrelat
 
 ### Exclusive session ownership
 
-`Database.ExclusiveCaptain` races 50 sessions and mixes session claims with mission slots. Planning/refinement coordinator regressions cover losing creation during provisioning and stale stop/recovery after ownership changes. See [validation](concurrency/EXCLUSIVE_SESSION_VALIDATION.md). Try creating a planning session and a backlog refinement on the same captain: only one may reserve it. Stop the owner and create another session; repeating a stop on the old session must preserve the new owner. Missions should wait while a session owns the captain, even when its configured mission capacity is greater than one.
+`Database.ExclusiveCaptain` races 50 sessions and mixes session claims with mission slots. (2.0.0 removed planning and refinement sessions; analysis is the remaining exclusive session.) See [validation](concurrency/EXCLUSIVE_SESSION_VALIDATION.md). Missions should wait while a session owns the captain, even when its configured mission capacity is greater than one.
 
 ### Mission worktree isolation
 

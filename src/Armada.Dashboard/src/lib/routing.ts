@@ -1,4 +1,3 @@
-import { planningHref } from './navTargets';
 
 /**
  * Dashboard detail routes for entities. Routes are chosen from the entity's type field (an event's `entityType`,
@@ -29,7 +28,7 @@ const ENTITY_TYPE_ROUTES: Record<string, (id: string) => string> = {
   objective: (id) => `/objectives/${id}`,
   release: (id) => `/releases/${id}`,
   checkrun: (id) => `/checks/${id}`,
-  planningsession: (id) => planningHref(id),
+  conversation: (id) => `/conversations/${encodeURIComponent(id)}`,
   requesthistory: (id) => `/requests/${id}`,
   fleetactionrun: (id) => `/fleet-actions/runs/${id}`,
 };

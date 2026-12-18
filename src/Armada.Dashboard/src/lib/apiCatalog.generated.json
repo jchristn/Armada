@@ -122,14 +122,6 @@
    "auth": "Authenticated"
   },
   {
-   "method": "post",
-   "path": "/api/v1/backlog/{id}/refinement-sessions/enumerate",
-   "summary": "Enumerate refinement sessions for a backlog item",
-   "tag": "Backlog",
-   "requestType": "EnumerationQuery",
-   "auth": "Authenticated"
-  },
-  {
    "method": "get",
    "path": "/api/v1/backup",
    "summary": "Download backup",
@@ -1531,6 +1523,78 @@
   },
   {
    "method": "post",
+   "path": "/api/v1/employee-templates",
+   "summary": "Create an employee template",
+   "tag": "Employee Templates",
+   "requestType": "EmployeeTemplateRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/employee-templates/enumerate",
+   "summary": "Enumerate employee templates",
+   "tag": "Employee Templates",
+   "requestType": "EmployeeTemplateEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/employee-templates/import",
+   "summary": "Import an employee template",
+   "tag": "Employee Templates",
+   "requestType": "EmployeeTemplateImportRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/employee-templates/library",
+   "summary": "List the template library",
+   "tag": "Employee Templates",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/employee-templates/library/enumerate",
+   "summary": "Enumerate the template library",
+   "tag": "Employee Templates",
+   "requestType": "PagedQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/employee-templates/library/{name}",
+   "summary": "Get a library template",
+   "tag": "Employee Templates",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "delete",
+   "path": "/api/v1/employee-templates/{id}",
+   "summary": "Delete an employee template",
+   "tag": "Employee Templates",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/employee-templates/{id}",
+   "summary": "Get an employee template",
+   "tag": "Employee Templates",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/employee-templates/{id}",
+   "summary": "Update an employee template",
+   "tag": "Employee Templates",
+   "requestType": "EmployeeTemplateRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
    "path": "/api/v1/employees/{id}/authority",
    "summary": "Grant an authority",
    "tag": "Employee authority",
@@ -1623,6 +1687,86 @@
    "summary": "Get an employee's duties",
    "tag": "Employees",
    "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "delete",
+   "path": "/api/v1/employees/{id}/locks",
+   "summary": "Unlock an employee",
+   "tag": "Employees",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/employees/{id}/locks",
+   "summary": "Get the locks of an employee",
+   "tag": "Employees",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/employees/{id}/locks",
+   "summary": "Lock an employee against retuning",
+   "tag": "Employees",
+   "requestType": "EmployeeLockRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/employees/{id}/move",
+   "summary": "Move an employee",
+   "tag": "Employees",
+   "requestType": "MoveRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/employees/{id}/move/preview",
+   "summary": "Preview a move",
+   "tag": "Employees",
+   "requestType": "MoveRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/employees/{id}/restore",
+   "summary": "Restore a retired employee",
+   "tag": "Employees",
+   "requestType": "RestoreRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/employees/{id}/retire",
+   "summary": "Retire an employee",
+   "tag": "Employees",
+   "requestType": "RetireRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/employees/{id}/retire/preview",
+   "summary": "Preview a retirement",
+   "tag": "Employees",
+   "requestType": "RetireRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/employees/{id}/retune",
+   "summary": "Retune an employee",
+   "tag": "Employees",
+   "requestType": "RetuneRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/employees/{id}/retune/preview",
+   "summary": "Preview a retune",
+   "tag": "Employees",
+   "requestType": "RetuneRequest",
    "auth": "Authenticated"
   },
   {
@@ -2199,6 +2343,54 @@
    "summary": "Enumerate a mission's handoff artifacts",
    "tag": "HandoffArtifacts",
    "requestType": "EnumerationQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/employees/hire",
+   "summary": "Hire an employee",
+   "tag": "Hiring",
+   "requestType": "HireRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/employees/hire/preview",
+   "summary": "Preview a hire",
+   "tag": "Hiring",
+   "requestType": "HireRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/hire-requests/enumerate",
+   "summary": "Enumerate hire requests",
+   "tag": "Hiring",
+   "requestType": "HireRequestEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/hire-requests/{id}",
+   "summary": "Get a hire request",
+   "tag": "Hiring",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/hire-requests/{id}/approve",
+   "summary": "Approve a hire request",
+   "tag": "Hiring",
+   "requestType": "HireRequestAnswer",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/hire-requests/{id}/deny",
+   "summary": "Deny a hire request",
+   "tag": "Hiring",
+   "requestType": "HireRequestAnswer",
    "auth": "Authenticated"
   },
   {
@@ -2931,126 +3123,6 @@
   },
   {
    "method": "get",
-   "path": "/api/v1/backlog",
-   "summary": "List backlog items",
-   "tag": "Objectives",
-   "requestType": "",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/backlog",
-   "summary": "Create a backlog item",
-   "tag": "Objectives",
-   "requestType": "ObjectiveUpsertRequest",
-   "auth": "TenantAdmin"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/backlog/enumerate",
-   "summary": "Enumerate backlog items",
-   "tag": "Objectives",
-   "requestType": "ObjectiveQuery",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/backlog/reorder",
-   "summary": "Reorder backlog items",
-   "tag": "Objectives",
-   "requestType": "ObjectiveReorderRequest",
-   "auth": "TenantAdmin"
-  },
-  {
-   "method": "delete",
-   "path": "/api/v1/backlog/{id}",
-   "summary": "Delete a backlog item",
-   "tag": "Objectives",
-   "requestType": "",
-   "auth": "TenantAdmin"
-  },
-  {
-   "method": "get",
-   "path": "/api/v1/backlog/{id}",
-   "summary": "Get a backlog item",
-   "tag": "Objectives",
-   "requestType": "",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "put",
-   "path": "/api/v1/backlog/{id}",
-   "summary": "Update a backlog item",
-   "tag": "Objectives",
-   "requestType": "ObjectiveUpsertRequest",
-   "auth": "TenantAdmin"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/backlog/{id}/refinement-sessions",
-   "summary": "Create a backlog refinement session",
-   "tag": "Objectives",
-   "requestType": "ObjectiveRefinementSessionCreateRequest",
-   "auth": "TenantAdmin"
-  },
-  {
-   "method": "delete",
-   "path": "/api/v1/objective-refinement-sessions/{id}",
-   "summary": "Delete an objective refinement session",
-   "tag": "Objectives",
-   "requestType": "",
-   "auth": "TenantAdmin"
-  },
-  {
-   "method": "get",
-   "path": "/api/v1/objective-refinement-sessions/{id}",
-   "summary": "Get an objective refinement session",
-   "tag": "Objectives",
-   "requestType": "",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/objective-refinement-sessions/{id}/apply",
-   "summary": "Apply an objective refinement summary",
-   "tag": "Objectives",
-   "requestType": "ObjectiveRefinementApplyRequest",
-   "auth": "TenantAdmin"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/objective-refinement-sessions/{id}/messages",
-   "summary": "Send an objective refinement message",
-   "tag": "Objectives",
-   "requestType": "ObjectiveRefinementMessageRequest",
-   "auth": "TenantAdmin"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/objective-refinement-sessions/{id}/messages/enumerate",
-   "summary": "Enumerate an objective refinement session's transcript",
-   "tag": "Objectives",
-   "requestType": "EnumerationQuery",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/objective-refinement-sessions/{id}/stop",
-   "summary": "Stop an objective refinement session",
-   "tag": "Objectives",
-   "requestType": "",
-   "auth": "TenantAdmin"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/objective-refinement-sessions/{id}/summarize",
-   "summary": "Summarize an objective refinement session",
-   "tag": "Objectives",
-   "requestType": "ObjectiveRefinementSummaryRequest",
-   "auth": "TenantAdmin"
-  },
-  {
-   "method": "get",
    "path": "/api/v1/objectives",
    "summary": "List objectives",
    "tag": "Objectives",
@@ -3114,19 +3186,67 @@
    "auth": "TenantAdmin"
   },
   {
-   "method": "post",
-   "path": "/api/v1/objectives/{id}/refinement-sessions",
-   "summary": "Create an objective refinement session",
-   "tag": "Objectives",
-   "requestType": "ObjectiveRefinementSessionCreateRequest",
-   "auth": "TenantAdmin"
+   "method": "get",
+   "path": "/api/v1/organization/advice",
+   "summary": "List organization advice",
+   "tag": "Organization",
+   "requestType": "",
+   "auth": "Authenticated"
   },
   {
    "method": "post",
-   "path": "/api/v1/objectives/{id}/refinement-sessions/enumerate",
-   "summary": "Enumerate refinement sessions for a objective",
-   "tag": "Objectives",
+   "path": "/api/v1/organization/advice/enumerate",
+   "summary": "Enumerate organization advice",
+   "tag": "Organization",
+   "requestType": "OrganizationAdviceQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/organization/manifest",
+   "summary": "Export the organization as a manifest",
+   "tag": "Organization",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/organization/manifest/applies/enumerate",
+   "summary": "Enumerate manifest applies",
+   "tag": "Organization",
    "requestType": "EnumerationQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/organization/manifest/applies/{id}",
+   "summary": "Get a manifest apply",
+   "tag": "Organization",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/organization/manifest/applies/{id}/revert",
+   "summary": "Revert a manifest apply",
+   "tag": "Organization",
+   "requestType": "ManifestRevertRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/organization/manifest/apply",
+   "summary": "Apply a manifest",
+   "tag": "Organization",
+   "requestType": "ManifestApplyRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/organization/manifest/apply/preview",
+   "summary": "Preview a manifest apply",
+   "tag": "Organization",
+   "requestType": "ManifestApplyRequest",
    "auth": "Authenticated"
   },
   {
@@ -3211,82 +3331,10 @@
   },
   {
    "method": "post",
-   "path": "/api/v1/planning-sessions",
-   "summary": "Create a planning session",
-   "tag": "Planning",
-   "requestType": "PlanningSessionCreateRequest",
-   "auth": "TenantAdmin"
-  },
-  {
-   "method": "delete",
-   "path": "/api/v1/planning-sessions/{id}",
-   "summary": "Delete a planning session",
-   "tag": "Planning",
-   "requestType": "",
-   "auth": "TenantAdmin"
-  },
-  {
-   "method": "get",
-   "path": "/api/v1/planning-sessions/{id}",
-   "summary": "Get a planning session",
-   "tag": "Planning",
-   "requestType": "",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/planning-sessions/{id}/dispatch",
-   "summary": "Dispatch from a planning session",
-   "tag": "Planning",
-   "requestType": "PlanningSessionDispatchRequest",
-   "auth": "TenantAdmin"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/planning-sessions/{id}/messages",
-   "summary": "Send a planning message",
-   "tag": "Planning",
-   "requestType": "PlanningSessionMessageRequest",
-   "auth": "TenantAdmin"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/planning-sessions/{id}/messages/enumerate",
-   "summary": "Enumerate a planning session's transcript",
-   "tag": "Planning",
-   "requestType": "EnumerationQuery",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/planning-sessions/{id}/stop",
-   "summary": "Stop a planning session",
-   "tag": "Planning",
-   "requestType": "",
-   "auth": "TenantAdmin"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/planning-sessions/{id}/stop-turn",
-   "summary": "Stop the current planning turn",
-   "tag": "Planning",
-   "requestType": "",
-   "auth": "TenantAdmin"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/planning-sessions/{id}/summarize",
-   "summary": "Summarize planning output into a dispatch draft",
-   "tag": "Planning",
-   "requestType": "PlanningSessionSummaryRequest",
-   "auth": "TenantAdmin"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/planning-sessions/enumerate",
-   "summary": "Enumerate planning sessions",
-   "tag": "Planning Sessions",
-   "requestType": "EnumerationQuery",
+   "path": "/api/v1/pipelines/{name}/resolution/preview",
+   "summary": "Preview who does each stage of a pipeline",
+   "tag": "Pipelines",
+   "requestType": "StageResolutionPreviewRequest",
    "auth": "Authenticated"
   },
   {
@@ -4512,6 +4560,62 @@
    "tag": "TokenUsage",
    "requestType": "TokenUsageSyntheticRequest",
    "auth": "AdminOnly"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/employees/{id}/trials",
+   "summary": "Start a trial",
+   "tag": "Trials",
+   "requestType": "TrialStartRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/evaluation-sets",
+   "summary": "List evaluation sets",
+   "tag": "Trials",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "delete",
+   "path": "/api/v1/evaluation-sets/{packId}",
+   "summary": "Withdraw an evaluation set",
+   "tag": "Trials",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/evaluation-sets/{packId}",
+   "summary": "Approve an evaluation set",
+   "tag": "Trials",
+   "requestType": "EvaluationSetApprovalRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/trials/enumerate",
+   "summary": "Enumerate trials",
+   "tag": "Trials",
+   "requestType": "TrialEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/trials/{id}",
+   "summary": "Get a trial",
+   "tag": "Trials",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/trials/{id}/stop",
+   "summary": "Stop a trial",
+   "tag": "Trials",
+   "requestType": "TrialStopRequest",
+   "auth": "Authenticated"
   },
   {
    "method": "post",

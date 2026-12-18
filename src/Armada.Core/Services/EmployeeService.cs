@@ -212,6 +212,41 @@ namespace Armada.Core.Services
             return await StoreNewAsync(employee, text => NewRevision(caller, employee, note, text), office, token).ConfigureAwait(false);
         }
 
+        // A hire by an employee (AG-3.1). HiringService has checked the authority, the guards and the manager; the hirer is recorded
+        // on the employee and on revision 1, the authority is stored with it, and a hire never has an office or is shared.
+        internal async Task<EmployeeWriteResult> CreateHireAsync(AuthContext caller, Employee employee, Hiring.HireRevisionNote hire, List<AuthorityItem> authority, CancellationToken token)
+        {
+            ArgumentNullException.ThrowIfNull(caller);
+            ArgumentNullException.ThrowIfNull(employee);
+            ArgumentNullException.ThrowIfNull(hire);
+            ArgumentNullException.ThrowIfNull(authority);
+            employee.TenantId = TenantOf(caller);
+            employee.UserId = caller.UserId;
+            employee.Scope = ScopedVisibility.ResolveCreateScope(caller, employee.Scope);
+            employee.Shared = false;
+            employee.CreatedByUserId = caller.UserId;
+            employee.CreatedByEmployeeId = hire.HirerEmployeeId;
+            employee.IsBuiltIn = false;
+            employee.HasOffice = false;
+            employee.Exposure = EmployeeExposureEnum.None;
+            employee.RuntimeKind = EmployeeRuntimeKindEnum.Local;
+            EmployeeWriteResult? refused = await PlaceAsync(caller, employee, employee.ParentEmployeeId, null, token).ConfigureAwait(false)
+                ?? await CheckDefaultCaptainAsync(caller, employee, token).ConfigureAwait(false);
+            if (refused != null) return refused;
+            CollectionLimits.RequireConfigItems(hire.Evidence, "Evidence");
+            return await StoreNewAsync(employee, text =>
+            {
+                if (employee.Duties.Count == 0) employee.Duties.Add(DutyEnum.General);
+                return new EmployeeRevision(employee, hire.Origin, text)
+                {
+                    AuthorEmployeeId = hire.HirerEmployeeId,
+                    DirectedByUserId = hire.DirectedByUserId,
+                    Reason = String.IsNullOrWhiteSpace(hire.Reason) ? null : hire.Reason.Trim(),
+                    Evidence = hire.Evidence
+                };
+            }, authority, token).ConfigureAwait(false);
+        }
+
         /// <summary>
         /// Create a built-in employee on the server's own behalf, with revision 1 of origin Upgrade. The checks on the
         /// definition and on the tree are the same as for a caller. Never call it for a request.
@@ -333,6 +368,121 @@ namespace Armada.Core.Services
                 catch (OrganizationTreeException ex)
                 {
                     return TreeRefused(ex);
+                }
+            }
+
+            return Conflict(id);
+        }
+
+        /// <summary>
+        /// Apply a change to a copy of an employee without storing it: the employee as it would be and the revision it would
+        /// get. Retuning previews and trials use it.
+        /// </summary>
+        internal async Task<EmployeeWriteResult> PrepareAsync(AuthContext caller, string id, EmployeeUpdateRequest update, EmployeeChangeNote? note, CancellationToken token)
+        {
+            EmployeeWriteResult? refused = RefuseMission(caller);
+            if (refused != null) return refused;
+            Employee? employee = await ReadAsync(caller, id, token).ConfigureAwait(false);
+            refused = RefuseEdit(caller, employee, id);
+            if (refused != null) return refused;
+            refused = await ApplyAsync(caller, employee!, update, token).ConfigureAwait(false);
+            if (refused != null) return refused;
+            return EmployeeWriteResult.Success(employee!, NewRevision(caller, employee!, note, await TemplateTextAsync(employee!, token).ConfigureAwait(false)));
+        }
+
+        /// <summary>
+        /// Store a change as UpdateAsync does, letting the caller stamp the revision first: its origin, author and evidence,
+        /// as the retune service derived them.
+        /// </summary>
+        internal Task<EmployeeWriteResult> UpdateStampedAsync(AuthContext caller, string id, EmployeeUpdateRequest update, EmployeeChangeNote? note, Action<EmployeeRevision> stamp, CancellationToken token)
+        {
+            if (stamp == null) throw new ArgumentNullException(nameof(stamp));
+            CollectionBounds.Validate(update);
+            return WriteAsync(caller, id, async employee =>
+            {
+                EmployeeWriteResult? refused = await ApplyAsync(caller, employee, update, token).ConfigureAwait(false);
+                if (refused != null) return refused;
+                EmployeeRevision revision = NewRevision(caller, employee, note, await TemplateTextAsync(employee, token).ConfigureAwait(false));
+                stamp(revision);
+                return EmployeeWriteResult.Success(employee, revision);
+            }, EmployeeChangeKindEnum.Updated, token);
+        }
+
+        /// <summary>
+        /// Make a stored revision that is not in use (one under trial) the active one: its definition is applied to the
+        /// employee and its row becomes Active, keeping its number. A trial that ends Better or a person-directed one that
+        /// ends Inconclusive promotes its revision this way.
+        /// </summary>
+        internal async Task<EmployeeWriteResult> ActivateStoredRevisionAsync(string tenantId, string employeeId, string revisionId, CancellationToken token)
+        {
+            for (int attempt = 0; attempt < MaxWriteAttempts; attempt++)
+            {
+                Employee? employee = await _Database.Employees.ReadAsync(tenantId, employeeId, token).ConfigureAwait(false);
+                if (employee == null) return EmployeeWriteResult.Fail(EmployeeWriteStatusEnum.NotFound, "Employee not found: " + employeeId + ".");
+                if (employee.Status == EmployeeStatusEnum.Retired) return Invalid(employee.Name + " is retired.");
+                EmployeeRevision? revision = await _Database.EmployeeRevisions.ReadAsync(tenantId, revisionId, token).ConfigureAwait(false);
+                if (revision == null || !String.Equals(revision.EmployeeId, employeeId, StringComparison.Ordinal))
+                    return EmployeeWriteResult.Fail(EmployeeWriteStatusEnum.NotFound, "Revision " + revisionId + " of " + employee.Name + " was not found.");
+                revision.Definition.ApplyTo(employee);
+                try
+                {
+                    if (await _Database.Employees.UpdateAsync(employee, revision, _Tree.MaxDepth, token).ConfigureAwait(false))
+                        return Stored(EmployeeWriteResult.Success(employee, revision), EmployeeChangeKindEnum.Updated);
+                }
+                catch (OrganizationTreeException ex)
+                {
+                    return TreeRefused(ex);
+                }
+            }
+
+            return Conflict(employeeId);
+        }
+
+        /// <summary>
+        /// Bring a retired employee back under a manager, or as a root answering to a person. Its definition, revisions and
+        /// history are as it left them. Counts against the tenant's MaxEmployees like a hire.
+        /// </summary>
+        internal async Task<EmployeeWriteResult> RestoreAsync(AuthContext caller, string id, string? managerId, string? ownerUserId, CancellationToken token)
+        {
+            EmployeeWriteResult? refused = RefuseMission(caller);
+            if (refused != null) return refused;
+            for (int attempt = 0; attempt < MaxWriteAttempts; attempt++)
+            {
+                Employee? employee = await ReadAsync(caller, id, token).ConfigureAwait(false);
+                if (employee == null) return EmployeeWriteResult.Fail(EmployeeWriteStatusEnum.NotFound, "Employee not found: " + id + ". List the employees with includeRetired to see retired ones.");
+                if (!ScopedVisibility.CanEdit(caller, employee.Scope, employee.TenantId, employee.UserId))
+                    return EmployeeWriteResult.Fail(EmployeeWriteStatusEnum.Forbidden, "You may only restore your own employees; a tenant-wide employee requires a tenant admin.");
+                if (employee.Status != EmployeeStatusEnum.Retired) return Invalid(employee.Name + " is not retired.");
+                string? manager = String.IsNullOrEmpty(managerId) ? employee.ParentEmployeeId : managerId;
+                if (manager != null)
+                {
+                    Employee? above = await ReadAsync(caller, manager, token).ConfigureAwait(false);
+                    if (above == null || !String.Equals(above.TenantId, employee.TenantId, StringComparison.Ordinal)) return ManagerNotFound(manager);
+                    if (above.Status == EmployeeStatusEnum.Retired)
+                    {
+                        if (!String.IsNullOrEmpty(managerId)) return TreeRefused(new OrganizationTreeException(OrganizationTreeRefusalEnum.ManagerRetired, above.Name + " is retired. Name an active manager."));
+                        manager = null;
+                    }
+                }
+
+                refused = await PlaceAsync(caller, employee, manager, manager == null ? ownerUserId : null, token).ConfigureAwait(false);
+                if (refused != null) return refused;
+                employee.Status = EmployeeStatusEnum.Active;
+                await _HireLock.WaitAsync(token).ConfigureAwait(false);
+                try
+                {
+                    await TenantEntitlementGuard.EnsureCanCreateAsync(_Database, employee.TenantId, TenantLimitKindEnum.Employees, token).ConfigureAwait(false);
+                    if (employee.HasOffice) await TenantEntitlementGuard.EnsureCanCreateAsync(_Database, employee.TenantId, TenantLimitKindEnum.Executives, token).ConfigureAwait(false);
+                    if (await _Database.Employees.UpdateAsync(employee, null, _Tree.MaxDepth, token).ConfigureAwait(false))
+                        return Stored(EmployeeWriteResult.Success(employee, null), EmployeeChangeKindEnum.Restored);
+                }
+                catch (OrganizationTreeException ex)
+                {
+                    return TreeRefused(ex);
+                }
+                finally
+                {
+                    _HireLock.Release();
                 }
             }
 
@@ -663,10 +813,13 @@ namespace Armada.Core.Services
             CollectionLimits.RequireConfigItems(note?.Evidence, "Evidence");
             if (employee.Duties.Count == 0) employee.Duties.Add(DutyEnum.General);
 
-            // In a conversation the agent writes and the person directs. Everywhere else a person wrote it.
+            // In a conversation the agent writes and the person directs. Everywhere else a person wrote it, unless a manifest did.
             bool directed = !String.IsNullOrEmpty(caller.ConversationId);
-            return new EmployeeRevision(employee, directed ? EmployeeRevisionOriginEnum.PersonDirected : EmployeeRevisionOriginEnum.Person, templateText)
+            EmployeeRevisionOriginEnum origin = note?.FromManifest == true ? EmployeeRevisionOriginEnum.Manifest
+                : directed ? EmployeeRevisionOriginEnum.PersonDirected : EmployeeRevisionOriginEnum.Person;
+            return new EmployeeRevision(employee, origin, templateText)
             {
+                AuthorEmployeeId = note?.FromManifest == true ? caller.EmployeeId : null,
                 AuthorUserId = directed ? null : caller.UserId,
                 DirectedByUserId = directed ? caller.UserId : null,
                 Reason = String.IsNullOrWhiteSpace(note?.Reason) ? null : note!.Reason,

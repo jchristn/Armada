@@ -145,9 +145,11 @@ namespace Test.Shared.Suites.Tui.Build
                     AssertTrue(body.ModelContext != null && body.ModelContext.Contains("## Workspace Selection", StringComparison.Ordinal), "appended snippet saved: " + body.ModelContext);
                     AssertEqual("/work/DemoRepo", body.WorkingDirectory, "full record");
                     host.Press("P");
-                    AssertTrue(host.PumpUntil(() => host.Tui.Context.Router.Current!.Path == "/dispatch" && host.Tui.Context.Router.Current!.Tab?.Key == "planning"), "plan handoff: " + host.Tui.Context.Router.Current!.FullPath);
-                    AssertEqual("Plan Program.cs", host.Tui.Context.Router.Current!.Query["title"], "plan title");
-                    AssertEqual("flt_web", host.Tui.Context.Router.Current!.Query["fleetId"], "fleet");
+                    // 2.0.0 (AG-3.17): Plan opens a conversation on the vessel with the planning prompt as its draft.
+                    AssertTrue(host.PumpUntil(() => host.Tui.Context.Router.Current!.FullPath == "/conversations/cnv_ws"), "plan handoff: " + host.Tui.Context.Router.Current!.FullPath);
+                    ConversationCreateRequest plan = stub.LastBody<ConversationCreateRequest>("POST", "/api/v1/conversations");
+                    AssertEqual("Plan Program.cs", plan.Title, "plan title");
+                    AssertEqual("vsl_demo", plan.VesselId, "vessel");
                 }
             }));
 
@@ -176,6 +178,7 @@ namespace Test.Shared.Suites.Tui.Build
             stub.Json("DELETE", w + "/entry", "{\"Path\":\"README.md\",\"Status\":\"deleted\"}");
             stub.Json("GET", w + "/diff", "{\"Diff\":\"diff --git a/x b/x\\n+added line\\n\"}");
             stub.Json("POST", w + "/exec", "{\"Command\":\"git status\",\"WorkingDirectory\":\"/work/DemoRepo\",\"ExitCode\":0,\"Stdout\":\"On branch main\\n\",\"Stderr\":\"\",\"TimedOut\":false,\"DurationMs\":42}");
+            stub.Json("POST", "/api/v1/conversations", "{\"Id\":\"cnv_ws\",\"Title\":\"Plan Program.cs\",\"VesselId\":\"vsl_demo\"}");
             stub.Json("GET", "/api/v1/vessels/vsl_demo/readiness", "{\"VesselId\":\"vsl_demo\",\"HasWorkingDirectory\":true,\"HasRepositoryContext\":true,\"AvailableCheckTypes\":[],\"ErrorCount\":0,\"WarningCount\":0,\"SetupChecklist\":[],\"Issues\":[],\"DeploymentEnvironments\":[],\"DetectedToolchains\":[],\"ToolchainProbes\":[]}");
             stub.Json("PUT", "/api/v1/vessels/vsl_demo", BuildStubs.Vessel("vsl_demo", "DemoRepo", "flt_web", "LocalMerge"));
             return stub;

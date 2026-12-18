@@ -61,7 +61,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("parentObjectiveId", "Optional parent objective filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("vesselId", "Optional vessel filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("fleetId", "Optional fleet filter", false))
-                .WithParameter(OpenApiParameterMetadata.Query("planningSessionId", "Optional planning-session filter", false))
+                .WithParameter(OpenApiParameterMetadata.Query("conversationId", "Optional conversation filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("voyageId", "Optional voyage filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("missionId", "Optional mission filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("checkRunId", "Optional check-run filter", false))
@@ -236,173 +236,6 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Objective ID (obj_ prefix)"))
                 .WithResponse(204, OpenApiResponseMetadata.NoContent())
                 .WithResponse(404, OpenApiResponseMetadata.NotFound()));
-
-            app.Get("/api/v1/backlog", async (ApiRequest req) =>
-            {
-                AuthContext? ctx = await AuthorizeAsync(req, authenticate, authz).ConfigureAwait(false);
-                if (ctx == null) return BuildAuthError(req);
-                ObjectiveQuery query = BuildQueryFromRequest(req);
-                return await _Objectives.EnumerateAsync(ctx, query).ConfigureAwait(false);
-            },
-            api => api
-                .WithTag("Objectives")
-                .WithSummary("List backlog items")
-                .WithDescription("Returns one page of backlog items using the user-facing backlog terminology, paged in the database (most recently updated first, id as the tie-break; maxResults 1 to 1000, default 50).")
-                .WithPaging(50)
-                .WithParameter(OpenApiParameterMetadata.Query("owner", "Optional owner filter", false))
-                .WithParameter(OpenApiParameterMetadata.Query("category", "Optional category filter", false))
-                .WithParameter(OpenApiParameterMetadata.Query("parentObjectiveId", "Optional parent objective filter", false))
-                .WithParameter(OpenApiParameterMetadata.Query("vesselId", "Optional vessel filter", false))
-                .WithParameter(OpenApiParameterMetadata.Query("fleetId", "Optional fleet filter", false))
-                .WithParameter(OpenApiParameterMetadata.Query("planningSessionId", "Optional planning-session filter", false))
-                .WithParameter(OpenApiParameterMetadata.Query("voyageId", "Optional voyage filter", false))
-                .WithParameter(OpenApiParameterMetadata.Query("missionId", "Optional mission filter", false))
-                .WithParameter(OpenApiParameterMetadata.Query("checkRunId", "Optional check-run filter", false))
-                .WithParameter(OpenApiParameterMetadata.Query("releaseId", "Optional release filter", false))
-                .WithParameter(OpenApiParameterMetadata.Query("deploymentId", "Optional deployment filter", false))
-                .WithParameter(OpenApiParameterMetadata.Query("incidentId", "Optional incident filter", false))
-                .WithParameter(OpenApiParameterMetadata.Query("tag", "Optional tag filter", false))
-                .WithParameter(OpenApiParameterMetadata.Query("status", "Optional status filter", false))
-                .WithParameter(OpenApiParameterMetadata.Query("backlogState", "Optional backlog-state filter", false))
-                .WithParameter(OpenApiParameterMetadata.Query("kind", "Optional kind filter", false))
-                .WithParameter(OpenApiParameterMetadata.Query("priority", "Optional priority filter", false))
-                .WithParameter(OpenApiParameterMetadata.Query("effort", "Optional effort filter", false))
-                .WithParameter(OpenApiParameterMetadata.Query("targetVersion", "Optional target-version filter", false))
-                .WithParameter(OpenApiParameterMetadata.Query("search", "Optional free-text search", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Objective>>("Paginated backlog items")));
-
-            app.Post("/api/v1/backlog/enumerate", async (ApiRequest req) =>
-            {
-                AuthContext? ctx = await AuthorizeAsync(req, authenticate, authz).ConfigureAwait(false);
-                if (ctx == null) return BuildAuthError(req);
-                ObjectiveQuery query = JsonSerializer.Deserialize<ObjectiveQuery>(req.Http.Request.DataAsString, _JsonOptions) ?? new ObjectiveQuery();
-                ApplyQuerystringOverrides(req, query);
-                return await _Objectives.EnumerateAsync(ctx, query).ConfigureAwait(false);
-            },
-            api => api
-                .WithTag("Objectives")
-                .WithSummary("Enumerate backlog items")
-                .WithDescription("One page of backlog items, paged in the database (most recently updated first, id as the tie-break; maxResults 1 to 1000, default 50), from a JSON body and optional querystring overrides.")
-                .WithRequestBody(OpenApiJson.BodyFor<ObjectiveQuery>("Backlog query", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Objective>>("Paginated backlog items")));
-
-            app.Post("/api/v1/backlog/reorder", async (ApiRequest req) =>
-            {
-                AuthContext? ctx = await AuthorizeAsync(req, authenticate, authz).ConfigureAwait(false);
-                if (ctx == null) return BuildAuthError(req);
-                ObjectiveReorderRequest request = JsonSerializer.Deserialize<ObjectiveReorderRequest>(req.Http.Request.DataAsString, _JsonOptions)
-                    ?? new ObjectiveReorderRequest();
-
-                try
-                {
-                    return await _Objectives.ReorderAsync(ctx, request).ConfigureAwait(false);
-                }
-                catch (Exception ex) when (RouteErrorMapper.IsMapped(ex))
-                {
-                    return RouteErrorMapper.ToResponse(req, ex, 400);
-                }
-            },
-            api => api
-                .WithTag("Objectives")
-                .WithSummary("Reorder backlog items")
-                .WithDescription("Applies 1 to 1000 explicit backlog rank updates using backlog terminology (more is 400 CollectionLimitExceeded). Returns the number updated and each item id with its new rank, ordered by rank.")
-                .WithRequestBody(OpenApiJson.BodyFor<ObjectiveReorderRequest>("Backlog reorder request", true))
-                .WithResponse(200, OpenApiJson.For<ObjectiveReorderResult>("Updated count and applied ranks"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
-
-            app.Get("/api/v1/backlog/{id}", async (ApiRequest req) =>
-            {
-                AuthContext? ctx = await AuthorizeAsync(req, authenticate, authz).ConfigureAwait(false);
-                if (ctx == null) return BuildAuthError(req);
-                Objective? objective = await _Objectives.ReadAsync(ctx, req.Parameters["id"]).ConfigureAwait(false);
-                if (objective == null)
-                {
-                    req.Http.Response.StatusCode = 404;
-                    return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Backlog item not found" };
-                }
-
-                return objective;
-            },
-            api => api
-                .WithTag("Objectives")
-                .WithSummary("Get a backlog item")
-                .WithDescription("Returns one backlog item by ID.")
-                .WithParameter(OpenApiParameterMetadata.Path("id", "Backlog item ID (obj_ prefix)"))
-                .WithResponse(200, OpenApiJson.For<Objective>("Backlog item"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
-
-            app.Post("/api/v1/backlog", async (ApiRequest req) =>
-            {
-                AuthContext? ctx = await AuthorizeAsync(req, authenticate, authz).ConfigureAwait(false);
-                if (ctx == null) return BuildAuthError(req);
-                ObjectiveUpsertRequest request = JsonSerializer.Deserialize<ObjectiveUpsertRequest>(req.Http.Request.DataAsString, _JsonOptions)
-                    ?? throw new InvalidOperationException("Request body could not be deserialized as ObjectiveUpsertRequest.");
-
-                try
-                {
-                    Objective objective = await _Objectives.CreateAsync(ctx, request).ConfigureAwait(false);
-                    req.Http.Response.StatusCode = 201;
-                    return objective;
-                }
-                catch (Exception ex) when (RouteErrorMapper.IsMapped(ex))
-                {
-                    return RouteErrorMapper.ToResponse(req, ex, 400);
-                }
-            },
-            api => api
-                .WithTag("Objectives")
-                .WithSummary("Create a backlog item")
-                .WithDescription("Creates a backlog item using the user-facing backlog terminology.")
-                .WithRequestBody(OpenApiJson.BodyFor<ObjectiveUpsertRequest>("Backlog create request", true))
-                .WithResponse(201, OpenApiJson.For<Objective>("Created backlog item")));
-
-            app.Put("/api/v1/backlog/{id}", async (ApiRequest req) =>
-            {
-                AuthContext? ctx = await AuthorizeAsync(req, authenticate, authz).ConfigureAwait(false);
-                if (ctx == null) return BuildAuthError(req);
-                ObjectiveUpsertRequest request = JsonSerializer.Deserialize<ObjectiveUpsertRequest>(req.Http.Request.DataAsString, _JsonOptions)
-                    ?? throw new InvalidOperationException("Request body could not be deserialized as ObjectiveUpsertRequest.");
-
-                try
-                {
-                    return await _Objectives.UpdateAsync(ctx, req.Parameters["id"], request).ConfigureAwait(false);
-                }
-                catch (Exception ex) when (RouteErrorMapper.IsMapped(ex))
-                {
-                    return RouteErrorMapper.ToResponse(req, ex, 400);
-                }
-            },
-            api => api
-                .WithTag("Objectives")
-                .WithSummary("Update a backlog item")
-                .WithDescription("Updates backlog scope, rank, prioritization, and linked entities.")
-                .WithParameter(OpenApiParameterMetadata.Path("id", "Backlog item ID (obj_ prefix)"))
-                .WithRequestBody(OpenApiJson.BodyFor<ObjectiveUpsertRequest>("Backlog update request", true))
-                .WithResponse(200, OpenApiJson.For<Objective>("Updated backlog item"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
-
-            app.Delete("/api/v1/backlog/{id}", async (ApiRequest req) =>
-            {
-                AuthContext? ctx = await AuthorizeAsync(req, authenticate, authz).ConfigureAwait(false);
-                if (ctx == null) return BuildAuthError(req);
-                try
-                {
-                    await _Objectives.DeleteAsync(ctx, req.Parameters["id"]).ConfigureAwait(false);
-                    req.Http.Response.StatusCode = 204;
-                    return null;
-                }
-                catch (Exception ex) when (RouteErrorMapper.IsMapped(ex))
-                {
-                    return RouteErrorMapper.ToResponse(req, ex, 409);
-                }
-            },
-            api => api
-                .WithTag("Objectives")
-                .WithSummary("Delete a backlog item")
-                .WithDescription("Deletes one backlog item and its snapshot chain.")
-                .WithParameter(OpenApiParameterMetadata.Path("id", "Backlog item ID (obj_ prefix)"))
-                .WithResponse(204, OpenApiResponseMetadata.NoContent())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
 
         private static ObjectiveQuery BuildQueryFromRequest(ApiRequest req)
@@ -435,7 +268,7 @@ namespace Armada.Server.Routes
             query.ParentObjectiveId = NormalizeEmpty(QueryValueReader.Read(req.Query, "parentObjectiveId")) ?? query.ParentObjectiveId;
             query.VesselId = NormalizeEmpty(QueryValueReader.Read(req.Query, "vesselId")) ?? query.VesselId;
             query.FleetId = NormalizeEmpty(QueryValueReader.Read(req.Query, "fleetId")) ?? query.FleetId;
-            query.PlanningSessionId = NormalizeEmpty(QueryValueReader.Read(req.Query, "planningSessionId")) ?? query.PlanningSessionId;
+            query.ConversationId = NormalizeEmpty(QueryValueReader.Read(req.Query, "conversationId")) ?? query.ConversationId;
             query.VoyageId = NormalizeEmpty(QueryValueReader.Read(req.Query, "voyageId")) ?? query.VoyageId;
             query.MissionId = NormalizeEmpty(QueryValueReader.Read(req.Query, "missionId")) ?? query.MissionId;
             query.CheckRunId = NormalizeEmpty(QueryValueReader.Read(req.Query, "checkRunId")) ?? query.CheckRunId;

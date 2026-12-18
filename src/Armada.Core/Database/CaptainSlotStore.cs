@@ -42,8 +42,8 @@ namespace Armada.Core.Database
         {
             if (String.IsNullOrWhiteSpace(captainId)) throw new ArgumentNullException(nameof(captainId));
             if (String.IsNullOrWhiteSpace(sessionId)) throw new ArgumentNullException(nameof(sessionId));
-            if (state.HasValue && state != CaptainStateEnum.Planning && state != CaptainStateEnum.Refining && state != CaptainStateEnum.Analyzing)
-                throw new ArgumentOutOfRangeException(nameof(state), "Exclusive ownership requires Planning, Refining or Analyzing.");
+            if (state.HasValue && state != CaptainStateEnum.Analyzing)
+                throw new ArgumentOutOfRangeException(nameof(state), "Exclusive ownership requires Analyzing.");
         }
 
         internal async Task<bool> ClaimExclusiveAsync(string captainId, string sessionId, CaptainStateEnum state, bool recover, CancellationToken token)
@@ -78,7 +78,7 @@ namespace Armada.Core.Database
         {
             ValidateExclusive(captainId, sessionId);
             using DbTransaction tx = await _Connection.BeginTransactionAsync(token).ConfigureAwait(false);
-            using DbCommand cmd = Command(tx, @"UPDATE captains SET current_session_id=NULL,process_id=NULL,state=CASE WHEN state IN ('Planning','Refining','Analyzing','Stopping') THEN 'Idle' ELSE state END,
+            using DbCommand cmd = Command(tx, @"UPDATE captains SET current_session_id=NULL,process_id=NULL,state=CASE WHEN state IN ('Analyzing','Stopping') THEN 'Idle' ELSE state END,
                 last_heartbeat_utc=@now,last_update_utc=@now
                 WHERE id=@id AND current_session_id=@mission AND active_mission_count=0;", captainId, sessionId);
             bool changed = await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false) == 1;

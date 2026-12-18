@@ -21,7 +21,7 @@ namespace Armada.Tui.Screens.Build
     /// scope on the server), name, runtime, and state filters, sortable name, runtime, login (ML-8.5: the account, or the login name
     /// or Host default login), state, and created; the tier
     /// badge and quarantine tag; Delete Selected, Stop All (confirmed), and + Captain; and the row menu (View Detail,
-    /// Start Planning for idle captains that support it, Open Login for bound captains, Edit, Duplicate, View Tools, View JSON, View Notifications,
+    /// Open Login for bound captains, Edit, Duplicate, View Tools, View JSON, View Notifications,
     /// Stop, Recall, Restart, Delete). Refreshes on <c>captain.changed</c> and auto-refresh. Not thread-safe.
     /// </summary>
     public class CaptainsScreen : OpsListScreen<Captain>
@@ -100,7 +100,6 @@ namespace Armada.Tui.Screens.Build
             ScreenActions.Add(new OpsScreenAction("new", "+ Captain", () => CaptainForm.Open(this, null, false, c => Refresh()), "n"));
 
             RowActions.Add(new OpsAction<Captain>("view", "View Detail", c => OpenRow(c), "o"));
-            RowActions.Add(new OpsAction<Captain>("planning", "Start Planning", c => Context.Navigate(OpsHandoff.Planning(null, c.Id, null, null, null, null, null, null)), "P", CanStartPlanning));
             RowActions.Add(new OpsAction<Captain>("edit", "Edit", c => CaptainForm.Open(this, c, false, x => Refresh()), "e"));
             RowActions.Add(new OpsAction<Captain>("duplicate", "Duplicate", Duplicate, "u"));
             RowActions.Add(new OpsAction<Captain>("tools", "View Tools", c => CaptainTools.Show(this, c.Id, c.Name), "t"));
@@ -123,16 +122,6 @@ namespace Armada.Tui.Screens.Build
         #endregion
 
         #region Public-Methods
-
-        /// <summary>
-        /// The dashboard's <c>canCaptainStartPlanning</c>: supports planning sessions and is idle.
-        /// </summary>
-        /// <param name="captain">Captain.</param>
-        /// <returns>True when Start Planning applies.</returns>
-        public static bool CanStartPlanning(Captain captain)
-        {
-            return captain != null && captain.SupportsPlanningSessions && captain.State == CaptainStateEnum.Idle;
-        }
 
         #endregion
 

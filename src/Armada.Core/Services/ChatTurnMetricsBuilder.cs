@@ -5,7 +5,7 @@ namespace Armada.Core.Services
 
     /// <summary>
     /// Builds per-turn chat metrics (time-to-first-token, streaming time, completion tokens, tokens/sec,
-    /// total time) identically for every conversational surface -- Ask Armada and planning sessions -- so
+    /// total time) identically for every conversational surface (conversations and captain chat) so
     /// the shared metrics popover shows consistent, sensible numbers regardless of runtime.
     /// </summary>
     public static class ChatTurnMetricsBuilder

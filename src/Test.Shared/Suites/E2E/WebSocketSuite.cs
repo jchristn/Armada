@@ -197,7 +197,7 @@ namespace Test.Shared.Suites.E2E
                     await SubscribeAsync(ws).ConfigureAwait(false);
 
                     HttpResponseMessage createResponse = await authClient.PostAsync(
-                        "/api/v1/backlog",
+                        "/api/v1/objectives",
                         JsonHelper.ToJsonContent(new
                         {
                             Title = "WebSocket backlog coverage",
@@ -220,113 +220,7 @@ namespace Test.Shared.Suites.E2E
                 finally
                 {
                     if (!String.IsNullOrWhiteSpace(objectiveId))
-                        await authClient.DeleteAsync("/api/v1/backlog/" + objectiveId).ConfigureAwait(false);
-                }
-            }));
-
-            cases.Add(CaseAsync("subscribe_backlog_refinement_lifecycle_broadcasts_refinement_events", "Subscribe_BacklogRefinementLifecycle_BroadcastsRefinementEvents", TestTags.Positive, async () =>
-            {
-                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
-                HttpClient authClient = fx.AuthClient;
-                int restPort = fx.RestPort;
-
-                string objectiveId = String.Empty;
-                string captainId = String.Empty;
-                string sessionId = String.Empty;
-
-                try
-                {
-                    using ClientWebSocket ws = await ConnectAsync(restPort).ConfigureAwait(false);
-                    await SubscribeAsync(ws).ConfigureAwait(false);
-
-                    Objective objective = await CreateObjectiveViaRestAsync(authClient, "WebSocket refinement objective").ConfigureAwait(false);
-                    objectiveId = objective.Id;
-
-                    Captain captain = await CreateCaptainRecordViaRestAsync(authClient, "ws-refinement-captain").ConfigureAwait(false);
-                    captainId = captain.Id;
-
-                    HttpResponseMessage createSessionResponse = await authClient.PostAsync(
-                        "/api/v1/backlog/" + objectiveId + "/refinement-sessions",
-                        JsonHelper.ToJsonContent(new
-                        {
-                            CaptainId = captainId,
-                            Title = "WebSocket refinement lifecycle"
-                        })).ConfigureAwait(false);
-                    createSessionResponse.EnsureSuccessStatusCode();
-                    ObjectiveRefinementSessionDetail createdSession = await JsonHelper.DeserializeAsync<ObjectiveRefinementSessionDetail>(createSessionResponse).ConfigureAwait(false);
-                    sessionId = createdSession.Session.Id;
-
-                    JsonElement createdEvent = await WaitForEventAsync(ws, root =>
-                    {
-                        return root.GetProperty("type").GetString() == "objective-refinement-session.changed"
-                            && root.GetProperty("data").GetProperty("session").GetProperty("id").GetString() == sessionId
-                            && root.GetProperty("data").GetProperty("session").GetProperty("status").GetString() == "Active";
-                    }).ConfigureAwait(false);
-                    AssertEqual(sessionId, createdEvent.GetProperty("data").GetProperty("session").GetProperty("id").GetString());
-
-                    await UpdateCaptainRuntimeAsync(authClient, captainId, "Custom").ConfigureAwait(false);
-
-                    HttpResponseMessage sendResponse = await authClient.PostAsync(
-                        "/api/v1/objective-refinement-sessions/" + sessionId + "/messages",
-                        JsonHelper.ToJsonContent(new
-                        {
-                            Content = "Clarify acceptance criteria for the backlog item."
-                        })).ConfigureAwait(false);
-                    sendResponse.EnsureSuccessStatusCode();
-
-                    JsonElement userMessageEvent = await WaitForEventAsync(ws, root =>
-                    {
-                        return root.GetProperty("type").GetString() == "objective-refinement-session.message.created"
-                            && root.GetProperty("data").GetProperty("sessionId").GetString() == sessionId
-                            && root.GetProperty("data").GetProperty("message").GetProperty("role").GetString() == "User";
-                    }).ConfigureAwait(false);
-                    AssertEqual(sessionId, userMessageEvent.GetProperty("data").GetProperty("sessionId").GetString());
-
-                    JsonElement assistantCreatedEvent = await WaitForEventAsync(ws, root =>
-                    {
-                        return root.GetProperty("type").GetString() == "objective-refinement-session.message.created"
-                            && root.GetProperty("data").GetProperty("sessionId").GetString() == sessionId
-                            && root.GetProperty("data").GetProperty("message").GetProperty("role").GetString() == "Assistant";
-                    }).ConfigureAwait(false);
-                    string assistantMessageId = assistantCreatedEvent.GetProperty("data").GetProperty("message").GetProperty("id").GetString()
-                        ?? throw new Exception("Assistant refinement message id not found in WebSocket payload");
-
-                    JsonElement assistantUpdatedEvent = await WaitForEventAsync(ws, root =>
-                    {
-                        return root.GetProperty("type").GetString() == "objective-refinement-session.message.updated"
-                            && root.GetProperty("data").GetProperty("sessionId").GetString() == sessionId
-                            && root.GetProperty("data").GetProperty("message").GetProperty("id").GetString() == assistantMessageId
-                            && !String.IsNullOrWhiteSpace(root.GetProperty("data").GetProperty("message").GetProperty("content").GetString());
-                    }).ConfigureAwait(false);
-                    AssertContains("Refinement response failed", assistantUpdatedEvent.GetProperty("data").GetProperty("message").GetProperty("content").GetString() ?? String.Empty);
-
-                    JsonElement activeEvent = await WaitForEventAsync(ws, root =>
-                    {
-                        return root.GetProperty("type").GetString() == "objective-refinement-session.changed"
-                            && root.GetProperty("data").GetProperty("session").GetProperty("id").GetString() == sessionId
-                            && root.GetProperty("data").GetProperty("session").GetProperty("status").GetString() == "Active";
-                    }).ConfigureAwait(false);
-                    AssertEqual(sessionId, activeEvent.GetProperty("data").GetProperty("session").GetProperty("id").GetString());
-
-                    HttpResponseMessage deleteSessionResponse = await authClient.DeleteAsync("/api/v1/objective-refinement-sessions/" + sessionId).ConfigureAwait(false);
-                    AssertEqual(System.Net.HttpStatusCode.NoContent, deleteSessionResponse.StatusCode);
-
-                    JsonElement deletedEvent = await WaitForEventAsync(ws, root =>
-                    {
-                        return root.GetProperty("type").GetString() == "objective-refinement-session.deleted"
-                            && root.GetProperty("data").GetProperty("sessionId").GetString() == sessionId;
-                    }).ConfigureAwait(false);
-                    AssertEqual(sessionId, deletedEvent.GetProperty("data").GetProperty("sessionId").GetString());
-                    sessionId = String.Empty;
-                }
-                finally
-                {
-                    if (!String.IsNullOrWhiteSpace(sessionId))
-                        await authClient.DeleteAsync("/api/v1/objective-refinement-sessions/" + sessionId).ConfigureAwait(false);
-                    if (!String.IsNullOrWhiteSpace(objectiveId))
-                        await authClient.DeleteAsync("/api/v1/backlog/" + objectiveId).ConfigureAwait(false);
-                    if (!String.IsNullOrWhiteSpace(captainId))
-                        await authClient.DeleteAsync("/api/v1/captains/" + captainId).ConfigureAwait(false);
+                        await authClient.DeleteAsync("/api/v1/objectives/" + objectiveId).ConfigureAwait(false);
                 }
             }));
 
@@ -2106,7 +2000,7 @@ namespace Test.Shared.Suites.E2E
 
         private static async Task<Objective> CreateObjectiveViaRestAsync(HttpClient authClient, string title)
         {
-            HttpResponseMessage resp = await authClient.PostAsync("/api/v1/backlog",
+            HttpResponseMessage resp = await authClient.PostAsync("/api/v1/objectives",
                 JsonHelper.ToJsonContent(new { Title = title, Description = "WebSocket objective coverage" })).ConfigureAwait(false);
             resp.EnsureSuccessStatusCode();
             return await JsonHelper.DeserializeAsync<Objective>(resp).ConfigureAwait(false);

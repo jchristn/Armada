@@ -18,6 +18,11 @@ namespace Armada.Runtimes
         public override string Name => "Codex";
 
         /// <summary>
+        /// Codex has a read-only mode: the read-only sandbox.
+        /// </summary>
+        public override bool SupportsReadOnly => true;
+
+        /// <summary>
         /// Codex does not support session resume.
         /// </summary>
         public override bool SupportsResume => false;
@@ -106,7 +111,13 @@ namespace Armada.Runtimes
             // Chat turns read the JSONL events themselves; a mission streaming its progress has them decoded.
             if (JsonOutput || StructuredProgressActive) args.Add("--json");
 
-            if (!CaptainRuntimeOptions.GetAutoApprove(captain))
+            if (ReadOnly)
+            {
+                // A shadow run: the read-only sandbox writes nothing, whatever the approval mode says.
+                args.Add("--sandbox");
+                args.Add("read-only");
+            }
+            else if (!CaptainRuntimeOptions.GetAutoApprove(captain))
             {
                 // No approval bypass: run sandboxed to the workspace (no network, no writes outside the worktree).
                 args.Add("--sandbox");

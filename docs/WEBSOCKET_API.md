@@ -2,7 +2,7 @@
 
 ## v1.3.0: captain capacity
 
-Captain create/update accepts `MaxConcurrency` (JSON `maxConcurrency`), clamped to 1..`Concurrency.MaxCaptainConcurrency` (hard ceiling 256). Creation defaults to 1 for CLI runtimes and 4 for ApiEndpoint/Mux, or configured server defaults. Routing prefers the eligible captain with the fewest active missions; see [SCHEDULING.md](SCHEDULING.md#capacity). Updates that omit it preserve the current value. Lowering it does not stop running work. REST, MCP and WebSocket return server-owned `ActiveMissionCount`, `ActiveMissionIds` and `CurrentSessionId`; client writes cannot replace these ownership fields. Planning/refinement/analysis are exclusive, and a quarantined captain accepts no new missions while existing work continues. The singular `CurrentMissionId` and `CurrentDockId` fields were removed in migration 121; use active mission IDs to find each mission’s dock and process. See [testing](CONCURRENCY_TESTING.md).
+Captain create/update accepts `MaxConcurrency` (JSON `maxConcurrency`), clamped to 1..`Concurrency.MaxCaptainConcurrency` (hard ceiling 256). Creation defaults to 1 for CLI runtimes and 4 for ApiEndpoint/Mux, or configured server defaults. Routing prefers the eligible captain with the fewest active missions; see [SCHEDULING.md](SCHEDULING.md#capacity). Updates that omit it preserve the current value. Lowering it does not stop running work. REST, MCP and WebSocket return server-owned `ActiveMissionCount`, `ActiveMissionIds` and `CurrentSessionId`; client writes cannot replace these ownership fields. Analysis is exclusive, and a quarantined captain accepts no new missions while existing work continues. The singular `CurrentMissionId` and `CurrentDockId` fields were removed in migration 121; use active mission IDs to find each mission’s dock and process. See [testing](CONCURRENCY_TESTING.md).
 
 **Contract:** 2.0
 **Default URL:** `ws://localhost:7890/ws`
@@ -52,15 +52,10 @@ If the selected deployment disconnects or the tunnel drops, the proxy closes the
   - [captain.changed](#captainchanged)
   - [employee.changed](#employeechanged)
   - [lineage.changed and freeze.changed](#lineagechanged-and-freezechanged)
+  - [employee.retuned and trial.changed](#employeeretuned-and-trialchanged)
   - [login.changed](#loginchanged)
   - [login.renewal_failed](#loginrenewal_failed)
   - [objective.changed](#objectivechanged)
-  - [objective-refinement-session.changed](#objective-refinement-sessionchanged)
-  - [objective-refinement-session.message.created](#objective-refinement-sessionmessagecreated)
-  - [objective-refinement-session.message.updated](#objective-refinement-sessionmessageupdated)
-  - [objective-refinement-session.summary.created](#objective-refinement-sessionsummarycreated)
-  - [objective-refinement-session.applied](#objective-refinement-sessionapplied)
-  - [objective-refinement-session.deleted](#objective-refinement-sessiondeleted)
   - [check-run.changed](#check-runchanged)
   - [deployment.changed](#deploymentchanged)
   - [deployment.progress](#deploymentprogress)
@@ -70,7 +65,7 @@ If the selected deployment disconnects or the tunnel drops, the proxy closes the
   - [approval-needed](#approval-needed)
   - [Conversation events](#conversation-events)
   - [CLI permission events](#cli-permission-events)
-  - [Planning session events](#planning-session-events)
+  - [Planning session events (removed in 2.0.0)](#planning-session-events-removed-in-200)
   - [Black box events](#black-box-events)
     - [blackbox.captured](#blackboxcaptured)
     - [blackbox.capture_failed](#blackboxcapture_failed)
@@ -132,7 +127,7 @@ entitled to:
 | Event family | Delivered to |
 |---|---|
 | Record events (`mission.changed`, `mission.activity`, `captain-selection.changed`, `approval-needed`, `voyage.changed`, `voyage.blockers_changed`, `captain.changed`, `employee.changed`, `login.changed`, `login.renewal_failed`, `check-run.changed`) | The owning user, a tenant administrator of the record's tenant, and a global administrator who already receives that tenant (the socket's own tenant, or every tenant after `{ "Route": "subscribe", "AllTenants": true }`). A record with no user id still reaches that tenant's tenant administrators and those global administrators. A record with no tenant id reaches global administrators only. |
-| Other entity changes (`objective.changed`, `lineage.changed`, `freeze.changed`, `deployment.*`, `incident.changed`, `runbook-execution.changed`, planning and objective-refinement session events, generic events) | Sockets of the entity's tenant. Global admins may opt in to every tenant with `{ "Route": "subscribe", "AllTenants": true }`. Events whose tenant cannot be resolved go to global admins only. |
+| Other entity changes (`objective.changed`, `lineage.changed`, `freeze.changed`, `deployment.*`, `incident.changed`, `runbook-execution.changed`, generic events) | Sockets of the entity's tenant. Global admins may opt in to every tenant with `{ "Route": "subscribe", "AllTenants": true }`. Events whose tenant cannot be resolved go to global admins only. |
 | Black box events (`blackbox.*`) | Sockets of the entry's tenant, plus global admins opted in to all tenants (not narrowed to the entry's owner). `blackbox.gc_completed` has no tenant and goes to global admins only. |
 | Ask Armada events (`conversation.*`, `turn.*` and `proposal.*`) | Only the sockets of the thread owner (same tenant and user). The all-tenants opt-in does not apply. |
 | CLI permission events (`cli_permission.*`) | The request's approvers and owner: global admins of the request's tenant or opted in to all tenants, the tenant's tenant admins, and the owner of the conversation or mission. Each copy carries that recipient's own `canDecide` and `canRemember`. |
@@ -226,7 +221,7 @@ Messages sent from the client to the server must include a `Route` field to sele
 ### Server-to-Client
 
 Every server message includes a `type` field. Pushed events use the envelope `type`, `message`, `data`, `timestamp`
-(UTC), where `message` is present only on events that carry one (generic, planning, refinement, and black box events);
+(UTC), where `message` is present only on events that carry one (generic, conversation, and black box events);
 command replies use `type` (`command.result` or `command.error`), `action`, `requestId` (when the command had one),
 `statusCode` (the HTTP status of the command's route), and `data` (results) or `error`, `code` and `data` (errors):
 
@@ -267,7 +262,7 @@ A global administrator may add `"AllTenants": true` to receive entity events of 
 
 **Server responds with:** a [`status.snapshot`](#statussnapshot) message.
 
-The client receives all broadcast events it is entitled to ([`mission.changed`](#missionchanged), [`voyage.changed`](#voyagechanged), [`captain.changed`](#captainchanged), [`objective.changed`](#objectivechanged), [`objective-refinement-session.changed`](#objective-refinement-sessionchanged), [`objective-refinement-session.message.created`](#objective-refinement-sessionmessagecreated), [`objective-refinement-session.message.updated`](#objective-refinement-sessionmessageupdated), [`objective-refinement-session.summary.created`](#objective-refinement-sessionsummarycreated), [`objective-refinement-session.applied`](#objective-refinement-sessionapplied), [`objective-refinement-session.deleted`](#objective-refinement-sessiondeleted), [`check-run.changed`](#check-runchanged), [`deployment.changed`](#deploymentchanged), [`deployment.progress`](#deploymentprogress), [`environment.health`](#environmenthealth), [`incident.changed`](#incidentchanged), [`runbook-execution.changed`](#runbook-executionchanged), [`approval-needed`](#approval-needed), [planning session events](#planning-session-events), [black box events](#black-box-events), and [generic events](#generic-events)) as they occur. [Conversation events](#conversation-events) go only to the thread owner's sockets.
+The client receives all broadcast events it is entitled to ([`mission.changed`](#missionchanged), [`voyage.changed`](#voyagechanged), [`captain.changed`](#captainchanged), [`objective.changed`](#objectivechanged), [`check-run.changed`](#check-runchanged), [`deployment.changed`](#deploymentchanged), [`deployment.progress`](#deploymentprogress), [`environment.health`](#environmenthealth), [`incident.changed`](#incidentchanged), [`runbook-execution.changed`](#runbook-executionchanged), [`approval-needed`](#approval-needed), [black box events](#black-box-events), and [generic events](#generic-events)) as they occur. [Conversation events](#conversation-events) go only to the thread owner's sockets.
 
 ---
 
@@ -722,6 +717,17 @@ a client that shows the tree reads it again.
 
 ---
 
+### employee.retuned and trial.changed
+
+Broadcast (2.0.0) to those who may read the employee: `employee.retuned` when a retune activates a revision, starts a
+trial or shadow run, or writes a project override; `trial.changed` when a trial starts, counts a run or ends. See
+[RETUNING.md](RETUNING.md).
+
+```json
+{ "type": "employee.retuned", "data": { "employeeId": "emp_abc123", "revisionId": "erv_abc123", "origin": "Person", "classes": ["Instructions"], "effect": "StartsTrial", "trialId": "trl_abc123", "changedUtc": "2026-12-17T09:00:00Z" }, "timestamp": "2026-12-17T09:00:00Z" }
+{ "type": "trial.changed", "data": { "trialId": "trl_abc123", "employeeId": "emp_abc123", "revisionId": "erv_abc123", "state": "Finished", "outcome": "Better", "changedUtc": "2026-12-18T09:00:00Z" }, "timestamp": "2026-12-18T09:00:00Z" }
+```
+
 ### lineage.changed and freeze.changed
 
 Broadcast (2.0.0) to the sockets of the tenant when a lineage opens, is frozen, is released or closes, and when a freeze is
@@ -911,190 +917,6 @@ Broadcast when an objective or backlog record is created or updated.
 |---|---|---|
 | `type` | string | Always `"objective.changed"` |
 | `data` | object | Full serialized `Objective` payload with enum values emitted as strings, including backlog metadata and linkage fields |
-| `timestamp` | string | ISO 8601 UTC timestamp |
-
----
-
-### objective-refinement-session.changed
-
-Broadcast when a backlog refinement session changes state.
-
-```json
-{
-  "type": "objective-refinement-session.changed",
-  "message": "Objective refinement session updated",
-  "data": {
-    "session": {
-      "id": "ors_abc123def456ghi789jk",
-      "objectiveId": "obj_abc123def456ghi789jk",
-      "captainId": "cpt_abc123def456ghi789jk",
-      "status": "Active"
-    }
-  },
-  "timestamp": "2026-03-07T12:35:00.000Z"
-}
-```
-
-| Field | Type | Description |
-|---|---|---|
-| `type` | string | Always `"objective-refinement-session.changed"` |
-| `message` | string | Human-readable event label |
-| `data.session` | object | Full serialized `ObjectiveRefinementSession` payload |
-| `timestamp` | string | ISO 8601 UTC timestamp |
-
----
-
-### objective-refinement-session.message.created
-
-Broadcast when a refinement transcript message is created.
-
-```json
-{
-  "type": "objective-refinement-session.message.created",
-  "message": "Objective refinement message created",
-  "data": {
-    "sessionId": "ors_abc123def456ghi789jk",
-    "objectiveId": "obj_abc123def456ghi789jk",
-    "message": {
-      "id": "orm_abc123def456ghi789jk",
-      "role": "User",
-      "sequence": 1,
-      "content": "Focus on rollback safety."
-    }
-  },
-  "timestamp": "2026-03-07T12:35:00.000Z"
-}
-```
-
-| Field | Type | Description |
-|---|---|---|
-| `type` | string | Always `"objective-refinement-session.message.created"` |
-| `message` | string | Human-readable event label |
-| `data.sessionId` | string | Refinement session ID (prefix `ors_`) |
-| `data.objectiveId` | string | Linked backlog/objective ID (prefix `obj_`) |
-| `data.message` | object | Full serialized `ObjectiveRefinementMessage` payload |
-| `timestamp` | string | ISO 8601 UTC timestamp |
-
----
-
-### objective-refinement-session.message.updated
-
-Broadcast when a refinement transcript message is updated, for example when an assistant turn finishes or selection state changes.
-
-```json
-{
-  "type": "objective-refinement-session.message.updated",
-  "message": "Objective refinement message updated",
-  "data": {
-    "sessionId": "ors_abc123def456ghi789jk",
-    "objectiveId": "obj_abc123def456ghi789jk",
-    "message": {
-      "id": "orm_def456ghi789jkl012mn",
-      "role": "Assistant",
-      "sequence": 2,
-      "isSelected": true
-    }
-  },
-  "timestamp": "2026-03-07T12:35:00.000Z"
-}
-```
-
-| Field | Type | Description |
-|---|---|---|
-| `type` | string | Always `"objective-refinement-session.message.updated"` |
-| `message` | string | Human-readable event label |
-| `data.sessionId` | string | Refinement session ID (prefix `ors_`) |
-| `data.objectiveId` | string | Linked backlog/objective ID (prefix `obj_`) |
-| `data.message` | object | Full serialized `ObjectiveRefinementMessage` payload |
-| `timestamp` | string | ISO 8601 UTC timestamp |
-
----
-
-### objective-refinement-session.summary.created
-
-Broadcast when Armada creates a structured refinement summary from the transcript.
-
-```json
-{
-  "type": "objective-refinement-session.summary.created",
-  "message": "Objective refinement summary created",
-  "data": {
-    "sessionId": "ors_abc123def456ghi789jk",
-    "messageId": "orm_def456ghi789jkl012mn",
-    "summary": {
-      "summary": "Stabilize rollback and verification sequencing."
-    }
-  },
-  "timestamp": "2026-03-07T12:35:00.000Z"
-}
-```
-
-| Field | Type | Description |
-|---|---|---|
-| `type` | string | Always `"objective-refinement-session.summary.created"` |
-| `message` | string | Human-readable event label |
-| `data.sessionId` | string | Refinement session ID (prefix `ors_`) |
-| `data.messageId` | string | Source transcript message ID (prefix `orm_`) |
-| `data.summary` | object | Serialized `ObjectiveRefinementSummaryResponse` payload |
-| `timestamp` | string | ISO 8601 UTC timestamp |
-
----
-
-### objective-refinement-session.applied
-
-Broadcast when Armada applies a refinement summary back to the linked backlog item. Unless the apply request set
-`EndSession` to `false` (default `true`), the session is then stopped, which releases its captain: expect
-`objective-refinement-session.changed` (status `Stopped`), `captain.changed`, and the generic
-`objective-refinement-session.stopped` event to follow.
-
-```json
-{
-  "type": "objective-refinement-session.applied",
-  "message": "Objective refinement summary applied",
-  "data": {
-    "sessionId": "ors_abc123def456ghi789jk",
-    "objectiveId": "obj_abc123def456ghi789jk",
-    "summary": {
-      "summary": "Stabilize rollback and verification sequencing."
-    }
-  },
-  "timestamp": "2026-03-07T12:35:00.000Z"
-}
-```
-
-| Field | Type | Description |
-|---|---|---|
-| `type` | string | Always `"objective-refinement-session.applied"` |
-| `message` | string | Human-readable event label |
-| `data.sessionId` | string | Refinement session ID (prefix `ors_`) |
-| `data.objectiveId` | string | Linked backlog/objective ID (prefix `obj_`) |
-| `data.summary` | object | Serialized `ObjectiveRefinementSummaryResponse` payload |
-| `timestamp` | string | ISO 8601 UTC timestamp |
-
----
-
-### objective-refinement-session.deleted
-
-Broadcast when a refinement session and its transcript are deleted (an active session is stopped first).
-
-```json
-{
-  "type": "objective-refinement-session.deleted",
-  "message": "Objective refinement session deleted",
-  "data": {
-    "sessionId": "ors_abc123def456ghi789jk",
-    "objectiveId": "obj_abc123def456ghi789jk"
-  },
-  "timestamp": "2026-03-07T12:35:00.000Z"
-}
-```
-
-| Field | Type | Description |
-|---|---|---|
-| `type` | string | Always `"objective-refinement-session.deleted"` |
-| `message` | string | Human-readable event label |
-| `data.sessionId` | string | Refinement session ID (prefix `ors_`) |
-| `data.objectiveId` | string | Linked backlog/objective ID (prefix `obj_`) |
 | `timestamp` | string | ISO 8601 UTC timestamp |
 
 ---
@@ -1326,25 +1148,10 @@ the receiving socket's identity (`canDecide` is false once the request is no lon
 }
 ```
 
-### Planning session events
+### Planning session events (removed in 2.0.0)
 
-Broadcast to the planning session's tenant. Field names are camelCase.
-
-| Type | Payload | When |
-|---|---|---|
-| `planning-session.changed` | `{ session }` | The session's status or metadata changed |
-| `planning-session.message.created` | `{ sessionId, message }` | A transcript message was added |
-| `planning-session.message.updated` | `{ sessionId, message }` | A streamed assistant message was updated |
-| `planning-session.thinking` | `{ sessionId, messageId, delta }` | Streamed reasoning for the running turn |
-| `planning-session.tool` | `{ sessionId, messageId, phase, id, name, arguments, ok, elapsedMs, result }` | A tool call started or completed |
-| `planning-session.summary.created` | `{ sessionId, messageId, draft }` | A dispatch draft was generated |
-| `planning-session.dispatch.created` | `{ sessionId, voyageId, messageId }` | A voyage was dispatched from the session |
-| `planning-session.deleted` | `{ sessionId }` | The session was deleted |
-
-`planning-session.created` and `planning-session.stopped` (and the refinement-session `created` and `stopped`
-events) are generic events (see below).
-
----
+The `planning-session.*` and `objective-refinement-session.*` events are no longer sent: planning happens in a
+conversation, whose turns send the [conversation events](#conversation-events).
 
 ### Black box events
 
@@ -1530,7 +1337,7 @@ recommendation `Recommendation <id> ...` (with `recommendationId` set).
 ### Generic Events
 
 Broadcast when the Admiral records an entity event that has no dedicated payload (deletions, purges, review
-decisions, landing outcomes, captain launches, planning and refinement session lifecycle). Every generic event has the
+decisions, landing outcomes, captain launches). Every generic event has the
 same payload. The generic event types in 1.0 (also listed in [API_SURFACE_2.0.md](API_SURFACE_2.0.md#events)) are:
 
 | Entity | Generic event types |
@@ -1541,8 +1348,6 @@ same payload. The generic event types in 1.0 (also listed in [API_SURFACE_2.0.md
 | Fleet | `fleet.batch_deleted` |
 | Merge queue | `merge.purged`, `merge.batch_purged` |
 | Mission | `mission.completed`, `mission.deleted`, `mission.landing_failed`, `mission.manual_complete_no_dock`, `mission.pull_request_open`, `mission.restarted`, `mission.review_approved`, `mission.review_denied`, `mission.work_produced`, `mission.batch_deleted`, the 1.7.0 stage time events `mission.stage_over_budget`, `mission.stage_rerouted` and `mission.stage_tiered_up_for_time` (see below), and [`mission.status_changed`](#missionstatus_changed) (which adds `status` and `previousStatus`) |
-| Objective refinement session | `objective-refinement-session.created`, `objective-refinement-session.stopped` |
-| Planning session | `planning-session.created`, `planning-session.stopped` |
 | Signal | `signal.batch_deleted` |
 | Vessel | `vessel.batch_deleted` |
 | Voyage | `voyage.deleted`, `voyage.batch_deleted` |
@@ -1586,11 +1391,6 @@ message carries the generic fields; the stored event's payload (`GET /api/v1/eve
 `Trigger` (`Budget` or `FirstResponse`), `Action`, `Reason`, the effective `FirstResponseTimeoutMs`, `StageBudgetMinutes`
 and `OverrunAction` each with its `*Source` (`Stage`, `Employee`, `Captain`, `Endpoint`, `Server`), `ElapsedMinutes`,
 `FirstResponseTimeouts`, `FromCaptainId`, `FromCaptainName` and `ToCaptainName`.
-
-Some planning and refinement session events (`planning-session.summary.created`, `planning-session.dispatch.created`,
-`planning-session.deleted`, `objective-refinement-session.summary.created`, `objective-refinement-session.applied`,
-`objective-refinement-session.deleted`) are delivered twice: once with their dedicated payload and once as a generic
-event with the same type. Tell them apart by the payload (`sessionId` versus `entityId`).
 
 ---
 
@@ -1650,7 +1450,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-507 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+543 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -2046,8 +1846,48 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `grant_authority` | `POST /api/v1/employees/{id}/authority` | `id` | `AuthorityGrantRequest` | Authenticated |
 | `revoke_authority` | `DELETE /api/v1/employees/{id}/authority/{itemId}` | `id`, `path.itemId` |  | Authenticated |
 | `preview_authority` | `POST /api/v1/employees/{id}/authority/preview` | `id` | `AuthorityPreviewRequest` | Authenticated |
+| `preview_move` | `POST /api/v1/employees/{id}/move/preview` | `id` | `MoveRequest` | Authenticated |
+| `move_employee` | `POST /api/v1/employees/{id}/move` | `id` | `MoveRequest` | Authenticated |
+| `preview_retire` | `POST /api/v1/employees/{id}/retire/preview` | `id` | `RetireRequest` | Authenticated |
+| `restore_employee` | `POST /api/v1/employees/{id}/restore` | `id` | `RestoreRequest` | Authenticated |
+| `preview_retune` | `POST /api/v1/employees/{id}/retune/preview` | `id` | `RetuneRequest` | Authenticated |
+| `retune_employee` | `POST /api/v1/employees/{id}/retune` | `id` | `RetuneRequest` | Authenticated |
+| `get_employee_locks` | `GET /api/v1/employees/{id}/locks` | `id` |  | Authenticated |
+| `lock_employee` | `PUT /api/v1/employees/{id}/locks` | `id` | `EmployeeLockRequest` | Authenticated |
+| `unlock_employee` | `DELETE /api/v1/employees/{id}/locks` | `id` |  | Authenticated |
+| `start_trial` | `POST /api/v1/employees/{id}/trials` | `id` | `TrialStartRequest` | Authenticated |
+| `get_trial` | `GET /api/v1/trials/{id}` | `id` |  | Authenticated |
+| `stop_trial` | `POST /api/v1/trials/{id}/stop` | `id` | `TrialStopRequest` | Authenticated |
+| `list_evaluation_sets` | `GET /api/v1/evaluation-sets` |  |  | Authenticated |
+| `approve_evaluation_set` | `PUT /api/v1/evaluation-sets/{packId}` | `id` | `EvaluationSetApprovalRequest` | Authenticated |
+| `withdraw_evaluation_set` | `DELETE /api/v1/evaluation-sets/{packId}` | `id` |  | Authenticated |
 | `get_organization_tree` | `GET /api/v1/organization/tree`; `GET /api/v1/organization/tree/{id}` for an id that starts with `emp_` | `id` (optional) or `data.employeeId` |  | Authenticated |
 | `preview_employee_priorities` | `POST /api/v1/captain-selection/employee-priorities/preview` |  | `EmployeePriorityPreviewRequest` | Authenticated |
+| `get_organization_advice` | `GET /api/v1/organization/advice` |  |  | Authenticated |
+| `list_organization_advice` | `POST /api/v1/organization/advice/enumerate` |  | `OrganizationAdviceQuery` | Authenticated |
+| `export_manifest` | `GET /api/v1/organization/manifest` |  |  | Authenticated |
+| `preview_manifest` | `POST /api/v1/organization/manifest/apply/preview` |  | `ManifestApplyRequest` | Authenticated |
+| `apply_manifest` | `POST /api/v1/organization/manifest/apply` |  | `ManifestApplyRequest` | Authenticated |
+| `list_manifest_applies` | `POST /api/v1/organization/manifest/applies/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `get_manifest_apply` | `GET /api/v1/organization/manifest/applies/{id}` | `id` |  | Authenticated |
+| `revert_manifest` | `POST /api/v1/organization/manifest/applies/{id}/revert` | `id` | `ManifestRevertRequest` | Authenticated |
+
+### Hiring and templates
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `hire_employee` | `POST /api/v1/employees/hire` |  | `HireRequest` | Authenticated |
+| `preview_hire` | `POST /api/v1/employees/hire/preview` |  | `HireRequest` | Authenticated |
+| `get_hire_request` | `GET /api/v1/hire-requests/{id}` | `id` |  | Authenticated |
+| `approve_hire_request` | `POST /api/v1/hire-requests/{id}/approve` | `id` | `HireRequestAnswer` | Authenticated |
+| `deny_hire_request` | `POST /api/v1/hire-requests/{id}/deny` | `id` | `HireRequestAnswer` | Authenticated |
+| `create_employee_template` | `POST /api/v1/employee-templates` |  | `EmployeeTemplateRequest` | TenantAdmin |
+| `import_employee_template` | `POST /api/v1/employee-templates/import` |  | `EmployeeTemplateImportRequest` | TenantAdmin |
+| `get_employee_template` | `GET /api/v1/employee-templates/{id}` | `id` |  | Authenticated |
+| `update_employee_template` | `PUT /api/v1/employee-templates/{id}` | `id` | `EmployeeTemplateRequest` | TenantAdmin |
+| `delete_employee_template` | `DELETE /api/v1/employee-templates/{id}` | `id` |  | TenantAdmin |
+| `list_employee_template_library` | `GET /api/v1/employee-templates/library` |  |  | Authenticated |
+| `get_employee_template_library_entry` | `GET /api/v1/employee-templates/library/{name}` | `id` |  | Authenticated |
 
 ### Lineages and freezes
 
@@ -2091,6 +1931,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `create_pipeline` | `POST /api/v1/pipelines` |  | `Pipeline` | Authenticated |
 | `update_pipeline` | `PUT /api/v1/pipelines/{name}` | `id` | `Pipeline` | Authenticated |
 | `delete_pipeline` | `DELETE /api/v1/pipelines/{name}` | `id` |  | Authenticated |
+| `preview_stage_resolution` | `POST /api/v1/pipelines/{name}/resolution/preview` | `id` | `StageResolutionPreviewRequest` | Authenticated |
 
 ### Objectives
 
@@ -2372,7 +2213,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `signals` | `signal` | `POST /api/v1/signals/enumerate` |  |
 | `events` | `event` | `POST /api/v1/events/enumerate` |  |
 | `merge_queue` | `mergequeue`, `merge_entries` | `POST /api/v1/merge-queue/enumerate` |  |
-| `objectives` | `objective`, `backlog`, `backlog_item`, `backlog_items` | `POST /api/v1/objectives/enumerate` |  |
+| `objectives` | `objective` | `POST /api/v1/objectives/enumerate` |  |
 | `jobs` | `job` | `POST /api/v1/jobs/enumerate` |  |
 | `inbox` |  | `POST /api/v1/inbox/enumerate` |  |
 | `model_endpoints` | `model_endpoint`, `endpoints` | `POST /api/v1/model-endpoints/enumerate` |  |
@@ -2398,6 +2239,10 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `agent_tasks` | `agent_task` | `POST /api/v1/agent-tasks/enumerate` |  |
 | `freezes` | `freeze` | `POST /api/v1/freezes/enumerate` |  |
 | `team_connections` | `team_connection`, `connections` | `POST /api/v1/team-connections/enumerate` |  |
+| `trials` | `trial` | `POST /api/v1/trials/enumerate` |  |
+| `employee_templates` | `employee_template` | `POST /api/v1/employee-templates/enumerate` |  |
+| `hire_requests` | `hire_request` | `POST /api/v1/hire-requests/enumerate` |  |
+| `employee_template_library` |  | `POST /api/v1/employee-templates/library/enumerate` |  |
 | `agent_audit` |  | `POST /api/v1/audit/agents/enumerate` |  |
 | `prompt_templates` | `prompt_template`, `templates`, `template` | `POST /api/v1/prompt-templates/enumerate` |  |
 | `pipelines` | `pipeline` | `POST /api/v1/pipelines/enumerate` |  |
@@ -2420,6 +2265,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 | Route | Why |
 |---|---|
+| `POST /api/v1/employees/{id}/retire` | Same act as DELETE /api/v1/employees/{id}, which the command retire_employee sends |
 | `POST /api/v1/authenticate` | Sign-in: a password stays off the socket, and a socket needs a credential to open |
 | `POST /api/v1/onboarding` | Sign-in: it creates the first credential of a person and takes a password |
 | `POST /api/v1/tenants/lookup` | Sign-in: it is asked before there is a credential |
@@ -2677,8 +2523,8 @@ recognize.
 | `lastUpdateUtc` | string | ISO 8601 last update timestamp |
 | `autoMergePullRequests` | bool \| null | Override the global auto-merge setting for pull requests opened by the `PullRequest` landing mode |
 | `landingMode` | string \| null | [LandingModeEnum](#landingmodeenum) -- per-voyage landing policy override |
-| `sourcePlanningSessionId` | string \| null | Planning session that dispatched the voyage |
-| `sourcePlanningMessageId` | string \| null | Planning message the voyage was dispatched from |
+| `sourceConversationId` | string \| null | Conversation that dispatched the voyage |
+| `sourceMessageId` | string \| null | Conversation message the voyage was dispatched from |
 
 #### Vessel
 
@@ -2858,8 +2704,6 @@ mission or a voyage's missions are read; WebSocket commands and events do not co
 |---|---|
 | `Idle` | Available for assignment |
 | `Working` | Actively working on a mission |
-| `Planning` | Reserved for a planning session |
-| `Refining` | Reserved for a backlog refinement session |
 | `Stalled` | Process appears stalled (no heartbeat) |
 | `Stopping` | In process of stopping |
 | `Quarantined` | Excluded from dispatch until its quarantine expires (usage-limit or auth failure, or crash loop) |

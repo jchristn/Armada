@@ -52,7 +52,7 @@ namespace Armada.Core.Models
         public string Source { get; set; } = string.Empty;
 
         /// <summary>
-        /// Identifier of the originating unit of work (mission id, chat/planning session id), when known.
+        /// Identifier of the originating unit of work (mission id, chat or conversation id), when known.
         /// </summary>
         public string? SourceId { get; set; } = null;
 

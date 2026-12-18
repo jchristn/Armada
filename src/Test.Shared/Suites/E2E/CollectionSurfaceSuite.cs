@@ -32,6 +32,7 @@ namespace Test.Shared.Suites.E2E
         // Routes whose 200 response is a bare list, with why the list is not a stored collection.
         private static readonly Dictionary<string, string> _UnpagedListRoutes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
+            ["GET /api/v1/evaluation-sets"] = "The battery packs a person approved in one tenant; there are few, and a person adds each",
             ["GET /api/v1/conversations/actions"] = "Fixed catalog defined in code",
             ["GET /api/v1/doctor"] = "One result for each check defined in code",
             ["GET /api/v1/missions/{id}/submissions"] = "One mission's newest 200 stage submissions (StageSubmissionAccessService.MaxSubmissions)",
@@ -41,14 +42,17 @@ namespace Test.Shared.Suites.E2E
         // single object, a summary, or a bounded read rather than a collection of stored rows.
         private static readonly Dictionary<string, string> _SingleObjectReads = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
+            ["GET /api/v1/evaluation-sets"] = "The battery packs a person approved in one tenant; there are few, and a person adds each",
             ["GET /api/v1/executives/templates"] = "Fixed catalog defined in code",
             ["GET /api/v1/credentials/{id}/reveal-scope"] = "The reveal scope of one token: at most RevealScopeRequest.MaxSecrets (100) secrets",
             ["GET /api/v1/outbound/allowed-networks"] = "The tenant's outbound allow list: at most OutboundAllowedNetworksRequest.MaxNetworks (100) entries",
+            ["GET /api/v1/employees/{id}/locks"] = "The locks of one employee: at most one per definition field",
             ["GET /api/v1/battery/packs/{packId}/files"] = "One text file selected by the required path query; UTF-8 content capped at 1 MiB",
             ["GET /openapi.json"] = "API document",
             ["GET /swagger"] = "API document viewer",
             ["GET /api/v1/conversations/actions"] = "Fixed catalog defined in code",
             ["GET /api/v1/whoami"] = "The caller",
+            ["GET /api/v1/organization/manifest"] = "One manifest document of the organization (AG-3.12)",
             ["GET /api/v1/credentials/{id}/approvals"] = "The approvals lent to one token, replaced as a whole (at most CollectionLimits.MaxConfigItems)",
             ["GET /api/v1/tenants/{id}/entitlements"] = "One tenant's plan limits (2.0.0)",
             ["GET /api/v1/tenants/{id}/usage"] = "One tenant's usage summary (2.0.0)",

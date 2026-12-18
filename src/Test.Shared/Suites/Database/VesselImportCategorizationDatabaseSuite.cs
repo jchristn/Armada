@@ -210,7 +210,7 @@ namespace Test.Shared.Suites.Database
                 reserved.ProcessId = 4242;
                 await db.Captains.UpdateAsync(reserved).ConfigureAwait(false);
 
-                AssertFalse(await db.Captains.TryReleaseAsync(Constants.DefaultTenantId, captain.Id, CaptainStateEnum.Planning).ConfigureAwait(false), "wrong state is not released");
+                AssertFalse(await db.Captains.TryReleaseAsync(Constants.DefaultTenantId, captain.Id, CaptainStateEnum.Working).ConfigureAwait(false), "wrong state is not released");
                 AssertTrue(await db.Captains.TryReleaseAsync(Constants.DefaultTenantId, captain.Id, CaptainStateEnum.Analyzing).ConfigureAwait(false), "release");
                 Captain released = (await db.Captains.ReadAsync(captain.Id).ConfigureAwait(false))!;
                 AssertEqual(CaptainStateEnum.Idle, released.State);

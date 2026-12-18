@@ -38,7 +38,7 @@ While a scope is frozen it gets no new turns, missions or message deliveries:
 | Queued mission, also one created later | Waits with the reason `Frozen`, and starts after the release |
 | Running mission | Finishes, and its landing waits for the release. With cancel it ends `Cancelled`, and what it did stays on its branch. It does not start again by itself: restart it when you want it |
 | A message to a frozen executive | Waits in the conversation's queue, and the turn starts after the release |
-| Check run, fleet action run, battery run, planning or refinement session | A new one is refused with `409` `Frozen`. One that runs finishes, or stops with cancel |
+| Check run, fleet action run, battery run | A new one is refused with `409` `Frozen`. One that runs finishes, or stops with cancel |
 | A dispatch by an agent | Refused with `409` `Frozen`. A person's own dispatch is accepted and waits |
 
 A run that was left to finish keeps the calls it needs to end well: it can read, submit its result and ask for a command
@@ -86,6 +86,10 @@ agent handed on, never counts.
 | `runsPerDay` | 2000 | Turns and missions of one organization in a day (UTC) | Freezes the executive with everyone below it |
 | `rootsOpened` | 200 | Lineages an organization opens by itself in a day (UTC) | Refuses the next with `GuardTripped` until the day ends |
 | `delegationDepth` | 4 | Assignments nested inside assignments (`assign_work`) | Refuses the assignment with `GuardTripped`; the manager does the work or tells whoever assigned it |
+| `treeDepth` | 5 | Levels below the root executive that an employee hires into | Refuses the hire with `GuardTripped` |
+| `span` | 12 | Direct reports of the manager of a hire | Refuses the hire with `GuardTripped` |
+| `headcount` | 50 | Employees in an organization, retired ones aside | Turns an employee's hire into a hire request |
+| `hireRate` | 10 | Hires by one employee in a day (UTC) | Turns an employee's hire into a hire request |
 
 Each is an object with `enabled` and `limit` (at least 1) in `settings.json`, for example:
 
@@ -96,7 +100,7 @@ Each is an object with `enabled` and `limit` (at least 1) in `settings.json`, fo
 }
 ```
 
-A guard freezes only what tripped it, records a guard event with the limit and the count, and waits for a person.
+The four hire guards are described in [HIRING.md](HIRING.md). A guard freezes only what tripped it, records a guard event with the limit and the count, and waits for a person.
 Releasing a guard's freeze allows as much again: a lineage frozen at 200 runs to 400 before the guard stops it a second
 time. To end the work instead, close the lineage after cancelling what is left, or keep it frozen.
 

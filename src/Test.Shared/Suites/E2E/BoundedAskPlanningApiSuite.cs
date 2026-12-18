@@ -169,11 +169,11 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(CollectionLimits.MaxConfigItems, objective.Tags.Count, "every tag stored");
 
                 await AssertRestLimitAsync(await admin.PostAsync("/api/v1/objectives", JsonHelper.ToJsonContent(new { Title = "Too many tags", Tags = overLimit })).ConfigureAwait(false), "Tags", CollectionLimits.MaxConfigItems).ConfigureAwait(false);
-                await AssertRestLimitAsync(await admin.PostAsync("/api/v1/backlog", JsonHelper.ToJsonContent(new { Title = "Too many criteria", AcceptanceCriteria = overLimit })).ConfigureAwait(false), "AcceptanceCriteria", CollectionLimits.MaxConfigItems).ConfigureAwait(false);
+                await AssertRestLimitAsync(await admin.PostAsync("/api/v1/objectives", JsonHelper.ToJsonContent(new { Title = "Too many criteria", AcceptanceCriteria = overLimit })).ConfigureAwait(false), "AcceptanceCriteria", CollectionLimits.MaxConfigItems).ConfigureAwait(false);
                 List<string> vessels = Enumerable.Range(0, CollectionLimits.MaxLinkedIds + 1).Select(i => "vsl_none" + i).ToList();
                 await AssertRestLimitAsync(await admin.PutAsync("/api/v1/objectives/" + objective.Id, JsonHelper.ToJsonContent(new { VesselIds = vessels })).ConfigureAwait(false), "VesselIds", CollectionLimits.MaxLinkedIds).ConfigureAwait(false);
                 List<object> items = Enumerable.Range(0, CollectionLimits.MaxRequestItems + 1).Select(i => (object)new { ObjectiveId = "obj_none" + i, Rank = i }).ToList();
-                await AssertRestLimitAsync(await admin.PostAsync("/api/v1/backlog/reorder", JsonHelper.ToJsonContent(new { Items = items })).ConfigureAwait(false), "Items", CollectionLimits.MaxRequestItems).ConfigureAwait(false);
+                await AssertRestLimitAsync(await admin.PostAsync("/api/v1/objectives/reorder", JsonHelper.ToJsonContent(new { Items = items })).ConfigureAwait(false), "Items", CollectionLimits.MaxRequestItems).ConfigureAwait(false);
 
                 ObjectiveReorderResult reordered = await JsonHelper.DeserializeAsync<ObjectiveReorderResult>(await admin.PostAsync("/api/v1/objectives/reorder", JsonHelper.ToJsonContent(new { Items = new[] { new { ObjectiveId = objective.Id, Rank = 42 } } })).ConfigureAwait(false)).ConfigureAwait(false);
                 AssertEqual(1, reordered.Updated, "reorder counts what it changed");
@@ -183,7 +183,7 @@ namespace Test.Shared.Suites.E2E
 
                 using HttpClient mcp = new HttpClient { BaseAddress = fx.McpClient.BaseAddress };
                 mcp.DefaultRequestHeaders.Add("Authorization", "Bearer " + fx.AdminToken);
-                AssertMcpLimit(await ToolTextAsync(mcp, "create_backlog_item", new { title = "Too many tags", tags = overLimit }).ConfigureAwait(false));
+                AssertMcpLimit(await ToolTextAsync(mcp, "create_objective", new { title = "Too many tags", tags = overLimit }).ConfigureAwait(false));
                 AssertMcpLimit(await ToolTextAsync(mcp, "update_objective", new { objectiveId = objective.Id, vesselIds = vessels }).ConfigureAwait(false));
                 AssertMcpLimit(await ToolTextAsync(mcp, "reorder_objectives", new { items = Enumerable.Range(0, CollectionLimits.MaxRequestItems + 1).Select(i => new { objectiveId = "obj_none" + i, rank = i }).ToList() }).ConfigureAwait(false));
                 AssertMcpLimit(await ToolTextAsync(mcp, "create_memory", new { content = "Too many tags", tags = overLimit }).ConfigureAwait(false));
@@ -191,67 +191,6 @@ namespace Test.Shared.Suites.E2E
                 Objective stored = await JsonHelper.DeserializeAsync<Objective>(await admin.GetAsync("/api/v1/objectives/" + objective.Id).ConfigureAwait(false)).ConfigureAwait(false);
                 AssertEqual(0, stored.VesselIds.Count, "a rejected update changes nothing");
                 await admin.DeleteAsync("/api/v1/objectives/" + objective.Id).ConfigureAwait(false);
-            }));
-
-            cases.Add(CaseAsync("planning_and_refinement_transcripts_paged", "Planning and refinement details count their transcript; the transcript pages newest first on REST and MCP and is 404 to another tenant", TestTags.Positive, async () =>
-            {
-                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
-                E2ETenantUser alice = await E2ETenantUser.CreateAsync(fx.AuthClient, "bndplan").ConfigureAwait(false);
-                E2ETenantUser carol = await E2ETenantUser.CreateAsync(fx.AuthClient, "bndplanc").ConfigureAwait(false);
-                using HttpClient a = alice.CreateClient(fx.BaseUrl);
-                using HttpClient c = carol.CreateClient(fx.BaseUrl);
-
-                string planningId;
-                string refinementId;
-                using (DatabaseDriver db = await OpenDatabaseAsync(fx).ConfigureAwait(false))
-                {
-                    Captain captain = await db.Captains.CreateAsync(new Captain("bounded-planner") { TenantId = alice.TenantId, UserId = alice.UserId }).ConfigureAwait(false);
-                    Vessel vessel = await db.Vessels.CreateAsync(new Vessel("bounded-plan", "https://example.invalid/bounded-plan.git") { TenantId = alice.TenantId, UserId = alice.UserId }).ConfigureAwait(false);
-                    PlanningSession planning = new PlanningSession { TenantId = alice.TenantId, UserId = alice.UserId, CaptainId = captain.Id, VesselId = vessel.Id, Title = "Bounded plan", Status = PlanningSessionStatusEnum.Stopped };
-                    planning = await db.PlanningSessions.CreateAsync(planning).ConfigureAwait(false);
-                    planningId = planning.Id;
-                    for (int i = 1; i <= 15; i++)
-                        await db.PlanningSessionMessages.CreateAsync(new PlanningSessionMessage { PlanningSessionId = planning.Id, TenantId = alice.TenantId, UserId = alice.UserId, Role = i % 2 == 1 ? "User" : "Assistant", Sequence = i, Content = "plan " + i }).ConfigureAwait(false);
-
-                    Objective objective = await db.Objectives.CreateAsync(new Objective { Title = "Bounded refine", TenantId = alice.TenantId, UserId = alice.UserId }).ConfigureAwait(false);
-                    ObjectiveRefinementSession refinement = new ObjectiveRefinementSession { ObjectiveId = objective.Id, TenantId = alice.TenantId, UserId = alice.UserId, CaptainId = captain.Id, Title = "Bounded refinement", Status = ObjectiveRefinementSessionStatusEnum.Stopped };
-                    refinement = await db.ObjectiveRefinementSessions.CreateAsync(refinement).ConfigureAwait(false);
-                    refinementId = refinement.Id;
-                    for (int i = 1; i <= 12; i++)
-                        await db.ObjectiveRefinementMessages.CreateAsync(new ObjectiveRefinementMessage { ObjectiveRefinementSessionId = refinement.Id, ObjectiveId = objective.Id, TenantId = alice.TenantId, UserId = alice.UserId, Role = "User", Sequence = i, Content = "refine " + i }).ConfigureAwait(false);
-                }
-
-                string planningJson = await (await a.GetAsync("/api/v1/planning-sessions/" + planningId).ConfigureAwait(false)).Content.ReadAsStringAsync().ConfigureAwait(false);
-                AssertEqual(15L, JsonHelper.Deserialize<PlanningSessionDetail>(planningJson).MessageCount, "planning detail counts the transcript");
-                AssertFalse(planningJson.Contains("\"Messages\"", StringComparison.Ordinal), "planning detail embeds no transcript");
-                EnumerationResult<PlanningSessionMessage> newest = await PostPageAsync<PlanningSessionMessage>(a, "/api/v1/planning-sessions/" + planningId + "/messages/enumerate", new { MaxResults = 10 }).ConfigureAwait(false);
-                AssertEqual(15L, newest.TotalRecords, "transcript length");
-                AssertEqual("plan 15", newest.Objects.First().Content, "newest first");
-                EnumerationResult<PlanningSessionMessage> older = await PostPageAsync<PlanningSessionMessage>(a, "/api/v1/planning-sessions/" + planningId + "/messages/enumerate", new { Skip = 10, MaxResults = 10 }).ConfigureAwait(false);
-                AssertEqual(5, older.Objects.Count, "final page");
-                AssertEqual(15, newest.Objects.Concat(older.Objects).Select(m => m.Id).Distinct().Count(), "every message once");
-                AssertStatusCode(HttpStatusCode.NotFound, await c.PostAsync("/api/v1/planning-sessions/" + planningId + "/messages/enumerate", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false));
-                EnumerationResult<PlanningSession> sessions = await PostPageAsync<PlanningSession>(a, "/api/v1/planning-sessions/enumerate", new { Status = "Stopped" }).ConfigureAwait(false);
-                AssertTrue(sessions.Objects.Any(s => s.Id == planningId), "planning sessions page in the database with the status filter");
-                AssertFalse((await PostPageAsync<PlanningSession>(c, "/api/v1/planning-sessions/enumerate", new { MaxResults = 1000 }).ConfigureAwait(false)).Objects.Any(s => s.Id == planningId), "another tenant does not see it");
-
-                string refinementJson = await (await a.GetAsync("/api/v1/objective-refinement-sessions/" + refinementId).ConfigureAwait(false)).Content.ReadAsStringAsync().ConfigureAwait(false);
-                AssertEqual(12L, JsonHelper.Deserialize<ObjectiveRefinementSessionDetail>(refinementJson).MessageCount, "refinement detail counts the transcript");
-                AssertFalse(refinementJson.Contains("\"Messages\"", StringComparison.Ordinal), "refinement detail embeds no transcript");
-                EnumerationResult<ObjectiveRefinementMessage> oldest = await PostPageAsync<ObjectiveRefinementMessage>(a, "/api/v1/objective-refinement-sessions/" + refinementId + "/messages/enumerate", new { MaxResults = 5, Order = "CreatedAscending" }).ConfigureAwait(false);
-                AssertEqual(12L, oldest.TotalRecords, "refinement transcript length");
-                AssertEqual("refine 1", oldest.Objects.First().Content, "oldest first on request");
-                AssertStatusCode(HttpStatusCode.NotFound, await c.PostAsync("/api/v1/objective-refinement-sessions/" + refinementId + "/messages/enumerate", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false));
-
-                using HttpClient mcpA = McpAs(fx, alice);
-                EnumerationResult<PlanningSessionMessage> mcpPlanning = JsonHelper.Deserialize<EnumerationResult<PlanningSessionMessage>>(await ToolTextAsync(mcpA, "list_backlog_planning_session_messages", new { sessionId = planningId, maxResults = 4 }).ConfigureAwait(false));
-                AssertEqual(15L, mcpPlanning.TotalRecords, "MCP planning transcript total");
-                AssertEqual(4, mcpPlanning.Objects.Count, "MCP planning page size");
-                EnumerationResult<ObjectiveRefinementMessage> mcpRefinement = JsonHelper.Deserialize<EnumerationResult<ObjectiveRefinementMessage>>(await ToolTextAsync(mcpA, "list_backlog_refinement_session_messages", new { sessionId = refinementId, maxResults = 4 }).ConfigureAwait(false));
-                AssertEqual(12L, mcpRefinement.TotalRecords, "MCP refinement transcript total");
-                string mcpPlanningDetail = await ToolTextAsync(mcpA, "get_backlog_planning_session", new { sessionId = planningId }).ConfigureAwait(false);
-                AssertFalse(mcpPlanningDetail.Contains("\"messages\"", StringComparison.OrdinalIgnoreCase), "MCP planning detail embeds no transcript: " + mcpPlanningDetail);
-                AssertTrue(mcpPlanningDetail.Contains("linkedObjectiveCount", StringComparison.OrdinalIgnoreCase), "MCP planning detail counts its linked objectives");
             }));
 
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Bounded Ask, planning, refinement, objective, and memory collections", cases: cases);

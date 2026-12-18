@@ -2,7 +2,9 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { createConversation } from 'armada-ai-client';
 import { readSettings } from './config';
+import { describeError } from './transport/errors';
 import { loadCatalog } from './i18n';
 import { ConnectionManager } from './connection/connectionManager';
 import { harborDirectory, tuiPreferencesPath } from './connection/endpoints';
@@ -25,7 +27,6 @@ import { DetailPanelManager } from './surfaces/ops/detailPanels';
 import { registerExtraCommands } from './surfaces/ops/extraCommands';
 import { registerLocalCommands, watchNeedsYou } from './surfaces/ops/localCommands';
 import { registerLoginCommands } from './surfaces/ops/loginCommands';
-import { PLANNING, REFINEMENT, SessionChatManager } from './surfaces/sessions/sessionChat';
 import { registerVesselWorkspace } from './surfaces/workspace/vesselFileSystem';
 import { ARMADA_DOCUMENT_SCHEME, ArmadaDocumentProvider } from './surfaces/ops/opsDocuments';
 import { registerOpsCommands } from './surfaces/ops/opsCommands';
@@ -130,8 +131,16 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   context.subscriptions.push(bus.subscribe((event) => ops.onEvent(event.type)), bus.onPoll(() => void ops.refreshAll()));
 
   // Backlog, Fleet Actions, Delivery, Configuration, Activity and System: every other kind of record, natively.
-  const sessions = new SessionChatManager(bus);
-  context.subscriptions.push(sessions);
+  // Planning happens in a conversation since 2.0.0: create it on the vessel and open it with the prompt as a draft.
+  const openPlanningConversation = async (request: { title: string; vesselId: string; objectiveId?: string; prompt: string }): Promise<void> => {
+    try {
+      const conversation = await createConversation({ title: request.title, vesselId: request.vesselId, objectiveId: request.objectiveId ?? null });
+      await askView.openConversation(conversation.id);
+      if (request.prompt) askView.prefill(request.prompt);
+    } catch (err) {
+      void vscode.window.showErrorMessage(`Armada: ${describeError(err)}`);
+    }
+  };
   const pickOne = async (title: string, items: Array<{ label: string; description?: string; id: string }>): Promise<string | undefined> => (await vscode.window.showQuickPick(items, { title, matchOnDescription: true }))?.id;
   const specs = resourceCatalog({
     pickCaptain: async (title) => {
@@ -142,8 +151,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
       if (ops.state('fleet') !== 'ready') await ops.refresh('fleet');
       return pickOne(title, ops.vessels.map((v) => ({ label: v.name, description: v.repoUrl ?? undefined, id: v.id })));
     },
-    openPlanning: (id) => sessions.open(PLANNING, id),
-    openRefinement: (id) => sessions.open(REFINEMENT, id),
+    openPlanningConversation,
     pickVessels: async (title) => {
       if (ops.state('fleet') !== 'ready') await ops.refresh('fleet');
       const picked = await vscode.window.showQuickPick(ops.vessels.map((v) => ({ label: v.name, description: v.repoUrl ?? undefined, id: v.id })), { title, canPickMany: true, matchOnDescription: true });
@@ -218,7 +226,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
     if (node) await navView.reveal(node, { expand: true, focus: false, select: false });
   }));
   // Kinds whose records change through live events reload when they arrive (others on the poll tick).
-  const liveKinds: Record<string, string> = { 'deployment.': 'deployment', 'incident.': 'incident', 'objective.': 'backlog', 'planning-session.': 'planningSession', 'captain-selection.': 'captain', 'employee.': 'employee' };
+  const liveKinds: Record<string, string> = { 'deployment.': 'deployment', 'incident.': 'incident', 'objective.': 'backlog', 'captain-selection.': 'captain', 'employee.': 'employee' };
   context.subscriptions.push(bus.subscribe((event) => {
     for (const [prefix, key] of Object.entries(liveKinds)) {
       const spec = specs.find((s) => s.key === key);
@@ -226,7 +234,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
     }
   }));
 
-  context.subscriptions.push(...registerExtraCommands({ store: ops, connection, openPlanning: (id) => sessions.open(PLANNING, id) }));
+  context.subscriptions.push(...registerExtraCommands({ store: ops, connection, openPlanningConversation }));
   context.subscriptions.push(...registerLocalCommands(connection, String((context.extension.packageJSON as { version?: string } | undefined)?.version ?? '')));
   context.subscriptions.push(...registerVesselWorkspace((vesselId) => ops.vesselName(vesselId)));
   context.subscriptions.push(watchNeedsYou(ops, () => vscode.workspace.getConfiguration('armada').get<boolean>('notifications.needsYou', true) !== false));

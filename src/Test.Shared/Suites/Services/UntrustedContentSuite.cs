@@ -342,19 +342,14 @@ namespace Test.Shared.Suites.Services
                     Mission original = new Mission { Title = "Original", FailureReason = reason, CommitHash = "0123456789abcdef", BranchName = "b" };
                     return Task.FromResult(MissionRecoveryCoordinator.BuildRescueBrief(original, new Incident(), String.Empty) + MissionRecoveryCoordinator.BuildIntegrationRescueBrief(original, new Incident(), String.Empty));
                 },
-                ["objective.refinement"] = () =>
+                ["conversation.vessel"] = () =>
                 {
-                    List<ObjectiveRefinementMessage> messages = new List<ObjectiveRefinementMessage> { new ObjectiveRefinementMessage { Role = "User", Sequence = 1, Content = Long() + _Hostile } };
-                    string context = ObjectiveRefinementCoordinator.RenderContext(new ObjectiveRefinementSession(), Imported(), new Captain("c"), null, messages, "Language: English.");
-                    AssertTrue(UntrustedContent.HasGuidance(context), "the context explains the mark");
-                    return Task.FromResult(context);
-                },
-                ["planning.session"] = () =>
-                {
-                    List<PlanningSessionMessage> messages = new List<PlanningSessionMessage> { new PlanningSessionMessage { Role = "User", Sequence = 1, Content = "Backlog Item: " + _Title + "\n" + _Hostile + "\nPlan it." } };
-                    string context = PlanningSessionCoordinator.RenderContext(new PlanningSession(), new Captain("c"), new Vessel("v", "https://example.com/r.git"), new Dock("vsl_x"), messages, String.Empty, new[] { Imported() }, "Language: English.");
+                    Vessel vessel = new Vessel("v", "https://example.com/r.git") { ProjectContext = "Project rules." };
+                    string section = Armada.Server.Ask.ReadingDockPrompt.Render(vessel, new Dock("vsl_x") { WorktreePath = "/docks/reading", BranchName = "armada/reading/cnv_x" }, null, new List<Armada.Server.Ask.ReadingDockPlaybook>());
+                    string context = Armada.Server.Ask.ReadingDockPrompt.Compose("Backlog Item: " + _Title + "\n" + _Hostile + "\nPlan it.", new[] { Imported() }, section);
                     AssertTrue(UntrustedContent.HasGuidance(context), "the context explains the mark");
                     AssertContains("Plan it.", UntrustedContent.OutsideText(context));
+                    AssertContains("armada/reading/cnv_x", context, "the reading dock is named");
                     return Task.FromResult(context);
                 },
                 ["fleet.categorization"] = FleetManifestAsync,
@@ -437,8 +432,6 @@ namespace Test.Shared.Suites.Services
             {
                 Imported(),
                 new EnumerationResult<Objective> { Objects = new List<Objective> { Imported() } },
-                new ObjectiveRefinementSessionDetail { Objective = Imported() },
-                new ObjectiveRefinementApplyResponse { Objective = Imported() },
                 new CheckRun { Output = _Hostile, Summary = _Hostile },
                 new EnumerationResult<CheckRun> { Objects = new List<CheckRun> { new CheckRun { Output = _Hostile } } },
                 new MergeEntry { TestOutput = _Hostile },

@@ -18,7 +18,9 @@ namespace Armada.Tui.Routing
             ["/personas/:name"] = "/employees/:name",
             ["/ask"] = TabLinks.ExecutivesPath,
             ["/ask/:conversationId"] = TabLinks.ExecutiveConversationPath + ":conversationId",
-            ["/approvals"] = TabLinks.DecisionsPath
+            ["/approvals"] = TabLinks.DecisionsPath,
+            ["/planning"] = TabLinks.ExecutivesPath,
+            ["/planning/:sessionId"] = TabLinks.ExecutiveConversationPath + ":sessionId"
         };
 
         /// <summary>
@@ -27,7 +29,17 @@ namespace Armada.Tui.Routing
         public static IReadOnlyDictionary<string, string> Tabs { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["/configuration?tab=personas"] = TabLinks.EmployeesPath,
-            ["/server?tab=credentials"] = TabLinks.AccessPath
+            ["/server?tab=credentials"] = TabLinks.AccessPath,
+            ["/dispatch?tab=planning"] = TabLinks.ExecutivesPath
+        };
+
+        /// <summary>
+        /// Retired hub tabs that opened one record named by a query parameter, with the path prefix the record now opens
+        /// under. A link without the parameter falls back to <see cref="Tabs"/>.
+        /// </summary>
+        public static IReadOnlyDictionary<string, RetiredTabRecord> TabRecords { get; } = new Dictionary<string, RetiredTabRecord>(StringComparer.Ordinal)
+        {
+            ["/dispatch?tab=planning"] = new RetiredTabRecord("session", TabLinks.ExecutiveConversationPath)
         };
     }
 }

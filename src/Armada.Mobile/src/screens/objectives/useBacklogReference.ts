@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { listBacklog, listCaptains, listFleets, listPipelines, listVessels } from 'armada-ai-client';
+import { listObjectives, listCaptains, listFleets, listPipelines, listVessels } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import type { Captain, Fleet, Objective, Pipeline, Vessel } from 'armada-ai-client/types/models';
 import { sortByName } from '@dashboard/lib/sortByName';
@@ -21,7 +21,7 @@ export interface BacklogReference {
 
 /**
  * Loads the backlog reference data once per screen (the dashboard's ObjectiveDetail does the same five calls) and
- * keeps captain states current (captain.changed) so the refinement captain picker shows who is idle.
+ * keeps captain states current (captain.changed).
  */
 export function useBacklogReference(options: { captains?: boolean; pipelines?: boolean; objectives?: boolean } = {}): BacklogReference {
   const { captains = true, pipelines = true, objectives = true } = options;
@@ -31,7 +31,7 @@ export function useBacklogReference(options: { captains?: boolean; pipelines?: b
       listAll(listVessels),
       captains ? listAll(listCaptains) : Promise.resolve(null),
       pipelines ? listAll(listPipelines) : Promise.resolve(null),
-      objectives ? listAll(listBacklog) : Promise.resolve(null),
+      objectives ? listAll(listObjectives) : Promise.resolve(null),
     ]);
     return {
       fleets: fleetResult?.objects ?? [],

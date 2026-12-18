@@ -237,8 +237,9 @@ namespace Test.Shared.Suites.Database
                         }
 
                         AssertTrue(await TableExistsAsync(conn, "objectives").ConfigureAwait(false), "objectives table should exist");
-                        AssertTrue(await TableExistsAsync(conn, "objective_refinement_sessions").ConfigureAwait(false), "objective_refinement_sessions table should exist");
-                        AssertTrue(await TableExistsAsync(conn, "objective_refinement_messages").ConfigureAwait(false), "objective_refinement_messages table should exist");
+                        // Migration 221 (AG-3.17) drops the refinement tables that migration 42 created.
+                        AssertFalse(await TableExistsAsync(conn, "objective_refinement_sessions").ConfigureAwait(false), "objective_refinement_sessions table is dropped");
+                        AssertFalse(await TableExistsAsync(conn, "objective_refinement_messages").ConfigureAwait(false), "objective_refinement_messages table is dropped");
                         AssertTrue(await ColumnExistsAsync(conn, "objectives", "backlog_state").ConfigureAwait(false), "objectives.backlog_state should exist");
                         AssertTrue(await ColumnExistsAsync(conn, "objectives", "deployment_ids_json").ConfigureAwait(false), "objectives.deployment_ids_json should exist");
                         AssertTrue(await ColumnExistsAsync(conn, "objectives", "incident_ids_json").ConfigureAwait(false), "objectives.incident_ids_json should exist");

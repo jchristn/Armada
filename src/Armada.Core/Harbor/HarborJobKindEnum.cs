@@ -30,18 +30,6 @@ namespace Armada.Core.Harbor
         AskTurn,
 
         /// <summary>
-        /// A planning session.
-        /// </summary>
-        [EnumMember(Value = "Planning")]
-        Planning,
-
-        /// <summary>
-        /// An objective refinement session.
-        /// </summary>
-        [EnumMember(Value = "Refinement")]
-        Refinement,
-
-        /// <summary>
         /// A vessel's model context build.
         /// </summary>
         [EnumMember(Value = "ContextBuild")]

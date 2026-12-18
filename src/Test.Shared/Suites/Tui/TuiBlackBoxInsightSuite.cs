@@ -46,7 +46,7 @@ namespace Test.Shared.Suites.Tui
 
             cases.Add(TuiCase.Sync(Suite, "dispatch_preview_and_warnings", "Dispatch: Alt+P previews overlaps and brief lint for the vessel; Ctrl+S shows the warnings the voyage response carries", () =>
             {
-                StubHttpHandler stub = TuiOpsPlanningSuite.Stub();
+                StubHttpHandler stub = TuiOpsDispatchSuite.Stub();
                 stub.Json("POST", "/api/v1/vessels/vsl_demo/overlap-preview", PreviewJson);
                 stub.Json("POST", "/api/v1/voyages", "{\"Id\":\"vyg_9\",\"Title\":\"Fix it\"," + WarningsJson + "}");
                 using (TuiTestHost host = TuiCase.SignedIn(150, 55, "/dispatch", stub))
@@ -79,7 +79,7 @@ namespace Test.Shared.Suites.Tui
 
             cases.Add(TuiCase.Sync(Suite, "dispatch_preview_without_vessel_or_text", "Without a vessel the preview lints the brief only; with no text it calls nothing; a clean dispatch shows no warnings", () =>
             {
-                StubHttpHandler stub = TuiOpsPlanningSuite.Stub();
+                StubHttpHandler stub = TuiOpsDispatchSuite.Stub();
                 stub.Json("POST", "/api/v1/missions/lint-brief", LintJson);
                 stub.Json("POST", "/api/v1/voyages", "{\"Id\":\"vyg_9\",\"Title\":\"Fix it\"}");
                 using (TuiTestHost host = TuiCase.SignedIn(150, 55, "/dispatch", stub))
@@ -109,7 +109,7 @@ namespace Test.Shared.Suites.Tui
 
             cases.Add(TuiCase.Sync(Suite, "create_mission_dialog_preview_and_warnings", "Create Mission: Alt+P in the dialog previews; the created mission's warnings open in a viewer", () =>
             {
-                StubHttpHandler stub = TuiOpsPlanningSuite.Stub();
+                StubHttpHandler stub = TuiOpsDispatchSuite.Stub();
                 stub.Page("/api/v1/missions/summaries", "[]");
                 stub.Json("POST", "/api/v1/vessels/vsl_demo/overlap-preview", PreviewJson);
                 stub.Json("POST", "/api/v1/missions/lint-brief", LintJson);
@@ -145,7 +145,7 @@ namespace Test.Shared.Suites.Tui
 
             cases.Add(TuiCase.Sync(Suite, "create_voyage_warnings", "Create Voyage: Alt+P previews every mission; the voyage's warnings open after it is created", () =>
             {
-                StubHttpHandler stub = TuiOpsPlanningSuite.Stub();
+                StubHttpHandler stub = TuiOpsDispatchSuite.Stub();
                 stub.Json("POST", "/api/v1/vessels/vsl_demo/overlap-preview", PreviewJson);
                 stub.Json("POST", "/api/v1/voyages", "{\"Id\":\"vyg_7\",\"Title\":\"Batch\"," + WarningsJson + "}");
                 stub.Json("GET", "/api/v1/voyages/vyg_7", "{\"Voyage\":{\"Id\":\"vyg_7\",\"Title\":\"Batch\",\"Status\":\"Open\"},\"TotalMissions\":0,\"MissionCountsByStatus\":{}}");

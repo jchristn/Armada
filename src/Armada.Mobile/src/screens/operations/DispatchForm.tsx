@@ -33,7 +33,7 @@ export const DISPATCH_NAVIGATE_DELAY_MS = 1500;
  * The Dispatch tab (the dashboard's Dispatch page): vessel with its readiness, pipeline, priority, optional voyage
  * title, the description, playbooks, who runs it (1.6.0 captain target with its live preview: this captain, any captain
  * on a login, any captain of a runtime, or lowest usage of a runtime), and a captain per pipeline step (or one for every step). Dispatching creates a
- * voyage and opens it. `prefill` is the draft a link carried (from a vessel, planning session, workspace, incident,
+ * voyage and opens it. `prefill` is the draft a link carried (from a vessel, workspace, incident,
  * or backlog item). The form is its own scrolling screen (`header` scrolls above it, for the hub's tab bar) with the
  * Dispatch button and its result in a footer that stays reachable.
  */

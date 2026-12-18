@@ -57,6 +57,9 @@ namespace Test.Shared.Suites.E2E
             ["update_skill"] = "skill (SkillService reads it through ScopedVisibility; covered by Services.Directory skills_refused)",
             ["delete_skill"] = "skill (SkillService reads it through ScopedVisibility; covered by Services.Directory skills_refused)",
             ["connect_teams"] = "employees (TeamConnectionService reads the caller's tenant only; covered by Services.Directory team_connection_rules)",
+            ["get_trial"] = "trial (TrialService reads it in the caller's tenant only; covered by E2E.Trials)",
+            ["stop_trial"] = "trial (TrialService reads it in the caller's tenant only; covered by E2E.Trials)",
+            ["revert_manifest"] = "manifest apply (OrganizationManifestService reads it in the caller's tenant only, and a revert takes a signed-in person; covered by E2E.Manifests)",
             ["disconnect_teams"] = "team connection (TeamConnectionService reads the caller's tenant only; covered by Services.Directory team_connection_rules)",
             ["get_lineage"] = "lineage (LineageService scopes by caller; covered by Services.Lineage)",
             ["get_agent_task"] = "agent task (AgentTaskService.CanSeeAsync refuses another tenant before anything else)",
@@ -134,9 +137,7 @@ namespace Test.Shared.Suites.E2E
             "enumerate",
             "token_usage_summary",
             "papercut_summary",
-            "list_backlog",
             "list_objectives",
-            "list_backlog_refinement_sessions",
             "search_memory",
             "list_stage_outcomes",
             "reclassify_stage_outcomes",
@@ -776,23 +777,13 @@ namespace Test.Shared.Suites.E2E
                 action = await db.FleetActions.CreateAsync(action).ConfigureAwait(false);
                 _Ids["fleetaction"] = action.Id;
 
-                PlanningSession planning = new PlanningSession();
-                planning.TenantId = tenant;
-                planning.UserId = user;
-                planning.CaptainId = captain.Id;
-                planning.VesselId = vessel.Id;
-                planning.Title = "iso-planning-" + suffix;
-                planning = await db.PlanningSessions.CreateAsync(planning).ConfigureAwait(false);
-                _Ids["planning"] = planning.Id;
-
-                ObjectiveRefinementSession refinement = new ObjectiveRefinementSession();
-                refinement.TenantId = tenant;
-                refinement.UserId = user;
-                refinement.ObjectiveId = objective.Id;
-                refinement.CaptainId = captain.Id;
-                refinement.Title = "iso-refinement-" + suffix;
-                refinement = await db.ObjectiveRefinementSessions.CreateAsync(refinement).ConfigureAwait(false);
-                _Ids["refinement"] = refinement.Id;
+                Conversation conversation = new Conversation();
+                conversation.TenantId = tenant;
+                conversation.UserId = user;
+                conversation.VesselId = vessel.Id;
+                conversation.Title = "iso-conversation-" + suffix;
+                conversation = await db.Conversations.CreateAsync(conversation).ConfigureAwait(false);
+                _Ids["conversation"] = conversation.Id;
             }
         }
 
@@ -937,8 +928,6 @@ namespace Test.Shared.Suites.E2E
                     single = _Ids["playbook"]; break;
                 case "workflowProfileId":
                     single = _Ids["workflowprofile"]; break;
-                case "sessionId":
-                    single = tool.Contains("refinement", StringComparison.Ordinal) ? _Ids["refinement"] : _Ids["planning"]; break;
                 case "id":
                     if (tool.EndsWith("_playbook", StringComparison.Ordinal)) single = _Ids["playbook"];
                     else if (tool.EndsWith("_workflow_profile", StringComparison.Ordinal) && tool != "create_workflow_profile" && tool != "validate_workflow_profile") single = _Ids["workflowprofile"];
@@ -967,8 +956,7 @@ namespace Test.Shared.Suites.E2E
                 case "fleetIds": listKey = "fleet"; break;
                 case "checkRunIds": listKey = "checkrun"; break;
                 case "releaseIds": listKey = "release"; break;
-                case "planningSessionIds": listKey = "planning"; break;
-                case "refinementSessionIds": listKey = "refinement"; break;
+                case "conversationIds": listKey = "conversation"; break;
                 case "blockedByObjectiveIds": listKey = "objective"; break;
                 case "entryIds": listKey = tool.Contains("blackbox", StringComparison.Ordinal) ? "blackbox" : "merge"; break;
                 case "ids":
@@ -980,7 +968,7 @@ namespace Test.Shared.Suites.E2E
                     else if (tool == "delete_voyages") listKey = "voyage";
                     else if (tool == "delete_docks") listKey = "dock";
                     else if (tool == "delete_signals") listKey = "signal";
-                    else if (tool == "reorder_objectives" || tool == "reorder_backlog_items") listKey = "objective";
+                    else if (tool == "reorder_objectives") listKey = "objective";
                     break;
             }
 

@@ -139,16 +139,10 @@ namespace Armada.Core.Models
         public List<string>? VesselIds { get; set; } = null;
 
         /// <summary>
-        /// Linked planning-session identifiers.
+        /// Linked conversation identifiers.
         /// </summary>
         [CollectionBound(CollectionLimits.MaxLinkedIds)]
-        public List<string>? PlanningSessionIds { get; set; } = null;
-
-        /// <summary>
-        /// Linked refinement-session identifiers.
-        /// </summary>
-        [CollectionBound(CollectionLimits.MaxLinkedIds)]
-        public List<string>? RefinementSessionIds { get; set; } = null;
+        public List<string>? ConversationIds { get; set; } = null;
 
         /// <summary>
         /// Linked voyage identifiers.

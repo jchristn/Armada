@@ -110,7 +110,7 @@ namespace Armada.Helm.Commands
             };
             settings.ApplyPaging(query, 100);
 
-            EnumerationResult<Objective>? result = await GetApiClient().ListBacklogAsync(query, cancellationToken).ConfigureAwait(false);
+            EnumerationResult<Objective>? result = await GetApiClient().ListObjectivesAsync(query, cancellationToken).ConfigureAwait(false);
             if (result == null || result.Objects == null || result.Objects.Count < 1)
             {
                 AnsiConsole.MarkupLine("[gold1]No backlog items found.[/] Use [green]armada backlog create --title \"...\"[/] to create one.");

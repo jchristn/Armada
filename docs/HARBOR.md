@@ -159,7 +159,8 @@ Overview:
   pipeline stage (or, for an Ask turn, the conversation), the branch and the mission ID, and the captain's latest
   activity. These come from the launch's display fields (see [HARBOR_PROTOCOL.md](HARBOR_PROTOCOL.md)); with an older
   Admiral that sends none, the row shows the kind of job and the captain's ID instead. When the launch names an
-  employee, the captain's line starts with the employee's name and duty ("Ada  -  Judge duty") in place of the stage.
+  employee, the captain's line starts with the employee's name, title and duty ("Ada, Staff Engineer  -  Judge duty") in
+  place of the stage, then its manager ("Reports to Grace"; an executive's own turn shows neither).
 - When the launch names a lineage, the row also says which executive the work is for ("Executive Ada"), or "Direct" for
   work a person started without one, and shows the lineage ID with a copy button. A freeze or a closed lineage names the
   same IDs, so you can tell which jobs it reaches.
@@ -207,7 +208,7 @@ The Settings window:
 |---|---|
 | **General** | This machine's Harbor settings in `~/.armada-harbor/settings.json`: name and id, the connection to the Admiral (address, dashboard address, access key, secret, tenant and user ids), work (jobs at once, tools offered, heartbeat), and the color scheme (follow the system, light, or dark; applied at once and kept on Save). Save validates the values, writes the file atomically keeping the previous version as `settings.json.bak-<timestamp>`, and reconnects the link when a connection setting changed. |
 | **Repositories** | Where this machine keeps vessel checkouts and mission docks (see [Where docks live](#dock-affinity-and-routing)): **Vessel checkouts** (a vessel name or ID and its checkout folder, which must contain `.git`), **Root folders** searched for checkouts by remote URL, the **Docks folder** (default `~/.armada-harbor/docks`, not inside a checkout), and the **Clones folder** (default `~/.armada-harbor/repos`). Saved in `settings.json` as `Repositories`, `RepositoryRoots`, `DocksDirectory`, and `ReposDirectory`; validated on save and applied to new missions without reconnecting. |
-| **Admiral** | The Admiral's own settings, not this machine's. **Change live**: the common Admiral settings (captain limits, heartbeat and stall timing, planning-session timeouts, landing mode, ports), read from and applied to the running Admiral, once you choose **Sign in**, through `GET`/`PUT /api/v1/settings`, so they take effect at once (ports after a restart). **Edit file (settings.json)**, when the Admiral is on this machine: its whole `settings.json` as JSON. Save refuses text the Admiral would not load (with the line and column of a syntax error, or the setting that is out of range), asks before overwriting a file that changed on disk, and keeps the previous version as a backup. The Admiral reads this file only at startup, so the tab offers **Restart Admiral** after a save. Until it restarts, a settings change made from the dashboard or Change live rewrites the file from the running settings and discards edits made here. **Restart Admiral** requires administrator privileges (see below). |
+| **Admiral** | The Admiral's own settings, not this machine's. **Change live**: the common Admiral settings (captain limits, heartbeat and stall timing, landing mode, ports), read from and applied to the running Admiral, once you choose **Sign in**, through `GET`/`PUT /api/v1/settings`, so they take effect at once (ports after a restart). **Edit file (settings.json)**, when the Admiral is on this machine: its whole `settings.json` as JSON. Save refuses text the Admiral would not load (with the line and column of a syntax error, or the setting that is out of range), asks before overwriting a file that changed on disk, and keeps the previous version as a backup. The Admiral reads this file only at startup, so the tab offers **Restart Admiral** after a save. Until it restarts, a settings change made from the dashboard or Change live rewrites the file from the running settings and discards edits made here. **Restart Admiral** requires administrator privileges (see below). |
 
 #### The Logins tab
 
@@ -410,7 +411,7 @@ buckets, the default, and 7d in 3-hour buckets, aligned to the UTC clock and end
 
 | Series | What it shows | Source |
 |---|---|---|
-| `jobs` | Jobs finished and failed per bucket, by when they ended, with missions apart from every other launch (Ask turns and captain chat, planning, refinement, context builds). Succeeded and Stopped count as finished; Failed and Lost as failed. Also the number running now. | `harbor_jobs` |
+| `jobs` | Jobs finished and failed per bucket, by when they ended, with missions apart from every other launch (conversation turns and captain chat, context builds). Succeeded and Stopped count as finished; Failed and Lost as failed. Also the number running now. | `harbor_jobs` |
 | `slots` | Peak and time-weighted average of concurrent jobs per bucket, against the Harbor's `maxConcurrentJobs`. A job holds a slot from its start until it ends. | `harbor_jobs` |
 | `launchSpeed` | Per runtime, over the jobs that ended in the window: count, median and p95 time to first output, median and p95 total runtime, and the median time to first output per bucket (a sparkline). | `harbor_jobs` |
 | `link` | A timeline of `Connected`, `Reconnecting`, `Down`, and `Unknown` stretches, the share of time connected, link drops in the window, heartbeat round trip per bucket (average and largest) and its median, and the reconnect count and last reconnect the Harbor reported. | `harbor_link_events`, `harbor_link_samples` |
@@ -419,7 +420,8 @@ buckets, the default, and 7d in 3-hour buckets, aligned to the UTC clock and end
 How the Admiral records them:
 
 - **Jobs.** Every captain launch the Admiral sends to a Harbor gets a `harbor_jobs` row: kind (`Mission`, `AskTurn`,
-  `Planning`, `Refinement`, `ContextBuild`, `Other`), runtime, model, mission, and captain, with the launch time. The
+  `ContextBuild`, `Other`; 2.0.0 removed `Planning` and `Refinement`, whose work is a conversation turn in a reading
+  dock), runtime, model, mission, and captain, with the launch time. The
   row is updated when the Harbor reports `started` and `exited` (exit code, the Harbor's measured runtime and time to
   first output) or an `error` for the job (a refused launch fails). A job the Admiral asked to stop counts as Stopped.
   A job launched over an earlier link that the Harbor no longer lists in its first heartbeat after a reconnect is Lost.
@@ -427,8 +429,7 @@ How the Admiral records them:
   [Link health in heartbeats](HARBOR_PROTOCOL.md#link-health-in-heartbeats)); the Admiral writes one sample per Harbor
   per minute. A closed link counts as reconnecting for `harbor.heartbeatTimeoutSeconds` and as down after that. A Harbor
   that predates the link-health fields still gets the timeline, but no round trips or reconnect counts.
-- **Tokens.** Token-usage records carry `harborId` for mission runs, captain chat and Ask turns, and planning turns that
-  ran on a Harbor. The Token Usage APIs (`GET /api/v1/token-usage/summary`, `GET /api/v1/token-usage`, MCP
+- **Tokens.** Token-usage records carry `harborId` for mission runs, captain chat and conversation turns that ran on a Harbor. The Token Usage APIs (`GET /api/v1/token-usage/summary`, `GET /api/v1/token-usage`, MCP
   `token_usage_summary`) filter by `harborId`, and the dashboard's Token Usage page takes `?harborId=`.
 
 Anyone who can read a Harbor can read its metrics (the same tenant scoping as `GET /api/v1/harbors/{id}`). Token usage
@@ -491,12 +492,11 @@ depends on `requireHarborForLaunch`:
   lands on a shared Harbor or another user's Harbor, and if none can take it at launch time the launch is refused and
   the mission returns to Pending.
 
-Interactive launches use the same routing: Ask Armada turns and narrations, direct captain chat, planning and
-refinement turns, and vessel Model Context builds. With an eligible Harbor connected, the CLI runs on that Harbor and
+Interactive launches use the same routing: conversation turns and narrations, direct captain chat, and vessel Model Context builds. With an eligible Harbor connected, the CLI runs on that Harbor and
 its output streams back over the link. With `requireHarborForLaunch` on and none of the user's Harbors connected, the
 turn fails with "No Harbor is connected to run this captain" and nothing runs on the Admiral host. Chat turns run in a
-per-job scratch directory the Harbor creates and removes. Planning and refinement turns use the dock's or vessel's path
-when it exists on the Harbor host, and otherwise use scratch. Model Context builds require the path to exist.
+per-job scratch directory the Harbor creates and removes. A turn of a conversation on a vessel runs in its reading dock,
+which the Harbor creates and reclaims like any other dock. Model Context builds require the path to exist.
 API-endpoint captains still run in-process on the Admiral, and fleet categorization always runs on the Admiral, so it
 is refused while `requireHarborForLaunch` is on. See [CAPTAINS.md](CAPTAINS.md#where-interactive-turns-run).
 
@@ -622,15 +622,14 @@ with `code` `VesselCheckoutUnavailable.NoHarborConnected` or `VesselCheckoutUnav
 message. Readiness reports it as the `working_directory_missing` issue with `checkoutErrorCode`; the read-only views
 (Workspace status, git status, branches, and history) return it in their `error` field.
 
-Planning sessions and Model Context builds create their docks the way missions do: on a connected Harbor that can serve
-the vessel (the captain then runs in that dock there), or on the Admiral host. With `requireHarborForLaunch` on and no
-Harbor able to serve the vessel, the session or build fails at once with the reason instead of starting without the
+Reading docks of conversations on a vessel and Model Context builds create their docks the way missions do: on a
+connected Harbor that can serve the vessel (the turn then runs in that dock there), or on the Admiral host. With
+`requireHarborForLaunch` on and no Harbor able to serve the vessel, the turn or build fails at once with the reason instead of starting without the
 code.
 
 What stays on the Admiral: merge queue entries from missions that ran on the Admiral (they are tested and merged in the
 Admiral's own clone), fleet actions (they run on
-the vessel's preferred Harbor in the working directory as configured), objective refinement sessions (they run in a
-scratch directory when the working directory is not on the captain's host), and workflow inputs (environment variables
+the vessel's preferred Harbor in the working directory as configured), and workflow inputs (environment variables
 and files a workflow profile requires are checked on the Admiral, where secrets are resolved). A Harbor from before
 checkout operations (no `harbor-checkouts` capability) is never asked; update it.
 

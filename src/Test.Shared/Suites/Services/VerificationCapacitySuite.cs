@@ -179,13 +179,13 @@ namespace Test.Shared.Suites.Services
                 using Harness h = await Harness.CreateAsync();
                 Mission verify = await h.MarkVerifyingAsync();
                 Captain planning = (await h.Db.Captains.ReadAsync(h.Captain.Id))!;
-                AssertTrue(await h.Db.Captains.TryClaimExclusiveAsync(planning.Id, "planning-session", CaptainStateEnum.Planning));
-                AssertTrue(await h.Db.Captains.TryUpdateExclusiveAsync(planning.Id, "planning-session", CaptainStateEnum.Planning, 9020));
+                AssertTrue(await h.Db.Captains.TryClaimExclusiveAsync(planning.Id, "planning-session", CaptainStateEnum.Analyzing));
+                AssertTrue(await h.Db.Captains.TryUpdateExclusiveAsync(planning.Id, "planning-session", CaptainStateEnum.Analyzing, 9020));
                 planning = (await h.Db.Captains.ReadAsync(planning.Id))!; planning.RecoveryAttempts = 2;
                 await CaptainAssignmentFixture.UpdateAsync(h.Db, planning);
                 AssertTrue(await h.Db.Captains.ReleaseVerificationCapacityAsync(h.Captain.Id, verify.Id, 4242, verify.LastUpdateUtc));
                 Captain stored = (await h.Db.Captains.ReadAsync(h.Captain.Id))!;
-                AssertEqual(CaptainStateEnum.Planning, stored.State); AssertEqual("planning-session", stored.CurrentSessionId);
+                AssertEqual(CaptainStateEnum.Analyzing, stored.State); AssertEqual("planning-session", stored.CurrentSessionId);
                 AssertNull(stored.ActiveMissionIds.SingleOrDefault()); AssertEqual(9020, stored.ProcessId); AssertEqual(2, stored.RecoveryAttempts);
                 AssertFalse(await h.Missions.TryAdmitVerificationResumeAsync(verify, h.Captain));
             });
@@ -212,10 +212,8 @@ namespace Test.Shared.Suites.Services
             });
             Add("recall_releases_exclusive_owner_and_retained_verification", async () =>
             {
-                // Recall of a planning owner needs planning sessions, which exist only on SQLite-backed deployments.
-                if (!TestDatabaseConfig.IsSqlite) return;
                 using Harness h = await Harness.CreateAsync(); Mission verify = await h.MarkVerifyingAsync();
-                AssertTrue(await h.Db.Captains.TryClaimExclusiveAsync(h.Captain.Id, "session", CaptainStateEnum.Planning));
+                AssertTrue(await h.Db.Captains.TryClaimExclusiveAsync(h.Captain.Id, "session", CaptainStateEnum.Analyzing));
                 Captain owner = (await h.Db.Captains.ReadAsync(h.Captain.Id))!;
                 AssertNull(owner.ForMission(verify).CurrentSessionId);
                 await h.Captains.RecallAsync(h.Captain.Id);
@@ -226,11 +224,9 @@ namespace Test.Shared.Suites.Services
             });
             Add("recall_releases_exclusive_owner_without_a_mission", async () =>
             {
-                // Recall of a planning owner needs planning sessions, which exist only on SQLite-backed deployments.
-                if (!TestDatabaseConfig.IsSqlite) return;
                 using Harness h = await Harness.CreateAsync();
                 Captain captain = await CaptainAssignmentFixture.CreateAsync(h.Db, new Captain("exclusive refiner"));
-                AssertTrue(await h.Db.Captains.TryClaimExclusiveAsync(captain.Id, "session", CaptainStateEnum.Refining));
+                AssertTrue(await h.Db.Captains.TryClaimExclusiveAsync(captain.Id, "session", CaptainStateEnum.Analyzing));
                 await h.Captains.RecallAsync(captain.Id);
                 Captain stored = (await h.Db.Captains.ReadAsync(captain.Id))!;
                 AssertNull(stored.CurrentSessionId); AssertEqual(CaptainStateEnum.Idle, stored.State);

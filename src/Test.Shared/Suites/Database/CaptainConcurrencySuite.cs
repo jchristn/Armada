@@ -77,7 +77,7 @@ namespace Test.Shared.Suites.Database
                     Mission second = await db.Missions.CreateAsync(new Mission("two"));
                     AssertTrue(await db.Captains.TryClaimAsync(captain.Id, first.Id, null));
                     AssertTrue(await db.Captains.TryClaimAsync(captain.Id, second.Id, null));
-                    AssertFalse(await db.Captains.TryReserveAsync(captain.TenantId!, captain.Id, CaptainStateEnum.Planning));
+                    AssertFalse(await db.Captains.TryReserveAsync(captain.TenantId!, captain.Id, CaptainStateEnum.Analyzing));
                     await db.Captains.UpdateStateAsync(captain.Id, CaptainStateEnum.Quarantined);
                     AssertTrue(await db.Captains.TryReleaseFromMissionAsync(captain.Id, first.Id));
                     Captain held = (await db.Captains.ReadAsync(captain.Id))!;

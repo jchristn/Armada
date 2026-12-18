@@ -56,6 +56,7 @@ namespace Armada.Core.Services
                 case TenantLimitKindEnum.Vessels: return entitlements.MaxVessels;
                 case TenantLimitKindEnum.Employees: return entitlements.MaxEmployees;
                 case TenantLimitKindEnum.Executives: return entitlements.MaxExecutives;
+                case TenantLimitKindEnum.ShadowReplays: return entitlements.MaxShadowReplaysPerDay;
                 default: return null;
             }
         }
@@ -88,6 +89,8 @@ namespace Armada.Core.Services
                 case TenantLimitKindEnum.Executives:
                     EmployeeCriteria hired = new EmployeeCriteria { ExcludeRetired = true, IsBuiltIn = false, HasOffice = kind == TenantLimitKindEnum.Executives ? true : null };
                     return (int)(await database.Employees.EnumeratePageAsync(new EnumerationQuery { MaxResults = 1 }, ScopedEnumerationFilter.ForTenant(tenantId), hired, token).ConfigureAwait(false)).TotalRecords;
+                case TenantLimitKindEnum.ShadowReplays:
+                    return (int)await database.RetuneTrials.CountReplaysSinceAsync(tenantId, DateTime.UtcNow.AddDays(-1), token).ConfigureAwait(false);
                 default:
                     return 0;
             }

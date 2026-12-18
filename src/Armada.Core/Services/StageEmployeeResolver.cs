@@ -11,7 +11,8 @@ namespace Armada.Core.Services
 
     /// <summary>
     /// The single owner of "who does this stage": the employee the mission or voyage assigns, else the one the stage
-    /// names, else the shared built-in employee for the stage's duty. Which captain then runs the work is decided by
+    /// names, else (AG-3.14, when an employee dispatches) the nearest employee below it with the duty, then a shared employee
+    /// with the duty, else the shared built-in employee for the stage's duty. Which captain then runs the work is decided by
     /// <see cref="CaptainTargetResolver"/> and the router.
     /// </summary>
     public sealed class StageEmployeeResolver
@@ -26,6 +27,12 @@ namespace Armada.Core.Services
                 f => f.AssignedName != null && f.BuiltIn != null, f => f.BuiltIn, f => f.BuiltIn!.Name, f => f.AssignedDuty),
             new StageEmployeeRule(StageEmployeeSourceEnum.None, "no employee has the name assigned",
                 f => f.AssignedName != null, f => null, f => LegacyPersonaDuties.NormalizeName(f.AssignedName), f => f.AssignedDuty),
+            new StageEmployeeRule(StageEmployeeSourceEnum.Stage, "named by the pipeline stage",
+                f => !f.AssignedDuty.HasValue && f.StageEmployee != null && !f.StageEmployee.IsBuiltIn, f => f.StageEmployee, f => f.StageEmployee!.Name, f => f.StageDuty),
+            new StageEmployeeRule(StageEmployeeSourceEnum.Subtree, "the nearest employee with the duty below the employee that dispatches",
+                f => f.Nearest != null, f => f.Nearest, f => f.Nearest!.Name, f => f.AssignedDuty ?? f.StageDuty),
+            new StageEmployeeRule(StageEmployeeSourceEnum.Shared, "a shared employee with the duty",
+                f => f.Shared != null, f => f.Shared, f => f.Shared!.Name, f => f.AssignedDuty ?? f.StageDuty),
             new StageEmployeeRule(StageEmployeeSourceEnum.BuiltIn, "the built-in employee for the duty assigned",
                 f => f.AssignedDuty.HasValue && f.BuiltIn != null, f => f.BuiltIn, f => f.BuiltIn!.Name, f => f.AssignedDuty),
             new StageEmployeeRule(StageEmployeeSourceEnum.None, "no employee holds the duty assigned",
@@ -97,6 +104,8 @@ namespace Armada.Core.Services
             }
 
             DutyEnum? duty = facts.AssignedDuty ?? facts.StageDuty;
+            if (facts.AssignedName == null && (facts.AssignedDuty.HasValue || facts.StageEmployee == null || facts.StageEmployee.IsBuiltIn) && duty.HasValue && !String.IsNullOrEmpty(request.DispatchingEmployeeId))
+                await ReadOrganizationAsync(request, duty.Value, facts, token).ConfigureAwait(false);
             if (facts.Assigned == null && facts.StageEmployee == null && duty.HasValue)
                 facts.BuiltIn = await EmployeeScopeLookup.ReadBuiltInAsync(_Database, request.TenantId, duty.Value, token).ConfigureAwait(false);
             return Decide(facts);
@@ -216,7 +225,8 @@ namespace Armada.Core.Services
                 Duty = rule.Duty(facts),
                 Source = rule.Source
             };
-            resolution.Explanation = (resolution.EmployeeName ?? "Nobody") + (resolution.Duty.HasValue ? " (" + resolution.Duty.Value + ")" : "") + ": " + rule.Reason + ".";
+            resolution.Explanation = (resolution.EmployeeName ?? "Nobody") + (resolution.Duty.HasValue ? " (" + resolution.Duty.Value + ")" : "") + ": " + rule.Reason
+                + (rule.Source == StageEmployeeSourceEnum.Subtree && facts.NearestReason != null ? ", " + facts.NearestReason : "") + ".";
             return resolution;
         }
 
@@ -234,6 +244,65 @@ namespace Armada.Core.Services
         #endregion
 
         #region Private-Methods
+
+        // The nearest employee below the one that dispatches with the duty (by levels, then track record, then open work), else a
+        // shared one with the duty. Built-in employees and executives are left to the later rules.
+        private async Task ReadOrganizationAsync(StageEmployeeRequest request, DutyEnum duty, StageEmployeeFacts facts, CancellationToken token)
+        {
+            if (String.IsNullOrEmpty(request.TenantId)) return;
+            Employee? dispatcher = await _Database.Employees.ReadAsync(request.TenantId, request.DispatchingEmployeeId!, token).ConfigureAwait(false);
+            if (dispatcher == null) return;
+            List<Employee> below = await _Database.Employees.EnumerateSubtreeAsync(request.TenantId, dispatcher.Id, token).ConfigureAwait(false);
+            Dictionary<string, Employee> byId = below.ToDictionary(e => e.Id, e => e, StringComparer.Ordinal);
+            List<Employee> candidates = below.Where(e => e.Id != dispatcher.Id && Fits(e, duty, request.UserId)).ToList();
+            if (candidates.Count > 0)
+            {
+                int nearest = candidates.Min(e => Levels(e, dispatcher.Id, byId));
+                List<Employee> closest = candidates.Where(e => Levels(e, dispatcher.Id, byId) == nearest).ToList();
+                facts.Nearest = await BestAsync(request.TenantId, closest, duty, token).ConfigureAwait(false);
+                facts.NearestReason = nearest + (nearest == 1 ? " level" : " levels") + " below " + dispatcher.Name
+                    + (closest.Count > 1 ? ", ahead of " + (closest.Count - 1) + " as near by track record and open work" : "");
+                return;
+            }
+
+            List<Employee> shared = (await _Database.Employees.EnumerateAsync(ScopedEnumerationFilter.ForTenant(request.TenantId), new EmployeeCriteria { Shared = true, Duty = duty, ExcludeRetired = true }, token).ConfigureAwait(false))
+                .Where(e => e.Id != dispatcher.Id && Fits(e, duty, request.UserId)).ToList();
+            if (shared.Count > 0) facts.Shared = await BestAsync(request.TenantId, shared, duty, token).ConfigureAwait(false);
+        }
+
+        private static bool Fits(Employee employee, DutyEnum duty, string? userId)
+        {
+            return employee.Status != EmployeeStatusEnum.Retired && !employee.IsBuiltIn && !employee.HasOffice && employee.Duties.Contains(duty) && EmployeeScopeLookup.Visible(employee, userId);
+        }
+
+        private static int Levels(Employee employee, string topId, Dictionary<string, Employee> byId)
+        {
+            int levels = 0;
+            Employee? current = employee;
+            while (current != null && current.Id != topId && levels <= byId.Count)
+            {
+                levels++;
+                current = current.ParentEmployeeId != null && byId.TryGetValue(current.ParentEmployeeId, out Employee? above) ? above : null;
+            }
+
+            return levels;
+        }
+
+        // Track record (share of successful stages of the duty, weighted as the record weighs them) first, then the least open work, then the name.
+        private async Task<Employee> BestAsync(string tenantId, List<Employee> candidates, DutyEnum duty, CancellationToken token)
+        {
+            if (candidates.Count == 1) return candidates[0];
+            Dictionary<string, double> record = new Dictionary<string, double>(StringComparer.Ordinal);
+            foreach (Employee candidate in candidates)
+            {
+                List<EmployeeTrackRecord> rows = (await _Database.EmployeeTrackRecords.EnumerateAsync(tenantId, candidate.Id, token).ConfigureAwait(false)).Where(r => r.Duty == duty).ToList();
+                double weight = rows.Sum(r => r.SampleWeight);
+                record[candidate.Id] = weight <= 0 ? 0.5 : rows.Sum(r => r.SuccessWeight) / weight;
+            }
+
+            Dictionary<string, int> open = await _Database.Organization.CountOpenMissionsAsync(tenantId, candidates.Select(c => c.Id).ToList(), token).ConfigureAwait(false);
+            return candidates.OrderByDescending(c => record[c.Id]).ThenBy(c => open.TryGetValue(c.Id, out int n) ? n : 0).ThenBy(c => c.Name, StringComparer.OrdinalIgnoreCase).First();
+        }
 
         private async Task ReadStageAsync(StageEmployeeRequest request, PipelineStage stage, StageEmployeeFacts facts, CancellationToken token)
         {

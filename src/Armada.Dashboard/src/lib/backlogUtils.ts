@@ -160,11 +160,6 @@ export function buildObjectiveReleaseNotes(objective: Objective): string {
   return lines.join('\n');
 }
 
-export function getLatestRefinementSessionId(objective: Objective): string | null {
-  if (!objective.refinementSessionIds || objective.refinementSessionIds.length < 1) return null;
-  return objective.refinementSessionIds[objective.refinementSessionIds.length - 1] || null;
-}
-
 export function getBacklogGroup(objective: Objective): BacklogGroupKey {
   if (objective.status === 'Blocked' || objective.blockedByObjectiveIds.length > 0) return 'blocked';
   if (objective.backlogState === 'ReadyForDispatch' || objective.backlogState === 'Dispatched') return 'dispatch';

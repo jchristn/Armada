@@ -289,23 +289,6 @@ export default function Server() {
     }
   };
 
-  const handleSavePlanningSessionSettings = async () => {
-    if (!settings) return;
-    try {
-      const sent = {
-        planningSessionInactivityTimeoutMinutes: settings.planningSessionInactivityTimeoutMinutes,
-        planningSessionAbandonmentTimeoutMinutes: settings.planningSessionAbandonmentTimeoutMinutes,
-        planningSessionRetentionDays: settings.planningSessionRetentionDays,
-      };
-      const updated = await updateSettings(sent);
-      applyIncomingSettings(updated as unknown as ServerSettings, sent);
-      showToast('success', t('Planning session settings saved'));
-    } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : t('Unknown error');
-      showToast('error', t('Failed: {{message}}', { message: msg }));
-    }
-  };
-
   const handleSaveRemoteControlSettings = async () => {
     if (!settings) return;
     try {
@@ -871,71 +854,6 @@ export default function Server() {
               title={t('Save the agent timing, default landing mode, Harbor requirement and failure blocking. They apply to the running Admiral immediately.')}
             >
               {t('Save Agent Settings')}
-            </button>
-          </fieldset>
-        </div>
-      )}
-
-      {settings && (
-        <div className="settings-section" style={{ marginTop: '1.5rem' }}>
-          <h3 title={t('Controls how long planning sessions remain open when they are idle and how long ended transcripts are retained.')}>{t('Planning Session Settings')}</h3>
-          <p className="text-muted" style={{ marginBottom: '0.75rem' }}>
-            {t('Idle planning sessions are only auto-ended when there is no running planning process. Set a value to 0 to disable the corresponding cleanup rule.')}
-          </p>
-          <fieldset disabled={remoteSettingsLocked} style={{ border: 'none', margin: 0, padding: 0 }}>
-            <div className="settings-grid">
-              <div className="form-group">
-                <label title={t('Minutes an idle planning session with no running process stays open before it is ended automatically (default 60). 0 turns this off.')}>{t('Idle Session Timeout (minutes)')}</label>
-                <input aria-label={t('Minutes before an idle planning session is automatically ended (0 = disabled)')}
-                  type="number"
-                  value={settings.planningSessionInactivityTimeoutMinutes}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      planningSessionInactivityTimeoutMinutes: parseInt(e.target.value) || 0,
-                    })
-                  }
-                  min={0}
-                  title={t('Minutes an idle planning session with no running process stays open before it is ended automatically (default 60). 0 turns this off.')}
-                />
-              </div>
-              <div className="form-group">
-                <label title={t('Safety net: minutes before a stale planning session with no running process is ended even when the idle timeout is off (default 240). 0 turns this off.')}>{t('Abandonment Timeout (minutes)')}</label>
-                <input aria-label={t('Minutes before a stale planning session is force-ended (0 = disabled)')}
-                  type="number"
-                  value={settings.planningSessionAbandonmentTimeoutMinutes}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      planningSessionAbandonmentTimeoutMinutes: parseInt(e.target.value) || 0,
-                    })
-                  }
-                  min={0}
-                  title={t('Safety net: minutes before a stale planning session with no running process is ended even when the idle timeout is off (default 240). 0 turns this off.')}
-                />
-              </div>
-              <div className="form-group">
-                <label title={t('Days to keep stopped or failed planning sessions and their transcripts before they are deleted (default 0, which keeps them forever).')}>{t('Transcript Retention (days)')}</label>
-                <input aria-label={t('Days to keep stopped or failed planning sessions before deleting them (0 = disabled)')}
-                  type="number"
-                  value={settings.planningSessionRetentionDays}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      planningSessionRetentionDays: parseInt(e.target.value) || 0,
-                    })
-                  }
-                  min={0}
-                  title={t('Days to keep stopped or failed planning sessions and their transcripts before they are deleted (default 0, which keeps them forever).')}
-                />
-              </div>
-            </div>
-            <button
-              className="btn-primary btn-sm"
-              onClick={handleSavePlanningSessionSettings}
-              title={t('Save the three planning session timers above. They apply immediately.')}
-            >
-              {t('Save Planning Session Settings')}
             </button>
           </fieldset>
         </div>

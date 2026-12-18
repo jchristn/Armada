@@ -43,7 +43,7 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                     TuiCase.Contains(frame, "Online (HTTP)", "connection card");
                     TuiCase.Contains(frame, "0.9.0", "version");
                     List<string> sections = screen.Form.Rows.Where(r => r.IsSection).Select(r => r.Label).ToList();
-                    foreach (string s in new[] { "Server Configuration", "Rebuild Armada", "Agent Settings", "Planning Session Settings", "Repository Health", "Scored criteria", "Thresholds", "Vessel Import", "Fleet Actions", "Data Retention", "Remote Control", "MCP Configuration", "System Paths", "Database Backup", "Server Actions" })
+                    foreach (string s in new[] { "Server Configuration", "Rebuild Armada", "Agent Settings", "Repository Health", "Scored criteria", "Thresholds", "Vessel Import", "Fleet Actions", "Data Retention", "Remote Control", "MCP Configuration", "System Paths", "Database Backup", "Server Actions" })
                     {
                         AssertTrue(sections.Contains(s), "section " + s);
                     }
@@ -520,7 +520,7 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
         internal static string SettingsJson(bool? requireHarborForLaunch, bool environmentOverride)
         {
             string settings = "{\"AdmiralPort\":7890,\"McpPort\":7891,\"MaxCaptains\":12,\"HeartbeatIntervalSeconds\":30,\"StallThresholdMinutes\":10,"
-                + "\"PlanningSessionInactivityTimeoutMinutes\":30,\"PlanningSessionAbandonmentTimeoutMinutes\":240,\"PlanningSessionRetentionDays\":14,\"LandingMode\":\"PullRequest\","
+                + "\"LandingMode\":\"PullRequest\","
                 + "\"DataDirectory\":\"/data/armada\",\"DatabasePath\":\"/data/armada/armada.db\",\"LogDirectory\":\"/data/armada/logs\",\"DocksDirectory\":\"/data/armada/docks\",\"ReposDirectory\":\"/data/armada/repos\","
                 + "\"SelfVesselId\":\"vsl_self\",\"RebuildSlotRetentionCount\":3,"
                 + (requireHarborForLaunch.HasValue ? "\"RequireHarborForLaunch\":" + (requireHarborForLaunch.Value ? "true" : "false") + "," : "")

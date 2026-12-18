@@ -17,7 +17,7 @@ namespace Armada.Core.Database
     /// </summary>
     internal static class TenantHostingStore
     {
-        private const string _EntitlementColumns = "tenant_id, plan_name, max_users, max_captains, max_harbors, max_vessels, max_concurrent_missions, retention_days, last_update_utc, max_employees, max_executives";
+        private const string _EntitlementColumns = "tenant_id, plan_name, max_users, max_captains, max_harbors, max_vessels, max_concurrent_missions, retention_days, last_update_utc, max_employees, max_executives, max_shadow_replays_per_day";
 
         internal static async Task WriteStateAsync(DbConnection connection, DbTransaction? transaction, bool isoText, TenantMetadata tenant, CancellationToken token)
         {
@@ -63,6 +63,7 @@ namespace Armada.Core.Database
             entitlements.LastUpdateUtc = ToDate(reader.GetValue(8)) ?? DateTime.UtcNow;
             entitlements.MaxEmployees = NullableInt(reader, 9);
             entitlements.MaxExecutives = NullableInt(reader, 10);
+            entitlements.MaxShadowReplaysPerDay = NullableInt(reader, 11);
             return entitlements;
         }
 
@@ -70,10 +71,10 @@ namespace Armada.Core.Database
         {
             using DbCommand command = connection.CreateCommand();
             command.CommandText = "INSERT INTO " + HostedTenancySchema.EntitlementsTable + " (" + _EntitlementColumns + ") VALUES (@tenant_id, @plan_name, "
-                + "@max_users, @max_captains, @max_harbors, @max_vessels, @max_concurrent_missions, @retention_days, @last_update_utc, @max_employees, @max_executives) "
+                + "@max_users, @max_captains, @max_harbors, @max_vessels, @max_concurrent_missions, @retention_days, @last_update_utc, @max_employees, @max_executives, @max_shadow_replays_per_day) "
                 + "ON CONFLICT (tenant_id) DO UPDATE SET plan_name = @plan_name, max_users = @max_users, max_captains = @max_captains, "
                 + "max_harbors = @max_harbors, max_vessels = @max_vessels, max_concurrent_missions = @max_concurrent_missions, "
-                + "retention_days = @retention_days, last_update_utc = @last_update_utc, max_employees = @max_employees, max_executives = @max_executives;";
+                + "retention_days = @retention_days, last_update_utc = @last_update_utc, max_employees = @max_employees, max_executives = @max_executives, max_shadow_replays_per_day = @max_shadow_replays_per_day;";
             CaptainTargetColumns.Add(command, "@tenant_id", entitlements.TenantId);
             CaptainTargetColumns.Add(command, "@plan_name", entitlements.PlanName);
             CaptainTargetColumns.Add(command, "@max_users", entitlements.MaxUsers);
@@ -84,6 +85,7 @@ namespace Armada.Core.Database
             CaptainTargetColumns.Add(command, "@retention_days", entitlements.RetentionDays);
             CaptainTargetColumns.Add(command, "@max_employees", entitlements.MaxEmployees);
             CaptainTargetColumns.Add(command, "@max_executives", entitlements.MaxExecutives);
+            CaptainTargetColumns.Add(command, "@max_shadow_replays_per_day", entitlements.MaxShadowReplaysPerDay);
             CaptainTargetColumns.Add(command, "@last_update_utc", DateParameter(isoText, entitlements.LastUpdateUtc));
             await command.ExecuteNonQueryAsync(token).ConfigureAwait(false);
         }

@@ -38,7 +38,7 @@ namespace Armada.Helm.Commands
                 return 1;
             }
 
-            await GetApiClient().DeleteBacklogItemAsync(objective.Id, cancellationToken).ConfigureAwait(false);
+            await GetApiClient().DeleteObjectiveAsync(objective.Id, cancellationToken).ConfigureAwait(false);
             if (IsJsonMode(settings))
             {
                 WriteJson(new { deleted = objective.Id });

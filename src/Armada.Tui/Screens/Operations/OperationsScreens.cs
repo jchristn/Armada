@@ -3,7 +3,7 @@ namespace Armada.Tui.Screens.Operations
     using System;
 
     /// <summary>
-    /// Registers the OPERATIONS screens (W3: Home, Needs You, Planning, Dispatch, Backlog, Fleet Actions, Missions,
+    /// Registers the OPERATIONS screens (W3: Home, Needs You, Dispatch, Backlog, Fleet Actions, Missions,
     /// Voyages, Merge Queue, Black Box, and Jobs) with the screen factory, keeping the composition root's change to one line.
     /// </summary>
     public static class OperationsScreens
@@ -20,7 +20,6 @@ namespace Armada.Tui.Screens.Operations
             if (screens == null) throw new ArgumentNullException(nameof(screens));
             screens.Register("HomeScreen", (m, c) => new HomeScreen(m, c));
             screens.Register("JobsScreen", (m, c) => new JobsScreen(m, c));
-            screens.Register("PlanningScreen", (m, c) => new PlanningScreen(m, c));
             screens.Register("DispatchScreen", (m, c) => new DispatchScreen(m, c));
             screens.Register("FleetActionsScreen", (m, c) => new FleetActionsScreen(m, c));
             screens.Register("FleetActionRunsScreen", (m, c) => new FleetActionRunsScreen(m, c));

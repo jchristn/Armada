@@ -138,22 +138,21 @@ namespace Test.Shared.Suites.Client
                 AssertNotNull(await c.Voyages.ListAsync(), "voyages");
                 AssertNotNull(await c.MergeQueue.ListAsync(), "merge queue");
                 AssertNotNull(await c.Docks.ListAsync(), "docks");
-                AssertNotNull(await c.PlanningSessions.ListAsync(), "planning");
                 AssertNotNull(await c.Events.ListAsync(new ArmadaPageQuery(10)), "events");
                 AssertNotNull(await c.Signals.ListAsync(), "signals");
                 AssertNotNull(await c.Inbox.GetAsync(), "inbox");
                 AssertNotNull(await c.Jobs.ListAsync(), "jobs");
             }));
 
-            cases.Add(Case("backlog_crud", "Backlog item create, get, list, delete", async c =>
+            cases.Add(Case("backlog_crud", "Backlog item create, get, list, delete (through the objective routes)", async c =>
             {
                 ObjectiveUpsertRequest req = new ObjectiveUpsertRequest();
                 req.Title = "Client contract backlog item";
-                Objective created = (await c.Objectives.CreateBacklogItemAsync(req))!;
-                AssertEqual("Client contract backlog item", (await c.Objectives.GetBacklogItemAsync(created.Id))?.Title, "get");
-                AssertNotNull(await c.Objectives.ListBacklogAsync(new ObjectiveQuery { Search = "Client contract" }), "list with a search filter");
-                AssertNotNull(await c.Objectives.EnumerateBacklogAsync(new ObjectiveQuery { MaxResults = 5 }), "enumerate");
-                await c.Objectives.DeleteBacklogItemAsync(created.Id);
+                Objective created = (await c.Objectives.CreateAsync(req))!;
+                AssertEqual("Client contract backlog item", (await c.Objectives.GetAsync(created.Id))?.Title, "get");
+                AssertNotNull(await c.Objectives.ListAsync(new ObjectiveQuery { Search = "Client contract" }), "list with a search filter");
+                AssertNotNull(await c.Objectives.EnumerateAsync(new ObjectiveQuery { MaxResults = 5 }), "enumerate");
+                await c.Objectives.DeleteAsync(created.Id);
             }));
 
             cases.Add(Case("delivery_and_configuration", "Delivery and configuration lists", async c =>

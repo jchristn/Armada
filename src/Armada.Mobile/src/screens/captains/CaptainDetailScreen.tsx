@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { getCaptain, getMission, listMissionSummaries, setCaptainCliPermissionPolicy } from 'armada-ai-client';
 import { captainDetailActions } from '@dashboard/lib/captainForm';
-import { canCaptainStartPlanning } from '@dashboard/lib/captains';
 import { isMuxRuntime, parseMuxCaptainOptions } from '@dashboard/lib/mux';
 import { captainLoginText, isHarnessRuntime, loginBlocksCaptains } from '@dashboard/lib/runtimeLogins';
 import type { Captain, CliPermissionPolicy, Mission, MissionSummary } from 'armada-ai-client/types/models';
@@ -17,7 +16,6 @@ import { AppText, Banner, Button, ErrorState, KeyValueRow, ListRow, LoadingState
 import { Disclosure } from '../../components/ui/Disclosure';
 import { useLocale } from '../../i18n/LocaleContext';
 import { dutyNames } from '../../lib/duties';
-import { planningHref } from '../../navigation/hubLinks';
 import { useTheme } from '../../theme/ThemeContext';
 import { spacing, typography } from '../../theme/typography';
 import { UsageView } from '../usage/UsageView';
@@ -65,7 +63,7 @@ export interface CaptainDetailScreenProps {
  * A captain (the dashboard's CaptainDetail, /captains/:id): state and quarantine, identity and routing, the runtime
  * login it runs as (1.6.0, with a warning when that login keeps it from running), the CLI tool
  * permission policy (admins change it in place), Mux options, current mission and dock, a direct chat with the
- * captain, tool access, the captain log, and recent missions. Actions: edit, duplicate, start planning, recall, stop,
+ * captain, tool access, the captain log, and recent missions. Actions: edit, duplicate, recall, stop,
  * lift quarantine, and remove, with the dashboard's confirmations. Live: reloads on captain and mission events.
  */
 export function CaptainDetailScreen({ id, embedded, onRemoved }: CaptainDetailScreenProps) {
@@ -153,9 +151,6 @@ export function CaptainDetailScreen({ id, embedded, onRemoved }: CaptainDetailSc
           <ActionRow>
             <Button label={t('Edit')} icon="create-outline" variant="secondary" onPress={() => setEditing(true)} testID="captain-edit" />
             <Button label={t('Duplicate')} icon="copy-outline" variant="secondary" onPress={() => void duplicate()} testID="captain-duplicate" />
-            {canCaptainStartPlanning(captain) ? (
-              <Button label={t('Start Planning')} icon="bulb-outline" variant="secondary" onPress={() => router.push(planningHref(null, { captainId: captain.id }) as Href)} testID="captain-start-planning" />
-            ) : null}
             {lifecycle.recall ? <Button label={t('Recall Captain')} variant="secondary" onPress={() => actions.request('recall', captain)} testID="captain-recall" /> : null}
             {lifecycle.stop ? <Button label={t('Stop Captain')} variant="danger" onPress={() => actions.request('stop', captain)} testID="captain-stop" /> : null}
             <Button label={t('Remove')} icon="trash-outline" variant="danger" onPress={() => actions.request('delete', captain)} testID="captain-remove" />

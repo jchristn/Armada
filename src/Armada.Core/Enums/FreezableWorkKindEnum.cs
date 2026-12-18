@@ -31,16 +31,6 @@ namespace Armada.Core.Enums
         /// <summary>
         /// A model evaluation battery run.
         /// </summary>
-        BatteryRun,
-
-        /// <summary>
-        /// A planning session.
-        /// </summary>
-        PlanningSession,
-
-        /// <summary>
-        /// An objective refinement session.
-        /// </summary>
-        RefinementSession
+        BatteryRun
     }
 }

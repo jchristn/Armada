@@ -215,6 +215,10 @@ namespace Armada.Helm
             HelpRow("authority revoke <employee> <item>", "Take an authority item away");
             HelpRow("audit agents", "What employees did, and what allowed it (--employee, --lineage, --decision)");
             HelpRow("org tree [name]", "Who reports to whom (--include-retired)");
+            HelpRow("org export [name]", "The organization as a manifest (--out FILE)");
+            HelpRow("org apply <file>", "Apply a manifest (--dry-run, --reason, --grant-authority)");
+            HelpRow("org revert <id>", "Undo a manifest apply");
+            HelpRow("org advice [name]", "Advice about the organization (--kind)");
             HelpRow("pipeline stage-target <pipeline> [order]", "Show or set who runs a stage (--captain, --login, --runtime, --clear)");
             HelpRow("model-profile list", "List model profiles (tier, served context)");
             HelpRow("model-profile show <id>", "Context, tier, recovery policy and timeouts");
@@ -571,9 +575,29 @@ namespace Armada.Helm
                     .WithDescription("List an employee's revisions, or read one")
                     .WithExample("employee", "revisions", "Worker")
                     .WithExample("employee", "revisions", "Worker", "--number", "3");
+                employee.AddCommand<EmployeeHireCommand>("hire")
+                    .WithDescription("Hire an employee from a template or a definition; --dry-run prints the preview")
+                    .WithExample("employee", "hire", "\"Data Analyst\"", "--template", "data-analyst", "--manager", "emp_...", "--dry-run");
                 employee.AddCommand<EmployeeRollbackCommand>("rollback")
                     .WithDescription("Restore an earlier revision of an employee, as a new revision")
                     .WithExample("employee", "rollback", "Worker", "3", "--reason", "\"Revision 4 skips the tests\"");
+                employee.AddCommand<EmployeeRetuneCommand>("retune")
+                    .WithDescription("Change an employee's instructions or duties; --trial or --shadow tries it first, --dry-run shows the diff")
+                    .WithExample("employee", "retune", "Worker", "--instructions-file", "worker.md", "--trial", "--reason", "\"Run the tests first\"")
+                    .WithExample("employee", "retune", "Worker", "--instructions", "\"Use pnpm\"", "--vessel", "vsl_web", "--dry-run");
+                employee.AddCommand<EmployeeMoveCommand>("move")
+                    .WithDescription("Move an employee, with everyone below it, under another manager; --dry-run shows what it would do")
+                    .WithExample("employee", "move", "Worker", "--manager", "Lead", "--dry-run");
+                employee.AddCommand<EmployeeRetireCommand>("retire")
+                    .WithDescription("Retire an employee; --dry-run shows its open work and the authority that stops")
+                    .WithExample("employee", "retire", "Worker", "--successor", "Lead", "--dry-run");
+                employee.AddCommand<EmployeeRestoreCommand>("restore")
+                    .WithDescription("Bring a retired employee back");
+                employee.AddCommand<EmployeeLockCommand>("lock")
+                    .WithDescription("Lock an employee, or fields of it, against retuning")
+                    .WithExample("employee", "lock", "Judge", "--field", "Ladder", "--reason", "\"Tuned by hand\"");
+                employee.AddCommand<EmployeeUnlockCommand>("unlock")
+                    .WithDescription("Remove locks from an employee");
                 employee.AddBranch("agent-card", card =>
                 {
                     card.SetDescription("An employee's Agent Card: what it says about the employee to other agents");
@@ -598,6 +622,21 @@ namespace Armada.Helm
                     .WithExample("directory", "search", "payments", "--from", "Worker");
             });
 
+            config.AddBranch("employee-template", templates =>
+            {
+                templates.SetDescription("Employee templates: the job descriptions employees are hired from, and the library that ships with Armada");
+                templates.AddCommand<EmployeeTemplateListCommand>("list")
+                    .WithDescription("List employee templates: the built-in ones, then the tenant's own");
+                templates.AddCommand<EmployeeTemplateShowCommand>("show")
+                    .WithDescription("Show an employee template with its instructions");
+                templates.AddCommand<EmployeeTemplateImportCommand>("import")
+                    .WithDescription("Add a template from a role file, or from the library by name")
+                    .WithExample("employee-template", "import", "software-engineer")
+                    .WithExample("employee-template", "import", "./release-captain.md");
+                templates.AddCommand<EmployeeTemplateLibraryCommand>("library")
+                    .WithDescription("List the role templates that ship with Armada, in the order a company is hired in");
+            });
+
             config.AddBranch("org", org =>
             {
                 org.SetDescription("The organization: who reports to whom, and the connections between teams");
@@ -611,6 +650,21 @@ namespace Armada.Helm
                 org.AddCommand<OrgDisconnectCommand>("disconnect")
                     .WithDescription("Remove a team connection")
                     .WithExample("org", "disconnect", "tcn_abc");
+                org.AddCommand<OrgExportCommand>("export")
+                    .WithDescription("Write the organization, or one subtree, as a manifest (YAML)")
+                    .WithExample("org", "export", "--out", "org.yaml")
+                    .WithExample("org", "export", "\"Head of Platform\"");
+                org.AddCommand<OrgApplyCommand>("apply")
+                    .WithDescription("Apply an organization manifest; --dry-run prints what it would do")
+                    .WithExample("org", "apply", "org.yaml", "--dry-run")
+                    .WithExample("org", "apply", "org.yaml", "--reason", "\"New platform team\"");
+                org.AddCommand<OrgRevertCommand>("revert")
+                    .WithDescription("Undo a manifest apply")
+                    .WithExample("org", "revert", "mfa_abc123");
+                org.AddCommand<OrgAdviceCommand>("advice")
+                    .WithDescription("Show advice about the organization; changes nothing")
+                    .WithExample("org", "advice")
+                    .WithExample("org", "advice", "--kind", "Idle");
             });
 
             config.AddBranch("model-profile", profile =>
@@ -756,6 +810,19 @@ namespace Armada.Helm
             });
             config.AddCommand<UnfreezeCommand>("unfreeze")
                 .WithDescription("Release a freeze");
+            config.AddBranch("trial", trial =>
+            {
+                trial.SetDescription("Trials and shadow runs of retuned employees");
+                trial.AddCommand<TrialListCommand>("list")
+                    .WithDescription("List running trials; --all lists ended ones too");
+                trial.AddCommand<TrialShowCommand>("show")
+                    .WithDescription("Show a trial with its counts and outcome");
+                trial.AddCommand<TrialStartCommand>("start")
+                    .WithDescription("Try a draft revision as a trial, or with --shadow as a read-only replay")
+                    .WithExample("trial", "start", "Worker", "5", "--shadow");
+                trial.AddCommand<TrialStopCommand>("stop")
+                    .WithDescription("Stop a trial early; its revision is rolled back");
+            });
 
             config.AddBranch("runtime-login", login =>
             {

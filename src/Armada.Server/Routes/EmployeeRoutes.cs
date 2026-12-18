@@ -30,6 +30,16 @@ namespace Armada.Server.Routes
 
         #endregion
 
+        #region Public-Members
+
+        /// <summary>
+        /// Retirements that also close the employee's inbox and revoke its authority (AG-3.3). Null retires through the
+        /// employee service alone.
+        /// </summary>
+        public TreeOperationService? Tree { get; set; } = null;
+
+        #endregion
+
         #region Constructors-and-Factories
 
         /// <summary>
@@ -113,10 +123,16 @@ namespace Armada.Server.Routes
 
             app.Delete("/api/v1/employees/{id}", req => HandleAsync(req, authenticate, authz, async ctx =>
             {
+                if (Tree != null)
+                {
+                    RetireRequest retire = new RetireRequest { SuccessorId = QueryValueReader.Read(req.Query, "successorId") };
+                    return (await Tree.RetireAsync(ctx, RouteParameters.Get(req, "id"), retire, req.Http.Token).ConfigureAwait(false)).Employee!;
+                }
+
                 EmployeeWriteResult result = await _Employees.RetireAsync(ctx, RouteParameters.Get(req, "id"), QueryValueReader.Read(req.Query, "successorId"), req.Http.Token).ConfigureAwait(false);
                 return Written(req, result, 200);
             }), api => Errors(Id(api.WithTag(_Tag).WithSummary("Retire an employee")
-                .WithDescription("Retires the employee. The record, its revisions and its history stay, and its name stays taken. Its direct reports move to the successor, or to its manager when none is named. A built-in employee cannot be retired.")
+                .WithDescription("Retires the employee. The record, its revisions and its history stay, and its name stays taken. Its direct reports move to the successor, or to its manager when none is named, its open inbox items close as Cancelled and its authority is revoked. A built-in employee cannot be retired. POST /api/v1/employees/{id}/retire does the same with a reason, and its preview shows what it would do.")
                 .WithParameter(OpenApiParameterMetadata.Query("successorId", "Employee that takes over the direct reports", false))))
                 .WithResponse(200, OpenApiJson.For<Employee>("Retired employee"))
                 .WithResponse(409, Conflict()));

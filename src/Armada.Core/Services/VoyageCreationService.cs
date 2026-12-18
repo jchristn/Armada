@@ -16,7 +16,7 @@ namespace Armada.Core.Services
 
     /// <summary>
     /// The one path that creates a voyage and its missions (RELIABILITY_SIMPLICITY_PLAN.md RS-4.1). REST, MCP, WebSocket,
-    /// planning sessions, fleet actions, and battery runs all call <see cref="CreateAsync"/>. It owns validation, caller
+    /// conversations, fleet actions, and battery runs all call <see cref="CreateAsync"/>. It owns validation, caller
     /// scope, pipeline resolution (a standard voyage is a pipeline with one stage), playbooks, the mission hierarchy,
     /// owned paths, the dispatch advisor, and objective linking.
     /// </summary>
@@ -391,7 +391,8 @@ namespace Armada.Core.Services
                         UserId = caller?.UserId ?? vessel.UserId,
                         Employee = staged ? null : described.Employee,
                         Duty = staged ? null : described.Duty,
-                        Stage = stage
+                        Stage = stage,
+                        DispatchingEmployeeId = caller != null && Armada.Core.Authorization.CallerKinds.IsRun(caller) ? caller.EmployeeId : null
                     }, token).ConfigureAwait(false);
                 }
             }
@@ -567,8 +568,8 @@ namespace Armada.Core.Services
             voyage.ApprovalOptions = request.ApprovalOptions?.Snapshot();
             voyage.LandingMode = request.LandingMode;
             voyage.IsEvaluation = request.IsEvaluation;
-            voyage.SourcePlanningSessionId = request.SourcePlanningSessionId;
-            voyage.SourcePlanningMessageId = request.SourcePlanningMessageId;
+            voyage.SourceConversationId = request.SourceConversationId;
+            voyage.SourceMessageId = request.SourceMessageId;
             return voyage;
         }
 

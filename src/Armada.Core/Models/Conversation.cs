@@ -1,7 +1,9 @@
 namespace Armada.Core.Models
 {
     using System;
+    using System.Collections.Generic;
     using Armada.Core.Enums;
+    using Armada.Core.Services;
 
     /// <summary>
     /// A conversation a person started in an executive's office. Only that person sees it, and the members of the office when
@@ -42,9 +44,22 @@ namespace Armada.Core.Models
         public string? EmployeeId { get; set; } = null;
 
         /// <summary>
-        /// Vessel (vsl_ prefix) the conversation is about, or null.
+        /// Vessel (vsl_ prefix) the conversation is about, or null. A conversation on a vessel runs its turns in a reading
+        /// dock: a checkout of the vessel the turn can read and search, whose changes are never landed.
         /// </summary>
         public string? VesselId { get; set; } = null;
+
+        /// <summary>
+        /// The reading dock (dck_ prefix) the conversation's turns read, while it has one; null before the first turn and
+        /// after the dock was reclaimed (archived, deleted or idle past conversations.readingDockIdleMinutes).
+        /// </summary>
+        public string? DockId { get; set; } = null;
+
+        /// <summary>
+        /// Playbooks chosen for a conversation on a vessel, placed in each turn's prompt beside the vessel's context.
+        /// </summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
+        public List<SelectedPlaybook> SelectedPlaybooks { get; set; } = new List<SelectedPlaybook>();
 
         /// <summary>
         /// Objective (obj_ prefix) the conversation is focused on, or null.

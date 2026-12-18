@@ -97,6 +97,22 @@ namespace Armada.Client
             return _Transport.SendNoResultAsync(HttpMethod.Delete, $"/api/v1/pipelines/{ArmadaQueryString.Escape(name)}", null, null, token);
         }
 
+        /// <summary>
+        /// POST /api/v1/pipelines/{name}/resolution/preview: who would do each stage if the pipeline were dispatched now, and why.
+        /// </summary>
+        /// <param name="name">Pipeline name or id.</param>
+        /// <param name="request">Whose dispatch, and what it assigns, or null for the caller's.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Who does each stage.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="name"/> is null.</exception>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("previewStageResolution")]
+        public Task<StageResolutionPreview?> PreviewResolutionAsync(string name, StageResolutionPreviewRequest? request = null, CancellationToken token = default)
+        {
+            ArgumentException.ThrowIfNullOrEmpty(name);
+            return _Transport.PostAsync<StageResolutionPreview>($"/api/v1/pipelines/{ArmadaQueryString.Escape(name)}/resolution/preview", request ?? new StageResolutionPreviewRequest(), null, token);
+        }
+
         #endregion
     }
 }

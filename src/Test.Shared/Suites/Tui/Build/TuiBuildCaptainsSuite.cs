@@ -25,7 +25,7 @@ namespace Test.Shared.Suites.Tui.Build
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
-            cases.Add(TuiCase.Sync(Suite, "list", "Captains lists tier and quarantine, starts planning, stops, recalls, restarts, stops all, views tools", () =>
+            cases.Add(TuiCase.Sync(Suite, "list", "Captains lists tier and quarantine, stops, recalls, restarts, stops all, views tools", () =>
             {
                 StubHttpHandler stub = Stub();
                 using (TuiTestHost host = TuiCase.SignedIn(170, 48, "/captains", stub))
@@ -39,18 +39,11 @@ namespace Test.Shared.Suites.Tui.Build
                     host.Press("home");
                     AssertEqual("cpt_1", screen.Grid.Current!.Id, "claude first");
                     host.Press(".");
-                    AssertTrue(host.WaitForText("Start Planning"), "row menu has Start Planning for idle captain");
+                    // 2.0.0 (AG-3.17): planning happens in a conversation, so a captain row has no Start Planning.
+                    TuiCase.NotContains(host.Screen(), "Start Planning", "no planning sessions");
                     host.Press("esc");
-                    host.Press("P");
-                    AssertTrue(host.PumpUntil(() => host.Tui.Context.Router.Current!.Path == "/dispatch" && host.Tui.Context.Router.Current!.Tab?.Key == "planning"), "start planning: " + host.Tui.Context.Router.Current!.FullPath);
-                    AssertEqual("cpt_1", host.Tui.Context.Router.Current!.Query["captainId"], "captain handoff");
-                    host.Tui.Context.Navigate("/captains");
-                    AssertTrue(host.WaitForText("mux-1"), "back");
                     screen = (CaptainsScreen)((HubScreen)host.Tui.Shell.Screen!).Content;
                     host.Press("home").Press("down");
-                    host.Press(".");
-                    TuiCase.NotContains(host.Screen(), "Start Planning", "quarantined captain cannot plan");
-                    host.Press("esc");
                     host.Press("x");
                     TuiCase.Contains(host.Screen(), "Stop captain \"mux-1\"? The captain process will be terminated.", "stop text");
                     host.Press("y");

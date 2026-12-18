@@ -1,6 +1,6 @@
 # Armada Backlog Guide
 
-`Backlog` is the user-facing workflow for future work in Armada. Internally the persisted record is `Objective` (IDs use the `obj_` prefix), so objective IDs, event history, and the `/api/v1/objectives` compatibility routes remain intact while the product language is backlog-first.
+`Backlog` is the user-facing workflow for future work in Armada. The persisted record is `Objective` (IDs use the `obj_` prefix), and its routes are `/api/v1/objectives`. 2.0.0 removed the `/api/v1/backlog` aliases, the backlog-named MCP tools and the refinement and planning sessions; refinement and planning are conversations now (see [Refining and planning in a conversation](#refining-and-planning-in-a-conversation)).
 
 ## What A Backlog Item Is
 
@@ -22,7 +22,11 @@ Each backlog item can carry:
 - owner, target version, and due date
 - parent and blocking backlog links
 - acceptance criteria, non-goals, rollout constraints, and evidence links
-- linked fleets, vessels, refinement sessions, planning sessions, voyages, missions, checks, releases, deployments, and incidents
+- a refinement summary
+- linked fleets, vessels, conversations, voyages, missions, checks, releases, deployments, and incidents
+
+`ConversationIds` lists the conversations about the item. The upgrade to 2.0.0 joined the item's planning session and
+refinement session ids into it; each carried session is an archived conversation with the same id.
 
 Field values:
 
@@ -43,60 +47,41 @@ The React dashboard is the primary user-facing backlog surface.
 2. Go to **Dispatch** and open the **Backlog** tab (`/dispatch?tab=backlog`; `/backlog` redirects there)
 3. Create or open a backlog item (detail page at `/backlog/{id}`)
 4. Set the backlog metadata you know now
-5. Start refinement if you want model help before repository-aware planning
-6. Start planning when you are ready to choose the vessel, captain, pipeline, and playbooks
-7. Dispatch implementation or draft a release from the same detail view
+5. **Plan This** when you want help shaping or planning it: it opens a conversation on the item's vessel with the
+   planning prompt as a draft
+6. Dispatch implementation or draft a release from the same detail view
 
 Backlog detail keeps the same item linked through:
 
-- refinement transcripts
-- planning sessions
+- conversations
 - dispatched voyages and missions
 - releases
 - deployments
 - incidents
 - `Activity` (All Activity)
 
-The TUI mirrors this workflow: **Dispatch > Backlog** lists items, and the backlog item screen offers Start Refinement, Send, Summarize, Apply To Backlog Item, Stop Session, Start Planning, Open In Dispatch, and Draft Release.
+The TUI mirrors this workflow: **Dispatch > Backlog** lists items, and the backlog item screen offers Plan This, Open In Dispatch, and Draft Release. The mobile app and the VS Code extension offer the same Plan This.
 
-## Refinement Vs Planning
+## Refining and planning in a conversation
 
-Refinement and planning are intentionally different workflows.
+A conversation about a backlog item is a conversation with `ObjectiveId` set, usually on the item's vessel
+(`VesselId`). Talk to the built-in executive, another executive, or any employee you can see. A conversation on a vessel
+reads the code in a reading dock, a checkout made at its first turn and reclaimed when the conversation is archived,
+deleted, or idle for `conversations.readingDockIdleMinutes`. Nothing lands from a reading dock. When the plan is
+ready, dispatch from the conversation; the voyage records `SourceConversationId` and `SourceMessageId`. Write what
+refinement settled into the item's fields (for example `RefinementSummary` and `AcceptanceCriteria`) with an update.
 
-Refinement:
+What replaced each removed piece:
 
-- requires an explicit captain selection
-- does not provision a dock or worktree by default
-- can run without a vessel
-- is meant for shaping the implementation intent
-- stores a transcript, summary, and apply-back path
-- holds its captain in the `Refining` state while the session is active
-
-Applying a summary (**Apply To Backlog Item**, `POST /api/v1/objective-refinement-sessions/{id}/apply`, or `apply_backlog_refinement_summary`) writes the summary back to the backlog item and, by default, **ends the session** so its captain is released for missions. Pass `EndSession: false` (MCP: `endSession: false`) to keep refining in the same session. The apply request also accepts `MessageId` (which transcript message to apply), `MarkMessageSelected` (default true), and `PromoteBacklogState` (default true).
-
-Planning:
-
-- is repository-aware
-- requires a vessel
-- uses the selected captain against repository context
-- can summarize into a dispatch draft or dispatch directly
-- links the resulting planning session and downstream voyage back to the same backlog item
+| Removed in 2.0.0 | Use instead |
+|---|---|
+| Refinement session (`ors_`), Start Refinement | A conversation with `ObjectiveId` set; Plan This opens one |
+| Planning session (`psn_`), Start Planning | A conversation on the vessel with `ObjectiveId` set; Plan This opens one |
+| Apply a refinement summary | `PUT /api/v1/objectives/{id}` (or `update_objective`) with the fields the conversation settled |
+| Dispatch from a planning session | Dispatch from the conversation |
+| `RefinementSessionIds`, `PlanningSessionIds` | `ConversationIds` |
 
 ## REST API
-
-Backlog uses the same underlying `Objective` model as the legacy objective routes.
-
-Primary backlog routes:
-
-- `GET /api/v1/backlog`
-- `POST /api/v1/backlog`
-- `POST /api/v1/backlog/enumerate`
-- `GET /api/v1/backlog/{id}`
-- `PUT /api/v1/backlog/{id}`
-- `DELETE /api/v1/backlog/{id}`
-- `POST /api/v1/backlog/reorder`
-
-Compatibility objective routes:
 
 - `GET /api/v1/objectives`
 - `POST /api/v1/objectives`
@@ -107,30 +92,20 @@ Compatibility objective routes:
 - `POST /api/v1/objectives/reorder`
 - `POST /api/v1/objectives/import/github`
 
-Refinement routes:
-
-- `POST /api/v1/backlog/{id}/refinement-sessions/enumerate`
-- `POST /api/v1/backlog/{id}/refinement-sessions`
-- `POST /api/v1/objectives/{id}/refinement-sessions/enumerate`
-- `POST /api/v1/objectives/{id}/refinement-sessions`
-- `GET /api/v1/objective-refinement-sessions/{id}`
-- `POST /api/v1/objective-refinement-sessions/{id}/messages`
-- `POST /api/v1/objective-refinement-sessions/{id}/summarize`
-- `POST /api/v1/objective-refinement-sessions/{id}/apply`
-- `POST /api/v1/objective-refinement-sessions/{id}/stop`
-- `DELETE /api/v1/objective-refinement-sessions/{id}`
+The `/api/v1/backlog` routes, the `/api/v1/objectives/{id}/refinement-sessions` routes, and the
+`/api/v1/objective-refinement-sessions` and `/api/v1/planning-sessions` routes answer `410 Gone` with the route that
+replaces them. Conversations are `/api/v1/conversations`.
 
 Route permissions follow the normal Armada rules:
 
 - reads are available to authenticated callers in scope
 - backlog/objective mutations require tenant admin or global admin
-- refinement-session mutations also require tenant admin or global admin
 
 See [REST_API.md](./REST_API.md) for the full route reference.
 
 ## Helm CLI
 
-Helm ships first-class backlog CRUD and reorder coverage.
+Helm ships first-class backlog CRUD and reorder coverage. The commands keep their names and call the objective routes.
 
 ```bash
 armada backlog list
@@ -143,40 +118,19 @@ armada backlog delete obj_abc123
 
 `create` and `update` also accept `--description`, `--status`, `--category`, `--rank`, `--effort`, `--owner`, `--due-utc`, `--parent`, `--blocked-by`, `--summary`, `--pipeline`, `--tag`, `--acceptance`, `--non-goal`, `--constraint`, `--evidence`, `--fleet`, and `--vessel`. `list` filters by `--search`, `--status`, `--kind`, `--priority`, `--backlog-state`, `--effort`, `--owner`, `--target-version`, `--fleet`, and `--vessel`.
 
-Helm does not expose interactive refinement chat. Use the dashboard, the TUI, the REST API, or MCP when you need the transcript workflow.
-
 ## MCP
 
-MCP exposes backlog management and workflow handoff directly.
+- `list_objectives`
+- `get_objective`
+- `create_objective`
+- `update_objective`
+- `reorder_objectives`
+- `delete_objective`
 
-Core backlog tools:
-
-- `list_backlog`
-- `get_backlog_item`
-- `create_backlog_item`
-- `update_backlog_item`
-- `reorder_backlog_items`
-- `delete_backlog_item`
-
-The objective-named tools (`list_objectives`, `get_objective`, `create_objective`, `update_objective`, `reorder_objectives`, `delete_objective`) remain as compatibility aliases.
-
-Refinement tools:
-
-- `list_backlog_refinement_sessions`
-- `create_backlog_refinement_session`
-- `get_backlog_refinement_session` (session detail with `messageCount`)
-- `list_backlog_refinement_session_messages` (one page of the transcript, newest first)
-- `send_backlog_refinement_message`
-- `summarize_backlog_refinement_session`
-- `apply_backlog_refinement_summary`
-- `stop_backlog_refinement_session`
-
-Planning handoff tools:
-
-- `create_backlog_planning_session`
-- `get_backlog_planning_session` (session detail with `messageCount` and `linkedObjectiveCount`)
-- `list_backlog_planning_session_messages` (one page of the transcript, newest first)
-- `dispatch_backlog_planning_session` (returns the voyage and `linkedObjectiveCount`)
+The backlog-named tools (`list_backlog`, `get_backlog_item`, `create_backlog_item`, `update_backlog_item`,
+`reorder_backlog_items`, `delete_backlog_item`) and the refinement and planning handoff tools were removed in 2.0.0; a
+call answers the `Removed` error naming the replacement. Use `create_conversation` with `objectiveId` and `vesselId`
+to plan an item.
 
 See [MCP_API.md](./MCP_API.md) for tool details.
 
@@ -184,15 +138,14 @@ See [MCP_API.md](./MCP_API.md) for tool details.
 
 The same backlog item remains the system-of-record link through:
 
-- refinement
-- planning
+- conversations
 - dispatch
 - release
 - deployment
 - incident
 - history
 
-`Activity` (All Activity) and `GET /api/v1/history` can filter by `objectiveId` to reconstruct the delivery story of one backlog item. Timeline entries for backlog refinement sessions link back to `/backlog/{objectiveId}` so the transcript and downstream delivery context remain discoverable from one place.
+`Activity` (All Activity) and `GET /api/v1/history` can filter by `objectiveId` to reconstruct the delivery story of one backlog item.
 
 ## Deferred engineering work
 

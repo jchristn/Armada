@@ -102,6 +102,11 @@ namespace Armada.Core.Services
         public FreezeService? Freezes { get; set; } = null;
 
         /// <summary>
+        /// Trials and shadow runs, or null when this process runs none. The health check counts them and ends those that are done.
+        /// </summary>
+        public TrialService? Trials { get; set; } = null;
+
+        /// <summary>
         /// Landings that wait for the release of a freeze.
         /// </summary>
         public LandingHolds LandingHolds { get; }
@@ -685,6 +690,7 @@ namespace Armada.Core.Services
             await RunHealthPhaseAsync("organization telemetry", () => _OrganizationTelemetry.RefreshAsync(DateTime.UtcNow, token), token).ConfigureAwait(false);
             await RunHealthPhaseAsync("control telemetry", () => _ControlTelemetry.RefreshAsync(DateTime.UtcNow, token), token).ConfigureAwait(false);
             if (Freezes != null) await RunHealthPhaseAsync("freezes that cancel", () => Freezes.EnforceAsync(token), token).ConfigureAwait(false);
+            if (Trials != null) await RunHealthPhaseAsync("trials", () => Trials.EvaluateAsync(token), token).ConfigureAwait(false);
             await RunHealthPhaseAsync("lineages", () => _VoyageCreation.Lineages.SweepAsync(token), token).ConfigureAwait(false);
             await RunHealthPhaseAsync("lift expired quarantines", () => Recovery.LiftExpiredQuarantinesAsync(token), token).ConfigureAwait(false);
             await RunHealthPhaseAsync("fail interrupted voyage creations", () => Recovery.FailInterruptedVoyageCreationsAsync(token), token).ConfigureAwait(false);

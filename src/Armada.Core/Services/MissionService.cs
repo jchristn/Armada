@@ -82,6 +82,16 @@ namespace Armada.Core.Services
         public Action<CaptainSelectionChange>? OnCaptainSelectionChanged { get; set; }
 
         /// <summary>
+        /// Decides which revision a mission's employee runs under while a trial or shadow run is on (AG-3.7). Null runs every
+        /// mission under the active revision.
+        /// </summary>
+        public IRetuneTrialRouter? TrialRouter
+        {
+            get => _Context.TrialRouter;
+            set => _Context.TrialRouter = value;
+        }
+
+        /// <summary>
         /// Runtime login facts routing consults (signed out, cooldown, concurrent missions per login, API-key spend).
         /// Defaults to <see cref="NoRuntimeLoginRoutingFacts"/>, which imposes no constraint (1.5.0 behavior). Setting
         /// null restores the default.

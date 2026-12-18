@@ -112,7 +112,7 @@ namespace Armada.Core.Services.Untrusted
         }
 
         /// <summary>
-        /// The imported backlog items a mission's voyage, the mission itself or the planning session it came from is linked to.
+        /// The imported backlog items a mission's voyage, the mission itself or the conversation it came from is linked to.
         /// </summary>
         /// <param name="mission">The mission.</param>
         /// <param name="token">Cancellation token.</param>
@@ -131,23 +131,29 @@ namespace Armada.Core.Services.Untrusted
             if (String.IsNullOrEmpty(mission.VoyageId)) return found;
             await AddAsync(found, mission.TenantId, new ObjectiveQuery { VoyageId = mission.VoyageId }, token).ConfigureAwait(false);
             Voyage? voyage = await _Database.Voyages.ReadAsync(mission.VoyageId!, token).ConfigureAwait(false);
-            if (!String.IsNullOrEmpty(voyage?.SourcePlanningSessionId))
-                await AddAsync(found, mission.TenantId, new ObjectiveQuery { PlanningSessionId = voyage!.SourcePlanningSessionId }, token).ConfigureAwait(false);
+            if (!String.IsNullOrEmpty(voyage?.SourceConversationId))
+                await AddAsync(found, mission.TenantId, new ObjectiveQuery { ConversationId = voyage!.SourceConversationId }, token).ConfigureAwait(false);
             return found;
         }
 
         /// <summary>
-        /// The imported backlog items a planning session is linked to.
+        /// The imported backlog items a conversation is about: the objective it is focused on and those that link it.
         /// </summary>
-        /// <param name="session">The planning session.</param>
+        /// <param name="conversation">The conversation.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The items; empty when there are none.</returns>
-        /// <exception cref="ArgumentNullException">Thrown when session is null.</exception>
-        public async Task<List<Objective>> ForPlanningSessionAsync(PlanningSession session, CancellationToken token = default)
+        /// <exception cref="ArgumentNullException">Thrown when conversation is null.</exception>
+        public async Task<List<Objective>> ForConversationAsync(Conversation conversation, CancellationToken token = default)
         {
-            if (session == null) throw new ArgumentNullException(nameof(session));
+            if (conversation == null) throw new ArgumentNullException(nameof(conversation));
             List<Objective> found = new List<Objective>();
-            await AddAsync(found, session.TenantId, new ObjectiveQuery { PlanningSessionId = session.Id }, token).ConfigureAwait(false);
+            await AddAsync(found, conversation.TenantId, new ObjectiveQuery { ConversationId = conversation.Id }, token).ConfigureAwait(false);
+            if (!String.IsNullOrEmpty(conversation.ObjectiveId) && !String.IsNullOrEmpty(conversation.TenantId))
+            {
+                Objective? focus = await _Database.Objectives.ReadAsync(conversation.TenantId!, conversation.ObjectiveId!, token).ConfigureAwait(false);
+                if (focus != null && !found.Any(o => String.Equals(o.Id, focus.Id, StringComparison.Ordinal)) && IsImported(focus)) found.Add(focus);
+            }
+
             return found;
         }
 

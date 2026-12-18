@@ -21,7 +21,7 @@ AREA_FILES = {
     "Fleets": "Fleets", "Vessels": "Vessels", "Workspace": "Workspace", "Workspace terminal": "Workspace",
     "Workspace diff (review)": "Workspace", "Request History": "RequestHistory", "History": "History",
     "Objectives": "Objectives", "Captains": "Captains", "Background jobs": "Jobs", "Vessel Health": "VesselHealth",
-    "Missions": "Missions", "Voyages": "Voyages", "Planning Sessions": "PlanningSessions", "Events": "Events",
+    "Missions": "Missions", "Voyages": "Voyages", "Events": "Events",
     "Merge Queue": "MergeQueue", "Prompt Templates": "PromptTemplates", "Playbooks": "Playbooks",
     "Workflow Profiles": "WorkflowProfiles", "Project profiles": "ProjectProfiles", "Skills directory": "Skills",
     "Harbors (host runners)": "Harbors", "Model endpoints (embedding/inference)": "ModelEndpoints",

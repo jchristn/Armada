@@ -321,8 +321,7 @@ namespace Armada.Tui.Screens.Operations
             r.EvidenceLinks = (o.EvidenceLinks ?? new List<string>()).ToList();
             r.FleetIds = (o.FleetIds ?? new List<string>()).ToList();
             r.VesselIds = (o.VesselIds ?? new List<string>()).ToList();
-            r.PlanningSessionIds = new List<string>();
-            r.RefinementSessionIds = new List<string>();
+            r.ConversationIds = new List<string>();
             r.VoyageIds = new List<string>();
             r.MissionIds = new List<string>();
             r.CheckRunIds = new List<string>();

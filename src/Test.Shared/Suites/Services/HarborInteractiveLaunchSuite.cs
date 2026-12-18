@@ -557,68 +557,6 @@ namespace Test.Shared.Suites.Services
                 AssertContains(Path.GetFileName(harbor.ScratchRoot), ChatShimCli.ReadRecord(s.HarborRecord, "cwd.txt"), "ran in the Harbor's scratch area");
             }));
 
-            cases.Add(CaseAsync("planning_turn_runs_on_harbor", "A planning-session turn runs on the Harbor with its context inlined, and its reply streams back", TestTags.Positive, async () =>
-            {
-                using Scenario s = await Scenario.CreateAsync().ConfigureAwait(false);
-                using InProcessHarbor harbor = await s.ConnectHarborAsync("hbr_plan", null, null).ConfigureAwait(false);
-                PlanningSessionCoordinator planning = s.CreatePlanningCoordinator();
-                Vessel vessel = await s.CreateVesselAsync("plan-vessel").ConfigureAwait(false);
-                Captain captain = await s.CreateCaptainAsync("planner-harbor", AgentRuntimeEnum.ClaudeCode).ConfigureAwait(false);
-
-                PlanningSession session = await planning.CreateAsync(null, null, captain, vessel, new PlanningSessionCreateRequest { Title = "Plan on the Harbor" }).ConfigureAwait(false);
-                await planning.SendMessageAsync(session, "Plan the API hardening.").ConfigureAwait(false);
-
-                string lastReply = String.Empty;
-                bool answered = await WaitUntilAsync(async () =>
-                {
-                    PlanningSession? current = await s.Db.Driver.PlanningSessions.ReadAsync(session.Id).ConfigureAwait(false);
-                    List<PlanningSessionMessage> messages = await s.Db.Driver.PlanningSessionMessages.EnumerateBySessionAsync(session.Id).ConfigureAwait(false);
-                    PlanningSessionMessage? reply = messages.Where(m => m.Role == "Assistant").OrderBy(m => m.Sequence).LastOrDefault();
-                    lastReply = reply?.Content ?? String.Empty;
-                    return current != null && current.Status == PlanningSessionStatusEnum.Active && lastReply == "Hello from the Harbor";
-                }).ConfigureAwait(false);
-                AssertTrue(answered, "the planning reply came back from the Harbor (last reply '" + lastReply + "')");
-
-                AssertEqual(0, s.LocalLaunches, "the Admiral-host runtime was never created");
-                List<HarborLaunchRequest> launches = harbor.Runner.LaunchSnapshot();
-                AssertEqual(1, launches.Count, "one launch on the Harbor");
-                AssertTrue(launches[0].ScratchWorkingDirectory, "a missing dock path falls back to the Harbor's scratch area");
-                AssertTrue(launches[0].StreamJsonOutput, "the planning turn streams JSON");
-                string prompt = ChatShimCli.ReadRecord(s.HarborRecord, "prompt.txt");
-                AssertContains("## Session context", prompt, "the Admiral-side context file was inlined");
-                AssertContains("Plan the API hardening.", prompt, "the transcript reached the Harbor");
-                await planning.StopAsync(session).ConfigureAwait(false);
-            }));
-
-            cases.Add(CaseAsync("pi_planning_turn_keeps_only_reply_text", "A planning turn on a pi captain (run on a Harbor) stores the joined reply text and no pi protocol lines", TestTags.Positive, async () =>
-            {
-                if (OperatingSystem.IsWindows()) return;
-                using Scenario s = await Scenario.CreateAsync().ConfigureAwait(false);
-                using InProcessHarbor harbor = await s.ConnectHarborAsync("hbr_pi_plan", null, null).ConfigureAwait(false);
-                PlanningSessionCoordinator planning = s.CreatePlanningCoordinator();
-                Vessel vessel = await s.CreateVesselAsync("pi-plan-vessel").ConfigureAwait(false);
-                Captain captain = await s.CreateCaptainAsync("planner-pi", AgentRuntimeEnum.Pi).ConfigureAwait(false);
-
-                PlanningSession session = await planning.CreateAsync(null, null, captain, vessel, new PlanningSessionCreateRequest { Title = "Plan with pi" }).ConfigureAwait(false);
-                await planning.SendMessageAsync(session, "Plan the change.").ConfigureAwait(false);
-
-                string lastReply = String.Empty;
-                bool answered = await WaitUntilAsync(async () =>
-                {
-                    PlanningSession? current = await s.Db.Driver.PlanningSessions.ReadAsync(session.Id).ConfigureAwait(false);
-                    List<PlanningSessionMessage> messages = await s.Db.Driver.PlanningSessionMessages.EnumerateBySessionAsync(session.Id).ConfigureAwait(false);
-                    PlanningSessionMessage? reply = messages.Where(m => m.Role == "Assistant").OrderBy(m => m.Sequence).LastOrDefault();
-                    lastReply = reply?.Content ?? String.Empty;
-                    return current != null && current.Status == PlanningSessionStatusEnum.Active && lastReply.Contains("DONE", StringComparison.Ordinal);
-                }).ConfigureAwait(false);
-                AssertTrue(answered, "the planning reply arrived (last reply '" + lastReply + "')");
-                AssertFalse(lastReply.Contains("\"type\"", StringComparison.Ordinal), "no pi protocol JSON in the planning reply: " + lastReply);
-                AssertEqual("DONE", lastReply.Trim(), "the reply is pi's final assistant text");
-                AssertEqual(0, s.LocalLaunches, "the Admiral-host runtime was never created");
-                AssertEqual(1, harbor.Runner.LaunchSnapshot().Count, "one launch on the Harbor");
-                await planning.StopAsync(session).ConfigureAwait(false);
-            }));
-
             return new TestSuiteDescriptor(
                 suiteId: SuiteId,
                 displayName: "Harbor Interactive Launches",
@@ -859,25 +797,6 @@ namespace Test.Shared.Suites.Services
                     DefaultBranch = "main"
                 };
                 return await Db.Driver.Vessels.CreateAsync(vessel).ConfigureAwait(false);
-            }
-
-            public PlanningSessionCoordinator CreatePlanningCoordinator()
-            {
-                StubGitService git = new StubGitService();
-                DockService docks = new DockService(Logging, Db.Driver, Settings, git);
-                ICaptainService captains = new CaptainService(Logging, Db.Driver, Settings, git, docks);
-                IMissionService missions = new MissionService(Logging, Db.Driver, Settings, docks, captains);
-                AdmiralService admiral = new AdmiralService(Logging, Db.Driver, Settings, captains, missions, new VoyageService(Logging, Db.Driver), docks);
-                PlanningSessionCoordinator coordinator = new PlanningSessionCoordinator(
-                    Logging,
-                    Db.Driver,
-                    Settings,
-                    docks,
-                    admiral,
-                    _LocalRuntimes,
-                    (eventType, message, entityType, entityId, captainId, missionId, vesselId, voyageId) => Task.CompletedTask);
-                coordinator.LaunchRouter = Router;
-                return coordinator;
             }
 
             public CaptainChatTurnOptions TurnOptions(Captain captain, string userId)

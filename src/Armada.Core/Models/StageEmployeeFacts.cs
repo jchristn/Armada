@@ -42,5 +42,20 @@ namespace Armada.Core.Models
         /// Shared built-in employee that holds the duty asked for, or null.
         /// </summary>
         public Employee? BuiltIn { get; set; } = null;
+
+        /// <summary>
+        /// Employee nearest to the dispatching employee, in its subtree, that holds the duty of the stage, or null.
+        /// </summary>
+        public Employee? Nearest { get; set; } = null;
+
+        /// <summary>
+        /// Why the nearest employee was chosen over others as near, or null.
+        /// </summary>
+        public string? NearestReason { get; set; } = null;
+
+        /// <summary>
+        /// Shared employee that holds the duty of the stage, or null.
+        /// </summary>
+        public Employee? Shared { get; set; } = null;
     }
 }

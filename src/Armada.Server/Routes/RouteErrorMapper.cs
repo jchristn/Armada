@@ -56,7 +56,7 @@ namespace Armada.Server.Routes
             if (UniqueConstraintViolation.Translate(ex) != null) return 409;
             if (ex is VesselCheckoutUnavailableException) return 409;
             if (ex is HostedModeRefusedException) return 409;
-            if (ex is FrozenException || ex is GuardTrippedException) return 409;
+            if (ex is FrozenException || ex is GuardTrippedException || ex is OrganizationRefusedException) return 409;
             if (ex is KeyNotFoundException) return 404;
             if (ex is ArgumentException) return 400;
             if (ex is UnauthorizedAccessException) return 403;
@@ -111,6 +111,11 @@ namespace Armada.Server.Routes
             {
                 req.Http.Response.StatusCode = 409;
                 return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = hosted.Message, Data = HostedModeErrorDetail.FromException(hosted) };
+            }
+            if (ex is ManifestInvalidException manifest)
+            {
+                req.Http.Response.StatusCode = 400;
+                return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = manifest.Message, Data = new ManifestErrorDetail { Errors = manifest.Errors } };
             }
             int statusCode = StatusCodeFor(ex, invalidOperationStatusCode);
             req.Http.Response.StatusCode = statusCode;

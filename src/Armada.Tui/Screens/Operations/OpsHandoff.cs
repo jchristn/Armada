@@ -10,20 +10,14 @@ namespace Armada.Tui.Screens.Operations
     /// <summary>
     /// Pre-fill handoffs between screens. The dashboard passes these as React Router state; the TUI carries the same
     /// fields in the route query so they survive Back and Forward the same way router state does, and deep links can
-    /// use them. <c>from</c> names the source (the dashboard's <c>fromPlanning</c>, <c>fromWorkspace</c>,
+    /// use them. <c>from</c> names the source (the dashboard's <c>fromWorkspace</c>,
     /// <c>fromIncident</c>, <c>fromObjective</c>, <c>fromVessel</c> flags); the other keys match the dashboard's
     /// state fields. Dispatch reads <c>/dispatch?from=...&amp;vesselId=&amp;pipelineName=&amp;prompt=&amp;voyageTitle=&amp;
-    /// objectiveId=&amp;playbooks=</c> (playbooks as JSON); Planning reads <c>/dispatch?tab=planning&amp;from=...&amp;captainId=&amp;
-    /// objectiveId=&amp;vesselId=&amp;fleetId=&amp;pipelineId=&amp;title=&amp;initialPrompt=</c>.
+    /// objectiveId=&amp;playbooks=</c> (playbooks as JSON). "Plan this" opens a conversation instead (<see cref="PlanConversation"/>).
     /// </summary>
     public static class OpsHandoff
     {
         #region Public-Members
-
-        /// <summary>
-        /// Source: Planning.
-        /// </summary>
-        public const string FromPlanning = "planning";
 
         /// <summary>
         /// Source: Workspace.
@@ -76,32 +70,6 @@ namespace Armada.Tui.Screens.Operations
             Put(q, "objectiveId", objectiveId);
             if (playbooks != null && playbooks.Count > 0) q["playbooks"] = ArmadaJson.Serialize(playbooks);
             return "/dispatch" + RouteMatch.BuildQuery(q);
-        }
-
-        /// <summary>
-        /// Build a Planning pre-fill route.
-        /// </summary>
-        /// <param name="from">Source, or null for a captain-only handoff.</param>
-        /// <param name="captainId">Captain id, or null.</param>
-        /// <param name="objectiveId">Backlog item id, or null.</param>
-        /// <param name="vesselId">Vessel id, or null.</param>
-        /// <param name="fleetId">Fleet id, or null.</param>
-        /// <param name="pipelineId">Pipeline id, or null.</param>
-        /// <param name="title">Title, or null.</param>
-        /// <param name="initialPrompt">First message, or null.</param>
-        /// <returns>Route path and query.</returns>
-        public static string Planning(string? from, string? captainId, string? objectiveId, string? vesselId, string? fleetId, string? pipelineId, string? title, string? initialPrompt)
-        {
-            Dictionary<string, string> q = new Dictionary<string, string>(StringComparer.Ordinal);
-            Put(q, "from", from);
-            Put(q, "captainId", captainId);
-            Put(q, "objectiveId", objectiveId);
-            Put(q, "vesselId", vesselId);
-            Put(q, "fleetId", fleetId);
-            Put(q, "pipelineId", pipelineId);
-            Put(q, "title", title);
-            Put(q, "initialPrompt", initialPrompt);
-            return TabLinks.Planning(null, q);
         }
 
         /// <summary>

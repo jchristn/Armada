@@ -26,6 +26,16 @@ namespace Armada.Core.Enums
         /// <summary>
         /// The employee was retired, and its direct reports moved.
         /// </summary>
-        Retired
+        Retired,
+
+        /// <summary>
+        /// A retired employee was brought back.
+        /// </summary>
+        Restored,
+
+        /// <summary>
+        /// The employee moved under another manager.
+        /// </summary>
+        Moved
     }
 }

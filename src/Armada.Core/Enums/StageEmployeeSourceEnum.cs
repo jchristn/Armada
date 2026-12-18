@@ -24,6 +24,16 @@ namespace Armada.Core.Enums
         Stage,
 
         /// <summary>
+        /// The employee nearest to the dispatching employee in its subtree that holds the duty of the stage.
+        /// </summary>
+        Subtree,
+
+        /// <summary>
+        /// A shared employee that holds the duty of the stage.
+        /// </summary>
+        Shared,
+
+        /// <summary>
         /// The shared built-in employee holds the duty.
         /// </summary>
         BuiltIn

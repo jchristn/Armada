@@ -28,17 +28,62 @@ namespace Armada.Core.Database
         /// </summary>
         internal async Task ActivateAsync(DbConnection conn, DbTransaction tx, EmployeeRevision revision, CancellationToken token)
         {
+            // A draft that was tried keeps its row and number: it becomes the active revision and the one in use ends.
+            long stored = await _Sql.ScalarLongAsync(conn, tx, "SELECT COUNT(*) FROM employee_revisions WHERE id = @id AND employee_id = @employee_id;", cmd =>
+            {
+                _Sql.Add(cmd, "@id", revision.Id);
+                _Sql.Add(cmd, "@employee_id", revision.EmployeeId);
+            }, token).ConfigureAwait(false);
+            if (stored > 0)
+            {
+                await _Sql.ExecuteAsync(conn, tx, "UPDATE employee_revisions SET state = @ended WHERE employee_id = @employee_id AND state = @active;", cmd =>
+                {
+                    _Sql.Add(cmd, "@ended", EmployeeRevisionStateEnum.Superseded.ToString());
+                    _Sql.Add(cmd, "@employee_id", revision.EmployeeId);
+                    _Sql.Add(cmd, "@active", EmployeeRevisionStateEnum.Active.ToString());
+                }, token).ConfigureAwait(false);
+                await SetStateAsync(conn, tx, revision.Id, EmployeeRevisionStateEnum.Active, token).ConfigureAwait(false);
+                revision.State = EmployeeRevisionStateEnum.Active;
+                return;
+            }
+
+            await InsertAsync(conn, tx, revision, EmployeeRevisionStateEnum.Active, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Store a revision that is not in use (a draft, or one under trial) with the employee's next number.
+        /// </summary>
+        internal async Task InsertDraftAsync(DbConnection conn, DbTransaction tx, EmployeeRevision revision, CancellationToken token)
+        {
+            await InsertAsync(conn, tx, revision, revision.State == EmployeeRevisionStateEnum.Active ? EmployeeRevisionStateEnum.Draft : revision.State, token).ConfigureAwait(false);
+        }
+
+        internal Task<int> SetStateAsync(DbConnection conn, DbTransaction tx, string id, EmployeeRevisionStateEnum state, CancellationToken token)
+        {
+            return _Sql.ExecuteAsync(conn, tx, "UPDATE employee_revisions SET state = @state WHERE id = @id;", cmd =>
+            {
+                _Sql.Add(cmd, "@state", state.ToString());
+                _Sql.Add(cmd, "@id", id);
+            }, token);
+        }
+
+        private async Task InsertAsync(DbConnection conn, DbTransaction tx, EmployeeRevision revision, EmployeeRevisionStateEnum state, CancellationToken token)
+        {
             long last = await _Sql.ScalarLongAsync(conn, tx, "SELECT COALESCE(MAX(revision_number), 0) FROM employee_revisions WHERE employee_id = @employee_id;",
                 cmd => _Sql.Add(cmd, "@employee_id", revision.EmployeeId), token).ConfigureAwait(false);
             revision.Number = (int)last + 1;
-            revision.State = EmployeeRevisionStateEnum.Active;
-            EmployeeRevisionStateEnum ended = revision.RestoredRevisionId == null ? EmployeeRevisionStateEnum.Superseded : EmployeeRevisionStateEnum.RolledBack;
-            await _Sql.ExecuteAsync(conn, tx, "UPDATE employee_revisions SET state = @ended WHERE employee_id = @employee_id AND state = @active;", cmd =>
+            revision.State = state;
+            if (state == EmployeeRevisionStateEnum.Active)
             {
-                _Sql.Add(cmd, "@ended", ended.ToString());
-                _Sql.Add(cmd, "@employee_id", revision.EmployeeId);
-                _Sql.Add(cmd, "@active", EmployeeRevisionStateEnum.Active.ToString());
-            }, token).ConfigureAwait(false);
+                EmployeeRevisionStateEnum ended = revision.RestoredRevisionId == null ? EmployeeRevisionStateEnum.Superseded : EmployeeRevisionStateEnum.RolledBack;
+                await _Sql.ExecuteAsync(conn, tx, "UPDATE employee_revisions SET state = @ended WHERE employee_id = @employee_id AND state = @active;", cmd =>
+                {
+                    _Sql.Add(cmd, "@ended", ended.ToString());
+                    _Sql.Add(cmd, "@employee_id", revision.EmployeeId);
+                    _Sql.Add(cmd, "@active", EmployeeRevisionStateEnum.Active.ToString());
+                }, token).ConfigureAwait(false);
+            }
+
             await _Sql.ExecuteAsync(conn, tx,
                 "INSERT INTO employee_revisions (id, tenant_id, employee_id, revision_number, state, origin, author_user_id, author_employee_id, directed_by_user_id, reason, evidence_json, "
                 + "definition_json, content_hash, prompt_template_hash, restored_revision_id, created_utc) VALUES (@id, @tenant_id, @employee_id, @revision_number, @state, @origin, @author_user_id, "

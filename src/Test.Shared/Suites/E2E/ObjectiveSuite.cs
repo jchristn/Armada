@@ -31,7 +31,6 @@ namespace Test.Shared.Suites.E2E
         private string _VoyageId = String.Empty;
         private string _ReleaseId = String.Empty;
         private string _CaptainId = String.Empty;
-        private string _RefinementSessionId = String.Empty;
         private string _WorkingDirectory = String.Empty;
 
         #endregion
@@ -119,187 +118,20 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(HttpStatusCode.Unauthorized, response.StatusCode);
             }));
 
-            cases.Add(CaseAsync("backlog_alias_create_read_reorder_and_delete", "BacklogAlias_CreateReadReorderAndDelete", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("removed_backlog_and_session_routes_answer_410", "RemovedBacklogAndSessionRoutes_Answer410", TestTags.Negative, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 HttpClient authClient = fx.AuthClient;
 
-                HttpResponseMessage createResponse = await authClient.PostAsync("/api/v1/backlog",
-                    JsonHelper.ToJsonContent(new
-                    {
-                        Title = "Backlog REST Coverage",
-                        Description = "Exercise the backlog alias surface.",
-                        Status = ObjectiveStatusEnum.Scoped,
-                        Kind = ObjectiveKindEnum.Feature,
-                        Priority = ObjectivePriorityEnum.P1,
-                        Rank = 25,
-                        BacklogState = ObjectiveBacklogStateEnum.Inbox,
-                        Effort = ObjectiveEffortEnum.M,
-                        TargetVersion = "0.8.0"
-                    })).ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.Created, createResponse.StatusCode);
-
-                Objective created = await JsonHelper.DeserializeAsync<Objective>(createResponse).ConfigureAwait(false);
-                _ObjectiveId = created.Id;
-                AssertStartsWith("obj_", _ObjectiveId);
-                AssertEqual(ObjectiveKindEnum.Feature, created.Kind);
-                AssertEqual(ObjectivePriorityEnum.P1, created.Priority);
-                AssertEqual(25, created.Rank);
-                AssertEqual(ObjectiveBacklogStateEnum.Inbox, created.BacklogState);
-
-                HttpResponseMessage getBacklogResponse = await authClient.GetAsync("/api/v1/backlog/" + _ObjectiveId).ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.OK, getBacklogResponse.StatusCode);
-                Objective loadedBacklog = await JsonHelper.DeserializeAsync<Objective>(getBacklogResponse).ConfigureAwait(false);
-                AssertEqual(_ObjectiveId, loadedBacklog.Id);
-                AssertEqual("0.8.0", loadedBacklog.TargetVersion);
-
-                HttpResponseMessage objectiveCompatibilityResponse = await authClient.GetAsync("/api/v1/objectives/" + _ObjectiveId).ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.OK, objectiveCompatibilityResponse.StatusCode);
-                Objective compatibilityLoad = await JsonHelper.DeserializeAsync<Objective>(objectiveCompatibilityResponse).ConfigureAwait(false);
-                AssertEqual(_ObjectiveId, compatibilityLoad.Id);
-
-                HttpResponseMessage listResponse = await authClient.GetAsync("/api/v1/backlog?maxResults=100").ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.OK, listResponse.StatusCode);
-                EnumerationResult<Objective> listed = await JsonHelper.DeserializeAsync<EnumerationResult<Objective>>(listResponse).ConfigureAwait(false);
-                AssertTrue(listed.Objects.Exists(current => current.Id == _ObjectiveId), "Expected backlog item in backlog list.");
-
-                HttpResponseMessage sessionsResponse = await authClient.PostAsync("/api/v1/backlog/" + _ObjectiveId + "/refinement-sessions/enumerate", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.OK, sessionsResponse.StatusCode);
-                EnumerationResult<ObjectiveRefinementSession> sessions = await JsonHelper.DeserializeAsync<EnumerationResult<ObjectiveRefinementSession>>(sessionsResponse).ConfigureAwait(false);
-                AssertEqual(0, sessions.Objects.Count);
-                AssertEqual(0L, sessions.TotalRecords, "empty first page counts zero");
-
-                HttpResponseMessage reorderResponse = await authClient.PostAsync("/api/v1/backlog/reorder",
-                    JsonHelper.ToJsonContent(new
-                    {
-                        Items = new[]
-                        {
-                            new
-                            {
-                                ObjectiveId = _ObjectiveId,
-                                Rank = 5
-                            }
-                        }
-                    })).ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.OK, reorderResponse.StatusCode);
-                ObjectiveReorderResult reordered = await JsonHelper.DeserializeAsync<ObjectiveReorderResult>(reorderResponse).ConfigureAwait(false);
-                AssertEqual(1, reordered.Updated);
-                AssertEqual(_ObjectiveId, reordered.Items[0].ObjectiveId);
-                AssertEqual(5, reordered.Items[0].Rank);
-
-                HttpResponseMessage deleteResponse = await authClient.DeleteAsync("/api/v1/backlog/" + _ObjectiveId).ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.NoContent, deleteResponse.StatusCode);
-                _ObjectiveId = String.Empty;
-            }));
-
-            cases.Add(CaseAsync("backlog_refinement_routes_create_send_summarize_apply_and_delete", "BacklogRefinementRoutes_CreateSendSummarizeApplyAndDelete", TestTags.Positive, async () =>
-            {
-                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
-                HttpClient authClient = fx.AuthClient;
-
-                HttpResponseMessage createResponse = await authClient.PostAsync("/api/v1/backlog",
-                    JsonHelper.ToJsonContent(new
-                    {
-                        Title = "Backlog refinement REST coverage",
-                        Description = "Exercise captain-backed backlog refinement routes.",
-                        Status = ObjectiveStatusEnum.Draft,
-                        Kind = ObjectiveKindEnum.Feature,
-                        BacklogState = ObjectiveBacklogStateEnum.Inbox
-                    })).ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.Created, createResponse.StatusCode, "create backlog item");
-                Objective created = await JsonHelper.DeserializeAsync<Objective>(createResponse).ConfigureAwait(false);
-                _ObjectiveId = created.Id;
-
-                Captain captain = await CreateCaptainAsync(authClient, "objective-refinement-rest").ConfigureAwait(false);
-                _CaptainId = captain.Id;
-
-                HttpResponseMessage createSessionResponse = await authClient.PostAsync(
-                    "/api/v1/backlog/" + _ObjectiveId + "/refinement-sessions",
-                    JsonHelper.ToJsonContent(new
-                    {
-                        CaptainId = _CaptainId,
-                        Title = "Backlog refinement REST coverage session"
-                    })).ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.Created, createSessionResponse.StatusCode, "create refinement session");
-                ObjectiveRefinementSessionDetail createdSession = await JsonHelper.DeserializeAsync<ObjectiveRefinementSessionDetail>(createSessionResponse).ConfigureAwait(false);
-                _RefinementSessionId = createdSession.Session.Id;
-                AssertEqual(_ObjectiveId, createdSession.Session.ObjectiveId);
-                AssertEqual(_CaptainId, createdSession.Session.CaptainId);
-                AssertEqual(0L, createdSession.MessageCount);
-
-                await SetCaptainRuntimeAsync(authClient, _CaptainId, "Custom").ConfigureAwait(false);
-
-                HttpResponseMessage sendResponse = await authClient.PostAsync(
-                    "/api/v1/objective-refinement-sessions/" + _RefinementSessionId + "/messages",
-                    JsonHelper.ToJsonContent(new
-                    {
-                        Content = "Clarify rollout constraints and acceptance criteria for the backlog item."
-                    })).ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.OK, sendResponse.StatusCode, "send refinement message");
-
-                List<ObjectiveRefinementMessage> activeMessages = await WaitForTranscriptAsync(
-                    authClient,
-                    _RefinementSessionId,
-                    (detail, messages) => detail.Session.Status == ObjectiveRefinementSessionStatusEnum.Active
-                        && messages.Exists(message => message.Role == "Assistant" && !String.IsNullOrWhiteSpace(message.Content))).ConfigureAwait(false);
-
-                ObjectiveRefinementMessage assistantMessage = activeMessages.Find(message => message.Role == "Assistant")
-                    ?? throw new Exception("Expected assistant refinement transcript message");
-                AssertEqual(2, activeMessages.Count);
-                AssertContains("Refinement response failed", assistantMessage.Content);
-
-                HttpResponseMessage summarizeResponse = await authClient.PostAsync(
-                    "/api/v1/objective-refinement-sessions/" + _RefinementSessionId + "/summarize",
-                    JsonHelper.ToJsonContent(new
-                    {
-                        MessageId = assistantMessage.Id
-                    })).ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.OK, summarizeResponse.StatusCode, "summarize refinement session");
-                ObjectiveRefinementSummaryResponse summary = await JsonHelper.DeserializeAsync<ObjectiveRefinementSummaryResponse>(summarizeResponse).ConfigureAwait(false);
-                AssertEqual("assistant-fallback", summary.Method);
-                AssertEqual(_RefinementSessionId, summary.SessionId);
-                AssertEqual(assistantMessage.Id, summary.MessageId);
-
-                HttpResponseMessage applyResponse = await authClient.PostAsync(
-                    "/api/v1/objective-refinement-sessions/" + _RefinementSessionId + "/apply",
-                    JsonHelper.ToJsonContent(new
-                    {
-                        MessageId = assistantMessage.Id,
-                        MarkMessageSelected = true,
-                        PromoteBacklogState = true
-                    })).ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.OK, applyResponse.StatusCode, "apply refinement summary");
-                ObjectiveRefinementApplyResponse applied = await JsonHelper.DeserializeAsync<ObjectiveRefinementApplyResponse>(applyResponse).ConfigureAwait(false);
-                AssertEqual(ObjectiveStatusEnum.Scoped, applied.Objective.Status);
-                AssertEqual(ObjectiveBacklogStateEnum.Triaged, applied.Objective.BacklogState);
-                AssertTrue(applied.Objective.RefinementSessionIds.Contains(_RefinementSessionId), "Expected refinement session link after apply.");
-                AssertContains("Refinement response failed", applied.Objective.RefinementSummary ?? String.Empty);
-
-                List<ObjectiveRefinementMessage> selectedMessages = await WaitForTranscriptAsync(
-                    authClient,
-                    _RefinementSessionId,
-                    (detail, messages) => messages.Exists(message => message.Id == assistantMessage.Id && message.IsSelected)).ConfigureAwait(false);
-                AssertTrue(selectedMessages.Exists(message => message.Id == assistantMessage.Id && message.IsSelected), "Expected selected refinement message.");
-
-                HttpResponseMessage deleteSessionResponse = await authClient.DeleteAsync("/api/v1/objective-refinement-sessions/" + _RefinementSessionId).ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.NoContent, deleteSessionResponse.StatusCode, "delete refinement session");
-                _RefinementSessionId = String.Empty;
-
-                HttpResponseMessage deletedSessionResponse = await authClient.GetAsync("/api/v1/objective-refinement-sessions/" + createdSession.Session.Id).ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.NotFound, deletedSessionResponse.StatusCode, "read deleted refinement session");
-
-                HttpResponseMessage objectiveResponse = await authClient.GetAsync("/api/v1/backlog/" + _ObjectiveId).ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.OK, objectiveResponse.StatusCode, "read backlog item after session delete");
-                Objective updatedObjective = await JsonHelper.DeserializeAsync<Objective>(objectiveResponse).ConfigureAwait(false);
-                AssertFalse(updatedObjective.RefinementSessionIds.Contains(createdSession.Session.Id), "Expected refinement session unlink after delete.");
-
-                HttpResponseMessage deleteObjectiveResponse = await authClient.DeleteAsync("/api/v1/backlog/" + _ObjectiveId).ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.NoContent, deleteObjectiveResponse.StatusCode, "delete backlog item");
-                _ObjectiveId = String.Empty;
-
-                HttpResponseMessage deleteCaptainResponse = await authClient.DeleteAsync("/api/v1/captains/" + _CaptainId).ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.NoContent, deleteCaptainResponse.StatusCode, "delete captain");
-                _CaptainId = String.Empty;
+                // AG-3.17: the backlog alias, planning sessions and refinement sessions are gone; each names its replacement.
+                HttpResponseMessage backlog = await authClient.GetAsync("/api/v1/backlog").ConfigureAwait(false);
+                AssertEqual(HttpStatusCode.Gone, backlog.StatusCode, "backlog list");
+                AssertContains("/api/v1/objectives", await backlog.Content.ReadAsStringAsync().ConfigureAwait(false));
+                HttpResponseMessage planning = await authClient.PostAsync("/api/v1/planning-sessions", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false);
+                AssertEqual(HttpStatusCode.Gone, planning.StatusCode, "planning session create");
+                AssertContains("/api/v1/conversations", await planning.Content.ReadAsStringAsync().ConfigureAwait(false));
+                HttpResponseMessage refinement = await authClient.GetAsync("/api/v1/objective-refinement-sessions/ors_missing").ConfigureAwait(false);
+                AssertEqual(HttpStatusCode.Gone, refinement.StatusCode, "refinement session read");
             }));
 
             cases.Add(CaseAsync("objectives_voyage_and_release_creation_link_back_to_objective", "Objectives_VoyageAndReleaseCreationLinkBackToObjective", TestTags.Positive, async () =>
@@ -383,10 +215,6 @@ namespace Test.Shared.Suites.E2E
                 {
                     try { await authClient.DeleteAsync("/api/v1/releases/" + _ReleaseId).ConfigureAwait(false); } catch { }
                 }
-                if (!String.IsNullOrWhiteSpace(_RefinementSessionId))
-                {
-                    try { await authClient.DeleteAsync("/api/v1/objective-refinement-sessions/" + _RefinementSessionId).ConfigureAwait(false); } catch { }
-                }
                 if (!String.IsNullOrWhiteSpace(_CaptainId))
                 {
                     try { await authClient.DeleteAsync("/api/v1/captains/" + _CaptainId).ConfigureAwait(false); } catch { }
@@ -447,52 +275,6 @@ namespace Test.Shared.Suites.E2E
                     Runtime = runtime
                 })).ConfigureAwait(false);
             AssertEqual(HttpStatusCode.OK, updateResponse.StatusCode, "update captain runtime");
-        }
-
-        private static async Task<List<ObjectiveRefinementMessage>> WaitForTranscriptAsync(
-            HttpClient authClient,
-            string sessionId,
-            Func<ObjectiveRefinementSessionDetail, List<ObjectiveRefinementMessage>, bool> predicate,
-            int timeoutMs = 15000)
-        {
-            MonotonicDeadline deadline = MonotonicDeadline.After(TimeSpan.FromMilliseconds(timeoutMs));
-            while (!deadline.Passed)
-            {
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/objective-refinement-sessions/" + sessionId).ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.OK, response.StatusCode, "poll refinement session " + sessionId);
-                ObjectiveRefinementSessionDetail detail = await JsonHelper.DeserializeAsync<ObjectiveRefinementSessionDetail>(response).ConfigureAwait(false);
-                HttpResponseMessage pageResponse = await authClient.PostAsync("/api/v1/objective-refinement-sessions/" + sessionId + "/messages/enumerate",
-                    JsonHelper.ToJsonContent(new { MaxResults = 1000, Order = "CreatedAscending" })).ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.OK, pageResponse.StatusCode, "page refinement transcript " + sessionId);
-                EnumerationResult<ObjectiveRefinementMessage> page = await JsonHelper.DeserializeAsync<EnumerationResult<ObjectiveRefinementMessage>>(pageResponse).ConfigureAwait(false);
-                if (predicate(detail, page.Objects))
-                    return page.Objects;
-
-                await Task.Delay(100).ConfigureAwait(false);
-            }
-
-            throw new TimeoutException("Timed out waiting for refinement session " + sessionId);
-        }
-
-        private static async Task<ObjectiveRefinementSessionDetail> WaitForSessionDetailAsync(
-            HttpClient authClient,
-            string sessionId,
-            Func<ObjectiveRefinementSessionDetail, bool> predicate,
-            int timeoutMs = 15000)
-        {
-            MonotonicDeadline deadline = MonotonicDeadline.After(TimeSpan.FromMilliseconds(timeoutMs));
-            while (!deadline.Passed)
-            {
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/objective-refinement-sessions/" + sessionId).ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.OK, response.StatusCode, "poll refinement session " + sessionId);
-                ObjectiveRefinementSessionDetail detail = await JsonHelper.DeserializeAsync<ObjectiveRefinementSessionDetail>(response).ConfigureAwait(false);
-                if (predicate(detail))
-                    return detail;
-
-                await Task.Delay(100).ConfigureAwait(false);
-            }
-
-            throw new TimeoutException("Timed out waiting for refinement session " + sessionId);
         }
 
         private static TestCaseDescriptor CaseAsync(string caseId, string displayName, string tag, Func<Task> body)

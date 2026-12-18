@@ -177,36 +177,3 @@ export function AgentSettingsSection({ settings, locked, onSaved }: SectionProps
   );
 }
 
-/** Planning Session Settings: idle and abandonment timeouts, transcript retention. */
-export function PlanningSessionSection({ settings, locked, onSaved }: SectionProps) {
-  const { t } = useLocale();
-  const draft = useDraft({
-    planningSessionInactivityTimeoutMinutes: String(settings.planningSessionInactivityTimeoutMinutes),
-    planningSessionAbandonmentTimeoutMinutes: String(settings.planningSessionAbandonmentTimeoutMinutes),
-    planningSessionRetentionDays: String(settings.planningSessionRetentionDays),
-  });
-  const { save, saving } = useSettingsSave(onSaved);
-  const v = draft.value;
-  return (
-    <SettingsSection title={t('Planning Session Settings')} description={t('Idle planning sessions are only auto-ended when there is no running planning process. Set a value to 0 to disable the corresponding cleanup rule.')}>
-      <NumberField label={t('Idle Session Timeout (minutes)')} hint={t('Minutes before an idle planning session is automatically ended (0 = disabled)')} value={v.planningSessionInactivityTimeoutMinutes} onChange={(x) => draft.set({ planningSessionInactivityTimeoutMinutes: x })} disabled={locked} />
-      <NumberField label={t('Abandonment Timeout (minutes)')} hint={t('Minutes before a stale planning session is force-ended (0 = disabled)')} value={v.planningSessionAbandonmentTimeoutMinutes} onChange={(x) => draft.set({ planningSessionAbandonmentTimeoutMinutes: x })} disabled={locked} />
-      <NumberField label={t('Transcript Retention (days)')} hint={t('Days to keep stopped or failed planning sessions before deleting them (0 = disabled)')} value={v.planningSessionRetentionDays} onChange={(x) => draft.set({ planningSessionRetentionDays: x })} disabled={locked} />
-      <SaveRow
-        label={t('Save Planning Session Settings')}
-        saving={saving}
-        disabled={locked}
-        dirty={draft.dirty}
-        onDiscard={draft.reset}
-        onSave={async () => {
-          const ok = await save({
-            planningSessionInactivityTimeoutMinutes: intOr(v.planningSessionInactivityTimeoutMinutes, 0),
-            planningSessionAbandonmentTimeoutMinutes: intOr(v.planningSessionAbandonmentTimeoutMinutes, 0),
-            planningSessionRetentionDays: intOr(v.planningSessionRetentionDays, 0),
-          }, t('Planning session settings saved'));
-          if (ok) draft.reset();
-        }}
-      />
-    </SettingsSection>
-  );
-}

@@ -41,9 +41,9 @@ export function dashboardHubs(): NavHub[] {
     { key: 'overview', label: 'Armada Overview', icon: 'home', route: '/', pages: [], tooltip: 'Fleet status at a glance: what needs you, mission history, API requests and token usage over time' },
     { key: 'needsYou', label: 'Needs You', icon: 'bell', section: 'Operations', route: '/inbox', pages: [], tooltip: 'Reviews, failures, stalls, CLI permission requests and model alerts awaiting your attention' },
     {
-      key: 'dispatch', label: 'Dispatch', icon: 'send', section: 'Operations', route: '/dispatch', tooltip: 'Send work to vessels, plan with a captain, and capture and refine backlog',
+      key: 'dispatch', label: 'Dispatch', icon: 'send', section: 'Operations', route: '/dispatch', tooltip: 'Send work to vessels, and capture and order backlog',
       pages: [
-        ...tabs('/dispatch', 'tab', [['dispatch', 'Dispatch', 'send', 'Dispatch a mission: vessel, pipeline, captain per step, playbooks'], ['planning', 'Planning', 'comment-discussion', 'Plan with a captain on a vessel or Harbor, then dispatch from the transcript'], ['backlog', 'Backlog', 'lightbulb', 'Backlog items: capture, refine with a captain, plan and dispatch']]),
+        ...tabs('/dispatch', 'tab', [['dispatch', 'Dispatch', 'send', 'Dispatch a mission: vessel, pipeline, captain per step, playbooks'], ['backlog', 'Backlog', 'lightbulb', 'Backlog items: capture, order, plan in a conversation and dispatch']]),
         { label: 'Create Voyage', icon: 'rocket', route: '/voyages/create', tooltip: 'Several missions on one vessel as a voyage' },
       ],
     },

@@ -48,6 +48,11 @@ namespace Armada.Onboarding.Admiral
         public int? MaxExecutives { get; set; } = null;
 
         /// <summary>
+        /// Missions shadow runs may replay in 24 hours.
+        /// </summary>
+        public int? MaxShadowReplaysPerDay { get; set; } = null;
+
+        /// <summary>
         /// Concurrent missions.
         /// </summary>
         public int? MaxConcurrentMissions { get; set; } = null;

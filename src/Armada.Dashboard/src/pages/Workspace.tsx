@@ -57,21 +57,13 @@ import {
   remapWorkspaceStringMap,
   sortWorkspacePathsByDepth,
 } from '../lib/workspace';
-import { PLANNING_PATH } from '../lib/navTargets';
+import { openPlanningConversation } from '../lib/planningConversation';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
 import LoadingValue from '../components/shared/LoadingValue';
 
 interface PersistedWorkspaceState {
   expandedPaths: Record<string, boolean>;
   recentFiles: string[];
-}
-
-interface WorkspacePlanningState {
-  fromWorkspace: true;
-  vesselId: string;
-  fleetId?: string;
-  title?: string;
-  initialPrompt: string;
 }
 
 interface WorkspaceDispatchState {
@@ -707,17 +699,14 @@ export default function Workspace() {
     }
   }
 
-  function handlePlanSelection() {
+  async function handlePlanSelection() {
     if (!currentVessel || actionablePaths.length === 0) return;
     const draft = buildWorkspacePlanningDraft(currentVessel, actionablePaths);
-    const state: WorkspacePlanningState = {
-      fromWorkspace: true,
-      vesselId: currentVessel.id,
-      fleetId: currentVessel.fleetId || undefined,
-      title: draft.title,
-      initialPrompt: draft.prompt,
-    };
-    navigate(PLANNING_PATH, { state });
+    try {
+      await openPlanningConversation(navigate, { title: draft.title, vesselId: currentVessel.id, prompt: draft.prompt });
+    } catch (err: unknown) {
+      pushToast('error', err instanceof Error ? err.message : t('Failed to open a conversation.'));
+    }
   }
 
   function handleDispatchSelection() {
@@ -850,7 +839,7 @@ export default function Workspace() {
                   {t('Save')}
                 </button>
                 <button type="button" className="btn btn-sm" onClick={handleRunCheck} title={t('Go to Checks with this vessel and its current branch filled in, to run a build, test or other check.')}>{t('Run Check')}</button>
-                <button type="button" className="btn btn-sm" onClick={handlePlanSelection} disabled={actionablePaths.length === 0} title={t('Start a planning chat with a captain, pre-filled with the selected files (or the active tab), to work out the change before dispatching.')}>{t('Plan')}</button>
+                <button type="button" className="btn btn-sm" onClick={() => void handlePlanSelection()} disabled={actionablePaths.length === 0} title={t('Open a conversation on this vessel with a planning prompt built from the selected files (or the active tab), to work out the change before dispatching.')}>{t('Plan')}</button>
                 <button type="button" className="btn btn-sm" onClick={handleDispatchSelection} disabled={actionablePaths.length === 0} title={t('Go to Dispatch with a mission draft scoped to the selected files (or the active tab). Nothing runs until you submit it there.')}>{t('Dispatch')}</button>
                 <button type="button" className="btn btn-sm" onClick={() => void handleOpenTerminal()} disabled={openingTerminal} title={t('Open a terminal window at this vessel\'s checkout, on the Harbor that holds it or on the Admiral host. Where that is not possible, a cd command for the checkout is copied instead.')}>{openingTerminal ? t('Opening...') : t('Open in Terminal')}</button>
                 <button type="button" className="btn btn-sm" onClick={handleAskArmada} title={t('Start a conversation about this vessel, with its checkout and the selected files (or the active tab) filled in for you to finish and send.')}>{t('Ask an executive')}</button>

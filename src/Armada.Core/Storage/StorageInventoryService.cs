@@ -285,7 +285,7 @@ namespace Armada.Core.Storage
             }
             AddChildren(roots, _Settings.ReposDirectory, "Repositories", token);
             AddChildren(roots, _Settings.DocksDirectory, "Docks", token);
-            foreach (string category in new[] { "missions", "captains", "planning-sessions", "diffs", "instructions", "final-messages", "docks" })
+            foreach (string category in new[] { "missions", "captains", "diffs", "instructions", "final-messages", "docks" })
                 roots.Add(new StorageLocation { Category = "Logs/" + category, Path = Path.Combine(_Settings.LogDirectory, category) });
             roots.Add(new StorageLocation { Category = "Logs/server", Path = _Settings.LogDirectory });
             roots.Add(new StorageLocation { Category = "Docks", Path = _Settings.DocksDirectory });
@@ -383,7 +383,6 @@ namespace Armada.Core.Storage
             {
                 ["DataDays"] = _Settings.DataRetentionDays,
                 ["RequestHistoryDays"] = _Settings.RequestHistoryRetentionDays,
-                ["PlanningSessionDays"] = _Settings.PlanningSessionRetentionDays,
                 ["ConversationArchiveDays"] = _Settings.Retention.ConversationArchiveAfterDays,
                 ["ConversationDeleteDays"] = _Settings.Retention.ConversationDeleteAfterDays,
                 ["JobDays"] = _Settings.Retention.JobRetentionDays,

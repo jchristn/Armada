@@ -46,7 +46,7 @@ namespace Test.Shared.Suites.Database
                     JobId = "job_rt",
                     HarborId = "hbr_db",
                     TenantId = "ten_db",
-                    Kind = HarborJobKindEnum.Refinement,
+                    Kind = HarborJobKindEnum.ContextBuild,
                     Runtime = "Codex",
                     Model = "gpt-5",
                     MissionId = "msn_db",
@@ -58,7 +58,7 @@ namespace Test.Shared.Suites.Database
                 HarborJobRecord? read = await db.HarborJobs.ReadByJobIdAsync("job_rt").ConfigureAwait(false);
                 AssertNotNull(read, "read back");
                 AssertEqual(job.Id, read!.Id);
-                AssertEqual(HarborJobKindEnum.Refinement, read.Kind);
+                AssertEqual(HarborJobKindEnum.ContextBuild, read.Kind);
                 AssertEqual("Codex", read.Runtime);
                 AssertEqual("gpt-5", read.Model);
                 AssertEqual("ten_db", read.TenantId);

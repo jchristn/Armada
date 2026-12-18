@@ -3,14 +3,14 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ObjectiveDetail from './ObjectiveDetail';
 import {
-  getBacklogItem,
-  listBacklog,
-  listBacklogRefinementSessions,
+  createConversation,
+  getObjective,
+  listObjectives,
   listCaptains,
   listFleets,
   listPipelines,
   listVessels,
-  updateBacklogItem,
+  updateObjective,
 } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
 import type { Objective, WebSocketMessage } from 'armada-ai-client/types/models';
@@ -25,24 +25,17 @@ const socket = vi.hoisted(() => {
 });
 
 vi.mock('armada-ai-client', () => ({
-  applyObjectiveRefinementSummary: vi.fn(),
-  createBacklogItem: vi.fn(),
-  createBacklogRefinementSession: vi.fn(),
-  deleteBacklogItem: vi.fn(),
-  deleteObjectiveRefinementSession: vi.fn(),
-  getBacklogItem: vi.fn(),
-  getObjectiveRefinementSession: vi.fn(),
+  createConversation: vi.fn(),
+  createObjective: vi.fn(),
+  deleteObjective: vi.fn(),
+  getObjective: vi.fn(),
   importObjectiveFromGitHub: vi.fn(),
-  listBacklog: vi.fn(),
-  listBacklogRefinementSessions: vi.fn(),
+  listObjectives: vi.fn(),
   listCaptains: vi.fn(),
   listFleets: vi.fn(),
   listPipelines: vi.fn(),
   listVessels: vi.fn(),
-  sendObjectiveRefinementMessage: vi.fn(),
-  stopObjectiveRefinementSession: vi.fn(),
-  summarizeObjectiveRefinementSession: vi.fn(),
-  updateBacklogItem: vi.fn(),
+  updateObjective: vi.fn(),
 }));
 
 const localeValue = {
@@ -91,7 +84,6 @@ function objective(overrides: Partial<Objective> = {}): Objective {
     refinementSummary: null,
     suggestedPipelineId: null,
     suggestedPlaybooks: [],
-    refinementSessionIds: [],
     sourceProvider: null,
     sourceType: null,
     sourceId: null,
@@ -104,7 +96,7 @@ function objective(overrides: Partial<Objective> = {}): Objective {
     evidenceLinks: [],
     fleetIds: [],
     vesselIds: [],
-    planningSessionIds: [],
+    conversationIds: [],
     voyageIds: [],
     missionIds: [],
     checkRunIds: [],
@@ -127,6 +119,7 @@ async function renderLoaded(): Promise<HTMLElement> {
     <MemoryRouter initialEntries={['/backlog/obj_1']}>
       <Routes>
         <Route path="/backlog/:id" element={<ObjectiveDetail />} />
+        <Route path="/conversations/:conversationId" element={<p>Conversation page</p>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -139,13 +132,12 @@ async function renderLoaded(): Promise<HTMLElement> {
 describe('ObjectiveDetail live updates', () => {
   beforeEach(() => {
     socket.handlers.clear();
-    vi.mocked(getBacklogItem).mockResolvedValue(objective());
-    vi.mocked(listBacklogRefinementSessions).mockResolvedValue(page([]) as never);
+    vi.mocked(getObjective).mockResolvedValue(objective());
     vi.mocked(listFleets).mockResolvedValue(page([]) as never);
     vi.mocked(listVessels).mockResolvedValue(page([]) as never);
     vi.mocked(listCaptains).mockResolvedValue(page([]) as never);
     vi.mocked(listPipelines).mockResolvedValue(page([]) as never);
-    vi.mocked(listBacklog).mockResolvedValue(page([]) as never);
+    vi.mocked(listObjectives).mockResolvedValue(page([]) as never);
   });
 
   it('keeps an edited title when objective.changed arrives and reloads the server copy on request', async () => {
@@ -171,37 +163,21 @@ describe('ObjectiveDetail live updates', () => {
     expect(screen.queryByRole('button', { name: 'Reload server copy' })).toBeNull();
   });
 
-  it('keeps an edited title when an applied refinement event arrives and reloads that copy on request', async () => {
-    const title = await renderLoaded();
-    fireEvent.change(title, { target: { value: 'Edited title' } });
+  it('Plan This opens a conversation on the item and its vessel', async () => {
+    vi.mocked(getObjective).mockResolvedValue(objective({ vesselIds: ['vsl_1'] }));
+    vi.mocked(createConversation).mockResolvedValue({ id: 'cnv_plan', title: 'Original title Planning' } as never);
+    await renderLoaded();
 
-    emit({
-      type: 'objective-refinement-session.applied',
-      data: { objective: objective({ title: 'Applied title' }) },
-    });
+    fireEvent.click(screen.getByRole('button', { name: 'Plan This' }));
 
-    expect(title).toHaveValue('Edited title');
-    expect(screen.getByRole('status')).toHaveTextContent('A newer copy of this backlog item is on the server.');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Reload server copy' }));
-    expect(title).toHaveValue('Applied title');
-  });
-
-  it('updates a clean title when an applied refinement event arrives', async () => {
-    const title = await renderLoaded();
-
-    emit({
-      type: 'objective-refinement-session.applied',
-      data: { objective: objective({ title: 'Applied title' }) },
-    });
-
-    expect(title).toHaveValue('Applied title');
+    expect(await screen.findByText('Conversation page')).toBeInTheDocument();
+    expect(createConversation).toHaveBeenCalledWith({ title: 'Original title Planning', vesselId: 'vsl_1', objectiveId: 'obj_1' });
   });
 
   it('applies a later live update after a successful save', async () => {
     const title = await renderLoaded();
     fireEvent.change(title, { target: { value: 'Saved title' } });
-    vi.mocked(updateBacklogItem).mockResolvedValue(objective({ title: 'Saved title' }));
+    vi.mocked(updateObjective).mockResolvedValue(objective({ title: 'Saved title' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
     await waitFor(() => expect(title).toHaveValue('Saved title'));

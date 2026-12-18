@@ -87,14 +87,14 @@ namespace Armada.Core.Models
         public LandingModeEnum? LandingMode { get; set; } = null;
 
         /// <summary>
-        /// Source planning session identifier, if this voyage originated from planning.
+        /// Conversation the voyage was dispatched from, or null. A planning session carried over by the upgrade keeps its id as its conversation's.
         /// </summary>
-        public string? SourcePlanningSessionId { get; set; } = null;
+        public string? SourceConversationId { get; set; } = null;
 
         /// <summary>
-        /// Source planning message identifier, if dispatch was created from a specific transcript entry.
+        /// Message of that conversation the dispatch came from, or null.
         /// </summary>
-        public string? SourcePlanningMessageId { get; set; } = null;
+        public string? SourceMessageId { get; set; } = null;
 
         /// <summary>
         /// Ordered list of playbooks selected for this voyage. At most <see cref="CollectionLimits.MaxConfigItems"/>;

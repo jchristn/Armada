@@ -1,12 +1,13 @@
 /**
  * Links to places that are tabs of a hub, written the way the dashboard writes them (lib/navTargets): CLI Tool
- * Permissions is a tab of Settings, Planning of Dispatch, the Black Box of Missions, and Employees of Organization.
+ * Permissions is a tab of Settings, the Black Box of Missions, and Employees of Organization. Planning happens in a
+ * conversation since 2.0.0 (conversationHref).
  */
 
 type Params = Record<string, string | string[] | null | undefined>;
 
-/** The Dispatch tab that hosts Planning. */
-export const PLANNING_PATH = '/dispatch?tab=planning';
+/** The executives: where a new conversation starts. */
+export const EXECUTIVES_PATH = '/executives';
 
 /** The Activity source that lists background jobs. */
 export const JOBS_PATH = '/activity?source=jobs';
@@ -43,9 +44,9 @@ export function cliPermissionsHref(options: { requestId?: string | null; section
   return build('/server', head, {}, []);
 }
 
-/** Link to the Planning tab, optionally opening one session; `extra` carries prefill or `prompt` params. */
-export function planningHref(sessionId?: string | null, extra: Params = {}): string {
-  const head: Record<string, string> = { tab: 'planning' };
-  if (sessionId) head.session = sessionId;
-  return build('/dispatch', head, extra, ['tab', 'session']);
+/** Link to one conversation, optionally with a draft for its composer (`prompt`) and other query parameters. */
+export function conversationHref(conversationId: string, extra: Params = {}): string {
+  const path = `/conversations/${encodeURIComponent(conversationId)}`;
+  const hasExtra = Object.values(extra).some((value) => first(value) !== undefined);
+  return hasExtra ? build(path, {}, extra, []) : path;
 }

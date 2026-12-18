@@ -1,13 +1,17 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, TypeVar, cast
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..types import UNSET, Unset
 from ..wire import camel_names
+
+if TYPE_CHECKING:
+    from ..models.selected_playbook_input import SelectedPlaybookInput
+
 
 T = TypeVar("T", bound="ConversationCreateRequest")
 
@@ -16,6 +20,7 @@ _WIRE_NAMES = camel_names(
     "EmployeeId",
     "VesselId",
     "ObjectiveId",
+    "SelectedPlaybooks",
     "Shared",
     "CaptainId",
     "HarborId",
@@ -31,6 +36,7 @@ class ConversationCreateRequest:
         employee_id (None | str | Unset):
         vessel_id (None | str | Unset):
         objective_id (None | str | Unset):
+        selected_playbooks (list[SelectedPlaybookInput] | None | Unset):
         shared (bool | None | Unset):
         captain_id (None | str | Unset):
         harbor_id (None | str | Unset):
@@ -41,6 +47,7 @@ class ConversationCreateRequest:
     employee_id: None | str | Unset = UNSET
     vessel_id: None | str | Unset = UNSET
     objective_id: None | str | Unset = UNSET
+    selected_playbooks: list[SelectedPlaybookInput] | None | Unset = UNSET
     shared: bool | None | Unset = UNSET
     captain_id: None | str | Unset = UNSET
     harbor_id: None | str | Unset = UNSET
@@ -71,6 +78,18 @@ class ConversationCreateRequest:
             objective_id = UNSET
         else:
             objective_id = self.objective_id
+
+        selected_playbooks: list[dict[str, Any]] | None | Unset
+        if isinstance(self.selected_playbooks, Unset):
+            selected_playbooks = UNSET
+        elif isinstance(self.selected_playbooks, list):
+            selected_playbooks = []
+            for selected_playbooks_type_0_item_data in self.selected_playbooks:
+                selected_playbooks_type_0_item = selected_playbooks_type_0_item_data.to_dict()
+                selected_playbooks.append(selected_playbooks_type_0_item)
+
+        else:
+            selected_playbooks = self.selected_playbooks
 
         shared: bool | None | Unset
         if isinstance(self.shared, Unset):
@@ -107,6 +126,8 @@ class ConversationCreateRequest:
             field_dict["VesselId"] = vessel_id
         if objective_id is not UNSET:
             field_dict["ObjectiveId"] = objective_id
+        if selected_playbooks is not UNSET:
+            field_dict["SelectedPlaybooks"] = selected_playbooks
         if shared is not UNSET:
             field_dict["Shared"] = shared
         if captain_id is not UNSET:
@@ -120,6 +141,8 @@ class ConversationCreateRequest:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.selected_playbook_input import SelectedPlaybookInput  # noqa: PLC0415
+
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
 
         def _parse_title(data: object) -> None | str | Unset:
@@ -157,6 +180,30 @@ class ConversationCreateRequest:
             return cast(None | str | Unset, data)
 
         objective_id = _parse_objective_id(d.pop("ObjectiveId", UNSET))
+
+        def _parse_selected_playbooks(data: object) -> list[SelectedPlaybookInput] | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                selected_playbooks_type_0 = []
+                _selected_playbooks_type_0 = data
+                for selected_playbooks_type_0_item_data in _selected_playbooks_type_0:
+                    selected_playbooks_type_0_item = SelectedPlaybookInput.from_dict(
+                        selected_playbooks_type_0_item_data
+                    )
+
+                    selected_playbooks_type_0.append(selected_playbooks_type_0_item)
+
+                return selected_playbooks_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(list[SelectedPlaybookInput] | None | Unset, data)
+
+        selected_playbooks = _parse_selected_playbooks(d.pop("SelectedPlaybooks", UNSET))
 
         def _parse_shared(data: object) -> bool | None | Unset:
             if data is None:
@@ -199,6 +246,7 @@ class ConversationCreateRequest:
             employee_id=employee_id,
             vessel_id=vessel_id,
             objective_id=objective_id,
+            selected_playbooks=selected_playbooks,
             shared=shared,
             captain_id=captain_id,
             harbor_id=harbor_id,

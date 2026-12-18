@@ -34,6 +34,7 @@ namespace Armada.Server
             if (plan == null) throw new ArgumentNullException(nameof(plan));
 
             CliPermissionLaunch.Apply(runtime, plan.Permission.Policy, plan.Permission.PromptTimeoutSeconds, plan.Permission.InProcessPrompt);
+            if (plan.ReadOnly) RequireReadOnly(runtime);
             if (runtime is BaseAgentRuntime hosted) Configure(hosted, plan);
             else if (runtime is RemoteAgentRuntime remote) Configure(remote, plan);
 
@@ -54,6 +55,24 @@ namespace Armada.Server
         #endregion
 
         #region Private-Methods
+
+        // A shadow run never starts on a harness that cannot hold itself to reading.
+        private static void RequireReadOnly(IAgentRuntime runtime)
+        {
+            if (runtime is RemoteAgentRuntime remote)
+            {
+                remote.ReadOnly = true;
+                return;
+            }
+
+            if (runtime is BaseAgentRuntime local && local.SupportsReadOnly)
+            {
+                local.ReadOnly = true;
+                return;
+            }
+
+            throw new NotSupportedException(runtime.Name + " has no read-only mode, so it cannot run a shadow run.");
+        }
 
         private static void Configure(BaseAgentRuntime runtime, AgentLaunchPlan plan)
         {

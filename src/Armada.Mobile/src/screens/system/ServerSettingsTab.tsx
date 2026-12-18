@@ -14,7 +14,7 @@ import { useVessels } from '../../resource/lookups';
 import { useLoad, useReloadOnFocus } from '../../resource/useLoad';
 import { useSocket } from '../../socket/SocketContext';
 import { resourceStyles } from '../../components/resource/styles';
-import { AgentSettingsSection, PlanningSessionSection, RebuildSettingsSection, ServerConfigSection } from './ServerConfigSections';
+import { AgentSettingsSection, RebuildSettingsSection, ServerConfigSection } from './ServerConfigSections';
 import { BackupSection, McpSection, PathsSection, ServerActionsSection, ServerStatusSection } from './ServerOperationsSections';
 import { AskSettingsSection, CliPermissionSettingsSection, FleetActionSettingsSection, ImportSettingsSection, RepositoryHealthSettingsSection, RetentionSettingsSection } from './ServerPolicySections';
 import { PushSettingsSection, RemoteControlSection } from './ServerSecretSections';
@@ -41,7 +41,7 @@ async function setupIncomplete(): Promise<boolean> {
 
 /**
  * Settings > Server (the dashboard's Server page): health and ports, server configuration, rebuild settings, agent
- * settings with the Default Landing Mode, planning sessions, repository health, vessel import, fleet actions, CLI
+ * settings with the Default Landing Mode, repository health, vessel import, fleet actions, CLI
  * tool permissions (admins), retention, usage cost from Weathertop (admins), runtime logins, Ask Armada, remote control, push notifications, MCP snippets, system paths,
  * backup and restore, and server actions (admins). Each section saves on its own. Through Armada.Proxy the local
  * settings and actions are locked, as on the dashboard.
@@ -102,7 +102,6 @@ export function ServerSettingsTab() {
           <ServerConfigSection {...section} />
           <RebuildSettingsSection {...section} vessels={vessels} />
           <AgentSettingsSection {...section} />
-          <PlanningSessionSection {...section} />
           <RepositoryHealthSettingsSection {...section} isAdmin={isAdmin} />
           <ImportSettingsSection {...section} />
           <FleetActionSettingsSection {...section} />

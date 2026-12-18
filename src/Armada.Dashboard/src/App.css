@@ -136,7 +136,6 @@ body {
     padding: 0.75rem 0.5rem;
 }
 
-
 .sidebar-collapsed .sidebar-nav-item {
     justify-content: center;
     padding: 0.4rem;
@@ -3894,87 +3893,8 @@ table.table-dense td { padding-left: 0.45rem; padding-right: 0.45rem; }
     font-size: 0.8rem;
 }
 
-.backlog-refinement-layout {
-    display: grid;
-    grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
-    gap: 1rem;
-    align-items: start;
-}
-
-.backlog-refinement-column {
-    display: grid;
-    gap: 1rem;
-    min-width: 0;
-}
-
-.backlog-refinement-main {
-    min-width: 0;
-}
-
-.backlog-refinement-note {
-    padding: 0.95rem 1rem;
-    border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border));
-    border-radius: 14px;
-    background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, transparent), transparent), var(--bg-hover);
-    color: var(--text);
-}
-
 .backlog-action-note {
     margin-top: 0;
-}
-
-.backlog-refinement-helper {
-    font-size: 0.82rem;
-    line-height: 1.45;
-}
-
-.backlog-refinement-card {
-    display: grid;
-    gap: 1rem;
-}
-
-.backlog-refinement-transcript {
-    max-height: 460px;
-    overflow-y: auto;
-    display: grid;
-    gap: 0.75rem;
-    padding-right: 0.2rem;
-}
-
-.backlog-refinement-message {
-    width: 100%;
-    display: grid;
-    gap: 0.55rem;
-    padding: 0.95rem 1rem;
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    background: var(--bg-hover);
-    color: var(--text);
-    text-align: left;
-    cursor: pointer;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
-}
-
-.backlog-refinement-message:hover {
-    border-color: color-mix(in srgb, var(--accent) 34%, var(--border));
-}
-
-.backlog-refinement-message.selected {
-    border-color: color-mix(in srgb, var(--accent) 72%, var(--border));
-    background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 10%, var(--bg-card)), var(--bg-card));
-    box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 10%, transparent);
-}
-
-.backlog-refinement-message-head {
-    display: flex;
-    justify-content: space-between;
-    gap: 0.75rem;
-    align-items: center;
-}
-
-.backlog-refinement-message-body {
-    white-space: pre-wrap;
-    line-height: 1.55;
 }
 
 .backlog-summary-list {
@@ -4355,213 +4275,6 @@ table.table-dense td { padding-left: 0.45rem; padding-right: 0.45rem; }
     max-width: 420px;
 }
 
-.planning-start-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0 1rem;
-}
-
-.planning-start-title-group {
-    margin-bottom: 1rem;
-}
-
-.planning-section-stack {
-    display: grid;
-    gap: 1rem;
-}
-
-.planning-session-table th[data-col="title"] {
-    width: 28%;
-}
-
-.planning-session-table th:last-child,
-.planning-session-table td:last-child {
-    white-space: nowrap;
-}
-
-.planning-session-row.is-active td {
-    background: color-mix(in srgb, var(--accent) 10%, var(--bg-card));
-}
-
-.planning-session-actions {
-    display: flex;
-    justify-content: flex-end;
-}
-
-.planning-session-title {
-    font-weight: 600;
-}
-
-.planning-session-subtitle {
-    margin-top: 0.2rem;
-    font-size: 0.78rem;
-    color: var(--text-dim);
-}
-
-.planning-current-session {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    /* Content-sized card: the transcript window below owns a bounded internal scroll region (see
-       .planning-chat-shell .ask-chat-window), so streaming replies scroll inside the transcript rather than
-       drifting the page, while the Dispatch card underneath stays reachable instead of being pushed a full
-       viewport below the fold. */
-}
-
-.planning-current-session-head {
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-    align-items: flex-start;
-}
-
-.planning-current-session-actions {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-}
-
-.planning-current-session-summary {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 0.75rem;
-}
-
-.planning-current-session-summary-item {
-    min-width: 0;
-    padding: 0.8rem 0.9rem;
-    border: 1px solid var(--border);
-    border-radius: calc(var(--radius) - 2px);
-    background: var(--bg-hover);
-}
-
-.planning-current-session-summary-item span {
-    display: block;
-    font-size: 0.72rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--text-dim);
-}
-
-.planning-current-session-summary-item strong {
-    display: block;
-    margin-top: 0.3rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--text);
-}
-
-.planning-chat-window {
-    max-height: 56vh;
-    min-height: 24rem;
-    padding: 1rem;
-    overflow-y: auto;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--bg-card);
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-}
-
-.planning-chat-empty {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 100%;
-    text-align: center;
-}
-
-.planning-chat-message {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-    max-width: min(82%, 900px);
-}
-
-.planning-chat-message-user {
-    align-self: flex-end;
-    align-items: flex-end;
-}
-
-.planning-chat-message-assistant,
-.planning-chat-message-system {
-    align-self: flex-start;
-    align-items: flex-start;
-}
-
-.planning-chat-message-meta {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    font-size: 0.8rem;
-}
-
-.planning-chat-role {
-    color: var(--text-dim);
-    font-size: 0.72rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-}
-
-.planning-chat-message-user .planning-chat-message-meta {
-    justify-content: flex-end;
-}
-
-.planning-chat-bubble {
-    padding: 0.6rem 0.85rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--bg-card);
-}
-
-.planning-chat-message-user .planning-chat-bubble {
-    background: var(--accent-soft, rgba(80, 120, 255, 0.12));
-}
-
-.planning-chat-message.is-selected .planning-chat-bubble {
-    border-color: color-mix(in srgb, var(--accent) 62%, var(--border));
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
-}
-
-.planning-chat-content {
-    margin: 0;
-    white-space: pre-wrap;
-    word-break: break-word;
-    font-family: var(--font);
-    font-size: 0.94rem;
-    line-height: 1.55;
-    color: var(--text);
-}
-
-.planning-chat-message-actions {
-    display: flex;
-    justify-content: flex-start;
-}
-
-.planning-chat-composer {
-    display: grid;
-    gap: 0.75rem;
-}
-
-.planning-chat-composer textarea {
-    min-height: 6.5rem;
-    resize: vertical;
-}
-
-.planning-chat-composer-actions {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-}
-
 .playbook-voyage-item,
 .playbook-snapshot-card {
     border: 1px solid var(--border);
@@ -4707,9 +4420,6 @@ table.table-dense td { padding-left: 0.45rem; padding-right: 0.45rem; }
 }
 
 @media (max-width: 1100px) {
-    .planning-start-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
 
     .playbook-overview-grid {
         grid-template-columns: 1fr;
@@ -4717,9 +4427,6 @@ table.table-dense td { padding-left: 0.45rem; padding-right: 0.45rem; }
 }
 
 @media (max-width: 800px) {
-    .planning-start-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
 
     /* Keep filters wrapping naturally (multiple per row) instead of forcing each control
        onto its own full-width line; the search box keeps a sensible min width and everything
@@ -4753,39 +4460,10 @@ table.table-dense td { padding-left: 0.45rem; padding-right: 0.45rem; }
         grid-template-columns: 1fr;
     }
 
-    .playbook-selector-row-actions,
-    .planning-current-session-actions {
+    .playbook-selector-row-actions {
         justify-content: flex-start;
     }
 
-    .planning-chat-window {
-        min-height: 18rem;
-        max-height: 50vh;
-        padding: 0.85rem;
-    }
-
-    .planning-chat-message {
-        max-width: 100%;
-    }
-
-    .planning-chat-composer-actions {
-        align-items: stretch;
-        flex-direction: column;
-    }
-
-    .planning-chat-composer-actions .btn-primary {
-        width: 100%;
-    }
-}
-
-@media (max-width: 640px) {
-    .planning-start-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .planning-current-session-head {
-        flex-direction: column;
-    }
 }
 
 /* Diff viewer */
@@ -7451,8 +7129,7 @@ thead tr.column-filter-row td input.col-filter::placeholder {
 }
 
 @media (max-width: 900px) {
-    .backlog-filter-grid,
-    .backlog-refinement-layout {
+    .backlog-filter-grid {
         grid-template-columns: 1fr;
     }
 
@@ -8157,27 +7834,13 @@ thead tr.column-filter-row td input.col-filter::placeholder {
     margin-top: 0.75rem;
 }
 
-/* Shared captain-chat panel (Ask Armada + Planning current session). Fills its host so the window
+/* Shared captain-chat panel (Ask Armada). Fills its host so the window
    scrolls internally while the disclaimer and composer stay pinned below. */
 .chat-panel {
     flex: 1 1 0;
     min-height: 0;
     display: flex;
     flex-direction: column;
-}
-
-/* Planning embeds the shared chat panel in a normally-scrolling page (not a full-height view), so the
-   transcript cannot flex-fill an ancestor the way Ask Armada does. Instead the window gets its own bounded
-   height and scrolls internally; the card and the Dispatch panel below it size to content. */
-.planning-chat-shell {
-    display: block;
-    min-height: 0;
-}
-
-.planning-chat-shell .ask-chat-window {
-    flex: none;
-    min-height: 16rem;
-    max-height: 58vh;
 }
 
 /* ==========================================================================

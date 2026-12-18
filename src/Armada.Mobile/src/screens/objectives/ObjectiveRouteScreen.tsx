@@ -9,24 +9,22 @@ function first(value: string | string[] | undefined): string {
 }
 
 /**
- * /backlog/:id and /objectives/:id ('new' creates; ?vesselId= prefills; ?refinementSessionId= opens a transcript).
+ * /backlog/:id and /objectives/:id ('new' creates; ?vesselId= prefills).
  * Opened on a window wide enough for list and detail, an existing item shows in the Backlog list's detail pane.
  */
 export function ObjectiveRouteScreen() {
-  const params = useLocalSearchParams<{ id?: string; vesselId?: string; refinementSessionId?: string }>();
+  const params = useLocalSearchParams<{ id?: string; vesselId?: string }>();
   const id = first(params.id);
-  const refinementSessionId = first(params.refinementSessionId) || null;
   return (
     <ListDetailRoute
       path={backlogItemPath(id)}
-      id={id === 'new' || refinementSessionId ? '' : id}
+      id={id === 'new' ? '' : id}
       list={<ObjectivesScreen />}
       detail={(
         <ObjectiveDetailScreen
           key={id}
           id={id}
           prefillVesselId={first(params.vesselId) || null}
-          refinementSessionId={refinementSessionId}
         />
       )}
     />

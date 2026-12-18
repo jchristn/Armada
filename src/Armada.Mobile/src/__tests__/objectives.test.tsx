@@ -4,7 +4,7 @@ import { Slot } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { Alert, Linking, Text } from 'react-native';
 import * as client from 'armada-ai-client';
-import type { Objective, ObjectiveRefinementMessage, ObjectiveRefinementSession, ObjectiveRefinementSessionView } from 'armada-ai-client/types/models';
+import type { Objective } from 'armada-ai-client/types/models';
 import { DEFAULT_BACKLOG_FILTERS } from '@dashboard/lib/backlogUtils';
 import { emptyObjectiveForm } from '@dashboard/lib/backlogForm';
 import * as auth from '../auth/AuthContext';
@@ -14,11 +14,9 @@ import BacklogItemRoute from '../app/(app)/(work)/backlog/[id]';
 import { parseGitHubNumber } from '../screens/objectives/GitHubImportSheet';
 import { withPrimaryVessel } from '../screens/objectives/ObjectiveForm';
 import { activeFilterCount } from '../screens/objectives/ObjectivesList';
-import { armadaLinkGroups, backlogItemPath, dispatchHref, historyHref, planningHref, releaseHref } from '../screens/objectives/objectiveLinks';
+import { armadaLinkGroups, backlogItemPath, dispatchHref, historyHref, planningRequest, releaseHref } from '../screens/objectives/objectiveLinks';
 import { dispatchPrefillFromParams } from '../screens/operations/w24/dispatchLink';
-import { prefillFromParams } from '../screens/planning/PlanningScreen';
 import { BuildProviders, buildSockets, deliver, page } from '../test/buildFixtures';
-import { serveTranscriptsFromDetails } from '../test/transcripts';
 import { rowActionTarget } from '../test/a11y';
 
 jest.mock('armada-ai-client', () => require('../test/buildClientMock').buildClientMockFactory());
@@ -32,9 +30,9 @@ function objective(over: Partial<Objective> = {}): Objective {
     id: 'obj_a', tenantId: 'ten_1', userId: 'usr_1', title: 'Alpha', description: 'Do alpha', status: 'Draft', kind: 'Feature',
     category: null, priority: 'P2', rank: 2, backlogState: 'Inbox', effort: 'M', owner: 'ada', targetVersion: null, dueUtc: null,
     parentObjectiveId: null, blockedByObjectiveIds: [], refinementSummary: null, suggestedPipelineId: null, suggestedPlaybooks: [],
-    refinementSessionIds: [], sourceProvider: null, sourceType: null, sourceId: null, sourceUrl: null, sourceUpdatedUtc: null,
+    sourceProvider: null, sourceType: null, sourceId: null, sourceUrl: null, sourceUpdatedUtc: null,
     tags: [], acceptanceCriteria: [], nonGoals: [], rolloutConstraints: [], evidenceLinks: [], fleetIds: [], vesselIds: [],
-    planningSessionIds: [], voyageIds: [], missionIds: [], checkRunIds: [], releaseIds: [], deploymentIds: [], incidentIds: [],
+    conversationIds: [], voyageIds: [], missionIds: [], checkRunIds: [], releaseIds: [], deploymentIds: [], incidentIds: [],
     createdUtc: NOW, lastUpdateUtc: NOW, completedUtc: null, ...over,
   };
 }
@@ -43,31 +41,13 @@ const A = objective();
 const B = objective({ id: 'obj_b', title: 'Beta', rank: 1, priority: 'P0', backlogState: 'ReadyForDispatch' });
 const C = objective({ id: 'obj_c', title: 'Gamma', rank: 3, status: 'Blocked', backlogState: 'ReadyForPlanning' });
 
-function session(over: Partial<ObjectiveRefinementSession> = {}): ObjectiveRefinementSession {
-  return {
-    id: 'ors_1', objectiveId: 'obj_a', tenantId: null, userId: null, captainId: 'cpt_1', fleetId: null, vesselId: null, title: 'Refine alpha',
-    status: 'Active', processId: null, failureReason: null, createdUtc: NOW, startedUtc: NOW, completedUtc: null, lastUpdateUtc: NOW, ...over,
-  } as ObjectiveRefinementSession;
-}
-
-function message(over: Partial<ObjectiveRefinementMessage> = {}): ObjectiveRefinementMessage {
-  return {
-    id: 'orm_1', objectiveRefinementSessionId: 'ors_1', objectiveId: 'obj_a', tenantId: null, userId: null, role: 'Assistant',
-    sequence: 1, content: 'Scope it down', isSelected: false, createdUtc: NOW, lastUpdateUtc: NOW, ...over,
-  };
-}
-
-function detail(over: Partial<ObjectiveRefinementSessionView> = {}): ObjectiveRefinementSessionView {
-  return { session: session(), messages: [message()], messageCount: 0, captain: { id: 'cpt_1', name: 'Ada', state: 'Idle' } as never, vessel: null, objective: null, ...over };
-}
-
 const ROUTES = {
   _layout: () => <BuildProviders><Slot /></BuildProviders>,
   '(work)/objectives/index': ObjectivesRoute,
   '(work)/objectives/[id]': ObjectiveRoute,
   '(work)/backlog/[id]': BacklogItemRoute,
   '(work)/dispatch': () => <Text>Backlog list</Text>,
-  '(work)/planning/index': () => <Text>Planning screen</Text>,
+  '(ask)/conversations/[conversationId]': () => <Text>Conversation screen</Text>,
 };
 
 async function renderAt(url: string) {
@@ -80,36 +60,27 @@ async function renderAt(url: string) {
 let admin = true;
 
 beforeEach(async () => {
-  serveTranscriptsFromDetails(api as unknown as Record<string, jest.Mock>);
   await AsyncStorage.clear();
   admin = true;
   jest.spyOn(auth, 'useAuth').mockImplementation(() => ({ ...realUseAuth(), isTenantAdmin: admin, isAdmin: admin }));
-  api.listBacklog.mockResolvedValue(page([A, B, C]));
+  api.listObjectives.mockResolvedValue(page([A, B, C]));
   api.listFleets.mockResolvedValue(page([{ id: 'flt_1', name: 'Core' } as never]));
   api.listVessels.mockResolvedValue(page([{ id: 'vsl_1', name: 'demo-api', fleetId: 'flt_1' } as never]));
   api.listCaptains.mockResolvedValue(page([{ id: 'cpt_1', name: 'Ada', state: 'Idle' } as never]));
   api.listPipelines.mockResolvedValue(page([]));
   api.listUsers.mockResolvedValue(page([]));
-  api.getBacklogItem.mockResolvedValue(A);
-  api.listBacklogRefinementSessions.mockResolvedValue(page([]));
+  api.getObjective.mockResolvedValue(A);
 });
 afterEach(() => jest.restoreAllMocks());
 
 describe('backlog helpers', () => {
-  it('builds the canonical route and the prefilled planning, dispatch, release, and history links', () => {
+  it('builds the canonical route, the planning conversation, and the prefilled dispatch, release, and history links', () => {
     const item = objective({ suggestedPipelineId: 'ppl_1', suggestedPlaybooks: [{ playbookId: 'pbk_1', deliveryMode: 'InlineFullContent' }] });
     expect(backlogItemPath('obj_a')).toBe('/backlog/obj_a');
-    expect(backlogItemPath('obj_a', 'ors 1')).toBe('/backlog/obj_a?refinementSessionId=ors%201');
-    // Planning is the Dispatch hub's Planning tab.
-    expect(planningHref(item, 'flt_1', 'vsl_1')).toMatch(/^\/dispatch\?tab=planning&/);
-    const planning = new URLSearchParams(planningHref(item, 'flt_1', 'vsl_1').split('?')[1]);
-    expect(planning.get('objectiveId')).toBe('obj_a');
-    expect(planning.get('title')).toBe('Alpha Planning');
-    expect(planning.get('pipelineId')).toBe('ppl_1');
-    // The Planning and Dispatch screens read these links back into the dashboard's prefill state.
-    const planningPrefill = prefillFromParams(Object.fromEntries(planning.entries()));
-    expect(planningPrefill.source).toBe('objective');
-    expect(planningPrefill.prefill?.initialPrompt).toContain('Backlog Item: Alpha');
+    // Plan This opens a conversation about the item on its vessel, with the planning prompt as a draft.
+    const planning = planningRequest(item, 'vsl_1');
+    expect(planning).toMatchObject({ title: 'Alpha Planning', vesselId: 'vsl_1', objectiveId: 'obj_a' });
+    expect(planning.prompt).toContain('Backlog Item: Alpha');
     const dispatch = new URLSearchParams(dispatchHref(item, 'vsl_1', [{ id: 'ppl_1', name: 'Default' } as never]).split('?')[1]);
     const dispatchPrefill = dispatchPrefillFromParams(Object.fromEntries(dispatch.entries()));
     expect(dispatchPrefill).toMatchObject({ fromObjective: true, objectiveId: 'obj_a', vesselId: 'vsl_1', pipelineName: 'Default', voyageTitle: 'Alpha' });
@@ -117,12 +88,9 @@ describe('backlog helpers', () => {
     expect(dispatchPrefill?.prompt).toContain('Implement backlog item: Alpha');
     expect(releaseHref(item, 'vsl_1')).toMatch(/^\/releases\/new\?objectiveIds=obj_a&vesselId=vsl_1&title=Alpha%20Release/);
     expect(historyHref(item)).toBe('/activity?source=history&objectiveId=obj_a');
-    expect(armadaLinkGroups(objective({ missionIds: ['msn_1'], refinementSessionIds: ['ors_1'] })).map((g) => [g.key, g.href(g.ids[0])])).toEqual([
-      ['refinement', '/backlog/obj_a?refinementSessionId=ors_1'],
+    expect(armadaLinkGroups(objective({ missionIds: ['msn_1'], conversationIds: ['psn_1'] })).map((g) => [g.key, g.href(g.ids[0])])).toEqual([
+      ['conversations', '/conversations/psn_1'],
       ['missions', '/missions/msn_1'],
-    ]);
-    expect(armadaLinkGroups(objective({ planningSessionIds: ['pls_1'] })).map((g) => [g.key, g.href(g.ids[0])])).toEqual([
-      ['planning', '/dispatch?tab=planning&session=pls_1'],
     ]);
   });
 
@@ -155,7 +123,7 @@ describe('backlog list', () => {
     expect(titles()).toEqual(['objective-row-Beta']);
     await fireEvent.changeText(screen.getByTestId('objectives-list-search'), '');
 
-    api.listBacklog.mockResolvedValue(page([A, B, C, objective({ id: 'obj_d', title: 'Delta', rank: 4 })]));
+    api.listObjectives.mockResolvedValue(page([A, B, C, objective({ id: 'obj_d', title: 'Delta', rank: 4 })]));
     await act(async () => deliver({ type: 'objective.changed', data: { id: 'obj_d' } }));
     await waitFor(() => expect(screen.getByTestId('objective-row-Delta')).toBeTruthy());
   });
@@ -175,22 +143,22 @@ describe('backlog list', () => {
     await fireEvent.press(screen.getByTestId('objective-filter-user'));
     await waitFor(() => expect(screen.getByTestId('objective-filter-user-option-usr_2')).toBeTruthy());
     await fireEvent.press(screen.getByTestId('objective-filter-user-option-usr_2'));
-    await waitFor(() => expect(api.listBacklog).toHaveBeenLastCalledWith({ maxResults: 1000, userId: 'usr_2' }));
+    await waitFor(() => expect(api.listObjectives).toHaveBeenLastCalledWith({ maxResults: 1000, userId: 'usr_2' }));
   });
 
   it('moves an item up by swapping ranks and deletes after confirmation (swipe actions)', async () => {
-    api.reorderBacklog.mockResolvedValue({ updated: 2, items: [{ objectiveId: A.id, rank: 1 }, { objectiveId: B.id, rank: 2 }] });
+    api.reorderObjectives.mockResolvedValue({ updated: 2, items: [{ objectiveId: A.id, rank: 1 }, { objectiveId: B.id, rank: 2 }] });
     await renderAt('/objectives');
     await waitFor(() => expect(screen.getByTestId('objective-row-Alpha')).toBeTruthy());
     await act(async () => { fireEvent(rowActionTarget(screen.getByTestId('objective-swipe-Alpha'), 'up'), 'accessibilityAction', { nativeEvent: { actionName: 'up' } }); });
-    await waitFor(() => expect(api.reorderBacklog).toHaveBeenCalledWith({ items: [{ objectiveId: 'obj_a', rank: 1 }, { objectiveId: 'obj_b', rank: 2 }] }));
+    await waitFor(() => expect(api.reorderObjectives).toHaveBeenCalledWith({ items: [{ objectiveId: 'obj_a', rank: 1 }, { objectiveId: 'obj_b', rank: 2 }] }));
     await waitFor(() => expect(screen.getAllByTestId(/^objective-row-/)[0].props.testID).toBe('objective-row-Alpha'));
 
-    api.listBacklog.mockResolvedValue(page([B, C]));
+    api.listObjectives.mockResolvedValue(page([B, C]));
     await act(async () => { fireEvent(rowActionTarget(screen.getByTestId('objective-swipe-Alpha'), 'delete'), 'accessibilityAction', { nativeEvent: { actionName: 'delete' } }); });
     expect(screen.getByText(/Delete "Alpha"\?/)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('objective-delete-confirm-confirm'));
-    await waitFor(() => expect(api.deleteBacklogItem).toHaveBeenCalledWith('obj_a'));
+    await waitFor(() => expect(api.deleteObjective).toHaveBeenCalledWith('obj_a'));
     await waitFor(() => expect(screen.queryByTestId('objective-row-Alpha')).toBeNull());
   });
 
@@ -205,7 +173,7 @@ describe('backlog list', () => {
 
   it('imports from GitHub and opens the imported item', async () => {
     api.importObjectiveFromGitHub.mockResolvedValue(objective({ id: 'obj_gh', title: 'From GitHub' }));
-    api.getBacklogItem.mockResolvedValue(objective({ id: 'obj_gh', title: 'From GitHub' }));
+    api.getObjective.mockResolvedValue(objective({ id: 'obj_gh', title: 'From GitHub' }));
     const result = await renderAt('/objectives');
     await waitFor(() => expect(screen.getByTestId('objective-row-Alpha')).toBeTruthy());
     await fireEvent.press(screen.getByTestId('objectives-list-import'));
@@ -222,44 +190,44 @@ describe('backlog list', () => {
 
 describe('backlog item', () => {
   it('creates a new item with the prefilled vessel and its fleet, then opens it', async () => {
-    api.createBacklogItem.mockResolvedValue(objective({ id: 'obj_new', title: 'New thing' }));
+    api.createObjective.mockResolvedValue(objective({ id: 'obj_new', title: 'New thing' }));
     const result = await renderAt('/backlog/new?vesselId=vsl_1');
     await waitFor(() => expect(screen.getByTestId('objective-form-title')).toBeTruthy());
     // Save stays in a footer below the long form, reachable without scrolling.
     expect(within(screen.getByTestId('objective-form-footer')).getByTestId('objective-form-save')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('objective-form-save'));
     expect(screen.getByText('Backlog item title is required.')).toBeTruthy();
-    expect(api.createBacklogItem).not.toHaveBeenCalled();
+    expect(api.createObjective).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.getByTestId('objective-form-vessel').props.accessibilityValue.text).toBe('demo-api (Core)'));
     await fireEvent.changeText(screen.getByTestId('objective-form-title'), 'New thing');
     await fireEvent.changeText(screen.getByTestId('objective-form-acceptance'), 'one\ntwo');
     await fireEvent.press(screen.getByTestId('objective-form-save'));
-    await waitFor(() => expect(api.createBacklogItem).toHaveBeenCalled());
-    expect(api.createBacklogItem.mock.calls[0][0]).toMatchObject({ title: 'New thing', vesselIds: ['vsl_1'], fleetIds: ['flt_1'], acceptanceCriteria: ['one', 'two'], status: 'Draft' });
+    await waitFor(() => expect(api.createObjective).toHaveBeenCalled());
+    expect(api.createObjective.mock.calls[0][0]).toMatchObject({ title: 'New thing', vesselIds: ['vsl_1'], fleetIds: ['flt_1'], acceptanceCriteria: ['one', 'two'], status: 'Draft' });
     await waitFor(() => expect(result.getPathname()).toBe('/backlog/obj_new'));
   });
 
   it('shows an item, saves edits, keeps unsaved edits over live changes, and deletes with confirmation', async () => {
-    api.updateBacklogItem.mockImplementation(async (_id, payload) => objective({ title: payload.title ?? '' }));
+    api.updateObjective.mockImplementation(async (_id, payload) => objective({ title: payload.title ?? '' }));
     await renderAt('/objectives/obj_a');
     await waitFor(() => expect(screen.getByTestId('objective-detail')).toBeTruthy());
     await waitFor(() => expect(screen.getByTestId('objective-form-title').props.value).toBe('Alpha'));
-    expect(screen.getByText('This backlog item can be refined now, but it still needs a vessel before repository-aware planning or dispatch can start.')).toBeTruthy();
-    expect(screen.getByTestId('objective-start-planning').props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByText('This backlog item still needs a vessel before planning or dispatch can start.')).toBeTruthy();
+    expect(screen.getByTestId('objective-plan-this').props.accessibilityState.disabled).toBe(true);
 
     await fireEvent.changeText(screen.getByTestId('objective-form-title'), 'Alpha 2');
     await act(async () => deliver({ type: 'objective.changed', data: objective({ title: 'Changed elsewhere' }) }));
     expect(screen.getByTestId('objective-form-title').props.value).toBe('Alpha 2');
     await fireEvent.press(screen.getByTestId('objective-form-save'));
-    await waitFor(() => expect(api.updateBacklogItem).toHaveBeenCalledWith('obj_a', expect.objectContaining({ title: 'Alpha 2' })));
+    await waitFor(() => expect(api.updateObjective).toHaveBeenCalledWith('obj_a', expect.objectContaining({ title: 'Alpha 2' })));
 
     await act(async () => deliver({ type: 'objective.changed', data: objective({ title: 'Live title', vesselIds: ['vsl_1'] }) }));
     await waitFor(() => expect(screen.getByTestId('objective-form-title').props.value).toBe('Live title'));
-    expect(screen.getByTestId('objective-start-planning').props.accessibilityState.disabled).toBe(false);
+    expect(screen.getByTestId('objective-plan-this').props.accessibilityState.disabled).toBe(false);
 
     await fireEvent.press(screen.getByTestId('objective-delete'));
     await fireEvent.press(screen.getByTestId('objective-detail-delete-confirm-confirm'));
-    await waitFor(() => expect(api.deleteBacklogItem).toHaveBeenCalledWith('obj_a'));
+    await waitFor(() => expect(api.deleteObjective).toHaveBeenCalledWith('obj_a'));
     expect(await screen.findByText('Backlog list')).toBeTruthy();
   });
 
@@ -267,7 +235,7 @@ describe('backlog item', () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     try {
-      api.getBacklogItem.mockResolvedValue(objective({ sourceProvider: 'GitHub', sourceUrl: 'sms:+15550100?body=pay' }));
+      api.getObjective.mockResolvedValue(objective({ sourceProvider: 'GitHub', sourceUrl: 'sms:+15550100?body=pay' }));
       await renderAt('/objectives/obj_a');
       await waitFor(() => expect(screen.getByText('sms:+15550100?body=pay')).toBeTruthy());
       await fireEvent.press(screen.getByText('Source Link'));
@@ -283,7 +251,7 @@ describe('backlog item', () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     try {
-      api.getBacklogItem.mockResolvedValue(objective({ sourceProvider: 'GitHub', sourceUrl: 'https://evil.example/issues/1' }));
+      api.getObjective.mockResolvedValue(objective({ sourceProvider: 'GitHub', sourceUrl: 'https://evil.example/issues/1' }));
       await renderAt('/objectives/obj_a');
       await waitFor(() => expect(screen.getByText('https://evil.example/issues/1')).toBeTruthy());
       await fireEvent.press(screen.getByText('Source Link'));
@@ -295,51 +263,13 @@ describe('backlog item', () => {
     }
   });
 
-  it('starts a refinement session, streams the transcript live, summarizes, and applies', async () => {
-    api.createBacklogRefinementSession.mockResolvedValue(detail({ messages: [] }));
-    api.listBacklogRefinementSessions.mockResolvedValueOnce(page([])).mockResolvedValue(page([session()]));
-    api.getObjectiveRefinementSession.mockResolvedValue(detail({ messages: [] }));
-    api.applyObjectiveRefinementSummary.mockResolvedValue({
-      summary: { sessionId: 'ors_1', messageId: 'orm_1', summary: 'Applied', acceptanceCriteria: [], nonGoals: [], rolloutConstraints: [], suggestedPipelineId: null, method: 'Assistant' },
-      objective: objective({ refinementSummary: 'Applied', backlogState: 'ReadyForPlanning' }),
-    });
+  it('Plan This opens a conversation on the item and its vessel with the planning prompt as a draft', async () => {
+    api.getObjective.mockResolvedValue(objective({ vesselIds: ['vsl_1'] }));
+    api.createConversation.mockResolvedValue({ id: 'cnv_plan' } as never);
     await renderAt('/backlog/obj_a');
-    await waitFor(() => expect(screen.getByTestId('objective-refine-start')).toBeTruthy());
-    expect(screen.getByTestId('objective-refine-start').props.accessibilityState.disabled).toBe(true);
-    await fireEvent.press(screen.getByTestId('objective-refine-captain'));
-    await fireEvent.press(screen.getByTestId('objective-refine-captain-option-cpt_1'));
-    await fireEvent.changeText(screen.getByTestId('objective-refine-initial'), 'Focus on scope');
-    await fireEvent.press(screen.getByTestId('objective-refine-start'));
-    await waitFor(() => expect(api.createBacklogRefinementSession).toHaveBeenCalledWith('obj_a', { captainId: 'cpt_1', fleetId: undefined, vesselId: undefined, title: undefined, initialMessage: 'Focus on scope' }));
-    await waitFor(() => expect(screen.getByTestId('objective-refine-transcript')).toBeTruthy());
-
-    await act(async () => deliver({ type: 'objective-refinement-session.message.created', data: { sessionId: 'ors_1', objectiveId: 'obj_a', message: message() } }));
-    await waitFor(() => expect(screen.getByText('Scope it down')).toBeTruthy());
-    // Another item's events are ignored.
-    await act(async () => deliver({ type: 'objective-refinement-session.message.created', data: { sessionId: 'ors_1', objectiveId: 'obj_x', message: message({ id: 'orm_x', sequence: 2, content: 'Not mine' }) } }));
-    expect(screen.queryByText('Not mine')).toBeNull();
-
-    await act(async () => deliver({ type: 'objective-refinement-session.summary.created', data: { sessionId: 'ors_1', messageId: 'orm_1', summary: { summary: 'Draft summary', acceptanceCriteria: ['a1'], method: 'Assistant' } } }));
-    await waitFor(() => expect(within(screen.getByTestId('objective-refine-summary')).getByText('Draft summary')).toBeTruthy());
-
-    await fireEvent.press(screen.getByTestId('objective-refine-apply'));
-    await waitFor(() => expect(api.applyObjectiveRefinementSummary).toHaveBeenCalledWith('ors_1', { messageId: 'orm_1', markMessageSelected: true, promoteBacklogState: true }));
-    await waitFor(() => expect(screen.getByTestId('objective-form-refinement-summary').props.value).toBe('Applied'));
-
-    await act(async () => deliver({ type: 'objective-refinement-session.deleted', data: { sessionId: 'ors_1', objectiveId: 'obj_a' } }));
-    await waitFor(() => expect(screen.queryByTestId('objective-refine-transcript')).toBeNull());
-  });
-
-  it('sends a refinement message and keeps the newer live state', async () => {
-    api.listBacklogRefinementSessions.mockResolvedValue(page([session()]));
-    api.getObjectiveRefinementSession.mockResolvedValue(detail());
-    api.sendObjectiveRefinementMessage.mockResolvedValue(detail({ messages: [message(), message({ id: 'orm_2', role: 'User', sequence: 2, content: 'Tighten it' })] }));
-    await renderAt('/backlog/obj_a?refinementSessionId=ors_1');
-    await waitFor(() => expect(screen.getByText('Scope it down')).toBeTruthy());
-    await fireEvent.changeText(screen.getByTestId('objective-refine-input'), 'Tighten it');
-    await fireEvent.press(screen.getByTestId('objective-refine-send'));
-    await waitFor(() => expect(api.sendObjectiveRefinementMessage).toHaveBeenCalledWith('ors_1', { content: 'Tighten it' }));
-    await waitFor(() => expect(screen.getByText('Tighten it')).toBeTruthy());
-    expect(screen.getByTestId('objective-refine-input').props.value).toBe('');
+    await waitFor(() => expect(screen.getByTestId('objective-plan-this').props.accessibilityState.disabled).toBe(false));
+    await fireEvent.press(screen.getByTestId('objective-plan-this'));
+    await waitFor(() => expect(api.createConversation).toHaveBeenCalledWith({ title: 'Alpha Planning', vesselId: 'vsl_1', objectiveId: 'obj_a' }));
+    expect(await screen.findByText('Conversation screen')).toBeTruthy();
   });
 });

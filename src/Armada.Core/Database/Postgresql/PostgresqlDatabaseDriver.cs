@@ -366,8 +366,6 @@ namespace Armada.Core.Database.Postgresql
             CaptainSelections = new Armada.Core.Database.CaptainSelectionMethods(() => new Npgsql.NpgsqlConnection(_ConnectionString));
             Missions = new MissionMethods(this, _Settings, _Logging);
             Voyages = new VoyageMethods(this, _Settings, _Logging);
-            PlanningSessions = new PlanningSessionMethods(this, _Settings, _Logging);
-            PlanningSessionMessages = new PlanningSessionMessageMethods(this, _Settings, _Logging);
             Objectives = new ObjectiveMethods(this, _Settings, _Logging);
             Jobs = new JobMethods(this, _Settings, _Logging);
             ModelEndpoints = new ModelEndpointMethods(this, _Settings, _Logging);
@@ -399,9 +397,14 @@ namespace Armada.Core.Database.Postgresql
             VaultSecrets = new SecretMethods(new PostgresqlBlackBoxSqlDialect(this));
             SecretRevealScopes = new SecretRevealScopeMethods(new PostgresqlBlackBoxSqlDialect(this));
             OutboundAllowedNetworks = new OutboundAllowedNetworkMethods(new PostgresqlBlackBoxSqlDialect(this));
+            ManifestApplies = new ManifestApplyMethods(new PostgresqlBlackBoxSqlDialect(this));
+            Organization = new OrganizationReadMethods(new PostgresqlBlackBoxSqlDialect(this));
+            EmployeeTemplates = new EmployeeTemplateMethods(new PostgresqlBlackBoxSqlDialect(this));
             DispatchTerms = new DispatchTermsMethods(new PostgresqlBlackBoxSqlDialect(this));
             GuardEvents = new GuardEventMethods(new PostgresqlBlackBoxSqlDialect(this));
             AuthorityItems = new AuthorityItemMethods(new PostgresqlBlackBoxSqlDialect(this));
+            RetuneTrials = new RetuneTrialMethods(new PostgresqlBlackBoxSqlDialect(this));
+            EmployeeLocks = new EmployeeLockMethods(new PostgresqlBlackBoxSqlDialect(this));
             CredentialApprovals = new CredentialApprovalMethods(new PostgresqlBlackBoxSqlDialect(this));
             OfficeMembers = new OfficeMemberMethods(new PostgresqlBlackBoxSqlDialect(this));
             EmployeeTrackRecords = new EmployeeTrackRecordMethods(new PostgresqlBlackBoxSqlDialect(this));
@@ -437,8 +440,6 @@ namespace Armada.Core.Database.Postgresql
             UsageSnapshots = new UsageSnapshotMethods(this, _Settings, _Logging);
             UsageMemberships = new UsageAccountMembershipMethods(this, _Settings, _Logging);
             UsageRollups = new UsageHourlyRollupMethods(this, _Settings, _Logging);
-            ObjectiveRefinementSessions = new ObjectiveRefinementSessionMethods(this, _Settings, _Logging);
-            ObjectiveRefinementMessages = new ObjectiveRefinementMessageMethods(this, _Settings, _Logging);
             Docks = new DockMethods(this, _Settings, _Logging);
             Signals = new SignalMethods(_DataSource);
             Events = new EventMethods(_DataSource);

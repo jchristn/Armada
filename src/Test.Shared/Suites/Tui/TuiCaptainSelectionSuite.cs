@@ -253,7 +253,7 @@ namespace Test.Shared.Suites.Tui
 
             cases.Add(TuiCase.Sync(Suite, "dispatch_sends_target", "Dispatch sends the chosen captain target on the voyage; the selector fits at 80x24", () =>
             {
-                StubHttpHandler stub = TuiOpsPlanningSuite.Stub();
+                StubHttpHandler stub = TuiOpsDispatchSuite.Stub();
                 stub.Json("POST", "/api/v1/voyages", "{\"Id\":\"vyg_9\",\"Title\":\"Fix it\"}");
                 stub.Json("GET", "/api/v1/runtime-logins", StubHttpHandler.PageJson("[" + ArmadaJson.Serialize(Login()) + "]"));
                 stub.Json("POST", "/api/v1/captain-selection/preview", ArmadaJson.Serialize(new CaptainSelectionPreview { ReasonCode = UsageSelectionReasonCodes.SelectedForHeadroom, ActualCaptainId = "cpt_1", EvaluatedUtc = DateTime.UtcNow }));
@@ -292,7 +292,7 @@ namespace Test.Shared.Suites.Tui
 
             cases.Add(TuiCase.Sync(Suite, "voyage_create_sends_target", "Create Voyage sends This captain as a non-strict captain target", () =>
             {
-                StubHttpHandler stub = TuiOpsPlanningSuite.Stub();
+                StubHttpHandler stub = TuiOpsDispatchSuite.Stub();
                 stub.Json("POST", "/api/v1/voyages", "{\"Id\":\"vyg_new\",\"Title\":\"Docs\"}");
                 using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/voyages/create", stub))
                 {

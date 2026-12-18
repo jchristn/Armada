@@ -1261,6 +1261,20 @@ namespace Armada.Tui.Ask
         }
 
         /// <summary>
+        /// Pre-fill the composer of a saved conversation, for when it is opened next ("Plan this" on a backlog item opens a
+        /// conversation on the vessel with the plan prompt waiting). Nothing is sent until the user presses Enter.
+        /// </summary>
+        /// <param name="conversationId">Conversation.</param>
+        /// <param name="prompt">Composer text.</param>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public void SeedDraft(string conversationId, string prompt)
+        {
+            if (conversationId == null) throw new ArgumentNullException(nameof(conversationId));
+            if (prompt == null) throw new ArgumentNullException(nameof(prompt));
+            _Drafts[conversationId] = prompt;
+        }
+
+        /// <summary>
         /// Open a new conversation with <paramref name="prompt"/> pre-filled in the composer (the Failure tab's question
         /// about a failure). Nothing is sent until the user presses Enter.
         /// </summary>

@@ -21,6 +21,7 @@ _WIRE_NAMES = camel_names(
     "MaxVessels",
     "MaxEmployees",
     "MaxExecutives",
+    "MaxShadowReplaysPerDay",
     "MaxConcurrentMissions",
     "RetentionDays",
     "LastUpdateUtc",
@@ -39,6 +40,7 @@ class TenantEntitlementsInput:
         max_vessels (int | None | Unset):
         max_employees (int | None | Unset):
         max_executives (int | None | Unset):
+        max_shadow_replays_per_day (int | None | Unset):
         max_concurrent_missions (int | None | Unset):
         retention_days (int | None | Unset):
         last_update_utc (datetime.datetime | Unset):
@@ -52,6 +54,7 @@ class TenantEntitlementsInput:
     max_vessels: int | None | Unset = UNSET
     max_employees: int | None | Unset = UNSET
     max_executives: int | None | Unset = UNSET
+    max_shadow_replays_per_day: int | None | Unset = UNSET
     max_concurrent_missions: int | None | Unset = UNSET
     retention_days: int | None | Unset = UNSET
     last_update_utc: datetime.datetime | Unset = UNSET
@@ -102,6 +105,12 @@ class TenantEntitlementsInput:
         else:
             max_executives = self.max_executives
 
+        max_shadow_replays_per_day: int | None | Unset
+        if isinstance(self.max_shadow_replays_per_day, Unset):
+            max_shadow_replays_per_day = UNSET
+        else:
+            max_shadow_replays_per_day = self.max_shadow_replays_per_day
+
         max_concurrent_missions: int | None | Unset
         if isinstance(self.max_concurrent_missions, Unset):
             max_concurrent_missions = UNSET
@@ -137,6 +146,8 @@ class TenantEntitlementsInput:
             field_dict["MaxEmployees"] = max_employees
         if max_executives is not UNSET:
             field_dict["MaxExecutives"] = max_executives
+        if max_shadow_replays_per_day is not UNSET:
+            field_dict["MaxShadowReplaysPerDay"] = max_shadow_replays_per_day
         if max_concurrent_missions is not UNSET:
             field_dict["MaxConcurrentMissions"] = max_concurrent_missions
         if retention_days is not UNSET:
@@ -214,6 +225,15 @@ class TenantEntitlementsInput:
 
         max_executives = _parse_max_executives(d.pop("MaxExecutives", UNSET))
 
+        def _parse_max_shadow_replays_per_day(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        max_shadow_replays_per_day = _parse_max_shadow_replays_per_day(d.pop("MaxShadowReplaysPerDay", UNSET))
+
         def _parse_max_concurrent_missions(data: object) -> int | None | Unset:
             if data is None:
                 return data
@@ -248,6 +268,7 @@ class TenantEntitlementsInput:
             max_vessels=max_vessels,
             max_employees=max_employees,
             max_executives=max_executives,
+            max_shadow_replays_per_day=max_shadow_replays_per_day,
             max_concurrent_missions=max_concurrent_missions,
             retention_days=retention_days,
             last_update_utc=last_update_utc,

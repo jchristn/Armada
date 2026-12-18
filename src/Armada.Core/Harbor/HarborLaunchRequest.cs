@@ -133,6 +133,12 @@ namespace Armada.Core.Harbor
         public Armada.Core.Enums.CliPermissionPolicyEnum? CliPermissionPolicy { get; set; } = null;
 
         /// <summary>
+        /// Run the harness in its own read-only mode (a shadow run, AG-3.7). A Harbor whose runtime has none refuses the
+        /// launch. False when absent, so older Admirals send nothing new.
+        /// </summary>
+        public bool ReadOnly { get; set; } = false;
+
+        /// <summary>
         /// Seconds Armada waits for a decision on a permission prompt (Permissions.PromptParkSeconds), so the CLI's
         /// own wait can be set above it. Null uses 600.
         /// </summary>

@@ -18,12 +18,6 @@ namespace Armada.Runtimes.Interfaces
         bool SupportsResume { get; }
 
         /// <summary>
-        /// Whether this runtime can participate in Armada planning sessions.
-        /// Planning currently uses transcript-backed turn relaunches rather than a persistent stdin session.
-        /// </summary>
-        bool SupportsPlanningSessions { get; }
-
-        /// <summary>
         /// Event raised when the agent writes a line to EITHER stdout or stderr. The int parameter is the
         /// process ID, the string is the output line. Missions subscribe here because some CLIs emit useful
         /// progress/diagnostics on stderr. Interactive consumers that only want the model's answer (chat,

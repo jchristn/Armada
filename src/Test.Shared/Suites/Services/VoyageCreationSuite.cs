@@ -112,23 +112,19 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(before, (await testDb.Driver.Voyages.EnumerateAsync().ConfigureAwait(false)).Count, "no voyage for an unknown objective");
             }));
 
-            cases.Add(CaseAsync("planning_source_written_with_voyage", "The planning session link is part of the create, not a second update", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("conversation_source_written_with_voyage", "The source conversation link is part of the create, not a second update", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 Scope scope = await Scope.CreateAsync(testDb.Driver).ConfigureAwait(false);
                 VoyageCreationRequest request = scope.Request(new MissionDescription("m", "d"));
-                request.SourcePlanningSessionId = "pss_source";
-                request.SourcePlanningMessageId = "psm_source";
+                request.SourceConversationId = "cnv_source";
+                request.SourceMessageId = "cmg_source";
 
                 Voyage voyage = await scope.Admiral.CreateVoyageAsync(null, request).ConfigureAwait(false);
 
                 Voyage stored = (await testDb.Driver.Voyages.ReadAsync(voyage.Id).ConfigureAwait(false))!;
-                if (testDb.Driver is Armada.Core.Database.Sqlite.SqliteDatabaseDriver)
-                {
-                    // Planning sessions run on SQLite only; the server providers have no planning source columns.
-                    AssertEqual("pss_source", stored.SourcePlanningSessionId);
-                    AssertEqual("psm_source", stored.SourcePlanningMessageId);
-                }
+                AssertEqual("cnv_source", stored.SourceConversationId, "both providers store the source conversation");
+                AssertEqual("cmg_source", stored.SourceMessageId);
 
                 AssertEqual(scope.Owner.Id, stored.UserId, "Armada's own dispatch belongs to the vessel owner");
             }));

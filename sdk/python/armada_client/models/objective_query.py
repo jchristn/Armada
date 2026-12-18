@@ -25,7 +25,7 @@ _WIRE_NAMES = camel_names(
     "ParentObjectiveId",
     "VesselId",
     "FleetId",
-    "PlanningSessionId",
+    "ConversationId",
     "VoyageId",
     "MissionId",
     "CheckRunId",
@@ -59,7 +59,7 @@ class ObjectiveQuery:
         parent_objective_id (None | str | Unset):
         vessel_id (None | str | Unset):
         fleet_id (None | str | Unset):
-        planning_session_id (None | str | Unset):
+        conversation_id (None | str | Unset):
         voyage_id (None | str | Unset):
         mission_id (None | str | Unset):
         check_run_id (None | str | Unset):
@@ -88,7 +88,7 @@ class ObjectiveQuery:
     parent_objective_id: None | str | Unset = UNSET
     vessel_id: None | str | Unset = UNSET
     fleet_id: None | str | Unset = UNSET
-    planning_session_id: None | str | Unset = UNSET
+    conversation_id: None | str | Unset = UNSET
     voyage_id: None | str | Unset = UNSET
     mission_id: None | str | Unset = UNSET
     check_run_id: None | str | Unset = UNSET
@@ -153,11 +153,11 @@ class ObjectiveQuery:
         else:
             fleet_id = self.fleet_id
 
-        planning_session_id: None | str | Unset
-        if isinstance(self.planning_session_id, Unset):
-            planning_session_id = UNSET
+        conversation_id: None | str | Unset
+        if isinstance(self.conversation_id, Unset):
+            conversation_id = UNSET
         else:
-            planning_session_id = self.planning_session_id
+            conversation_id = self.conversation_id
 
         voyage_id: None | str | Unset
         if isinstance(self.voyage_id, Unset):
@@ -304,8 +304,8 @@ class ObjectiveQuery:
             field_dict["VesselId"] = vessel_id
         if fleet_id is not UNSET:
             field_dict["FleetId"] = fleet_id
-        if planning_session_id is not UNSET:
-            field_dict["PlanningSessionId"] = planning_session_id
+        if conversation_id is not UNSET:
+            field_dict["ConversationId"] = conversation_id
         if voyage_id is not UNSET:
             field_dict["VoyageId"] = voyage_id
         if mission_id is not UNSET:
@@ -414,14 +414,14 @@ class ObjectiveQuery:
 
         fleet_id = _parse_fleet_id(d.pop("FleetId", UNSET))
 
-        def _parse_planning_session_id(data: object) -> None | str | Unset:
+        def _parse_conversation_id(data: object) -> None | str | Unset:
             if data is None:
                 return data
             if isinstance(data, Unset):
                 return data
             return cast(None | str | Unset, data)
 
-        planning_session_id = _parse_planning_session_id(d.pop("PlanningSessionId", UNSET))
+        conversation_id = _parse_conversation_id(d.pop("ConversationId", UNSET))
 
         def _parse_voyage_id(data: object) -> None | str | Unset:
             if data is None:
@@ -658,7 +658,7 @@ class ObjectiveQuery:
             parent_objective_id=parent_objective_id,
             vessel_id=vessel_id,
             fleet_id=fleet_id,
-            planning_session_id=planning_session_id,
+            conversation_id=conversation_id,
             voyage_id=voyage_id,
             mission_id=mission_id,
             check_run_id=check_run_id,

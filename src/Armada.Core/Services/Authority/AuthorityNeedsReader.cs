@@ -127,8 +127,15 @@ namespace Armada.Core.Services.Authority
         {
             if (kind == AuthorityKindEnum.Hire)
             {
-                needs.Target = selfId != null && String.Equals(args.ParentEmployeeId, selfId, StringComparison.Ordinal) ? AuthorityTargetEnum.Below : AuthorityTargetEnum.Outside;
-                List<DutyEnum?> duties = args.Duties == null || args.Duties.Count == 0 ? new List<DutyEnum?> { null } : args.Duties.Distinct().Select(d => (DutyEnum?)d).ToList();
+                // A hire with no manager goes under the hirer. A manager further down is below the hirer too.
+                string? manager = String.IsNullOrEmpty(args.ParentEmployeeId) ? selfId : args.ParentEmployeeId;
+                bool below = selfId != null && manager != null
+                    && (String.Equals(manager, selfId, StringComparison.Ordinal) || (await _Database.Employees.EnumerateChainAsync(tenantId, manager, token).ConfigureAwait(false)).Any(e => e.Id == selfId));
+                needs.Target = below ? AuthorityTargetEnum.Below : AuthorityTargetEnum.Outside;
+                List<DutyEnum> named = args.Duties ?? new List<DutyEnum>();
+                if (named.Count == 0 && !String.IsNullOrEmpty(args.TemplateId))
+                    named = (await Hiring.EmployeeTemplateService.FindAsync(_Database, tenantId, args.TemplateId, token).ConfigureAwait(false))?.Duties ?? named;
+                List<DutyEnum?> duties = named.Count == 0 ? new List<DutyEnum?> { null } : named.Distinct().Select(d => (DutyEnum?)d).ToList();
                 foreach (DutyEnum? duty in duties)
                 {
                     AuthorityDemand hire = new AuthorityDemand(AuthorityKindEnum.Hire).With(AuthorityScopeKindEnum.Duty, duty?.ToString());
@@ -162,6 +169,21 @@ namespace Armada.Core.Services.Authority
 
             if (target != null) demand.With(AuthorityScopeKindEnum.Subtree, target.Id);
             foreach (Employee above in chain) demand.With(AuthorityScopeKindEnum.Subtree, above.Id);
+
+            // A retune needs each class it touches: an item that reaches only Instructions does not cover Routing.
+            if (kind == AuthorityKindEnum.Retune && args.RetuneClasses.Count > 0)
+            {
+                foreach (RetuneClassEnum retuneClass in args.RetuneClasses)
+                {
+                    AuthorityDemand classDemand = new AuthorityDemand(AuthorityKindEnum.Retune).With(AuthorityScopeKindEnum.RetuneClass, retuneClass.ToString());
+                    if (target != null) classDemand.With(AuthorityScopeKindEnum.Subtree, target.Id);
+                    foreach (Employee above in chain) classDemand.With(AuthorityScopeKindEnum.Subtree, above.Id);
+                    needs.Demands.Add(classDemand);
+                }
+
+                return;
+            }
+
             needs.Demands.Add(demand);
         }
 

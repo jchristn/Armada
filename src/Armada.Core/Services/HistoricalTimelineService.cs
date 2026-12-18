@@ -50,7 +50,7 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Enumerate timeline entries across missions, voyages, planning sessions, merge entries, checks, releases, deployments, events, and requests.
+        /// Enumerate timeline entries across missions, voyages, merge entries, checks, releases, deployments, events, and requests.
         /// </summary>
         public async Task<EnumerationResult<HistoricalTimelineEntry>> EnumerateAsync(
             AuthContext auth,
@@ -65,10 +65,8 @@ namespace Armada.Core.Services
 
             List<HistoricalTimelineEntry> entries = new List<HistoricalTimelineEntry>();
             entries.AddRange(await BuildObjectiveEntriesAsync(auth, token).ConfigureAwait(false));
-            entries.AddRange(await BuildObjectiveRefinementEntriesAsync(auth, token).ConfigureAwait(false));
             entries.AddRange(await BuildMissionEntriesAsync(auth, query, token).ConfigureAwait(false));
             entries.AddRange(await BuildVoyageEntriesAsync(auth, token).ConfigureAwait(false));
-            entries.AddRange(await BuildPlanningEntriesAsync(auth, token).ConfigureAwait(false));
             entries.AddRange(await BuildMergeEntriesAsync(auth, token).ConfigureAwait(false));
             entries.AddRange(await BuildCheckRunEntriesAsync(auth, query, token).ConfigureAwait(false));
             entries.AddRange(await BuildReleaseEntriesAsync(auth, token).ConfigureAwait(false));
@@ -211,52 +209,13 @@ namespace Armada.Core.Services
                     objective.Tags,
                     fleetCount = objective.FleetIds.Count,
                     vesselCount = objective.VesselIds.Count,
-                    planningCount = objective.PlanningSessionIds.Count,
+                    conversationCount = objective.ConversationIds.Count,
                     voyageCount = objective.VoyageIds.Count,
                     missionCount = objective.MissionIds.Count,
                     checkRunCount = objective.CheckRunIds.Count,
                     releaseCount = objective.ReleaseIds.Count,
                     deploymentCount = objective.DeploymentIds.Count,
                     incidentCount = objective.IncidentIds.Count
-                })
-            }).ToList();
-        }
-
-        private async Task<List<HistoricalTimelineEntry>> BuildObjectiveRefinementEntriesAsync(AuthContext auth, CancellationToken token)
-        {
-            List<ObjectiveRefinementSession> sessions = await ReadObjectiveRefinementSessionsAsync(auth, token).ConfigureAwait(false);
-            return sessions.Select(session => new HistoricalTimelineEntry
-            {
-                Id = "timeline-objective-refinement-" + session.Id,
-                SourceType = "ObjectiveRefinementSession",
-                SourceId = session.Id,
-                EntityType = "objective-refinement-session",
-                EntityId = session.Id,
-                ObjectiveId = session.ObjectiveId,
-                VesselId = session.VesselId,
-                ActorId = session.CaptainId,
-                ActorDisplay = session.CaptainId,
-                Title = session.Title,
-                Description = !String.IsNullOrWhiteSpace(session.FailureReason)
-                    ? session.FailureReason
-                    : "Backlog refinement session",
-                Status = session.Status.ToString(),
-                Severity = session.Status == ObjectiveRefinementSessionStatusEnum.Failed ? "error"
-                    : session.Status == ObjectiveRefinementSessionStatusEnum.Stopped ? "warning"
-                    : session.Status == ObjectiveRefinementSessionStatusEnum.Completed ? "success"
-                    : "info",
-                Route = "/backlog/" + session.ObjectiveId,
-                OccurredUtc = session.CompletedUtc ?? session.LastUpdateUtc,
-                MetadataJson = JsonSerializer.Serialize(new
-                {
-                    session.ObjectiveId,
-                    session.CaptainId,
-                    session.FleetId,
-                    session.VesselId,
-                    session.ProcessId,
-                    session.FailureReason,
-                    session.StartedUtc,
-                    session.CompletedUtc
                 })
             }).ToList();
         }
@@ -317,35 +276,7 @@ namespace Armada.Core.Services
                 {
                     voyage.AutoMergePullRequests,
                     voyage.LandingMode,
-                    voyage.SourcePlanningSessionId
-                })
-            }).ToList();
-        }
-
-        private async Task<List<HistoricalTimelineEntry>> BuildPlanningEntriesAsync(AuthContext auth, CancellationToken token)
-        {
-            List<PlanningSession> sessions = await ReadPlanningSessionsAsync(auth, token).ConfigureAwait(false);
-            return sessions.Select(session => new HistoricalTimelineEntry
-            {
-                Id = "timeline-planning-" + session.Id,
-                SourceType = "Planning",
-                SourceId = session.Id,
-                EntityType = "planning-session",
-                EntityId = session.Id,
-                VesselId = session.VesselId,
-                ActorId = session.CaptainId,
-                Title = session.Title,
-                Description = "Planning session",
-                Status = session.Status.ToString(),
-                Severity = session.Status == PlanningSessionStatusEnum.Failed ? "error" : "info",
-                Route = "/dispatch?tab=planning&session=" + session.Id,
-                OccurredUtc = session.LastUpdateUtc,
-                MetadataJson = JsonSerializer.Serialize(new
-                {
-                    session.FleetId,
-                    session.BranchName,
-                    session.PipelineId,
-                    session.FailureReason
+                    voyage.SourceConversationId
                 })
             }).ToList();
         }
@@ -673,24 +604,6 @@ namespace Armada.Core.Services
             if (auth.IsTenantAdmin)
                 return await _Database.Voyages.EnumerateAsync(auth.TenantId!, token).ConfigureAwait(false);
             return await _Database.Voyages.EnumerateAsync(auth.TenantId!, auth.UserId!, token).ConfigureAwait(false);
-        }
-
-        private async Task<List<PlanningSession>> ReadPlanningSessionsAsync(AuthContext auth, CancellationToken token)
-        {
-            if (auth.IsAdmin)
-                return await _Database.PlanningSessions.EnumerateAsync(token).ConfigureAwait(false);
-            if (auth.IsTenantAdmin)
-                return await _Database.PlanningSessions.EnumerateAsync(auth.TenantId!, token).ConfigureAwait(false);
-            return await _Database.PlanningSessions.EnumerateAsync(auth.TenantId!, auth.UserId!, token).ConfigureAwait(false);
-        }
-
-        private async Task<List<ObjectiveRefinementSession>> ReadObjectiveRefinementSessionsAsync(AuthContext auth, CancellationToken token)
-        {
-            if (auth.IsAdmin)
-                return await _Database.ObjectiveRefinementSessions.EnumerateAsync(token).ConfigureAwait(false);
-            if (auth.IsTenantAdmin)
-                return await _Database.ObjectiveRefinementSessions.EnumerateAsync(auth.TenantId!, token).ConfigureAwait(false);
-            return await _Database.ObjectiveRefinementSessions.EnumerateAsync(auth.TenantId!, auth.UserId!, token).ConfigureAwait(false);
         }
 
         private async Task<List<MergeEntry>> ReadMergeEntriesAsync(AuthContext auth, CancellationToken token)
@@ -1084,13 +997,7 @@ namespace Armada.Core.Services
                 && objective.CheckRunIds.Contains(entry.EntityId, StringComparer.OrdinalIgnoreCase))
                 return true;
             if (!String.IsNullOrWhiteSpace(entry.EntityId)
-                && objective.PlanningSessionIds.Contains(entry.EntityId, StringComparer.OrdinalIgnoreCase))
-                return true;
-            if (!String.IsNullOrWhiteSpace(entry.EntityId)
-                && objective.RefinementSessionIds.Contains(entry.EntityId, StringComparer.OrdinalIgnoreCase))
-                return true;
-            if (!String.IsNullOrWhiteSpace(entry.SourceId)
-                && objective.RefinementSessionIds.Contains(entry.SourceId, StringComparer.OrdinalIgnoreCase))
+                && objective.ConversationIds.Contains(entry.EntityId, StringComparer.OrdinalIgnoreCase))
                 return true;
             return false;
         }

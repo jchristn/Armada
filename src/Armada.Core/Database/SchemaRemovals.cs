@@ -31,7 +31,15 @@ namespace Armada.Core.Database
             SchemaRemoval.OfTable("tenant_create_requests", "AG-2.27", "The table idempotency_keys replaced it for every creating call.", "A row only mattered for the 24 hours in which a creation could be repeated, and could hold the credential the creation answered with."),
             SchemaRemoval.OfColumn("credentials", "bearer_token", "AG-2.6", "A credential is found by its hash.", "Every credential has the hash of its token and an encrypted copy, except the retired default token.", CredentialHashVerification.Instance),
             SchemaRemoval.OfColumn("vessels", "auto_approve", "AG-2.24", "Command rules replaced the switch.", "Every vessel whose switch was set has a rule for every command.", AutoApproveVerification.Instance),
-            SchemaRemoval.OfColumn("conversations", "auto_approve", "AG-2.14", "The authority of the executive replaced the switch.", "The upgrade told the owner of every conversation whose switch was on.", ConversationAutoApproveVerification.Instance)
+            SchemaRemoval.OfColumn("conversations", "auto_approve", "AG-2.14", "The authority of the executive replaced the switch.", "The upgrade told the owner of every conversation whose switch was on.", ConversationAutoApproveVerification.Instance),
+            SchemaRemoval.OfTable("planning_session_messages", "AG-3.17", "A conversation on a vessel replaced planning sessions.", "Every message is in the conversation that kept its session's id.", PlanningCarryVerification.Instance),
+            SchemaRemoval.OfTable("planning_sessions", "AG-3.17", "A conversation on a vessel replaced planning sessions.", "Every session has an archived conversation with its id, owned by the person who held it.", PlanningCarryVerification.Instance),
+            SchemaRemoval.OfTable("objective_refinement_messages", "AG-3.17", "A conversation focused on an objective replaced refinement sessions.", "Every message is in the conversation that kept its session's id.", PlanningCarryVerification.Instance),
+            SchemaRemoval.OfTable("objective_refinement_sessions", "AG-3.17", "A conversation focused on an objective replaced refinement sessions.", "Every session has an archived conversation with its id, owned by the person who held it.", PlanningCarryVerification.Instance),
+            SchemaRemoval.OfColumn("voyages", "source_planning_session_id", "AG-3.17", "A voyage names the conversation it came from.", "Every value is in source_conversation_id.", PlanningCarryVerification.Instance),
+            SchemaRemoval.OfColumn("voyages", "source_planning_message_id", "AG-3.17", "A voyage names the message it came from.", "Every value is in source_message_id."),
+            SchemaRemoval.OfColumn("objectives", "planning_session_ids_json", "AG-3.17", "An objective lists its conversations.", "Every id is in conversation_ids_json.", PlanningCarryVerification.Instance),
+            SchemaRemoval.OfColumn("objectives", "refinement_session_ids_json", "AG-3.17", "An objective lists its conversations.", "Every id is in conversation_ids_json.", PlanningCarryVerification.Instance)
         };
 
         /// <summary>

@@ -14,6 +14,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Hiring;
     using Armada.Core.Settings;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
@@ -30,7 +31,7 @@ namespace Test.Shared.Suites.Services
         #region Private-Members
 
         private const string SuiteId = "Services.ControlTelemetry";
-        private static readonly string[] _Prefixes = { "armada.turns.", "armada.authority.", "armada.proposals.", "armada.approvals.", "armada.reveals.", "armada.elevations.", "armada.attention.", "armada.guards.", "armada.freezes.", "armada.lineages." };
+        private static readonly string[] _Prefixes = { "armada.turns.", "armada.authority.", "armada.proposals.", "armada.approvals.", "armada.reveals.", "armada.elevations.", "armada.attention.", "armada.guards.", "armada.freezes.", "armada.lineages.", "armada.hires." };
         private static readonly HashSet<string> _Keys = new HashSet<string>(StringComparer.Ordinal) { "kind", "outcome", "result", "class", "actor", "via", "what", "client", "guard", "action", "scope", "origin", "root" };
 
         #endregion
@@ -145,19 +146,24 @@ namespace Test.Shared.Suites.Services
                 DecisionTelemetry.SecretReveal(CredentialKindEnum.Session, RevealOutcomeEnum.NotRevealable);
                 LineageTelemetry.Tripped(new GuardEvent { Guard = GuardEnum.RootsOpened, Action = GuardActionEnum.Refuse });
                 LineageTelemetry.Tripped(new GuardEvent { Guard = GuardEnum.RunsPerDay, Action = GuardActionEnum.FreezeOrganization });
+                LineageTelemetry.Tripped(new GuardEvent { Guard = GuardEnum.HireRate, Action = GuardActionEnum.RequestApproval });
+                HiringTelemetry.Hired(true, HireOutcomeEnum.Requested);
+                HiringTelemetry.Hired(false, HireOutcomeEnum.Hired);
                 AssertTrue(log.Sum("armada.elevations.total", "client=dashboard", "outcome=issued") >= 1 && log.Sum("armada.elevations.total", "client=Other", "outcome=refused") >= 1, "elevations");
                 AssertTrue(log.Sum("armada.reveals.total", "what=credential", "via=session", "outcome=revealed") >= 1 && log.Sum("armada.reveals.total", "via=token", "outcome=refused") >= 1, "reveals");
                 AssertTrue(log.Sum("armada.reveals.total", "what=secret", "via=token", "outcome=revealed") >= 1 && log.Sum("armada.reveals.total", "what=secret", "via=session", "outcome=not_revealable") >= 1, "secret reveals");
+                AssertTrue(log.Sum("armada.hires.total", "origin=executive", "outcome=requested") >= 1 && log.Sum("armada.hires.total", "origin=person", "outcome=created") >= 1, "hires");
+                AssertTrue(log.Sum("armada.guards.trips.total", "guard=hire_rate", "action=escalated") >= 1, "a hire guard asks a person");
                 AssertTrue(log.Sum("armada.guards.trips.total", "guard=roots_opened", "action=refused") >= 1 && log.Sum("armada.guards.trips.total", "guard=runs_per_day", "action=frozen") >= 1, "trips");
                 AssertBounded(log);
                 return Task.CompletedTask;
             }));
 
-            cases.Add(Case("dashboards_and_rules_query_emitted_series", "Both dashboards explain every panel, and they and the alert rules query only series and labels that exist", () =>
+            cases.Add(Case("dashboards_and_rules_query_emitted_series", "The dashboards explain every panel, and they and the alert rules query only series and labels that exist", () =>
             {
                 HashSet<string> series = Series();
                 string folder = Path.Combine(DashboardSource.RepoRoot(), "docker", "armada", "observability");
-                foreach (string uid in new[] { "armada-attention", "armada-guards" })
+                foreach (string uid in new[] { "armada-attention", "armada-guards", "armada-organization" })
                 {
                     GrafanaDashboardFile dashboard = JsonSerializer.Deserialize<GrafanaDashboardFile>(File.ReadAllText(Path.Combine(folder, "grafana", "dashboards", uid + ".json")))!;
                     AssertEqual(uid, dashboard.Uid, "uid");
@@ -218,6 +224,7 @@ namespace Test.Shared.Suites.Services
         {
             DecisionTelemetry.Elevation(null, false);
             LineageTelemetry.Tripped(new GuardEvent());
+            HiringTelemetry.Hired(false, HireOutcomeEnum.Hired);
             TurnTelemetry.Ended(new Turn(), TurnStateEnum.Finished, DateTime.UtcNow);
             using TestDatabase unused = TestDatabaseHelper.CreateDatabaseAsync().GetAwaiter().GetResult();
             _ = new ControlTelemetry(unused.Driver);

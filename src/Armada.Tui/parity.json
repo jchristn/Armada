@@ -345,17 +345,17 @@
       "kind": "route",
       "key": "/planning",
       "status": "implemented",
-      "tui": "PlanningScreen",
-      "workstream": "W3.4",
-      "notes": "start form with pre-fill, readiness, recent sessions, transcript, dispatch card"
+      "tui": "Router",
+      "workstream": "AG-3.17",
+      "notes": "redirect to /executives"
     },
     {
       "kind": "route",
       "key": "/planning/:id",
       "status": "implemented",
-      "tui": "PlanningScreen",
-      "workstream": "W3.4",
-      "notes": "session transcript with live planning-session events"
+      "tui": "Router",
+      "workstream": "AG-3.17",
+      "notes": "redirect to /conversations/:id (the session became an archived conversation with the same id)"
     },
     {
       "kind": "route",
@@ -831,14 +831,6 @@
     },
     {
       "kind": "tab",
-      "key": "DispatchHub:planning",
-      "status": "implemented",
-      "tui": "PlanningScreen",
-      "workstream": "W3.4",
-      "notes": "Planning"
-    },
-    {
-      "kind": "tab",
       "key": "FleetActions:actions",
       "status": "implemented",
       "tui": "FleetActionsScreen",
@@ -1047,6 +1039,14 @@
     },
     {
       "kind": "api",
+      "key": "applyManifest",
+      "status": "implemented",
+      "tui": "ArmadaClient.Manifest.ApplyAsync",
+      "workstream": "W0.2",
+      "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "applyModelAlertAction",
       "status": "implemented",
       "tui": "ArmadaClient.ModelAlerts.ApplyActionAsync",
@@ -1055,19 +1055,27 @@
     },
     {
       "kind": "api",
-      "key": "applyObjectiveRefinementSummary",
-      "status": "implemented",
-      "tui": "ArmadaClient.Objectives.ApplyRefinementSummaryAsync",
-      "workstream": "W0.2",
-      "notes": "Objectives"
-    },
-    {
-      "kind": "api",
       "key": "approveDeployment",
       "status": "implemented",
       "tui": "ArmadaClient.Deployments.ApproveAsync",
       "workstream": "W0.2",
       "notes": "Deployments"
+    },
+    {
+      "kind": "api",
+      "key": "approveEvaluationSet",
+      "status": "implemented",
+      "tui": "ArmadaClient.Retune.ApproveEvaluationSetAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "approveHireRequest",
+      "status": "implemented",
+      "tui": "ArmadaClient.Hiring.ApproveRequestAsync",
+      "workstream": "W0.2",
+      "notes": "Hiring and employee templates (2.0.0)"
     },
     {
       "kind": "api",
@@ -1263,22 +1271,6 @@
     },
     {
       "kind": "api",
-      "key": "createBacklogItem",
-      "status": "implemented",
-      "tui": "ArmadaClient.Objectives.CreateBacklogItemAsync",
-      "workstream": "W0.2",
-      "notes": "Objectives"
-    },
-    {
-      "kind": "api",
-      "key": "createBacklogRefinementSession",
-      "status": "implemented",
-      "tui": "ArmadaClient.Objectives.CreateBacklogRefinementSessionAsync",
-      "workstream": "W0.2",
-      "notes": "Objectives"
-    },
-    {
-      "kind": "api",
       "key": "createBatteryPack",
       "status": "implemented",
       "tui": "ArmadaClient.Battery.CreatePackAsync",
@@ -1332,6 +1324,14 @@
       "tui": "ArmadaClient.Employees.CreateAsync",
       "workstream": "W0.2",
       "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "createEmployeeTemplate",
+      "status": "implemented",
+      "tui": "ArmadaClient.EmployeeTemplates.CreateAsync",
+      "workstream": "W0.2",
+      "notes": "Hiring and employee templates (2.0.0)"
     },
     {
       "kind": "api",
@@ -1455,27 +1455,11 @@
     },
     {
       "kind": "api",
-      "key": "createObjectiveRefinementSession",
-      "status": "implemented",
-      "tui": "ArmadaClient.Objectives.CreateRefinementSessionAsync",
-      "workstream": "W0.2",
-      "notes": "Objectives"
-    },
-    {
-      "kind": "api",
       "key": "createPipeline",
       "status": "implemented",
       "tui": "ArmadaClient.Pipelines.CreateAsync",
       "workstream": "W0.2",
       "notes": "Pipelines"
-    },
-    {
-      "kind": "api",
-      "key": "createPlanningSession",
-      "status": "implemented",
-      "tui": "ArmadaClient.PlanningSessions.CreateAsync",
-      "workstream": "W0.2",
-      "notes": "Planning Sessions"
     },
     {
       "kind": "api",
@@ -1607,14 +1591,6 @@
     },
     {
       "kind": "api",
-      "key": "deleteBacklogItem",
-      "status": "implemented",
-      "tui": "ArmadaClient.Objectives.DeleteBacklogItemAsync",
-      "workstream": "W0.2",
-      "notes": "Objectives"
-    },
-    {
-      "kind": "api",
       "key": "deleteBatteryPack",
       "status": "implemented",
       "tui": "ArmadaClient.Battery.DeletePackAsync",
@@ -1708,6 +1684,14 @@
       "tui": "ArmadaClient.Docks.DeleteAsync",
       "workstream": "W0.2",
       "notes": "Docks"
+    },
+    {
+      "kind": "api",
+      "key": "deleteEmployeeTemplate",
+      "status": "implemented",
+      "tui": "ArmadaClient.EmployeeTemplates.DeleteAsync",
+      "workstream": "W0.2",
+      "notes": "Hiring and employee templates (2.0.0)"
     },
     {
       "kind": "api",
@@ -1815,27 +1799,11 @@
     },
     {
       "kind": "api",
-      "key": "deleteObjectiveRefinementSession",
-      "status": "implemented",
-      "tui": "ArmadaClient.Objectives.DeleteRefinementSessionAsync",
-      "workstream": "W0.2",
-      "notes": "Objectives"
-    },
-    {
-      "kind": "api",
       "key": "deletePipeline",
       "status": "implemented",
       "tui": "ArmadaClient.Pipelines.DeleteAsync",
       "workstream": "W0.2",
       "notes": "Pipelines"
-    },
-    {
-      "kind": "api",
-      "key": "deletePlanningSession",
-      "status": "implemented",
-      "tui": "ArmadaClient.PlanningSessions.DeleteAsync",
-      "workstream": "W0.2",
-      "notes": "Planning Sessions"
     },
     {
       "kind": "api",
@@ -1999,6 +1967,14 @@
     },
     {
       "kind": "api",
+      "key": "denyHireRequest",
+      "status": "implemented",
+      "tui": "ArmadaClient.Hiring.DenyRequestAsync",
+      "workstream": "W0.2",
+      "notes": "Hiring and employee templates (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "denyMissionReview",
       "status": "implemented",
       "tui": "ArmadaClient.Missions.DenyReviewAsync",
@@ -2052,14 +2028,6 @@
       "tui": "ArmadaClient.Missions.DispatchAsync",
       "workstream": "W0.2",
       "notes": "Missions | used by SetupWizardScreen"
-    },
-    {
-      "kind": "api",
-      "key": "dispatchPlanningSession",
-      "status": "implemented",
-      "tui": "ArmadaClient.PlanningSessions.DispatchAsync",
-      "workstream": "W0.2",
-      "notes": "Planning Sessions"
     },
     {
       "kind": "api",
@@ -2159,14 +2127,6 @@
     },
     {
       "kind": "api",
-      "key": "enumerateBacklog",
-      "status": "implemented",
-      "tui": "ArmadaClient.Objectives.EnumerateBacklogAsync",
-      "workstream": "W0.2",
-      "notes": "Objectives"
-    },
-    {
-      "kind": "api",
       "key": "enumerateBlackBox",
       "status": "implemented",
       "tui": "ArmadaClient.BlackBox.EnumerateAsync",
@@ -2263,6 +2223,22 @@
     },
     {
       "kind": "api",
+      "key": "enumerateEmployeeTemplateLibrary",
+      "status": "implemented",
+      "tui": "ArmadaClient.EmployeeTemplates.EnumerateLibraryAsync",
+      "workstream": "W0.2",
+      "notes": "Hiring and employee templates (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateEmployeeTemplates",
+      "status": "implemented",
+      "tui": "ArmadaClient.EmployeeTemplates.EnumerateAsync",
+      "workstream": "W0.2",
+      "notes": "Hiring and employee templates (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateEmployees",
       "status": "implemented",
       "tui": "ArmadaClient.Employees.EnumerateAsync",
@@ -2327,6 +2303,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateHireRequests",
+      "status": "implemented",
+      "tui": "ArmadaClient.Hiring.EnumerateRequestsAsync",
+      "workstream": "W0.2",
+      "notes": "Hiring and employee templates (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateHistoryTimeline",
       "status": "implemented",
       "tui": "ArmadaClient.History.EnumerateTimelineAsync",
@@ -2348,6 +2332,14 @@
       "tui": "ArmadaClient.Lineages.EnumerateAsync",
       "workstream": "W0.2",
       "notes": "Lineages and freezes (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateManifestApplies",
+      "status": "implemented",
+      "tui": "ArmadaClient.Manifest.EnumerateAppliesAsync",
+      "workstream": "W0.2",
+      "notes": "Employees and the organization (2.0.0)"
     },
     {
       "kind": "api",
@@ -2420,6 +2412,14 @@
       "tui": "ArmadaClient.Executives.EnumerateMembersAsync",
       "workstream": "W0.2",
       "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateOrganizationAdvice",
+      "status": "implemented",
+      "tui": "ArmadaClient.Organization.EnumerateAdviceAsync",
+      "workstream": "W0.2",
+      "notes": "Employees and the organization (2.0.0)"
     },
     {
       "kind": "api",
@@ -2503,6 +2503,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateTrials",
+      "status": "implemented",
+      "tui": "ArmadaClient.Retune.EnumerateTrialsAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "enumerateVesselHealth",
       "status": "implemented",
       "tui": "ArmadaClient.VesselHealth.EnumerateAsync",
@@ -2583,6 +2591,14 @@
     },
     {
       "kind": "api",
+      "key": "exportManifest",
+      "status": "implemented",
+      "tui": "ArmadaClient.Manifest.ExportAsync",
+      "workstream": "W0.2",
+      "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "findEmployees",
       "status": "implemented",
       "tui": "ArmadaClient.Directory.SearchAsync",
@@ -2612,14 +2628,6 @@
       "tui": "ArmadaClient.AgentTasks.GetAsync",
       "workstream": "W0.2",
       "notes": "Agent tasks (2.0.0)"
-    },
-    {
-      "kind": "api",
-      "key": "getBacklogItem",
-      "status": "implemented",
-      "tui": "ArmadaClient.Objectives.GetBacklogItemAsync",
-      "workstream": "W0.2",
-      "notes": "Objectives"
     },
     {
       "kind": "api",
@@ -2887,6 +2895,14 @@
     },
     {
       "kind": "api",
+      "key": "getEmployeeLocks",
+      "status": "implemented",
+      "tui": "ArmadaClient.Retune.GetLocksAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "getEmployeeRevision",
       "status": "implemented",
       "tui": "ArmadaClient.Employees.GetRevisionAsync",
@@ -2900,6 +2916,22 @@
       "tui": "ArmadaClient.Skills.GetForEmployeeAsync",
       "workstream": "AG-3.9",
       "notes": "Directory, Agent Cards and team connections (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getEmployeeTemplate",
+      "status": "implemented",
+      "tui": "ArmadaClient.EmployeeTemplates.GetAsync",
+      "workstream": "W0.2",
+      "notes": "Hiring and employee templates (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getEmployeeTemplateLibraryEntry",
+      "status": "implemented",
+      "tui": "ArmadaClient.EmployeeTemplates.GetLibraryEntryAsync",
+      "workstream": "W0.2",
+      "notes": "Hiring and employee templates (2.0.0)"
     },
     {
       "kind": "api",
@@ -3031,6 +3063,14 @@
     },
     {
       "kind": "api",
+      "key": "getHireRequest",
+      "status": "implemented",
+      "tui": "ArmadaClient.Hiring.GetRequestAsync",
+      "workstream": "W0.2",
+      "notes": "Hiring and employee templates (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getInbox",
       "status": "implemented",
       "tui": "ArmadaClient.Inbox.GetAsync",
@@ -3076,6 +3116,14 @@
       "tui": "ArmadaClient.Lineages.GetAsync",
       "workstream": "W0.2",
       "notes": "Lineages and freezes (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getManifestApply",
+      "status": "implemented",
+      "tui": "ArmadaClient.Manifest.GetApplyAsync",
+      "workstream": "W0.2",
+      "notes": "Employees and the organization (2.0.0)"
     },
     {
       "kind": "api",
@@ -3231,11 +3279,11 @@
     },
     {
       "kind": "api",
-      "key": "getObjectiveRefinementSession",
+      "key": "getOrganizationAdvice",
       "status": "implemented",
-      "tui": "ArmadaClient.Objectives.GetRefinementSessionAsync",
+      "tui": "ArmadaClient.Organization.GetAdviceAsync",
       "workstream": "W0.2",
-      "notes": "Objectives"
+      "notes": "Employees and the organization (2.0.0)"
     },
     {
       "kind": "api",
@@ -3268,14 +3316,6 @@
       "tui": "ArmadaClient.Pipelines.GetAsync",
       "workstream": "W0.2",
       "notes": "Pipelines"
-    },
-    {
-      "kind": "api",
-      "key": "getPlanningSession",
-      "status": "implemented",
-      "tui": "ArmadaClient.PlanningSessions.GetAsync",
-      "workstream": "W0.2",
-      "notes": "Planning Sessions"
     },
     {
       "kind": "api",
@@ -3500,6 +3540,14 @@
       "tui": "ArmadaClient.Conversations.GetWorkSnapshotAsync",
       "workstream": "W0.2",
       "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
+      "key": "getTrial",
+      "status": "implemented",
+      "tui": "ArmadaClient.Retune.GetTrialAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -3783,6 +3831,14 @@
     },
     {
       "kind": "api",
+      "key": "hireEmployee",
+      "status": "implemented",
+      "tui": "ArmadaClient.Hiring.HireAsync",
+      "workstream": "W0.2",
+      "notes": "Hiring and employee templates (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "ignoreModelAlert",
       "status": "implemented",
       "tui": "ArmadaClient.ModelAlerts.IgnoreAsync",
@@ -3796,6 +3852,14 @@
       "tui": "ArmadaClient.CheckRuns.ImportAsync",
       "workstream": "W0.2",
       "notes": "Check Runs"
+    },
+    {
+      "kind": "api",
+      "key": "importEmployeeTemplate",
+      "status": "implemented",
+      "tui": "ArmadaClient.EmployeeTemplates.ImportAsync",
+      "workstream": "W0.2",
+      "notes": "Hiring and employee templates (2.0.0)"
     },
     {
       "kind": "api",
@@ -3876,22 +3940,6 @@
       "tui": "ArmadaClient.Workspace.ListAllChangesAsync",
       "workstream": "W0.2",
       "notes": "Workspace"
-    },
-    {
-      "kind": "api",
-      "key": "listBacklog",
-      "status": "implemented",
-      "tui": "ArmadaClient.Objectives.ListBacklogAsync",
-      "workstream": "W0.2",
-      "notes": "Objectives"
-    },
-    {
-      "kind": "api",
-      "key": "listBacklogRefinementSessions",
-      "status": "implemented",
-      "tui": "ArmadaClient.Objectives.ListBacklogRefinementSessionsAsync",
-      "workstream": "W0.2",
-      "notes": "Objectives"
     },
     {
       "kind": "api",
@@ -4004,6 +4052,14 @@
       "tui": "ArmadaClient.Environments.ListAsync",
       "workstream": "W0.2",
       "notes": "Environments | used by SetupWizardScreen"
+    },
+    {
+      "kind": "api",
+      "key": "listEvaluationSets",
+      "status": "implemented",
+      "tui": "ArmadaClient.Retune.ListEvaluationSetsAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -4167,22 +4223,6 @@
     },
     {
       "kind": "api",
-      "key": "listObjectiveRefinementMessages",
-      "status": "implemented",
-      "tui": "ArmadaClient.Objectives.ListRefinementMessagesAsync",
-      "workstream": "W0.2",
-      "notes": "Objectives"
-    },
-    {
-      "kind": "api",
-      "key": "listObjectiveRefinementSessions",
-      "status": "implemented",
-      "tui": "ArmadaClient.Objectives.ListRefinementSessionsAsync",
-      "workstream": "W0.2",
-      "notes": "Objectives"
-    },
-    {
-      "kind": "api",
       "key": "listObjectives",
       "status": "implemented",
       "tui": "ArmadaClient.Objectives.ListAsync",
@@ -4196,22 +4236,6 @@
       "tui": "ArmadaClient.Pipelines.ListAsync",
       "workstream": "W0.2",
       "notes": "Pipelines"
-    },
-    {
-      "kind": "api",
-      "key": "listPlanningSessionMessages",
-      "status": "implemented",
-      "tui": "ArmadaClient.PlanningSessions.ListMessagesAsync",
-      "workstream": "W0.2",
-      "notes": "Planning Sessions"
-    },
-    {
-      "kind": "api",
-      "key": "listPlanningSessions",
-      "status": "implemented",
-      "tui": "ArmadaClient.PlanningSessions.ListAsync",
-      "workstream": "W0.2",
-      "notes": "Planning Sessions"
     },
     {
       "kind": "api",
@@ -4415,6 +4439,14 @@
     },
     {
       "kind": "api",
+      "key": "lockEmployee",
+      "status": "implemented",
+      "tui": "ArmadaClient.Retune.LockAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "logoutProxy",
       "status": "implemented",
       "tui": "ArmadaClient.Auth.LogoutProxyAsync",
@@ -4484,6 +4516,14 @@
       "tui": "ArmadaClient.BlackBox.MigrateStorageAsync",
       "workstream": "W0.2",
       "notes": "Missions"
+    },
+    {
+      "kind": "api",
+      "key": "moveEmployee",
+      "status": "implemented",
+      "tui": "ArmadaClient.Employees.MoveAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -4567,11 +4607,59 @@
     },
     {
       "kind": "api",
+      "key": "previewHire",
+      "status": "implemented",
+      "tui": "ArmadaClient.Hiring.PreviewAsync",
+      "workstream": "W0.2",
+      "notes": "Hiring and employee templates (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "previewManifest",
+      "status": "implemented",
+      "tui": "ArmadaClient.Manifest.PreviewAsync",
+      "workstream": "W0.2",
+      "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "previewMissionOverlap",
       "status": "implemented",
       "tui": "ArmadaClient.BlackBoxInsights.PreviewMissionOverlapAsync",
       "workstream": "BB",
       "notes": "Alt+P dispatch preview on Dispatch, Create Voyage and Create Mission"
+    },
+    {
+      "kind": "api",
+      "key": "previewMove",
+      "status": "implemented",
+      "tui": "ArmadaClient.Employees.PreviewMoveAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "previewRetire",
+      "status": "implemented",
+      "tui": "ArmadaClient.Employees.PreviewRetireTreeAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "previewRetune",
+      "status": "implemented",
+      "tui": "ArmadaClient.Retune.PreviewAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "previewStageResolution",
+      "status": "implemented",
+      "tui": "ArmadaClient.Pipelines.PreviewResolutionAsync",
+      "workstream": "W0.2",
+      "notes": "Employees and the organization (2.0.0)"
     },
     {
       "kind": "api",
@@ -4735,14 +4823,6 @@
     },
     {
       "kind": "api",
-      "key": "reorderBacklog",
-      "status": "implemented",
-      "tui": "ArmadaClient.Objectives.ReorderBacklogAsync",
-      "workstream": "W0.2",
-      "notes": "Objectives"
-    },
-    {
-      "kind": "api",
       "key": "reorderObjectives",
       "status": "implemented",
       "tui": "ArmadaClient.Objectives.ReorderAsync",
@@ -4823,11 +4903,27 @@
     },
     {
       "kind": "api",
+      "key": "restoreEmployee",
+      "status": "implemented",
+      "tui": "ArmadaClient.Employees.RestoreAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "retireEmployee",
       "status": "implemented",
       "tui": "ArmadaClient.Employees.RetireAsync",
       "workstream": "W0.2",
       "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "retireEmployeeWithReason",
+      "status": "implemented",
+      "tui": "ArmadaClient.Employees.RetireWithReasonAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -4855,6 +4951,14 @@
     },
     {
       "kind": "api",
+      "key": "retuneEmployee",
+      "status": "implemented",
+      "tui": "ArmadaClient.Retune.RetuneAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "revealCredential",
       "status": "implemented",
       "tui": "ArmadaClient.Credentials.RevealAsync",
@@ -4868,6 +4972,14 @@
       "tui": "ArmadaClient.Secrets.RevealAsync",
       "workstream": "W0.2",
       "notes": "Vault (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "revertManifest",
+      "status": "implemented",
+      "tui": "ArmadaClient.Manifest.RevertAsync",
+      "workstream": "W0.2",
+      "notes": "Employees and the organization (2.0.0)"
     },
     {
       "kind": "api",
@@ -5007,22 +5119,6 @@
     },
     {
       "kind": "api",
-      "key": "sendObjectiveRefinementMessage",
-      "status": "implemented",
-      "tui": "ArmadaClient.Objectives.SendRefinementMessageAsync",
-      "workstream": "W0.2",
-      "notes": "Objectives"
-    },
-    {
-      "kind": "api",
-      "key": "sendPlanningSessionMessage",
-      "status": "implemented",
-      "tui": "ArmadaClient.PlanningSessions.SendMessageAsync",
-      "workstream": "W0.2",
-      "notes": "Planning Sessions"
-    },
-    {
-      "kind": "api",
       "key": "sendSignal",
       "status": "implemented",
       "tui": "ArmadaClient.Signals.SendAsync",
@@ -5127,6 +5223,14 @@
     },
     {
       "kind": "api",
+      "key": "startTrial",
+      "status": "implemented",
+      "tui": "ArmadaClient.Retune.StartTrialAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "stopCaptain",
       "status": "implemented",
       "tui": "ArmadaClient.Captains.StopAsync",
@@ -5143,30 +5247,6 @@
     },
     {
       "kind": "api",
-      "key": "stopObjectiveRefinementSession",
-      "status": "implemented",
-      "tui": "ArmadaClient.Objectives.StopRefinementSessionAsync",
-      "workstream": "W0.2",
-      "notes": "Objectives"
-    },
-    {
-      "kind": "api",
-      "key": "stopPlanningSession",
-      "status": "implemented",
-      "tui": "ArmadaClient.PlanningSessions.StopAsync",
-      "workstream": "W0.2",
-      "notes": "Planning Sessions"
-    },
-    {
-      "kind": "api",
-      "key": "stopPlanningTurn",
-      "status": "implemented",
-      "tui": "ArmadaClient.PlanningSessions.StopTurnAsync",
-      "workstream": "W0.2",
-      "notes": "Planning Sessions"
-    },
-    {
-      "kind": "api",
       "key": "stopServer",
       "status": "implemented",
       "tui": "ArmadaClient.Server.StopAsync",
@@ -5175,27 +5255,19 @@
     },
     {
       "kind": "api",
+      "key": "stopTrial",
+      "status": "implemented",
+      "tui": "ArmadaClient.Retune.StopTrialAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "summarizeConversation",
       "status": "implemented",
       "tui": "ArmadaClient.Conversations.SummarizeAsync",
       "workstream": "W0.2",
       "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
-    },
-    {
-      "kind": "api",
-      "key": "summarizeObjectiveRefinementSession",
-      "status": "implemented",
-      "tui": "ArmadaClient.Objectives.SummarizeRefinementSessionAsync",
-      "workstream": "W0.2",
-      "notes": "Objectives"
-    },
-    {
-      "kind": "api",
-      "key": "summarizePlanningSession",
-      "status": "implemented",
-      "tui": "ArmadaClient.PlanningSessions.SummarizeAsync",
-      "workstream": "W0.2",
-      "notes": "Planning Sessions"
     },
     {
       "kind": "api",
@@ -5239,6 +5311,14 @@
     },
     {
       "kind": "api",
+      "key": "unlockEmployee",
+      "status": "implemented",
+      "tui": "ArmadaClient.Retune.UnlockAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "unpinBlackBox",
       "status": "implemented",
       "tui": "ArmadaClient.BlackBox.UnpinAsync",
@@ -5260,14 +5340,6 @@
       "tui": "ArmadaClient.AgentCards.UpdateAsync",
       "workstream": "AG-3.9",
       "notes": "Directory, Agent Cards and team connections (2.0.0)"
-    },
-    {
-      "kind": "api",
-      "key": "updateBacklogItem",
-      "status": "implemented",
-      "tui": "ArmadaClient.Objectives.UpdateBacklogItemAsync",
-      "workstream": "W0.2",
-      "notes": "Objectives"
     },
     {
       "kind": "api",
@@ -5332,6 +5404,14 @@
       "tui": "ArmadaClient.Employees.UpdateAsync",
       "workstream": "W0.2",
       "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "updateEmployeeTemplate",
+      "status": "implemented",
+      "tui": "ArmadaClient.EmployeeTemplates.UpdateAsync",
+      "workstream": "W0.2",
+      "notes": "Hiring and employee templates (2.0.0)"
     },
     {
       "kind": "api",
@@ -5615,6 +5695,14 @@
     },
     {
       "kind": "api",
+      "key": "withdrawEvaluationSet",
+      "status": "implemented",
+      "tui": "ArmadaClient.Retune.WithdrawEvaluationSetAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "writeBatteryPackFile",
       "status": "implemented",
       "tui": "ArmadaClient.Battery.WritePackFileAsync",
@@ -5743,123 +5831,11 @@
     },
     {
       "kind": "event",
-      "key": "objective-refinement-session.applied",
-      "status": "implemented",
-      "tui": "BacklogItemScreen",
-      "workstream": "W3.6",
-      "notes": "refinement panel: live transcript, summary, apply, and delete updates"
-    },
-    {
-      "kind": "event",
-      "key": "objective-refinement-session.changed",
-      "status": "implemented",
-      "tui": "BacklogItemScreen",
-      "workstream": "W3.6",
-      "notes": "refinement panel: live transcript, summary, apply, and delete updates"
-    },
-    {
-      "kind": "event",
-      "key": "objective-refinement-session.deleted",
-      "status": "implemented",
-      "tui": "BacklogItemScreen",
-      "workstream": "W3.6",
-      "notes": "refinement panel: live transcript, summary, apply, and delete updates"
-    },
-    {
-      "kind": "event",
-      "key": "objective-refinement-session.message.created",
-      "status": "implemented",
-      "tui": "BacklogItemScreen",
-      "workstream": "W3.6",
-      "notes": "refinement panel: live transcript, summary, apply, and delete updates"
-    },
-    {
-      "kind": "event",
-      "key": "objective-refinement-session.message.updated",
-      "status": "implemented",
-      "tui": "BacklogItemScreen",
-      "workstream": "W3.6",
-      "notes": "refinement panel: live transcript, summary, apply, and delete updates"
-    },
-    {
-      "kind": "event",
-      "key": "objective-refinement-session.summary.created",
-      "status": "implemented",
-      "tui": "BacklogItemScreen",
-      "workstream": "W3.6",
-      "notes": "refinement panel: live transcript, summary, apply, and delete updates"
-    },
-    {
-      "kind": "event",
       "key": "objective.changed",
       "status": "implemented",
       "tui": "NotificationService",
       "workstream": "W1.10",
       "notes": "toast and notification history"
-    },
-    {
-      "kind": "event",
-      "key": "planning-session.changed",
-      "status": "implemented",
-      "tui": "PlanningScreen",
-      "workstream": "W3.4",
-      "notes": "live transcript, tool, thinking, summary, dispatch, and delete updates"
-    },
-    {
-      "kind": "event",
-      "key": "planning-session.deleted",
-      "status": "implemented",
-      "tui": "PlanningScreen",
-      "workstream": "W3.4",
-      "notes": "live transcript, tool, thinking, summary, dispatch, and delete updates"
-    },
-    {
-      "kind": "event",
-      "key": "planning-session.dispatch.created",
-      "status": "implemented",
-      "tui": "PlanningScreen",
-      "workstream": "W3.4",
-      "notes": "live transcript, tool, thinking, summary, dispatch, and delete updates"
-    },
-    {
-      "kind": "event",
-      "key": "planning-session.message.created",
-      "status": "implemented",
-      "tui": "PlanningScreen",
-      "workstream": "W3.4",
-      "notes": "live transcript, tool, thinking, summary, dispatch, and delete updates"
-    },
-    {
-      "kind": "event",
-      "key": "planning-session.message.updated",
-      "status": "implemented",
-      "tui": "PlanningScreen",
-      "workstream": "W3.4",
-      "notes": "live transcript, tool, thinking, summary, dispatch, and delete updates"
-    },
-    {
-      "kind": "event",
-      "key": "planning-session.summary.created",
-      "status": "implemented",
-      "tui": "PlanningScreen",
-      "workstream": "W3.4",
-      "notes": "live transcript, tool, thinking, summary, dispatch, and delete updates"
-    },
-    {
-      "kind": "event",
-      "key": "planning-session.thinking",
-      "status": "implemented",
-      "tui": "PlanningScreen",
-      "workstream": "W3.4",
-      "notes": "live transcript, tool, thinking, summary, dispatch, and delete updates"
-    },
-    {
-      "kind": "event",
-      "key": "planning-session.tool",
-      "status": "implemented",
-      "tui": "PlanningScreen",
-      "workstream": "W3.4",
-      "notes": "live transcript, tool, thinking, summary, dispatch, and delete updates"
     },
     {
       "kind": "event",
@@ -6144,30 +6120,6 @@
     {
       "kind": "setting",
       "key": "settings.permissions.turnDefaultPolicy",
-      "status": "implemented",
-      "tui": "ServerSettingsScreen",
-      "workstream": "W7.7",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.planningSessionAbandonmentTimeoutMinutes",
-      "status": "implemented",
-      "tui": "ServerSettingsScreen",
-      "workstream": "W7.7",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.planningSessionInactivityTimeoutMinutes",
-      "status": "implemented",
-      "tui": "ServerSettingsScreen",
-      "workstream": "W7.7",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.planningSessionRetentionDays",
       "status": "implemented",
       "tui": "ServerSettingsScreen",
       "workstream": "W7.7",

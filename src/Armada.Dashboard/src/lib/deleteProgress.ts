@@ -11,8 +11,8 @@ type Translate = (text: string, params?: Record<string, string | number | null |
 export type DeleteProgressKind =
   | 'fleet' | 'vessel' | 'captain' | 'mission' | 'missionPurge' | 'voyagePurge' | 'dock' | 'signal' | 'event'
   | 'mergeEntry' | 'employee' | 'pipeline' | 'playbook' | 'workflowProfile' | 'projectProfile' | 'skill' | 'harbor'
-  | 'modelEndpoint' | 'memory' | 'fleetAction' | 'cliPermissionRule' | 'conversation' | 'planningSession'
-  | 'refinementSession' | 'backlogItem' | 'deployment' | 'environment' | 'incident' | 'release' | 'runbook'
+  | 'modelEndpoint' | 'memory' | 'fleetAction' | 'cliPermissionRule' | 'conversation'
+  | 'backlogItem' | 'deployment' | 'environment' | 'incident' | 'release' | 'runbook'
   | 'checkRun' | 'requestHistoryEntry' | 'workspaceEntry' | 'tenant' | 'user' | 'credential' | 'blackBoxEntry';
 
 /** The default progress message: plain enough to be true for every kind. */
@@ -58,8 +58,6 @@ function singular(t: Translate, kind: DeleteProgressKind): string {
     case 'fleetAction': return t('Deleting fleet action');
     case 'cliPermissionRule': return t('Deleting CLI permission rule');
     case 'conversation': return t('Deleting conversation');
-    case 'planningSession': return t('Deleting planning session');
-    case 'refinementSession': return t('Deleting refinement session');
     case 'backlogItem': return t('Deleting backlog item');
     case 'deployment': return t('Deleting deployment');
     case 'environment': return t('Deleting environment');
@@ -101,8 +99,6 @@ function plural(t: Translate, kind: DeleteProgressKind, count: number): string {
     case 'fleetAction': return t('{count, plural, one {Deleting # fleet action} other {Deleting # fleet actions}}', p);
     case 'cliPermissionRule': return t('{count, plural, one {Deleting # CLI permission rule} other {Deleting # CLI permission rules}}', p);
     case 'conversation': return t('{count, plural, one {Deleting # conversation} other {Deleting # conversations}}', p);
-    case 'planningSession': return t('{count, plural, one {Deleting # planning session} other {Deleting # planning sessions}}', p);
-    case 'refinementSession': return t('{count, plural, one {Deleting # refinement session} other {Deleting # refinement sessions}}', p);
     case 'backlogItem': return t('{count, plural, one {Deleting # backlog item} other {Deleting # backlog items}}', p);
     case 'deployment': return t('{count, plural, one {Deleting # deployment} other {Deleting # deployments}}', p);
     case 'environment': return t('{count, plural, one {Deleting # environment} other {Deleting # environments}}', p);

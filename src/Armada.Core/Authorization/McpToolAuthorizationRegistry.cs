@@ -29,11 +29,6 @@ namespace Armada.Core.Authorization
             // Reads
             Add("enumerate", "All", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("status", "Status", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
-            Add("get_backlog_item", "Objective", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
-            Add("get_backlog_planning_session", "PlanningSession", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
-            Add("list_backlog_planning_session_messages", "PlanningSession", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
-            Add("get_backlog_refinement_session", "ObjectiveRefinementSession", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
-            Add("list_backlog_refinement_session_messages", "ObjectiveRefinementSession", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("get_captain_log", "Captain", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("get_captain_tools", "Captain", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("get_captain", "Captain", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
@@ -59,6 +54,10 @@ namespace Armada.Core.Authorization
             Add("get_agent_task", "AgentTask", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("preview_freeze", "Freeze", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("get_organization_tree", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
+            Add("get_organization_advice", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
+            Add("export_manifest", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
+            Add("preview_manifest", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
+            Add("preview_stage_resolution", "Pipeline", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("get_pipeline", "Pipeline", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("get_playbook", "Playbook", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("get_prompt_template", "PromptTemplate", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
@@ -84,8 +83,6 @@ namespace Armada.Core.Authorization
             Add("explain_proposal", "Proposal", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
             Add("answer_inbox_item", "Inbox", ResourceOperationEnum.Execute, PermissionLevel.Authenticated, ToolActionClassEnum.Approve, ToolAudienceEnum.PeopleOnly);
             Add("snooze_inbox_item", "Inbox", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.PeopleOnly);
-            Add("list_backlog_refinement_sessions", "ObjectiveRefinementSession", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
-            Add("list_backlog", "Objective", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("list_objectives", "Objective", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("list_prompt_templates", "PromptTemplate", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("mission_status", "Mission", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
@@ -296,17 +293,6 @@ namespace Armada.Core.Authorization
             Add("update_objective", "Objective", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin, ToolActionClassEnum.Act);
             Add("delete_objective", "Objective", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin, ToolActionClassEnum.Administer);
             Add("reorder_objectives", "Objective", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin, ToolActionClassEnum.Act);
-            Add("create_backlog_item", "Objective", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin, ToolActionClassEnum.Act);
-            Add("update_backlog_item", "Objective", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin, ToolActionClassEnum.Act);
-            Add("delete_backlog_item", "Objective", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin, ToolActionClassEnum.Administer);
-            Add("reorder_backlog_items", "Objective", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin, ToolActionClassEnum.Act);
-            Add("create_backlog_planning_session", "PlanningSession", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin, ToolActionClassEnum.Act);
-            Add("dispatch_backlog_planning_session", "PlanningSession", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Dispatch);
-            Add("create_backlog_refinement_session", "ObjectiveRefinementSession", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin, ToolActionClassEnum.Act);
-            Add("send_backlog_refinement_message", "ObjectiveRefinementSession", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin, ToolActionClassEnum.Act);
-            Add("stop_backlog_refinement_session", "ObjectiveRefinementSession", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin, ToolActionClassEnum.Act);
-            Add("summarize_backlog_refinement_session", "ObjectiveRefinementSession", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin, ToolActionClassEnum.Act);
-            Add("apply_backlog_refinement_summary", "ObjectiveRefinementSession", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin, ToolActionClassEnum.Act);
             Add("create_playbook", "Playbook", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin, ToolActionClassEnum.Administer);
             Add("update_playbook", "Playbook", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin, ToolActionClassEnum.Administer);
             Add("delete_playbook", "Playbook", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin, ToolActionClassEnum.Administer);
@@ -327,7 +313,10 @@ namespace Armada.Core.Authorization
             Add("revoke_authority", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Administer);
             // Employee, pipeline, and prompt-template writes match REST: any authenticated caller, scoped in the tool handlers
             // (a regular user creates only UserSpecific objects and edits only their own).
-            Add("create_employee", "Employee", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Hire);
+            // create_employee stays a person's act; an employee hires through hire_employee under Hire (AG-3.1).
+            Add("create_employee", "Employee", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.PeopleOnly);
+            Add("hire_employee", "Employee", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Hire);
+            Add("preview_hire", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("update_employee", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Retune);
             Add("retire_employee", "Employee", ResourceOperationEnum.Delete, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Retire);
             // The directory and Agent Cards (AG-3.9, AG-3.10): reads that the services hold to what the caller may see, so a
@@ -341,6 +330,17 @@ namespace Armada.Core.Authorization
             Add("connect_teams", "TeamConnection", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Retune);
             Add("disconnect_teams", "TeamConnection", ResourceOperationEnum.Delete, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Retune);
             Add("rollback_employee", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Retune);
+            // OrganizationManifestService checks each step of an apply as the act it is; a revert takes a signed-in person.
+            Add("apply_manifest", "Employee", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Hire);
+            Add("revert_manifest", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Administer, ToolAudienceEnum.PeopleOnly);
+            Add("preview_move", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
+            Add("move_employee", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Retire);
+            Add("preview_retire", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
+            Add("preview_retune", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
+            Add("retune_employee", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Retune);
+            Add("start_trial", "Employee", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Retune);
+            Add("stop_trial", "Trial", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act);
+            Add("get_trial", "Trial", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("create_pipeline", "Pipeline", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Administer);
             Add("update_pipeline", "Pipeline", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Administer);
             Add("delete_pipeline", "Pipeline", ResourceOperationEnum.Delete, PermissionLevel.Authenticated, ToolActionClassEnum.Administer);

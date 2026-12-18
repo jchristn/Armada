@@ -46,8 +46,7 @@ _WIRE_NAMES = camel_names(
     "EvidenceLinks",
     "FleetIds",
     "VesselIds",
-    "PlanningSessionIds",
-    "RefinementSessionIds",
+    "ConversationIds",
     "VoyageIds",
     "MissionIds",
     "CheckRunIds",
@@ -85,8 +84,7 @@ class ObjectiveUpsertRequest:
         evidence_links (list[str] | None | Unset):
         fleet_ids (list[str] | None | Unset):
         vessel_ids (list[str] | None | Unset):
-        planning_session_ids (list[str] | None | Unset):
-        refinement_session_ids (list[str] | None | Unset):
+        conversation_ids (list[str] | None | Unset):
         voyage_ids (list[str] | None | Unset):
         mission_ids (list[str] | None | Unset):
         check_run_ids (list[str] | None | Unset):
@@ -119,8 +117,7 @@ class ObjectiveUpsertRequest:
     evidence_links: list[str] | None | Unset = UNSET
     fleet_ids: list[str] | None | Unset = UNSET
     vessel_ids: list[str] | None | Unset = UNSET
-    planning_session_ids: list[str] | None | Unset = UNSET
-    refinement_session_ids: list[str] | None | Unset = UNSET
+    conversation_ids: list[str] | None | Unset = UNSET
     voyage_ids: list[str] | None | Unset = UNSET
     mission_ids: list[str] | None | Unset = UNSET
     check_run_ids: list[str] | None | Unset = UNSET
@@ -316,23 +313,14 @@ class ObjectiveUpsertRequest:
         else:
             vessel_ids = self.vessel_ids
 
-        planning_session_ids: list[str] | None | Unset
-        if isinstance(self.planning_session_ids, Unset):
-            planning_session_ids = UNSET
-        elif isinstance(self.planning_session_ids, list):
-            planning_session_ids = self.planning_session_ids
+        conversation_ids: list[str] | None | Unset
+        if isinstance(self.conversation_ids, Unset):
+            conversation_ids = UNSET
+        elif isinstance(self.conversation_ids, list):
+            conversation_ids = self.conversation_ids
 
         else:
-            planning_session_ids = self.planning_session_ids
-
-        refinement_session_ids: list[str] | None | Unset
-        if isinstance(self.refinement_session_ids, Unset):
-            refinement_session_ids = UNSET
-        elif isinstance(self.refinement_session_ids, list):
-            refinement_session_ids = self.refinement_session_ids
-
-        else:
-            refinement_session_ids = self.refinement_session_ids
+            conversation_ids = self.conversation_ids
 
         voyage_ids: list[str] | None | Unset
         if isinstance(self.voyage_ids, Unset):
@@ -439,10 +427,8 @@ class ObjectiveUpsertRequest:
             field_dict["FleetIds"] = fleet_ids
         if vessel_ids is not UNSET:
             field_dict["VesselIds"] = vessel_ids
-        if planning_session_ids is not UNSET:
-            field_dict["PlanningSessionIds"] = planning_session_ids
-        if refinement_session_ids is not UNSET:
-            field_dict["RefinementSessionIds"] = refinement_session_ids
+        if conversation_ids is not UNSET:
+            field_dict["ConversationIds"] = conversation_ids
         if voyage_ids is not UNSET:
             field_dict["VoyageIds"] = voyage_ids
         if mission_ids is not UNSET:
@@ -807,7 +793,7 @@ class ObjectiveUpsertRequest:
 
         vessel_ids = _parse_vessel_ids(d.pop("VesselIds", UNSET))
 
-        def _parse_planning_session_ids(data: object) -> list[str] | None | Unset:
+        def _parse_conversation_ids(data: object) -> list[str] | None | Unset:
             if data is None:
                 return data
             if isinstance(data, Unset):
@@ -815,31 +801,14 @@ class ObjectiveUpsertRequest:
             try:
                 if not isinstance(data, list):
                     raise TypeError()
-                planning_session_ids_type_0 = cast(list[str], data)
+                conversation_ids_type_0 = cast(list[str], data)
 
-                return planning_session_ids_type_0
+                return conversation_ids_type_0
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
             return cast(list[str] | None | Unset, data)
 
-        planning_session_ids = _parse_planning_session_ids(d.pop("PlanningSessionIds", UNSET))
-
-        def _parse_refinement_session_ids(data: object) -> list[str] | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            try:
-                if not isinstance(data, list):
-                    raise TypeError()
-                refinement_session_ids_type_0 = cast(list[str], data)
-
-                return refinement_session_ids_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            return cast(list[str] | None | Unset, data)
-
-        refinement_session_ids = _parse_refinement_session_ids(d.pop("RefinementSessionIds", UNSET))
+        conversation_ids = _parse_conversation_ids(d.pop("ConversationIds", UNSET))
 
         def _parse_voyage_ids(data: object) -> list[str] | None | Unset:
             if data is None:
@@ -968,8 +937,7 @@ class ObjectiveUpsertRequest:
             evidence_links=evidence_links,
             fleet_ids=fleet_ids,
             vessel_ids=vessel_ids,
-            planning_session_ids=planning_session_ids,
-            refinement_session_ids=refinement_session_ids,
+            conversation_ids=conversation_ids,
             voyage_ids=voyage_ids,
             mission_ids=mission_ids,
             check_run_ids=check_run_ids,

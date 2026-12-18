@@ -85,21 +85,6 @@ namespace Armada.Server.Responses
         public int IdleCaptainTimeoutSeconds { get; set; } = 0;
 
         /// <summary>
-        /// Inactivity timeout in minutes for active planning sessions with no running process.
-        /// </summary>
-        public int PlanningSessionInactivityTimeoutMinutes { get; set; } = 0;
-
-        /// <summary>
-        /// Abandonment timeout in minutes for planning sessions with no running process.
-        /// </summary>
-        public int PlanningSessionAbandonmentTimeoutMinutes { get; set; } = 0;
-
-        /// <summary>
-        /// Retention period in days for stopped or failed planning sessions.
-        /// </summary>
-        public int PlanningSessionRetentionDays { get; set; } = 0;
-
-        /// <summary>
         /// Global (default) landing mode for completed missions.
         /// </summary>
         public LandingModeEnum LandingMode { get; set; }
@@ -333,6 +318,11 @@ namespace Armada.Server.Responses
         /// Conversation settings (history window, proposal expiry, work tracker interval, milestone narration, turn timeout).
         /// </summary>
         public ExecutiveSettings Executives { get; set; } = new ExecutiveSettings();
+
+        /// <summary>
+        /// Conversation settings (the idle time of a reading dock).
+        /// </summary>
+        public ConversationSettings Conversations { get; set; } = new ConversationSettings();
 
         /// <summary>
         /// Push notification settings for the mobile apps (enabled, optional Expo access token, default categories, per-user rate limit, dedupe window).

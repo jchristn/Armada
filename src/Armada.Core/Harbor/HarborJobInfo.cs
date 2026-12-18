@@ -154,7 +154,7 @@ namespace Armada.Core.Harbor
         }
 
         /// <summary>
-        /// What kind of job this is, without identifiers: "Mission", "Ask turn", "Planning session", and so on.
+        /// What kind of job this is, without identifiers: "Mission", "Ask turn", "Context build", and so on.
         /// </summary>
         /// <returns>Text.</returns>
         public string KindName()
@@ -163,8 +163,6 @@ namespace Armada.Core.Harbor
             {
                 case HarborJobKindEnum.Mission: return "Mission";
                 case HarborJobKindEnum.AskTurn: return "Ask turn";
-                case HarborJobKindEnum.Planning: return "Planning session";
-                case HarborJobKindEnum.Refinement: return "Objective refinement";
                 case HarborJobKindEnum.ContextBuild: return "Context build";
                 case HarborJobKindEnum.ModelProbe: return "Model probe";
                 default: return "Captain job";

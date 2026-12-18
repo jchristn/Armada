@@ -203,9 +203,6 @@ namespace Armada.Server
             new ObjectiveRoutes(_Components.ObjectiveService, _Components.GitHubIntegrationService)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
-            new ObjectiveRefinementRoutes(_Components.Database, _Components.ObjectiveRefinementSessions, _Components.ObjectiveService, ArmadaServer.JsonOptions)
-                .Register(_Components.App, authenticate, _Components.AuthorizationService);
-
             // Environments
             new EnvironmentRoutes(_Components.EnvironmentService)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
@@ -277,7 +274,7 @@ namespace Armada.Server
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             // Captains
-            new CaptainRoutes(_Components.Database, _Components.Admiral, _Components.Settings, _Components.AgentLifecycle, _Components.CaptainTools, _Server.Events.EmitEventAsync, ArmadaServer.JsonOptions, _Components.PlanningSessions, _Components.ObjectiveRefinementSessions)
+            new CaptainRoutes(_Components.Database, _Components.Admiral, _Components.Settings, _Components.AgentLifecycle, _Components.CaptainTools, _Server.Events.EmitEventAsync, ArmadaServer.JsonOptions)
             {
                 HarborUpdates = new CaptainHarborUpdateResolver(_Components.Database, _Components.HarborConnectionManager),
                 RuntimeLogins = _Components.RuntimeLoginAccess,
@@ -292,10 +289,6 @@ namespace Armada.Server
 
             // Runtime helpers
             new RuntimeRoutes(_Components.Logging, new MuxHostResolver(_Components.Settings, _Components.Database, () => _Components.HarborConnectionManager, _Components.Logging), _Server.AdmiralRuntimeDetector)
-                .Register(_Components.App, authenticate, _Components.AuthorizationService);
-
-            // Planning sessions
-            new PlanningSessionRoutes(_Components.Database, _Components.PlanningSessions, _Components.ObjectiveService, ArmadaServer.JsonOptions)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             // Docks
@@ -339,7 +332,11 @@ namespace Armada.Server
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             // Employees and the organization tree
-            new EmployeeRoutes(_Components.Employees, new CaptainSelectionAccessService(_Components.Database, _Components.MissionService, _Components.Settings), ArmadaServer.JsonOptions)
+            new EmployeeRoutes(_Components.Employees, new CaptainSelectionAccessService(_Components.Database, _Components.MissionService, _Components.Settings), ArmadaServer.JsonOptions) { Tree = _Components.TreeOperations }
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Moves, retirements, restorations, retunes, trials and evaluation sets
+            new OrganizationChangeRoutes(_Components.TreeOperations, _Components.Retunes, _Components.Trials, ArmadaServer.JsonOptions)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             // Executives and the people in their offices
@@ -351,6 +348,9 @@ namespace Armada.Server
             new AgentTaskRoutes(_Components.AgentTasks, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new FreezeRoutes(_Components.Freezes, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new DirectoryRoutes(_Components.Directory, _Components.AgentCards, _Components.TeamConnections, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new OrganizationManifestRoutes(_Components.OrganizationManifests, _Components.OrganizationAdvice, new Armada.Core.Services.Organization.StageResolutionPreviewService(_Components.Database), ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new HiringRoutes(_Components.Hiring, () => _Components.AskActions, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new EmployeeTemplateRoutes(_Components.EmployeeTemplates, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             // The agent audit
             new AgentAuditRoutes(_Components.AgentAudit, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             // Authority of employees, and the approvals lent to tokens

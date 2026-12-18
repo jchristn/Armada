@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { render, screen, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import DispatchHub from './DispatchHub';
 import Activity from './Activity';
 import ServerHub from './ServerHub';
@@ -13,7 +13,6 @@ const authValue = { isAdmin: true, isTenantAdmin: false };
 vi.mock('../context/AuthContext', () => ({ useAuth: () => authValue }));
 
 vi.mock('./Dispatch', () => ({ default: () => <div>dispatch panel</div> }));
-vi.mock('./Planning', () => ({ default: () => <div>planning panel</div> }));
 vi.mock('./Objectives', () => ({ default: () => <div>backlog panel</div> }));
 vi.mock('./History', () => ({ default: () => <div>history panel</div> }));
 vi.mock('./RequestHistory', () => ({ default: () => <div>requests panel</div> }));
@@ -46,11 +45,26 @@ beforeEach(() => {
 });
 
 describe('v1.2.0 hub tabs', () => {
-  it('Dispatch hosts Planning between Dispatch and Backlog, deep-linked by ?tab=planning', async () => {
-    renderAt('/dispatch?tab=planning&session=psn_1', <DispatchHub />);
-    expect(tabNames('Dispatch sections')).toEqual(['Dispatch', 'Planning', 'Backlog']);
-    expect(await screen.findByText('planning panel')).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Planning' })).toHaveAttribute('aria-selected', 'true');
+  it('Dispatch hosts Backlog; the retired Planning tab opens the executives or the session\'s conversation', () => {
+    renderAt('/dispatch?tab=backlog', <DispatchHub />);
+    expect(tabNames('Dispatch sections')).toEqual(['Dispatch', 'Backlog']);
+
+    function Where() {
+      const location = useLocation();
+      return <div data-testid="where">{location.pathname}</div>;
+    }
+    for (const [from, to] of [['/dispatch?tab=planning&session=psn_1', '/conversations/psn_1'], ['/dispatch?tab=planning', '/executives']]) {
+      const view = render(
+        <MemoryRouter initialEntries={[from]}>
+          <Routes>
+            <Route path="/dispatch" element={<DispatchHub />} />
+            <Route path="*" element={<Where />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      expect(screen.getByTestId('where')).toHaveTextContent(to);
+      view.unmount();
+    }
   });
 
   it('Missions hosts Voyages, the Merge Queue, and the Black Box, deep-linked by ?tab=blackbox', async () => {

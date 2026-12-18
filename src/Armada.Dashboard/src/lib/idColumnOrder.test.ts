@@ -6,7 +6,6 @@ import { readFileSync } from 'node:fs';
 const idFollowedBy: Record<string, string[]> = {
   'components/fleetActions/FleetActionsTable.tsx': ['name'],
   'components/fleetActions/FleetActionRunsTable.tsx': ['action'],
-  'components/planning/PlanningSessionListCard.tsx': ['title'],
   // No name column: the ID is the first data column.
   'components/vessels/import/ImportHistory.tsx': ['createdUtc'],
   'pages/Captains.tsx': ['name'],

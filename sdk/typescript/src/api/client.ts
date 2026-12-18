@@ -1,8 +1,10 @@
-import type { AgentTask, AgentTaskDetail, AgentTaskQuery, Freeze, FreezeDetail, FreezePreview, FreezeQuery, FreezeRequest, Lineage, LineageDetail, LineageQuery } from '../types/models.ts';
+import type { AgentTask, AgentTaskDetail, AgentTaskQuery, EmployeeTemplate, EmployeeTemplateImportRequest, EmployeeTemplateLibraryEntry, EmployeeTemplateQuery, EmployeeTemplateRequest, Freeze, FreezeDetail, FreezePreview, FreezeQuery, FreezeRequest, HirePreview, HireRequest, HireRequestAnswer, HireRequestQuery, HireRequestRecord, HireResult, Lineage, LineageDetail, LineageQuery } from '../types/models.ts';
 import type { AgentAct, AgentActQuery, AuthorityGrantRequest, AuthorityItem, AuthorityItemQuery, AuthorityPreview, AuthorityPreviewRequest, ExecutiveCreateRequest, ExecutivePreview, ExecutiveTemplateList } from '../types/models.ts';
 import type { AccountNotice, EnrollRequest } from '../types/models.ts';
 import type { OutboundAllowedNetworks, RevealScope, RevealedSecret, Secret, SecretKind, SecretWriteRequest } from '../types/models.ts';
 import type { AgentCardDetail, AgentCardLint, AgentCardOverrides, DirectoryEntry, DirectorySearchQuery, EmployeeSkills, TeamConnection, TeamConnectionQuery, TeamConnectionRequest } from '../types/models.ts';
+import type { ManifestApply, ManifestApplyQuery, ManifestApplyRequest, ManifestExport, ManifestPlan, OrganizationAdvice, OrganizationAdviceQuery, StageResolutionPreview, StageResolutionPreviewRequest } from '../types/models.ts';
+import type { EmployeeLocks, EvaluationSetApproval, MovePreview, MoveRequest, RetirePreview, RetireRequest, RetunePreview, RetuneRequest, RetuneResult, RetuneTrial, TreeOperationResult, TrialQuery, TrialStartRequest } from '../types/models.ts';
 import type { CaptainStageSpeed, FirstResponseObservation, MissionAttemptHistory, StageSpeedReport, StageSubmission } from '../types/models.ts';
 import type { UsageSelectionRecovery, UsageSelectionRecoveryRequest, CaptainSelectionSummary, CaptainSelectionDecisionView, CaptainSelectionDecisionDetail, CaptainSelectionCandidateView, CaptainSelectionPreview, CaptainSelectionHistoryQuery } from '../types/models.ts';
 import type { RuntimeLogin, RuntimeLoginRequest, RuntimeLoginQuery, RuntimeLoginDiscoveryResult, RuntimeLoginAdoptRequest, RuntimeLoginSignIn, RuntimeLoginUsage, RuntimeLoginDeleteOptions, RuntimeLoginDeleteResult, RuntimeLoginImportRequest, RuntimeLoginApiKeyResult, RuntimeLoginDrainResult, RuntimeLoginTerminalResult, RuntimeLoginOverview, AdmiralRuntimeInventory, CaptainTargetPreviewRequest } from '../types/models.ts';
@@ -79,21 +81,6 @@ import type {
   InstructionsResult,
   DispatchRequest,
   VoyageCreateRequest,
-  PlanningSession,
-  PlanningSessionCreateRequest,
-  PlanningSessionDetail,
-  PlanningSessionDispatchRequest,
-  PlanningSessionMessageRequest,
-  PlanningSessionSummaryRequest,
-  PlanningSessionSummaryResponse,
-  ObjectiveRefinementApplyRequest,
-  ObjectiveRefinementApplyResponse,
-  ObjectiveRefinementMessageRequest,
-  ObjectiveRefinementSession,
-  ObjectiveRefinementSessionCreateRequest,
-  ObjectiveRefinementSessionDetail,
-  ObjectiveRefinementSummaryRequest,
-  ObjectiveRefinementSummaryResponse,
   TransitionRequest,
   SendSignalRequest,
   SettingsData,
@@ -229,8 +216,6 @@ import type {
   TrackedWorkTargetSnapshot,
   ConversationToolCall,
   PagedQuery,
-  PlanningSessionMessage,
-  ObjectiveRefinementMessage,
   CliPermissionDecisionRequest,
   CliPermissionPolicy,
   CliPermissionRequest,
@@ -773,9 +758,6 @@ export interface ProxySessionContext {
   } | null;
 }
 
-const PLANNING_CREATE_TIMEOUT_MS = 5 * 60 * 1000;
-const PLANNING_SUMMARIZE_TIMEOUT_MS = 3 * 60 * 1000;
-
 async function request<T>(method: string, path: string, body?: unknown, opts?: RequestOptions): Promise<T> {
   const sent = elevation;
   try {
@@ -1037,7 +1019,7 @@ function buildObjectiveQuery(params?: ObjectiveQuery): string {
   if (params.parentObjectiveId) search.set('parentObjectiveId', params.parentObjectiveId);
   if (params.vesselId) search.set('vesselId', params.vesselId);
   if (params.fleetId) search.set('fleetId', params.fleetId);
-  if (params.planningSessionId) search.set('planningSessionId', params.planningSessionId);
+  if (params.conversationId) search.set('conversationId', params.conversationId);
   if (params.voyageId) search.set('voyageId', params.voyageId);
   if (params.missionId) search.set('missionId', params.missionId);
   if (params.checkRunId) search.set('checkRunId', params.checkRunId);
@@ -1567,15 +1549,6 @@ export const createObjective = (data: ObjectiveUpsertRequest) => post<Objective>
 export const updateObjective = (id: string, data: ObjectiveUpsertRequest) => put<Objective>(`/api/v1/objectives/${encodeURIComponent(id)}`, data);
 export const deleteObjective = (id: string) => del<void>(`/api/v1/objectives/${encodeURIComponent(id)}`);
 export const importObjectiveFromGitHub = (data: GitHubObjectiveImportRequest) => post<Objective>('/api/v1/objectives/import/github', data);
-export const listBacklog = (params?: ObjectiveQuery) =>
-  get<EnumerationResult<Objective>>(`/api/v1/backlog${buildObjectiveQuery(params)}`);
-export const enumerateBacklog = (query?: ObjectiveQuery) =>
-  post<EnumerationResult<Objective>>('/api/v1/backlog/enumerate', query || {});
-export const reorderBacklog = (data: ObjectiveReorderRequest) => post<ObjectiveReorderResult>('/api/v1/backlog/reorder', data);
-export const getBacklogItem = (id: string) => get<Objective>(`/api/v1/backlog/${encodeURIComponent(id)}`);
-export const createBacklogItem = (data: ObjectiveUpsertRequest) => post<Objective>('/api/v1/backlog', data);
-export const updateBacklogItem = (id: string, data: ObjectiveUpsertRequest) => put<Objective>(`/api/v1/backlog/${encodeURIComponent(id)}`, data);
-export const deleteBacklogItem = (id: string) => del<void>(`/api/v1/backlog/${encodeURIComponent(id)}`);
 /** Paging body for the POST .../enumerate routes (PascalCase for the C# server). */
 function pagedBody(query?: PagedQuery): Record<string, unknown> {
   return {
@@ -1585,31 +1558,6 @@ function pagedBody(query?: PagedQuery): Record<string, unknown> {
   };
 }
 
-/** One page of an objective's refinement sessions, most recently updated first (TotalRecords counts them all). */
-export const listObjectiveRefinementSessions = (objectiveId: string, query?: PagedQuery) =>
-  post<EnumerationResult<ObjectiveRefinementSession>>(`/api/v1/objectives/${encodeURIComponent(objectiveId)}/refinement-sessions/enumerate`, pagedBody(query));
-/** One page of a backlog item's refinement sessions, most recently updated first (TotalRecords counts them all). */
-export const listBacklogRefinementSessions = (objectiveId: string, query?: PagedQuery) =>
-  post<EnumerationResult<ObjectiveRefinementSession>>(`/api/v1/backlog/${encodeURIComponent(objectiveId)}/refinement-sessions/enumerate`, pagedBody(query));
-/** One page of a refinement session's transcript; newest first unless `order` is CreatedAscending. */
-export const listObjectiveRefinementMessages = (sessionId: string, query?: PagedQuery) =>
-  post<EnumerationResult<ObjectiveRefinementMessage>>(`/api/v1/objective-refinement-sessions/${encodeURIComponent(sessionId)}/messages/enumerate`, pagedBody(query));
-export const createObjectiveRefinementSession = (objectiveId: string, data: ObjectiveRefinementSessionCreateRequest) =>
-  post<ObjectiveRefinementSessionDetail>(`/api/v1/objectives/${encodeURIComponent(objectiveId)}/refinement-sessions`, data, { timeout: PLANNING_CREATE_TIMEOUT_MS });
-export const createBacklogRefinementSession = (objectiveId: string, data: ObjectiveRefinementSessionCreateRequest) =>
-  post<ObjectiveRefinementSessionDetail>(`/api/v1/backlog/${encodeURIComponent(objectiveId)}/refinement-sessions`, data, { timeout: PLANNING_CREATE_TIMEOUT_MS });
-export const getObjectiveRefinementSession = (sessionId: string) =>
-  get<ObjectiveRefinementSessionDetail>(`/api/v1/objective-refinement-sessions/${encodeURIComponent(sessionId)}`);
-export const sendObjectiveRefinementMessage = (sessionId: string, data: ObjectiveRefinementMessageRequest) =>
-  post<ObjectiveRefinementSessionDetail>(`/api/v1/objective-refinement-sessions/${encodeURIComponent(sessionId)}/messages`, data);
-export const summarizeObjectiveRefinementSession = (sessionId: string, data?: ObjectiveRefinementSummaryRequest) =>
-  post<ObjectiveRefinementSummaryResponse>(`/api/v1/objective-refinement-sessions/${encodeURIComponent(sessionId)}/summarize`, data || {}, { timeout: PLANNING_SUMMARIZE_TIMEOUT_MS });
-export const applyObjectiveRefinementSummary = (sessionId: string, data?: ObjectiveRefinementApplyRequest) =>
-  post<ObjectiveRefinementApplyResponse>(`/api/v1/objective-refinement-sessions/${encodeURIComponent(sessionId)}/apply`, data || {}, { timeout: PLANNING_SUMMARIZE_TIMEOUT_MS });
-export const stopObjectiveRefinementSession = (sessionId: string) =>
-  post<ObjectiveRefinementSessionDetail>(`/api/v1/objective-refinement-sessions/${encodeURIComponent(sessionId)}/stop`);
-export const deleteObjectiveRefinementSession = (sessionId: string) =>
-  del<void>(`/api/v1/objective-refinement-sessions/${encodeURIComponent(sessionId)}`);
 
 // ==================== Captains ====================
 export const listCaptains = (params?: PageParams & { filters?: Record<string, string> }) =>
@@ -2137,23 +2085,6 @@ export const createVoyage = (data: VoyageCreateRequest) => post<Voyage>('/api/v1
 export const cancelVoyage = (id: string) => del<VoyageCancelResult>(`/api/v1/voyages/${id}`);
 export const purgeVoyage = (id: string) => del<void>(`/api/v1/voyages/${id}/purge`);
 
-// ==================== Planning Sessions ====================
-/** One page of the planning sessions visible to the caller, most recently updated first (TotalRecords counts them all). */
-export const listPlanningSessions = (query?: PagedQuery) => post<EnumerationResult<PlanningSession>>('/api/v1/planning-sessions/enumerate', pagedBody(query));
-/** One page of a planning session's transcript; newest first unless `order` is CreatedAscending. */
-export const listPlanningSessionMessages = (id: string, query?: PagedQuery) =>
-  post<EnumerationResult<PlanningSessionMessage>>(`/api/v1/planning-sessions/${encodeURIComponent(id)}/messages/enumerate`, pagedBody(query));
-export const getPlanningSession = (id: string) => get<PlanningSessionDetail>(`/api/v1/planning-sessions/${id}`);
-export const createPlanningSession = (data: PlanningSessionCreateRequest) =>
-  post<PlanningSessionDetail>('/api/v1/planning-sessions', data, { timeout: PLANNING_CREATE_TIMEOUT_MS });
-export const sendPlanningSessionMessage = (id: string, data: PlanningSessionMessageRequest) => post<PlanningSessionDetail>(`/api/v1/planning-sessions/${id}/messages`, data);
-export const summarizePlanningSession = (id: string, data: PlanningSessionSummaryRequest) =>
-  post<PlanningSessionSummaryResponse>(`/api/v1/planning-sessions/${id}/summarize`, data, { timeout: PLANNING_SUMMARIZE_TIMEOUT_MS });
-export const dispatchPlanningSession = (id: string, data: PlanningSessionDispatchRequest) => post<Voyage>(`/api/v1/planning-sessions/${id}/dispatch`, data);
-export const stopPlanningSession = (id: string) => post<PlanningSessionDetail>(`/api/v1/planning-sessions/${id}/stop`);
-// Abort the in-flight planning turn without ending the session (Stop button parity with Ask Armada).
-export const stopPlanningTurn = (id: string) => post<PlanningSessionDetail>(`/api/v1/planning-sessions/${id}/stop-turn`);
-export const deletePlanningSession = (id: string) => del<void>(`/api/v1/planning-sessions/${id}`);
 
 // ==================== Events ====================
 export const listEvents = (params?: PageParams & { filters?: Record<string, string> }) =>
@@ -2435,12 +2366,58 @@ export const grantAuthority = (employeeId: string, body: AuthorityGrantRequest) 
     ParallelLimit: body.parallelLimit ?? null,
     HeadcountLimit: body.headcountLimit ?? null,
     DepthLimit: body.depthLimit ?? null,
+    RetuneLimit: body.retuneLimit ?? null,
+    RetunePeriodHours: body.retunePeriodHours ?? null,
+    TrialRequired: !!body.trialRequired,
     ExpiresUtc: body.expiresUtc ?? null,
     Reason: body.reason ?? null,
   });
 /** Take an authority item back. What was passed down from it stops too. */
 export const revokeAuthority = (employeeId: string, itemId: string) =>
   del<AuthorityItem>(`${authorityPath(employeeId)}/${encodeURIComponent(itemId)}`);
+
+/** What moving an employee would do: where it goes, who moves with it, the authority lost and the refusals. Writes nothing. */
+export const previewMove = (employeeId: string, body: MoveRequest, opts?: RequestOptions) =>
+  post<MovePreview>(`${employeePath(employeeId)}/move/preview`, body, opts);
+/** Move an employee, with everyone below it, under another manager; without managerId it becomes a root (a person's act). */
+export const moveEmployee = (employeeId: string, body: MoveRequest) => post<TreeOperationResult>(`${employeePath(employeeId)}/move`, body);
+/** What retiring an employee would do: who takes its reports, its open work and the authority that stops. Writes nothing. */
+export const previewRetire = (employeeId: string, body: RetireRequest = {}, opts?: RequestOptions) =>
+  post<RetirePreview>(`${employeePath(employeeId)}/retire/preview`, body, opts);
+/** Retire an employee with a reason: its inbox closes, its reports move and its authority is revoked. */
+export const retireEmployeeWithReason = (employeeId: string, body: RetireRequest = {}) =>
+  post<TreeOperationResult>(`${employeePath(employeeId)}/retire`, body);
+/** Bring a retired employee back. A signed-in person's act; counts against MaxEmployees. */
+export const restoreEmployee = (employeeId: string, body: MoveRequest = {}) => post<TreeOperationResult>(`${employeePath(employeeId)}/restore`, body);
+/** What a retune would do: classes, diff, origin, evidence, locks, effect and refusals. Writes nothing. */
+export const previewRetune = (employeeId: string, body: RetuneRequest, opts?: RequestOptions) =>
+  post<RetunePreview>(`${employeePath(employeeId)}/retune/preview`, body, opts);
+/** Change an employee's instructions, skills, duties or routing; with trial it is tried first. */
+export const retuneEmployee = (employeeId: string, body: RetuneRequest) => post<RetuneResult>(`${employeePath(employeeId)}/retune`, body);
+/** The fields locked against retuning. */
+export const getEmployeeLocks = (employeeId: string, opts?: RequestOptions) => get<EmployeeLocks>(`${employeePath(employeeId)}/locks`, opts);
+/** Lock the definition, or the fields named, against retuning. A signed-in person's act. */
+export const lockEmployee = (employeeId: string, fields?: string[] | null, reason?: string | null) =>
+  put<EmployeeLocks>(`${employeePath(employeeId)}/locks`, { fields: fields ?? null, reason: reason ?? null });
+/** Remove the locks named, or all. A signed-in person's act. */
+export const unlockEmployee = (employeeId: string, fields?: string[] | null) =>
+  del<EmployeeLocks>(`${employeePath(employeeId)}/locks${fields && fields.length ? `?fields=${encodeURIComponent(fields.join(','))}` : ''}`);
+/** Try a draft revision as a trial or a shadow run. */
+export const startTrial = (employeeId: string, body: TrialStartRequest) => post<RetuneTrial>(`${employeePath(employeeId)}/trials`, body);
+/** One page of trials and shadow runs, newest first. */
+export const enumerateTrials = (query: TrialQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<RetuneTrial>>('/api/v1/trials/enumerate', query, opts);
+/** A trial with its counts and outcome. */
+export const getTrial = (id: string, opts?: RequestOptions) => get<RetuneTrial>(`/api/v1/trials/${encodeURIComponent(id)}`, opts);
+/** Stop a trial early; its revision is rolled back. */
+export const stopTrial = (id: string, reason?: string | null) => post<RetuneTrial>(`/api/v1/trials/${encodeURIComponent(id)}/stop`, { reason: reason ?? null });
+/** The battery packs approved to judge retunes. */
+export const listEvaluationSets = (opts?: RequestOptions) => get<EvaluationSetApproval[]>('/api/v1/evaluation-sets', opts);
+/** Approve a battery pack to judge retunes. A signed-in person's act. */
+export const approveEvaluationSet = (packId: string, authorEmployeeId?: string | null, reason?: string | null) =>
+  put<EvaluationSetApproval>(`/api/v1/evaluation-sets/${encodeURIComponent(packId)}`, { authorEmployeeId: authorEmployeeId ?? null, reason: reason ?? null });
+/** Withdraw the approval of a battery pack. A signed-in person's act. */
+export const withdrawEvaluationSet = (packId: string) => del<void>(`/api/v1/evaluation-sets/${encodeURIComponent(packId)}`);
 
 /** Change the fields that are set. `ownerUserId` names the person it answers to, which only a signed-in admin may change. */
 export const updateExecutive = (id: string, body: EmployeeUpdateRequest) => put<Employee>(executivePath(id), body);
@@ -3351,6 +3328,34 @@ export const disconnectTeams = (id: string) => del<TeamConnection>(`/api/v1/team
 /** How many captains each priority of an employee matches, can take and has free right now; never writes. */
 export const previewEmployeePriorities = (body: EmployeePriorityPreviewRequest, signal?: AbortSignal) =>
   post<EmployeePriorityPreview>('/api/v1/captain-selection/employee-priorities/preview', body, { signal });
+/** The employees the caller may see, or the subtree below one, as an organization manifest (YAML in text). */
+export const exportManifest = (query: { employeeId?: string | null; name?: string | null } = {}, opts?: RequestOptions) =>
+  get<ManifestExport>(`/api/v1/organization/manifest${cliQuery({ employeeId: query.employeeId ?? undefined, name: query.name ?? undefined })}`, opts);
+/** What applying a manifest would do, or why it does not validate (valid false, each error with its line). Writes nothing. */
+export const previewManifest = (body: ManifestApplyRequest) =>
+  post<ManifestPlan>('/api/v1/organization/manifest/apply/preview', body);
+/** Apply a manifest. One that does not validate is a 400 with Data.Code ManifestInvalid and each error with its line. */
+export const applyManifest = (body: ManifestApplyRequest) =>
+  post<ManifestApply>('/api/v1/organization/manifest/apply', body, { timeout: 120000 });
+/** One page of manifest applies, newest first. */
+export const enumerateManifestApplies = (query: ManifestApplyQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<ManifestApply>>('/api/v1/organization/manifest/applies/enumerate', query, opts);
+export const getManifestApply = (id: string, opts?: RequestOptions) =>
+  get<ManifestApply>(`/api/v1/organization/manifest/applies/${encodeURIComponent(id)}`, opts);
+/** Undo a manifest apply, last step first. A signed-in person only. */
+export const revertManifest = (id: string, reason?: string | null) =>
+  post<ManifestApply>(`/api/v1/organization/manifest/applies/${encodeURIComponent(id)}/revert`, { reason: reason ?? null }, { timeout: 120000 });
+/** One page of advice about the organization; changes nothing. */
+export const getOrganizationAdvice = (query: OrganizationAdviceQuery = {}, opts?: RequestOptions) =>
+  get<EnumerationResult<OrganizationAdvice>>(`/api/v1/organization/advice${cliQuery({
+    ...pageQuery(query), kind: query.kind ?? undefined, employeeId: query.employeeId ?? undefined,
+  })}`, opts);
+/** The POST form of the advice list. */
+export const enumerateOrganizationAdvice = (query: OrganizationAdviceQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<OrganizationAdvice>>('/api/v1/organization/advice/enumerate', query, opts);
+/** Who would do each stage of a pipeline if it were dispatched now, and why. Writes nothing. */
+export const previewStageResolution = (pipeline: string, body: StageResolutionPreviewRequest = {}) =>
+  post<StageResolutionPreview>(`/api/v1/pipelines/${encodeURIComponent(pipeline)}/resolution/preview`, body);
 
 // ==================== Agent audit (2.0.0) ====================
 function agentActBody(query: AgentActQuery): Record<string, unknown> {
@@ -3416,3 +3421,41 @@ export const enumerateAgentTasks = (query: AgentTaskQuery = {}, opts?: RequestOp
   post<EnumerationResult<AgentTask>>('/api/v1/agent-tasks/enumerate', query, opts);
 /** A task with its history. */
 export const getAgentTask = (id: string, opts?: RequestOptions) => get<AgentTaskDetail>(`/api/v1/agent-tasks/${encodeURIComponent(id)}`, opts);
+
+// ==================== Hiring and employee templates (2.0.0) ====================
+/** Hire an employee. A hire past a guard comes back with outcome Requested and the id of its hire request. */
+export const hireEmployee = (body: HireRequest) => post<HireResult>('/api/v1/employees/hire', body);
+/** What a hire would do: the employee, the authority cut, the guards and the outcome. Creates nothing. */
+export const previewHire = (body: HireRequest) => post<HirePreview>('/api/v1/employees/hire/preview', body);
+/** One page of the hire requests the caller may decide on, newest first. */
+export const enumerateHireRequests = (query: HireRequestQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<HireRequestRecord>>('/api/v1/hire-requests/enumerate', query, opts);
+/** One hire request. */
+export const getHireRequest = (id: string, opts?: RequestOptions) => get<HireRequestRecord>(`/api/v1/hire-requests/${encodeURIComponent(id)}`, opts);
+/** Approve a hire request; `answer.hire` replaces the hire asked for. */
+export const approveHireRequest = (id: string, answer: HireRequestAnswer = {}) =>
+  post<HireRequestRecord>(`/api/v1/hire-requests/${encodeURIComponent(id)}/approve`, answer);
+/** Deny a hire request. */
+export const denyHireRequest = (id: string, reason?: string | null) =>
+  post<HireRequestRecord>(`/api/v1/hire-requests/${encodeURIComponent(id)}/deny`, { reason: reason ?? null });
+/** Store an employee template (tenant admin). */
+export const createEmployeeTemplate = (body: EmployeeTemplateRequest) => post<EmployeeTemplate>('/api/v1/employee-templates', body);
+/** One page of templates: the built-in ones first, then the tenant's own. */
+export const enumerateEmployeeTemplates = (query: EmployeeTemplateQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<EmployeeTemplate>>('/api/v1/employee-templates/enumerate', query, opts);
+/** One template by id or name. */
+export const getEmployeeTemplate = (idOrName: string, opts?: RequestOptions) =>
+  get<EmployeeTemplate>(`/api/v1/employee-templates/${encodeURIComponent(idOrName)}`, opts);
+/** Change a template (tenant admin). */
+export const updateEmployeeTemplate = (idOrName: string, body: EmployeeTemplateRequest) =>
+  put<EmployeeTemplate>(`/api/v1/employee-templates/${encodeURIComponent(idOrName)}`, body);
+/** Remove a template (tenant admin). */
+export const deleteEmployeeTemplate = (idOrName: string) => del<EmployeeTemplate>(`/api/v1/employee-templates/${encodeURIComponent(idOrName)}`);
+/** Add a template from a role file or the library (tenant admin). */
+export const importEmployeeTemplate = (body: EmployeeTemplateImportRequest) => post<EmployeeTemplate>('/api/v1/employee-templates/import', body);
+/** One page of the library that ships with Armada, in hiring order. */
+export const enumerateEmployeeTemplateLibrary = (query?: PageParams, opts?: RequestOptions) =>
+  post<EnumerationResult<EmployeeTemplateLibraryEntry>>('/api/v1/employee-templates/library/enumerate', pageBody(query, 50), opts);
+/** One library role with its whole file. */
+export const getEmployeeTemplateLibraryEntry = (name: string, opts?: RequestOptions) =>
+  get<EmployeeTemplateLibraryEntry>(`/api/v1/employee-templates/library/${encodeURIComponent(name)}`, opts);

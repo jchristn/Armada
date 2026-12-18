@@ -6,14 +6,14 @@ namespace Armada.Core.Services
     /// <summary>
     /// What to place a dock for: the captain that will work in it, its vessel, who the work is for, and, for work that
     /// continues an existing branch, the Harbor whose repository holds that branch. Used for mission docks and for the
-    /// docks of planning sessions and Model Context builds, so all of them are placed on a Harbor the same way.
+    /// reading docks of conversations and Model Context builds, so all of them are placed on a Harbor the same way.
     /// </summary>
     public class DockPlacementRequest
     {
         #region Public-Members
 
         /// <summary>
-        /// What the dock is for, for logs (for example "mission msn_..." or "planning session pss_...").
+        /// What the dock is for, for logs (for example "mission msn_..." or "reading dock of conversation cnv_...").
         /// </summary>
         public string Purpose { get; set; } = "dock";
 
@@ -54,7 +54,7 @@ namespace Armada.Core.Services
         public bool BranchOnAdmiral { get; set; } = false;
 
         /// <summary>
-        /// The Harbor the user chose for this work (a planning session started on a chosen Harbor), or null to let the
+        /// The Harbor the user chose for this work (a conversation pinned to a Harbor), or null to let the
         /// normal routing choose. The dock goes there or the work waits; it never falls back to another host.
         /// </summary>
         public string? RequestedHarborId { get; set; } = null;

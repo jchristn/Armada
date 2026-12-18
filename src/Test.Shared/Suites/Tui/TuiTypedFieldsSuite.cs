@@ -108,9 +108,9 @@ namespace Test.Shared.Suites.Tui
 
             cases.Add(TuiCase.Sync(Suite, "timeout_by_code", "A timeout is recognized by its code, not its message", () =>
             {
-                ArmadaApiException renamed = new ArmadaApiException("The request took too long", 0, ArmadaApiException.TimeoutCode, null, "req_1", "POST", "/api/v1/planning-sessions", null, null);
+                ArmadaApiException renamed = new ArmadaApiException("The request took too long", 0, ArmadaApiException.TimeoutCode, null, "req_1", "POST", "/api/v1/conversations", null, null);
                 AssertTrue(renamed.IsTimeout, "code decides");
-                ArmadaApiException other = new ArmadaApiException("Request timed out", 0, null, null, "req_2", "POST", "/api/v1/planning-sessions", null, null);
+                ArmadaApiException other = new ArmadaApiException("Request timed out", 0, null, null, "req_2", "POST", "/api/v1/conversations", null, null);
                 AssertFalse(other.IsTimeout, "message alone does not");
             }));
 

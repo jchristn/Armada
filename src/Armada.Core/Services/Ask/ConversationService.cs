@@ -56,6 +56,12 @@ namespace Armada.Core.Services.Ask
         public Func<string, string?>? ActiveTurnResolver { get; set; } = null;
 
         /// <summary>
+        /// Reclaims the reading dock of a conversation on a vessel when it is archived or deleted (AG-3.13). Null keeps docks
+        /// until the idle sweep.
+        /// </summary>
+        public IReadingDockReleaser? ReadingDocks { get; set; } = null;
+
+        /// <summary>
         /// Returns what the captain turn running in a conversation has produced so far, or null. Conversation detail carries it as
         /// <see cref="ConversationDetail.ActiveTurn"/>. Null resolver means no progress is ever reported.
         /// </summary>
@@ -160,7 +166,7 @@ namespace Armada.Core.Services.Ask
             conversation.Title = String.IsNullOrWhiteSpace(request.Title) ? DefaultTitle : request.Title!;
             conversation.Shared = request.Shared == true;
             Employee? executive = await RequireExecutiveAsync(auth, request.EmployeeId, token).ConfigureAwait(false);
-            if (executive?.Status == EmployeeStatusEnum.Retired) throw new ArgumentException(executive.Name + " is retired. Name another executive.");
+            if (executive?.Status == EmployeeStatusEnum.Retired) throw new ArgumentException(executive.Name + " is retired. Name another employee.");
             conversation.EmployeeId = executive?.Id;
             if (request.VesselId != null) conversation.VesselId = await RequireVesselAsync(auth, request.VesselId, token).ConfigureAwait(false);
             if (request.ObjectiveId != null) conversation.ObjectiveId = await RequireObjectiveAsync(auth, request.ObjectiveId, token).ConfigureAwait(false);
@@ -176,8 +182,10 @@ namespace Armada.Core.Services.Ask
             if (!String.IsNullOrWhiteSpace(request.HarborId))
                 conversation.HarborId = await RequireVisibleHarborIdAsync(auth, request.HarborId!, token).ConfigureAwait(false);
             conversation.WorkingDirectory = ValidateWorkingDirectory(request.WorkingDirectory);
+            conversation.SelectedPlaybooks = ValidatePlaybooks(request.SelectedPlaybooks, conversation.VesselId);
 
             conversation = await _Database.Conversations.CreateAsync(conversation, token).ConfigureAwait(false);
+            if (conversation.ObjectiveId != null) await LinkObjectiveAsync(auth, conversation, token).ConfigureAwait(false);
             await DecorateAsync(conversation, token).ConfigureAwait(false);
             Emit(conversation, "conversation.changed", new { conversationId = conversation.Id, conversation });
             return conversation;
@@ -427,7 +435,9 @@ namespace Armada.Core.Services.Ask
 
             if (request.WorkingDirectory != null) conversation.WorkingDirectory = ValidateWorkingDirectory(request.WorkingDirectory);
             if (request.VesselId != null) conversation.VesselId = await RequireVesselAsync(auth, request.VesselId, token).ConfigureAwait(false);
+            string? linkedObjective = conversation.ObjectiveId;
             if (request.ObjectiveId != null) conversation.ObjectiveId = await RequireObjectiveAsync(auth, request.ObjectiveId, token).ConfigureAwait(false);
+            if (request.SelectedPlaybooks != null) conversation.SelectedPlaybooks = ValidatePlaybooks(request.SelectedPlaybooks, conversation.VesselId);
             if (request.Shared.HasValue) conversation.Shared = request.Shared.Value;
 
             bool setsPolicy = request.CliPermissionPolicySpecified || request.CliPermissionPolicy.HasValue;
@@ -442,6 +452,10 @@ namespace Armada.Core.Services.Ask
             }
 
             conversation = await _Database.Conversations.UpdateAsync(conversation, token).ConfigureAwait(false);
+            if (conversation.ObjectiveId != null && !String.Equals(conversation.ObjectiveId, linkedObjective, StringComparison.Ordinal))
+                await LinkObjectiveAsync(auth, conversation, token).ConfigureAwait(false);
+            if (conversation.Archived && conversation.DockId != null && ReadingDocks != null)
+                await ReadingDocks.ReleaseAsync(conversation, "archived", token).ConfigureAwait(false);
             await DecorateAsync(conversation, token).ConfigureAwait(false);
             Emit(conversation, "conversation.changed", new { conversationId = conversation.Id, conversation });
             return conversation;
@@ -459,6 +473,12 @@ namespace Armada.Core.Services.Ask
         {
             RequireOwner(auth);
             if (String.IsNullOrWhiteSpace(conversationId)) return false;
+            if (ReadingDocks != null)
+            {
+                Conversation? existing = await _Database.Conversations.ReadAsync(auth.TenantId!, auth.UserId!, conversationId, token).ConfigureAwait(false);
+                if (existing?.DockId != null) await ReadingDocks.ReleaseAsync(existing, "deleted", token).ConfigureAwait(false);
+            }
+
             return await _Database.Conversations.DeleteAsync(auth.TenantId!, auth.UserId!, conversationId, token).ConfigureAwait(false);
         }
 
@@ -1008,17 +1028,39 @@ namespace Armada.Core.Services.Ask
         {
             string id = objectiveId.Trim();
             if (id.Length == 0) return null;
-            Objective? objective = auth.IsAdmin || auth.IsTenantAdmin
-                ? await _Database.Objectives.ReadAsync(auth.TenantId!, id, token).ConfigureAwait(false)
-                : await _Database.Objectives.ReadAsync(auth.TenantId!, auth.UserId!, id, token).ConfigureAwait(false);
+            // The objective service applies the same scope as GET /api/v1/objectives/{id}: an admin reads any tenant's.
+            Objective? objective = await new ObjectiveService(_Database).ReadAsync(auth, id, token).ConfigureAwait(false);
             return objective != null ? objective.Id : throw new AskReferenceNotFoundException("Objective not found: " + id);
+        }
+
+        // The objective lists the conversations about it (AG-3.13); a person who may read but not change it still talks.
+        private async Task LinkObjectiveAsync(AuthContext auth, Conversation conversation, CancellationToken token)
+        {
+            try
+            {
+                await new ObjectiveService(_Database).LinkConversationAsync(auth, conversation.ObjectiveId!, conversation.Id, token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException || ex is KeyNotFoundException || ex is InvalidOperationException || ex is ArgumentException)
+            {
+                _Logging.Debug(_Header + "conversation " + conversation.Id + " not listed on objective " + conversation.ObjectiveId + ": " + ex.Message);
+            }
+        }
+
+        private static List<SelectedPlaybook> ValidatePlaybooks(List<SelectedPlaybook>? playbooks, string? vesselId)
+        {
+            if (playbooks == null || playbooks.Count == 0) return new List<SelectedPlaybook>();
+            if (vesselId == null) throw new ArgumentException("Playbooks are chosen for a conversation on a vessel. Name the vessel first.");
+            if (playbooks.Count > CollectionLimits.MaxConfigItems) throw new ArgumentException("A conversation takes at most " + CollectionLimits.MaxConfigItems + " playbooks.");
+            if (playbooks.Any(p => p == null || String.IsNullOrWhiteSpace(p.PlaybookId))) throw new ArgumentException("Each playbook needs its id.");
+            return playbooks.GroupBy(p => p.PlaybookId.Trim(), StringComparer.Ordinal).Select(g => g.First()).ToList();
         }
 
         private async Task<Employee?> RequireExecutiveAsync(AuthContext auth, string? employeeId, CancellationToken token)
         {
             if (String.IsNullOrWhiteSpace(employeeId)) return await _Offices.ReadBuiltInAsync(auth.TenantId, token).ConfigureAwait(false);
-            Employee? executive = await _Offices.ReadAsync(auth, employeeId, token).ConfigureAwait(false);
-            if (executive == null || !String.Equals(executive.TenantId, auth.TenantId, StringComparison.Ordinal)) throw new AskReferenceNotFoundException("Executive not found: " + employeeId);
+            // Any employee the caller can see (AG-3.13); only an executive's own rules decide who may talk to it.
+            Employee? executive = await _Offices.ReadConversableAsync(auth, employeeId, token).ConfigureAwait(false);
+            if (executive == null || !String.Equals(executive.TenantId, auth.TenantId, StringComparison.Ordinal)) throw new AskReferenceNotFoundException("Employee not found: " + employeeId);
             return executive;
         }
 

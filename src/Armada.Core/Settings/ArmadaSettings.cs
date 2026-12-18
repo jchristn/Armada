@@ -944,49 +944,6 @@ namespace Armada.Core.Settings
         public bool RequestHistoryCaptureResponseHeaders { get; set; } = true;
 
         /// <summary>
-        /// Retention period in days for stopped or failed planning sessions.
-        /// Set to 0 to disable automatic planning-session deletion.
-        /// </summary>
-        public int PlanningSessionRetentionDays
-        {
-            get => _PlanningSessionRetentionDays;
-            set
-            {
-                if (value < 0) throw new ArgumentOutOfRangeException(nameof(PlanningSessionRetentionDays), "Must be >= 0");
-                _PlanningSessionRetentionDays = value;
-            }
-        }
-
-        /// <summary>
-        /// Inactivity timeout in minutes for active planning sessions with no running process.
-        /// Set to 0 to disable automatic inactivity stop.
-        /// </summary>
-        public int PlanningSessionInactivityTimeoutMinutes
-        {
-            get => _PlanningSessionInactivityTimeoutMinutes;
-            set
-            {
-                if (value < 0) throw new ArgumentOutOfRangeException(nameof(PlanningSessionInactivityTimeoutMinutes), "Must be >= 0");
-                _PlanningSessionInactivityTimeoutMinutes = value;
-            }
-        }
-
-        /// <summary>
-        /// Abandonment timeout in minutes for planning sessions with no running process.
-        /// Stale planning sessions older than this are reclaimed even when the standard inactivity timeout is disabled.
-        /// Set to 0 to disable abandonment cleanup.
-        /// </summary>
-        public int PlanningSessionAbandonmentTimeoutMinutes
-        {
-            get => _PlanningSessionAbandonmentTimeoutMinutes;
-            set
-            {
-                if (value < 0) throw new ArgumentOutOfRangeException(nameof(PlanningSessionAbandonmentTimeoutMinutes), "Must be >= 0");
-                _PlanningSessionAbandonmentTimeoutMinutes = value;
-            }
-        }
-
-        /// <summary>
         /// Minimum number of idle captains to maintain.
         /// When idle count drops below this, new captains are spawned automatically.
         /// Set to 0 to disable auto-scaling. Must be >= 0.
@@ -1303,6 +1260,16 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
+        /// Conversation settings: how long a conversation on a vessel keeps its reading dock while idle. Never null;
+        /// setting null restores the defaults.
+        /// </summary>
+        public ConversationSettings Conversations
+        {
+            get => _Conversations;
+            set => _Conversations = value ?? new ConversationSettings();
+        }
+
+        /// <summary>
         /// CLI tool permission settings (server default policies for conversation turns and missions, owner approval, prompt
         /// timeout). Never null; setting null restores the defaults.
         /// </summary>
@@ -1540,9 +1507,6 @@ namespace Armada.Core.Settings
         private int _DataRetentionDays = Constants.DefaultDataRetentionDays;
         private int _RequestHistoryRetentionDays = Constants.DefaultRequestHistoryRetentionDays;
         private int _RequestHistoryMaxBodyBytes = Constants.DefaultRequestHistoryMaxBodyBytes;
-        private int _PlanningSessionRetentionDays = 0;
-        private int _PlanningSessionInactivityTimeoutMinutes = Constants.DefaultPlanningSessionInactivityTimeoutMinutes;
-        private int _PlanningSessionAbandonmentTimeoutMinutes = Constants.DefaultPlanningSessionAbandonmentTimeoutMinutes;
         private int _MaxLandingRetries = 3;
         private int _MaxNoOpRedispatchAttempts = 1;
         private int? _FirstResponseTimeoutMs = null;
@@ -1588,6 +1552,7 @@ namespace Armada.Core.Settings
         private ModelAlertSettings _ModelAlerts = new ModelAlertSettings();
         private RoutingDataSettings _RoutingData = new RoutingDataSettings();
         private ExecutiveSettings _Executives = new ExecutiveSettings();
+        private ConversationSettings _Conversations = new ConversationSettings();
         private CliPermissionSettings _Permissions = new CliPermissionSettings();
         private RepositoryHealthSettings _RepositoryHealth = new RepositoryHealthSettings();
         private RetentionSettings _Retention = new RetentionSettings();

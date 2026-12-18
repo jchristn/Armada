@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { LegacyPageRedirect, PersonaRedirect, PlanningRedirect } from './LegacyNavRedirects';
 import { getEmployeeByName } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
-import { blackBoxHref, cliPermissionsHref, planningHref } from '../lib/navTargets';
+import { blackBoxHref, cliPermissionsHref } from '../lib/navTargets';
 
 const { ApiError } = vi.hoisted(() => ({
   ApiError: class extends Error { constructor(message: string, public status: number) { super(message); } },
@@ -41,6 +41,8 @@ function renderPage(entry: Entry) {
         <Route path="/events" element={<LegacyPageRedirect to="/activity?source=events" />} />
         <Route path="/activity" element={<Probe />} />
         <Route path="/dispatch" element={<Probe />} />
+        <Route path="/executives" element={<Probe />} />
+        <Route path="/conversations/:id" element={<Probe />} />
         <Route path="/organization" element={<Probe />} />
         <Route path="/employees/:id" element={<Probe />} />
         <Route path="/personas" element={<LegacyPageRedirect to="/organization?tab=employees" />} />
@@ -51,14 +53,14 @@ function renderPage(entry: Entry) {
 }
 
 describe('redirects kept in 2.x', () => {
-  it('/planning lands on the Dispatch Planning tab and keeps the router state of handoffs', () => {
-    expect(renderAt({ pathname: '/planning', state: { fromWorkspace: true, vesselId: 'vsl_1' } })).toBe('/dispatch?tab=planning');
-    expect(screen.getByTestId('state').textContent).toBe(JSON.stringify({ fromWorkspace: true, vesselId: 'vsl_1' }));
+  it('/planning lands on the executives and keeps the router state', () => {
+    expect(renderAt({ pathname: '/planning', state: { draft: 'Plan it' } })).toBe('/executives');
+    expect(screen.getByTestId('state').textContent).toBe(JSON.stringify({ draft: 'Plan it' }));
   });
 
-  it('/planning/:id keeps the session id and other query parameters', () => {
-    expect(renderAt('/planning/psn_42')).toBe('/dispatch?tab=planning&session=psn_42');
-    expect(renderAt('/planning/psn_7?from=workspace')).toBe('/dispatch?tab=planning&session=psn_7&from=workspace');
+  it('/planning/:id opens the conversation the session became, keeping other query parameters', () => {
+    expect(renderAt('/planning/psn_42')).toBe('/conversations/psn_42');
+    expect(renderAt('/planning/psn_7?from=workspace')).toBe('/conversations/psn_7?from=workspace');
   });
 
   it('/personas lands on the employee list', () => {
@@ -94,8 +96,6 @@ describe('redirects kept in 2.x', () => {
   it('link helpers build the new tab URLs', () => {
     expect(cliPermissionsHref()).toBe('/server?tab=cli-permissions');
     expect(cliPermissionsHref({ requestId: 'cpr_1', section: 'rules' })).toBe('/server?tab=cli-permissions&section=rules&request=cpr_1');
-    expect(planningHref()).toBe('/dispatch?tab=planning');
-    expect(planningHref('psn_1')).toBe('/dispatch?tab=planning&session=psn_1');
     expect(blackBoxHref()).toBe('/missions?tab=blackbox');
     expect(blackBoxHref('entries', { path: 'src/a b', vesselId: null, tab: 'x' })).toBe('/missions?tab=blackbox&bbtab=entries&path=src%2Fa+b');
   });

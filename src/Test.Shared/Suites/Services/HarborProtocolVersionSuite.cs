@@ -224,6 +224,35 @@ namespace Test.Shared.Suites.Services
                 AssertNull(HarborRunningJobView.From(HarborJobInfo.FromLaunch(plain, DateTime.UtcNow), DateTime.UtcNow, null).Executive, "nothing is claimed without a lineage");
             }));
 
+            cases.Add(Case("job_row_shows_title_and_manager", "A job row names the employee with its title, and its manager (AG-3.27); an executive's own turn shows neither", TestTags.Positive, () =>
+            {
+                HarborLaunchRequest launch = new HarborLaunchRequest
+                {
+                    JobId = "job-m", Runtime = "ClaudeCode", JobKind = "Mission", MissionId = "msn_m", EmployeeId = "emp_jo",
+                    Display = new HarborLaunchDisplay { EmployeeName = "Jo", EmployeeTitle = "Staff Engineer", ManagerName = "Grace", Duty = "Build" }
+                };
+                HarborLaunchRequest read = (HarborLaunchRequest)HarborProtocol.Deserialize(HarborProtocol.Serialize(launch));
+                AssertEqual("Staff Engineer", read.Display!.EmployeeTitle);
+                AssertEqual("Grace", read.Display.ManagerName);
+                HarborRunningJobView row = HarborRunningJobView.From(HarborJobInfo.FromLaunch(read, DateTime.UtcNow).Clone(), DateTime.UtcNow, null);
+                AssertEqual("Jo, Staff Engineer  -  Build duty", row.Employee);
+                AssertEqual("Reports to Grace", row.Manager);
+
+                HarborLaunchRequest untitled = new HarborLaunchRequest { JobId = "job-u", Runtime = "ClaudeCode", JobKind = "Mission", MissionId = "msn_u", EmployeeName = "Jo" };
+                HarborRunningJobView plainRow = HarborRunningJobView.From(HarborJobInfo.FromLaunch(untitled, DateTime.UtcNow), DateTime.UtcNow, null);
+                AssertEqual("Jo", plainRow.Employee);
+                AssertNull(plainRow.Manager, "no manager is claimed when the Admiral named none");
+
+                HarborLaunchRequest turn = new HarborLaunchRequest
+                {
+                    JobId = "job-e", Runtime = "ClaudeCode", JobKind = "AskTurn", EmployeeId = "emp_ada", LineageId = "lin_e", ExecutiveId = "emp_ada",
+                    Display = new HarborLaunchDisplay { EmployeeName = "Ada", ExecutiveName = "Ada", ManagerName = "Nobody" }
+                };
+                HarborRunningJobView executiveRow = HarborRunningJobView.From(HarborJobInfo.FromLaunch(turn, DateTime.UtcNow), DateTime.UtcNow, null);
+                AssertNull(executiveRow.Employee);
+                AssertNull(executiveRow.Manager, "an executive's own turn shows no manager");
+            }));
+
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Harbor Protocol Version", cases: cases);
         }
 

@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from ..models.black_box_settings import BlackBoxSettings
     from ..models.cli_permission_settings import CliPermissionSettings
     from ..models.concurrency_settings import ConcurrencySettings
+    from ..models.conversation_settings import ConversationSettings
     from ..models.executive_settings import ExecutiveSettings
     from ..models.fleet_action_settings import FleetActionSettings
     from ..models.push_settings import PushSettings
@@ -49,9 +50,6 @@ _WIRE_NAMES = camel_names(
     "StallThresholdMinutes",
     "StageCheckTimeoutMinutes",
     "IdleCaptainTimeoutSeconds",
-    "PlanningSessionInactivityTimeoutMinutes",
-    "PlanningSessionAbandonmentTimeoutMinutes",
-    "PlanningSessionRetentionDays",
     "LandingMode",
     "DataDirectory",
     "DatabasePath",
@@ -96,6 +94,7 @@ _WIRE_NAMES = camel_names(
     "BlackBox",
     "Permissions",
     "Executives",
+    "Conversations",
     "Push",
     "Weathertop",
     "SelfVesselId",
@@ -123,9 +122,6 @@ class ServerSettings:
         stall_threshold_minutes (int):
         stage_check_timeout_minutes (int):
         idle_captain_timeout_seconds (int):
-        planning_session_inactivity_timeout_minutes (int):
-        planning_session_abandonment_timeout_minutes (int):
-        planning_session_retention_days (int):
         landing_mode (LandingModeEnum):
         data_directory (str):
         database_path (str):
@@ -170,6 +166,7 @@ class ServerSettings:
         black_box (BlackBoxSettings):
         permissions (CliPermissionSettings):
         executives (ExecutiveSettings):
+        conversations (ConversationSettings):
         push (PushSettings):
         weathertop (WeathertopSettings):
         self_vessel_id (None | str | Unset):
@@ -192,9 +189,6 @@ class ServerSettings:
     stall_threshold_minutes: int
     stage_check_timeout_minutes: int
     idle_captain_timeout_seconds: int
-    planning_session_inactivity_timeout_minutes: int
-    planning_session_abandonment_timeout_minutes: int
-    planning_session_retention_days: int
     landing_mode: LandingModeEnum
     data_directory: str
     database_path: str
@@ -239,6 +233,7 @@ class ServerSettings:
     black_box: BlackBoxSettings
     permissions: CliPermissionSettings
     executives: ExecutiveSettings
+    conversations: ConversationSettings
     push: PushSettings
     weathertop: WeathertopSettings
     self_vessel_id: None | str | Unset = UNSET
@@ -276,12 +271,6 @@ class ServerSettings:
         stage_check_timeout_minutes = self.stage_check_timeout_minutes
 
         idle_captain_timeout_seconds = self.idle_captain_timeout_seconds
-
-        planning_session_inactivity_timeout_minutes = self.planning_session_inactivity_timeout_minutes
-
-        planning_session_abandonment_timeout_minutes = self.planning_session_abandonment_timeout_minutes
-
-        planning_session_retention_days = self.planning_session_retention_days
 
         landing_mode = self.landing_mode.value
 
@@ -371,6 +360,8 @@ class ServerSettings:
 
         executives = self.executives.to_dict()
 
+        conversations = self.conversations.to_dict()
+
         push = self.push.to_dict()
 
         weathertop = self.weathertop.to_dict()
@@ -412,9 +403,6 @@ class ServerSettings:
                 "StallThresholdMinutes": stall_threshold_minutes,
                 "StageCheckTimeoutMinutes": stage_check_timeout_minutes,
                 "IdleCaptainTimeoutSeconds": idle_captain_timeout_seconds,
-                "PlanningSessionInactivityTimeoutMinutes": planning_session_inactivity_timeout_minutes,
-                "PlanningSessionAbandonmentTimeoutMinutes": planning_session_abandonment_timeout_minutes,
-                "PlanningSessionRetentionDays": planning_session_retention_days,
                 "LandingMode": landing_mode,
                 "DataDirectory": data_directory,
                 "DatabasePath": database_path,
@@ -459,6 +447,7 @@ class ServerSettings:
                 "BlackBox": black_box,
                 "Permissions": permissions,
                 "Executives": executives,
+                "Conversations": conversations,
                 "Push": push,
                 "Weathertop": weathertop,
             }
@@ -477,6 +466,7 @@ class ServerSettings:
         from ..models.black_box_settings import BlackBoxSettings  # noqa: PLC0415
         from ..models.cli_permission_settings import CliPermissionSettings  # noqa: PLC0415
         from ..models.concurrency_settings import ConcurrencySettings  # noqa: PLC0415
+        from ..models.conversation_settings import ConversationSettings  # noqa: PLC0415
         from ..models.executive_settings import ExecutiveSettings  # noqa: PLC0415
         from ..models.fleet_action_settings import FleetActionSettings  # noqa: PLC0415
         from ..models.push_settings import PushSettings  # noqa: PLC0415
@@ -522,12 +512,6 @@ class ServerSettings:
         stage_check_timeout_minutes = d.pop("StageCheckTimeoutMinutes")
 
         idle_captain_timeout_seconds = d.pop("IdleCaptainTimeoutSeconds")
-
-        planning_session_inactivity_timeout_minutes = d.pop("PlanningSessionInactivityTimeoutMinutes")
-
-        planning_session_abandonment_timeout_minutes = d.pop("PlanningSessionAbandonmentTimeoutMinutes")
-
-        planning_session_retention_days = d.pop("PlanningSessionRetentionDays")
 
         landing_mode = LandingModeEnum(d.pop("LandingMode"))
 
@@ -617,6 +601,8 @@ class ServerSettings:
 
         executives = ExecutiveSettings.from_dict(d.pop("Executives"))
 
+        conversations = ConversationSettings.from_dict(d.pop("Conversations"))
+
         push = PushSettings.from_dict(d.pop("Push"))
 
         weathertop = WeathertopSettings.from_dict(d.pop("Weathertop"))
@@ -664,9 +650,6 @@ class ServerSettings:
             stall_threshold_minutes=stall_threshold_minutes,
             stage_check_timeout_minutes=stage_check_timeout_minutes,
             idle_captain_timeout_seconds=idle_captain_timeout_seconds,
-            planning_session_inactivity_timeout_minutes=planning_session_inactivity_timeout_minutes,
-            planning_session_abandonment_timeout_minutes=planning_session_abandonment_timeout_minutes,
-            planning_session_retention_days=planning_session_retention_days,
             landing_mode=landing_mode,
             data_directory=data_directory,
             database_path=database_path,
@@ -711,6 +694,7 @@ class ServerSettings:
             black_box=black_box,
             permissions=permissions,
             executives=executives,
+            conversations=conversations,
             push=push,
             weathertop=weathertop,
             self_vessel_id=self_vessel_id,

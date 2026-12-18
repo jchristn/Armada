@@ -407,6 +407,11 @@ namespace Armada.Server
             // Lineages and freezes: one context for the Admiral, the mission services and the surfaces.
             _Components.FreezeGate = missionService.Lineages.Gate;
             _Components.LineageContext = missionService.Lineages;
+            _Components.EmployeeTemplates = new Armada.Core.Services.Hiring.EmployeeTemplateService(_Components.Database);
+            _Components.Hiring = new Armada.Core.Services.Hiring.HiringService(_Components.Database, _Components.Employees, _Components.AuthorityGrants, missionService.Lineages.Guard)
+            {
+                OnHired = hired => _Components.WebSocketHub?.BroadcastToTenant(hired.TenantId, hired.EventType, hired.Message, hired)
+            };
             missionService.Lineages.Events = new WebSocketLineageEvents(() => _Components.WebSocketHub);
             _Components.Lineages = new LineageService(_Components.Database, missionService.Lineages);
             _Components.Freezes = new FreezeService(_Components.Database, _Components.Logging, missionService.Lineages) { DispatchRequested = admiralService.RequestDispatch };
@@ -417,6 +422,23 @@ namespace Armada.Server
             _Components.TeamConnections = new TeamConnectionService(_Components.Database);
             _Components.Skills = new SkillService(_Components.Database);
             _Components.EmployeeSkills = new EmployeeSkillService(_Components.Database);
+            _Components.TreeOperations = new TreeOperationService(_Components.Database, _Components.Employees, _Components.Settings);
+            _Components.OrganizationManifests = new Armada.Core.Services.Organization.OrganizationManifestService(_Components.Database, _Components.Employees, _Components.AuthorityGrants, _Components.Authority, _Components.TreeOperations, _Components.AgentCards);
+            _Components.OrganizationAdvice = new Armada.Core.Services.Organization.OrganizationAdviceService(_Components.Database);
+            _Components.OrganizationAdvice.Register(new Armada.Core.Services.Organization.AgentCardLintAdvice(_Components.AgentCards));
+            _Components.OrganizationAdvice.Register(new Armada.Core.Services.Organization.SpanLimitAdvice(_Components.Settings));
+            _Components.Trials = new TrialService(_Components.Database, _Components.Employees, _Components.Settings)
+            {
+                Admiral = admiralService,
+                OnTrialChanged = change => _Components.WebSocketHub?.BroadcastOrganizationChange(change)
+            };
+            _Components.Retunes = new RetuneService(_Components.Database, _Components.Employees, _Components.Settings)
+            {
+                Trials = _Components.Trials,
+                OnRetuned = change => _Components.WebSocketHub?.BroadcastOrganizationChange(change)
+            };
+            missionService.TrialRouter = _Components.Trials;
+            admiralService.Trials = _Components.Trials;
             // Concurrency limit overruns reach the owning tenant's sockets; one without a tenant reaches only global admins.
             _Components.Admiral = admiralService;
             _Components.MergeQueue = new MergeQueueService(_Components.Logging, _Components.Database, _Components.Settings, _Components.Git);
@@ -884,27 +906,6 @@ namespace Armada.Server
             _Components.DeploymentService.OnDeploymentChanged = _Components.WebSocketHub.BroadcastDeploymentChange;
             _Components.IncidentService.OnIncidentChanged = _Components.WebSocketHub.BroadcastIncidentChange;
             _Components.RunbookService.OnRunbookExecutionChanged = _Components.WebSocketHub.BroadcastRunbookExecutionChange;
-            _Components.PlanningSessions = new PlanningSessionCoordinator(
-                _Components.Logging,
-                _Components.Database,
-                _Components.Settings,
-                _Components.Docks,
-                _Components.Admiral,
-                _Components.RuntimeFactory,
-                Events.EmitEventAsync,
-                _Components.WebSocketHub);
-            _Components.ObjectiveRefinementSessions = new ObjectiveRefinementCoordinator(
-                _Components.Logging,
-                _Components.Database,
-                _Components.Settings,
-                _Components.RuntimeFactory,
-                Events.EmitEventAsync,
-                _Components.WebSocketHub);
-            _Components.Freezes.Register(new FreezablePlanningSessions(_Components.Database, _Components.PlanningSessions));
-            _Components.Freezes.Register(new FreezableRefinementSessions(_Components.Database, _Components.ObjectiveRefinementSessions));
-            _Components.PlanningSessions.LaunchRouter = _Components.LaunchRouter;
-            _Components.PlanningSessions.PlaceDockAsync = _Components.AgentLifecycle.Placement.ResolveDockPlacementAsync;
-            _Components.ObjectiveRefinementSessions.LaunchRouter = _Components.LaunchRouter;
 
             _Components.CaptainTools = new CaptainToolService(
                 _Components.Logging,
@@ -923,8 +924,14 @@ namespace Armada.Server
             _Components.CaptainChat = new CaptainChatService(_Components.Database, _Components.RuntimeFactory, _Components.WebSocketHub, _Components.Settings.McpPort, _Components.Logging, ArmadaMcpConfigBuilder.ClientHostFor(_Components.Settings.Rest.Hostname));
             _Components.CaptainChat.LaunchRouter = _Components.LaunchRouter;
             _Components.Conversations = new Armada.Core.Services.Ask.ConversationService(_Components.Database, _Components.Settings, _Components.Logging, _Components.Offices);
+            _Components.Hiring.Conversations = _Components.Conversations;
             _Components.AskActions = new Armada.Server.Ask.AskActionService(_Components.Database, _Components.Conversations, _Components.Settings, _Components.Logging);
             _Components.AskTurns = new Armada.Server.Ask.AskTurnCoordinator(_Components.Database, _Components.Conversations, _Components.CaptainChat, admiralService.Turns, _Components.RunTokens, _Components.PromptTemplateService, _Components.Settings, _Components.Logging);
+            _Components.ReadingDocks = new Armada.Server.Ask.ReadingDockService(_Components.Database, _Components.Docks, _Components.Settings, _Components.Logging);
+            _Components.ReadingDocks.PlaceDockAsync = _Components.AgentLifecycle.Placement.ResolveDockPlacementAsync;
+            _Components.ReadingDocks.ActiveTurn = _Components.AskTurns.ActiveTurnId;
+            _Components.AskTurns.ReadingDocks = _Components.ReadingDocks;
+            _Components.Conversations.ReadingDocks = _Components.ReadingDocks;
             admiralService.Turns.Freezes = _Components.FreezeGate;
             _Components.AskTurns.Lineages = missionService.Lineages;
             _Components.AskTurns.TurnActs = new AuditTurnActReader(_Components.AgentAudit, new ProposalTurnActReader(_Components.Database));
@@ -938,6 +945,7 @@ namespace Armada.Server
             _Components.AskActions.OnWorkLinked = _Components.AskTracker.OnWorkLinkedAsync;
             _Components.AskActions.Authority = _Components.Authority;
             _Components.AskActions.Decisions.Grants = _Components.AuthorityGrants;
+            _Components.OrganizationManifests.Requests = new Armada.Core.Services.Organization.ProposalManifestRequests(_Components.Database, _Components.Conversations, _Components.Authority);
             _Components.ExecutiveWaker = new Armada.Server.Ask.ExecutiveWaker(_Components.AskTurns);
             _Components.AskActions.Decisions.Wake = _Components.ExecutiveWaker;
             _Components.AskActions.Decisions.Parking = admiralService.ProposalParking;
@@ -1101,52 +1109,12 @@ namespace Armada.Server
 
             try
             {
-                await _Components.PlanningSessions.RecoverSessionsAsync(_Components.TokenSource.Token).ConfigureAwait(false);
-                _Components.Logging.Debug(_Header + "planning session recovery completed");
-            }
-            catch (Exception ex)
-            {
-                _Components.Logging.Warn(_Header + "planning session recovery error: " + ex.ToString());
-            }
-
-            try
-            {
-                await _Components.PlanningSessions.MaintainSessionsAsync(_Components.TokenSource.Token).ConfigureAwait(false);
-                _Components.Logging.Debug(_Header + "planning session maintenance completed");
-            }
-            catch (Exception ex)
-            {
-                _Components.Logging.Warn(_Header + "planning session maintenance error: " + ex.ToString());
-            }
-
-            try
-            {
                 await _Components.VesselImportService.RecoverAsync(_Components.TokenSource.Token).ConfigureAwait(false);
                 _Components.Logging.Debug(_Header + "vessel import recovery completed");
             }
             catch (Exception ex)
             {
                 _Components.Logging.Warn(_Header + "vessel import recovery error: " + ex.ToString());
-            }
-
-            try
-            {
-                await _Components.ObjectiveRefinementSessions.RecoverSessionsAsync(_Components.TokenSource.Token).ConfigureAwait(false);
-                _Components.Logging.Debug(_Header + "objective refinement session recovery completed");
-            }
-            catch (Exception ex)
-            {
-                _Components.Logging.Warn(_Header + "objective refinement session recovery error: " + ex.ToString());
-            }
-
-            try
-            {
-                await _Components.ObjectiveRefinementSessions.MaintainSessionsAsync(_Components.TokenSource.Token).ConfigureAwait(false);
-                _Components.Logging.Debug(_Header + "objective refinement session maintenance completed");
-            }
-            catch (Exception ex)
-            {
-                _Components.Logging.Warn(_Header + "objective refinement session maintenance error: " + ex.ToString());
             }
 
             _Components.StorageInventory.Start();

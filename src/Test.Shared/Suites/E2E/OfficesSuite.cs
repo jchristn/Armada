@@ -103,7 +103,9 @@ namespace Test.Shared.Suites.E2E
             await ExpectAsync(404, () => boss.Executives.GetAsync(employee.Id)).ConfigureAwait(false);
             await ExpectAsync(404, () => boss.Executives.UpdateAsync(employee.Id, new EmployeeUpdateRequest { Title = "x" })).ConfigureAwait(false);
             await ExpectAsync(404, () => boss.Executives.RetireAsync(employee.Id)).ConfigureAwait(false);
-            await ExpectAsync(400, () => boss.Conversations.CreateAsync(new ConversationCreateRequest { EmployeeId = employee.Id })).ConfigureAwait(false);
+            // AG-3.13: anyone may talk with any employee they can see, office or not; the conversation has no office.
+            Conversation talk = (await boss.Conversations.CreateAsync(new ConversationCreateRequest { EmployeeId = employee.Id }).ConfigureAwait(false))!;
+            AssertEqual(employee.Id, talk.EmployeeId, "a conversation with the employee");
             AssertEqual(EmployeeStatusEnum.Active, (await boss.Employees.GetAsync(employee.Id).ConfigureAwait(false))?.Status, "nothing changed");
         }
 

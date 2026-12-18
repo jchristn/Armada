@@ -13,7 +13,7 @@ import { AppText } from '../../components/ui/AppText';
 import { Button } from '../../components/ui/Button';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useLocale } from '../../i18n/LocaleContext';
-import { planningHref } from '../../navigation/hubLinks';
+import { openPlanningConversation } from '../../navigation/planningConversation';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { param, prefillQuery } from '../../resource/links';
 import { useNameMap, useVessels } from '../../resource/lookups';
@@ -126,7 +126,7 @@ export function IncidentDetailView({ id, embedded, onDeleted, onChanged }: Incid
       <ActionBar>
         {hotfixVesselId ? (
           <>
-            <Button label={t('Plan Hotfix')} variant="secondary" style={resourceStyles.action} onPress={() => go(planningHref(null, { fromIncident: '1', vesselId: hotfixVesselId, title: `Hotfix: ${i.title}`, initialPrompt: prompt }))} />
+            <Button label={t('Plan Hotfix')} variant="secondary" style={resourceStyles.action} onPress={() => void openPlanningConversation({ title: `Hotfix: ${i.title}`, vesselId: hotfixVesselId, prompt }).then(go, (err: unknown) => pushToast('error', errorText(err, t('Failed to open a conversation.'))))} />
             <Button label={t('Dispatch Hotfix')} variant="secondary" style={resourceStyles.action} onPress={() => go(`/dispatch${prefillQuery({ fromIncident: '1', vesselId: hotfixVesselId, voyageTitle: `Hotfix: ${i.title}`, prompt })}`)} />
           </>
         ) : null}

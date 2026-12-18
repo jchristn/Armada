@@ -59,7 +59,7 @@ namespace Test.Shared.Suites.Metrics
                 AssertEqual(1, ten.MissionsFinished, "mission finished at 14:10");
                 AssertEqual(1, ten.MissionsFailed, "mission failed at 14:10");
                 AssertEqual(1, jobs.Buckets[Index(14, 21)].InteractiveFinished, "stopped Ask turn counts as finished");
-                AssertEqual(1, jobs.Buckets[Index(14, 30)].InteractiveFailed, "lost planning turn counts as failed");
+                AssertEqual(1, jobs.Buckets[Index(14, 30)].InteractiveFailed, "lost conversation turn counts as failed");
                 AssertEqual(1, jobs.MissionsFinished);
                 AssertEqual(1, jobs.MissionsFailed);
                 AssertEqual(1, jobs.InteractiveFinished);
@@ -233,7 +233,7 @@ namespace Test.Shared.Suites.Metrics
             input.Jobs.Add(Job(HarborJobKindEnum.Mission, "ClaudeCode", At(14, 0), At(14, 0, 5), At(14, 10, 30), HarborJobOutcomeEnum.Succeeded, 3000, 630000));
             input.Jobs.Add(Job(HarborJobKindEnum.Mission, "ClaudeCode", At(14, 5), At(14, 5, 1), At(14, 10, 40), HarborJobOutcomeEnum.Failed, 5000, 339000));
             input.Jobs.Add(Job(HarborJobKindEnum.AskTurn, "Codex", At(14, 20), At(14, 20, 1), At(14, 21, 10), HarborJobOutcomeEnum.Stopped, 1000, 70000));
-            input.Jobs.Add(Job(HarborJobKindEnum.Planning, "Codex", At(14, 30), null, At(14, 30, 2), HarborJobOutcomeEnum.Lost, null, null));
+            input.Jobs.Add(Job(HarborJobKindEnum.AskTurn, "Codex", At(14, 30), null, At(14, 30, 2), HarborJobOutcomeEnum.Lost, null, null));
             input.Jobs.Add(Job(HarborJobKindEnum.Mission, "ClaudeCode", At(14, 35), At(14, 35, 2), null, HarborJobOutcomeEnum.Running, null, null));
 
             input.EventBeforeWindow = new HarborLinkEvent { HarborId = "hbr_metrics", EventType = HarborLinkEventTypeEnum.Connected, OccurredUtc = At(13, 0) };

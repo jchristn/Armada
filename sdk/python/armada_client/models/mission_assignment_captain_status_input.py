@@ -19,9 +19,6 @@ _WIRE_NAMES = camel_names(
     "State",
     "Detail",
     "MissionId",
-    "PlanningSessionId",
-    "RefinementSessionId",
-    "ObjectiveId",
     "QuarantineUntilUtc",
     "QuarantineReason",
     "EligibleForMission",
@@ -37,9 +34,6 @@ class MissionAssignmentCaptainStatusInput:
         state (CaptainStateEnum | Unset):
         detail (str | Unset):
         mission_id (None | str | Unset):
-        planning_session_id (None | str | Unset):
-        refinement_session_id (None | str | Unset):
-        objective_id (None | str | Unset):
         quarantine_until_utc (datetime.datetime | None | Unset):
         quarantine_reason (None | str | Unset):
         eligible_for_mission (bool | None | Unset):
@@ -50,9 +44,6 @@ class MissionAssignmentCaptainStatusInput:
     state: CaptainStateEnum | Unset = UNSET
     detail: str | Unset = UNSET
     mission_id: None | str | Unset = UNSET
-    planning_session_id: None | str | Unset = UNSET
-    refinement_session_id: None | str | Unset = UNSET
-    objective_id: None | str | Unset = UNSET
     quarantine_until_utc: datetime.datetime | None | Unset = UNSET
     quarantine_reason: None | str | Unset = UNSET
     eligible_for_mission: bool | None | Unset = UNSET
@@ -78,24 +69,6 @@ class MissionAssignmentCaptainStatusInput:
             mission_id = UNSET
         else:
             mission_id = self.mission_id
-
-        planning_session_id: None | str | Unset
-        if isinstance(self.planning_session_id, Unset):
-            planning_session_id = UNSET
-        else:
-            planning_session_id = self.planning_session_id
-
-        refinement_session_id: None | str | Unset
-        if isinstance(self.refinement_session_id, Unset):
-            refinement_session_id = UNSET
-        else:
-            refinement_session_id = self.refinement_session_id
-
-        objective_id: None | str | Unset
-        if isinstance(self.objective_id, Unset):
-            objective_id = UNSET
-        else:
-            objective_id = self.objective_id
 
         quarantine_until_utc: None | str | Unset
         if isinstance(self.quarantine_until_utc, Unset):
@@ -130,12 +103,6 @@ class MissionAssignmentCaptainStatusInput:
             field_dict["Detail"] = detail
         if mission_id is not UNSET:
             field_dict["MissionId"] = mission_id
-        if planning_session_id is not UNSET:
-            field_dict["PlanningSessionId"] = planning_session_id
-        if refinement_session_id is not UNSET:
-            field_dict["RefinementSessionId"] = refinement_session_id
-        if objective_id is not UNSET:
-            field_dict["ObjectiveId"] = objective_id
         if quarantine_until_utc is not UNSET:
             field_dict["QuarantineUntilUtc"] = quarantine_until_utc
         if quarantine_reason is not UNSET:
@@ -176,33 +143,6 @@ class MissionAssignmentCaptainStatusInput:
             return cast(None | str | Unset, data)
 
         mission_id = _parse_mission_id(d.pop("MissionId", UNSET))
-
-        def _parse_planning_session_id(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
-        planning_session_id = _parse_planning_session_id(d.pop("PlanningSessionId", UNSET))
-
-        def _parse_refinement_session_id(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
-        refinement_session_id = _parse_refinement_session_id(d.pop("RefinementSessionId", UNSET))
-
-        def _parse_objective_id(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
-        objective_id = _parse_objective_id(d.pop("ObjectiveId", UNSET))
 
         def _parse_quarantine_until_utc(data: object) -> datetime.datetime | None | Unset:
             if data is None:
@@ -245,9 +185,6 @@ class MissionAssignmentCaptainStatusInput:
             state=state,
             detail=detail,
             mission_id=mission_id,
-            planning_session_id=planning_session_id,
-            refinement_session_id=refinement_session_id,
-            objective_id=objective_id,
             quarantine_until_utc=quarantine_until_utc,
             quarantine_reason=quarantine_reason,
             eligible_for_mission=eligible_for_mission,

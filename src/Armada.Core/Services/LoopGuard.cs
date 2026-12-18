@@ -163,6 +163,75 @@ namespace Armada.Core.Services
             return frozen;
         }
 
+        /// <summary>
+        /// The four guards on a hire by an employee (tree depth, span, headcount and hire rate), each with its limit and what it
+        /// would count with the hire. Writes nothing.
+        /// </summary>
+        /// <param name="facts">What the guards count.</param>
+        /// <returns>One line for each guard, in the order they are checked.</returns>
+        /// <exception cref="ArgumentNullException">facts is null.</exception>
+        public List<HireGuardLine> DescribeHire(HireGuardFacts facts)
+        {
+            ArgumentNullException.ThrowIfNull(facts);
+            GuardSettings guards = _Settings.Guards;
+            return new List<HireGuardLine>
+            {
+                Line(GuardEnum.TreeDepth, guards.TreeDepth, facts.Depth),
+                Line(GuardEnum.Span, guards.Span, facts.Reports + 1),
+                Line(GuardEnum.Headcount, guards.Headcount, facts.Headcount + 1),
+                Line(GuardEnum.HireRate, guards.HireRate, facts.HiresToday + 1)
+            };
+        }
+
+        /// <summary>
+        /// The first guard a hire by an employee would trip, as the event to record, or null when it passes them all. Tree depth
+        /// and span refuse the hire; headcount and hire rate turn it into a hire request. Writes nothing.
+        /// </summary>
+        /// <param name="facts">What the guards count.</param>
+        /// <returns>The trip, or null.</returns>
+        /// <exception cref="ArgumentNullException">facts is null.</exception>
+        public GuardEvent? EvaluateHire(HireGuardFacts facts)
+        {
+            ArgumentNullException.ThrowIfNull(facts);
+            HireGuardLine? tripped = DescribeHire(facts).FirstOrDefault(l => !l.Passes);
+            if (tripped == null) return null;
+            string detail;
+            switch (tripped.Guard)
+            {
+                case GuardEnum.TreeDepth: detail = "The new employee would stand " + tripped.Used + " levels below the root executive and the limit is " + tripped.Limit + ". Hire under a manager higher up."; break;
+                case GuardEnum.Span: detail = "The manager would have " + tripped.Used + " direct reports and the limit is " + tripped.Limit + ". Hire under another manager."; break;
+                case GuardEnum.Headcount: detail = "The organization would have " + tripped.Used + " employees and the limit is " + tripped.Limit + ". A person decides on the hire."; break;
+                default: detail = "This would be hire " + tripped.Used + " today and the limit is " + tripped.Limit + ". A person decides on the hire."; break;
+            }
+
+            return new GuardEvent
+            {
+                TenantId = facts.TenantId, Guard = tripped.Guard, Action = tripped.Action, LineageId = facts.LineageId, EmployeeId = facts.HirerEmployeeId,
+                Limit = tripped.Limit, Used = tripped.Used, Detail = detail, CreatedUtc = _UtcNow()
+            };
+        }
+
+        /// <summary>
+        /// Record a trip that a caller found with an Evaluate method: the guard event, the log line and the counter.
+        /// </summary>
+        /// <param name="trip">The trip.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="ArgumentNullException">trip is null.</exception>
+        public Task RecordAsync(GuardEvent trip, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(trip);
+            return WriteAsync(trip, token);
+        }
+
+        private static HireGuardLine Line(GuardEnum guard, GuardLimitSettings settings, long used)
+        {
+            return new HireGuardLine
+            {
+                Guard = guard, Enabled = settings.Enabled, Limit = settings.Limit, Used = used, Passes = !settings.Enabled || used <= settings.Limit, Action = GuardDecisionTable.For(guard).Action
+            };
+        }
+
         private async Task<long> AllowanceAsync(GuardEnum guard, string scopeId, int limit, DateTime sinceUtc, CancellationToken token)
         {
             return limit * (1 + await _Database.Freezes.CountGuardReleasesAsync(guard, scopeId, sinceUtc, token).ConfigureAwait(false));

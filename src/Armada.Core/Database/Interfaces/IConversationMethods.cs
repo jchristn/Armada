@@ -53,6 +53,16 @@ namespace Armada.Core.Database.Interfaces
         Task<List<Conversation>> EnumerateInactiveAsync(DateTime inactiveBeforeUtc, bool includeArchived, int maxResults, CancellationToken token = default);
 
         /// <summary>
+        /// List conversations, across all tenants, that hold a reading dock (AG-3.13) and are archived or whose last
+        /// activity is before a cutoff, oldest first. Used by the reading dock sweep.
+        /// </summary>
+        /// <param name="idleBeforeUtc">Activity cutoff (UTC).</param>
+        /// <param name="maxResults">Maximum rows to return; clamped to 1..1000.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Matching conversations, oldest activity first.</returns>
+        Task<List<Conversation>> EnumerateIdleDocksAsync(DateTime idleBeforeUtc, int maxResults, CancellationToken token = default);
+
+        /// <summary>
         /// Update the user-editable fields of a conversation (title, captain, auto-approve, summary, pinned, archived). Message
         /// and unread counters are maintained by message creation and <see cref="MarkReadAsync"/>, never by this method.
         /// </summary>

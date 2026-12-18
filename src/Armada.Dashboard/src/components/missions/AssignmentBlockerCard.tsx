@@ -89,12 +89,6 @@ export default function AssignmentBlockerCard({ blocker }: AssignmentBlockerCard
               {': '}
               {/* Idle captains that may not take this mission are dimmed; the detail says why. */}
               <span className={captain.eligibleForMission === false ? 'text-dim' : undefined}>{captain.detail}</span>
-              {captain.objectiveId && (
-                <>
-                  {' '}
-                  <Link to={`/backlog/${captain.objectiveId}`} title={t('Open the backlog item this captain is busy with, such as a planning or refinement session.')}>{t('Open backlog item')}</Link>
-                </>
-              )}
             </li>
           ))}
           {(blocker.captainCount ?? 0) > blocker.captains.length && <li className="text-dim">{`+${(blocker.captainCount ?? 0) - blocker.captains.length}`}</li>}

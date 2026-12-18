@@ -87,12 +87,8 @@ namespace Armada.Core.Database.Sqlite
             CaptainSelections = new Armada.Core.Database.CaptainSelectionMethods(() => new SqliteProviderConnection(_ConnectionString), WriteGate);
             Missions = new MissionMethods(this, _Settings, _Logging);
             Voyages = new VoyageMethods(this, _Settings, _Logging);
-            PlanningSessions = new PlanningSessionMethods(this, _Settings, _Logging);
-            PlanningSessionMessages = new PlanningSessionMessageMethods(this, _Settings, _Logging);
             Objectives = new ObjectiveMethods(this, _Settings, _Logging);
             Jobs = new JobMethods(this, _Settings, _Logging);
-            ObjectiveRefinementSessions = new ObjectiveRefinementSessionMethods(this, _Settings, _Logging);
-            ObjectiveRefinementMessages = new ObjectiveRefinementMessageMethods(this, _Settings, _Logging);
             Docks = new DockMethods(this, _Settings, _Logging);
             Signals = new SignalMethods(this, _Settings, _Logging);
             Events = new EventMethods(this, _Settings, _Logging);
@@ -153,9 +149,14 @@ namespace Armada.Core.Database.Sqlite
             VaultSecrets = new SecretMethods(new SqliteBlackBoxSqlDialect(this));
             SecretRevealScopes = new SecretRevealScopeMethods(new SqliteBlackBoxSqlDialect(this));
             OutboundAllowedNetworks = new OutboundAllowedNetworkMethods(new SqliteBlackBoxSqlDialect(this));
+            ManifestApplies = new ManifestApplyMethods(new SqliteBlackBoxSqlDialect(this));
+            Organization = new OrganizationReadMethods(new SqliteBlackBoxSqlDialect(this));
+            EmployeeTemplates = new EmployeeTemplateMethods(new SqliteBlackBoxSqlDialect(this));
             DispatchTerms = new DispatchTermsMethods(new SqliteBlackBoxSqlDialect(this));
             GuardEvents = new GuardEventMethods(new SqliteBlackBoxSqlDialect(this));
             AuthorityItems = new AuthorityItemMethods(new SqliteBlackBoxSqlDialect(this));
+            RetuneTrials = new RetuneTrialMethods(new SqliteBlackBoxSqlDialect(this));
+            EmployeeLocks = new EmployeeLockMethods(new SqliteBlackBoxSqlDialect(this));
             CredentialApprovals = new CredentialApprovalMethods(new SqliteBlackBoxSqlDialect(this));
             OfficeMembers = new OfficeMemberMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeTrackRecords = new EmployeeTrackRecordMethods(new SqliteBlackBoxSqlDialect(this));
@@ -214,12 +215,8 @@ namespace Armada.Core.Database.Sqlite
             CaptainSelections = new Armada.Core.Database.CaptainSelectionMethods(() => new SqliteProviderConnection(_ConnectionString), WriteGate);
             Missions = new MissionMethods(this, _Settings, _Logging);
             Voyages = new VoyageMethods(this, _Settings, _Logging);
-            PlanningSessions = new PlanningSessionMethods(this, _Settings, _Logging);
-            PlanningSessionMessages = new PlanningSessionMessageMethods(this, _Settings, _Logging);
             Objectives = new ObjectiveMethods(this, _Settings, _Logging);
             Jobs = new JobMethods(this, _Settings, _Logging);
-            ObjectiveRefinementSessions = new ObjectiveRefinementSessionMethods(this, _Settings, _Logging);
-            ObjectiveRefinementMessages = new ObjectiveRefinementMessageMethods(this, _Settings, _Logging);
             Docks = new DockMethods(this, _Settings, _Logging);
             Signals = new SignalMethods(this, _Settings, _Logging);
             Events = new EventMethods(this, _Settings, _Logging);
@@ -280,9 +277,14 @@ namespace Armada.Core.Database.Sqlite
             VaultSecrets = new SecretMethods(new SqliteBlackBoxSqlDialect(this));
             SecretRevealScopes = new SecretRevealScopeMethods(new SqliteBlackBoxSqlDialect(this));
             OutboundAllowedNetworks = new OutboundAllowedNetworkMethods(new SqliteBlackBoxSqlDialect(this));
+            ManifestApplies = new ManifestApplyMethods(new SqliteBlackBoxSqlDialect(this));
+            Organization = new OrganizationReadMethods(new SqliteBlackBoxSqlDialect(this));
+            EmployeeTemplates = new EmployeeTemplateMethods(new SqliteBlackBoxSqlDialect(this));
             DispatchTerms = new DispatchTermsMethods(new SqliteBlackBoxSqlDialect(this));
             GuardEvents = new GuardEventMethods(new SqliteBlackBoxSqlDialect(this));
             AuthorityItems = new AuthorityItemMethods(new SqliteBlackBoxSqlDialect(this));
+            RetuneTrials = new RetuneTrialMethods(new SqliteBlackBoxSqlDialect(this));
+            EmployeeLocks = new EmployeeLockMethods(new SqliteBlackBoxSqlDialect(this));
             CredentialApprovals = new CredentialApprovalMethods(new SqliteBlackBoxSqlDialect(this));
             OfficeMembers = new OfficeMemberMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeTrackRecords = new EmployeeTrackRecordMethods(new SqliteBlackBoxSqlDialect(this));
@@ -1017,8 +1019,8 @@ namespace Armada.Core.Database.Sqlite
             string? voyageLandingModeStr = NullableString(reader["landing_mode"]);
             if (!String.IsNullOrEmpty(voyageLandingModeStr) && Enum.TryParse<LandingModeEnum>(voyageLandingModeStr, out LandingModeEnum vlm))
                 voyage.LandingMode = vlm;
-            try { voyage.SourcePlanningSessionId = NullableString(reader["source_planning_session_id"]); } catch { }
-            try { voyage.SourcePlanningMessageId = NullableString(reader["source_planning_message_id"]); } catch { }
+            try { voyage.SourceConversationId = NullableString(reader["source_conversation_id"]); } catch { }
+            try { voyage.SourceMessageId = NullableString(reader["source_message_id"]); } catch { }
             voyage.ApprovalOptions = RunApprovalOptions.FromJson(NullableString(reader["approval_options_json"]));
             try { voyage.IsEvaluation = reader["is_evaluation"] != DBNull.Value && Convert.ToInt64(reader["is_evaluation"]) == 1; } catch { }
             try { voyage.JudgeStrength = Armada.Core.Services.JudgeStrengthRule.Parse(reader["judge_strength"]); } catch { }
@@ -1028,60 +1030,6 @@ namespace Armada.Core.Database.Sqlite
             Armada.Core.Database.DispatchTermsColumns.ReadVoyage(reader, voyage);
             try { voyage.LastBlackBoxEntryId = NullableString(reader["last_blackbox_entry_id"]); } catch { }
             return voyage;
-        }
-
-        /// <summary>
-        /// Convert a SqliteDataReader row to a PlanningSession model.
-        /// </summary>
-        internal static PlanningSession PlanningSessionFromReader(SqliteDataReader reader)
-        {
-            PlanningSession session = new PlanningSession();
-            session.Id = reader["id"].ToString()!;
-            session.TenantId = NullableString(reader["tenant_id"]);
-            session.UserId = NullableString(reader["user_id"]);
-            session.CaptainId = reader["captain_id"].ToString()!;
-            session.VesselId = reader["vessel_id"].ToString()!;
-            session.FleetId = NullableString(reader["fleet_id"]);
-            session.DockId = NullableString(reader["dock_id"]);
-            session.BranchName = NullableString(reader["branch_name"]);
-            session.Title = reader["title"].ToString()!;
-            session.Status = Enum.Parse<PlanningSessionStatusEnum>(reader["status"].ToString()!);
-            session.PipelineId = NullableString(reader["pipeline_id"]);
-            session.DeserializeSelectedPlaybooks(NullableString(reader["selected_playbooks_json"]));
-            try
-            {
-                object processValue = reader["process_id"];
-                session.ProcessId = processValue == DBNull.Value ? null : Convert.ToInt32(processValue);
-            }
-            catch
-            {
-                session.ProcessId = null;
-            }
-            session.FailureReason = NullableString(reader["failure_reason"]);
-            session.CreatedUtc = FromIso8601(reader["created_utc"].ToString()!);
-            session.StartedUtc = FromIso8601Nullable(reader["started_utc"]);
-            session.CompletedUtc = FromIso8601Nullable(reader["completed_utc"]);
-            session.LastUpdateUtc = FromIso8601(reader["last_update_utc"].ToString()!);
-            return session;
-        }
-
-        /// <summary>
-        /// Convert a SqliteDataReader row to a PlanningSessionMessage model.
-        /// </summary>
-        internal static PlanningSessionMessage PlanningSessionMessageFromReader(SqliteDataReader reader)
-        {
-            PlanningSessionMessage message = new PlanningSessionMessage();
-            message.Id = reader["id"].ToString()!;
-            message.PlanningSessionId = reader["planning_session_id"].ToString()!;
-            message.TenantId = NullableString(reader["tenant_id"]);
-            message.UserId = NullableString(reader["user_id"]);
-            message.Role = reader["role"].ToString()!;
-            message.Sequence = Convert.ToInt32(reader["sequence"]);
-            message.Content = NullableString(reader["content"]) ?? String.Empty;
-            message.IsSelectedForDispatch = Convert.ToInt64(reader["is_selected_for_dispatch"]) == 1;
-            message.CreatedUtc = FromIso8601(reader["created_utc"].ToString()!);
-            message.LastUpdateUtc = FromIso8601(reader["last_update_utc"].ToString()!);
-            return message;
         }
 
         /// <summary>

@@ -62,6 +62,11 @@ namespace Armada.Server
         /// <summary>The server's docks.</summary>
         internal IDockService Docks { get; set; } = null!;
 
+        /// <summary>
+        /// Reading docks of conversations on a vessel (AG-3.13).
+        /// </summary>
+        internal Armada.Server.Ask.ReadingDockService? ReadingDocks { get; set; } = null;
+
         /// <summary>The server's admiral.</summary>
         internal IAdmiralService Admiral { get; set; } = null!;
 
@@ -125,6 +130,12 @@ namespace Armada.Server
         /// <summary>The server's employee service, the one owner of employee writes.</summary>
         internal EmployeeService Employees { get; set; } = null!;
 
+        /// <summary>The server's organization manifest service (export, preview, apply, revert).</summary>
+        internal Armada.Core.Services.Organization.OrganizationManifestService OrganizationManifests { get; set; } = null!;
+
+        /// <summary>The server's organization advice service.</summary>
+        internal Armada.Core.Services.Organization.OrganizationAdviceService OrganizationAdvice { get; set; } = null!;
+
         /// <summary>The server's freeze service.</summary>
         internal FreezeService Freezes { get; set; } = null!;
 
@@ -154,6 +165,31 @@ namespace Armada.Server
         internal Armada.Core.Services.Authority.AuthorityService Authority { get; set; } = null!;
 
         internal Armada.Core.Services.Authority.AuthorityGrantService AuthorityGrants { get; set; } = null!;
+
+        /// <summary>
+        /// Moves, retirements and restorations of employees.
+        /// </summary>
+        internal TreeOperationService TreeOperations { get; set; } = null!;
+
+        /// <summary>
+        /// Retunes and retune locks.
+        /// </summary>
+        internal RetuneService Retunes { get; set; } = null!;
+
+        /// <summary>
+        /// Trials and shadow runs.
+        /// </summary>
+        internal TrialService Trials { get; set; } = null!;
+
+        /// <summary>
+        /// Hiring (AG-3.1).
+        /// </summary>
+        internal Armada.Core.Services.Hiring.HiringService Hiring { get; set; } = null!;
+
+        /// <summary>
+        /// Employee templates (AG-3.2).
+        /// </summary>
+        internal Armada.Core.Services.Hiring.EmployeeTemplateService EmployeeTemplates { get; set; } = null!;
 
         internal Armada.Core.Services.Containment.ContainmentService Containment { get; set; } = null!;
 
@@ -190,12 +226,6 @@ namespace Armada.Server
         /// <summary>The server's remote dashboard relay.</summary>
         internal RemoteDashboardRelayService RemoteDashboardRelay { get; set; } = null!;
         internal RelayedTrafficGuard RelayedTraffic { get; } = new RelayedTrafficGuard();
-
-        /// <summary>The server's planning sessions.</summary>
-        internal PlanningSessionCoordinator PlanningSessions { get; set; } = null!;
-
-        /// <summary>The server's objective refinement sessions.</summary>
-        internal ObjectiveRefinementCoordinator ObjectiveRefinementSessions { get; set; } = null!;
 
         /// <summary>The server's workspace.</summary>
         internal IWorkspaceService Workspace { get; set; } = null!;

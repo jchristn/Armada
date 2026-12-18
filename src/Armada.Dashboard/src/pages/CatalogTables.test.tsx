@@ -24,7 +24,7 @@ vi.mock('armada-ai-client', () => ({
   listWorkflowProfiles: vi.fn(), createWorkflowProfile: vi.fn(), updateWorkflowProfile: vi.fn(), deleteWorkflowProfile: vi.fn(),
   listProjectProfiles: vi.fn(), createProjectProfile: vi.fn(), updateProjectProfile: vi.fn(), deleteProjectProfile: vi.fn(),
   listHarbors: vi.fn(), enumerateHarbors: vi.fn(), createHarbor: vi.fn(), updateHarbor: vi.fn(), deleteHarbor: vi.fn(), enableHarbor: vi.fn(), disableHarbor: vi.fn(), getHarborMetrics: vi.fn(),
-  listBacklog: vi.fn(), createBacklogItem: vi.fn(), deleteBacklogItem: vi.fn(), importObjectiveFromGitHub: vi.fn(), reorderBacklog: vi.fn(),
+  listObjectives: vi.fn(), createObjective: vi.fn(), deleteObjective: vi.fn(), importObjectiveFromGitHub: vi.fn(), reorderObjectives: vi.fn(),
   listFleets: vi.fn(), listVessels: vi.fn(), listUsers: vi.fn(),
 }));
 
@@ -70,8 +70,8 @@ const objective = {
   id: 'obj_1', title: 'Ship the thing', description: LONG, owner: 'ada', category: 'platform', targetVersion: '2.0', rank: 1,
   kind: 'Feature', priority: 'P1', effort: 'M', status: 'Draft', backlogState: 'Inbox', blockedByObjectiveIds: ['obj_0'],
   vesselIds: [], fleetIds: [], dueUtc: null, lastUpdateUtc: NOW, createdUtc: NOW, tags: [], acceptanceCriteria: [], nonGoals: [],
-  rolloutConstraints: [], evidenceLinks: [], releaseIds: [], deploymentIds: [], incidentIds: [], planningSessionIds: [], voyageIds: [], missionIds: [],
-  checkRunIds: [], refinementSessionIds: [],
+  rolloutConstraints: [], evidenceLinks: [], releaseIds: [], deploymentIds: [], incidentIds: [], conversationIds: [], voyageIds: [], missionIds: [],
+  checkRunIds: [],
 };
 
 beforeEach(() => {
@@ -86,7 +86,7 @@ beforeEach(() => {
   m.listProjectProfiles.mockResolvedValue(page([projectProfile]) as never);
   m.listHarbors.mockResolvedValue([harbor] as never);
   m.enumerateHarbors.mockImplementation((async () => asPage(await m.listHarbors())) as never);
-  m.listBacklog.mockResolvedValue(page([objective]) as never);
+  m.listObjectives.mockResolvedValue(page([objective]) as never);
   m.listFleets.mockResolvedValue(page([]) as never);
   m.listVessels.mockResolvedValue(page([]) as never);
 });

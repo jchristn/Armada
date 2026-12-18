@@ -560,7 +560,7 @@ namespace Test.Shared.Suites.Runtimes
                 AssertEqual("cpt_old", row.CaptainId, "the captain's ID stands in");
                 AssertNull(row.DashboardLink);
                 AssertNull(HarborRunningJobView.DashboardPage("ftp://host/dashboard", "/missions/x"), "only http(s)");
-                AssertNull(HarborRunningJobView.From(new HarborJobInfo { JobId = "job-4", Kind = HarborJobKindEnum.Planning }, DateTime.UtcNow, "http://h/dashboard").DashboardLink, "no page for a planning job");
+                AssertNull(HarborRunningJobView.From(new HarborJobInfo { JobId = "job-4", Kind = HarborJobKindEnum.ModelProbe }, DateTime.UtcNow, "http://h/dashboard").DashboardLink, "no page for a model probe");
             }));
 
             cases.Add(Case("running_now_keeps_last_five_lines", "A job keeps its last five output lines, activity lines among them, and copies are independent", TestTags.Positive, () =>

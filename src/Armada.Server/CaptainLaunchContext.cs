@@ -36,7 +36,7 @@ namespace Armada.Server
         public string? LineageId { get; set; } = null;
 
         /// <summary>
-        /// What a lineage for this job is opened for when it has none: a planning session, an objective, a probe run or a
+        /// What a lineage for this job is opened for when it has none: a conversation, an objective, a probe run or a
         /// vessel's context. The open lineage of the same thing is reused.
         /// </summary>
         public LineageRootKindEnum LineageRootKind { get; set; } = LineageRootKindEnum.Person;

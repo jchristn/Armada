@@ -27,7 +27,7 @@ namespace Armada.Core.Models
         public CaptainStateEnum State { get; set; } = CaptainStateEnum.Idle;
 
         /// <summary>
-        /// Human-readable description (English), for example "refining backlog item 'Add retries'".
+        /// Human-readable description (English), for example "working on mission 'Add retries'".
         /// </summary>
         public string Detail { get; set; } = "";
 
@@ -35,21 +35,6 @@ namespace Armada.Core.Models
         /// Mission the captain is working on, when Working.
         /// </summary>
         public string? MissionId { get; set; } = null;
-
-        /// <summary>
-        /// Planning session holding the captain, when Planning.
-        /// </summary>
-        public string? PlanningSessionId { get; set; } = null;
-
-        /// <summary>
-        /// Backlog refinement session holding the captain, when Refining.
-        /// </summary>
-        public string? RefinementSessionId { get; set; } = null;
-
-        /// <summary>
-        /// Backlog item (objective) being refined, when Refining.
-        /// </summary>
-        public string? ObjectiveId { get; set; } = null;
 
         /// <summary>
         /// When the captain's quarantine ends, when Quarantined.

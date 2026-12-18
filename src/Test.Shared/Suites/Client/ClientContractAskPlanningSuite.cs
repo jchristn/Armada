@@ -108,41 +108,10 @@ namespace Test.Shared.Suites.Client
                 AssertFalse(String.IsNullOrEmpty(reply!.Reply), "chat reply");
             }));
 
-            cases.Add(Case("planning_sessions", "Planning: create, message, summarize, dispatch, stop turn, stop, get, delete", async (c, fx) =>
-            {
-                VesselSetup setup = await LiveServerSetup.CreateVesselAsync(c, "planning");
-                Captain captain = await LiveServerSetup.CreateCaptainAsync(c, "contract-planner");
-                _Behavior.OnPrompt = prompt => "Plan: add one file written by the stub captain.";
-                PlanningSessionCreateRequest create = new PlanningSessionCreateRequest();
-                create.Title = "Contract planning";
-                create.CaptainId = captain.Id;
-                create.VesselId = setup.Vessel.Id;
-                PlanningSessionDetail session = (await c.PlanningSessions.CreateAsync(create))!;
-                string id = session.Session!.Id;
-                await c.PlanningSessions.SendMessageAsync(id, new PlanningSessionMessageRequest { Content = "Plan a tiny change." });
-                PlanningSessionMessage? answer = null;
-                AssertTrue(await LiveServerSetup.WaitUntilAsync(async () =>
-                {
-                    PlanningSessionDetail? detail = await c.PlanningSessions.GetAsync(id);
-                    EnumerationResult<PlanningSessionMessage>? newest = await c.PlanningSessions.ListMessagesAsync(id, new EnumerationQuery { MaxResults = 100 });
-                    answer = newest?.Objects.FirstOrDefault(m => m.Role != "User" && m.Content.Contains("Plan:", StringComparison.Ordinal));
-                    return answer != null && detail!.Session!.Status != PlanningSessionStatusEnum.Responding;
-                }, LiveTimeoutMs), "captain answered: " + String.Join("; ", _Behavior.Errors));
-                PlanningSessionSummaryResponse? summary = await c.PlanningSessions.SummarizeAsync(id, new PlanningSessionSummaryRequest { MessageId = answer!.Id });
-                AssertEqual(id, summary?.SessionId, "summary");
-                Voyage? voyage = await c.PlanningSessions.DispatchAsync(id, new PlanningSessionDispatchRequest { MessageId = answer.Id, Title = "Contract planned voyage" });
-                AssertStartsWith("vyg_", voyage?.Id, "dispatched voyage");
-                await c.PlanningSessions.StopTurnAsync(id);
-                await c.PlanningSessions.StopAsync(id);
-                AssertTrue((await c.PlanningSessions.ListAsync(new EnumerationQuery { MaxResults = 1000 }))!.Objects.Any(p => p.Id == id), "listed");
-                await c.PlanningSessions.DeleteAsync(id);
-            }));
-
-            cases.Add(Case("objectives_and_refinement", "Objectives and backlog: CRUD, enumerate, reorder, GitHub import error; refinement sessions through apply", async (c, fx) =>
+            cases.Add(Case("objectives_and_conversations", "Objectives: CRUD, enumerate, reorder, GitHub import error; a conversation focused on one is listed on it", async (c, fx) =>
             {
                 VesselSetup setup = await LiveServerSetup.CreateVesselAsync(c, "objectives");
-                Captain captain = await LiveServerSetup.CreateCaptainAsync(c, "contract-refiner");
-                Objective first = (await c.Objectives.CreateAsync(new ObjectiveUpsertRequest { Title = "Contract objective one" }))!;
+                                Objective first = (await c.Objectives.CreateAsync(new ObjectiveUpsertRequest { Title = "Contract objective one" }))!;
                 Objective second = (await c.Objectives.CreateAsync(new ObjectiveUpsertRequest { Title = "Contract objective two" }))!;
                 AssertEqual(first.Title, (await c.Objectives.GetAsync(first.Id))?.Title, "get objective");
                 AssertEqual("updated", (await c.Objectives.UpdateAsync(first.Id, new ObjectiveUpsertRequest { Description = "updated" }))?.Description, "update objective");
@@ -151,39 +120,18 @@ namespace Test.Shared.Suites.Client
                 ObjectiveReorderRequest reorder = new ObjectiveReorderRequest();
                 reorder.Items = new List<ObjectiveReorderItem> { new ObjectiveReorderItem { ObjectiveId = second.Id, Rank = 1 }, new ObjectiveReorderItem { ObjectiveId = first.Id, Rank = 2 } };
                 AssertTrue((await c.Objectives.ReorderAsync(reorder))!.Items.Any(o => o.ObjectiveId == second.Id && o.Rank == 1), "reorder objectives");
-                AssertTrue((await c.Objectives.ReorderBacklogAsync(reorder))!.Items.Any(o => o.ObjectiveId == first.Id && o.Rank == 2), "reorder backlog");
-                AssertEqual("backlog edit", (await c.Objectives.UpdateBacklogItemAsync(second.Id, new ObjectiveUpsertRequest { Description = "backlog edit" }))?.Description, "update backlog item");
                 await ClientContract.ExpectErrorAsync(() => c.Objectives.ImportFromGitHubAsync(new GitHubObjectiveImportRequest { VesselId = setup.Vessel.Id, Number = 1 }), "a local vessel has no GitHub repository");
 
-                _Behavior.OnPrompt = prompt => "Summary: ship a tiny change.\nAcceptance criteria:\n- A file exists.";
-                ObjectiveRefinementSessionCreateRequest refine = new ObjectiveRefinementSessionCreateRequest();
-                refine.CaptainId = captain.Id;
-                refine.VesselId = setup.Vessel.Id;
-                refine.Title = "Contract refinement";
-                ObjectiveRefinementSessionDetail backlogSession = (await c.Objectives.CreateBacklogRefinementSessionAsync(first.Id, refine))!;
-                string sid = backlogSession.Session.Id;
-                await c.Objectives.SendRefinementMessageAsync(sid, new ObjectiveRefinementMessageRequest { Content = "Refine it." });
-                ObjectiveRefinementMessage? answer = null;
-                AssertTrue(await LiveServerSetup.WaitUntilAsync(async () =>
-                {
-                    ObjectiveRefinementSessionDetail? detail = await c.Objectives.GetRefinementSessionAsync(sid);
-                    EnumerationResult<ObjectiveRefinementMessage>? newest = await c.Objectives.ListRefinementMessagesAsync(sid, new EnumerationQuery { MaxResults = 100 });
-                    answer = newest?.Objects.FirstOrDefault(m => m.Role != "User" && m.Content.Contains("Summary:", StringComparison.Ordinal));
-                    return answer != null && detail!.Session.Status != ObjectiveRefinementSessionStatusEnum.Responding;
-                }, LiveTimeoutMs), "captain answered: " + String.Join("; ", _Behavior.Errors));
-                AssertEqual(sid, (await c.Objectives.SummarizeRefinementSessionAsync(sid, new ObjectiveRefinementSummaryRequest { MessageId = answer!.Id }))?.SessionId, "summarize");
-                AssertEqual(first.Id, (await c.Objectives.ApplyRefinementSummaryAsync(sid, new ObjectiveRefinementApplyRequest { MessageId = answer.Id }))?.Objective.Id, "apply");
-                AssertTrue((await c.Objectives.ListBacklogRefinementSessionsAsync(first.Id))!.Objects.Any(r => r.Id == sid), "backlog sessions");
-                await c.Objectives.StopRefinementSessionAsync(sid);
-                await c.Objectives.DeleteRefinementSessionAsync(sid);
-
-                ObjectiveRefinementSessionDetail objectiveSession = (await c.Objectives.CreateRefinementSessionAsync(second.Id, refine))!;
-                AssertTrue((await c.Objectives.ListRefinementSessionsAsync(second.Id))!.Objects.Any(r => r.Id == objectiveSession.Session.Id), "objective sessions");
-                await c.Objectives.StopRefinementSessionAsync(objectiveSession.Session.Id);
-                await c.Objectives.DeleteRefinementSessionAsync(objectiveSession.Session.Id);
+                // AG-3.13: a conversation on the vessel, focused on the objective, is listed among the objective's conversations.
+                ConversationCreateRequest talk = new ConversationCreateRequest { Title = "Plan the objective", VesselId = setup.Vessel.Id, ObjectiveId = first.Id };
+                Conversation conversation = (await c.Conversations.CreateAsync(talk))!;
+                AssertEqual(setup.Vessel.Id, conversation.VesselId, "conversation on the vessel");
+                AssertTrue((await c.Objectives.GetAsync(first.Id))!.ConversationIds.Contains(conversation.Id), "the objective lists the conversation");
+                AssertTrue((await c.Objectives.ListAsync(new ObjectiveQuery { ConversationId = conversation.Id }))!.Objects.Any(o => o.Id == first.Id), "objectives filter by conversation");
+                await c.Conversations.DeleteAsync(conversation.Id);
 
                 await c.Objectives.DeleteAsync(first.Id);
-                await c.Objectives.DeleteBacklogItemAsync(second.Id);
+                await c.Objectives.DeleteAsync(second.Id);
             }));
 
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "Armada.Client contract: Ask, planning, backlog (live server, stub captain)", cases: cases);

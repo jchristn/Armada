@@ -68,6 +68,12 @@ namespace Armada.Core.Models
         public int? MaxExecutives { get => _MaxExecutives; set => _MaxExecutives = CheckLimit(value, nameof(MaxExecutives)); }
 
         /// <summary>
+        /// Most missions shadow runs may replay in 24 hours, or null for unlimited. A hosted tenant's shadow runs run only on
+        /// its own Harbor, so the replays spend its captains and its plan's model allowance.
+        /// </summary>
+        public int? MaxShadowReplaysPerDay { get => _MaxShadowReplaysPerDay; set => _MaxShadowReplaysPerDay = CheckLimit(value, nameof(MaxShadowReplaysPerDay)); }
+
+        /// <summary>
         /// Most missions assigned or in progress at once, or null for unlimited.
         /// </summary>
         public int? MaxConcurrentMissions { get => _MaxConcurrentMissions; set => _MaxConcurrentMissions = CheckLimit(value, nameof(MaxConcurrentMissions)); }
@@ -103,6 +109,7 @@ namespace Armada.Core.Models
         private int? _MaxVessels = null;
         private int? _MaxEmployees = null;
         private int? _MaxExecutives = null;
+        private int? _MaxShadowReplaysPerDay = null;
         private int? _MaxConcurrentMissions = null;
         private int? _RetentionDays = null;
 

@@ -228,83 +228,60 @@ namespace Test.Shared.Suites.E2E
                 AssertNotNull(historyEntry, "Captured history route entry");
             }));
 
-            cases.Add(CaseAsync("request_history_captures_backlog_and_refinement_routes", "RequestHistory_CapturesBacklogAndRefinementRoutes", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("request_history_captures_objective_and_conversation_routes", "RequestHistory_CapturesObjectiveAndConversationRoutes", TestTags.Positive, async () =>
             {
                 await E2EServerFixture.AcquireAsync(this);
 
-                string backlogTrace = "backlog-route-" + Guid.NewGuid().ToString("N").Substring(0, 10);
-                string refinementTrace = "refinement-route-" + Guid.NewGuid().ToString("N").Substring(0, 10);
+                string objectiveTrace = "objective-route-" + Guid.NewGuid().ToString("N").Substring(0, 10);
+                string conversationTrace = "conversation-route-" + Guid.NewGuid().ToString("N").Substring(0, 10);
                 string objectiveId = String.Empty;
-                string captainId = String.Empty;
-                string sessionId = String.Empty;
+                string conversationId = String.Empty;
 
                 try
                 {
-                    HttpResponseMessage backlogResponse = await _TenantAAdminClient!.PostAsync(
-                        "/api/v1/backlog?trace=" + Uri.EscapeDataString(backlogTrace),
+                    HttpResponseMessage objectiveResponse = await _TenantAAdminClient!.PostAsync(
+                        "/api/v1/objectives?trace=" + Uri.EscapeDataString(objectiveTrace),
                         JsonHelper.ToJsonContent(new
                         {
-                            Title = "RequestHistory Backlog",
-                            Description = "Track backlog route capture."
+                            Title = "RequestHistory Objective",
+                            Description = "Track objective route capture."
                         })).ConfigureAwait(false);
-                    AssertEqual(HttpStatusCode.Created, backlogResponse.StatusCode);
-                    Objective objective = await JsonHelper.DeserializeAsync<Objective>(backlogResponse).ConfigureAwait(false);
+                    AssertEqual(HttpStatusCode.Created, objectiveResponse.StatusCode);
+                    Objective objective = await JsonHelper.DeserializeAsync<Objective>(objectiveResponse).ConfigureAwait(false);
                     objectiveId = objective.Id;
 
-                    HttpResponseMessage captainResponse = await _TenantAAdminClient.PostAsync(
-                        "/api/v1/captains",
+                    HttpResponseMessage conversationResponse = await _TenantAAdminClient.PostAsync(
+                        "/api/v1/conversations?trace=" + Uri.EscapeDataString(conversationTrace),
                         JsonHelper.ToJsonContent(new
                         {
-                            Name = "RequestHistoryRefinement-" + Guid.NewGuid().ToString("N").Substring(0, 8),
-                            Runtime = "ClaudeCode"
+                            Title = "Request history conversation",
+                            ObjectiveId = objectiveId
                         })).ConfigureAwait(false);
-                    AssertEqual(HttpStatusCode.Created, captainResponse.StatusCode);
-                    Captain captain = await JsonHelper.DeserializeAsync<Captain>(captainResponse).ConfigureAwait(false);
-                    captainId = captain.Id;
+                    AssertTrue(conversationResponse.IsSuccessStatusCode, "conversation created: " + conversationResponse.StatusCode);
+                    Conversation conversation = await JsonHelper.DeserializeAsync<Conversation>(conversationResponse).ConfigureAwait(false);
+                    conversationId = conversation.Id;
 
-                    HttpResponseMessage refinementResponse = await _TenantAAdminClient.PostAsync(
-                        "/api/v1/backlog/" + objectiveId + "/refinement-sessions?trace=" + Uri.EscapeDataString(refinementTrace),
-                        JsonHelper.ToJsonContent(new
-                        {
-                            CaptainId = captainId,
-                            Title = "Request history refinement"
-                        })).ConfigureAwait(false);
-                    AssertEqual(HttpStatusCode.Created, refinementResponse.StatusCode);
-                    ObjectiveRefinementSessionDetail detail = await JsonHelper.DeserializeAsync<ObjectiveRefinementSessionDetail>(refinementResponse).ConfigureAwait(false);
-                    sessionId = detail.Session.Id;
+                    RequestHistoryEntry? objectiveEntry = await FindEntryByTraceAsync(_TenantAAdminClient, "/api/v1/objectives", objectiveTrace, "POST").ConfigureAwait(false);
+                    RequestHistoryEntry? conversationEntry = await FindEntryByTraceAsync(_TenantAAdminClient, "/api/v1/conversations", conversationTrace, "POST").ConfigureAwait(false);
+                    AssertNotNull(objectiveEntry, "Captured objective-create request");
+                    AssertNotNull(conversationEntry, "Captured conversation-create request");
 
-                    RequestHistoryEntry? backlogEntry = await FindEntryByTraceAsync(
-                        _TenantAAdminClient,
-                        "/api/v1/backlog",
-                        backlogTrace,
-                        "POST").ConfigureAwait(false);
-                    RequestHistoryEntry? refinementEntry = await FindEntryByTraceAsync(
-                        _TenantAAdminClient,
-                        "/api/v1/backlog/" + objectiveId + "/refinement-sessions",
-                        refinementTrace,
-                        "POST").ConfigureAwait(false);
-
-                    AssertNotNull(backlogEntry, "Captured backlog-create request");
-                    AssertNotNull(refinementEntry, "Captured backlog-refinement request");
-
-                    RequestHistoryRecord record = await ReadEntryAsync(_TenantAAdminClient, refinementEntry!.Id).ConfigureAwait(false);
-                    AssertNotNull(record.Detail, "Backlog-refinement detail");
-                    AssertNotNull(record.Detail!.RequestHeadersJson, "Backlog-refinement request headers");
-                    AssertNotNull(record.Detail.RequestBodyText, "Backlog-refinement request body");
+                    RequestHistoryRecord record = await ReadEntryAsync(_TenantAAdminClient, conversationEntry!.Id).ConfigureAwait(false);
+                    AssertNotNull(record.Detail, "Conversation detail");
+                    AssertNotNull(record.Detail!.RequestHeadersJson, "Conversation request headers");
+                    AssertNotNull(record.Detail.RequestBodyText, "Conversation request body");
 
                     Dictionary<string, string?> headers =
                         JsonHelper.Deserialize<Dictionary<string, string?>>(record.Detail.RequestHeadersJson!);
                     AssertEqual("[REDACTED]", headers["Authorization"], "Authorization header redaction");
-                    AssertEqual(captainId, JsonShape.TopLevelProperty(record.Detail.RequestBodyText!, "CaptainId")?.ScalarText, "captured body keeps the CaptainId");
+                    AssertEqual(objectiveId, JsonShape.TopLevelProperty(record.Detail.RequestBodyText!, "ObjectiveId")?.ScalarText, "captured body keeps the ObjectiveId");
                 }
                 finally
                 {
-                    if (!String.IsNullOrWhiteSpace(sessionId))
-                        await _TenantAAdminClient!.DeleteAsync("/api/v1/objective-refinement-sessions/" + sessionId).ConfigureAwait(false);
+                    if (!String.IsNullOrWhiteSpace(conversationId))
+                        await _TenantAAdminClient!.DeleteAsync("/api/v1/conversations/" + conversationId).ConfigureAwait(false);
                     if (!String.IsNullOrWhiteSpace(objectiveId))
-                        await _TenantAAdminClient!.DeleteAsync("/api/v1/backlog/" + objectiveId).ConfigureAwait(false);
-                    if (!String.IsNullOrWhiteSpace(captainId))
-                        await _TenantAAdminClient!.DeleteAsync("/api/v1/captains/" + captainId).ConfigureAwait(false);
+                        await _TenantAAdminClient!.DeleteAsync("/api/v1/objectives/" + objectiveId).ConfigureAwait(false);
                 }
             }));
 

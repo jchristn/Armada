@@ -1,6 +1,7 @@
 namespace Armada.Client
 {
     using System;
+    using System.Collections.Generic;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Client.Http;
@@ -8,7 +9,7 @@ namespace Armada.Client
     using Armada.Core.Models;
 
     /// <summary>
-    /// Organization API calls (<c>/api/v1/organization</c>, <c>/api/v1/team-connections</c>): who reports to whom, as far as the caller may see, and the connections between teams.
+    /// Organization API calls (<c>/api/v1/organization</c>, <c>/api/v1/team-connections</c>): who reports to whom, as far as the caller may see, the connections between teams, and advice about the organization.
     /// </summary>
     public sealed class OrganizationClient
     {
@@ -16,6 +17,7 @@ namespace Armada.Client
 
         private const string Root = "/api/v1/organization/tree";
         private const string Connections = "/api/v1/team-connections";
+        private const string Advice = "/api/v1/organization/advice";
         private readonly ArmadaTransport _Transport;
 
         #endregion
@@ -118,6 +120,36 @@ namespace Armada.Client
         {
             ArgumentException.ThrowIfNullOrEmpty(id);
             return _Transport.DeleteAsync<TeamConnection>($"{Connections}/{ArmadaQueryString.Escape(id)}", null, token);
+        }
+
+        /// <summary>
+        /// GET /api/v1/organization/advice: one page of advice about the organization, by kind and then employee name.
+        /// </summary>
+        /// <param name="query">Paging, Kind and EmployeeId, or null for the first page.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The page.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("getOrganizationAdvice")]
+        public Task<EnumerationResult<OrganizationAdvice>?> GetAdviceAsync(OrganizationAdviceQuery? query = null, CancellationToken token = default)
+        {
+            query ??= new OrganizationAdviceQuery();
+            List<string> parts = PagingArguments.Parts(query);
+            if (query.Kind.HasValue) parts.Add("kind=" + query.Kind.Value);
+            if (!String.IsNullOrWhiteSpace(query.EmployeeId)) parts.Add("employeeId=" + ArmadaQueryString.Escape(query.EmployeeId));
+            return _Transport.GetAsync<EnumerationResult<OrganizationAdvice>>(Advice + (parts.Count > 0 ? "?" + String.Join("&", parts) : ""), null, token);
+        }
+
+        /// <summary>
+        /// POST /api/v1/organization/advice/enumerate: the POST form of the advice list.
+        /// </summary>
+        /// <param name="query">Paging and filters, or null for the first page.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The page.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("enumerateOrganizationAdvice")]
+        public Task<EnumerationResult<OrganizationAdvice>?> EnumerateAdviceAsync(OrganizationAdviceQuery? query = null, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<EnumerationResult<OrganizationAdvice>>(Advice + "/enumerate", query ?? new OrganizationAdviceQuery(), null, token);
         }
 
         #endregion

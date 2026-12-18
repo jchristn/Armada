@@ -60,7 +60,7 @@ export function AssignmentBlockerCard({ blocker, onOpen }: { blocker: MissionAss
           icon="person-circle-outline"
           title={captain.captainName || captain.captainId}
           subtitle={captain.detail}
-          onPress={() => onOpen(captain.objectiveId ? `/backlog/${captain.objectiveId}` : `/captains/${captain.captainId}`)}
+          onPress={() => onOpen(`/captains/${captain.captainId}`)}
         />
       ))}
     </Section>

@@ -55,14 +55,15 @@ namespace Armada.Server.Mcp.Tools
         /// </summary>
         /// <param name="register">Tool registration delegate.</param>
         /// <param name="employees">Employee service.</param>
+        /// <param name="tree">Retirements that also close the inbox and revoke authority; null retires through the employee service.</param>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        public static void Register(RegisterToolDelegate register, EmployeeService employees)
+        public static void Register(RegisterToolDelegate register, EmployeeService employees, TreeOperationService? tree = null)
         {
             ArgumentNullException.ThrowIfNull(register);
             ArgumentNullException.ThrowIfNull(employees);
 
             register("create_employee",
-                "Create an employee in your tenant. With no manager it is a root that answers to a person.",
+                "Create an employee in your tenant. With no manager it is a root that answers to a person. A person's act: a run of an employee hires with hire_employee.",
                 new { type = "object", properties = Fields(false), required = new[] { "name" } },
                 async args =>
                 {
@@ -95,16 +96,22 @@ namespace Armada.Server.Mcp.Tools
                 });
 
             register("retire_employee",
-                "Retire an employee. Its record, history and name stay, and its direct reports move to the successor, or to its manager.",
+                "Retire an employee. Its record, history and name stay, its direct reports move to the successor, or to its manager, its open inbox items close and its authority is revoked. preview_retire shows what it would do.",
                 new
                 {
                     type = "object",
-                    properties = new { employeeId = _EmployeeId, successorId = new { type = "string", description = "Employee that takes over the direct reports" } },
+                    properties = new { employeeId = _EmployeeId, successorId = new { type = "string", description = "Employee that takes over the direct reports" }, reason = _Reason },
                     required = new[] { "employeeId" }
                 },
                 async args =>
                 {
                     EmployeeToolArgs request = Read<EmployeeToolArgs>(args);
+                    if (tree != null)
+                    {
+                        RetireRequest retire = new RetireRequest { SuccessorId = request.SuccessorId, Reason = request.Reason };
+                        return (await tree.RetireAsync(McpToolHelpers.ResolveCallerContext(), RequireId(request), retire, McpToolHelpers.CallToken).ConfigureAwait(false)).Employee!;
+                    }
+
                     return Result(await employees.RetireAsync(McpToolHelpers.ResolveCallerContext(), RequireId(request), request.SuccessorId, McpToolHelpers.CallToken).ConfigureAwait(false));
                 });
 

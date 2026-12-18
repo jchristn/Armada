@@ -99,7 +99,7 @@ It exits 0 (`ready`) when the provider can be used and 1 (`not_ready`) otherwise
 
 #### How Armada launches pi
 
-For each mission, Ask turn, or planning session Armada runs, in the dock (or turn) working directory:
+For each mission or conversation turn Armada runs, in the dock (or turn) working directory:
 
 ```bash
 pi -p --mode json --no-session [--approve] [--model provider/id] [--thinking off|minimal|low|medium|high] \

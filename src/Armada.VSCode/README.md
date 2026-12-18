@@ -77,7 +77,7 @@ and actions as the browser, following the VS Code theme.
   the status arrives and fills in Recent Missions when its rows do.
 - **Needs You**: every item waiting for you, each with the button that acts on it (approve or deny a review, answer a
   CLI permission request, act on a model alert, open the failure).
-- **Dispatch**, **Create Voyage** and **Planning**: vessel, pipeline, captain and Harbor pickers, each with a link to
+- **Dispatch**, **Create Voyage** and **Plan on a Vessel**: vessel, pipeline, captain and Harbor pickers, each with a link to
   manage what it offers; the backlog form picks its vessel.
 - **Activity**: All Activity over the last hour, day, week or month (or all time), API Requests with its chart,
   Events, Signals, the Token Usage heatmap, Captain Usage and Concurrency.

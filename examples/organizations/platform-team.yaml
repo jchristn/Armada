@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jchristn/Armada/main/docs/schemas/organization-manifest.v1.schema.json
+#
+# A platform team as an Armada organization manifest. Preview it, then apply it:
+#
+#   armada org apply examples/organizations/platform-team.yaml --dry-run
+#   armada org apply examples/organizations/platform-team.yaml --reason "Platform team"
+#
+# Captains and logins are named by name. One this Admiral does not have goes on the setup checklist.
+apiVersion: armada.organization/v1
+kind: Organization
+name: Platform
+description: Builds and runs the shared platform.
+employees:
+  - name: Platform Lead
+    title: Head of Platform
+    duties: [Plan, Specify]
+    routing:
+      defaultCaptain: planner
+
+  - name: Platform Builder
+    title: Backend engineer
+    manager: Platform Lead
+    duties: [Build]
+    instructions: |
+      You build the platform's services in C#.
+      Keep changes small, run the tests before you finish, and say what you changed.
+    routing:
+      selectionStrategy: MostRemainingAllowance
+      captainPriorities:
+        - runtime: ClaudeCode
+          minimumTier: Standard
+        - runtime: Codex
+      stageBudgetMinutes: 45
+      overrunAction: RerouteThenTierUp
+    authority:
+      - kind: Dispatch
+        scopes:
+          - kind: Fleet
+            value: "*"
+        reason: Starts its own follow-up work.
+
+  - name: Platform Tester
+    title: Test engineer
+    manager: Platform Lead
+    duties: [Test, Lint]
+
+  - name: Platform Reviewer
+    manager: Platform Lead
+    shared: true
+    duties: [Judge]

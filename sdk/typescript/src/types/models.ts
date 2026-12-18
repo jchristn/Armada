@@ -456,7 +456,7 @@ export type MissionStatus =
 export type VoyageStatus = 'Building' | 'Open' | 'InProgress' | 'Complete' | 'Failed' | 'Cancelled';
 
 /** Wire values of CaptainStateEnum. */
-export type CaptainState = 'Idle' | 'Working' | 'Planning' | 'Refining' | 'Stalled' | 'Stopping' | 'Quarantined' | 'Analyzing';
+export type CaptainState = 'Idle' | 'Working' | 'Stalled' | 'Stopping' | 'Quarantined' | 'Analyzing';
 
 export interface Captain {
   /** True when a Harbor running this captain's work is missing an expected capability flag; absent on older servers. */
@@ -471,8 +471,6 @@ export interface Captain {
   tenantId: string | null;
   name: string;
   runtime: string;
-  supportsPlanningSessions: boolean;
-  planningSessionSupportReason: string | null;
   systemInstructions: string | null;
   model: string | null;
   modelEndpointId?: string | null;
@@ -706,9 +704,6 @@ export interface MissionAssignmentCaptainStatus {
   state: string;
   detail: string;
   missionId: string | null;
-  planningSessionId: string | null;
-  refinementSessionId: string | null;
-  objectiveId: string | null;
   quarantineUntilUtc: string | null;
   quarantineReason: string | null;
   eligibleForMission?: boolean | null;
@@ -1074,8 +1069,8 @@ export interface Voyage {
   lastUpdateUtc: string;
   autoMergePullRequests: boolean | null;
   landingMode: string | null;
-  sourcePlanningSessionId?: string | null;
-  sourcePlanningMessageId?: string | null;
+  sourceConversationId?: string | null;
+  sourceMessageId?: string | null;
   selectedPlaybooks?: SelectedPlaybook[];
   /** Per-employee assignment rows (1.6.0, voyage_captain_assignments). */
   captainAssignments?: CaptainAssignmentOverride[] | null;
@@ -1236,7 +1231,6 @@ export interface Objective {
   refinementSummary: string | null;
   suggestedPipelineId: string | null;
   suggestedPlaybooks: SelectedPlaybook[];
-  refinementSessionIds: string[];
   sourceProvider: string | null;
   sourceType: string | null;
   sourceId: string | null;
@@ -1251,7 +1245,8 @@ export interface Objective {
   evidenceLinks: string[];
   fleetIds: string[];
   vesselIds: string[];
-  planningSessionIds: string[];
+  /** Conversations about the objective, including the planning and refinement sessions that 2.0.0 carried over. */
+  conversationIds: string[];
   voyageIds: string[];
   missionIds: string[];
   checkRunIds: string[];
@@ -1271,7 +1266,7 @@ export interface ObjectiveQuery extends PageParams {
   parentObjectiveId?: string | null;
   vesselId?: string | null;
   fleetId?: string | null;
-  planningSessionId?: string | null;
+  conversationId?: string | null;
   voyageId?: string | null;
   missionId?: string | null;
   checkRunId?: string | null;
@@ -1315,8 +1310,7 @@ export interface ObjectiveUpsertRequest {
   evidenceLinks?: string[] | null;
   fleetIds?: string[] | null;
   vesselIds?: string[] | null;
-  planningSessionIds?: string[] | null;
-  refinementSessionIds?: string[] | null;
+  conversationIds?: string[] | null;
   voyageIds?: string[] | null;
   missionIds?: string[] | null;
   checkRunIds?: string[] | null;
@@ -1440,56 +1434,9 @@ export interface GitHubPullRequestDetail {
   mergedUtc: string | null;
 }
 
-export interface PlanningSession {
-  id: string;
-  tenantId: string | null;
-  userId: string | null;
-  captainId: string;
-  vesselId: string;
-  fleetId: string | null;
-  dockId: string | null;
-  branchName: string | null;
-  title: string;
-  status: string;
-  pipelineId: string | null;
-  processId: number | null;
-  failureReason: string | null;
-  createdUtc: string;
-  startedUtc: string | null;
-  completedUtc: string | null;
-  lastUpdateUtc: string;
-  selectedPlaybooks?: SelectedPlaybook[];
-}
 
-export interface PlanningSessionMessage {
-  id: string;
-  planningSessionId: string;
-  tenantId: string | null;
-  userId: string | null;
-  role: string;
-  sequence: number;
-  content: string;
-  isSelectedForDispatch: boolean;
-  createdUtc: string;
-  lastUpdateUtc: string;
-  metrics?: CaptainChatMetrics | null;
-}
 
-/** Planning session detail as the server returns it: counts instead of the transcript (paged separately). */
-export interface PlanningSessionDetail {
-  session: PlanningSession;
-  /** Number of transcript messages; read them with listPlanningSessionMessages. */
-  messageCount: number;
-  /** Number of objectives linked to the session that the caller can see. */
-  linkedObjectiveCount?: number;
-  captain: Captain | null;
-  vessel: Vessel | null;
-}
 
-/** Client-side view of a planning session: the detail plus the transcript pages loaded so far, oldest first. */
-export interface PlanningSessionView extends PlanningSessionDetail {
-  messages: PlanningSessionMessage[];
-}
 
 /** Paging for the POST .../enumerate routes: 1 to 1000 records (default 10), newest first unless CreatedAscending. */
 export interface PagedQuery extends PageParams {
@@ -1497,112 +1444,18 @@ export interface PagedQuery extends PageParams {
   status?: string;
 }
 
-export type ObjectiveRefinementSessionStatus =
-  | 'Created'
-  | 'Active'
-  | 'Responding'
-  | 'Stopping'
-  | 'Stopped'
-  | 'Completed'
-  | 'Failed';
 
-export interface ObjectiveRefinementSession {
-  id: string;
-  objectiveId: string;
-  tenantId: string | null;
-  userId: string | null;
-  captainId: string;
-  fleetId: string | null;
-  vesselId: string | null;
-  title: string;
-  status: ObjectiveRefinementSessionStatus;
-  processId: number | null;
-  failureReason: string | null;
-  createdUtc: string;
-  startedUtc: string | null;
-  completedUtc: string | null;
-  lastUpdateUtc: string;
-}
 
-export interface ObjectiveRefinementMessage {
-  id: string;
-  objectiveRefinementSessionId: string;
-  objectiveId: string;
-  tenantId: string | null;
-  userId: string | null;
-  role: string;
-  sequence: number;
-  content: string;
-  isSelected: boolean;
-  createdUtc: string;
-  lastUpdateUtc: string;
-}
 
-/** Refinement session detail as the server returns it: a message count instead of the transcript (paged separately). */
-export interface ObjectiveRefinementSessionDetail {
-  session: ObjectiveRefinementSession;
-  /** Number of transcript messages; read them with listObjectiveRefinementMessages. */
-  messageCount: number;
-  captain: Captain | null;
-  vessel: Vessel | null;
-  objective: Objective | null;
-}
 
-/** Client-side view of a refinement session: the detail plus the transcript pages loaded so far, oldest first. */
-export interface ObjectiveRefinementSessionView extends ObjectiveRefinementSessionDetail {
-  messages: ObjectiveRefinementMessage[];
-}
 
-export interface ObjectiveRefinementSessionCreateRequest {
-  captainId: string;
-  fleetId?: string | null;
-  vesselId?: string | null;
-  title?: string | null;
-  initialMessage?: string | null;
-}
 
-export interface ObjectiveRefinementMessageRequest {
-  content: string;
-}
 
-export interface ObjectiveRefinementSummaryRequest {
-  messageId?: string | null;
-}
 
-export interface ObjectiveRefinementSummaryResponse {
-  sessionId: string;
-  messageId: string | null;
-  summary: string;
-  acceptanceCriteria: string[];
-  nonGoals: string[];
-  rolloutConstraints: string[];
-  suggestedPipelineId: string | null;
-  method: string;
-}
 
-export interface ObjectiveRefinementApplyRequest {
-  messageId?: string | null;
-  markMessageSelected?: boolean;
-  promoteBacklogState?: boolean;
-}
 
-export interface ObjectiveRefinementApplyResponse {
-  summary: ObjectiveRefinementSummaryResponse;
-  objective: Objective;
-}
 
-export interface PlanningSessionSummaryRequest {
-  messageId?: string;
-  title?: string;
-}
 
-export interface PlanningSessionSummaryResponse {
-  sessionId: string;
-  messageId: string;
-  title: string;
-  description: string;
-  method: string;
-}
 
 export type PlaybookDeliveryMode =
   | 'InlineFullContent'
@@ -3284,10 +3137,8 @@ export interface RequestHistoryQuery extends PageParams {
 /** SourceType values written by the server's HistoricalTimelineService. */
 export type HistoricalTimelineSourceType =
   | 'Objective'
-  | 'ObjectiveRefinementSession'
   | 'Mission'
   | 'Voyage'
-  | 'Planning'
   | 'MergeEntry'
   | 'CheckRun'
   | 'Release'
@@ -3365,31 +3216,8 @@ export interface DispatchRequest {
   captainTarget?: CaptainTarget | null;
 }
 
-export interface PlanningSessionCreateRequest {
-  title?: string;
-  captainId: string;
-  vesselId: string;
-  fleetId?: string;
-  pipelineId?: string;
-  selectedPlaybooks?: SelectedPlaybook[];
-  objectiveId?: string;
-  /** Run the session on this Harbor (its dock and every turn); omitted lets routing choose. */
-  harborId?: string;
-}
 
-export interface PlanningSessionMessageRequest {
-  content: string;
-  showThinking?: boolean;
-  stream?: boolean;
-}
 
-export interface PlanningSessionDispatchRequest {
-  messageId?: string;
-  title?: string;
-  description?: string;
-  /** Who runs the dispatched missions (1.6.0); null keeps normal routing. */
-  captainTarget?: CaptainTarget | null;
-}
 
 export interface VoyageCreateRequest {
   approvalOptions?: RunApprovalOptions | null;
@@ -4675,6 +4503,10 @@ export interface Conversation {
   harborId?: string | null;
   /** The folder the captain runs in on the machine that runs the turn, or null for a temporary scratch folder. */
   workingDirectory?: string | null;
+  /** The reading dock (dck_) the conversation's turns read the vessel in, while it holds one (AG-3.13). Nothing in it is landed. */
+  dockId?: string | null;
+  /** Playbooks the conversation's turns are given, each with how it is delivered (needs a vessel). */
+  selectedPlaybooks?: SelectedPlaybook[];
   createdUtc?: string;
   lastUpdateUtc?: string;
 }
@@ -5077,10 +4909,12 @@ export interface ConversationToolCallQuery extends PagedQuery {
 
 export interface ConversationCreateRequest {
   title?: string;
-  /** Executive to talk to; the built-in one when left out. */
+  /** Employee to talk to, any the caller can see; the built-in executive when left out. */
   employeeId?: string | null;
   vesselId?: string | null;
   objectiveId?: string | null;
+  /** Playbooks for the conversation's turns (needs a vessel). */
+  selectedPlaybooks?: SelectedPlaybook[] | null;
   shared?: boolean;
   captainId?: string | null;
   harborId?: string | null;
@@ -5107,6 +4941,12 @@ export interface AuthorityGrantRequest {
   parallelLimit?: number | null;
   headcountLimit?: number | null;
   depthLimit?: number | null;
+  /** Retune only: retunes the holder may make in its team per period. */
+  retuneLimit?: number | null;
+  /** Retune only: hours of the RetuneLimit period (default 24). */
+  retunePeriodHours?: number | null;
+  /** Retune only: every retune under this item must be tried first. */
+  trialRequired?: boolean;
   expiresUtc?: string | null;
   reason?: string | null;
 }
@@ -5126,6 +4966,9 @@ export interface AuthorityItem {
   parallelLimit: number | null;
   headcountLimit: number | null;
   depthLimit: number | null;
+  retuneLimit?: number | null;
+  retunePeriodHours?: number | null;
+  trialRequired?: boolean;
   grantedByUserId: string | null;
   grantedByEmployeeId: string | null;
   /** The item it was passed down from. */
@@ -5341,6 +5184,8 @@ export interface ConversationUpdateRequest {
   harborId?: string;
   /** The folder the captain runs in on the machine that runs the turn ('~' is that machine's home); '' clears it. */
   workingDirectory?: string;
+  /** Playbooks for the conversation's turns; an empty list clears them. */
+  selectedPlaybooks?: SelectedPlaybook[];
 }
 
 /** One entry of `GET /api/v1/conversations/actions`. */
@@ -6971,8 +6816,8 @@ export type LineageState = 'Open' | 'Frozen' | 'Closed';
 export type FreezeScope = 'Employee' | 'Subtree' | 'Lineage' | 'Tenant' | 'Server';
 export type FreezeState = 'Active' | 'Released';
 export type FreezePlacer = 'Person' | 'Manager' | 'Guard';
-export type FreezableWorkKind = 'Mission' | 'Turn' | 'CheckRun' | 'FleetActionRun' | 'BatteryRun' | 'PlanningSession' | 'RefinementSession';
-export type GuardName = 'LineageWork' | 'LineageAge' | 'RootsOpened' | 'RunsPerDay' | 'DelegationDepth';
+export type FreezableWorkKind = 'Mission' | 'Turn' | 'CheckRun' | 'FleetActionRun' | 'BatteryRun';
+export type GuardName = 'LineageWork' | 'LineageAge' | 'RootsOpened' | 'RunsPerDay' | 'DelegationDepth' | 'RetuneInterval' | 'RetuneOscillation' | 'ShadowReplays' | 'TreeDepth' | 'Span' | 'Headcount' | 'HireRate';
 
 /** A person that a lineage runs for. */
 export interface LineagePerson {
@@ -7037,7 +6882,7 @@ export interface GuardEvent {
   id: string;
   tenantId: string | null;
   guard: GuardName;
-  action: 'Refuse' | 'FreezeLineage' | 'FreezeOrganization';
+  action: 'Refuse' | 'FreezeLineage' | 'FreezeOrganization' | 'RequestApproval';
   lineageId: string | null;
   rootLineageId: string | null;
   employeeId: string | null;
@@ -7351,6 +7196,39 @@ export interface TeamConnection {
   lastUpdateUtc: string;
 }
 
+// ==================== Hiring and employee templates (2.0.0, AG-3.1, AG-3.2) ====================
+
+/** Where an employee template came from. */
+export type EmployeeTemplateSource = 'BuiltIn' | 'Library' | 'Imported' | 'Custom';
+
+/** What came of a hire. */
+export type HireOutcome = 'Hired' | 'Requested' | 'Refused';
+
+/** A job description an employee is hired from. */
+export interface EmployeeTemplate {
+  id: string;
+  tenantId: string | null;
+  name: string;
+  title: string;
+  description: string | null;
+  category: string | null;
+  duties: Duty[];
+  /** Duties the role names that this version does not have yet (Research, Triage, Release). */
+  plannedDuties: string[];
+  instructions: string | null;
+  promptTemplateName: string | null;
+  suggestedSkills: string[];
+  suggestedEnvelope: string | null;
+  suggestedRouting: EmployeeCaptainPriority[];
+  /** Name of the role it usually reports to. */
+  reportsTo: string | null;
+  source: EmployeeTemplateSource;
+  libraryName: string | null;
+  createdByUserId: string | null;
+  createdUtc: string;
+  lastUpdateUtc: string;
+}
+
 export interface TeamConnectionRequest { firstEmployeeId: string; secondEmployeeId: string; reason?: string | null }
 
 export interface TeamConnectionQuery extends PageParams {
@@ -7358,4 +7236,536 @@ export interface TeamConnectionQuery extends PageParams {
   employeeId?: string | null;
   createdAfter?: string | null;
   createdBefore?: string | null;
+}
+
+// ==================== Organization manifests, advice and stage resolution (2.0.0) ====================
+
+/** Kind of a step of a manifest apply. */
+export type ManifestStepKind = 'Create' | 'Change' | 'Move' | 'Retire' | 'GrantAuthority' | 'CreateTemplate' | 'ChangeTemplate' | 'SetSkills' | 'SetCard' | 'ConnectTeams';
+/** What became of a step of a manifest apply. */
+export type ManifestStepOutcome = 'Planned' | 'Applied' | 'Requested' | 'Refused' | 'Failed' | 'Reverted' | 'NotReverted';
+/** State of a manifest apply. */
+export type ManifestApplyStatus = 'Applied' | 'PartlyApplied' | 'Reverted' | 'PartlyReverted';
+/** How a revert undoes a step. */
+export type ManifestInverseKind = 'None' | 'Retire' | 'Rollback' | 'Restore' | 'Move' | 'Revoke' | 'RestoreTemplate' | 'RestoreSkills' | 'RestoreCard' | 'Disconnect';
+/** Kind of an item of the setup checklist. */
+export type ManifestChecklistKind = 'Captain' | 'Login' | 'Authority' | 'Approval' | 'Executive' | 'Skill' | 'AgentCard' | 'TeamConnection' | 'Retired';
+/** Kind of organization advice. */
+export type OrganizationAdviceKind = 'Idle' | 'AtSpanLimit' | 'DuplicateDefinition' | 'NoCaptain' | 'CardLint';
+/** Which rule chose the employee of a stage. */
+export type StageEmployeeSource = 'None' | 'Assignment' | 'Stage' | 'Subtree' | 'Shared' | 'BuiltIn';
+
+export interface ManifestExport {
+  apiVersion: string;
+  /** The manifest, YAML. */
+  text: string;
+  employeeCount: number;
+  notes: string[];
+}
+
+export interface ManifestApplyRequest {
+  /** The manifest, YAML starting with apiVersion. */
+  manifest: string;
+  reason?: string | null;
+  /** Grant the authority the manifest asks for (a signed-in person with an elevation). */
+  grantAuthority?: boolean;
+  /** Apply only these employees of the manifest, by name. */
+  only?: string[];
+}
+
+export interface ManifestValidationError {
+  line: number;
+  column: number;
+  path: string;
+  message: string;
+}
+
+export interface ManifestFieldChange {
+  field: string;
+  before: string | null;
+  after: string | null;
+}
+
+export interface ManifestInverse {
+  kind: ManifestInverseKind;
+  employeeId: string | null;
+  revisionNumber: number | null;
+  appliedRevisionId: string | null;
+  restoresPlace: boolean;
+  title: string | null;
+  description: string | null;
+  parentEmployeeId: string | null;
+  shared: boolean;
+  itemId: string | null;
+  templateName: string | null;
+  templateContent: string | null;
+  appliedContentHash: string | null;
+  /** Skill ids attached before the apply, for RestoreSkills. */
+  skills?: string[] | null;
+  /** What was written over the Agent Card before the apply, for RestoreCard. */
+  card?: AgentCardOverrides | null;
+}
+
+export interface ManifestStep {
+  order: number;
+  kind: ManifestStepKind;
+  employeeName: string;
+  employeeId: string | null;
+  /** Line of the manifest the step comes from. */
+  line: number;
+  changes: ManifestFieldChange[];
+  outcome: ManifestStepOutcome;
+  message: string | null;
+  inverse: ManifestInverse | null;
+}
+
+export interface ManifestChecklistItem {
+  order: number;
+  kind: ManifestChecklistKind;
+  text: string;
+  employees: string[];
+  command: string | null;
+}
+
+export interface ManifestPlan {
+  valid: boolean;
+  apiVersion: string | null;
+  name: string | null;
+  errors: ManifestValidationError[];
+  steps: ManifestStep[];
+  checklist: ManifestChecklistItem[];
+  widensAuthority: boolean;
+}
+
+export interface ManifestApply {
+  id: string;
+  tenantId: string;
+  userId: string | null;
+  employeeId: string | null;
+  lineageId: string | null;
+  manifestName: string | null;
+  apiVersion: string;
+  manifestHash: string;
+  reason: string | null;
+  status: ManifestApplyStatus;
+  steps: ManifestStep[];
+  checklist: ManifestChecklistItem[];
+  proposalId: string | null;
+  createdUtc: string;
+  revertedUtc: string | null;
+  revertedByUserId: string | null;
+  revertReason: string | null;
+}
+
+export interface ManifestApplyQuery extends PageParams {
+  order?: 'CreatedAscending' | 'CreatedDescending';
+  createdAfter?: string | null;
+  createdBefore?: string | null;
+}
+
+export interface OrganizationAdvice {
+  kind: OrganizationAdviceKind;
+  employeeId: string;
+  employeeName: string;
+  relatedEmployeeId: string | null;
+  relatedEmployeeName: string | null;
+  message: string;
+  suggestion: string;
+}
+
+export interface OrganizationAdviceQuery extends PageParams {
+  kind?: OrganizationAdviceKind | null;
+  employeeId?: string | null;
+}
+
+export interface StageResolutionPreviewRequest {
+  /** Employee id or name whose dispatch to preview. */
+  dispatchingEmployee?: string | null;
+  /** Employee assigned to the work. */
+  employee?: string | null;
+  duty?: Duty | null;
+}
+
+export interface StageResolutionLine {
+  order: number;
+  duty: Duty | null;
+  employeeId: string | null;
+  employeeName: string | null;
+  source: StageEmployeeSource;
+  explanation: string;
+}
+
+export interface StageResolutionPreview {
+  pipelineId: string;
+  pipelineName: string;
+  dispatchingEmployeeId: string | null;
+  stages: StageResolutionLine[];
+}
+
+/** A class of change to an employee's definition (AG-3.6). */
+export type RetuneClass = 'Instructions' | 'Skills' | 'Tools' | 'Routing' | 'Duties' | 'StandingOrder' | 'WakeTuning' | 'Envelope';
+
+/** What a retune does. */
+export type RetuneEffect = 'Activates' | 'StartsTrial' | 'StartsShadowRun' | 'WritesProjectOverride' | 'BecomesRequest' | 'Refused';
+
+export type RetuneTrialKind = 'Trial' | 'Shadow';
+export type RetuneTrialState = 'Running' | 'Finished' | 'Stopped';
+export type RetuneTrialOutcome = 'Better' | 'Worse' | 'Inconclusive' | 'Stopped';
+export type TreeOperationKind = 'Move' | 'Retire' | 'Restore';
+
+/** Why an organization change was refused; code is Locked, EvidenceRequired, TrialRequired, Cycle and the like. */
+export interface OrganizationRefusal {
+  code: string;
+  message: string;
+}
+
+export interface DefinitionChange {
+  field: string;
+  class: RetuneClass | null;
+  before: string | null;
+  after: string | null;
+}
+
+/** How to try a retune first. */
+export interface RetuneTrialOptions {
+  kind?: RetuneTrialKind;
+  /** Share of real missions, 1 to 100 (default 20; above 20 a person's). */
+  sharePercent?: number | null;
+  windowMissions?: number | null;
+  maxHours?: number | null;
+  /** Shadow runs: finished missions to replay (default 10). */
+  replayCount?: number | null;
+  missionIds?: string[] | null;
+  packId?: string | null;
+}
+
+export interface RetuneRouting {
+  defaultCaptainId?: string | null;
+  captainPriorities?: EmployeeCaptainPriority[] | null;
+  ladder?: EmployeeCaptainPriority[] | null;
+  selectionStrategy?: string | null;
+  priorityAvailability?: string | null;
+  priorityExhaustion?: string | null;
+  firstResponseTimeoutMs?: number | null;
+  stageBudgetMinutes?: number | null;
+  overrunAction?: string | null;
+}
+
+/** A change to an employee's definition by class. */
+export interface RetuneRequest {
+  promptTemplateName?: string | null;
+  instructions?: string | null;
+  additionalInstructions?: string | null;
+  duties?: Duty[] | null;
+  routing?: RetuneRouting | null;
+  skillIds?: string[] | null;
+  vesselId?: string | null;
+  fleetId?: string | null;
+  reason?: string | null;
+  evidence?: string[] | null;
+  confirmationMessageId?: string | null;
+  trial?: RetuneTrialOptions | null;
+}
+
+export interface RetuneEvidenceCheck {
+  id: string;
+  kind: string;
+  found: boolean;
+  concernsEmployee: boolean;
+  recurred: boolean;
+  detail: string | null;
+}
+
+export interface RetunePreview {
+  employeeId: string;
+  employeeName: string;
+  classes: RetuneClass[];
+  changes: DefinitionChange[];
+  origin: EmployeeRevisionOrigin;
+  evidence: RetuneEvidenceCheck[];
+  lockedFields: string[];
+  matchesRevision: number | null;
+  effect: RetuneEffect;
+  allowed: boolean;
+  needsApproval: boolean;
+  refusals: OrganizationRefusal[];
+  projectProfileId: string | null;
+  explanation: string;
+}
+
+/** A trial or shadow run of a draft revision. */
+export interface RetuneTrial {
+  id: string;
+  tenantId: string | null;
+  employeeId: string;
+  kind: RetuneTrialKind;
+  state: RetuneTrialState;
+  outcome: RetuneTrialOutcome | null;
+  revisionId: string;
+  revisionNumber: number;
+  baselineRevisionId: string | null;
+  origin: EmployeeRevisionOrigin;
+  sharePercent: number;
+  windowMissions: number;
+  deadlineUtc: string | null;
+  sourceMissionIds: string[];
+  packId: string | null;
+  voyageId: string | null;
+  candidateRuns: number;
+  candidatePassed: number;
+  baselineRuns: number;
+  baselinePassed: number;
+  summary: string | null;
+  reason: string | null;
+  createdUtc: string;
+  finishedUtc: string | null;
+}
+
+export interface RetuneResult {
+  preview: RetunePreview;
+  employee: Employee | null;
+  revision: EmployeeRevision | null;
+  trial: RetuneTrial | null;
+  projectProfile: ProjectProfile | null;
+  proposalId: string | null;
+}
+
+export interface EmployeeLock {
+  employeeId: string;
+  field: string;
+  lockedByUserId: string | null;
+  reason: string | null;
+  createdUtc: string;
+}
+
+export interface EmployeeLocks {
+  employeeId: string;
+  locks: EmployeeLock[];
+  lockableFields: string[];
+}
+
+export interface TrialStartRequest {
+  revisionNumber: number;
+  options?: RetuneTrialOptions;
+  reason?: string | null;
+}
+
+export interface TrialQuery extends PageParams {
+  employeeId?: string;
+  kind?: RetuneTrialKind;
+  status?: RetuneTrialState;
+}
+
+export interface EvaluationSetApproval {
+  tenantId: string;
+  packId: string;
+  approvedByUserId: string | null;
+  authorEmployeeId: string | null;
+  reason: string | null;
+  createdUtc: string;
+}
+
+export interface MoveRequest {
+  managerId?: string | null;
+  ownerUserId?: string | null;
+  reason?: string | null;
+}
+
+export interface RetireRequest {
+  successorId?: string | null;
+  reason?: string | null;
+}
+
+export interface AuthorityChange {
+  itemId: string;
+  employeeId: string;
+  employeeName: string;
+  kind: AuthorityKind;
+  reason: string;
+}
+
+export interface MovePreview {
+  employeeId: string;
+  employeeName: string;
+  fromManagerId: string | null;
+  fromManagerName: string | null;
+  toManagerId: string | null;
+  toManagerName: string | null;
+  moving: number;
+  authorityLost: AuthorityChange[];
+  refusals: OrganizationRefusal[];
+}
+
+export interface OrganizationMember {
+  id: string;
+  name: string;
+  title: string | null;
+}
+
+export interface OpenWorkItem {
+  kind: string;
+  id: string;
+  title: string;
+  status: string;
+}
+
+export interface RetirePreview {
+  employeeId: string;
+  employeeName: string;
+  successorId: string | null;
+  successorName: string | null;
+  directReports: OrganizationMember[];
+  openWork: OpenWorkItem[];
+  standingOrders: string[];
+  secretGrants: string[];
+  authority: AuthorityChange[];
+  refusals: OrganizationRefusal[];
+}
+
+export interface TreeOperationResult {
+  kind: TreeOperationKind;
+  employee: Employee | null;
+  authorityRevoked: AuthorityChange[];
+  reportsMoved: string[];
+  inboxItemsClosed: number;
+}
+
+/** A template to create, or the fields to change. */
+export interface EmployeeTemplateRequest {
+  name?: string | null;
+  title?: string | null;
+  description?: string | null;
+  category?: string | null;
+  duties?: Duty[] | null;
+  instructions?: string | null;
+  promptTemplateName?: string | null;
+  suggestedSkills?: string[] | null;
+  suggestedEnvelope?: string | null;
+  suggestedRouting?: EmployeeCaptainPriority[] | null;
+  reportsTo?: string | null;
+}
+
+/** A role file to import, or a library name. */
+export interface EmployeeTemplateImportRequest {
+  markdown?: string | null;
+  libraryName?: string | null;
+  name?: string | null;
+}
+
+/** Filters of the template list. */
+export interface EmployeeTemplateQuery extends PageParams {
+  order?: 'CreatedAscending' | 'CreatedDescending';
+  createdAfter?: string | null;
+  createdBefore?: string | null;
+  source?: EmployeeTemplateSource | null;
+  duty?: Duty | null;
+}
+
+/** A role of the library that ships with Armada. */
+export interface EmployeeTemplateLibraryEntry {
+  name: string;
+  title: string;
+  category: string | null;
+  description: string | null;
+  duties: Duty[];
+  plannedDuties: string[];
+  reportsTo: string | null;
+  /** Place in the order a whole company is hired in, from 1. */
+  order: number;
+  /** Whether the caller's tenant has added it. */
+  added: boolean;
+  /** The whole file, on a single entry only. */
+  markdown: string | null;
+}
+
+/** A hire. */
+export interface HireRequest {
+  name?: string | null;
+  title?: string | null;
+  description?: string | null;
+  templateId?: string | null;
+  duties?: Duty[] | null;
+  instructions?: string | null;
+  promptTemplateName?: string | null;
+  parentEmployeeId?: string | null;
+  defaultCaptainId?: string | null;
+  captainPriorities?: EmployeeCaptainPriority[] | null;
+  authority?: AuthorityGrantRequest[] | null;
+  reason?: string | null;
+}
+
+/** An authority item asked for and what it was cut down to. */
+export interface HireAuthorityLine {
+  asked: AuthorityGrantRequest;
+  granted: AuthorityItem | null;
+  cut: boolean;
+  why: string | null;
+}
+
+/** One hire guard with its limit and what it would count with the hire. */
+export interface HireGuardLine {
+  guard: GuardName;
+  enabled: boolean;
+  limit: number;
+  used: number;
+  passes: boolean;
+  action: 'Refuse' | 'RequestApproval';
+}
+
+/** What a hire would do. */
+export interface HirePreview {
+  outcome: HireOutcome;
+  message: string | null;
+  code: string | null;
+  guard: GuardName | null;
+  employee: Employee;
+  templateId: string | null;
+  origin: EmployeeRevisionOrigin;
+  hirerEmployeeId: string | null;
+  authority: HireAuthorityLine[];
+  guards: HireGuardLine[];
+}
+
+/** What a hire did. */
+export interface HireResult {
+  outcome: HireOutcome;
+  employee: Employee | null;
+  revision: EmployeeRevision | null;
+  authority: AuthorityItem[];
+  hireRequestId: string | null;
+  guard: GuardName | null;
+  message: string;
+}
+
+/** A hire waiting for a person, or decided. */
+export interface HireRequestRecord {
+  id: string;
+  tenantId: string | null;
+  status: ProposalStatus;
+  employeeId: string | null;
+  employeeName: string | null;
+  conversationId: string | null;
+  lineageId: string | null;
+  hire: HireRequest;
+  summary: string;
+  reasonText: string | null;
+  missingKind: AuthorityKind | null;
+  decidedByUserId: string | null;
+  decidedUtc: string | null;
+  decisionReason: string | null;
+  resultText: string | null;
+  createdUtc: string;
+}
+
+/** Filters of the hire request list. */
+export interface HireRequestQuery extends PageParams {
+  order?: 'CreatedAscending' | 'CreatedDescending';
+  employeeId?: string | null;
+  status?: ProposalStatus | null;
+}
+
+/** A person's answer to a hire request: the hire as edited, and why. */
+export interface HireRequestAnswer {
+  hire?: HireRequest | null;
+  reason?: string | null;
 }

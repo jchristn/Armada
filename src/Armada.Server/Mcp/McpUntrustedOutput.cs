@@ -59,13 +59,6 @@ namespace Armada.Server.Mcp
                 case Mission mission: return GuardMission(mission);
                 case StageOutcome outcome: return GuardOutcome(outcome);
                 case EnumerationResult<StageOutcome> page: return GuardPage(page, GuardOutcome);
-                case ObjectiveRefinementSessionDetail detail:
-                    if (!ImportedObjectiveText.IsImported(detail.Objective)) return detail;
-                    detail.Objective = GuardObjective(detail.Objective!);
-                    return detail;
-                case ObjectiveRefinementApplyResponse applied:
-                    applied.Objective = GuardObjective(applied.Objective);
-                    return applied;
                 case BlackBoxObjectChunk chunk:
                     if (String.Equals(chunk.Encoding, "utf-8", StringComparison.OrdinalIgnoreCase))
                         chunk.Content = UntrustedContent.WrapPart(UntrustedSourceEnum.BlackBoxEvidence, chunk.Content, chunk.Name);

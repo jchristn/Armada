@@ -8,7 +8,6 @@ import * as auth from '../auth/AuthContext';
 import { ObjectivesScreen as ObjectivesRoute } from '../screens/objectives/ObjectivesScreen';
 import BacklogItemRoute from '../app/(app)/(work)/backlog/[id]';
 import { BuildProviders, buildSockets, page } from '../test/buildFixtures';
-import { serveTranscriptsFromDetails } from '../test/transcripts';
 
 jest.mock('armada-ai-client', () => require('../test/buildClientMock').buildClientMockFactory());
 // An iPad in landscape (1180 x 820).
@@ -19,16 +18,15 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 
 const api = client as jest.Mocked<typeof client>;
 
-beforeEach(() => serveTranscriptsFromDetails(api as unknown as Record<string, jest.Mock>));
 const realUseAuth = auth.useAuth;
 
 function objective(over: Partial<Objective>): Objective {
   return {
     id: 'obj_a', tenantId: null, userId: null, title: 'Alpha', description: null, status: 'Draft', kind: 'Feature', category: null,
     priority: 'P2', rank: 1, backlogState: 'Inbox', effort: 'M', owner: null, targetVersion: null, dueUtc: null, parentObjectiveId: null,
-    blockedByObjectiveIds: [], refinementSummary: null, suggestedPipelineId: null, suggestedPlaybooks: [], refinementSessionIds: [],
+    blockedByObjectiveIds: [], refinementSummary: null, suggestedPipelineId: null, suggestedPlaybooks: [],
     sourceProvider: null, sourceType: null, sourceId: null, sourceUrl: null, sourceUpdatedUtc: null, tags: [], acceptanceCriteria: [],
-    nonGoals: [], rolloutConstraints: [], evidenceLinks: [], fleetIds: [], vesselIds: [], planningSessionIds: [], voyageIds: [],
+    nonGoals: [], rolloutConstraints: [], evidenceLinks: [], fleetIds: [], vesselIds: [], conversationIds: [], voyageIds: [],
     missionIds: [], checkRunIds: [], releaseIds: [], deploymentIds: [], incidentIds: [], createdUtc: '2026-10-07T12:00:00Z',
     lastUpdateUtc: '2026-10-07T12:00:00Z', completedUtc: null, ...over,
   };
@@ -38,18 +36,17 @@ describe('backlog on tablets', () => {
   beforeEach(async () => {
     await AsyncStorage.clear();
     jest.spyOn(auth, 'useAuth').mockImplementation(() => ({ ...realUseAuth(), isTenantAdmin: true, isAdmin: true }));
-    api.listBacklog.mockResolvedValue(page([objective({})]));
+    api.listObjectives.mockResolvedValue(page([objective({})]));
     api.listFleets.mockResolvedValue(page([]));
     api.listVessels.mockResolvedValue(page([]));
     api.listCaptains.mockResolvedValue(page([]));
     api.listPipelines.mockResolvedValue(page([]));
-    api.listBacklogRefinementSessions.mockResolvedValue(page([]));
-    api.getBacklogItem.mockResolvedValue(objective({}));
+    api.getObjective.mockResolvedValue(objective({}));
   });
   afterEach(() => jest.restoreAllMocks());
 
   it('shows the selected item and the new-item form beside the list without navigating', async () => {
-    api.createBacklogItem.mockResolvedValue(objective({ id: 'obj_n', title: 'Fresh' }));
+    api.createObjective.mockResolvedValue(objective({ id: 'obj_n', title: 'Fresh' }));
     const result = renderRouter({
       _layout: () => <BuildProviders><Slot /></BuildProviders>,
       '(work)/objectives/index': ObjectivesRoute,
@@ -66,10 +63,10 @@ describe('backlog on tablets', () => {
     await fireEvent.press(screen.getByTestId('objectives-list-new'));
     await waitFor(() => expect(screen.getByTestId('objective-form-title').props.value).toBe(''));
     await fireEvent.changeText(screen.getByTestId('objective-form-title'), 'Fresh');
-    api.getBacklogItem.mockResolvedValue(objective({ id: 'obj_n', title: 'Fresh' }));
+    api.getObjective.mockResolvedValue(objective({ id: 'obj_n', title: 'Fresh' }));
     await fireEvent.press(screen.getByTestId('objective-form-save'));
-    await waitFor(() => expect(api.createBacklogItem).toHaveBeenCalledWith(expect.objectContaining({ title: 'Fresh' })));
-    await waitFor(() => expect(api.getBacklogItem).toHaveBeenCalledWith('obj_n'));
+    await waitFor(() => expect(api.createObjective).toHaveBeenCalledWith(expect.objectContaining({ title: 'Fresh' })));
+    await waitFor(() => expect(api.getObjective).toHaveBeenCalledWith('obj_n'));
     expect(result.getPathname()).toBe('/objectives');
   });
 });

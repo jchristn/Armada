@@ -57,8 +57,8 @@ namespace Test.Shared.Suites.Tui
                 "{\"Id\":\"mrg_1\",\"BranchName\":\"alpha/branch\",\"TargetBranch\":\"main\",\"Status\":\"Queued\",\"Priority\":1,\"VesselId\":\"vsl_1\"," + Stamp + "}");
             specs.Add(merge);
 
-            TuiFlowSpec backlog = TuiFlowSpec.Create("backlog", "/dispatch?tab=backlog", "/api/v1/backlog", "obj_1", "Alpha objective", "/backlog/obj_1",
-                "{\"Id\":\"obj_1\",\"Title\":\"Alpha objective\",\"Status\":\"Draft\",\"Kind\":\"Feature\",\"Priority\":\"P2\",\"Rank\":1,\"BacklogState\":\"Inbox\",\"Effort\":\"M\",\"BlockedByObjectiveIds\":[],\"SuggestedPlaybooks\":[],\"Tags\":[],\"AcceptanceCriteria\":[],\"NonGoals\":[],\"RolloutConstraints\":[],\"EvidenceLinks\":[],\"FleetIds\":[],\"VesselIds\":[],\"PlanningSessionIds\":[],\"VoyageIds\":[],\"MissionIds\":[]," + Stamp + "}");
+            TuiFlowSpec backlog = TuiFlowSpec.Create("backlog", "/dispatch?tab=backlog", "/api/v1/objectives", "obj_1", "Alpha objective", "/backlog/obj_1",
+                "{\"Id\":\"obj_1\",\"Title\":\"Alpha objective\",\"Status\":\"Draft\",\"Kind\":\"Feature\",\"Priority\":\"P2\",\"Rank\":1,\"BacklogState\":\"Inbox\",\"Effort\":\"M\",\"BlockedByObjectiveIds\":[],\"SuggestedPlaybooks\":[],\"Tags\":[],\"AcceptanceCriteria\":[],\"NonGoals\":[],\"RolloutConstraints\":[],\"EvidenceLinks\":[],\"FleetIds\":[],\"VesselIds\":[],\"ConversationIds\":[],\"VoyageIds\":[],\"MissionIds\":[]," + Stamp + "}");
             backlog.NewRoute = "/backlog/new";
             backlog.NewBackKey = "esc";
             backlog.DetailBackKey = "esc";

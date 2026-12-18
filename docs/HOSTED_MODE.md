@@ -143,6 +143,13 @@ These work in any mode and are what the onboarding service uses. See [REST_API.m
 - Usage, data export (7 days), and purge with a receipt. The Admiral purges a `PendingDeletion` tenant when its date
   passes, checking every 5 minutes.
 
+## Shadow runs and restores
+
+A [shadow run](RETUNING.md#shadow-runs) runs only on the tenant's own Harbor, never on the Admiral; without a Harbor
+captain that can run read only it is refused with `ShadowUnsupported`. The plan's `MaxShadowReplaysPerDay` counts the
+replays of the last 24 hours (`TenantLimitExceeded`, limit kind `ShadowReplays`). Restoring a retired employee counts
+against `MaxEmployees` like a hire.
+
 ## Limits
 
 - The request limit and the login lockouts are per Admiral process.

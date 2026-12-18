@@ -60,6 +60,9 @@ change the table, not the page. With `--check` the script fails when a file has 
 | Executives, authority, freezes and lineages, and the Ask Armada page that points to them | `docs/ASK_ARMADA_HOME_BASE.md`, `docs/AUTHORITY.md`, `docs/EXECUTIVES.md`, `docs/FREEZES.md` and 1 more | AG-2.44 |
 | The vault: secrets, reveals and the outbound address policy | `docs/VAULT.md` | AG-4.33 |
 | The organization: assigning work and agent tasks, the directory, Agent Cards and skills | `docs/AGENT_CARDS.md`, `docs/AGENT_TASKS.md`, `docs/DIRECTORY.md`, `docs/SKILLS.md` | AG-3.29 |
+| The organization: manifests, their schema and an example | `docs/ORG_MANIFESTS.md`, `docs/schemas/`, `examples/organizations/` | AG-3.12 |
+| The organization: retunes, locks, trials and shadow runs | `docs/RETUNING.md` | AG-3.6, AG-3.7 |
+| The organization: hiring and employee templates, with the 31 role templates | `docs/HIRING.md`, `examples/employee-templates/` | AG-3.1, AG-3.2 |
 | Harness guides | `docs/ANTIGRAVITY_AS_ORCHESTRATOR.md`, `docs/CLAUDE_CODE_AS_ORCHESTRATOR.md`, `docs/CODEX_AS_ORCHESTRATOR.md`, `docs/CURSOR_AS_ORCHESTRATOR.md` and 12 more | AG-2.9, AG-12.7 |
 | Upgrading and compatibility | `docs/COMPATIBILITY.md`, `docs/UPGRADING.md` | AG-12.5 |
 | Routing, pipelines, recovery and captains | `docs/CAPTAINS.md`, `docs/CAPTAIN_ROUTING.md`, `docs/MODEL_HETEROGENEITY.md`, `docs/OPEN_MODELS.md` and 2 more | AG-2.1, AG-6.30, AG-7.30 |

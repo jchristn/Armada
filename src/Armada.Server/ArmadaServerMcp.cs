@@ -290,7 +290,7 @@ namespace Armada.Server
         {
             return async (System.Text.Json.JsonElement? args) =>
             {
-                McpToolError? refused = await McpRunScope.FindRefusalAsync(_Components.FreezeGate, McpToolHelpers.ResolveCallerContext(), name).ConfigureAwait(false);
+                McpToolError? refused = await McpRunScope.FindRefusalAsync(_Components.FreezeGate, McpToolHelpers.ResolveCallerContext(), name, default, _Components.Database).ConfigureAwait(false);
                 return refused ?? await handler(args).ConfigureAwait(false);
             };
         }
@@ -313,8 +313,6 @@ namespace Armada.Server
                 _Components.LandingService,
                 _Components.CheckRunService,
                 _Components.ObjectiveService,
-                _Components.PlanningSessions,
-                _Components.ObjectiveRefinementSessions,
                 _Components.ReleaseService,
                 _Components.DeploymentService,
                 _Components.RunbookService,
@@ -361,7 +359,12 @@ namespace Armada.Server
                 _Components.Lineages,
                 _Components.AgentAudit,
                 _Components.AuthorityGrants,
-                _Components.AgentTasks);
+                _Components.AgentTasks,
+                _Components.OrganizationManifests,
+                _Components.OrganizationAdvice,
+                _Components.TreeOperations,
+                _Components.Retunes,
+                _Components.Trials);
         }
 
         /// <summary>

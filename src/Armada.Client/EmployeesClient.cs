@@ -185,6 +185,80 @@ namespace Armada.Client
             return _Transport.PostAsync<Employee>($"{Revision(id, number)}/rollback", note ?? new EmployeeChangeNote(), null, token);
         }
 
+        /// <summary>
+        /// POST /api/v1/employees/{id}/move/preview: what moving the employee would do, without doing it.
+        /// </summary>
+        /// <param name="id">Employee id (emp_ prefix).</param>
+        /// <param name="request">Where it goes.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>What the move would do.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="request"/> is null.</exception>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response (409 with Data.Code for a refusal), timeout, or transport failure.</exception>
+        [DashboardExport("previewMove")]
+        public Task<MovePreview?> PreviewMoveAsync(string id, MoveRequest request, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(request);
+            return _Transport.PostAsync<MovePreview>(Item(id) + "/move/preview", request, null, token);
+        }
+
+        /// <summary>
+        /// POST /api/v1/employees/{id}/move: move the employee, with everyone below it, under another manager or to a root.
+        /// </summary>
+        /// <param name="id">Employee id (emp_ prefix).</param>
+        /// <param name="request">Where it goes.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>What the move did.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="request"/> is null.</exception>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response (409 with Data.Code for a refusal), timeout, or transport failure.</exception>
+        [DashboardExport("moveEmployee")]
+        public Task<TreeOperationResult?> MoveAsync(string id, MoveRequest request, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(request);
+            return _Transport.PostAsync<TreeOperationResult>(Item(id) + "/move", request, null, token);
+        }
+
+        /// <summary>
+        /// POST /api/v1/employees/{id}/retire/preview: what retiring the employee would do, without doing it.
+        /// </summary>
+        /// <param name="id">Employee id (emp_ prefix).</param>
+        /// <param name="request">Successor and reason, or null.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>What the retirement would do.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response (409 with Data.Code for a refusal), timeout, or transport failure.</exception>
+        [DashboardExport("previewRetire")]
+        public Task<RetirePreview?> PreviewRetireTreeAsync(string id, RetireRequest? request = null, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<RetirePreview>(Item(id) + "/retire/preview", request ?? new RetireRequest(), null, token);
+        }
+
+        /// <summary>
+        /// POST /api/v1/employees/{id}/retire: retire the employee, close its inbox and revoke its authority.
+        /// </summary>
+        /// <param name="id">Employee id (emp_ prefix).</param>
+        /// <param name="request">Successor and reason, or null.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>What the retirement did.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response (409 with Data.Code for a refusal), timeout, or transport failure.</exception>
+        [DashboardExport("retireEmployeeWithReason")]
+        public Task<TreeOperationResult?> RetireWithReasonAsync(string id, RetireRequest? request = null, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<TreeOperationResult>(Item(id) + "/retire", request ?? new RetireRequest(), null, token);
+        }
+
+        /// <summary>
+        /// POST /api/v1/employees/{id}/restore: bring a retired employee back. A signed-in person's act.
+        /// </summary>
+        /// <param name="id">Employee id (emp_ prefix).</param>
+        /// <param name="request">Where it returns, or null.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>What the restoration did.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response (409 with Data.Code for a refusal), timeout, or transport failure.</exception>
+        [DashboardExport("restoreEmployee")]
+        public Task<TreeOperationResult?> RestoreAsync(string id, RestoreRequest? request = null, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<TreeOperationResult>(Item(id) + "/restore", request ?? new RestoreRequest(), null, token);
+        }
+
         #endregion
 
         #region Private-Methods

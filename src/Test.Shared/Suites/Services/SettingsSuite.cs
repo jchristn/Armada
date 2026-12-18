@@ -42,9 +42,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(Constants.DefaultMaxLogFileSizeBytes, settings.MaxLogFileSizeBytes);
                 AssertEqual(Constants.DefaultMaxLogFileCount, settings.MaxLogFileCount);
                 AssertEqual(Constants.DefaultDataRetentionDays, settings.DataRetentionDays);
-                AssertEqual(Constants.DefaultPlanningSessionInactivityTimeoutMinutes, settings.PlanningSessionInactivityTimeoutMinutes);
-                AssertEqual(Constants.DefaultPlanningSessionAbandonmentTimeoutMinutes, settings.PlanningSessionAbandonmentTimeoutMinutes);
-                AssertEqual(0, settings.PlanningSessionRetentionDays);
+                AssertEqual(120, settings.Conversations.ReadingDockIdleMinutes, "reading docks are reclaimed after two idle hours");
                 AssertEqual(Armada.Core.Enums.LandingModeEnum.MergeAndPush, settings.LandingMode, "default landing mode");
             }));
 
@@ -300,14 +298,23 @@ namespace Test.Shared.Suites.Services
                 AssertNull(settings.DefaultRuntime);
                 AssertTrue(settings.Notifications);
                 AssertTrue(settings.TerminalBell);
-                AssertEqual(Constants.DefaultPlanningSessionInactivityTimeoutMinutes, settings.PlanningSessionInactivityTimeoutMinutes);
-                AssertEqual(Constants.DefaultPlanningSessionAbandonmentTimeoutMinutes, settings.PlanningSessionAbandonmentTimeoutMinutes);
-                AssertEqual(0, settings.PlanningSessionRetentionDays);
+                AssertEqual(120, settings.Conversations.ReadingDockIdleMinutes, "reading docks are reclaimed after two idle hours");
                 AssertNotNull(settings.RemoteControl);
                 AssertFalse(settings.RemoteControl.Enabled);
                 AssertEqual(Constants.DefaultRemoteConnectTimeoutSeconds, settings.RemoteControl.ConnectTimeoutSeconds);
                 AssertEqual(Constants.DefaultRemoteHeartbeatIntervalSeconds, settings.RemoteControl.HeartbeatIntervalSeconds);
                 AssertEqual(Constants.DefaultRemoteTunnelPassword, settings.RemoteControl.Password);
+            }));
+
+            cases.Add(Case("reading_dock_idle_minutes_clamped", "conversations.readingDockIdleMinutes stays between 5 and 10080, and null restores the defaults", TestTags.Negative, () =>
+            {
+                ArmadaSettings settings = new ArmadaSettings();
+                settings.Conversations.ReadingDockIdleMinutes = 1;
+                AssertEqual(ConversationSettings.MinReadingDockIdleMinutes, settings.Conversations.ReadingDockIdleMinutes, "below the floor");
+                settings.Conversations.ReadingDockIdleMinutes = 100000;
+                AssertEqual(ConversationSettings.MaxReadingDockIdleMinutes, settings.Conversations.ReadingDockIdleMinutes, "above the ceiling");
+                settings.Conversations = null!;
+                AssertEqual(120, settings.Conversations.ReadingDockIdleMinutes, "null restores the defaults");
             }));
 
             cases.Add(Case("message_templates_defaults_are_correct", "ArmadaSettings MessageTemplates DefaultsAreCorrect", TestTags.Positive, () =>
@@ -331,9 +338,7 @@ namespace Test.Shared.Suites.Services
                     original.DefaultRuntime = "ClaudeCode";
                     original.Notifications = false;
                     original.TerminalBell = false;
-                    original.PlanningSessionInactivityTimeoutMinutes = 45;
-                    original.PlanningSessionAbandonmentTimeoutMinutes = 180;
-                    original.PlanningSessionRetentionDays = 14;
+                    original.Conversations.ReadingDockIdleMinutes = 45;
 
                     await original.SaveAsync(tempFile);
 
@@ -341,9 +346,7 @@ namespace Test.Shared.Suites.Services
                     AssertEqual("ClaudeCode", loaded.DefaultRuntime);
                     AssertFalse(loaded.Notifications);
                     AssertFalse(loaded.TerminalBell);
-                    AssertEqual(45, loaded.PlanningSessionInactivityTimeoutMinutes);
-                    AssertEqual(180, loaded.PlanningSessionAbandonmentTimeoutMinutes);
-                    AssertEqual(14, loaded.PlanningSessionRetentionDays);
+                    AssertEqual(45, loaded.Conversations.ReadingDockIdleMinutes);
                 }
                 finally
                 {

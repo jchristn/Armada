@@ -207,7 +207,7 @@ namespace Test.Shared.Suites.Services
             Skill b = await skills.CreateAsync(fx.AdminA, new Skill { Name = "Beta", Content = "b", Scope = ScopeEnum.TenantWide });
             EmployeeSkillService employeeSkills = new EmployeeSkillService(fx.Db);
             EmployeeSkills set = await employeeSkills.SetAsync(Run(fx, manager), report.Id, new EmployeeSkillsRequest { Skills = new List<string> { a.Id, "beta" } });
-            AssertEqual("Alpha,Beta", String.Join(",", set.Attached.Select(s => s.Name)));
+            AssertEqual("Alpha,Beta", String.Join(",", set.Attached.Select(s => s.Name).OrderBy(n => n, StringComparer.Ordinal)));
             await AssertThrowsAsync<UnauthorizedAccessException>(() => employeeSkills.SetAsync(Run(fx, report), manager.Id, new EmployeeSkillsRequest()), "a report");
             await AssertThrowsAsync<KeyNotFoundException>(() => employeeSkills.SetAsync(fx.AdminA, report.Id, new EmployeeSkillsRequest { Skills = new List<string> { "Gamma" } }), "an unknown skill");
             await skills.DeleteAsync(fx.AdminA, b.Id);

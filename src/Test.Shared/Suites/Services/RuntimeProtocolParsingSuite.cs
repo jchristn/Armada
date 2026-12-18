@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Services
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Enums;
+    using Armada.Core.Models;
     using Armada.Core.Protocol;
     using Armada.Core.Services;
     using Armada.Runtimes;
@@ -144,16 +145,16 @@ namespace Test.Shared.Suites.Services
             {
                 // Before: everything from the first '{' to the last '}' was taken, which fails on any stray brace.
                 string reply = "Here is the {draft} you asked for:\n{\"title\":\"Fix {braces} parsing\",\"description\":\"Handle } and { in strings\"}\nLet me know {if} it works.";
-                AssertTrue(EmbeddedJsonExtractor.TryExtract<PlanningSummaryDraftDocument>(reply, d => !String.IsNullOrWhiteSpace(d.Title), out PlanningSummaryDraftDocument? doc));
+                AssertTrue(EmbeddedJsonExtractor.TryExtract<Objective>(reply, d => !String.IsNullOrWhiteSpace(d.Title), out Objective? doc));
                 AssertEqual("Fix {braces} parsing", doc!.Title);
                 AssertEqual("Handle } and { in strings", doc.Description);
 
-                string fenced = "Notes {x}\n```json\n{\"Summary\":\"S\",\"acceptanceCriteria\":[\"a\",\"b\"]}\n```\n";
-                AssertTrue(EmbeddedJsonExtractor.TryExtract<ObjectiveRefinementSummaryDocument>(fenced, d => d.Summary != null, out ObjectiveRefinementSummaryDocument? refined));
-                AssertEqual("S", refined!.Summary, "property names are case-insensitive");
+                string fenced = "Notes {x}\n```json\n{\"Description\":\"S\",\"acceptanceCriteria\":[\"a\",\"b\"]}\n```\n";
+                AssertTrue(EmbeddedJsonExtractor.TryExtract<Objective>(fenced, d => d.Description != null, out Objective? refined));
+                AssertEqual("S", refined!.Description, "property names are case-insensitive");
                 AssertEqual(2, refined.AcceptanceCriteria!.Count);
 
-                AssertFalse(EmbeddedJsonExtractor.TryExtract<PlanningSummaryDraftDocument>("no json {here}", d => !String.IsNullOrWhiteSpace(d.Title), out PlanningSummaryDraftDocument? _));
+                AssertFalse(EmbeddedJsonExtractor.TryExtract<Objective>("no json {here}", d => d.Description != null, out Objective? _));
                 AssertEqual(2, EmbeddedJsonExtractor.FindObjects("{\"a\":\"}\"} and {\"b\":{\"c\":1}}").Count);
             }));
 

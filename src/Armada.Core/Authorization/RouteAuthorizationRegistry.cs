@@ -423,17 +423,6 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/model-endpoints/health-check", "ModelEndpoint", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
 
             // ObjectiveRefinementRoutes
-            Add("POST", "/api/v1/objectives/{id}/refinement-sessions/enumerate", "ObjectiveRefinementSession", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/objectives/{id}/refinement-sessions", "ObjectiveRefinementSession", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
-            Add("POST", "/api/v1/backlog/{id}/refinement-sessions/enumerate", "ObjectiveRefinementSession", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/backlog/{id}/refinement-sessions", "ObjectiveRefinementSession", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
-            Add("GET", "/api/v1/objective-refinement-sessions/{id}", "ObjectiveRefinementSession", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/objective-refinement-sessions/{id}/messages/enumerate", "ObjectiveRefinementSession", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/objective-refinement-sessions/{id}/messages", "ObjectiveRefinementSession", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
-            Add("POST", "/api/v1/objective-refinement-sessions/{id}/summarize", "ObjectiveRefinementSession", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
-            Add("POST", "/api/v1/objective-refinement-sessions/{id}/apply", "ObjectiveRefinementSession", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
-            Add("POST", "/api/v1/objective-refinement-sessions/{id}/stop", "ObjectiveRefinementSession", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
-            Add("DELETE", "/api/v1/objective-refinement-sessions/{id}", "ObjectiveRefinementSession", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
 
             // ObjectiveRoutes
             Add("GET", "/api/v1/objectives", "Objective", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
@@ -444,13 +433,6 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/objectives/import/github", "Objective", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
             Add("PUT", "/api/v1/objectives/{id}", "Objective", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
             Add("DELETE", "/api/v1/objectives/{id}", "Objective", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
-            Add("GET", "/api/v1/backlog", "Objective", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/backlog/enumerate", "Objective", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/backlog/reorder", "Objective", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
-            Add("GET", "/api/v1/backlog/{id}", "Objective", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/backlog", "Objective", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
-            Add("PUT", "/api/v1/backlog/{id}", "Objective", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
-            Add("DELETE", "/api/v1/backlog/{id}", "Objective", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
 
             // FreezeRoutes and LineageRoutes: FreezeService and LineageService decide who may place, release, see and close.
             Add("POST", "/api/v1/freezes", "Freeze", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
@@ -458,6 +440,23 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/freezes/enumerate", "Freeze", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/freezes/{id}", "Freeze", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/freezes/{id}/release", "Freeze", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            // Hiring (AG-3.1): a person hires as with create employee; approving a hire request runs it as the approver.
+            Add("POST", "/api/v1/employees/hire", "Employee", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/employees/hire/preview", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/hire-requests/enumerate", "Proposal", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/hire-requests/{id}", "Proposal", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/hire-requests/{id}/approve", "Proposal", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/hire-requests/{id}/deny", "Proposal", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            // Employee templates (AG-3.2): anyone reads them; the service lets only a tenant admin write.
+            Add("POST", "/api/v1/employee-templates", "EmployeeTemplate", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
+            Add("POST", "/api/v1/employee-templates/enumerate", "EmployeeTemplate", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/employee-templates/import", "EmployeeTemplate", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
+            Add("GET", "/api/v1/employee-templates/library", "EmployeeTemplate", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/employee-templates/library/enumerate", "EmployeeTemplate", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/employee-templates/library/{name}", "EmployeeTemplate", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/employee-templates/{id}", "EmployeeTemplate", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("PUT", "/api/v1/employee-templates/{id}", "EmployeeTemplate", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
+            Add("DELETE", "/api/v1/employee-templates/{id}", "EmployeeTemplate", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
             Add("POST", "/api/v1/lineages/enumerate", "Lineage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/lineages/{id}", "Lineage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
 
@@ -493,8 +492,35 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/employees/{id}/authority/preview", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/employees/{id}/authority", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
             Add("DELETE", "/api/v1/employees/{id}/authority/{itemId}", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/employees/{id}/move/preview", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/employees/{id}/move", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/employees/{id}/retire/preview", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/employees/{id}/retire", "Employee", ResourceOperationEnum.Delete, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/employees/{id}/restore", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/employees/{id}/retune/preview", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/employees/{id}/retune", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/employees/{id}/locks", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("PUT", "/api/v1/employees/{id}/locks", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("DELETE", "/api/v1/employees/{id}/locks", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/employees/{id}/trials", "Trial", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/trials/enumerate", "Trial", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/trials/{id}", "Trial", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/trials/{id}/stop", "Trial", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/evaluation-sets", "EvaluationSet", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("PUT", "/api/v1/evaluation-sets/{packId}", "EvaluationSet", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("DELETE", "/api/v1/evaluation-sets/{packId}", "EvaluationSet", ResourceOperationEnum.Delete, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/organization/tree", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/organization/tree/{id}", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            // OrganizationManifestService and OrganizationAdviceService scope these to what the caller may see and do.
+            Add("GET", "/api/v1/organization/manifest", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/organization/manifest/apply/preview", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/organization/manifest/apply", "Employee", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/organization/manifest/applies/enumerate", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/organization/manifest/applies/{id}", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/organization/manifest/applies/{id}/revert", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/organization/advice", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/organization/advice/enumerate", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/pipelines/{name}/resolution/preview", "Pipeline", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
 
             // PipelineRoutes
             Add("GET", "/api/v1/pipelines", "Pipeline", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
@@ -503,18 +529,6 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/pipelines", "Pipeline", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
             Add("PUT", "/api/v1/pipelines/{name}", "Pipeline", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
             Add("DELETE", "/api/v1/pipelines/{name}", "Pipeline", ResourceOperationEnum.Delete, PermissionLevel.Authenticated);
-
-            // PlanningSessionRoutes
-            Add("POST", "/api/v1/planning-sessions/enumerate", "PlanningSession", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/planning-sessions", "PlanningSession", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
-            Add("GET", "/api/v1/planning-sessions/{id}", "PlanningSession", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/planning-sessions/{id}/messages/enumerate", "PlanningSession", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/planning-sessions/{id}/messages", "PlanningSession", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
-            Add("POST", "/api/v1/planning-sessions/{id}/dispatch", "PlanningSession", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
-            Add("POST", "/api/v1/planning-sessions/{id}/summarize", "PlanningSession", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
-            Add("POST", "/api/v1/planning-sessions/{id}/stop", "PlanningSession", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
-            Add("POST", "/api/v1/planning-sessions/{id}/stop-turn", "PlanningSession", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
-            Add("DELETE", "/api/v1/planning-sessions/{id}", "PlanningSession", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
 
             // PlaybookRoutes
             Add("GET", "/api/v1/playbooks", "Playbook", ResourceOperationEnum.Read, PermissionLevel.Authenticated);

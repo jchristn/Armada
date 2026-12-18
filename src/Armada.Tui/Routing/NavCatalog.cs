@@ -28,7 +28,7 @@ namespace Armada.Tui.Routing
         public static IReadOnlyList<NavSection> Sections { get; } = BuildSections();
 
         /// <summary>
-        /// Destinations that became hub tabs (Planning, Jobs, Black Box, Storage, CLI Tool Permissions), mirroring the dashboard's
+        /// Destinations that became hub tabs (Jobs, Black Box, Storage, CLI Tool Permissions), mirroring the dashboard's
         /// <c>navShortcuts</c>: not in the sidebar, but kept as Go commands (with their old g-letter keys) pointing at the
         /// new tab locations. Never null.
         /// </summary>
@@ -103,7 +103,7 @@ namespace Armada.Tui.Routing
                 new[]
                 {
                     new NavItem("/inbox", "Needs You", "Reviews, failures, and stalls awaiting your attention", "!", "i"),
-                    new NavItem("/dispatch", "Dispatch", "Send work to vessels, plan with a captain on the Planning tab, and capture and refine backlog on the Backlog tab", ">"),
+                    new NavItem("/dispatch", "Dispatch", "Send work to vessels, and capture and order backlog on the Backlog tab", ">"),
                     new NavItem("/fleet-actions", "Fleet Actions", "Run a command or mission across many vessels and watch each run", "F", "f"),
                     new NavItem("/missions", "Missions", "Work units, plus Voyages, the full Merge Queue, and the Black Box of failures as tabs", "M", "m"),
                     new NavItem("/activity", "Activity", "One log across requests, events, signals, history, usage, what employees did on their own, and lineages.", "~", "y"),
@@ -137,7 +137,6 @@ namespace Armada.Tui.Routing
         {
             return new List<NavShortcut>
             {
-                new NavShortcut("planning", "OPERATIONS", new NavItem(TabLinks.PlanningPath, "Planning", "Plan with a captain, preserve the transcript, and dispatch directly from the session", "P")),
                 new NavShortcut("blackbox", "OPERATIONS", new NavItem(TabLinks.BlackBoxPath, "Black Box", "Failure records for missions and voyages: where, how and why each failed, and how to recover", "B", "b")),
                 new NavShortcut("storage", "SYSTEM", new NavItem(TabLinks.StoragePath, "Storage", "Inspect managed files, database allocation, host capacity and record counts", "S")),
                 new NavShortcut("clipermissions", "SYSTEM", new NavItem(TabLinks.CliPermissionsPath, "CLI Tool Permissions", "Approve CLI tool requests from captains and manage allow and deny rules", "K", "k")),

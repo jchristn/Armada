@@ -511,16 +511,6 @@ namespace Armada.Core
         public static readonly string VoyageIdPrefix = "vyg_";
 
         /// <summary>
-        /// Planning session ID prefix.
-        /// </summary>
-        public static readonly string PlanningSessionIdPrefix = "psn_";
-
-        /// <summary>
-        /// Planning session message ID prefix.
-        /// </summary>
-        public static readonly string PlanningSessionMessageIdPrefix = "psm_";
-
-        /// <summary>
         /// Playbook ID prefix.
         /// </summary>
         public static readonly string PlaybookIdPrefix = "pbk_";
@@ -639,17 +629,6 @@ namespace Armada.Core
         /// Default request-history retention period in days.
         /// </summary>
         public static readonly int DefaultRequestHistoryRetentionDays = 30;
-
-        /// <summary>
-        /// Default inactivity timeout in minutes for planning sessions with no active runtime process.
-        /// </summary>
-        public static readonly int DefaultPlanningSessionInactivityTimeoutMinutes = 60;
-
-        /// <summary>
-        /// Default abandonment timeout in minutes for planning sessions with no active runtime process.
-        /// Sessions older than this are reclaimed even when the standard inactivity timeout is disabled.
-        /// </summary>
-        public static readonly int DefaultPlanningSessionAbandonmentTimeoutMinutes = 240;
 
         /// <summary>
         /// Default maximum number of request/response body bytes to persist.
@@ -773,6 +752,11 @@ namespace Armada.Core
         public static readonly string EmployeeRevisionIdPrefix = "erv_";
 
         /// <summary>
+        /// ID prefix for employee templates (job descriptions an employee is hired from).
+        /// </summary>
+        public static readonly string EmployeeTemplateIdPrefix = "etp_";
+
+        /// <summary>
         /// ID prefix for upgrade report records.
         /// </summary>
         public static readonly string UpgradeReportIdPrefix = "upr_";
@@ -841,6 +825,16 @@ namespace Armada.Core
         /// ID prefix for secrets in the vault (AG-4.1).
         /// </summary>
         public static readonly string SecretIdPrefix = "sec_";
+
+        /// <summary>
+        /// ID prefix for applies of an organization manifest.
+        /// </summary>
+        public static readonly string ManifestApplyIdPrefix = "mfa_";
+
+        /// <summary>
+        /// ID prefix for trials and shadow runs of a revision.
+        /// </summary>
+        public static readonly string RetuneTrialIdPrefix = "trl_";
 
         /// <summary>
         /// Request header that names a creating call, so that a repeat does nothing twice.

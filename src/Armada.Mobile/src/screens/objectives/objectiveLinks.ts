@@ -5,19 +5,18 @@ import {
   buildObjectiveReleaseNotes,
 } from '@dashboard/lib/backlogUtils';
 import { dispatchHref as dispatchLink } from '../operations/w24/dispatchLink';
-import { planningHref as planningTabHref } from '../../navigation/hubLinks';
+import { conversationHref } from '../../navigation/hubLinks';
+import type { PlanningConversationRequest } from '../../navigation/planningConversation';
 
 /**
- * Where a backlog item leads: its canonical route and the prefilled Planning, Dispatch, and Release drafts the
- * dashboard opens with router state. Mobile routes cannot carry state, so the same prefill travels as query
- * parameters in the receiving screens' formats (Planning: PlanningScreen prefillFromParams; Dispatch:
- * operations/w24/dispatchLink.ts).
+ * Where a backlog item leads: its canonical route, the planning conversation, and the prefilled Dispatch and Release
+ * drafts the dashboard opens with router state. Mobile routes cannot carry state, so the same prefill travels as query
+ * parameters in the receiving screens' formats (Dispatch: operations/w24/dispatchLink.ts).
  */
 
 /** The canonical route of a backlog item (the dashboard links /backlog/:id; /objectives/:id shows the same page). */
-export function backlogItemPath(id: string, refinementSessionId?: string | null): string {
-  const base = `/backlog/${encodeURIComponent(id)}`;
-  return refinementSessionId ? `${base}?refinementSessionId=${encodeURIComponent(refinementSessionId)}` : base;
+export function backlogItemPath(id: string): string {
+  return `/backlog/${encodeURIComponent(id)}`;
 }
 
 function withQuery(path: string, params: Record<string, string | null | undefined>): string {
@@ -27,17 +26,14 @@ function withQuery(path: string, params: Record<string, string | null | undefine
   return parts.length > 0 ? `${path}?${parts.join('&')}` : path;
 }
 
-/** Start Planning: a planning session prefilled from the item (needs a primary vessel). */
-export function planningHref(objective: Objective, fleetId: string, vesselId: string): string {
-  return planningTabHref(null, {
-    from: 'objective',
-    objectiveId: objective.id,
+/** Plan This: a conversation about the item on its primary vessel, with a planning prompt as its draft. */
+export function planningRequest(objective: Objective, vesselId: string): PlanningConversationRequest {
+  return {
     title: `${objective.title} Planning`,
-    fleetId,
     vesselId,
-    pipelineId: objective.suggestedPipelineId,
+    objectiveId: objective.id,
     prompt: buildObjectivePlanningPrompt(objective),
-  });
+  };
 }
 
 /** Open In Dispatch: dispatch prefilled from the item (prompt, pipeline, playbooks), in the Dispatch screen's link format. */
@@ -80,8 +76,7 @@ export interface LinkGroup {
 /** The Armada Links section: records that reference the item, each linking to its page. Empty groups are left out. */
 export function armadaLinkGroups(objective: Objective): LinkGroup[] {
   const groups: LinkGroup[] = [
-    { key: 'planning', label: 'Planning Sessions', ids: objective.planningSessionIds, href: (id) => planningTabHref(id) },
-    { key: 'refinement', label: 'Refinement Sessions', ids: objective.refinementSessionIds, href: (id) => backlogItemPath(objective.id, id) },
+    { key: 'conversations', label: 'Conversations', ids: objective.conversationIds, href: (id) => conversationHref(id) },
     { key: 'voyages', label: 'Voyages', ids: objective.voyageIds, href: (id) => `/voyages/${encodeURIComponent(id)}` },
     { key: 'missions', label: 'Missions', ids: objective.missionIds, href: (id) => `/missions/${encodeURIComponent(id)}` },
     { key: 'checks', label: 'Checks', ids: objective.checkRunIds, href: (id) => `/checks/${encodeURIComponent(id)}` },

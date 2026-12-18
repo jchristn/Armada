@@ -72,7 +72,7 @@ export interface ResourceSpec {
   actions?: ResourceAction[];
   /** The dashboard route of a record, for "Open in Browser". */
   route?(record: ResourceRecord): string;
-  /** Opens a record its own way (a chat for planning sessions) instead of the record page. */
+  /** Opens a record its own way instead of the record page. */
   open?(record: ResourceRecord): Promise<void>;
   /** A command that creates a record its own way (instead of the create form). */
   createCommand?: string;

@@ -18,7 +18,7 @@ This is an owner-approved compatibility exception for v1.3.0; see [compatibility
 
 ## v1.3.0: parallelization and concurrency
 
-Captain create/update accepts `MaxConcurrency` (JSON `maxConcurrency`), clamped to 1..`Concurrency.MaxCaptainConcurrency` (hard ceiling 256). Creation defaults to 1 for CLI runtimes and 4 for ApiEndpoint/Mux, or configured server defaults. Updates that omit it preserve the current value. Lowering it does not stop running work. REST, MCP and WebSocket return server-owned `ActiveMissionCount`, `ActiveMissionIds` and `CurrentSessionId`; client writes cannot replace these ownership fields. Planning/refinement/analysis are exclusive, and a quarantined captain accepts no new missions while existing work continues. The singular `CurrentMissionId` and `CurrentDockId` fields were removed in migration 121; use active mission IDs to find each mission’s dock and process. Admission serializes vessel checks separately from shared capacity claims, with bounded lock waits. A lock timeout leaves the mission Pending for retry; no new endpoint or request field is needed. Equivalent captains with fewer occupied slots are preferred after explicit/employee/tier routing. See [testing](CONCURRENCY_TESTING.md).
+Captain create/update accepts `MaxConcurrency` (JSON `maxConcurrency`), clamped to 1..`Concurrency.MaxCaptainConcurrency` (hard ceiling 256). Creation defaults to 1 for CLI runtimes and 4 for ApiEndpoint/Mux, or configured server defaults. Updates that omit it preserve the current value. Lowering it does not stop running work. REST, MCP and WebSocket return server-owned `ActiveMissionCount`, `ActiveMissionIds` and `CurrentSessionId`; client writes cannot replace these ownership fields. Analysis is exclusive, and a quarantined captain accepts no new missions while existing work continues. The singular `CurrentMissionId` and `CurrentDockId` fields were removed in migration 121; use active mission IDs to find each mission’s dock and process. Admission serializes vessel checks separately from shared capacity claims, with bounded lock waits. A lock timeout leaves the mission Pending for retry; no new endpoint or request field is needed. Equivalent captains with fewer occupied slots are preferred after explicit/employee/tier routing. See [testing](CONCURRENCY_TESTING.md).
 
 **Version:** 2.0.0
 **Default URL:** `http://localhost:7891/mcp`
@@ -299,6 +299,12 @@ If/when MCP-over-tunnel is added, this document will gain explicit routed-tool s
     - [retire_employee](#employee-tools)
     - [rollback_employee](#employee-tools)
     - [get_organization_tree](#employee-tools)
+    - [get_organization_advice](#employee-tools)
+    - [export_manifest](#employee-tools)
+    - [preview_manifest](#employee-tools)
+    - [apply_manifest](#employee-tools)
+    - [revert_manifest](#employee-tools)
+    - [preview_stage_resolution](#employee-tools)
     - [preview_authority](#authority-tools)
     - [revoke_authority](#authority-tools)
     - [whoami](#tools-for-an-executives-run)
@@ -355,7 +361,7 @@ Armada exposes a full MCP server that allows AI agents and MCP-compatible client
 - Manage reusable markdown playbooks and attach them to dispatches
 - Manage workflow profiles (the build, test, release, and deploy commands stage checks run) and preview what a vessel resolves to
 - Run and inspect structured delivery checks
-- Manage backlog/objective records, reorder them, refine them with explicit captain selection, and hand them off into planning and dispatch
+- Manage backlog/objective records and reorder them; refine and plan them in a conversation on their vessel
 - Inspect, create, approve, verify, and roll back deployments
 - Draft and inspect release records linked to voyages, missions, and checks
 - Inspect and execute guided runbooks
@@ -369,7 +375,6 @@ Armada exposes a full MCP server that allows AI agents and MCP-compatible client
 MCP does **not** currently expose the newer dashboard/system helper REST surfaces such as:
 
 - vessel Workspace file browsing and editing
-- standalone planning-session transcript workflows outside the backlog handoff surface
 - request-history capture and replay
 - GitHub objective import, GitHub Actions sync, or GitHub PR evidence helper routes
 - Mux runtime endpoint discovery helpers
@@ -579,15 +584,14 @@ handler is registered through the Ask gate, which checks that claim:
 - **Read-only tools** run normally: `status`, `enumerate` (including the `inbox`, `cli_permission_rules`, and
   `cli_permission_requests` entity types), `voyage_status`, `mission_status`,
   `fleet_action_run_status`, `vessel_health`, `papercut_summary`, `token_usage_summary`, `search_memory`,
-  `evaluate_autoland`, every `get_*` reader (`get_backlog_item`, `get_backlog_planning_session`,
-  `get_backlog_refinement_session`, `get_captain`, `get_captain_log`, `get_captain_tools`, `get_check_run`,
+  `evaluate_autoland`, every `get_*` reader (`get_captain`, `get_captain_log`, `get_captain_tools`, `get_check_run`,
   `get_deployment`, `get_dock`, `get_employee`, `get_fleet`, `get_harbor`, `get_harbor_metrics`, `get_memory`, `get_merge_entry`, `get_mission_diff`,
-  `get_mission_log`, `get_model_endpoint`, `get_objective`, `get_organization_tree`, `get_pipeline`, `get_playbook`,
-  `get_prompt_template`, `get_release`, `get_runbook`, `get_runbook_execution`, `get_vessel`, `get_workflow_profile`), the
+  `get_mission_log`, `get_model_endpoint`, `get_objective`, `get_organization_advice`, `get_organization_tree`, `get_pipeline`, `get_playbook`,
+  `get_prompt_template`, `get_release`, `get_runbook`, `get_runbook_execution`, `get_vessel`, `get_workflow_profile`),
+  `preview_stage_resolution`, the
   workflow profile readers (`validate_workflow_profile`, `resolve_workflow_profile`, `preview_workflow_profile`; validate
   saves nothing), and the `list_*` readers
-  (`list_backlog`, `list_backlog_refinement_sessions`, `list_backlog_refinement_session_messages`,
-  `list_backlog_planning_session_messages`, `list_objectives`, `list_prompt_templates`,
+  (`list_objectives`, `list_prompt_templates`,
   plus `get_cli_permission_request`), `get_conversation`, and the black box
   readers (`get_blackbox`, `read_blackbox_section`, `list_blackbox_objects`, `read_blackbox_object`,
   `list_blackbox_entries`, `search_blackbox`, `list_blackbox_notes`, `get_blackbox_bundle`, `list_blackbox_hotspots`,
@@ -971,7 +975,7 @@ Paginated enumeration of any entity type with filtering and sorting. This is the
 | `objectives` (aliases `backlog`, `backlog_item`, `backlog_items`) | `status`, `vesselId`, `voyageId`, `missionId`, `search` |
 | `fleets` | `createdAfter`, `createdBefore` |
 | `vessels` | `fleetId`, `createdAfter`, `createdBefore` |
-| `captains` | `status` (Idle/Working/Planning/Refining/Stalled/Stopping/Quarantined/Analyzing), `loginId` (captains bound to that runtime login), `createdAfter`, `createdBefore`. Rows carry `LoginId` |
+| `captains` | `status` (Idle/Working/Stalled/Stopping/Quarantined/Analyzing), `loginId` (captains bound to that runtime login), `createdAfter`, `createdBefore`. Rows carry `LoginId` |
 | `runtime_logins` (aliases `runtime-logins`, `runtime_login`, `logins`) | `status` (Unverified/SignedIn/SignedOut/Expired/Unreachable/Error), `runtime`, `harborId`, `name` (contains), `active`, `createdAfter`, `createdBefore`. Tenant scoped. Rows omit `Notes` unless `includeNotes` is true (`NotesLength` hint); never an API key. `includeUsage` true adds `Usage`, the compact usage summary (`FiveHourUsedPercent`, `FiveHourResetsUtc`, `WeeklyUsedPercent`, `WeeklyResetsUtc`, `RemainingPercent`, `Band`, `ObservedUtc`, `Stale`, `Status`, `SnapshotCount`; see REST_API.md RuntimeLoginUsageSummary), null otherwise. `sortBy` (1.6.0) orders by `CreatedUtc` (default), `Name`, `LastVerifiedUtc`, `LoginExpiresUtc` (unknown expiry last in both directions) or `Usage` (the higher of the five-hour and weekly percent used, unknown usage last in both directions, ranked over the whole match so pages are stable); `order` `CreatedAscending` is ascending. Every row carries `HostName`: the Harbor name, or `Admiral` |
 | `missions` | `status`, `vesselId`, `captainId`, `voyageId`, `createdAfter`, `createdBefore` |
 | `voyages` | `status` (Building/Open/InProgress/Complete/Failed/Cancelled), `createdAfter`, `createdBefore` |
@@ -1295,7 +1299,7 @@ message names them), `RuntimeLoginBusy` (`Conflict`: a change that needs the log
 
 ### Captain targets
 
-`dispatch` (per mission and voyage-wide), `create_mission`, pipeline stages, `dispatch_backlog_planning_session` and
+`dispatch` (per mission and voyage-wide), `create_mission`, pipeline stages and
 `preview_captain_selection` take a `captainTarget` object:
 
 | Field | Description |
@@ -1415,6 +1419,32 @@ assignment nested deeper than `guards.delegationDepth` gets `GuardTripped`. It t
 
 Takes `taskId` (required, `tsk_` prefix). Returns the task with its history. The list is `enumerate` with
 `entityType: "agent_tasks"`.
+
+---
+
+## Hiring
+
+Added in 2.0.0. The rules are in [HIRING.md](HIRING.md). `create_employee` is for people only; an employee's run hires
+with `hire_employee`.
+
+### hire_employee
+
+Hire an employee. Takes the fields of `HireRequest` in camel case: `name` (required), `templateId` (id or name),
+`title`, `duties`, `instructions`, `parentEmployeeId`, `defaultCaptainId`, `captainPriorities`, `authority` and
+`reason`. A run needs `Hire` authority over the manager, hires under itself or below it, and grants at most what it
+holds. Past the `headcount` or `hireRate` guard, or without the authority in a conversation, the hire becomes a hire
+request (`outcome` `Requested`, with `hireRequestId`); past `treeDepth` or `span` it is refused (`Conflict`, `Code`
+`GuardTripped`).
+
+**Response:** a `HireResult`: `outcome`, `employee`, `revision`, `authority`, `hireRequestId`, `guard`, `message`.
+
+### preview_hire
+
+Takes the same arguments and returns a `HirePreview`: the employee as it would be stored, each authority item as asked and
+as granted, every hire guard with its limit and count, and the outcome. Changes nothing.
+
+`enumerate` lists `employee_templates` (filters `source`, `duty`, dates), `employee_template_library` and `hire_requests`
+(filters `employeeId`, `status`).
 
 ---
 
@@ -6432,7 +6462,7 @@ Ask a connected Harbor to stop one job by ID (from `list_harbor_jobs`). Requires
 
 ### get_objective
 
-Inspect one scoped objective or intake-style record, including linked vessels, planning sessions, refinement sessions, voyages, checks, releases, deployments, incidents, and acceptance criteria.
+Inspect one scoped objective or intake-style record, including linked vessels, conversations, voyages, checks, releases, deployments, incidents, and acceptance criteria.
 
 **Input Schema:**
 
@@ -6446,13 +6476,13 @@ Inspect one scoped objective or intake-style record, including linked vessels, p
 }
 ```
 
-**Response:** serialized `Objective` object with the expanded backlog fields (`Kind`, `Category`, `Priority`, `Rank`, `BacklogState`, `Effort`, `TargetVersion`, `DueUtc`, `ParentObjectiveId`, `BlockedByObjectiveIds`, `RefinementSummary`, `SuggestedPipelineId`, `RefinementSessionIds`), or `{ "Error": "Objective not found", "ErrorCode": "NotFound" }`.
+**Response:** serialized `Objective` object with the expanded backlog fields (`Kind`, `Category`, `Priority`, `Rank`, `BacklogState`, `Effort`, `TargetVersion`, `DueUtc`, `ParentObjectiveId`, `BlockedByObjectiveIds`, `RefinementSummary`, `SuggestedPipelineId`, `ConversationIds`), or `{ "Error": "Objective not found", "ErrorCode": "NotFound" }`.
 
 ---
 
 ### create_objective
 
-Create an internal-first objective or intake record that can link repositories, planning, delivery evidence, and incidents.
+Create an internal-first objective or intake record that can link repositories, conversations, delivery evidence, and incidents.
 
 **Input Schema:**
 
@@ -6476,7 +6506,6 @@ Create an internal-first objective or intake record that can link repositories, 
     "blockedByObjectiveIds": { "type": "array", "items": { "type": "string" }, "description": "Blocking objective identifiers" },
     "refinementSummary": { "type": "string", "description": "Optional captain-generated refinement summary" },
     "suggestedPipelineId": { "type": "string", "description": "Optional suggested pipeline identifier" },
-    "refinementSessionIds": { "type": "array", "items": { "type": "string" }, "description": "Linked refinement-session IDs" },
     "tags": { "type": "array", "items": { "type": "string" }, "description": "Optional tags" },
     "acceptanceCriteria": { "type": "array", "items": { "type": "string" }, "description": "Acceptance criteria" },
     "nonGoals": { "type": "array", "items": { "type": "string" }, "description": "Explicit non-goals" },
@@ -6484,7 +6513,7 @@ Create an internal-first objective or intake record that can link repositories, 
     "evidenceLinks": { "type": "array", "items": { "type": "string" }, "description": "Evidence or source links" },
     "fleetIds": { "type": "array", "items": { "type": "string" }, "description": "Linked fleet IDs" },
     "vesselIds": { "type": "array", "items": { "type": "string" }, "description": "Linked vessel IDs" },
-    "planningSessionIds": { "type": "array", "items": { "type": "string" }, "description": "Linked planning-session IDs" },
+    "conversationIds": { "type": "array", "items": { "type": "string" }, "description": "Linked conversation IDs (2.0.0 joined the planning and refinement session ids into this list)" },
     "voyageIds": { "type": "array", "items": { "type": "string" }, "description": "Linked voyage IDs" },
     "missionIds": { "type": "array", "items": { "type": "string" }, "description": "Linked mission IDs" },
     "checkRunIds": { "type": "array", "items": { "type": "string" }, "description": "Linked check-run IDs" },
@@ -6502,57 +6531,26 @@ Create an internal-first objective or intake record that can link repositories, 
 
 ### Backlog And Objective Tools
 
-Backlog is the user-facing label, but MCP keeps both objective-compatible and backlog-named tools for the same normalized `Objective` entity.
+Backlog is the user-facing label; the MCP tools are named for the `Objective` record. 2.0.0 removed the backlog-named aliases (`list_backlog`, `get_backlog_item`, `create_backlog_item`, `update_backlog_item`, `reorder_backlog_items`, `delete_backlog_item`) and the refinement and planning handoff tools; each answers the `Removed` error naming its replacement. To refine or plan a backlog item, open a conversation on its vessel with `objectiveId` set (`create_conversation`) and send the planning prompt; dispatch from that conversation.
 
 Core CRUD and reorder tools (`*` marks a required argument):
 
 | Tool | Permission | Arguments | Notes |
 |---|---|---|---|
 | `list_objectives` | Authenticated | `owner`, `category`, `parentObjectiveId`, `vesselId`, `fleetId`, `status`, `backlogState`, `kind`, `priority`, `effort`, `targetVersion`, `search`, `maxResults`, `skip`, `continuationToken` | Enumerate objective/backlog records |
-| `list_backlog` | Authenticated | Same as `list_objectives` | Preferred user-facing alias |
 | `get_objective` | Authenticated | `objectiveId`* | Returns the expanded backlog shape |
-| `get_backlog_item` | Authenticated | `objectiveId`* | Alias over the same objective-backed record |
 | `create_objective` | TenantAdmin | `title`* plus the expanded backlog fields (see [create_objective](#create_objective)) | |
-| `create_backlog_item` | TenantAdmin | Same as `create_objective` | Preferred user-facing alias |
 | `update_objective` | TenantAdmin | `objectiveId`* plus any `create_objective` field to change (`title` is optional here) | Only supplied fields change |
-| `update_backlog_item` | TenantAdmin | Same as `update_objective` | Preferred user-facing alias; identical schema |
 | `reorder_objectives` | TenantAdmin | `items`* (`[{ objectiveId*, rank* }]`, at most 1000) | Apply explicit rank updates. Returns `ObjectiveReorderResult { updated, items: [{ objectiveId, rank }] }` (not the objectives) |
-| `reorder_backlog_items` | TenantAdmin | Same as `reorder_objectives` | Preferred user-facing alias |
 | `delete_objective` | TenantAdmin | `objectiveId`* | Removes the normalized row and snapshot-backed current-state chain |
-| `delete_backlog_item` | TenantAdmin | `objectiveId`* | Preferred user-facing alias |
-
-Refinement tools:
-
-| Tool | Permission | Arguments | Notes |
-|---|---|---|---|
-| `list_backlog_refinement_sessions` | Authenticated | `objectiveId`*, `maxResults` (default 25, max 1000), `skip`, `continuationToken` | One page of session metadata for one backlog item, paged in the database, most recently updated first |
-| `create_backlog_refinement_session` | TenantAdmin | `objectiveId`*, `captainId`*, `fleetId`, `vesselId`, `title`, `initialMessage` | Start captain-backed refinement; `vesselId` is optional |
-| `get_backlog_refinement_session` | Authenticated | `sessionId`* (`ors_`) | Returns session, `messageCount`, captain, vessel, and linked backlog item (no transcript) |
-| `list_backlog_refinement_session_messages` | Authenticated | `sessionId`* (`ors_`), `maxResults` (1 to 1000, default 10), `skip`, `continuationToken`, `order` | One page of the transcript, newest first by default; `totalRecords` is the transcript length |
-| `send_backlog_refinement_message` | TenantAdmin | `sessionId`*, `content`* | Append one user message; launches the next refinement turn |
-| `summarize_backlog_refinement_session` | TenantAdmin | `sessionId`*, `messageId` | Create/select a structured summary (latest assistant turn when `messageId` is omitted) |
-| `apply_backlog_refinement_summary` | TenantAdmin | `sessionId`*, `messageId`, `markMessageSelected` (default `true`), `promoteBacklogState` (default `true`), `endSession` (default `true`) | Apply the summary back to the backlog item. Ends the session and releases its captain unless `endSession` is `false`. Returns `{ Summary, Objective, Session }` |
-| `stop_backlog_refinement_session` | TenantAdmin | `sessionId`* | Stop one active refinement session; releases the selected captain |
-
-Planning handoff tools:
-
-| Tool | Permission | Arguments | Notes |
-|---|---|---|---|
-| `create_backlog_planning_session` | TenantAdmin | `objectiveId`*, `captainId`*, `vesselId`*, `fleetId`, `pipelineId`, `title`, `selectedPlaybooks` | Start a repository-aware planning session from one backlog item |
-| `get_backlog_planning_session` | Authenticated | `sessionId`* (`psn_`) | Returns `PlanningSessionDetail`: session, captain, vessel, `messageCount`, and `linkedObjectiveCount` (no transcript or linked items; list the items with `list_backlog` filtered by `planningSessionId`) |
-| `list_backlog_planning_session_messages` | Authenticated | `sessionId`* (`psn_`), `maxResults` (1 to 1000, default 10), `skip`, `continuationToken`, `order` | One page of the transcript, newest first by default |
-| `dispatch_backlog_planning_session` | TenantAdmin | `sessionId`*, `messageId`, `title`, `description`, `captainTarget` | Dispatch a voyage from the planning session and link it to every linked backlog item. An optional `captainTarget` (1.6.0, see [Captain targets](#captain-targets)) applies to every dispatched mission. Returns `PlanningSessionDispatchResult { voyage, linkedObjectiveCount }` |
 
 Shared input notes:
 
-- `create_backlog_item` mirrors `create_objective` but uses backlog terminology in the tool name and descriptions
 - list fields are bounded: `tags`, `acceptanceCriteria`, `nonGoals`, `rolloutConstraints`, `evidenceLinks`, and
   `suggestedPlaybooks` at 256 entries, every id list at 1000; a larger list is `InvalidArgument` with `code`
   `CollectionLimitExceeded` naming the field, and nothing is stored
-- refinement sessions are lighter than planning and do not provision a dock/worktree by default
-- planning handoff tools are repository-aware and require an explicit vessel
 
-Example `reorder_backlog_items` input:
+Example `reorder_objectives` input:
 
 ```json
 {
@@ -6560,29 +6558,6 @@ Example `reorder_backlog_items` input:
     { "objectiveId": "obj_abc123", "rank": 10 },
     { "objectiveId": "obj_def456", "rank": 20 }
   ]
-}
-```
-
-Example `create_backlog_refinement_session` input:
-
-```json
-{
-  "objectiveId": "obj_abc123",
-  "captainId": "cpt_abc123",
-  "vesselId": "vsl_abc123",
-  "title": "Refine release rollback work"
-}
-```
-
-Example `create_backlog_planning_session` input:
-
-```json
-{
-  "objectiveId": "obj_abc123",
-  "captainId": "cpt_abc123",
-  "vesselId": "vsl_abc123",
-  "pipelineId": "ppl_abc123",
-  "title": "Plan release rollback implementation"
 }
 ```
 
@@ -7057,6 +7032,12 @@ a caller who is no admin changes only its own employees. A mission's captain can
 | `retire_employee` | `employeeId`; optional `successorId` | The retired employee. Its direct reports moved to the successor, or to its manager |
 | `rollback_employee` | `employeeId`, `number`; optional `reason`, `evidence` | The employee with the definition of that revision, kept as a new revision |
 | `get_organization_tree` | optional `employeeId`, `includeRetired`, `maxResults`, `skip`, `continuationToken` | With `employeeId`, that employee and everyone below it; without, a page of whole trees by the name of the root, 100 at a time |
+| `get_organization_advice` | optional `kind`, `employeeId`, `maxResults`, `skip`, `continuationToken` | A page of advice: idle employees, managers at their span limit, duplicate definitions, employees no captain may serve, cards that fail the lint. Changes nothing |
+| `export_manifest` | optional `employeeId`, `name` | `ManifestExport`: the organization, or the subtree below one employee, as a manifest (YAML in `Text`) |
+| `preview_manifest` | `manifest`; optional `grantAuthority`, `only` | `ManifestPlan`: each step with its line and the setup checklist, or `Valid` false with each error and its line. Changes nothing |
+| `apply_manifest` | `manifest`; optional `reason`, `grantAuthority`, `only` | `ManifestApply` (`mfa_`). A file that does not validate is `InvalidArgument` naming each line. A run applies what its own authority covers and files the rest as one request |
+| `revert_manifest` | `applyId`; optional `reason` | The apply with each step reverted or left, and why. A signed-in person only, so over MCP it is refused with `PersonOnly` |
+| `preview_stage_resolution` | `pipeline`; optional `dispatchingEmployee`, `employeeId`, `duty` | Who would do each stage of the pipeline, and why. Changes nothing |
 
 A write the organization tree does not allow is `Conflict`, or `InvalidArgument` for `ManagerNotFound`, and `Code` holds the
 reason: `ManagerNotFound`, `ManagerRetired`, `Cycle`, `TooDeep`, `SuccessorRequired` or `TooManyReports`.
@@ -7064,6 +7045,23 @@ reason: `ManagerNotFound`, `ManagerRetired`, `Cycle`, `TooDeep`, `SuccessorRequi
 ```json
 { "name": "create_employee", "arguments": { "name": "Payments Builder", "duties": ["Build"], "reason": "First hire for payments" } }
 ```
+
+### Tree and retune tools
+
+Moves, retirements, retunes and trials (2.0.0); routes and codes in [REST_API.md](REST_API.md#moves-retirements-retunes-and-trials).
+`move_employee` needs no authority kind: the service keeps an employee within its own team. `retune_employee` and
+`start_trial` need `Retune`. Restoring, locking and approving an evaluation set are a signed-in person's acts, which MCP
+carries no session for: they are on REST, the CLI and the socket only.
+
+| Tool | Arguments | Answer |
+|---|---|---|
+| `preview_move`, `move_employee` | `employeeId`, `managerId` (none: a root), `ownerUserId`, `reason` | `MovePreview`; `TreeOperationResult` |
+| `preview_retire` | `employeeId`, `successorId`, `reason` | `RetirePreview` |
+| `preview_retune`, `retune_employee` | `employeeId`, `instructions` or `promptTemplateName`, `additionalInstructions`, `duties`, `routing`, `skillIds`, `vesselId` or `fleetId`, `reason`, `evidence`, `confirmationMessageId`, `trial` | `RetunePreview`; `RetuneResult` |
+| `start_trial` | `employeeId`, `revisionNumber`, `options`, `reason` | `RetuneTrial` |
+| `stop_trial`, `get_trial` | `trialId`, `reason` | `RetuneTrial` |
+
+A shadow run's own run is refused every writing tool with `Code` `ShadowRun`.
 
 ### Authority tools
 
@@ -7720,8 +7718,8 @@ Paginated result wrapper returned by `enumerate`.
 | `LandingMode` | string \| null | [LandingModeEnum](#landingmodeenum) - per-voyage landing policy override |
 | `TenantId` | string \| null | Tenant identifier. |
 | `UserId` | string \| null | Owning user identifier. |
-| `SourcePlanningSessionId` | string \| null | Source planning session identifier, if this voyage originated from planning. |
-| `SourcePlanningMessageId` | string \| null | Source planning message identifier, if dispatch was created from a specific transcript entry. |
+| `SourceConversationId` | string \| null | Conversation this voyage was dispatched from (2.0.0 renamed `SourcePlanningSessionId`). |
+| `SourceMessageId` | string \| null | Conversation message the dispatch was created from (2.0.0 renamed `SourcePlanningMessageId`). |
 
 #### Mission
 
@@ -7799,7 +7797,7 @@ Paginated result wrapper returned by `enumerate`.
 | `MaxConcurrency` | int | Maximum simultaneous execution assignments (1..256, server ceiling applies) |
 | `ActiveMissionCount` | int | Server-owned number of Assigned/InProgress execution slots |
 | `ActiveMissionIds` | string[] | Server-owned execution mission IDs; use each mission for its dock and process |
-| `CurrentSessionId` | string \| null | Server-owned exclusive planning/refinement/analysis owner |
+| `CurrentSessionId` | string \| null | Server-owned exclusive analysis owner |
 | `ProcessId` | int \| null | Exclusive-session process ID; execution process IDs are on each mission |
 | `RecoveryAttempts` | int | Number of recovery attempts after stalls |
 | `LastHeartbeatUtc` | string \| null | ISO 8601 last heartbeat timestamp |
@@ -7807,8 +7805,6 @@ Paginated result wrapper returned by `enumerate`.
 | `LastUpdateUtc` | string | ISO 8601 last update timestamp |
 | `TenantId` | string \| null | Tenant identifier. |
 | `UserId` | string \| null | Owning user identifier. |
-| `SupportsPlanningSessions` | bool | Whether this captain's runtime is currently supported by Armada planning sessions. |
-| `PlanningSessionSupportReason` | string \| null | Reason the captain cannot be used for planning sessions, if any. |
 | `ModelEndpointId` | string \| null | Identifier of the inference ModelEndpoint this captain drives, when `Runtime` is `ApiEndpoint`. Null for CLI-harness runtimes. Must reference a configured Inference endpoint. |
 | `SystemInstructions` | string \| null | User-supplied system instructions for this captain. Injected into every mission's instructions before vessel context and mission details. Use this to specialize captain behavior, add guardrails, or provide persistent context. |
 | `AllowedDuties` | string[] | Duties the captain may carry, for example `["Build","Judge"]`. An empty list allows every duty |
@@ -8425,7 +8421,7 @@ Global occupancy counts Assigned/InProgress in a single SQL snapshot. Runtime an
 
 ## v1.3.0 exclusive session ownership
 
-Planning and backlog refinement reserve a captain atomically before provisioning or activating the session. They require an active idle captain with no execution slots; spare mission capacity does not permit an exclusive session. Competing creation keeps the existing REST conflict response (409) or MCP tool error and cannot release the winner. Runtime updates and stop/failure cleanup are scoped to the session id. Recovery reclaims an available captain or its matching owner; if another session or mission owns it, the recovering session fails with an ownership explanation while that work is preserved. Pending waiting links use the recorded session owner. No request fields or response shapes change.
+(2.0.0 removed planning and refinement sessions; this note is history.) Planning and backlog refinement reserved a captain atomically before provisioning or activating the session. They require an active idle captain with no execution slots; spare mission capacity does not permit an exclusive session. Competing creation keeps the existing REST conflict response (409) or MCP tool error and cannot release the winner. Runtime updates and stop/failure cleanup are scoped to the session id. Recovery reclaims an available captain or its matching owner; if another session or mission owns it, the recovering session fails with an ownership explanation while that work is preserved. Pending waiting links use the recorded session owner. No request fields or response shapes change.
 
 ## v1.3.0 mission worktree isolation
 

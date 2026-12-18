@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { getEmployeeByName } from 'armada-ai-client';
 import { LoadingState } from '../components/ui/States';
 import { useLocale } from '../i18n/LocaleContext';
-import { EMPLOYEES_PATH, employeePath, planningHref } from './hubLinks';
+import { conversationHref, EMPLOYEES_PATH, employeePath, EXECUTIVES_PATH } from './hubLinks';
 
 /**
  * Addresses that 2.0.0 retires keep opening their successor through 2.x (docs/DASHBOARD_NAVIGATION.md), so a bookmark or
@@ -16,10 +16,14 @@ function first(value: string | string[] | null | undefined): string | null {
   return (Array.isArray(value) ? value[0] : value) || null;
 }
 
-/** Pure: /planning[/:id][?...] as the Planning tab, keeping the session id and every other query parameter. */
+/**
+ * Pure: /planning opens the executives, and /planning/:id (or ?session=) the conversation the planning session became
+ * (2.0.0 carried every session over as an archived conversation with the same id), keeping the other query parameters.
+ */
 export function planningRedirectTarget(params: Params): string {
-  const rest = Object.fromEntries(Object.entries(params).filter(([key]) => key !== 'id'));
-  return planningHref(first(params.id) ?? first(params.session), rest);
+  const session = first(params.id) ?? first(params.session);
+  const rest = Object.fromEntries(Object.entries(params).filter(([key]) => key !== 'id' && key !== 'session'));
+  return session ? conversationHref(session, rest) : EXECUTIVES_PATH;
 }
 
 export function PlanningRedirect() {

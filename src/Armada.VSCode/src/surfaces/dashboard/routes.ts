@@ -41,7 +41,6 @@ export const KIND_ROUTES: Record<string, string> = {
   fleet: '/vessels?tab=fleets',
   captain: '/captains',
   runtimeLogin: '/captains?tab=logins',
-  planningSession: '/dispatch?tab=planning',
   backlog: '/dispatch?tab=backlog',
   fleetAction: '/fleet-actions?tab=actions',
   fleetActionRun: '/fleet-actions?tab=runs',
@@ -99,7 +98,6 @@ export const CREATE_ROUTES: Record<string, string> = {
   promptTemplate: '/prompt-templates/create',
   voyage: '/voyages/create',
   mission: '/dispatch?tab=dispatch',
-  planningSession: '/dispatch?tab=planning',
   vessel: '/vessels',
 };
 

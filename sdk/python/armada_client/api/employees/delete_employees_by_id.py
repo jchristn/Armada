@@ -50,8 +50,9 @@ def sync(
     """Retire an employee
 
      Retires the employee. The record, its revisions and its history stay, and its name stays taken. Its
-    direct reports move to the successor, or to its manager when none is named. A built-in employee
-    cannot be retired.
+    direct reports move to the successor, or to its manager when none is named, its open inbox items
+    close as Cancelled and its authority is revoked. A built-in employee cannot be retired. POST
+    /api/v1/employees/{id}/retire does the same with a reason, and its preview shows what it would do.
 
     Args:
         id (str): Employee ID (emp_ prefix)
@@ -77,8 +78,9 @@ async def asyncio(
     """Retire an employee
 
      Retires the employee. The record, its revisions and its history stay, and its name stays taken. Its
-    direct reports move to the successor, or to its manager when none is named. A built-in employee
-    cannot be retired.
+    direct reports move to the successor, or to its manager when none is named, its open inbox items
+    close as Cancelled and its authority is revoked. A built-in employee cannot be retired. POST
+    /api/v1/employees/{id}/retire does the same with a reason, and its preview shows what it would do.
 
     Args:
         id (str): Employee ID (emp_ prefix)

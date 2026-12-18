@@ -425,7 +425,6 @@ namespace Test.Smoke
             "Tui.Ops.MergeQueue",
             "Tui.Ops.MissionDetail",
             "Tui.Ops.Missions",
-            "Tui.Ops.Planning",
             "Tui.Ops.Voyages",
             "Tui.Palette",
             "Tui.Parity",

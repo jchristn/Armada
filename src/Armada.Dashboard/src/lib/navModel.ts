@@ -56,7 +56,7 @@ export const navModelSections: NavModelSection[] = [
     ],
     items: [
       { to: '/inbox', label: 'Needs You', tooltip: 'Reviews, failures, and stalls awaiting your attention', icon: 'needsYou' },
-      { to: '/dispatch', label: 'Dispatch', tooltip: 'Send work to vessels, plan with a captain on the Planning tab, and capture and refine backlog on the Backlog tab', icon: 'dispatch' },
+      { to: '/dispatch', label: 'Dispatch', tooltip: 'Send work to vessels, and capture and order backlog on the Backlog tab', icon: 'dispatch' },
       { to: '/fleet-actions', label: 'Fleet Actions', tooltip: 'Run a command or mission across many vessels and watch each run', icon: 'fleetActions' },
       { to: '/missions', label: 'Missions', tooltip: 'Work units, plus Voyages, the full Merge Queue, and the Black Box of failures as tabs', icon: 'missions' },
       { to: '/activity', label: 'Activity', tooltip: 'One log across requests, events, signals, history, usage, what employees did on their own, and lineages.', icon: 'activity' },
@@ -106,7 +106,6 @@ export const DEFAULT_EXPANDED_SECTIONS: Record<string, boolean> = {
  * working; each points at the tab's URL.
  */
 export const navShortcuts: Array<NavModelItem & { section: string }> = [
-  { to: '/dispatch?tab=planning', label: 'Planning', section: 'OPERATIONS', tooltip: 'Plan with a captain, preserve the transcript, and dispatch directly from the session', icon: 'planning' },
   { to: '/missions?tab=blackbox', label: 'Black Box', section: 'OPERATIONS', tooltip: 'Failure records for missions and voyages: where, how and why each failed, and how to recover', icon: 'blackbox' },
   { to: '/server?tab=storage', label: 'Storage', section: 'SYSTEM', tooltip: 'Inspect managed files, database allocation, host capacity and record counts', icon: 'server' },
   { to: '/activity?source=agent-acts', label: 'Agent Acts', section: 'OPERATIONS', tooltip: 'What employees did on their own, with the permission that allowed it', icon: 'activity' },

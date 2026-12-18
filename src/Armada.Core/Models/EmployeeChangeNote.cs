@@ -18,5 +18,10 @@ namespace Armada.Core.Models
         /// </summary>
         [CollectionBound(CollectionLimits.MaxConfigItems)]
         public List<string>? Evidence { get; set; } = null;
+
+        /// <summary>
+        /// Set by an organization manifest apply, so that the revision it writes has the origin Manifest. Never read from a request.
+        /// </summary>
+        internal bool FromManifest { get; set; } = false;
     }
 }

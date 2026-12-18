@@ -75,7 +75,7 @@ namespace Armada.Core.Database
 
             filter.AddElement(conditions, "vessel_ids_json", "@vessel_id", query.VesselId);
             filter.AddElement(conditions, "fleet_ids_json", "@fleet_id", query.FleetId);
-            filter.AddElement(conditions, "planning_session_ids_json", "@planning_session_id", query.PlanningSessionId);
+            filter.AddElement(conditions, "conversation_ids_json", "@conversation_id", query.ConversationId);
             filter.AddElement(conditions, "voyage_ids_json", "@voyage_id", query.VoyageId);
             filter.AddElement(conditions, "mission_ids_json", "@mission_id", query.MissionId);
             filter.AddElement(conditions, "check_run_ids_json", "@check_run_id", query.CheckRunId);

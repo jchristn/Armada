@@ -170,30 +170,6 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
-            cases.Add(TuiCase.Sync(Suite, "planning_panes", "Planning: the transcript and the composer of a session are separate boxes, and Tab moves the focused box between them", () =>
-            {
-                using (TuiTestHost host = TuiCase.SignedIn(150, 50, "/dispatch?tab=planning&session=ps_1", TuiOpsPlanningSuite.Stub()))
-                {
-                    Settle(host);
-                    HashSet<string> seen = new HashSet<string>();
-                    for (int i = 0; i < 12; i++)
-                    {
-                        if (InMain(host))
-                        {
-                            RegionFrame? focused = RegionFrames.FocusedOf(host.Tui.Shell.LastRegions);
-                            if (focused != null) seen.Add(TuiFocusSweep.Describe(focused.Widget));
-                        }
-
-                        host.Press("tab");
-                        TuiFocusSweep.Render(host);
-                    }
-
-                    AssertTrue(seen.Contains("PlanningComposer"), "composer boxed on its own: " + String.Join(", ", seen));
-                    AssertTrue(seen.Contains("PlanningTranscriptView"), "transcript boxed on its own: " + String.Join(", ", seen));
-                    Report(TuiFocusSweep.Sweep(host, "/dispatch?tab=planning&session=ps_1"));
-                }
-            }));
-
             cases.Add(TuiCase.Sync(Suite, "dispatch_form", "Dispatch: the form's box is whole and does not cover the page heading", () =>
             {
                 using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/dispatch"))
@@ -309,8 +285,6 @@ namespace Test.Shared.Suites.Tui
             routes.Add(new TuiFocusRoute("/conversations/ath_1", 160, 50, () => TuiReadmeFramesSuite.Fixtures().Stub));
             routes.Add(new TuiFocusRoute("/inbox", 120, 40, () => TuiReadmeFramesSuite.Fixtures().Stub));
             routes.Add(new TuiFocusRoute("/inbox?tier=decision", 120, 40, () => TuiReadmeFramesSuite.Fixtures().Stub));
-            routes.Add(new TuiFocusRoute("/dispatch?tab=planning", 150, 50, TuiOpsPlanningSuite.Stub));
-            routes.Add(new TuiFocusRoute("/dispatch?tab=planning&session=ps_1", 150, 50, TuiOpsPlanningSuite.Stub));
             routes.Add(new TuiFocusRoute("/missions/msn_m", 150, 50, TuiOpsMissionDetailSuite.Stub));
             routes.Add(new TuiFocusRoute("/missions/msn_w", 150, 50, TuiOpsMissionDetailSuite.Stub));
             routes.Add(new TuiFocusRoute("/missions", 150, 50, TuiOpsMissionsSuite.Stub));

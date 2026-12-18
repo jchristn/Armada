@@ -245,62 +245,6 @@ namespace Test.Shared.Suites.Database
                 }
             }));
 
-            cases.Add(CaseAsync("blocked_captain_delete_keeps_signal_references", "Blocked captain delete keeps signal references", TestTags.Negative, async () =>
-            {
-                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
-                {
-                    DatabaseDriver db = testDb.Driver;
-                    ScopedCaptainSignals seeded = await SeedScopedCaptainSignalsAsync(db);
-                    Objective objective = new Objective();
-                    objective.Title = "Signal reference objective";
-                    objective.TenantId = seeded.TenantId;
-                    objective.UserId = seeded.UserId;
-                    await db.Objectives.CreateAsync(objective);
-                    ObjectiveRefinementSession session = new ObjectiveRefinementSession();
-                    session.ObjectiveId = objective.Id;
-                    session.TenantId = seeded.TenantId;
-                    session.UserId = seeded.UserId;
-                    session.CaptainId = seeded.Captain.Id;
-                    session.Title = "Signal reference session";
-                    await db.ObjectiveRefinementSessions.CreateAsync(session);
-
-                    Exception? deleteFailure = null;
-                    try
-                    {
-                        await db.Captains.DeleteAsync(seeded.TenantId, seeded.Captain.Id);
-                    }
-                    catch (Exception ex)
-                    {
-                        deleteFailure = ex;
-                    }
-
-                    Captain? captain = await db.Captains.ReadAsync(seeded.Captain.Id);
-                    Signal? outbound = await db.Signals.ReadAsync(seeded.Outbound.Id);
-                    Signal? inbound = await db.Signals.ReadAsync(seeded.Inbound.Id);
-                    AssertNotNull(outbound);
-                    AssertNotNull(inbound);
-                    if (captain != null)
-                    {
-                        AssertNotNull(deleteFailure);
-                        AssertEqual(seeded.Captain.Id, outbound!.FromCaptainId, "outbound from");
-                        AssertEqual(seeded.Peer.Id, outbound.ToCaptainId, "outbound to");
-                        AssertEqual(seeded.Peer.Id, inbound!.FromCaptainId, "inbound from");
-                        AssertEqual(seeded.Captain.Id, inbound.ToCaptainId, "inbound to");
-                        ObjectiveRefinementSession? blocking = await db.ObjectiveRefinementSessions.ReadAsync(session.Id);
-                        AssertNotNull(blocking);
-                        AssertEqual(seeded.Captain.Id, blocking!.CaptainId, "blocking session");
-                    }
-                    else
-                    {
-                        AssertNull(deleteFailure);
-                        AssertNull(outbound!.FromCaptainId, "outbound from");
-                        AssertEqual(seeded.Peer.Id, outbound.ToCaptainId, "outbound to");
-                        AssertEqual(seeded.Peer.Id, inbound!.FromCaptainId, "inbound from");
-                        AssertNull(inbound.ToCaptainId, "inbound to");
-                    }
-                }
-            }));
-
             cases.Add(CaseAsync("create_child_with_missing_parent_rejected_audit", "CreateChild MissingParent Rejected", TestTags.Negative, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())

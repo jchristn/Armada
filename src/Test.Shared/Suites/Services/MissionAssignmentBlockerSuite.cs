@@ -256,33 +256,6 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("captain_refining_backlog_item", "The only captain refining a backlog item is named, with the session and backlog item", TestTags.Positive, async () =>
-            {
-                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
-                {
-                    Harness h = await BuildHarnessAsync(testDb.Driver);
-                    Captain captain = await AddCaptainAsync(testDb.Driver, "Setup Captain", CaptainStateEnum.Refining);
-                    Objective objective = await testDb.Driver.Objectives.CreateAsync(new Objective { Title = "Add retries", Status = ObjectiveStatusEnum.Draft, BacklogState = ObjectiveBacklogStateEnum.Inbox });
-                    ObjectiveRefinementSession session = await testDb.Driver.ObjectiveRefinementSessions.CreateAsync(new ObjectiveRefinementSession
-                    {
-                        ObjectiveId = objective.Id,
-                        CaptainId = captain.Id,
-                        Status = ObjectiveRefinementSessionStatusEnum.Active
-                    });
-
-                    Mission mission = await AddMissionAsync(testDb.Driver, h.Vessel, "waiting", MissionStatusEnum.Pending);
-                    MissionAssignmentBlocker? blocker = await h.Missions.GetAssignmentBlockerAsync(mission);
-                    AssertNotNull(blocker, "a Pending mission has a blocker");
-                    AssertEqual(MissionAssignmentBlockerReasonEnum.NoIdleCaptain, blocker!.Reason, "reason");
-                    AssertEqual(1, blocker.Captains.Count, "the busy captain is listed");
-                    AssertEqual(captain.Id, blocker.Captains[0].CaptainId, "captain id");
-                    AssertEqual(CaptainStateEnum.Refining, blocker.Captains[0].State, "captain state");
-                    AssertEqual(session.Id, blocker.Captains[0].RefinementSessionId, "refinement session");
-                    AssertEqual(objective.Id, blocker.Captains[0].ObjectiveId, "backlog item");
-                    AssertFalse(String.IsNullOrEmpty(blocker.Summary), "summary text");
-                }
-            }));
-
             cases.Add(CaseAsync("captain_quarantined_until", "A quarantined captain reports when the quarantine ends", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
@@ -506,35 +479,6 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            foreach (bool privateOwner in new[] { false, true })
-                cases.Add(CaseAsync("planning_owner_reference_" + privateOwner, "Waiting diagnostics follow actual planning ownership without exposing private sessions", TestTags.Positive, async () =>
-                {
-                    // Planning sessions exist only on SQLite-backed deployments; the server providers reject the entity.
-                    if (!TestDatabaseConfig.IsSqlite) return;
-                    using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();
-                    Harness h = await BuildHarnessAsync(testDb.Driver);
-                    TenantMetadata tenant = await testDb.Driver.Tenants.CreateAsync(new TenantMetadata("Ownership privacy"));
-                    UserMaster user = await testDb.Driver.Users.CreateAsync(new UserMaster(tenant.Id, "owner@example.invalid", "test-password"));
-                    h.Vessel.TenantId = tenant.Id; await testDb.Driver.Vessels.UpdateAsync(h.Vessel);
-                    Captain captain = await AddCaptainAsync(testDb.Driver, "Planner", CaptainStateEnum.Idle);
-                    captain.TenantId = tenant.Id; await CaptainAssignmentFixture.UpdateAsync(testDb.Driver, captain);
-                    PlanningSession owner = await testDb.Driver.PlanningSessions.CreateAsync(new PlanningSession
-                    {
-                        TenantId = tenant.Id, CaptainId = captain.Id, VesselId = h.Vessel.Id, Title = "Actual owner", Status = PlanningSessionStatusEnum.Created,
-                        UserId = privateOwner ? user.Id : null, LastUpdateUtc = DateTime.UtcNow.AddMinutes(-1)
-                    });
-                    await testDb.Driver.PlanningSessions.CreateAsync(new PlanningSession
-                    {
-                        TenantId = tenant.Id, CaptainId = captain.Id, VesselId = h.Vessel.Id, Title = "Unclaimed stale session", Status = PlanningSessionStatusEnum.Active
-                    });
-                    AssertTrue(await testDb.Driver.Captains.TryClaimExclusiveAsync(captain.Id, owner.Id, CaptainStateEnum.Planning));
-                    Mission mission = await AddMissionAsync(testDb.Driver, h.Vessel, "waiting", MissionStatusEnum.Pending);
-                    mission.TenantId = tenant.Id; await testDb.Driver.Missions.UpdateAsync(mission);
-                    MissionAssignmentBlocker blocker = (await h.Missions.GetAssignmentBlockerAsync(mission))!;
-                    AssertEqual(privateOwner ? null : owner.Id, blocker.Captains.Single().PlanningSessionId);
-                    AssertFalse(blocker.Captains.Single().Detail!.Contains("Unclaimed stale session"));
-                    AssertEqual(!privateOwner, blocker.Captains.Single().Detail!.Contains("Actual owner"));
-                }));
 
             return new TestSuiteDescriptor(SuiteId, "Mission assignment blocker", cases);
         }

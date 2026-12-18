@@ -39,8 +39,6 @@ namespace Armada.Helm.Rendering
             {
                 CaptainStateEnum.Idle => "dodgerblue1",
                 CaptainStateEnum.Working => "green",
-                CaptainStateEnum.Planning => "green",
-                CaptainStateEnum.Refining => "green",
                 CaptainStateEnum.Analyzing => "green",
                 CaptainStateEnum.Stalled => "red",
                 CaptainStateEnum.Quarantined => "red",

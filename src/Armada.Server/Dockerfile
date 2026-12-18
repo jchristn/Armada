@@ -28,6 +28,7 @@ RUN dotnet restore src/Armada.Server/Armada.Server.csproj
 
 # Build
 COPY src/Armada.Core/ src/Armada.Core/
+COPY examples/employee-templates/ examples/employee-templates/
 COPY src/Armada.Runtimes/ src/Armada.Runtimes/
 COPY src/Armada.Server/ src/Armada.Server/
 # Fixture battery packs (data only). Armada.Server.csproj publishes battery/ next to the binary only when the folder is

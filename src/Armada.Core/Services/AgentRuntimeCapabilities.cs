@@ -14,23 +14,6 @@ namespace Armada.Core.Services
         #region Public-Members
 
         /// <summary>
-        /// Runtimes that can run Armada planning (and objective refinement) sessions, in display order. Planning relaunches
-        /// a CLI against the preserved transcript, so only CLI runtimes qualify: API-endpoint captains run an in-process
-        /// tool loop with no planning transcript flow, and a Custom runtime has no shared contract to drive.
-        /// </summary>
-        public static IReadOnlyList<AgentRuntimeEnum> PlanningSessionRuntimes { get; } = new List<AgentRuntimeEnum>
-        {
-            AgentRuntimeEnum.ClaudeCode,
-            AgentRuntimeEnum.Codex,
-            AgentRuntimeEnum.Gemini,
-            AgentRuntimeEnum.Cursor,
-            AgentRuntimeEnum.Mux,
-            AgentRuntimeEnum.OpenCode,
-            AgentRuntimeEnum.Pi,
-            AgentRuntimeEnum.Antigravity
-        };
-
-        /// <summary>
         /// Per-runtime account usage capture capabilities, in runtime order, beside the boolean
         /// <see cref="SupportsUsageCapture"/>. Describes the source (active, passive or estimated) and the
         /// reason a runtime has none; it never promises credentials or quota numbers, and conditional
@@ -53,21 +36,6 @@ namespace Armada.Core.Services
         #endregion
 
         #region Public-Methods
-
-        /// <summary>
-        /// True when captains of this runtime can run planning and objective refinement sessions.
-        /// </summary>
-        /// <param name="runtime">Runtime.</param>
-        /// <returns>True when supported.</returns>
-        public static bool SupportsPlanningSessions(AgentRuntimeEnum runtime)
-        {
-            foreach (AgentRuntimeEnum supported in PlanningSessionRuntimes)
-            {
-                if (supported == runtime) return true;
-            }
-
-            return false;
-        }
 
         /// <summary>
         /// True when the runtime has a usable account usage capture source at all: an active read of a
@@ -96,28 +64,6 @@ namespace Armada.Core.Services
             }
 
             return new UsageCaptureCapability(runtime, "The runtime has no verified account usage capture source.");
-        }
-
-        /// <summary>
-        /// User-facing reason a runtime cannot run planning sessions, or null when it can. The runtime list is built
-        /// from <see cref="PlanningSessionRuntimes"/>, so the message cannot drift from the capability.
-        /// </summary>
-        /// <param name="runtime">Runtime.</param>
-        /// <returns>The reason, or null when supported.</returns>
-        public static string? PlanningSessionUnsupportedReason(AgentRuntimeEnum runtime)
-        {
-            if (SupportsPlanningSessions(runtime)) return null;
-
-            List<string> names = new List<string>();
-            foreach (AgentRuntimeEnum supported in PlanningSessionRuntimes)
-            {
-                names.Add(supported.ToString());
-            }
-
-            string list = names.Count > 1
-                ? String.Join(", ", names.GetRange(0, names.Count - 1)) + ", and " + names[names.Count - 1]
-                : String.Join(String.Empty, names);
-            return "Planning sessions currently support only the built-in " + list + " runtimes; " + runtime + " captains cannot run them.";
         }
 
         #endregion

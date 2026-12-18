@@ -71,9 +71,6 @@ export interface ServerSettings {
   heartbeatIntervalSeconds: number;
   stallThresholdMinutes: number;
   stageCheckTimeoutMinutes?: number;
-  planningSessionInactivityTimeoutMinutes: number;
-  planningSessionAbandonmentTimeoutMinutes: number;
-  planningSessionRetentionDays: number;
   landingMode?: string | null;
   dataDirectory: string;
   databasePath: string;

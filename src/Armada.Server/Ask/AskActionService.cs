@@ -62,6 +62,11 @@ namespace Armada.Server.Ask
         public ProposalDecisions Decisions { get; }
 
         /// <summary>
+        /// The conversations the actions are filed in.
+        /// </summary>
+        public ConversationService Conversations => _Conversations;
+
+        /// <summary>
         /// Decides what a run may do by itself.
         /// </summary>
         /// <exception cref="ArgumentNullException">Thrown when set to null.</exception>
@@ -632,6 +637,8 @@ namespace Armada.Server.Ask
             // Link the work the action created (or refresh the work it affected).
             TrackedWork? primary = null;
             if (outcome.Ok) primary = await LinkAsync(conversation, proposal.ToolName, proposal.ArgumentsText, proposal.ResultText, proposal.Id, token).ConfigureAwait(false);
+            if (primary != null && primary.EntityType == TrackedEntityTypeEnum.Voyage)
+                await MarkVoyageSourceAsync(primary.EntityId, conversation.Id, proposal.MessageId, token).ConfigureAwait(false);
 
             ConversationMessage result = new ConversationMessage();
             result.Role = ConversationMessageRoleEnum.System;
@@ -645,6 +652,23 @@ namespace Armada.Server.Ask
             result.TrackedWorkId = primary?.Id;
             await _Conversations.AppendMessageAsync(conversation, result, true, null, token).ConfigureAwait(false);
             return proposal;
+        }
+
+        // A voyage dispatched from a conversation names the conversation and the message that proposed it (AG-3.13).
+        private async Task MarkVoyageSourceAsync(string voyageId, string conversationId, string? messageId, CancellationToken token)
+        {
+            try
+            {
+                Voyage? voyage = await _Database.Voyages.ReadAsync(voyageId, token).ConfigureAwait(false);
+                if (voyage == null || voyage.SourceConversationId != null) return;
+                voyage.SourceConversationId = conversationId;
+                voyage.SourceMessageId = messageId;
+                await _Database.Voyages.UpdateAsync(voyage, token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException))
+            {
+                _Logging.Warn(_Header + "could not record conversation " + conversationId + " as the source of voyage " + voyageId + ": " + ex.Message);
+            }
         }
 
         private async Task<TrackedWork?> LinkAsync(Conversation conversation, string toolName, string? argumentsText, string? resultText, string context, CancellationToken token)

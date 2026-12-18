@@ -100,7 +100,7 @@ namespace Test.Shared.Suites.Database
                 // 5. Session ownership: an exclusive session whose id is an old mission's id keeps that mission.
                 Captain sessionCaptain = await db.Captains.CreateAsync(new Captain("expiry-session"), token).ConfigureAwait(false);
                 Mission sessionMission = await MissionAsync(db, "session", MissionStatusEnum.Complete, old, null, null, token).ConfigureAwait(false);
-                AssertTrue(await db.Captains.TryClaimExclusiveAsync(sessionCaptain.Id, sessionMission.Id, CaptainStateEnum.Planning, token).ConfigureAwait(false), "session claimed");
+                AssertTrue(await db.Captains.TryClaimExclusiveAsync(sessionCaptain.Id, sessionMission.Id, CaptainStateEnum.Analyzing, token).ConfigureAwait(false), "session claimed");
 
                 // 6. An open wait interval keeps its mission.
                 Mission waiting = await MissionAsync(db, "waiting", MissionStatusEnum.Cancelled, old, null, null, token).ConfigureAwait(false);

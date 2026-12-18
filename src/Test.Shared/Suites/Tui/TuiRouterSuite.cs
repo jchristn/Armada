@@ -100,7 +100,7 @@ namespace Test.Shared.Suites.Tui
                 AssertEqual("/vessels?tab=fleets", router.Current!.FullPath, "fixed-tab route switches to the hub");
             }));
 
-            cases.Add(TuiCase.Sync(Suite, "consolidated_nav_redirects", "Pages that became hub tabs redirect there: /jobs, /storage, /cli-permissions (tab becomes section), /planning and /planning/:id (id becomes session)", () =>
+            cases.Add(TuiCase.Sync(Suite, "consolidated_nav_redirects", "Pages that became hub tabs redirect there: /jobs, /storage, /cli-permissions (tab becomes section); /planning opens the executives and /planning/:id its conversation", () =>
             {
                 RouteMatch jobs = Router.Resolve("/jobs");
                 AssertEqual("/activity", jobs.Path, "jobs path");
@@ -124,23 +124,18 @@ namespace Test.Shared.Suites.Tui
                 RouteMatch request = Router.Resolve("/cli-permissions?request=cpr_9");
                 AssertEqual("/server?request=cpr_9&tab=cli-permissions", request.FullPath, "request deep link");
 
+                // 2.0.0 (AG-3.17): planning happens in a conversation. /planning opens the executives; a session's address
+                // opens the conversation it became, with the same id.
                 RouteMatch planning = Router.Resolve("/planning");
-                AssertEqual("/dispatch?tab=planning", planning.FullPath, "planning");
-                AssertEqual("PlanningScreen", planning.Tab?.ScreenName, "planning screen");
+                AssertEqual("/executives", planning.Path, "planning");
 
-                RouteMatch session = Router.Resolve("/planning/ps_1?from=workspace&vesselId=vsl_1");
-                AssertEqual("/dispatch", session.Path, "session path");
-                AssertEqual("planning", session.Tab?.Key, "session tab");
-                AssertEqual("ps_1", session.Query["session"], "session id preserved");
-                AssertEqual("workspace", session.Query["from"], "from kept");
-                AssertEqual("vsl_1", session.Query["vesselId"], "vesselId kept");
+                RouteMatch session = Router.Resolve("/planning/psn_1?from=workspace");
+                AssertEqual("/conversations/psn_1", session.Path, "session path");
+                AssertEqual("workspace", session.Query["from"], "query kept");
 
-                RouteMatch escaped = Router.Resolve("/planning/ps%20a");
-                AssertEqual("ps a", escaped.Query["session"], "session id unescaped once");
-                AssertEqual("/dispatch?session=ps%20a&tab=planning", escaped.FullPath, "session id re-escaped");
-
-                RouteMatch setup = Router.Resolve("/planning?fromSetupWizard=true&vesselId=vsl_2&fleetId=flt_1");
-                AssertEqual("/dispatch?fleetId=flt_1&fromSetupWizard=true&tab=planning&vesselId=vsl_2", setup.FullPath, "setup wizard handoff kept");
+                RouteMatch tab = Router.Resolve("/dispatch?tab=planning&session=ors_2");
+                AssertEqual("/conversations/ors_2", tab.Path, "old planning tab with a session");
+                AssertEqual("/executives", Router.Resolve("/dispatch?tab=planning").Path, "old planning tab");
             }));
 
             cases.Add(TuiCase.Sync(Suite, "nav_catalog_matches_dashboard", "The sidebar sections, items, labels, and tooltips match the dashboard's lib/navModel.ts", () =>
@@ -177,11 +172,10 @@ namespace Test.Shared.Suites.Tui
                 AssertEqual("/missions", NavCatalog.ItemForPath("/blackbox/bbx_1")?.To, "missions owns black box entries");
             }));
 
-            cases.Add(TuiCase.Sync(Suite, "nav_shortcuts_keep_go_keys", "Planning, Black Box, Storage and CLI Tool Permissions keep Go commands; the removed Jobs shortcut stays absent", () =>
+            cases.Add(TuiCase.Sync(Suite, "nav_shortcuts_keep_go_keys", "Black Box, Storage and CLI Tool Permissions keep Go commands; the removed Jobs and Planning shortcuts stay absent", () =>
             {
                 Dictionary<string, string> expected = new Dictionary<string, string>
                 {
-                    ["go.planning"] = "/dispatch?tab=planning",
                     ["go.storage"] = "/server?tab=storage", ["go.clipermissions"] = "/server?tab=cli-permissions",
                     ["go.blackbox"] = "/missions?tab=blackbox",
                 };
@@ -196,14 +190,12 @@ namespace Test.Shared.Suites.Tui
                     }
 
                     AssertFalse(host.Tui.Context.Commands.All().Any(c => c.Id == "go.jobs"), "removed Jobs shortcut must not remain in the palette");
+                    AssertFalse(host.Tui.Context.Commands.All().Any(c => c.Id == "go.planning"), "removed Planning shortcut must not remain in the palette");
                 }
             }));
 
             cases.Add(TuiCase.Sync(Suite, "consolidated_tab_links", "TabLinks builds the new tab URLs and they open the right tab", () =>
             {
-                AssertEqual("/dispatch?tab=planning", TabLinks.Planning(), "planning");
-                AssertEqual("/dispatch?session=ps_1&tab=planning", TabLinks.Planning("ps_1"), "session");
-                AssertEqual("/dispatch?from=workspace&session=ps_1&tab=planning", TabLinks.Planning("ps_1", new Dictionary<string, string> { ["from"] = "workspace", ["tab"] = "backlog" }), "extra query cannot override the tab");
                 AssertEqual("/server?tab=cli-permissions", TabLinks.CliPermissions(), "cli");
                 AssertEqual("/server?request=cpr_1&section=rules&tab=cli-permissions", TabLinks.CliPermissions("cpr_1", "rules"), "cli section and request");
                 AssertEqual("jobs", Router.Resolve(TabLinks.JobsPath).Tab?.Key, "jobs link");
@@ -211,10 +203,13 @@ namespace Test.Shared.Suites.Tui
                 AssertEqual("blackbox", Router.Resolve(TabLinks.BlackBoxPath).Tab?.Key, "black box link");
                 AssertEqual("/missions?fingerprint=fp%201&tab=blackbox", TabLinks.BlackBox("fp 1"), "black box fingerprint link");
                 AssertEqual("/missions?bbtab=fingerprints&tab=blackbox&vesselId=vsl_1", Router.Resolve("/blackbox?tab=fingerprints&vesselId=vsl_1").FullPath, "/blackbox keeps its filters; its old tab becomes bbtab");
-                AssertEqual("planning", Router.Resolve(TabLinks.Planning("ps_1")).Tab?.Key, "planning link");
+                AssertEqual("/conversations/psn_1", Router.Resolve("/dispatch?tab=planning&session=psn_1").FullPath, "a planning session link opens the conversation it became");
+                AssertEqual("/executives", Router.Resolve("/dispatch?tab=planning").Path, "the planning tab opens the executives");
+                AssertEqual("/conversations/psn_2", Router.Resolve("/planning/psn_2").FullPath, "/planning/{id} opens the conversation");
+                AssertEqual("/executives", Router.Resolve("/planning").Path, "/planning opens the executives");
                 AssertEqual("cli-permissions", Router.Resolve(TabLinks.CliPermissions("cpr_1")).Tab?.Key, "cli link");
-                AssertEqual("/dispatch?tab=planning&session=", Armada.Tui.Modals.CommandPaletteModal.EntityRoutes["psn_"], "palette psn_ jump");
-                AssertEqual("ps_7", Router.Resolve(Armada.Tui.Modals.CommandPaletteModal.EntityRoutes["psn_"] + "ps_7").Query["session"], "palette psn_ jump opens the session");
+                AssertEqual("/conversations/", Armada.Tui.Modals.CommandPaletteModal.EntityRoutes["psn_"], "palette psn_ jump");
+                AssertEqual("/conversations/", Armada.Tui.Modals.CommandPaletteModal.EntityRoutes["ors_"], "palette ors_ jump");
             }));
 
             cases.Add(TuiCase.Sync(Suite, "every_route_resolves", "Every route pattern in the table resolves to itself or its redirect", () =>

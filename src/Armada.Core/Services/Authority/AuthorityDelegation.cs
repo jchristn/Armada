@@ -290,7 +290,7 @@ namespace Armada.Core.Services.Authority
         }
 
         // How many levels the employee stands below the manager, or 0 when it does not.
-        private static int LevelsBelow(List<Employee> chain, Employee employee, string managerId)
+        internal static int LevelsBelow(List<Employee> chain, Employee employee, string managerId)
         {
             Employee? at = employee;
             for (int levels = 0; at != null && levels <= chain.Count; levels++)
@@ -303,7 +303,7 @@ namespace Armada.Core.Services.Authority
         }
 
         // Why the new item would reach further than the one it comes from, or null when it does not.
-        private async Task<string?> FindWiderAsync(AuthorityItem source, AuthorityItem item, int levels, CancellationToken token)
+        internal async Task<string?> FindWiderAsync(AuthorityItem source, AuthorityItem item, int levels, CancellationToken token)
         {
             if (source.ParallelLimit.HasValue && !(item.ParallelLimit <= source.ParallelLimit)) return "Set parallelLimit to " + source.ParallelLimit + " or less.";
             if (source.HeadcountLimit.HasValue && !(item.HeadcountLimit <= source.HeadcountLimit)) return "Set headcountLimit to " + source.HeadcountLimit + " or less.";
@@ -314,6 +314,9 @@ namespace Armada.Core.Services.Authority
                 if (!(item.DepthLimit <= left)) return "Set depthLimit to " + left + " or less.";
             }
 
+            if (source.RetuneLimit.HasValue && !(item.RetuneLimit <= source.RetuneLimit)) return "Set retuneLimit to " + source.RetuneLimit + " or less.";
+            if (source.RetuneLimit.HasValue && !(item.RetunePeriodHours >= (source.RetunePeriodHours ?? 24))) return "Set retunePeriodHours to " + (source.RetunePeriodHours ?? 24) + " or more.";
+            if (source.TrialRequired && !item.TrialRequired) return "Set trialRequired: yours requires a trial.";
             if (source.ExpiresUtc.HasValue && item.ExpiresUtc > source.ExpiresUtc) return "Yours ends at " + source.ExpiresUtc.Value.ToUniversalTime().ToString("O") + ".";
             foreach (IGrouping<AuthorityScopeKindEnum, AuthorityScope> group in source.Scopes.GroupBy(s => AuthorityKindCatalog.GroupOf(s.Kind)))
             {
@@ -336,7 +339,7 @@ namespace Armada.Core.Services.Authority
         }
 
         // A vessel lies in its fleet, a captain in its login and runtime, and a team in the team above it.
-        private async Task<bool> IsInsideAsync(List<AuthorityScope> held, AuthorityScope asked, string tenantId, CancellationToken token)
+        internal async Task<bool> IsInsideAsync(List<AuthorityScope> held, AuthorityScope asked, string tenantId, CancellationToken token)
         {
             AuthorityDemand reach = new AuthorityDemand();
             switch (asked.Kind)

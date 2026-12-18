@@ -24,12 +24,15 @@ _WIRE_NAMES = camel_names(
     "Kind",
     "Scopes",
     "Delegable",
+    "TrialRequired",
     "State",
     "CreatedUtc",
     "TenantId",
     "ParallelLimit",
     "HeadcountLimit",
     "DepthLimit",
+    "RetuneLimit",
+    "RetunePeriodHours",
     "GrantedByUserId",
     "GrantedByEmployeeId",
     "SourceItemId",
@@ -50,12 +53,15 @@ class AuthorityItem:
         kind (AuthorityKindEnum):
         scopes (list[AuthorityScope]):
         delegable (bool):
+        trial_required (bool):
         state (AuthorityItemStateEnum):
         created_utc (datetime.datetime):
         tenant_id (None | str | Unset):
         parallel_limit (int | None | Unset):
         headcount_limit (int | None | Unset):
         depth_limit (int | None | Unset):
+        retune_limit (int | None | Unset):
+        retune_period_hours (int | None | Unset):
         granted_by_user_id (None | str | Unset):
         granted_by_employee_id (None | str | Unset):
         source_item_id (None | str | Unset):
@@ -71,12 +77,15 @@ class AuthorityItem:
     kind: AuthorityKindEnum
     scopes: list[AuthorityScope]
     delegable: bool
+    trial_required: bool
     state: AuthorityItemStateEnum
     created_utc: datetime.datetime
     tenant_id: None | str | Unset = UNSET
     parallel_limit: int | None | Unset = UNSET
     headcount_limit: int | None | Unset = UNSET
     depth_limit: int | None | Unset = UNSET
+    retune_limit: int | None | Unset = UNSET
+    retune_period_hours: int | None | Unset = UNSET
     granted_by_user_id: None | str | Unset = UNSET
     granted_by_employee_id: None | str | Unset = UNSET
     source_item_id: None | str | Unset = UNSET
@@ -100,6 +109,8 @@ class AuthorityItem:
             scopes.append(scopes_item)
 
         delegable = self.delegable
+
+        trial_required = self.trial_required
 
         state = self.state.value
 
@@ -128,6 +139,18 @@ class AuthorityItem:
             depth_limit = UNSET
         else:
             depth_limit = self.depth_limit
+
+        retune_limit: int | None | Unset
+        if isinstance(self.retune_limit, Unset):
+            retune_limit = UNSET
+        else:
+            retune_limit = self.retune_limit
+
+        retune_period_hours: int | None | Unset
+        if isinstance(self.retune_period_hours, Unset):
+            retune_period_hours = UNSET
+        else:
+            retune_period_hours = self.retune_period_hours
 
         granted_by_user_id: None | str | Unset
         if isinstance(self.granted_by_user_id, Unset):
@@ -192,6 +215,7 @@ class AuthorityItem:
                 "Kind": kind,
                 "Scopes": scopes,
                 "Delegable": delegable,
+                "TrialRequired": trial_required,
                 "State": state,
                 "CreatedUtc": created_utc,
             }
@@ -204,6 +228,10 @@ class AuthorityItem:
             field_dict["HeadcountLimit"] = headcount_limit
         if depth_limit is not UNSET:
             field_dict["DepthLimit"] = depth_limit
+        if retune_limit is not UNSET:
+            field_dict["RetuneLimit"] = retune_limit
+        if retune_period_hours is not UNSET:
+            field_dict["RetunePeriodHours"] = retune_period_hours
         if granted_by_user_id is not UNSET:
             field_dict["GrantedByUserId"] = granted_by_user_id
         if granted_by_employee_id is not UNSET:
@@ -242,6 +270,8 @@ class AuthorityItem:
             scopes.append(scopes_item)
 
         delegable = d.pop("Delegable")
+
+        trial_required = d.pop("TrialRequired")
 
         state = AuthorityItemStateEnum(d.pop("State"))
 
@@ -282,6 +312,24 @@ class AuthorityItem:
             return cast(int | None | Unset, data)
 
         depth_limit = _parse_depth_limit(d.pop("DepthLimit", UNSET))
+
+        def _parse_retune_limit(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        retune_limit = _parse_retune_limit(d.pop("RetuneLimit", UNSET))
+
+        def _parse_retune_period_hours(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        retune_period_hours = _parse_retune_period_hours(d.pop("RetunePeriodHours", UNSET))
 
         def _parse_granted_by_user_id(data: object) -> None | str | Unset:
             if data is None:
@@ -385,12 +433,15 @@ class AuthorityItem:
             kind=kind,
             scopes=scopes,
             delegable=delegable,
+            trial_required=trial_required,
             state=state,
             created_utc=created_utc,
             tenant_id=tenant_id,
             parallel_limit=parallel_limit,
             headcount_limit=headcount_limit,
             depth_limit=depth_limit,
+            retune_limit=retune_limit,
+            retune_period_hours=retune_period_hours,
             granted_by_user_id=granted_by_user_id,
             granted_by_employee_id=granted_by_employee_id,
             source_item_id=source_item_id,

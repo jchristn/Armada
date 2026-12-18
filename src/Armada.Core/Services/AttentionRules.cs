@@ -21,6 +21,8 @@ namespace Armada.Core.Services
             // Answers to an item that waited
             Rule("POST", "/api/v1/conversations/{id}/proposals/{pid}/approve", "pid", "approve_proposal", "proposalId", AttentionItemKindEnum.Proposal, AttentionActEnum.Approved),
             Rule("POST", "/api/v1/conversations/{id}/proposals/{pid}/reject", "pid", "reject_proposal", "proposalId", AttentionItemKindEnum.Proposal, AttentionActEnum.Rejected),
+            Rule("POST", "/api/v1/hire-requests/{id}/approve", "id", null, null, AttentionItemKindEnum.Proposal, AttentionActEnum.Approved),
+            Rule("POST", "/api/v1/hire-requests/{id}/deny", "id", null, null, AttentionItemKindEnum.Proposal, AttentionActEnum.Rejected),
             Rule("POST", "/api/v1/cli-permissions/requests/{id}/decide", "id", "decide_cli_permission_request", "requestId", AttentionItemKindEnum.CliPermission, AttentionActEnum.Approved),
             Rule("POST", "/api/v1/missions/{id}/review/approve", "id", "approve_mission_review", "missionId", AttentionItemKindEnum.MissionReview, AttentionActEnum.Approved),
             Rule("POST", "/api/v1/missions/{id}/review/deny", "id", "deny_mission_review", "missionId", AttentionItemKindEnum.MissionReview, AttentionActEnum.Rejected),
@@ -41,6 +43,9 @@ namespace Armada.Core.Services
             Rule("POST", "/api/v1/employees/{id}/revisions/{number}/rollback", "id", "rollback_employee", "employeeId", AttentionItemKindEnum.Employee, AttentionActEnum.RolledBack),
             Rule("POST", "/api/v1/employees/{id}/authority", "id", null, null, AttentionItemKindEnum.Employee, AttentionActEnum.Edited),
             Rule("DELETE", "/api/v1/employees/{id}/authority/{itemId}", "id", "revoke_authority", "employeeId", AttentionItemKindEnum.Employee, AttentionActEnum.Edited),
+            Rule("PUT", "/api/v1/employees/{id}/locks", "id", null, null, AttentionItemKindEnum.Employee, AttentionActEnum.Edited),
+            Rule("DELETE", "/api/v1/employees/{id}/locks", "id", null, null, AttentionItemKindEnum.Employee, AttentionActEnum.Edited),
+            Rule("POST", "/api/v1/employees/{id}/restore", "id", null, null, AttentionItemKindEnum.Employee, AttentionActEnum.Edited),
             // Placing a freeze has no item yet; the freeze itself records who placed it, when and why.
             Rule("POST", "/api/v1/freezes/{id}/release", "id", "unfreeze", "freezeId", AttentionItemKindEnum.Freeze, AttentionActEnum.Released),
             Rule("POST", "/api/v1/lineages/{id}/close", "id", null, null, AttentionItemKindEnum.Lineage, AttentionActEnum.Closed)

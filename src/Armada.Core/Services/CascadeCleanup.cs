@@ -9,8 +9,8 @@ namespace Armada.Core.Services
 
     /// <summary>
     /// Centralized cascade cleanup for dependent rows the database schema does not remove on its own.
-    /// The <c>events</c> and <c>planning_sessions</c> tables carry plain (non-foreign-key) references to
-    /// their parent entities (captain, mission, vessel, voyage), so when a parent is hard-deleted those
+    /// The <c>events</c> table carries plain (non-foreign-key) references to
+    /// its parent entities (captain, mission, vessel, voyage), so when a parent is hard-deleted those
     /// rows would otherwise dangle and later fail to resolve -- for example an event whose linked entity
     /// is gone renders a "could not be loaded" error when opened. Every hard-delete path routes through
     /// this class so the rules live in exactly one place and stay consistent across entities.
@@ -68,9 +68,7 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Remove dependents that reference the supplied captain: telemetry events and planning sessions.
-        /// Planning sessions store a non-nullable captain id without a foreign key, so they must be removed
-        /// explicitly to avoid dangling sessions that reference a deleted captain.
+        /// Remove dependents that reference the supplied captain: its telemetry events.
         /// </summary>
         /// <param name="database">Database driver.</param>
         /// <param name="captainId">Captain identifier.</param>
@@ -82,30 +80,6 @@ namespace Armada.Core.Services
             if (String.IsNullOrEmpty(captainId)) return 0;
 
             int removed = await _DeleteEventsAsync(database, (int limit) => database.Events.EnumerateByCaptainAsync(captainId, limit, token), token).ConfigureAwait(false);
-
-            List<PlanningSession> sessions;
-            try
-            {
-                sessions = await database.PlanningSessions.EnumerateByCaptainAsync(captainId, token).ConfigureAwait(false);
-            }
-            catch (NotSupportedException)
-            {
-                sessions = new List<PlanningSession>();
-            }
-
-            foreach (PlanningSession session in sessions)
-            {
-                try
-                {
-                    await database.PlanningSessions.DeleteAsync(session.Id, token).ConfigureAwait(false);
-                    removed++;
-                }
-                catch (Exception)
-                {
-                    // Best-effort: a session that cannot be removed is skipped so one failure does not
-                    // block the rest of the cascade. The parent delete still proceeds.
-                }
-            }
 
             return removed;
         }

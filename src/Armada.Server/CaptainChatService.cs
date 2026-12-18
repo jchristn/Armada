@@ -23,7 +23,7 @@ namespace Armada.Server
 
     /// <summary>
     /// Runs an interactive chat turn with a captain by launching its agent runtime headlessly, the same
-    /// way missions and planning sessions drive the CLI. Every runtime (Mux, Claude Code, Codex, Gemini,
+    /// way missions drive the CLI. Every runtime (Mux, Claude Code, Codex, Gemini,
     /// Cursor) is invoked through its <see cref="IAgentRuntime"/> adapter in a throwaway working directory;
     /// the agent's final response is read from the runtime's final-message artifact. With a
     /// <see cref="LaunchRouter"/>, a turn goes to a connected, eligible Harbor exactly as a mission would: the CLI runs
@@ -816,8 +816,7 @@ namespace Armada.Server
                 // All timing is on the recorder's one monotonic base, so time to first token never exceeds the total
                 // and streaming always resolves. Real token counts come only from a runtime's own usage report (Claude
                 // Code's result event, Codex's turn.completed, OpenCode's step_finish, pi's message_end, mux's run_completed usage in
-                // contract version 2); otherwise the shared builder estimates completion tokens from the reply, matching
-                // planning-session metrics. (Mux's finalEstimatedTokens is a whole-context estimate, not the reply, and is
+                // contract version 2); otherwise the shared builder estimates completion tokens from the reply. (Mux's finalEstimatedTokens is a whole-context estimate, not the reply, and is
                 // never used.)
                 List<ConversationToolCall> finishedToolCalls = toolCalls.ToList();
                 CaptainChatMetrics metrics = telemetry.Build(reply, finishedToolCalls);

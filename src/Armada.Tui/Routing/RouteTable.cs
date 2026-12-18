@@ -55,7 +55,6 @@ namespace Armada.Tui.Routing
 
             HubDefinition dispatch = new HubDefinition("tab",
                 new HubTab("dispatch", "Dispatch", "DispatchScreen", "W3.5"),
-                new HubTab("planning", "Planning", "PlanningScreen", "W3.4"),
                 new HubTab("backlog", "Backlog", "BacklogScreen", "W3.6"));
             HubDefinition vessels = new HubDefinition("tab",
                 new HubTab("vessels", "Vessels", "VesselsScreen", "W4.1"),
@@ -120,8 +119,6 @@ namespace Armada.Tui.Routing
 
             r.Add(Screen("/", "Dashboard", "HomeScreen", "W3.1"));
             r.Add(Redirect("/dashboard", "/"));
-            r.Add(Redirect("/planning", TabLinks.PlanningPath));
-            r.Add(Redirect("/planning/:id", TabLinks.PlanningPath + "&" + TabLinks.SessionParam + "=:id"));
             r.Add(Hub("/dispatch", "Dispatch", dispatch));
             r.Add(Redirect("/backlog", "/dispatch?tab=backlog"));
             r.Add(Screen("/backlog/:id", "Backlog Item", "BacklogItemScreen", "W3.6"));

@@ -52,6 +52,7 @@ namespace Test.Shared.Suites.E2E
         {
             ["GET /api/v1/missions/{id}/submissions"] = StageSubmissionAccessService.MaxSubmissions,
             ["MCP get_mission_submissions"] = StageSubmissionAccessService.MaxSubmissions,
+            ["GET /api/v1/evaluation-sets"] = CollectionLimits.MaxPageSize,
         };
 
         // Models in Armada.Core.Models that no REST route, MCP tool or WebSocket command returns, with why. They are not

@@ -32,7 +32,7 @@ namespace Armada.Helm.Commands
 
             await EnsureServerAsync().ConfigureAwait(false);
             ObjectiveUpsertRequest request = BacklogCommandSupport.BuildUpsertRequest(settings);
-            Objective? objective = await GetApiClient().CreateBacklogItemAsync(request, cancellationToken).ConfigureAwait(false);
+            Objective? objective = await GetApiClient().CreateObjectiveAsync(request, cancellationToken).ConfigureAwait(false);
             if (objective == null)
             {
                 HelmConsole.Error.MarkupLine("[red]Backlog item creation failed.[/]");

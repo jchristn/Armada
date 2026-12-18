@@ -39,12 +39,6 @@ namespace Armada.Runtimes
         /// <inheritdoc />
         public bool SupportsResume => false;
 
-        /// <summary>
-        /// Whether the runtime type can run planning sessions; a Harbor runs the same CLI, so the answer is the runtime
-        /// type's (see <see cref="AgentRuntimeCapabilities.SupportsPlanningSessions"/>).
-        /// </summary>
-        public bool SupportsPlanningSessions => AgentRuntimeCapabilities.SupportsPlanningSessions(_RuntimeType);
-
         /// <inheritdoc />
         public event Action<int, string>? OnOutputReceived;
 
@@ -80,6 +74,11 @@ namespace Armada.Runtimes
         /// so API-endpoint execution enforces the same policy as the Admiral (see <see cref="Armada.Core.Harbor.HarborLaunchRequest.CliPermissionPolicy"/>).
         /// </summary>
         public Armada.Core.Enums.CliPermissionPolicyEnum? CliPermissionPolicy { get; set; } = null;
+
+        /// <summary>
+        /// Ask the Harbor to run the harness read only (a shadow run).
+        /// </summary>
+        public bool ReadOnly { get; set; } = false;
 
         /// <summary>
         /// Seconds Armada waits for a permission decision, sent with <see cref="CliPermissionPolicy"/>.
@@ -296,6 +295,7 @@ namespace Armada.Runtimes
                 ReasoningEffort = captain?.ReasoningEffort,
                 McpSessionToken = String.IsNullOrEmpty(McpSessionToken) ? null : McpSessionToken,
                 CliPermissionPolicy = CliPermissionPolicy,
+                ReadOnly = ReadOnly,
                 PermissionPromptTimeoutSeconds = CliPermissionPolicy.HasValue ? PermissionPromptTimeoutSeconds : null,
                 ScratchWorkingDirectory = UseScratchWorkingDirectory,
                 StreamJsonOutput = streamsJson || decodeHere,

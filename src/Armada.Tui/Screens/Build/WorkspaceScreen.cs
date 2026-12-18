@@ -994,7 +994,7 @@ namespace Armada.Tui.Screens.Build
             List<string> paths = ActionablePaths();
             if (vessel == null || paths.Count == 0) return;
             WorkspaceDraft draft = WorkspacePaths.PlanningDraft(vessel, paths);
-            Context.Navigate(OpsHandoff.Planning(OpsHandoff.FromWorkspace, null, null, vessel.Id, vessel.FleetId, null, draft.Title, draft.Prompt));
+            PlanConversation.Open(Context, draft.Title, vessel.Id, null, draft.Prompt);
         }
 
         private void Dispatch()

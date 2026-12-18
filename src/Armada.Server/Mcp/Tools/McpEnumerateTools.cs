@@ -42,21 +42,24 @@ namespace Armada.Server.Mcp.Tools
         /// <param name="runtimeLogins">Optional runtime login access, for entityType runtime_logins.</param>
         /// <param name="employees">Optional employee service, for entityTypes employees and employee_revisions.</param>
         /// <param name="freezes">Optional freeze service, for entityType freezes.</param>
+        /// <param name="trials">Optional trial service, for entityType trials.</param>
+        /// <param name="employeeTemplates">Optional template service, for entityTypes employee_templates and employee_template_library.</param>
+        /// <param name="hiring">Optional hiring service, for entityType hire_requests.</param>
         /// <param name="lineages">Optional lineage service, for entityType lineages.</param>
         /// <param name="agentTasks">Optional task service, for entityType agent_tasks.</param>
         /// <param name="agentAudit">Optional agent audit, for entityType agent_audit.</param>
         /// <param name="conversations">Optional conversation service, for entityTypes conversations, conversation_messages, conversation_tool_calls and proposals.</param>
-        public static void Register(RegisterToolDelegate register, DatabaseDriver database, IMergeQueueService? mergeQueue = null, InboxService? inbox = null, CliPermissionService? cliPermissions = null, Armada.Core.BlackBox.IBlackBoxService? blackBox = null, CaptainSelectionAccessService? selections = null, RuntimeLoginAccessService? runtimeLogins = null, EmployeeService? employees = null, FreezeService? freezes = null, LineageService? lineages = null, AgentAuditService? agentAudit = null, ConversationService? conversations = null, AgentTaskService? agentTasks = null)
+        public static void Register(RegisterToolDelegate register, DatabaseDriver database, IMergeQueueService? mergeQueue = null, InboxService? inbox = null, CliPermissionService? cliPermissions = null, Armada.Core.BlackBox.IBlackBoxService? blackBox = null, CaptainSelectionAccessService? selections = null, RuntimeLoginAccessService? runtimeLogins = null, EmployeeService? employees = null, FreezeService? freezes = null, LineageService? lineages = null, AgentAuditService? agentAudit = null, ConversationService? conversations = null, AgentTaskService? agentTasks = null, TrialService? trials = null, Armada.Core.Services.Hiring.EmployeeTemplateService? employeeTemplates = null, Armada.Core.Services.Hiring.HiringService? hiring = null)
         {
             register(
                 "enumerate",
-                "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, team_connections, agent_audit, agent_tasks, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), blackbox (black box entry summaries, newest first), reveals and secrets (the vault by name and kind, never a value). Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
+                "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), employee_templates, employee_template_library, hire_requests, cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, team_connections, trials, agent_audit, agent_tasks, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), blackbox (black box entry summaries, newest first), reveals and secrets (the vault by name and kind, never a value). Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
                 new
                 {
                     type = "object",
                     properties = new
                     {
-                        entityType = new { type = "string", description = "Entity type to enumerate: captain_selection_decision (missionId required; status is Admitted or Waiting), captain_selection_candidate (decisionId required), inbox (needs-you items, most urgent first), cli_permission_rules (vesselId, captainId and employeeId filter), cli_permission_requests (newest first; status, missionId, conversationId, captainId, vesselId filter), objectives, jobs, model_endpoints, harbors, runtime_logins (runtime, harborId, status, name and active filters; notes excluded unless includeNotes), fleets, vessels, captains (loginId filter), missions, voyages, docks, signals, events, merge_queue, executives (the employees people talk to; status filter), conversations (yours, or with sharedWithMe those shared in your offices; employeeId, vesselId, objectiveId, search and includeArchived filter), conversation_messages (requires conversationId; newest page first, beforeSequence for older ones, at most 200), conversation_tool_calls (requires conversationId, and messageId or the running turnId), proposals (requires conversationId; status filter, for example Pending), employees (status, duty and parentEmployeeId filter), employee_revisions (requires employeeId), lineages (what one piece of work caused; status Open, Frozen or Closed), freezes (status Active or Released), team_connections (the lines joining two teams; employeeId keeps those that reach that employee), agent_audit (what employees did, without reads; employeeId and missionId filter, status filters the result), agent_tasks (assignments to employees, newest first; status is the task state, employeeId matches who gave or got it, voyageId, missionId and objectiveId filter), prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target (requires runId), vessel_health (status filters overall status, fleetId and search narrow by fleet and vessel name), blackbox (black box entry summaries; status filters resolution, search matches reason, summary and notes; vesselId, voyageId, missionId, captainId, fleetId and the date range filter), reveals (who was shown which token or secret), secrets (the tenant's secrets by name and kind, never a value)" },
+                        entityType = new { type = "string", description = "Entity type to enumerate: captain_selection_decision (missionId required; status is Admitted or Waiting), captain_selection_candidate (decisionId required), inbox (needs-you items, most urgent first), cli_permission_rules (vesselId, captainId and employeeId filter), cli_permission_requests (newest first; status, missionId, conversationId, captainId, vesselId filter), objectives, jobs, model_endpoints, harbors, runtime_logins (runtime, harborId, status, name and active filters; notes excluded unless includeNotes), fleets, vessels, captains (loginId filter), missions, voyages, docks, signals, events, merge_queue, executives (the employees people talk to; status filter), conversations (yours, or with sharedWithMe those shared in your offices; employeeId, vesselId, objectiveId, search and includeArchived filter), conversation_messages (requires conversationId; newest page first, beforeSequence for older ones, at most 200), conversation_tool_calls (requires conversationId, and messageId or the running turnId), proposals (requires conversationId; status filter, for example Pending), employees (status, duty and parentEmployeeId filter), employee_revisions (requires employeeId), lineages (what one piece of work caused; status Open, Frozen or Closed), freezes (status Active or Released), team_connections (the lines joining two teams; employeeId keeps those that reach that employee), trials (trials and shadow runs; status Running, Finished or Stopped, employeeId filter), agent_audit (what employees did, without reads; employeeId and missionId filter, status filters the result), agent_tasks (assignments to employees, newest first; status is the task state, employeeId matches who gave or got it, voyageId, missionId and objectiveId filter), prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target (requires runId), vessel_health (status filters overall status, fleetId and search narrow by fleet and vessel name), blackbox (black box entry summaries; status filters resolution, search matches reason, summary and notes; vesselId, voyageId, missionId, captainId, fleetId and the date range filter), reveals (who was shown which token or secret), secrets (the tenant's secrets by name and kind, never a value)" },
                         maxResults = McpPagingSchema.MaxResults(),
                         skip = McpPagingSchema.Skip,
                         continuationToken = McpPagingSchema.ContinuationToken,
@@ -71,9 +74,10 @@ namespace Armada.Server.Mcp.Tools
                         voyageId = new { type = "string", description = "Filter by voyage ID (missions, events)" },
                         missionId = new { type = "string", description = "Filter by mission ID; required for captain_selection_decision" },
                         decisionId = new { type = "string", description = "Required decision ID for captain_selection_candidate" },
-                        employeeId = new { type = "string", description = "Employee whose revisions (employee_revisions) or acts (agent_audit) to list, or executive whose conversations to list" },
+                        employeeId = new { type = "string", description = "Employee whose revisions (employee_revisions), acts (agent_audit) or trials (trials) to list, or executive whose conversations to list" },
                         parentEmployeeId = new { type = "string", description = "Return only the direct reports of this employee (employees only)" },
-                        duty = new { type = "string", @enum = Enum.GetNames<DutyEnum>(), description = "Filter by duty (employees only)" },
+                        duty = new { type = "string", @enum = Enum.GetNames<DutyEnum>(), description = "Filter by duty (employees and employee_templates)" },
+                        source = new { type = "string", @enum = Enum.GetNames<EmployeeTemplateSourceEnum>(), description = "Where a template came from (employee_templates only)" },
                         rootKind = new { type = "string", @enum = Enum.GetNames<LineageRootKindEnum>(), description = "What started the work (lineages only)" },
                         rootEmployeeId = new { type = "string", description = "Executive the work runs under (lineages only)" },
                         rootLineageId = new { type = "string", description = "Only the lineages under this root (lineages only)" },
@@ -147,11 +151,6 @@ namespace Armada.Server.Mcp.Tools
                             return (object)await selections.CandidatesAsync(callerCtx, request.DecisionId, request.TenantId, request.ApplyTo(new PagedQuery(25))).ConfigureAwait(false);
                         case "objectives":
                         case "objective":
-                        case "backlog":
-                        case "backlog_item":
-                        case "backlog-item":
-                        case "backlog_items":
-                        case "backlog-items":
                             ObjectiveService objectives = new ObjectiveService(database);
                             EnumerationResult<Objective> objectiveResult = await objectives.EnumerateAsync(
                                 McpToolHelpers.ResolveCallerContext(),
@@ -591,6 +590,32 @@ namespace Armada.Server.Mcp.Tools
                             if (String.IsNullOrWhiteSpace(request.EmployeeId)) return (object)McpToolError.InvalidArgument("employeeId is required");
                             EnumerationResult<EmployeeRevision>? revisions = await employees.EnumerateRevisionsAsync(callerCtx, request.EmployeeId, query).ConfigureAwait(false);
                             return revisions != null ? revisions : McpToolError.NotFound("Employee not found: " + request.EmployeeId + ". List the employees to see their names and ids.");
+                        case "employee_templates":
+                        case "employee_template":
+                            if (employeeTemplates == null) return (object)McpToolError.Unavailable("Employee templates are not available on this server.");
+                            EmployeeTemplateEnumerateRequest employeeTemplateQuery = new EmployeeTemplateEnumerateRequest
+                            {
+                                MaxResults = query.MaxResults, Skip = query.Skip, ContinuationToken = query.ContinuationToken, Order = query.Order, CreatedAfter = query.CreatedAfter,
+                                CreatedBefore = query.CreatedBefore, Source = request.Source, Duty = request.Duty
+                            };
+                            return (object)await employeeTemplates.EnumerateAsync(callerCtx, employeeTemplateQuery).ConfigureAwait(false);
+                        case "employee_template_library":
+                            if (employeeTemplates == null) return (object)McpToolError.Unavailable("Employee templates are not available on this server.");
+                            return (object)await employeeTemplates.EnumerateLibraryAsync(callerCtx, query).ConfigureAwait(false);
+                        case "hire_requests":
+                        case "hire_request":
+                            if (hiring == null) return (object)McpToolError.Unavailable("Hiring is not available on this server.");
+                            HireRequestEnumerateRequest hireQuery = new HireRequestEnumerateRequest
+                            {
+                                MaxResults = query.MaxResults, Skip = query.Skip, ContinuationToken = query.ContinuationToken, Order = query.Order, EmployeeId = request.EmployeeId
+                            };
+                            if (!String.IsNullOrWhiteSpace(request.Status))
+                            {
+                                if (!EnumNames.TryParse(request.Status.Trim(), true, out ProposalStatusEnum hireStatus)) return (object)McpToolError.InvalidArgument("status must be one of " + String.Join(", ", Enum.GetNames<ProposalStatusEnum>()) + " for hire_requests");
+                                hireQuery.Status = hireStatus;
+                            }
+
+                            return (object)await hiring.EnumerateRequestsAsync(callerCtx, hireQuery).ConfigureAwait(false);
                         case "lineages":
                         case "lineage":
                             if (lineages == null) return (object)McpToolError.Unavailable("Lineages are not available on this server.");
@@ -612,6 +637,12 @@ namespace Armada.Server.Mcp.Tools
                             TeamConnectionEnumerateRequest connectionQuery = JsonSerializer.Deserialize<TeamConnectionEnumerateRequest>(JsonSerializer.Serialize(query)) ?? new TeamConnectionEnumerateRequest();
                             connectionQuery.EmployeeId = request.EmployeeId;
                             return (object)await new TeamConnectionService(database).EnumerateAsync(callerCtx, connectionQuery).ConfigureAwait(false);
+                        case "trials":
+                        case "trial":
+                            if (trials == null) return (object)McpToolError.Unavailable("Trials are not available on this server.");
+                            TrialEnumerateRequest trialQuery = new TrialEnumerateRequest { EmployeeId = request.EmployeeId, Status = request.Status };
+                            trialQuery.CopyPagingFrom(query);
+                            return (object)await trials.EnumerateAsync(callerCtx, trialQuery).ConfigureAwait(false);
                         case "memories":
                         case "memory":
                             MemoryEnumerateRequest memoryQuery = MemoryEnumerateRequest.FromQuery(query);
@@ -801,7 +832,7 @@ namespace Armada.Server.Mcp.Tools
                             // The tenant's secrets by name and kind. A value is never listed, and no tool reveals one.
                             return (object)await database.VaultSecrets.EnumerateAsync(query, callerCtx.TenantId ?? Constants.DefaultTenantId).ConfigureAwait(false);
                         default:
-                            return (object)McpToolError.InvalidArgument("Unknown entity type: " + entityType + ". Valid types: inbox, cli_permission_rules, cli_permission_requests, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, agent_audit, agent_tasks, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, jobs, model_endpoints, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, blackbox, reveals, secrets");
+                            return (object)McpToolError.InvalidArgument("Unknown entity type: " + entityType + ". Valid types: inbox, cli_permission_rules, cli_permission_requests, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, trials, agent_audit, agent_tasks, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, jobs, model_endpoints, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, blackbox, reveals, secrets");
                     }
                 });
         }

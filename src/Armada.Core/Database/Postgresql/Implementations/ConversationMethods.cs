@@ -21,12 +21,12 @@ namespace Armada.Core.Database.Postgresql.Implementations
         #region Private-Members
 
         private static readonly string _Insert = @"INSERT INTO conversations
-            (id, tenant_id, user_id, employee_id, vessel_id, objective_id, shared, title, captain_id, cli_permission_policy, harbor_id, working_directory, summary_text, summary_utc, pinned, archived, last_message_utc, message_count, unread_count, created_utc, last_update_utc)
+            (id, tenant_id, user_id, employee_id, vessel_id, objective_id, shared, title, captain_id, cli_permission_policy, harbor_id, working_directory, dock_id, selected_playbooks_json, summary_text, summary_utc, pinned, archived, last_message_utc, message_count, unread_count, created_utc, last_update_utc)
             VALUES
-            (@id, @tenant_id, @user_id, @employee_id, @vessel_id, @objective_id, @shared, @title, @captain_id, @cli_permission_policy, @harbor_id, @working_directory, @summary_text, @summary_utc, @pinned, @archived, @last_message_utc, @message_count, @unread_count, @created_utc, @last_update_utc);";
+            (@id, @tenant_id, @user_id, @employee_id, @vessel_id, @objective_id, @shared, @title, @captain_id, @cli_permission_policy, @harbor_id, @working_directory, @dock_id, @selected_playbooks_json, @summary_text, @summary_utc, @pinned, @archived, @last_message_utc, @message_count, @unread_count, @created_utc, @last_update_utc);";
 
         private static readonly string _Update = @"UPDATE conversations SET
-            title = @title, vessel_id = @vessel_id, objective_id = @objective_id, shared = @shared, captain_id = @captain_id, harbor_id = @harbor_id, working_directory = @working_directory,
+            title = @title, vessel_id = @vessel_id, objective_id = @objective_id, shared = @shared, captain_id = @captain_id, harbor_id = @harbor_id, working_directory = @working_directory, dock_id = @dock_id, selected_playbooks_json = @selected_playbooks_json,
             summary_text = @summary_text, summary_utc = @summary_utc,
             pinned = @pinned, archived = @archived, last_update_utc = @last_update_utc
             WHERE tenant_id = @tenant_id AND id = @id;";
@@ -119,6 +119,21 @@ namespace Armada.Core.Database.Postgresql.Implementations
         }
 
         /// <inheritdoc />
+        public async Task<List<Conversation>> EnumerateIdleDocksAsync(DateTime idleBeforeUtc, int maxResults, CancellationToken token = default)
+        {
+            if (maxResults < 1) maxResults = 1;
+            if (maxResults > 1000) maxResults = 1000;
+
+            return await PostgresqlCommandHelper.QueryAsync(_ConnectionString,
+                "SELECT * FROM conversations WHERE dock_id IS NOT NULL AND (archived = @archived OR COALESCE(last_message_utc, created_utc) < @cutoff) ORDER BY COALESCE(last_message_utc, created_utc) ASC LIMIT " + maxResults + ";",
+                cmd =>
+                {
+                    PostgresqlCommandHelper.Add(cmd, "@archived", true);
+                    PostgresqlCommandHelper.AddDate(cmd, "@cutoff", idleBeforeUtc);
+                }, FromReader, token).ConfigureAwait(false);
+        }
+
+        /// <inheritdoc />
         public async Task<bool> UpdateCliPermissionPolicyAsync(string tenantId, string id, CliPermissionPolicyEnum? policy, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
@@ -158,6 +173,8 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     PostgresqlCommandHelper.Add(cmd, "@captain_id", conversation.CaptainId);
                     PostgresqlCommandHelper.Add(cmd, "@harbor_id", conversation.HarborId);
                     PostgresqlCommandHelper.Add(cmd, "@working_directory", conversation.WorkingDirectory);
+                    PostgresqlCommandHelper.Add(cmd, "@dock_id", conversation.DockId);
+                    PostgresqlCommandHelper.Add(cmd, "@selected_playbooks_json", ConversationPlaybooks.Serialize(conversation.SelectedPlaybooks));
                     PostgresqlCommandHelper.Add(cmd, "@summary_text", conversation.SummaryText);
                     PostgresqlCommandHelper.AddDate(cmd, "@summary_utc", conversation.SummaryUtc);
                     PostgresqlCommandHelper.Add(cmd, "@pinned", conversation.Pinned);
@@ -357,6 +374,8 @@ namespace Armada.Core.Database.Postgresql.Implementations
             PostgresqlCommandHelper.Add(cmd, "@cli_permission_policy", conversation.CliPermissionPolicy?.ToString());
             PostgresqlCommandHelper.Add(cmd, "@harbor_id", conversation.HarborId);
             PostgresqlCommandHelper.Add(cmd, "@working_directory", conversation.WorkingDirectory);
+            PostgresqlCommandHelper.Add(cmd, "@dock_id", conversation.DockId);
+            PostgresqlCommandHelper.Add(cmd, "@selected_playbooks_json", ConversationPlaybooks.Serialize(conversation.SelectedPlaybooks));
             PostgresqlCommandHelper.Add(cmd, "@summary_text", conversation.SummaryText);
             PostgresqlCommandHelper.AddDate(cmd, "@summary_utc", conversation.SummaryUtc);
             PostgresqlCommandHelper.Add(cmd, "@pinned", conversation.Pinned);
@@ -384,6 +403,8 @@ namespace Armada.Core.Database.Postgresql.Implementations
             conversation.CliPermissionPolicy = cliPolicy != null && Enum.TryParse<CliPermissionPolicyEnum>(cliPolicy, true, out CliPermissionPolicyEnum parsedPolicy) ? parsedPolicy : (CliPermissionPolicyEnum?)null;
             conversation.HarborId = PostgresqlCommandHelper.ReadString(reader["harbor_id"]);
             conversation.WorkingDirectory = PostgresqlCommandHelper.ReadString(reader["working_directory"]);
+            conversation.DockId = PostgresqlCommandHelper.ReadString(reader["dock_id"]);
+            conversation.SelectedPlaybooks = ConversationPlaybooks.Deserialize(PostgresqlCommandHelper.ReadString(reader["selected_playbooks_json"]), conversation.Id);
             conversation.SummaryText = PostgresqlCommandHelper.ReadString(reader["summary_text"]);
             conversation.SummaryUtc = PostgresqlCommandHelper.ReadNullableDate(reader["summary_utc"]);
             conversation.Pinned = PostgresqlCommandHelper.ReadBool(reader["pinned"], false);

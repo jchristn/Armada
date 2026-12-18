@@ -63,6 +63,7 @@ namespace Armada.Harbor
         private readonly TextBlock _Context = new TextBlock { FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _Elapsed;
         private readonly TextBlock _Employee = new TextBlock { FontSize = 12, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+        private readonly TextBlock _Manager = new TextBlock { FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _Executive = new TextBlock { FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _Captain = new TextBlock { FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _ConversationLabel = new TextBlock { FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
@@ -127,6 +128,7 @@ namespace Armada.Harbor
             ToolTip.SetTip(_Elapsed, "Running for this long");
 
             HarborUi.Secondary(_Context);
+            HarborUi.Secondary(_Manager);
             HarborUi.Secondary(_Executive);
             HarborUi.Secondary(_Captain);
             HarborUi.Secondary(_LineageLabel);
@@ -141,6 +143,7 @@ namespace Armada.Harbor
             _Activity.Bind(TextBlock.ForegroundProperty, _Activity.GetResourceObservable("HarborTextBrush"));
 
             _CaptainLine.Children.Add(_Employee);
+            _CaptainLine.Children.Add(_Manager);
             _CaptainLine.Children.Add(_Executive);
             _CaptainLine.Children.Add(_Captain);
             _CaptainLine.Children.Add(_ConversationLabel);
@@ -221,6 +224,9 @@ namespace Armada.Harbor
 
             _Employee.Text = view.Employee ?? String.Empty;
             _Employee.IsVisible = view.Employee != null;
+            _Manager.Text = view.Manager ?? String.Empty;
+            _Manager.IsVisible = view.Manager != null;
+            ToolTip.SetTip(_Manager, "The employee's manager in the organization");
             _Executive.Text = view.Executive ?? String.Empty;
             _Executive.IsVisible = view.Executive != null;
             ToolTip.SetTip(_Executive, view.Executive == "Direct" ? "A person started this work without an executive" : "The executive whose organization this job works for");

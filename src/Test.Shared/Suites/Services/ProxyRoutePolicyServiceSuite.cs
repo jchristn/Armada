@@ -77,6 +77,37 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(Case("try_authorize_allows_conversation_and_organization_routes", "TryAuthorize relays the 2.0.0 conversation, employee and executive routes, and the removed planning routes so the Admiral answers 410 (AG-3.27)", TestTags.Positive, () =>
+            {
+                ProxyRoutePolicyService service = new ProxyRoutePolicyService();
+                string[][] routes = new string[][]
+                {
+                    new string[] { "POST", "/api/v1/conversations" },
+                    new string[] { "POST", "/api/v1/conversations/enumerate" },
+                    new string[] { "GET", "/api/v1/conversations/psn_abc123" },
+                    new string[] { "PUT", "/api/v1/conversations/ors_abc123" },
+                    new string[] { "POST", "/api/v1/conversations/cnv_abc123/messages" },
+                    new string[] { "POST", "/api/v1/conversations/cnv_abc123/cancel" },
+                    new string[] { "POST", "/api/v1/conversations/cnv_abc123/work/enumerate" },
+                    new string[] { "POST", "/api/v1/employees/enumerate" },
+                    new string[] { "GET", "/api/v1/employees/emp_abc123" },
+                    new string[] { "POST", "/api/v1/executives/enumerate" },
+                    new string[] { "GET", "/api/v1/organization/tree" },
+                    new string[] { "POST", "/api/v1/objectives/enumerate" },
+                    new string[] { "POST", "/api/v1/planning-sessions" },
+                    new string[] { "GET", "/api/v1/backlog" }
+                };
+
+                foreach (string[] route in routes)
+                {
+                    RemoteTunnelHttpRelayRequest request = new RemoteTunnelHttpRelayRequest { Method = route[0], Path = route[1] };
+                    bool allowed = service.TryAuthorize(request, out int statusCode, out string? message);
+                    AssertTrue(allowed, route[0] + " " + route[1] + ": " + (message ?? "should be relayed"));
+                    AssertEqual(200, statusCode, route[0] + " " + route[1]);
+                    AssertEqual(route[1], request.Path, "the path is relayed unchanged");
+                }
+            }));
+
             cases.Add(Case("try_authorize_denies_high_risk_administrative_writes", "TryAuthorize DeniesHighRiskAdministrativeWrites", TestTags.Negative, () =>
             {
                 ProxyRoutePolicyService service = new ProxyRoutePolicyService();

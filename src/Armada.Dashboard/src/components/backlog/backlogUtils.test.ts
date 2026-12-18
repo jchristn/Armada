@@ -4,7 +4,6 @@ import {
   buildObjectivePlanningPrompt,
   buildObjectiveReleaseNotes,
   getBacklogGroup,
-  getLatestRefinementSessionId,
   getPriorityWeight,
   joinSuggestedPlaybooks,
   parseSuggestedPlaybooks,
@@ -37,7 +36,6 @@ function createObjective(overrides: Partial<Objective> = {}): Objective {
       { playbookId: 'pb_inline', deliveryMode: 'InlineFullContent' },
       { playbookId: 'pb_reference', deliveryMode: 'InstructionWithReference' },
     ],
-    refinementSessionIds: ['ref_old', 'ref_latest'],
     sourceProvider: null,
     sourceType: null,
     sourceId: null,
@@ -50,7 +48,7 @@ function createObjective(overrides: Partial<Objective> = {}): Objective {
     evidenceLinks: ['https://example.test/evidence'],
     fleetIds: [],
     vesselIds: [],
-    planningSessionIds: [],
+    conversationIds: [],
     voyageIds: [],
     missionIds: [],
     checkRunIds: [],
@@ -97,12 +95,10 @@ describe('backlogUtils', () => {
     expect(releaseNotes).toContain('https://example.test/evidence');
   });
 
-  it('derives backlog grouping, latest refinement session, and priority weights', () => {
+  it('derives backlog grouping and priority weights', () => {
     expect(getBacklogGroup(createObjective({ backlogState: 'Inbox' }))).toBe('inbox');
     expect(getBacklogGroup(createObjective({ backlogState: 'ReadyForDispatch' }))).toBe('dispatch');
     expect(getBacklogGroup(createObjective({ status: 'Blocked' }))).toBe('blocked');
-    expect(getLatestRefinementSessionId(createObjective())).toBe('ref_latest');
-    expect(getLatestRefinementSessionId(createObjective({ refinementSessionIds: [] }))).toBeNull();
     expect(getPriorityWeight('P0')).toBe(0);
     expect(getPriorityWeight('P3')).toBe(3);
   });

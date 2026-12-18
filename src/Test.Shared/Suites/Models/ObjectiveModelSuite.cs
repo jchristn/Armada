@@ -42,7 +42,7 @@ namespace Test.Shared.Suites.Models
                 AssertEqual(ObjectiveBacklogStateEnum.Inbox, objective.BacklogState);
                 AssertEqual(ObjectiveEffortEnum.M, objective.Effort);
                 AssertEqual(0, objective.BlockedByObjectiveIds.Count);
-                AssertEqual(0, objective.RefinementSessionIds.Count);
+                AssertEqual(0, objective.ConversationIds.Count);
                 AssertEqual(0, objective.AcceptanceCriteria.Count);
             }));
 
@@ -103,7 +103,7 @@ namespace Test.Shared.Suites.Models
                     SourceUrl = "https://example.test/issues/123"
                 };
                 objective.BlockedByObjectiveIds.Add("obj_blocker");
-                objective.RefinementSessionIds.Add("ors_123");
+                objective.ConversationIds.Add("ors_123");
                 objective.AcceptanceCriteria.Add("Ship backlog detail");
                 objective.NonGoals.Add("No workflow changes");
                 objective.RolloutConstraints.Add("Needs staged rollout");
@@ -125,7 +125,7 @@ namespace Test.Shared.Suites.Models
                 AssertEqual(objective.RefinementSummary, deserialized.RefinementSummary);
                 AssertEqual(objective.SuggestedPipelineId, deserialized.SuggestedPipelineId);
                 AssertEqual(objective.BlockedByObjectiveIds[0], deserialized.BlockedByObjectiveIds[0]);
-                AssertEqual(objective.RefinementSessionIds[0], deserialized.RefinementSessionIds[0]);
+                AssertEqual(objective.ConversationIds[0], deserialized.ConversationIds[0]);
                 AssertEqual(objective.AcceptanceCriteria[0], deserialized.AcceptanceCriteria[0]);
                 AssertEqual(objective.NonGoals[0], deserialized.NonGoals[0]);
                 AssertEqual(objective.RolloutConstraints[0], deserialized.RolloutConstraints[0]);

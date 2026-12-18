@@ -6,7 +6,7 @@ import type { TabKey } from './routeTypes';
  * The mobile navigation, built from the dashboard's shared nav model (lib/navModel.ts) so both clients list the
  * same destinations in the same groups: Executives, Needs You, Notifications, then OPERATIONS (with Activity), BUILD (with
  * Delivery), CONFIGURATION, SYSTEM. Phones split the sections over the Work and More tabs; tablets show them all in
- * the sidebar. Jobs, Planning, Storage, and CLI Tool Permissions are hub tabs (Activity, Dispatch, Settings), not
+ * the sidebar. Jobs, Storage, and CLI Tool Permissions are hub tabs (Activity, Settings), not
  * nav items.
  */
 export interface MobileNavItem {
@@ -29,7 +29,6 @@ const ICONS: Record<string, IconName> = {
   dashboard: 'speedometer-outline',
   ask: 'chatbubbles-outline',
   needsYou: 'alert-circle-outline',
-  planning: 'bulb-outline',
   dispatch: 'paper-plane-outline',
   fleetActions: 'git-network-outline',
   missions: 'flag-outline',

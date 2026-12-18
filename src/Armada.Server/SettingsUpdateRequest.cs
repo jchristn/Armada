@@ -85,21 +85,6 @@ namespace Armada.Server
         public int? StageCheckTimeoutMinutes { get; set; }
 
         /// <summary>
-        /// Idle planning-session timeout in minutes (0 = disabled).
-        /// </summary>
-        public int? PlanningSessionInactivityTimeoutMinutes { get; set; }
-
-        /// <summary>
-        /// Abandonment timeout in minutes for planning sessions without a running process (0 = disabled).
-        /// </summary>
-        public int? PlanningSessionAbandonmentTimeoutMinutes { get; set; }
-
-        /// <summary>
-        /// Retention period in days for stopped or failed planning sessions (0 = disabled).
-        /// </summary>
-        public int? PlanningSessionRetentionDays { get; set; }
-
-        /// <summary>
         /// Global (default) landing mode for completed missions; vessels and voyages can override it.
         /// </summary>
         public Armada.Core.Enums.LandingModeEnum? LandingMode { get; set; }
@@ -189,6 +174,11 @@ namespace Armada.Server
         /// clamped. Applied live.
         /// </summary>
         public ExecutiveSettings? Executives { get; set; }
+
+        /// <summary>
+        /// Conversation settings (the idle time of a reading dock). Null leaves them as they are.
+        /// </summary>
+        public ConversationSettings? Conversations { get; set; }
 
         /// <summary>
         /// Optional push notification settings update (Enabled, ExpoAccessToken, Categories, MaxPerUserPerMinute,

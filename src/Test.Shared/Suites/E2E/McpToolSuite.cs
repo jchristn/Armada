@@ -625,7 +625,7 @@ namespace Test.Shared.Suites.E2E
                 HttpClient mcpClient = fx.McpClient;
                 string sessionId = await InitMcpSessionAsync(mcpClient);
 
-                JsonElement createResult = await CallToolAsync(mcpClient, sessionId, "create_backlog_item", new
+                JsonElement createResult = await CallToolAsync(mcpClient, sessionId, "create_objective", new
                 {
                     title = "MCP Backlog Coverage",
                     description = "Exercise backlog CRUD through MCP.",
@@ -642,14 +642,14 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(ObjectivePriorityEnum.P1, created.Priority);
                 AssertEqual(ObjectiveBacklogStateEnum.Inbox, created.BacklogState);
 
-                JsonElement listResult = await CallToolAsync(mcpClient, sessionId, "list_backlog", new
+                JsonElement listResult = await CallToolAsync(mcpClient, sessionId, "list_objectives", new
                 {
                     search = "MCP Backlog Coverage",
                     maxResults = 25
                 }).ConfigureAwait(false);
                 AssertToolResultValid(listResult);
                 EnumerationResult<Objective> backlog = JsonHelper.Deserialize<EnumerationResult<Objective>>(GetToolResultText(listResult));
-                AssertTrue(backlog.Objects.Any(o => o.Id == created.Id), "list_backlog returns the created item");
+                AssertTrue(backlog.Objects.Any(o => o.Id == created.Id), "list_objectives returns the created item");
 
                 JsonElement updateResult = await CallToolAsync(mcpClient, sessionId, "update_objective", new
                 {
@@ -664,7 +664,7 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(10, updated.Rank);
                 AssertEqual("0.8.0", updated.TargetVersion);
 
-                JsonElement reorderResult = await CallToolAsync(mcpClient, sessionId, "reorder_backlog_items", new
+                JsonElement reorderResult = await CallToolAsync(mcpClient, sessionId, "reorder_objectives", new
                 {
                     items = new[]
                     {
@@ -680,7 +680,7 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(1, reordered.Updated);
                 AssertEqual(5, reordered.Items[0].Rank);
 
-                JsonElement getResult = await CallToolAsync(mcpClient, sessionId, "get_backlog_item", new
+                JsonElement getResult = await CallToolAsync(mcpClient, sessionId, "get_objective", new
                 {
                     objectiveId = created.Id
                 }).ConfigureAwait(false);
@@ -690,13 +690,13 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(5, fetched.Rank);
                 AssertEqual(ObjectiveBacklogStateEnum.ReadyForPlanning, fetched.BacklogState);
 
-                JsonElement deleteResult = await CallToolAsync(mcpClient, sessionId, "delete_backlog_item", new
+                JsonElement deleteResult = await CallToolAsync(mcpClient, sessionId, "delete_objective", new
                 {
                     objectiveId = created.Id
                 }).ConfigureAwait(false);
                 AssertToolResultValid(deleteResult);
                 McpStatusResult deleted = JsonHelper.Deserialize<McpStatusResult>(GetToolResultText(deleteResult));
-                AssertEqual(true, deleted.Success, "delete_backlog_item success");
+                AssertEqual(true, deleted.Success, "delete_objective success");
                 AssertEqual(created.Id, deleted.ObjectiveId, "deleted objective id");
             }));
 
@@ -3018,11 +3018,7 @@ namespace Test.Shared.Suites.E2E
                     ["create_deployment"] = new { vesselId = "vsl_missing" },
                     ["start_runbook_execution"] = new { runbookId = "pbk_missing" },
                     ["update_objective"] = new { objectiveId = "obj_missing", title = "x" },
-                    ["update_backlog_item"] = new { objectiveId = "obj_missing", title = "x" },
                     ["delete_objective"] = new { objectiveId = "obj_missing" },
-                    ["delete_backlog_item"] = new { objectiveId = "obj_missing" },
-                    ["get_backlog_refinement_session"] = new { sessionId = "ors_missing" },
-                    ["get_backlog_planning_session"] = new { sessionId = "pls_missing" },
                     ["retry_check_run"] = new { checkRunId = "chk_missing" },
                     ["stop_captain"] = new { captainId = "cpt_missing" }
                 };

@@ -160,7 +160,7 @@ export async function run(): Promise<void> {
     await vscode.commands.executeCommand('armadaConversations.focus');
 
     // Dashboard page tabs: the dashboard's own pages and charts, served through the extension's connection.
-    const pageRoutes = ['/', '/inbox', '/dispatch', '/dispatch?tab=planning', '/dispatch?tab=backlog', '/backlog/new', '/voyages/create', '/fleet-actions',
+    const pageRoutes = ['/', '/inbox', '/dispatch', '/dispatch?tab=backlog', '/backlog/new', '/voyages/create', '/fleet-actions',
       '/missions', '/missions?tab=voyages', '/activity?source=history', '/activity?source=requests', '/activity?source=events',
       '/activity?source=tokens', '/activity?source=usage-overview', '/activity?source=concurrency', '/vessels', '/vessels?tab=health',
       '/organization', '/organization?tab=employees', '/captains', '/delivery', '/configuration', '/configuration?tab=harbors', '/api-explorer', '/server', '/server?tab=diagnostics'];

@@ -13,12 +13,14 @@ from ..wire import camel_names, utc_text
 
 if TYPE_CHECKING:
     from ..models.cli_permission_resolution import CliPermissionResolution
+    from ..models.selected_playbook import SelectedPlaybook
 
 
 T = TypeVar("T", bound="Conversation")
 
 _WIRE_NAMES = camel_names(
     "Id",
+    "SelectedPlaybooks",
     "Shared",
     "Title",
     "Pinned",
@@ -32,6 +34,7 @@ _WIRE_NAMES = camel_names(
     "UserId",
     "EmployeeId",
     "VesselId",
+    "DockId",
     "ObjectiveId",
     "CaptainId",
     "CliPermissionPolicy",
@@ -50,6 +53,7 @@ class Conversation:
     """
     Attributes:
         id (str):
+        selected_playbooks (list[SelectedPlaybook]):
         shared (bool):
         title (str):
         pinned (bool):
@@ -63,6 +67,7 @@ class Conversation:
         user_id (None | str | Unset):
         employee_id (None | str | Unset):
         vessel_id (None | str | Unset):
+        dock_id (None | str | Unset):
         objective_id (None | str | Unset):
         captain_id (None | str | Unset):
         cli_permission_policy (CliPermissionPolicyEnum | None | Unset):
@@ -76,6 +81,7 @@ class Conversation:
     """
 
     id: str
+    selected_playbooks: list[SelectedPlaybook]
     shared: bool
     title: str
     pinned: bool
@@ -89,6 +95,7 @@ class Conversation:
     user_id: None | str | Unset = UNSET
     employee_id: None | str | Unset = UNSET
     vessel_id: None | str | Unset = UNSET
+    dock_id: None | str | Unset = UNSET
     objective_id: None | str | Unset = UNSET
     captain_id: None | str | Unset = UNSET
     cli_permission_policy: CliPermissionPolicyEnum | None | Unset = UNSET
@@ -105,6 +112,11 @@ class Conversation:
         from ..models.cli_permission_resolution import CliPermissionResolution  # noqa: PLC0415
 
         id = self.id
+
+        selected_playbooks = []
+        for selected_playbooks_item_data in self.selected_playbooks:
+            selected_playbooks_item = selected_playbooks_item_data.to_dict()
+            selected_playbooks.append(selected_playbooks_item)
 
         shared = self.shared
 
@@ -147,6 +159,12 @@ class Conversation:
             vessel_id = UNSET
         else:
             vessel_id = self.vessel_id
+
+        dock_id: None | str | Unset
+        if isinstance(self.dock_id, Unset):
+            dock_id = UNSET
+        else:
+            dock_id = self.dock_id
 
         objective_id: None | str | Unset
         if isinstance(self.objective_id, Unset):
@@ -221,6 +239,7 @@ class Conversation:
         field_dict.update(
             {
                 "Id": id,
+                "SelectedPlaybooks": selected_playbooks,
                 "Shared": shared,
                 "Title": title,
                 "Pinned": pinned,
@@ -240,6 +259,8 @@ class Conversation:
             field_dict["EmployeeId"] = employee_id
         if vessel_id is not UNSET:
             field_dict["VesselId"] = vessel_id
+        if dock_id is not UNSET:
+            field_dict["DockId"] = dock_id
         if objective_id is not UNSET:
             field_dict["ObjectiveId"] = objective_id
         if captain_id is not UNSET:
@@ -266,9 +287,17 @@ class Conversation:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.cli_permission_resolution import CliPermissionResolution  # noqa: PLC0415
+        from ..models.selected_playbook import SelectedPlaybook  # noqa: PLC0415
 
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
         id = d.pop("Id")
+
+        selected_playbooks = []
+        _selected_playbooks = d.pop("SelectedPlaybooks")
+        for selected_playbooks_item_data in _selected_playbooks:
+            selected_playbooks_item = SelectedPlaybook.from_dict(selected_playbooks_item_data)
+
+            selected_playbooks.append(selected_playbooks_item)
 
         shared = d.pop("Shared")
 
@@ -323,6 +352,15 @@ class Conversation:
             return cast(None | str | Unset, data)
 
         vessel_id = _parse_vessel_id(d.pop("VesselId", UNSET))
+
+        def _parse_dock_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        dock_id = _parse_dock_id(d.pop("DockId", UNSET))
 
         def _parse_objective_id(data: object) -> None | str | Unset:
             if data is None:
@@ -448,6 +486,7 @@ class Conversation:
 
         conversation = cls(
             id=id,
+            selected_playbooks=selected_playbooks,
             shared=shared,
             title=title,
             pinned=pinned,
@@ -461,6 +500,7 @@ class Conversation:
             user_id=user_id,
             employee_id=employee_id,
             vessel_id=vessel_id,
+            dock_id=dock_id,
             objective_id=objective_id,
             captain_id=captain_id,
             cli_permission_policy=cli_permission_policy,

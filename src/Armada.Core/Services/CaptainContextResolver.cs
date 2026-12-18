@@ -7,19 +7,12 @@ namespace Armada.Core.Services
     /// <summary>Resolve an explicit mission/session context or an unambiguous credential host.</summary>
     public static class CaptainContextResolver
     {
-        /// <summary>Resolve the assignment or session dock, or a common host without choosing a mission worktree.</summary>
+        /// <summary>Resolve the assignment dock, or a common host without choosing a mission worktree.</summary>
         public static async Task<Dock?> ReadDockAsync(DatabaseDriver database, Captain captain, CancellationToken token = default)
         {
             if (captain.Assignment != null) return await MissionDockResolver.ReadAsync(database, captain.Assignment, token).ConfigureAwait(false);
-            if (captain.CurrentSessionId != null)
-            {
-                // Backlog refinement has no dock. Never borrow one from a mission or vessel.
-                if (captain.CurrentSessionId.StartsWith("ors_", StringComparison.Ordinal)) return null;
-                PlanningSession? planning = await database.PlanningSessions.ReadAsync(captain.CurrentSessionId, token).ConfigureAwait(false);
-                if (planning == null || planning.CaptainId != captain.Id || planning.TenantId != captain.TenantId || planning.DockId == null) return null;
-                Dock? sessionDock = await database.Docks.ReadAsync(planning.DockId, token).ConfigureAwait(false);
-                return sessionDock?.TenantId == captain.TenantId && sessionDock?.VesselId == planning.VesselId ? sessionDock : null;
-            }
+            // A captain held by a one-off job outside any mission has no dock. Never borrow one from a mission or vessel.
+            if (captain.CurrentSessionId != null) return null;
             List<Dock> docks = new();
             foreach (Mission mission in (await database.Missions.EnumerateByCaptainAsync(captain.Id, token).ConfigureAwait(false))
                 .Where(m => m.Status == MissionStatusEnum.Assigned || m.Status == MissionStatusEnum.InProgress || m.Status == MissionStatusEnum.Verifying))

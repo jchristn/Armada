@@ -49,5 +49,5 @@ export function heldWorkHref(item: { kind: string; id: string }): string | null 
   if (item.kind === 'Mission') return `/missions/${id}`;
   if (item.kind === 'CheckRun') return `/checks/${id}`;
   if (item.kind === 'FleetActionRun') return `/fleet-actions/runs/${id}`;
-  return item.kind === 'PlanningSession' ? `/dispatch?tab=planning&session=${id}` : null;
+  return null;
 }

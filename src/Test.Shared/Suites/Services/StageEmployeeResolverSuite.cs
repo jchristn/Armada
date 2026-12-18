@@ -24,6 +24,8 @@ namespace Test.Shared.Suites.Services
         private static readonly Employee _Assigned = Of("Assigned", DutyEnum.Build);
         private static readonly Employee _Stage = Of("Stage", DutyEnum.Test);
         private static readonly Employee _BuiltIn = Of("Built in", DutyEnum.Judge);
+        private static readonly Employee _Nearest = Of("Nearest", DutyEnum.Test);
+        private static readonly Employee _Shared = Of("Shared", DutyEnum.Test);
 
         /// <summary>
         /// Build the descriptor for the suite.
@@ -40,8 +42,14 @@ namespace Test.Shared.Suites.Services
             Row(cases, "stage_falls_back_to_the_duty", new StageEmployeeFacts { StageName = "Gone", StageDuty = DutyEnum.Judge, BuiltIn = _BuiltIn }, StageEmployeeSourceEnum.BuiltIn, "Built in", DutyEnum.Judge);
             Row(cases, "stage_name_unknown", new StageEmployeeFacts { StageName = "Gone", StageDuty = DutyEnum.Judge }, StageEmployeeSourceEnum.None, "Gone", DutyEnum.Judge);
             Row(cases, "nothing_named", new StageEmployeeFacts(), StageEmployeeSourceEnum.None, null, null);
+            Row(cases, "nearest_below_the_dispatcher", new StageEmployeeFacts { StageName = "Test", StageDuty = DutyEnum.Test, Nearest = _Nearest, Shared = _Shared, BuiltIn = _BuiltIn }, StageEmployeeSourceEnum.Subtree, "Nearest", DutyEnum.Test);
+            Row(cases, "shared_with_the_duty", new StageEmployeeFacts { StageName = "Test", StageDuty = DutyEnum.Test, Shared = _Shared, BuiltIn = _BuiltIn }, StageEmployeeSourceEnum.Shared, "Shared", DutyEnum.Test);
+            Row(cases, "stage_employee_before_nearest", new StageEmployeeFacts { StageName = "Stage", StageEmployee = _Stage, StageDuty = DutyEnum.Test, Nearest = _Nearest }, StageEmployeeSourceEnum.Stage, "Stage", DutyEnum.Test);
+            Row(cases, "assigned_duty_goes_to_the_nearest", new StageEmployeeFacts { AssignedDuty = DutyEnum.Test, Nearest = _Nearest, BuiltIn = _BuiltIn }, StageEmployeeSourceEnum.Subtree, "Nearest", DutyEnum.Test);
+            Row(cases, "assignment_before_nearest", new StageEmployeeFacts { AssignedName = "Assigned", Assigned = _Assigned, AssignedDuty = DutyEnum.Build, Nearest = _Nearest }, StageEmployeeSourceEnum.Assignment, "Assigned", DutyEnum.Build);
+            cases.Add(new TestCaseDescriptor(_Suite, "nearest_in_the_organization", "AG-3.14: with an employee dispatching, the nearest employee below it with the duty does the stage, by levels and then name; else a shared one; executives, built-in and retired employees are passed over; without a dispatcher nothing changes", NearestAsync, tags: new List<string> { TestTags.Positive, TestTags.Database }));
             cases.Add(new TestCaseDescriptor(_Suite, "stored_employees", "Stored employees: an id and a name resolve, a retired stage employee gives way to the built-in one, and a retired, unknown or unfit assignment is refused", StoredAsync, tags: new List<string> { TestTags.Positive, TestTags.Database }));
-            return new TestSuiteDescriptor(_Suite, "Who does a stage (AG-1.12)", cases);
+            return new TestSuiteDescriptor(_Suite, "Who does a stage (AG-1.12, AG-3.14)", cases);
         }
 
         private static async Task StoredAsync(CancellationToken ct)
@@ -67,6 +75,58 @@ namespace Test.Shared.Suites.Services
             await EmployeeStore.UpdateAsync(db.Employees, own, ct);
             AssertEqual(builtIn.Id, (await ResolveAsync(resolver, null, null, stage, ct)).Employee!.Id, "a retired stage employee gives way");
             await RefusedAsync(resolver, own.Id, null, "is retired", ct);
+        }
+
+        private static async Task NearestAsync(CancellationToken ct)
+        {
+            using IsolatedTestDatabase isolated = await IsolatedTestDatabase.CreateAsync("stagenearest", token: ct);
+            LoggingModule logging = new LoggingModule();
+            logging.Settings.EnableConsole = false;
+            using DatabaseDriver db = DatabaseDriverFactory.Create(isolated.Settings, logging);
+            await db.InitializeAsync(ct);
+            StageEmployeeResolver resolver = new StageEmployeeResolver(db);
+            Employee builtIn = await StoreAsync(db, "Tester", DutyEnum.Test, null, ct, e => e.IsBuiltIn = true);
+            Employee head = await StoreAsync(db, "Head", DutyEnum.General, null, ct, e => e.HasOffice = true);
+            Employee lead = await StoreAsync(db, "Lead", DutyEnum.General, head.Id, ct);
+            Employee deep = await StoreAsync(db, "Deep Tester", DutyEnum.Test, lead.Id, ct);
+            await StoreAsync(db, "Office Tester", DutyEnum.Test, head.Id, ct, e => e.HasOffice = true);
+            Employee shared = await StoreAsync(db, "Shared Tester", DutyEnum.Test, null, ct, e => e.Shared = true);
+            PipelineStage stage = new PipelineStage(1, "Tester") { Duty = DutyEnum.Test };
+
+            StageEmployeeResolution none = await ResolveAsync(resolver, null, null, stage, ct);
+            AssertEqual(builtIn.Id, none.Employee!.Id, "without a dispatcher the built-in employee does it");
+            StageEmployeeResolution nearest = await DispatchAsync(resolver, head.Id, stage, ct);
+            AssertEqual(StageEmployeeSourceEnum.Subtree, nearest.Source, nearest.Explanation);
+            AssertEqual(deep.Id, nearest.Employee!.Id, "an executive below is passed over; the one two levels down does it");
+            AssertContains("2 levels below Head", nearest.Explanation);
+
+            await StoreAsync(db, "Near Tester", DutyEnum.Test, head.Id, ct);
+            Employee alsoNear = await StoreAsync(db, "Another Tester", DutyEnum.Test, head.Id, ct);
+            nearest = await DispatchAsync(resolver, head.Id, stage, ct);
+            AssertEqual(alsoNear.Id, nearest.Employee!.Id, "one level beats two, and the name breaks the tie");
+            AssertContains("ahead of 1 as near", nearest.Explanation);
+
+            StageEmployeeResolution fromLead = await DispatchAsync(resolver, lead.Id, stage, ct);
+            AssertEqual(deep.Id, fromLead.Employee!.Id, "the subtree is that of the dispatcher");
+            StageEmployeeResolution fromDeep = await DispatchAsync(resolver, deep.Id, stage, ct);
+            AssertEqual(StageEmployeeSourceEnum.Shared, fromDeep.Source, fromDeep.Explanation);
+            AssertEqual(shared.Id, fromDeep.Employee!.Id, "nobody below: a shared employee with the duty");
+
+            shared.Status = EmployeeStatusEnum.Retired;
+            await EmployeeStore.UpdateAsync(db.Employees, shared, ct);
+            AssertEqual(builtIn.Id, (await DispatchAsync(resolver, deep.Id, stage, ct)).Employee!.Id, "a retired shared employee is passed over");
+        }
+
+        private static Task<StageEmployeeResolution> DispatchAsync(StageEmployeeResolver resolver, string dispatcherId, PipelineStage stage, CancellationToken ct)
+        {
+            return resolver.ResolveAsync(new StageEmployeeRequest { TenantId = Constants.DefaultTenantId, Stage = stage, DispatchingEmployeeId = dispatcherId }, ct);
+        }
+
+        private static Task<Employee> StoreAsync(DatabaseDriver db, string name, DutyEnum duty, string? parentId, CancellationToken ct, Action<Employee>? configure = null)
+        {
+            Employee employee = new Employee(name, "employee.worker") { TenantId = Constants.DefaultTenantId, ParentEmployeeId = parentId, Duties = new List<DutyEnum> { duty } };
+            configure?.Invoke(employee);
+            return db.Employees.CreateAsync(employee, ct);
         }
 
         private static Task<StageEmployeeResolution> ResolveAsync(StageEmployeeResolver resolver, string? employee, DutyEnum? duty, PipelineStage? stage, CancellationToken ct)

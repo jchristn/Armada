@@ -118,8 +118,7 @@ export interface ObjectiveFormState {
   evidenceLinks: string;
   fleetIds: string;
   vesselIds: string;
-  planningSessionIds: string;
-  refinementSessionIds: string;
+  conversationIds: string;
   voyageIds: string;
   missionIds: string;
   checkRunIds: string;
@@ -135,7 +134,7 @@ export function emptyObjectiveForm(): ObjectiveFormState {
     backlogState: 'Inbox', effort: 'M', owner: '', targetVersion: '', dueUtc: '', parentObjectiveId: '',
     blockedByObjectiveIds: [], refinementSummary: '', suggestedPipelineId: '', suggestedPlaybooks: '',
     tagEntries: [createEmptyTagEntry()], acceptanceCriteria: '', nonGoals: '', rolloutConstraints: '', evidenceLinks: '',
-    fleetIds: '', vesselIds: '', planningSessionIds: '', refinementSessionIds: '', voyageIds: '', missionIds: '',
+    fleetIds: '', vesselIds: '', conversationIds: '', voyageIds: '', missionIds: '',
     checkRunIds: '', releaseIds: '', deploymentIds: '', incidentIds: '',
   };
 }
@@ -167,8 +166,7 @@ export function objectiveFormFrom(next: Objective): ObjectiveFormState {
     evidenceLinks: joinList(next.evidenceLinks),
     fleetIds: joinList(next.fleetIds),
     vesselIds: joinList(next.vesselIds),
-    planningSessionIds: joinList(next.planningSessionIds),
-    refinementSessionIds: joinList(next.refinementSessionIds),
+    conversationIds: joinList(next.conversationIds),
     voyageIds: joinList(next.voyageIds),
     missionIds: joinList(next.missionIds),
     checkRunIds: joinList(next.checkRunIds),
@@ -206,8 +204,7 @@ export function objectivePayloadFromForm(form: ObjectiveFormState): ObjectiveUps
     evidenceLinks: splitList(form.evidenceLinks),
     fleetIds: splitList(form.fleetIds),
     vesselIds: splitList(form.vesselIds),
-    planningSessionIds: splitList(form.planningSessionIds),
-    refinementSessionIds: splitList(form.refinementSessionIds),
+    conversationIds: splitList(form.conversationIds),
     voyageIds: splitList(form.voyageIds),
     missionIds: splitList(form.missionIds),
     checkRunIds: splitList(form.checkRunIds),

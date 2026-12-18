@@ -43,7 +43,7 @@ namespace Test.Shared.Suites.E2E
                 await PostAsync(client, "/api/v1/model-endpoints", new { Name = "paged-a", Kind = "Inference", Provider = "OpenAICompatible", BaseUrl = "http://127.0.0.1:9", Model = "m" }).ConfigureAwait(false);
                 await PostAsync(client, "/api/v1/model-endpoints", new { Name = "paged-b", Kind = "Inference", Provider = "OpenAICompatible", BaseUrl = "http://127.0.0.1:9", Model = "m" }).ConfigureAwait(false);
 
-                foreach (string route in new[] { "/api/v1/harbors/enumerate", "/api/v1/model-endpoints/enumerate", "/api/v1/planning-sessions/enumerate", "/api/v1/inbox/enumerate", "/api/v1/cli-permissions/rules/enumerate", "/api/v1/cli-permissions/requests/enumerate", "/api/v1/push/devices/enumerate", "/api/v1/tenants/enumerate", "/api/v1/users/enumerate", "/api/v1/credentials/enumerate", "/api/v1/jobs/enumerate", "/api/v1/token-usage/enumerate", "/api/v1/request-history/enumerate", "/api/v1/stage-outcomes/enumerate", "/api/v1/failure-cause-rules/enumerate", "/api/v1/model-probe-runs/enumerate", "/api/v1/battery/packs/enumerate" })
+                foreach (string route in new[] { "/api/v1/harbors/enumerate", "/api/v1/model-endpoints/enumerate", "/api/v1/conversations/enumerate", "/api/v1/inbox/enumerate", "/api/v1/cli-permissions/rules/enumerate", "/api/v1/cli-permissions/requests/enumerate", "/api/v1/push/devices/enumerate", "/api/v1/tenants/enumerate", "/api/v1/users/enumerate", "/api/v1/credentials/enumerate", "/api/v1/jobs/enumerate", "/api/v1/token-usage/enumerate", "/api/v1/request-history/enumerate", "/api/v1/stage-outcomes/enumerate", "/api/v1/failure-cause-rules/enumerate", "/api/v1/model-probe-runs/enumerate", "/api/v1/battery/packs/enumerate" })
                 {
                     EnumerationResult<JsonElement> page = await PageAsync(client, route, 1).ConfigureAwait(false);
                     AssertEqual(1, page.MaxResults, route + " echoes the page size");
@@ -56,19 +56,11 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(1, endpoints.Objects.Count, "page one of size one");
             }));
 
-            cases.Add(Case("child_routes_page", "Paged child lists (refinement sessions, release pull requests, vessel branches) page and answer 404 for a missing parent", async () =>
+            cases.Add(Case("child_routes_page", "Paged child lists (release pull requests, vessel branches) answer 404 for a missing parent", async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 HttpClient client = fx.AuthClient;
-                Objective objective = await JsonHelper.DeserializeAsync<Objective>(await PostAsync(client, "/api/v1/objectives", new { Title = "paged objective" }).ConfigureAwait(false)).ConfigureAwait(false);
-                foreach (string route in new[] { "/api/v1/objectives/" + objective.Id + "/refinement-sessions/enumerate", "/api/v1/backlog/" + objective.Id + "/refinement-sessions/enumerate" })
-                {
-                    EnumerationResult<JsonElement> page = await PageAsync(client, route, 5).ConfigureAwait(false);
-                    AssertEqual(5, page.MaxResults, route);
-                    AssertEqual(0L, page.TotalRecords, route + " has no sessions yet");
-                }
-
-                foreach (string route in new[] { "/api/v1/objectives/obj_missing/refinement-sessions/enumerate", "/api/v1/releases/rel_missing/github/pull-requests/enumerate", "/api/v1/vessels/vsl_missing/branches/enumerate" })
+                foreach (string route in new[] { "/api/v1/releases/rel_missing/github/pull-requests/enumerate", "/api/v1/vessels/vsl_missing/branches/enumerate" })
                 {
                     using HttpResponseMessage response = await client.PostAsync(route, JsonHelper.ToJsonContent(new { MaxResults = 5 })).ConfigureAwait(false);
                     AssertEqual(HttpStatusCode.NotFound, response.StatusCode, route);

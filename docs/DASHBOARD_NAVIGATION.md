@@ -78,9 +78,10 @@ that needs a place the map lacks changes the map first. When an item lands, its 
 | `/planning`, `/planning/{id}` | `/executives`, `/conversations/{id}` |
 | `/signals`, `/signals/{id}` | `/activity?source=events` |
 
-`/ask` and `/ask/{id}` redirect now. Until AG-3.24 turns planning sessions into conversations, `/planning` and
-`/planning/{id}` go to the planning screens of the Dispatch hub, and `/signals` goes to `/activity?source=signals`. The
-persona addresses work now.
+`/ask`, `/ask/{id}`, `/planning` and `/planning/{id}` redirect now: 2.0.0 carried every planning and refinement session
+over as an archived conversation with the same id, so `/planning/{id}` and `/dispatch?tab=planning&session={id}` open
+`/conversations/{id}`, and `/planning` and `/dispatch?tab=planning` open `/executives`. The Dispatch hub has no
+Planning tab. `/signals` goes to `/activity?source=signals`. The persona addresses work now.
 
 The redirects that 1.x left behind are removed in 2.0.0: an older address, such as `/fleets`, `/checks` or
 `/merge-queue`, opens Not Found, which links to this page. The address that took over is the hub tab of the same name:

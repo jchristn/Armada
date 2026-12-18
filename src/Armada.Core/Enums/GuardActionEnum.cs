@@ -21,6 +21,12 @@ namespace Armada.Core.Enums
         /// <summary>
         /// Freezes the organization and asks a person.
         /// </summary>
-        FreezeOrganization
+        FreezeOrganization,
+
+        /// <summary>
+        /// Let it happen only when a person approves it: the act is refused and filed as a request (a hire request, a retune
+        /// proposal) that a person approves, edits or denies.
+        /// </summary>
+        RequestApproval
     }
 }

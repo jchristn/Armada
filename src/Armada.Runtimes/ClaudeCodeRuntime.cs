@@ -19,6 +19,11 @@ namespace Armada.Runtimes
         public override string Name => "Claude Code";
 
         /// <summary>
+        /// Claude Code has a read-only mode: plan mode.
+        /// </summary>
+        public override bool SupportsReadOnly => true;
+
+        /// <summary>
         /// Claude Code supports session resume.
         /// </summary>
         public override bool SupportsResume => true;
@@ -250,7 +255,15 @@ namespace Armada.Runtimes
                 args.Add(model);
             }
 
-            if (SkipPermissions && CaptainRuntimeOptions.GetAutoApprove(captain))
+            if (ReadOnly)
+            {
+                // A shadow run: plan mode edits no file and runs no command; only Armada's tools stay usable.
+                args.Add("--permission-mode");
+                args.Add("plan");
+                args.Add("--allowedTools");
+                args.Add("mcp__armada");
+            }
+            else if (SkipPermissions && CaptainRuntimeOptions.GetAutoApprove(captain))
             {
                 args.Add("--dangerously-skip-permissions");
             }

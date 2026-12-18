@@ -38,7 +38,7 @@ import { AppText, Banner, BottomSheet, Button, ConfirmDialog, EmptyState, Icon, 
 import { Disclosure } from '../../components/ui/Disclosure';
 import { SelectField } from '../../components/ui/SelectSheet';
 import { useLocale } from '../../i18n/LocaleContext';
-import { planningHref } from '../../navigation/hubLinks';
+import { openPlanningConversation } from '../../navigation/planningConversation';
 import { useLayout } from '../../navigation/useLayout';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { useTheme } from '../../theme/ThemeContext';
@@ -258,10 +258,14 @@ export function WorkspaceScreen({ vesselId, initialPanel = 'files' }: { vesselId
     return usable.length ? buildWorkspaceContextSnippet(usable) : null;
   }
 
-  function plan() {
+  async function plan() {
     if (!vessel || actionable.length === 0) return;
     const draft = buildWorkspacePlanningDraft(vessel, actionable);
-    router.push(planningHref(null, { from: 'workspace', vesselId: vessel.id, fleetId: vessel.fleetId ?? '', title: draft.title, prompt: draft.prompt }) as Href);
+    try {
+      router.push(await openPlanningConversation({ title: draft.title, vesselId: vessel.id, prompt: draft.prompt }) as Href);
+    } catch (err) {
+      pushToast('error', errorMessage(err));
+    }
   }
   function dispatch() {
     if (!vessel || actionable.length === 0) return;
@@ -437,7 +441,7 @@ export function WorkspaceScreen({ vesselId, initialPanel = 'files' }: { vesselId
         <ActionRow>
           <Button label={t('Refresh')} variant="ghost" icon="refresh" onPress={() => void refresh([currentDir])} />
           <Button label={t('Context')} variant="secondary" disabled={!vessel} onPress={() => setContextOpen(true)} testID="workspace-context-open" />
-          <Button label={t('Plan')} variant="secondary" disabled={actionable.length === 0} onPress={plan} />
+          <Button label={t('Plan')} variant="secondary" disabled={actionable.length === 0} onPress={() => void plan()} />
           <Button label={t('Dispatch')} variant="secondary" disabled={actionable.length === 0} onPress={dispatch} />
           <Button label={t('Run Check')} variant="secondary" onPress={runCheck} />
         </ActionRow>

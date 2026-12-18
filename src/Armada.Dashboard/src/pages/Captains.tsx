@@ -27,12 +27,10 @@ import { useNotifications } from '../context/NotificationContext';
 import { evaluationResultsPath, evaluationsListPath } from '../lib/evaluationLinks';
 import { useAuth } from '../context/AuthContext';
 import CliPermissionPolicySelect from '../components/cliPermissions/CliPermissionPolicySelect';
-import { canCaptainStartPlanning } from '../lib/captains';
 import { isMuxRuntime } from '../lib/mux';
 import { CAPTAIN_CLI_POLICY_TOOLTIP, CAPTAIN_INFERENCE_ENDPOINT_TOOLTIP, CAPTAIN_NAME_TOOLTIP, CAPTAIN_REASONING_EFFORT_TOOLTIP, CAPTAIN_RUNTIME_TOOLTIP, CAPTAIN_SYSTEM_INSTRUCTIONS_TOOLTIP, CAPTAIN_TIER_TOOLTIP, buildCaptainCreatePayload, buildCaptainPayload, captainFormError, captainFormErrorMessage, captainFormFromCaptain, captainModelPlaceholder, captainModelTooltip, cliPolicyChanged, emptyCaptainForm, type CaptainFormState } from '../lib/captainForm';
 import { buildCaptainDuplicatePayload } from '../lib/duplicates';
 import { usePersistedPageSize } from '../lib/usePersistedPageSize';
-import { PLANNING_PATH } from '../lib/navTargets';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
 import { useLatestUsageForCaptains } from '../lib/useUsage';
 import CaptainUsageCell from '../components/usage/CaptainUsageCell';
@@ -442,14 +440,6 @@ export default function Captains() {
     }
   }
 
-  function handleStartPlanning(captain: Captain) {
-    navigate(PLANNING_PATH, {
-      state: {
-        captainId: captain.id,
-      },
-    });
-  }
-
   function setColFilter(key: 'name' | 'runtime' | 'state', value: string) {
     setColFilters(f => ({ ...f, [key]: value }));
     setPageNumber(1);
@@ -542,7 +532,6 @@ export default function Captains() {
           { label: 'View Detail', title: 'Open this captain\'s page with its state, settings, missions and log.', onClick: () => navigate(`/captains/${c.id}`) },
           { label: 'View Usage', title: 'Open Activity > Captain Usage to view usage over time.', onClick: () => navigate('/activity?source=usage-overview') },
           { label: 'Evaluations', title: 'All evaluations of this captain', onClick: () => navigate(evaluationsListPath(c.id)) },
-          ...(canCaptainStartPlanning(c) ? [{ label: 'Start Planning', title: 'Open a planning session with this captain to break work into missions before dispatching. Reserves the captain while the session runs.', onClick: () => handleStartPlanning(c) }] : []),
           { label: 'Edit', title: 'Change this captain\'s name, runtime, model, tier, permissions and instructions.', onClick: () => openEdit(c) },
           { label: 'Duplicate', title: 'Create a new idle captain with a copy of this one\'s name, runtime, model, instructions, employees and runtime options, then open it.', onClick: () => void handleDuplicate(c) },
           { label: 'View Tools', title: 'Show the MCP servers and tools this captain\'s runtime can reach, checked live where Armada can.', onClick: () => void handleViewTools(c) },

@@ -347,17 +347,17 @@
       "kind": "route",
       "key": "/planning",
       "status": "implemented",
-      "surface": "command:armada.planning.new",
-      "milestone": "V2",
-      "notes": ""
+      "surface": "command:armada.ask.open",
+      "milestone": "AG-3.17",
+      "notes": "redirect to the executives (2.0.0: planning happens in a conversation)"
     },
     {
       "kind": "route",
       "key": "/planning/:id",
       "status": "implemented",
-      "surface": "command:armada.planning.new",
-      "milestone": "V2",
-      "notes": ""
+      "surface": "command:armada.ask.open",
+      "milestone": "AG-3.17",
+      "notes": "opens the conversation the session became"
     },
     {
       "kind": "route",
@@ -825,14 +825,6 @@
     },
     {
       "kind": "tab",
-      "key": "DispatchHub:planning",
-      "status": "implemented",
-      "surface": "command:armada.planning.new",
-      "milestone": "V2",
-      "notes": "Planning"
-    },
-    {
-      "kind": "tab",
       "key": "FleetActions:actions",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -1041,6 +1033,14 @@
     },
     {
       "kind": "api",
+      "key": "applyManifest",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "applyModelAlertAction",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -1049,19 +1049,27 @@
     },
     {
       "kind": "api",
-      "key": "applyObjectiveRefinementSummary",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "",
-      "notes": "Objectives"
-    },
-    {
-      "kind": "api",
       "key": "approveDeployment",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Deployments"
+    },
+    {
+      "kind": "api",
+      "key": "approveEvaluationSet",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "approveHireRequest",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Hiring and employee templates (2.0.0)"
     },
     {
       "kind": "api",
@@ -1257,22 +1265,6 @@
     },
     {
       "kind": "api",
-      "key": "createBacklogItem",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "",
-      "notes": "Objectives"
-    },
-    {
-      "kind": "api",
-      "key": "createBacklogRefinementSession",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "",
-      "notes": "Objectives; the same refinement sessions (createObjectiveRefinementSession)"
-    },
-    {
-      "kind": "api",
       "key": "createBatteryPack",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -1326,6 +1318,14 @@
       "surface": "command:armada.employee.create",
       "milestone": "V5",
       "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "createEmployeeTemplate",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Hiring and employee templates (2.0.0)"
     },
     {
       "kind": "api",
@@ -1449,27 +1449,11 @@
     },
     {
       "kind": "api",
-      "key": "createObjectiveRefinementSession",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "",
-      "notes": "Objectives"
-    },
-    {
-      "kind": "api",
       "key": "createPipeline",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Pipelines"
-    },
-    {
-      "kind": "api",
-      "key": "createPlanningSession",
-      "status": "implemented",
-      "surface": "command:armada.planning.new",
-      "milestone": "",
-      "notes": "Planning Sessions"
     },
     {
       "kind": "api",
@@ -1601,14 +1585,6 @@
     },
     {
       "kind": "api",
-      "key": "deleteBacklogItem",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "",
-      "notes": "Objectives"
-    },
-    {
-      "kind": "api",
       "key": "deleteBatteryPack",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -1702,6 +1678,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Docks"
+    },
+    {
+      "kind": "api",
+      "key": "deleteEmployeeTemplate",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Hiring and employee templates (2.0.0)"
     },
     {
       "kind": "api",
@@ -1809,27 +1793,11 @@
     },
     {
       "kind": "api",
-      "key": "deleteObjectiveRefinementSession",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "",
-      "notes": "Objectives"
-    },
-    {
-      "kind": "api",
       "key": "deletePipeline",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Pipelines"
-    },
-    {
-      "kind": "api",
-      "key": "deletePlanningSession",
-      "status": "implemented",
-      "surface": "command:armada.planning.new",
-      "milestone": "",
-      "notes": "Planning Sessions"
     },
     {
       "kind": "api",
@@ -1993,6 +1961,14 @@
     },
     {
       "kind": "api",
+      "key": "denyHireRequest",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Hiring and employee templates (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "denyMissionReview",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2046,14 +2022,6 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Missions"
-    },
-    {
-      "kind": "api",
-      "key": "dispatchPlanningSession",
-      "status": "implemented",
-      "surface": "command:armada.planning.new",
-      "milestone": "",
-      "notes": "Planning Sessions"
     },
     {
       "kind": "api",
@@ -2153,14 +2121,6 @@
     },
     {
       "kind": "api",
-      "key": "enumerateBacklog",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "",
-      "notes": "Objectives; the same records through listBacklog"
-    },
-    {
-      "kind": "api",
       "key": "enumerateBlackBox",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2257,6 +2217,22 @@
     },
     {
       "kind": "api",
+      "key": "enumerateEmployeeTemplateLibrary",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Hiring and employee templates (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateEmployeeTemplates",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Hiring and employee templates (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateEmployees",
       "status": "implemented",
       "surface": "command:armada.employee.open",
@@ -2321,6 +2297,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateHireRequests",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Hiring and employee templates (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateHistoryTimeline",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2342,6 +2326,14 @@
       "surface": "view:armadaNav",
       "milestone": "AG-2.41",
       "notes": "Lineages and freezes (2.0.0). Embedded dashboard page in an editor tab"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateManifestApplies",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Employees and the organization (2.0.0)"
     },
     {
       "kind": "api",
@@ -2414,6 +2406,14 @@
       "surface": "view:armadaNav",
       "milestone": "AG-2.41",
       "notes": "Executives. Embedded dashboard page in an editor tab"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateOrganizationAdvice",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Employees and the organization (2.0.0)"
     },
     {
       "kind": "api",
@@ -2497,6 +2497,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateTrials",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "enumerateVesselHealth",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2577,6 +2585,14 @@
     },
     {
       "kind": "api",
+      "key": "exportManifest",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "findEmployees",
       "status": "not-applicable",
       "surface": "",
@@ -2606,14 +2622,6 @@
       "surface": "",
       "milestone": "",
       "notes": "Agent tasks (2.0.0)"
-    },
-    {
-      "kind": "api",
-      "key": "getBacklogItem",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "",
-      "notes": "Objectives"
     },
     {
       "kind": "api",
@@ -2881,6 +2889,14 @@
     },
     {
       "kind": "api",
+      "key": "getEmployeeLocks",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "getEmployeeRevision",
       "status": "implemented",
       "surface": "command:armada.employee.actions",
@@ -2894,6 +2910,22 @@
       "surface": "",
       "milestone": "AG-3.9",
       "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no editor view in 2.0.0"
+    },
+    {
+      "kind": "api",
+      "key": "getEmployeeTemplate",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Hiring and employee templates (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getEmployeeTemplateLibraryEntry",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Hiring and employee templates (2.0.0)"
     },
     {
       "kind": "api",
@@ -3025,6 +3057,14 @@
     },
     {
       "kind": "api",
+      "key": "getHireRequest",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Hiring and employee templates (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getInbox",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -3070,6 +3110,14 @@
       "surface": "view:armadaNav",
       "milestone": "AG-2.41",
       "notes": "Lineages and freezes (2.0.0). Embedded dashboard page in an editor tab"
+    },
+    {
+      "kind": "api",
+      "key": "getManifestApply",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Employees and the organization (2.0.0)"
     },
     {
       "kind": "api",
@@ -3225,11 +3273,11 @@
     },
     {
       "kind": "api",
-      "key": "getObjectiveRefinementSession",
-      "status": "implemented",
-      "surface": "view:armadaNav",
+      "key": "getOrganizationAdvice",
+      "status": "planned",
+      "surface": "",
       "milestone": "",
-      "notes": "Objectives"
+      "notes": "Employees and the organization (2.0.0)"
     },
     {
       "kind": "api",
@@ -3262,14 +3310,6 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Pipelines"
-    },
-    {
-      "kind": "api",
-      "key": "getPlanningSession",
-      "status": "implemented",
-      "surface": "command:armada.planning.new",
-      "milestone": "",
-      "notes": "Planning Sessions"
     },
     {
       "kind": "api",
@@ -3494,6 +3534,14 @@
       "surface": "view:armadaConversations",
       "milestone": "",
       "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
+      "key": "getTrial",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -3777,6 +3825,14 @@
     },
     {
       "kind": "api",
+      "key": "hireEmployee",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Hiring and employee templates (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "ignoreModelAlert",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -3790,6 +3846,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Check Runs"
+    },
+    {
+      "kind": "api",
+      "key": "importEmployeeTemplate",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Hiring and employee templates (2.0.0)"
     },
     {
       "kind": "api",
@@ -3870,22 +3934,6 @@
       "surface": "command:armada.vessel.openWorkspace",
       "milestone": "",
       "notes": "Workspace"
-    },
-    {
-      "kind": "api",
-      "key": "listBacklog",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "",
-      "notes": "Objectives"
-    },
-    {
-      "kind": "api",
-      "key": "listBacklogRefinementSessions",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "",
-      "notes": "Objectives; the same refinement sessions (listObjectiveRefinementSessions)"
     },
     {
       "kind": "api",
@@ -3998,6 +4046,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Environments"
+    },
+    {
+      "kind": "api",
+      "key": "listEvaluationSets",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -4161,22 +4217,6 @@
     },
     {
       "kind": "api",
-      "key": "listObjectiveRefinementMessages",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "",
-      "notes": "Objectives"
-    },
-    {
-      "kind": "api",
-      "key": "listObjectiveRefinementSessions",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "",
-      "notes": "Objectives"
-    },
-    {
-      "kind": "api",
       "key": "listObjectives",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4190,22 +4230,6 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Pipelines"
-    },
-    {
-      "kind": "api",
-      "key": "listPlanningSessionMessages",
-      "status": "implemented",
-      "surface": "command:armada.planning.new",
-      "milestone": "",
-      "notes": "Planning Sessions"
-    },
-    {
-      "kind": "api",
-      "key": "listPlanningSessions",
-      "status": "implemented",
-      "surface": "command:armada.planning.new",
-      "milestone": "",
-      "notes": "Planning Sessions"
     },
     {
       "kind": "api",
@@ -4409,6 +4433,14 @@
     },
     {
       "kind": "api",
+      "key": "lockEmployee",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "logoutProxy",
       "status": "not-applicable",
       "surface": "",
@@ -4478,6 +4510,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Missions"
+    },
+    {
+      "kind": "api",
+      "key": "moveEmployee",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -4561,11 +4601,59 @@
     },
     {
       "kind": "api",
+      "key": "previewHire",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Hiring and employee templates (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "previewManifest",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "previewMissionOverlap",
       "status": "implemented",
       "surface": "command:armada.previewMissionOverlap",
       "milestone": "V0",
       "notes": "Missions"
+    },
+    {
+      "kind": "api",
+      "key": "previewMove",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "previewRetire",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "previewRetune",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "previewStageResolution",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Employees and the organization (2.0.0)"
     },
     {
       "kind": "api",
@@ -4729,14 +4817,6 @@
     },
     {
       "kind": "api",
-      "key": "reorderBacklog",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "",
-      "notes": "Objectives"
-    },
-    {
-      "kind": "api",
       "key": "reorderObjectives",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4817,11 +4897,27 @@
     },
     {
       "kind": "api",
+      "key": "restoreEmployee",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "retireEmployee",
       "status": "implemented",
       "surface": "command:armada.employee.retire",
       "milestone": "V5",
       "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "retireEmployeeWithReason",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -4849,6 +4945,14 @@
     },
     {
       "kind": "api",
+      "key": "retuneEmployee",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "revealCredential",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4862,6 +4966,14 @@
       "surface": "",
       "milestone": "AG-4.25",
       "notes": "Vault: the CLI, the socket commands and the SDKs cover it; no editor view in 2.0.0"
+    },
+    {
+      "kind": "api",
+      "key": "revertManifest",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Employees and the organization (2.0.0)"
     },
     {
       "kind": "api",
@@ -5001,22 +5113,6 @@
     },
     {
       "kind": "api",
-      "key": "sendObjectiveRefinementMessage",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "",
-      "notes": "Objectives"
-    },
-    {
-      "kind": "api",
-      "key": "sendPlanningSessionMessage",
-      "status": "implemented",
-      "surface": "command:armada.planning.new",
-      "milestone": "",
-      "notes": "Planning Sessions"
-    },
-    {
-      "kind": "api",
       "key": "sendSignal",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -5121,6 +5217,14 @@
     },
     {
       "kind": "api",
+      "key": "startTrial",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "stopCaptain",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -5137,30 +5241,6 @@
     },
     {
       "kind": "api",
-      "key": "stopObjectiveRefinementSession",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "",
-      "notes": "Objectives"
-    },
-    {
-      "kind": "api",
-      "key": "stopPlanningSession",
-      "status": "implemented",
-      "surface": "command:armada.planning.new",
-      "milestone": "",
-      "notes": "Planning Sessions"
-    },
-    {
-      "kind": "api",
-      "key": "stopPlanningTurn",
-      "status": "implemented",
-      "surface": "command:armada.planning.new",
-      "milestone": "",
-      "notes": "Planning Sessions"
-    },
-    {
-      "kind": "api",
       "key": "stopServer",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -5169,27 +5249,19 @@
     },
     {
       "kind": "api",
+      "key": "stopTrial",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "summarizeConversation",
       "status": "implemented",
       "surface": "view:armadaConversations",
       "milestone": "",
       "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
-    },
-    {
-      "kind": "api",
-      "key": "summarizeObjectiveRefinementSession",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "",
-      "notes": "Objectives"
-    },
-    {
-      "kind": "api",
-      "key": "summarizePlanningSession",
-      "status": "implemented",
-      "surface": "command:armada.planning.new",
-      "milestone": "",
-      "notes": "Planning Sessions"
     },
     {
       "kind": "api",
@@ -5206,6 +5278,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Missions"
+    },
+    {
+      "kind": "api",
+      "key": "unlockEmployee",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -5230,14 +5310,6 @@
       "surface": "",
       "milestone": "AG-3.9",
       "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no editor view in 2.0.0"
-    },
-    {
-      "kind": "api",
-      "key": "updateBacklogItem",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "",
-      "notes": "Objectives"
     },
     {
       "kind": "api",
@@ -5302,6 +5374,14 @@
       "surface": "command:armada.employee.edit",
       "milestone": "V5",
       "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "updateEmployeeTemplate",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Hiring and employee templates (2.0.0)"
     },
     {
       "kind": "api",
@@ -5585,6 +5665,14 @@
     },
     {
       "kind": "api",
+      "key": "withdrawEvaluationSet",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "writeBatteryPackFile",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -5713,121 +5801,9 @@
     },
     {
       "kind": "event",
-      "key": "objective-refinement-session.applied",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V2",
-      "notes": ""
-    },
-    {
-      "kind": "event",
-      "key": "objective-refinement-session.changed",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V2",
-      "notes": ""
-    },
-    {
-      "kind": "event",
-      "key": "objective-refinement-session.deleted",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V2",
-      "notes": ""
-    },
-    {
-      "kind": "event",
-      "key": "objective-refinement-session.message.created",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V2",
-      "notes": ""
-    },
-    {
-      "kind": "event",
-      "key": "objective-refinement-session.message.updated",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V2",
-      "notes": ""
-    },
-    {
-      "kind": "event",
-      "key": "objective-refinement-session.summary.created",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V2",
-      "notes": ""
-    },
-    {
-      "kind": "event",
       "key": "objective.changed",
       "status": "implemented",
       "surface": "view:armadaNav",
-      "milestone": "V2",
-      "notes": ""
-    },
-    {
-      "kind": "event",
-      "key": "planning-session.changed",
-      "status": "implemented",
-      "surface": "command:armada.planning.new",
-      "milestone": "V2",
-      "notes": ""
-    },
-    {
-      "kind": "event",
-      "key": "planning-session.deleted",
-      "status": "implemented",
-      "surface": "command:armada.planning.new",
-      "milestone": "V2",
-      "notes": ""
-    },
-    {
-      "kind": "event",
-      "key": "planning-session.dispatch.created",
-      "status": "implemented",
-      "surface": "command:armada.planning.new",
-      "milestone": "V2",
-      "notes": ""
-    },
-    {
-      "kind": "event",
-      "key": "planning-session.message.created",
-      "status": "implemented",
-      "surface": "command:armada.planning.new",
-      "milestone": "V2",
-      "notes": ""
-    },
-    {
-      "kind": "event",
-      "key": "planning-session.message.updated",
-      "status": "implemented",
-      "surface": "command:armada.planning.new",
-      "milestone": "V2",
-      "notes": ""
-    },
-    {
-      "kind": "event",
-      "key": "planning-session.summary.created",
-      "status": "implemented",
-      "surface": "command:armada.planning.new",
-      "milestone": "V2",
-      "notes": ""
-    },
-    {
-      "kind": "event",
-      "key": "planning-session.thinking",
-      "status": "implemented",
-      "surface": "command:armada.planning.new",
-      "milestone": "V2",
-      "notes": ""
-    },
-    {
-      "kind": "event",
-      "key": "planning-session.tool",
-      "status": "implemented",
-      "surface": "command:armada.planning.new",
       "milestone": "V2",
       "notes": ""
     },
@@ -6114,30 +6090,6 @@
     {
       "kind": "setting",
       "key": "settings.permissions.turnDefaultPolicy",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V6",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.planningSessionAbandonmentTimeoutMinutes",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V6",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.planningSessionInactivityTimeoutMinutes",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V6",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.planningSessionRetentionDays",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "V6",

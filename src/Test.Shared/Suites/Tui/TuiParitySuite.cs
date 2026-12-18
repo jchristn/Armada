@@ -92,7 +92,7 @@ namespace Test.Shared.Suites.Tui
             {
                 ParityManifest manifest = Load();
                 List<string> events = DashboardSource.Events();
-                AssertTrue(events.Count >= 28, "parsed events: " + events.Count);
+                AssertTrue(events.Count >= 19, "parsed events: " + events.Count);
                 Missing(manifest, "event", events);
                 foreach (string ev in events) AssertNotNull(Armada.Client.Socket.ArmadaEventTypes.PayloadTypeFor(ev), "payload type for " + ev);
             }));

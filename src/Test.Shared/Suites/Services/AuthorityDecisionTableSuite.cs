@@ -146,12 +146,13 @@ namespace Test.Shared.Suites.Services
         {
             await fx.GrantAsync(fx.Director, AuthorityKindEnum.Hire, r => { r.HeadcountLimit = 2; r.DepthLimit = 1; }, new AuthorityScope(AuthorityScopeKindEnum.Duty, "Build"));
             string hire = JsonHelper.Serialize(new { name = "New", parentEmployeeId = fx.Director.Id, duties = new[] { "Build" } });
-            AssertDecision(AuthorityOutcomeEnum.Allowed, AuthorityReasonEnum.CoveredByItem, await fx.EvaluateAsync(fx.Director, "create_employee", hire));
-            AssertDecision(AuthorityOutcomeEnum.NeedsApproval, AuthorityReasonEnum.OutOfScope, await fx.EvaluateAsync(fx.Director, "create_employee", hire.Replace("[\"Build\"]", "[\"Build\",\"Plan\"]", StringComparison.Ordinal)), "every duty must be covered");
-            AssertDecision(AuthorityOutcomeEnum.Refused, AuthorityReasonEnum.OutsideSubtree, await fx.EvaluateAsync(fx.Director, "create_employee", hire.Replace(fx.Director.Id, fx.Vp.Id, StringComparison.Ordinal)));
-            AssertDecision(AuthorityOutcomeEnum.Refused, AuthorityReasonEnum.OutsideSubtree, await fx.EvaluateAsync(fx.Director, "create_employee", "{\"name\":\"Root\"}"), "a new root");
+            AssertDecision(AuthorityOutcomeEnum.Allowed, AuthorityReasonEnum.CoveredByItem, await fx.EvaluateAsync(fx.Director, "hire_employee", hire));
+            AssertDecision(AuthorityOutcomeEnum.NeedsApproval, AuthorityReasonEnum.OutOfScope, await fx.EvaluateAsync(fx.Director, "hire_employee", hire.Replace("[\"Build\"]", "[\"Build\",\"Plan\"]", StringComparison.Ordinal)), "every duty must be covered");
+            AssertDecision(AuthorityOutcomeEnum.Refused, AuthorityReasonEnum.OutsideSubtree, await fx.EvaluateAsync(fx.Director, "hire_employee", hire.Replace(fx.Director.Id, fx.Vp.Id, StringComparison.Ordinal)));
+            AssertDecision(AuthorityOutcomeEnum.Allowed, AuthorityReasonEnum.CoveredByItem, await fx.EvaluateAsync(fx.Director, "hire_employee", "{\"name\":\"Mine\",\"duties\":[\"Build\"]}"), "with no manager the hire goes under the hirer");
+            AssertDecision(AuthorityOutcomeEnum.Refused, AuthorityReasonEnum.PersonOnly, await fx.EvaluateAsync(fx.Director, "create_employee", hire), "create_employee stays a person's act");
             await fx.Employees.HireAsync(fx.Admin, "Second", fx.Director);
-            AssertDecision(AuthorityOutcomeEnum.NeedsApproval, AuthorityReasonEnum.LimitReached, await fx.EvaluateAsync(fx.Director, "create_employee", hire));
+            AssertDecision(AuthorityOutcomeEnum.NeedsApproval, AuthorityReasonEnum.LimitReached, await fx.EvaluateAsync(fx.Director, "hire_employee", hire));
         }
 
         private static async Task ParallelLimitAsync(AuthorityFixture fx)

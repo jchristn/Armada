@@ -457,7 +457,7 @@ usage, and off for a captain, and you can change it before you dispatch.
 | Surface | Where the picker is | Strict |
 |---|---|---|
 | Dashboard | "Who runs it" on Dispatch, Voyage create and the planning dispatch card; the stage target dialog on a pipeline | Follows the kind; the live preview says whether a strict mission would wait or fall back |
-| Mobile | "Who runs it" on Dispatch, Voyage create, a planning session and the Ask Armada dispatch form | Same defaults (the mobile app uses the dashboard's target rules) |
+| Mobile | "Who runs it" on Dispatch, Voyage create and the conversation dispatch form | Same defaults (the mobile app uses the dashboard's target rules) |
 | TUI | The target selector on Dispatch, Voyage create, Planning, the Ask Armada dispatch form and the pipeline stage form | Follows the kind ("Strict: wait for a match instead of running elsewhere") |
 | VS Code | The captain target fields of the dispatch commands | "Default (on for a login or runtime, off for a captain)", or on or off |
 | Helm CLI | `--captain`, `--login` or `--runtime` with `--strategy` on `mission create`, `voyage create`, `go` and `pipeline stage-target` | `--strict` is the default for `--login` and `--runtime`; pass `--no-strict` for a preference |

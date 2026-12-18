@@ -31,5 +31,12 @@ namespace Armada.Core.Models
         /// Pipeline stage, or null for a mission outside a pipeline.
         /// </summary>
         public PipelineStage? Stage { get; set; } = null;
+
+        /// <summary>
+        /// Employee that dispatches the work (an executive or a manager), or null when a person does. With one, a stage whose
+        /// duty no employee was named for goes to the nearest employee below it with the duty, then to a shared employee
+        /// with the duty, before the built-in one.
+        /// </summary>
+        public string? DispatchingEmployeeId { get; set; } = null;
     }
 }

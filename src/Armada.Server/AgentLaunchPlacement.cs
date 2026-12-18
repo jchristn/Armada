@@ -83,7 +83,7 @@ namespace Armada.Server
         }
 
         /// <summary>
-        /// Choose where a dock is created for any captain work on a vessel (a mission, a planning session, or a Model
+        /// Choose where a dock is created for any captain work on a vessel (a mission, a conversation's reading dock, or a Model
         /// Context build), by the same rules as <see cref="ResolveDockPlacementAsync(Mission, Captain, Vessel)"/>.
         /// </summary>
         /// <param name="request">What the dock is for.</param>

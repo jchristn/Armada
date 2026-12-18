@@ -152,9 +152,17 @@ namespace Armada.Core.Services
         internal Task<ModelProfile?> PassProfileAsync(string profileId, CancellationToken token)
             => Cached(_Pass.Value?.Profiles, profileId, () => _Database.ModelProfiles.ReadAsync(profileId, token));
 
-        internal Task<Employee?> PassEmployeeAsync(Mission mission, CancellationToken token)
-            => Cached(_Pass.Value?.Employees, String.Join("\n", mission.TenantId, mission.UserId, mission.EmployeeId, mission.EmployeeName, mission.Duty),
-                () => new StageEmployeeResolver(_Database).ReadForMissionAsync(mission, token));
+        internal async Task<Employee?> PassEmployeeAsync(Mission mission, CancellationToken token)
+        {
+            Employee? employee = await Cached(_Pass.Value?.Employees, String.Join("\n", mission.TenantId, mission.UserId, mission.EmployeeId, mission.EmployeeName, mission.Duty),
+                () => new StageEmployeeResolver(_Database).ReadForMissionAsync(mission, token)).ConfigureAwait(false);
+
+            // While a trial is on, a mission in its share runs as the revision under trial, for routing, instructions and
+            // the revision it records alike. The choice is a function of the mission, so every caller sees the same one.
+            IRetuneTrialRouter? trials = _Context.TrialRouter;
+            if (employee == null || trials == null) return employee;
+            return await trials.ApplyAsync(mission, employee, token).ConfigureAwait(false);
+        }
 
         #endregion
 

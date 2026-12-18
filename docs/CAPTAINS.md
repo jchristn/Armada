@@ -61,7 +61,6 @@ captain hosts and upgrade them on purpose.
 | Feature | Claude Code | Codex | Gemini | Cursor | Mux | OpenCode | pi | Antigravity | ApiEndpoint |
 |---------|:-----------:|:-----:|:------:|:------:|:---:|:--------:|:--:|:-----------:|:-----------:|
 | Missions | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
-| Planning sessions | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | No |
 | Ask Armada threads | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Ask approval gating | Yes | Yes | Yes | Yes | Yes | Yes | Yes | No | Yes |
 | CLI tool approval in Armada (`ApproveInArmada`) | Yes | Runs as `Refuse` | Runs as `Refuse` | Runs as `Refuse` | Mux 1.5.0 or later | Runs as `Refuse` | Runs as `Refuse` | Runs as `Refuse` | `run_process` only |
@@ -133,11 +132,9 @@ A `Custom` runtime is not gated, and neither is a captain on a server whose MCP 
 `askApprovalGated` from `GET /api/v1/captains/{id}/tools`; when it is false, the Ask conversation shows a persistent
 note under the header: "Actions from this captain run without approval cards."
 
-**Planning** runs for any CLI runtime, on the Admiral host or on a Harbor. ApiEndpoint runtimes report
-`SupportsPlanningSessions = false`, and the coordinator refuses them. `Captain.SupportsPlanningSessions` and the
-`PlanningSessionSupportReason` string come from the same per-runtime capability (`AgentRuntimeCapabilities`) that the
-runtime adapters report, so an ApiEndpoint or Custom captain is shown as "planning unsupported" in the dashboard and
-TUI instead of failing when the session starts, and the reason lists every supported runtime, OpenCode and pi included.
+**Planning** is a conversation turn since 2.0.0: planning sessions, and the captain fields
+`SupportsPlanningSessions` and `PlanningSessionSupportReason`, were removed. A conversation on a vessel runs its turns
+in a reading dock, on the Admiral host or on a Harbor.
 
 **Streaming.** Claude Code switches to `--output-format stream-json --include-partial-messages` for Ask and interactive
 planning turns, which gives real token deltas plus a clean final message and token counts from the `result` event.
@@ -701,7 +698,7 @@ logs why.
 
 ApiEndpoint captains have no CLI: the policy applies only to their built-in shell tool, `run_process`. Their other
 built-in tools (read, write, edit, multi-edit, delete, directory and task-plan tools) run without asking under every
-policy, and direct captain chat and planning sessions do not apply a policy at all. Rules for `run_process` take the
+policy, and direct captain chat does not apply a policy at all. Rules for `run_process` take the
 same specifiers as `Bash` rules, matched against its command line: `run_process(git status:*)`, `run_process(npm run *)`,
 or an exact command. A command run through the shell is split like a Bash command line (every part must be allowed, and
 substitution is never allowed); a call with an `args` vector runs without a shell, so it is one command: the command

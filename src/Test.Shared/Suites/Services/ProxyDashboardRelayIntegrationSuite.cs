@@ -119,11 +119,11 @@ namespace Test.Shared.Suites.Services
                     }).ConfigureAwait(false);
                     AssertEqual(HttpStatusCode.OK, loginResponse.StatusCode, "Relayed Armada login should succeed");
 
-                    HttpResponseMessage planningCreate = await harness.PostJsonAsync("/api/v1/planning-sessions", new
+                    HttpResponseMessage conversationCreate = await harness.PostJsonAsync("/api/v1/conversations", new
                     {
                         title = "Proxy smoke plan"
                     }).ConfigureAwait(false);
-                    AssertEqual(HttpStatusCode.Created, planningCreate.StatusCode, "Representative POST flow should relay");
+                    AssertEqual(HttpStatusCode.Created, conversationCreate.StatusCode, "Representative POST flow should relay");
 
                     HttpResponseMessage workspaceSave = await harness.PutJsonAsync("/api/v1/workspace/file", new
                     {
@@ -330,13 +330,13 @@ namespace Test.Shared.Suites.Services
                     AssertEqual("Bearer admiral-bearer-token", getHeaders.GetValueOrDefault("Authorization"), "the Admiral's Authorization header is relayed untouched");
                     AssertFalse(getHeaders.ContainsKey(Constants.ProxySessionTokenHeader), "the proxy session header must not be relayed to the Admiral");
 
-                    HttpResponseMessage relayedPost = await harness.SendNativeAsync(HttpMethod.Post, "/api/v1/planning-sessions", new Dictionary<string, string>
+                    HttpResponseMessage relayedPost = await harness.SendNativeAsync(HttpMethod.Post, "/api/v1/conversations", new Dictionary<string, string>
                     {
                         [Constants.ProxySessionTokenHeader] = proxyToken,
                         ["X-Token"] = "admiral-session-token"
                     }, new { title = "Native plan" }).ConfigureAwait(false);
                     AssertEqual(HttpStatusCode.Created, relayedPost.StatusCode, "relayed POST with the proxy header should succeed");
-                    Dictionary<string, string> postHeaders = harness.Tunnel.GetLastHeaders("/api/v1/planning-sessions");
+                    Dictionary<string, string> postHeaders = harness.Tunnel.GetLastHeaders("/api/v1/conversations");
                     AssertEqual("admiral-session-token", postHeaders.GetValueOrDefault("X-Token"), "the Admiral's X-Token is relayed untouched");
                     AssertFalse(postHeaders.ContainsKey(Constants.ProxySessionTokenHeader), "the proxy session header must not be relayed on POST");
 
@@ -1241,9 +1241,9 @@ namespace Test.Shared.Suites.Services
                     return JsonResponse(200, new { token = "fake-session-token", tenantId = Constants.SystemTenantId, userId = Constants.SystemUserId });
                 }
 
-                if (String.Equals(path, "/api/v1/planning-sessions", StringComparison.OrdinalIgnoreCase) && method == "POST")
+                if (String.Equals(path, "/api/v1/conversations", StringComparison.OrdinalIgnoreCase) && method == "POST")
                 {
-                    return JsonResponse(201, new { id = "psn_smoke", title = "Proxy smoke plan" });
+                    return JsonResponse(201, new { id = "cnv_smoke", title = "Proxy smoke plan" });
                 }
 
                 if (String.Equals(path, "/api/v1/binary-upload", StringComparison.OrdinalIgnoreCase) && method == "POST")

@@ -300,6 +300,7 @@ namespace Test.Shared.Suites.E2E
             tour.Values["yesterday"] = DateTime.UtcNow.AddDays(-1).ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
             tour.Values["overrides"] = nameof(Armada.Core.Enums.VesselHealthCriterionEnum.Branches);
             tour.Values["employee-preview"] = "Worker";
+            tour.Values["evaluation-sets"] = "tour-pack";
         }
 
         private static int Errors(OpenApiAnswerChecker checker, string method, string template, int status, string body)

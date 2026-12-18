@@ -212,9 +212,12 @@ namespace Armada.Core.Authorization
                 Act(authority, "CreateExecutive", "Create an executive, or change who belongs to its office.")
                     .Route("POST /api/v1/executives")
                     .Route("PUT /api/v1/executives/{id}/members/{userId}").Route("DELETE /api/v1/executives/{id}/members/{userId}"),
-                Act(authority, "LockDefinition", "Lock or unlock a definition.", false, "AG-3.6"),
-                Act(authority, "RestoreEmployee", "Restore a retired employee.", false, "AG-3.3"),
-                Act(authority, "ApplyManifest", "Apply an organization manifest that widens authority.", false, "AG-3.12"),
+                Act(authority, "LockDefinition", "Lock or unlock a definition.").Route("PUT /api/v1/employees/{id}/locks").Route("DELETE /api/v1/employees/{id}/locks"),
+                Act(authority, "RestoreEmployee", "Restore a retired employee.").Route("POST /api/v1/employees/{id}/restore"),
+                Act(authority, "ApplyManifest", "Apply an organization manifest that grants the authority it asks for.", true)
+                    .Route("POST /api/v1/organization/manifest/apply", a => a.GrantAuthority == true).Tool("apply_manifest", a => a.GrantAuthority == true),
+                Act(authority, "RevertManifest", "Revert an organization manifest apply.")
+                    .Route("POST /api/v1/organization/manifest/applies/{id}/revert"),
                 Act(authority, "StandingCommandRule", "Store a standing rule that lets commands run without asking.")
                     .Route(decideRoute, UnknownDecision).Tool(decideTool, UnknownDecision)
                     .Route("POST /api/v1/cli-permissions/rules", AllowsCommands).Route("PUT /api/v1/cli-permissions/rules/{id}", AllowsCommands)
@@ -256,7 +259,8 @@ namespace Armada.Core.Authorization
                 Act(guards, "ExtendLineage", "Extend a lineage past a ceiling.", false, "AG-7.12"),
 
                 // Evaluation
-                Act(PersonOnlyAreaEnum.Evaluation, "ApproveEvaluationSet", "Approve the evaluation set that gates a retune.", false, "AG-3.7"),
+                Act(PersonOnlyAreaEnum.Evaluation, "ApproveEvaluationSet", "Approve the evaluation set that gates a retune.").Route("PUT /api/v1/evaluation-sets/{packId}")
+                    .Route("DELETE /api/v1/evaluation-sets/{packId}"),
 
                 // The outside
                 Act(outside, "RaiseExposure", "Raise the exposure of an employee.", false, "AG-4.5"),

@@ -42,6 +42,19 @@ reports. A write that would break a limit, or put an employee below itself, is r
 Retiring keeps the record, its revisions and its history. The direct reports move to the successor you name, otherwise to
 the retired employee's manager. A root that has reports cannot be retired without a successor.
 
+### Moving, retiring and restoring
+
+Each has a preview that changes nothing (`armada employee move|retire ... --dry-run`):
+
+| Act | Route | What it does |
+|---|---|---|
+| Move | `POST /api/v1/employees/{id}/move` (preview: `/move/preview`) | Puts the employee, with everyone below it, under `ManagerId`, or makes it a root (a person's act). A person may move any employee; an employee only within its own team, never itself. Authority passed down by a manager that no longer stands above its holder is revoked. Refused: `Cycle`, `ManagerRetired`, `TooManyReports` (the `Guards.Span` limit a hire checks, 12 by default), `TooDeep` (the `Guards.TreeDepth` limit, 5 by default), `ManagerNotFound`, `Forbidden` |
+| Retire | `POST /api/v1/employees/{id}/retire` (preview: `/retire/preview`); `DELETE /api/v1/employees/{id}` does the same without a reason | It takes no new work; its open inbox items close as `Cancelled`, so their senders see they were not answered; its direct reports move to the successor; its authority is revoked; its Agent Card is withdrawn. The preview lists the reports, open missions and inbox items, and the authority that stops |
+| Restore | `POST /api/v1/employees/{id}/restore` | Brings a retired employee back under its old manager, `ManagerId`, or as a root. A signed-in person's act; it counts against the tenant's `MaxEmployees` like a hire. `NotRetired` for an active employee |
+
+MCP: `move_employee`, `preview_move`, `preview_retire`, `retire_employee`; restoring is a person's act, so it is on REST, the
+CLI (`armada employee restore`) and the socket. Changing what an employee does is a retune: see [RETUNING.md](RETUNING.md).
+
 A captain that runs a mission cannot create, change or retire employees. The service refuses any caller that is a mission.
 
 ## Revisions
@@ -85,15 +98,48 @@ when the work is created, and the first line that fits decides:
 1. The employee that the mission or the voyage names, by id or by name.
 2. If the name fits no employee but stands for a duty, the built-in employee of that duty. A name that stands for nothing is
    kept, with no employee id.
-3. If the work names only a duty, the built-in employee of that duty.
-4. The employee of the pipeline stage.
-5. The built-in employee of the stage's duty.
-6. Nobody. Armada then treats the mission as `Build` and routes it like the Worker's.
+3. The employee the pipeline stage names, unless it is a built-in one or the work names a duty.
+4. When an employee dispatches the work (a run of an executive or of a manager), the nearest employee below it that holds
+   the duty: fewest levels down first, then the better track record for that duty, then the fewest open missions, then
+   the name. Executives, built-in and retired employees are passed over (AG-3.14).
+5. Else a shared employee that holds the duty, chosen the same way.
+6. If the work names only a duty, the built-in employee of that duty.
+7. The employee of the pipeline stage (a built-in one).
+8. The built-in employee of the stage's duty.
+9. Nobody. Armada then treats the mission as `Build` and routes it like the Worker's.
+
+Rules 4 and 5 apply only when an employee dispatches. Work a person dispatches resolves as before. The explanation on the
+mission says which rule chose the employee, for example "Area Tester (Test): the nearest employee with the duty below the
+employee that dispatches, 2 levels below Area Lead."
+
+To see who would do each stage before you dispatch, preview it: `POST /api/v1/pipelines/{name}/resolution/preview`
+(`preview_stage_resolution` on MCP and the WebSocket) with an optional `DispatchingEmployee`.
 
 A retired employee takes no new work. Naming one is an error, and so is an unknown id or an employee that does not hold the
 duty asked for. A stage whose employee has been retired goes to the built-in employee of its duty.
 
 An employee with several duties does the one its name stands for when it holds that duty, otherwise the first in its list.
+
+## Organization advice
+
+`get_organization_advice` (`GET /api/v1/organization/advice`, `armada org advice`) reads the organization and suggests
+changes; it changes nothing (AG-3.15):
+
+| Kind | When |
+|---|---|
+| `Idle` | An employee created more than 30 days ago had no mission and no conversation turn in the last 30 days. |
+| `AtSpanLimit` | A manager has as many active direct reports as the `Guards.Span` limit allows, so a hire or a move under it is refused. |
+| `DuplicateDefinition` | Two employees have the same definition (duties, instructions and routing): the newer one is named. |
+| `NoCaptain` | No captain is allowed any of the employee's duties and accepted by its captain priorities. |
+| `CardLint` | An employee's Agent Card fails the lint. |
+
+`AtSpanLimit` (from the `Guards.Span` limit that hires and moves check) and `CardLint` come from sources that register
+with `OrganizationAdviceService` (`IOrganizationAdviceSource`). A run of an employee sees advice about its own subtree.
+
+## Organization manifests
+
+The whole organization can be written as one YAML file, kept in git, previewed and applied, and an apply can be reverted.
+See [ORG_MANIFESTS.md](ORG_MANIFESTS.md).
 
 ## Track record
 

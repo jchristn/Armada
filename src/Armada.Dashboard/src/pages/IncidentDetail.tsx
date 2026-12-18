@@ -36,7 +36,7 @@ import PageHeader from '../components/shared/PageHeader';
 import { ErrorState } from '../components/shared/StateBlocks';
 import StatusBadge from '../components/shared/StatusBadge';
 import { buildIncidentPrompt, INCIDENT_SEVERITIES, INCIDENT_STATUSES, toInputDateTime, toUtcValue } from '../lib/deliveryForms';
-import { PLANNING_PATH } from '../lib/navTargets';
+import { openPlanningConversation } from '../lib/planningConversation';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
 
 
@@ -314,16 +314,17 @@ export default function IncidentDetail() {
     });
   }
 
-  function handlePlanHotfix() {
+  async function handlePlanHotfix() {
     const prompt = buildIncidentPrompt(title, summary, impact, environmentName, deploymentId, releaseId);
-    navigate(PLANNING_PATH, {
-      state: {
-        fromIncident: true,
-        vesselId: vesselId || selectedEnvironment?.vesselId || null,
+    try {
+      await openPlanningConversation(navigate, {
         title: `Hotfix: ${title}`,
-        initialPrompt: prompt,
-      },
-    });
+        vesselId: vesselId || selectedEnvironment?.vesselId || null,
+        prompt,
+      });
+    } catch (err: unknown) {
+      pushToast('error', err instanceof Error ? err.message : t('Failed to open a conversation.'));
+    }
   }
 
   function handleDispatchHotfix() {
@@ -405,7 +406,7 @@ export default function IncidentDetail() {
             {!createMode && <StatusBadge status={severity} />}
             {!!(vesselId || selectedEnvironment?.vesselId) && (
               <>
-                <button className="btn btn-sm" onClick={handlePlanHotfix} title={t('Open Planning with a hotfix session prefilled from this incident\'s title, summary, impact, and links. Nothing is dispatched yet.')}>{t('Plan Hotfix')}</button>
+                <button className="btn btn-sm" onClick={() => void handlePlanHotfix()} title={t('Open a conversation with a hotfix planning prompt built from this incident\'s title, summary, impact, and links. Nothing is dispatched yet.')}>{t('Plan Hotfix')}</button>
                 <button className="btn btn-sm" onClick={handleDispatchHotfix} title={t('Open Dispatch with a hotfix voyage prefilled from this incident for its vessel. You review it before captains start.')}>{t('Dispatch Hotfix')}</button>
               </>
             )}

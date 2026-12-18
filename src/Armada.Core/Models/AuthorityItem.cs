@@ -57,6 +57,21 @@ namespace Armada.Core.Models
         public int? DepthLimit { get; set; } = null;
 
         /// <summary>
+        /// How many retunes the employee may make under the item in RetunePeriodHours, or null for no limit. For Retune.
+        /// </summary>
+        public int? RetuneLimit { get; set; } = null;
+
+        /// <summary>
+        /// The period RetuneLimit counts over, in hours. Default 24. For Retune.
+        /// </summary>
+        public int? RetunePeriodHours { get; set; } = null;
+
+        /// <summary>
+        /// Whether every retune under the item must be tried (a trial or a shadow run) before it is adopted. For Retune.
+        /// </summary>
+        public bool TrialRequired { get; set; } = false;
+
+        /// <summary>
         /// Person whose right the item rests on. An item passed down keeps the person of the item it came from.
         /// </summary>
         public string? GrantedByUserId { get; set; } = null;

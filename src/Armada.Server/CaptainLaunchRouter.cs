@@ -17,7 +17,7 @@ namespace Armada.Server
     /// <summary>
     /// Decides where a captain launch runs: on a connected, eligible Harbor (over its link) or on the Admiral host. One
     /// routing policy for every launch -- missions (through <see cref="AgentLifecycleHandler"/>) and interactive launches
-    /// (captain chat, conversation turns and narrations, planning sessions, objective refinement, vessel context): dock
+    /// (captain chat, conversation turns and narrations, reading docks, vessel context): dock
     /// affinity, the vessel's preferred Harbor and required capabilities, the requested runtime as a capability, least
     /// load, and requireHarborForLaunch (only the launching user's Harbors are eligible, and a launch with none is
     /// refused instead of running on the Admiral host). With the policy off and no eligible Harbor, the launch runs on

@@ -67,21 +67,6 @@ namespace Armada.Client.Models
         public int? StageCheckTimeoutMinutes { get; set; } = null;
 
         /// <summary>
-        /// Planning session inactivity timeout in minutes.
-        /// </summary>
-        public int? PlanningSessionInactivityTimeoutMinutes { get; set; } = null;
-
-        /// <summary>
-        /// Planning session abandonment timeout in minutes.
-        /// </summary>
-        public int? PlanningSessionAbandonmentTimeoutMinutes { get; set; } = null;
-
-        /// <summary>
-        /// Planning transcript retention in days.
-        /// </summary>
-        public int? PlanningSessionRetentionDays { get; set; } = null;
-
-        /// <summary>
         /// Global (default) landing mode for completed missions (MergeAndPush unless changed); vessels and voyages can
         /// override it.
         /// </summary>
@@ -178,6 +163,11 @@ namespace Armada.Client.Models
         /// timeouts), or null when the server predates them.
         /// </summary>
         public Armada.Core.Settings.ExecutiveSettings? Executives { get; set; } = null;
+
+        /// <summary>
+        /// Conversation settings (the idle time of a reading dock).
+        /// </summary>
+        public Armada.Core.Settings.ConversationSettings? Conversations { get; set; } = null;
 
         /// <summary>
         /// Push notification settings (ExpoAccessToken redacted when set).

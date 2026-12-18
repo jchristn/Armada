@@ -49,8 +49,6 @@ export function captainLook(state: string): StatusLook {
   switch (state) {
     case 'Idle': return { icon: 'person', color: 'descriptionForeground' };
     case 'Working': return { icon: 'sync~spin', color: 'charts.blue' };
-    case 'Planning':
-    case 'Refining':
     case 'Analyzing': return { icon: 'lightbulb', color: 'charts.blue' };
     case 'Stalled': return { icon: 'warning', color: 'list.warningForeground' };
     case 'Stopping': return { icon: 'debug-stop', color: 'list.warningForeground' };

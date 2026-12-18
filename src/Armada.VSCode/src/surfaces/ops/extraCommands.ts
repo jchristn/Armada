@@ -1,6 +1,6 @@
 /*
  * The rest of the dashboard's surfaces, natively: the Armada home overview (a live page), starting a planning
- * session, importing vessels, and the API explorer (pick an operation from the Admiral's OpenAPI document, fill its
+ * conversation on a vessel, importing vessels, and the API explorer (pick an operation from the Admiral's OpenAPI document, fill its
  * parameters and body in the editor, and see the response as a document).
  */
 
@@ -25,7 +25,8 @@ import { inboxDetail, inboxTitle } from './inboxWords';
 export interface ExtraCommandDeps {
   store: OpsStore;
   connection: ConnectionManager;
-  openPlanning(sessionId: string): Promise<void>;
+  /** Opens a conversation with the built-in executive about some work, with a planning prompt as its draft. */
+  openPlanningConversation(request: { title: string; vesselId: string; objectiveId?: string; prompt: string }): Promise<void>;
 }
 
 /** Builds the home overview from the live store. Pure, for tests. */
@@ -48,7 +49,7 @@ export function homePage(store: OpsStore, connection: { baseUrl?: string; versio
     actions: [
       { label: 'Dispatch Mission', command: 'armada.dispatch', primary: true },
       { label: 'Dispatch Voyage', command: 'armada.dispatchVoyage' },
-      { label: 'New Planning Session', command: 'armada.planning.new' },
+      { label: 'Plan on a Vessel', command: 'armada.planning.new' },
       { label: 'Executives', command: 'armada.ask.open' },
     ],
     sections: [
@@ -171,28 +172,21 @@ export function registerExtraCommands(deps: ExtraCommandDeps): vscode.Disposable
     panel.webview.html = renderDetailHtml(page, crypto.randomBytes(16).toString('base64'));
   });
 
-  // Planning
+  // Planning: since 2.0.0 a conversation with the built-in executive on the vessel (a reading dock), not a session.
   register('armada.planning.new', async () => {
     if (!(await requireConnected())) return;
-    await Promise.all([store.state('fleet') === 'ready' ? undefined : store.refresh('fleet'), store.state('captains') === 'ready' ? undefined : store.refresh('captains')]);
-    const created = await showForm<string>({
-      title: 'New Planning Session',
-      intro: 'Plan work with a captain in a repository-aware conversation, then dispatch the plan as a voyage.',
-      submitLabel: 'Start Planning',
+    if (store.state('fleet') !== 'ready') await store.refresh('fleet');
+    const values = await showForm<{ vesselId: string; title: string; prompt: string }>({
+      title: 'Plan on a Vessel',
+      intro: 'Opens a conversation with your executive on the vessel. It reads the repository, proposes a plan, and dispatches it when you say so.',
+      submitLabel: 'Open Conversation',
       fields: [
-        { key: 'captainId', label: 'Captain', type: 'select', required: true, value: store.captains.find((c) => c.supportsPlanningSessions)?.id, options: store.captains.map((c) => ({ value: c.id, label: `${c.name} (${c.runtime})${c.supportsPlanningSessions ? '' : ' - cannot plan'}` })) },
         { key: 'vesselId', label: 'Vessel', type: 'select', required: true, options: store.vessels.map((v) => ({ value: v.id, label: v.name })) },
         { key: 'title', label: 'Title', type: 'text', placeholder: 'What are you planning?' },
+        { key: 'prompt', label: 'First message', type: 'textarea', placeholder: 'Describe the work to plan.' },
       ],
-    }, async (values) => {
-      try {
-        const session = await api.createPlanningSession({ captainId: values.captainId, vesselId: values.vesselId, title: values.title?.trim() || undefined });
-        return { result: session.session.id };
-      } catch (err) {
-        return { error: describeError(err) };
-      }
-    });
-    if (created) await deps.openPlanning(created);
+    }, async (form) => ({ result: { vesselId: form.vesselId, title: form.title?.trim() || 'Planning', prompt: form.prompt ?? '' } }));
+    if (values) await deps.openPlanningConversation(values);
   });
 
   // Vessel import

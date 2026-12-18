@@ -1,13 +1,10 @@
 /**
  * URLs of destinations that became hub tabs in the v1.2.0 nav consolidation. Pure strings (no router), so shared
- * modules can link to them. The old addresses open Not Found since 2.0.0, except /planning and /signals.
+ * modules can link to them. The old addresses open Not Found since 2.0.0, except /planning (now the executives) and /signals.
  */
 
 /** Settings tab that hosts CLI Tool Permissions. */
 export const CLI_PERMISSIONS_PATH = '/server?tab=cli-permissions';
-
-/** Dispatch tab that hosts Planning. */
-export const PLANNING_PATH = '/dispatch?tab=planning';
 
 /** Event log for background task outcomes; work is followed in its owning workflow. */
 export const BACKGROUND_ACTIVITY_PATH = '/activity?source=events';
@@ -40,14 +37,6 @@ export function cliPermissionsHref(options: { requestId?: string | null; section
   if (options.section) params.set('section', options.section);
   if (options.requestId) params.set('request', options.requestId);
   return `/server?${params.toString()}`;
-}
-
-/** Link to the Planning tab, optionally opening one session. */
-export function planningHref(sessionId?: string | null, extra?: Record<string, string>): string {
-  const params = new URLSearchParams({ tab: 'planning' });
-  if (sessionId) params.set('session', sessionId);
-  for (const [key, value] of Object.entries(extra ?? {})) params.set(key, value);
-  return `/dispatch?${params.toString()}`;
 }
 
 /** The document that lists every page, its address, and where the addresses of older versions went. */

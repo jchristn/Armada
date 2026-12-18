@@ -69,7 +69,6 @@ export const dashboardHubs = [
     path: '/dispatch', label: 'Dispatch', param: 'tab', defaultTab: 'dispatch',
     tabs: [
       { key: 'dispatch', label: 'Dispatch' },
-      { key: 'planning', label: 'Planning' },
       { key: 'backlog', label: 'Backlog' },
     ],
   },

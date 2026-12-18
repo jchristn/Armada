@@ -223,8 +223,6 @@ namespace Armada.Core.Hosting
             {
                 case HarborJobKindEnum.Mission: return "mission";
                 case HarborJobKindEnum.AskTurn: return "ask";
-                case HarborJobKindEnum.Planning: return "planning";
-                case HarborJobKindEnum.Refinement: return "refinement";
                 case HarborJobKindEnum.ContextBuild: return "context";
                 case HarborJobKindEnum.ModelProbe: return "probe";
                 default: return "job";

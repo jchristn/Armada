@@ -1,0 +1,380 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/jchristn/Armada/main/docs/schemas/organization-manifest.v1.schema.json",
+  "title": "Armada organization manifest (armada.organization/v1)",
+  "description": "An organization as code: executives, employees, who reports to whom, duties, instructions, routing and the authority they ask for. See docs/ORG_MANIFESTS.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "apiVersion",
+    "kind",
+    "employees"
+  ],
+  "properties": {
+    "apiVersion": {
+      "const": "armada.organization/v1"
+    },
+    "kind": {
+      "const": "Organization"
+    },
+    "name": {
+      "type": "string",
+      "description": "Name of the organization or team"
+    },
+    "description": {
+      "type": "string",
+      "description": "Description"
+    },
+    "employees": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1000,
+      "items": {
+        "$ref": "#/$defs/employee"
+      }
+    },
+    "teamConnections": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/teamConnection"
+      },
+      "description": "Pairs of subtrees whose employees may consult each other"
+    }
+  },
+  "$defs": {
+    "employee": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Unique in the organization; the key a manifest matches employees by"
+        },
+        "handle": {
+          "type": "string",
+          "description": "Handle on the Agent Card; set at the hire and never changed"
+        },
+        "template": {
+          "type": "string",
+          "description": "An employee template (armada employee-template list), by name or id. Its title, description, duties and instructions fill the fields this entry leaves out."
+        },
+        "title": {
+          "type": "string",
+          "description": "Title"
+        },
+        "description": {
+          "type": "string",
+          "description": "Description"
+        },
+        "executive": {
+          "type": "boolean",
+          "description": "An executive with an office. Only a signed-in person creates one; an executive has no manager"
+        },
+        "manager": {
+          "type": "string",
+          "description": "Name of the manager, in this file or in the organization"
+        },
+        "shared": {
+          "type": "boolean",
+          "description": "Every manager may give it work"
+        },
+        "retired": {
+          "type": "boolean",
+          "description": "true retires the employee"
+        },
+        "duties": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "General",
+              "Plan",
+              "Specify",
+              "Build",
+              "Test",
+              "Lint",
+              "ReviewUsability",
+              "Judge",
+              "Record",
+              "Manage",
+              "Converse"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "promptTemplate": {
+          "type": "string",
+          "description": "Prompt template name; with instructions, the template the instructions go to"
+        },
+        "instructions": {
+          "type": "string",
+          "description": "The text of the employee's own prompt template"
+        },
+        "skills": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Skills attached to the employee, by name or id; the list replaces what is attached"
+        },
+        "routing": {
+          "$ref": "#/$defs/routing"
+        },
+        "card": {
+          "type": "object",
+          "propertyNames": {
+            "enum": [
+              "description",
+              "documentationUrl",
+              "iconUrl",
+              "providerOrganization",
+              "providerUrl",
+              "defaultInputModes",
+              "defaultOutputModes"
+            ]
+          },
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "What is written over the Agent Card; the two mode lists are comma-separated"
+        },
+        "authority": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/authority"
+          }
+        }
+      }
+    },
+    "routing": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "defaultCaptain": {
+          "type": "string",
+          "description": "Preferred captain, by name"
+        },
+        "selectionStrategy": {
+          "type": "string",
+          "enum": [
+            "FirstAvailable",
+            "MostRemainingAllowance",
+            "MostUsedAllowance",
+            "Fastest"
+          ]
+        },
+        "priorityAvailability": {
+          "type": "string",
+          "enum": [
+            "FallThrough",
+            "WaitForFirstPriority"
+          ]
+        },
+        "priorityExhaustion": {
+          "type": "string",
+          "enum": [
+            "Wait",
+            "UseEligibleCaptain"
+          ]
+        },
+        "captainPriorities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/matcher"
+          },
+          "description": "Ordered captain matchers"
+        },
+        "ladder": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/matcher"
+          },
+          "description": "Captains to move up through when one cannot finish, lowest first"
+        },
+        "firstResponseTimeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "stageBudgetMinutes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "overrunAction": {
+          "type": "string",
+          "enum": [
+            "RerouteThenTierUp",
+            "WarnOnly",
+            "Fail"
+          ]
+        }
+      }
+    },
+    "matcher": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "A captain matcher. Every field it names must match; a captain and a login are named by name.",
+      "properties": {
+        "captain": {
+          "type": "string",
+          "description": "Captain name"
+        },
+        "login": {
+          "type": "string",
+          "description": "Runtime login name"
+        },
+        "runtime": {
+          "type": "string",
+          "enum": [
+            "ClaudeCode",
+            "Codex",
+            "Gemini",
+            "Cursor",
+            "Mux",
+            "OpenCode",
+            "ApiEndpoint",
+            "Custom",
+            "Pi",
+            "Antigravity"
+          ]
+        },
+        "model": {
+          "type": "string",
+          "description": "Model"
+        },
+        "endpoint": {
+          "type": "string",
+          "description": "Model endpoint id (ApiEndpoint) or Mux endpoint name"
+        },
+        "minimumTier": {
+          "type": "string",
+          "enum": [
+            "Economy",
+            "Standard",
+            "Premium"
+          ]
+        }
+      }
+    },
+    "authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "description": "An authority the employee asks for. Applying the manifest grants it only when a signed-in person asks to (grantAuthority); otherwise it goes on the setup checklist.",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "Dispatch",
+            "ChoosePipeline",
+            "ChooseCaptain",
+            "Hire",
+            "Retune",
+            "Retire",
+            "Land",
+            "OpenPullRequest",
+            "Publish",
+            "PostOutward",
+            "CreateVessel",
+            "UseToolServer",
+            "ConsultOutside",
+            "ActForTeam",
+            "ReadAcross",
+            "SetStandingOrders"
+          ]
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/scope"
+          }
+        },
+        "delegable": {
+          "type": "boolean"
+        },
+        "parallelLimit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "headcountLimit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "depthLimit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why"
+        }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "value"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "Fleet",
+            "Vessel",
+            "WorkspaceKind",
+            "LandingMode",
+            "Pipeline",
+            "Captain",
+            "Login",
+            "Runtime",
+            "Model",
+            "Tier",
+            "Duty",
+            "Subtree",
+            "RetuneClass",
+            "Registry",
+            "Channel",
+            "Account",
+            "Visibility",
+            "ToolServer",
+            "Tool",
+            "RemoteEmployee"
+          ]
+        },
+        "value": {
+          "type": "string",
+          "description": "The value; employees (Subtree), captains and logins by name; * for any"
+        }
+      }
+    },
+    "teamConnection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "between"
+      ],
+      "properties": {
+        "between": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "The two employees at the top of the subtrees it joins"
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why"
+        }
+      }
+    }
+  }
+}

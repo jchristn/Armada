@@ -22,6 +22,11 @@ namespace Armada.Core.Services
         public const int MaxReaders = 200;
 
         /// <summary>
+        /// Most managers walked up from an employee to find its office.
+        /// </summary>
+        public const int MaxChain = 64;
+
+        /// <summary>
         /// Called with the executive's id after its owner or members changed, or null.
         /// </summary>
         public Action<string>? OnOfficeChanged { get; set; } = null;
@@ -69,6 +74,48 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Read an employee the caller may open a conversation with (AG-3.13): an executive the caller may talk to, or any
+        /// other active employee of the caller's tenant that the caller can see.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="employeeId">Employee.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The employee, or null when it does not exist or is hidden from the caller.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the caller is null.</exception>
+        public async Task<Employee?> ReadConversableAsync(AuthContext caller, string? employeeId, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(caller);
+            if (String.IsNullOrWhiteSpace(employeeId)) return null;
+            Employee? employee = await _Database.Employees.ReadAsync(employeeId.Trim(), token).ConfigureAwait(false);
+            if (employee == null) return null;
+            if (employee.HasOffice) return IsAdminOf(caller, employee) || await CanConverseAsync(caller, employee, token).ConfigureAwait(false) ? employee : null;
+            if (!String.Equals(caller.TenantId, employee.TenantId, StringComparison.Ordinal)) return null;
+            return ScopedVisibility.CanView(caller, employee.Scope, employee.TenantId, employee.UserId) ? employee : null;
+        }
+
+        /// <summary>
+        /// The office a conversation with the employee belongs to: the employee's own when it has one, else the nearest
+        /// executive above it, whose desk shows the conversation (AG-3.13).
+        /// </summary>
+        /// <param name="employeeId">Employee.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The executive, or null when there is none.</returns>
+        public async Task<Employee?> OfficeOfAsync(string? employeeId, CancellationToken token = default)
+        {
+            HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+            string? at = employeeId;
+            while (!String.IsNullOrEmpty(at) && seen.Add(at) && seen.Count <= MaxChain)
+            {
+                Employee? employee = await _Database.Employees.ReadAsync(at, token).ConfigureAwait(false);
+                if (employee == null) return null;
+                if (employee.HasOffice) return employee;
+                at = employee.ParentEmployeeId;
+            }
+
+            return null;
+        }
+
+        /// <summary>
         /// Whether the caller may talk to the executive.
         /// </summary>
         /// <param name="caller">Caller.</param>
@@ -97,9 +144,10 @@ namespace Armada.Core.Services
         {
             ArgumentNullException.ThrowIfNull(conversation);
             if (!conversation.Shared || String.IsNullOrEmpty(conversation.EmployeeId) || String.IsNullOrEmpty(conversation.TenantId)) return new List<string>();
-            List<string> readers = await _Database.OfficeMembers.EnumerateUserIdsAsync(conversation.TenantId, conversation.EmployeeId, MaxReaders, token).ConfigureAwait(false);
-            Employee? executive = await _Database.Employees.ReadAsync(conversation.EmployeeId, token).ConfigureAwait(false);
-            if (executive?.OwnerUserId != null) readers.Add(executive.OwnerUserId);
+            Employee? executive = await OfficeOfAsync(conversation.EmployeeId, token).ConfigureAwait(false);
+            if (executive == null) return new List<string>();
+            List<string> readers = await _Database.OfficeMembers.EnumerateUserIdsAsync(conversation.TenantId, executive.Id, MaxReaders, token).ConfigureAwait(false);
+            if (executive.OwnerUserId != null) readers.Add(executive.OwnerUserId);
             return readers.Where(r => !String.Equals(r, conversation.UserId, StringComparison.Ordinal)).Distinct(StringComparer.Ordinal).ToList();
         }
 
@@ -115,9 +163,10 @@ namespace Armada.Core.Services
         {
             ArgumentNullException.ThrowIfNull(conversation);
             if (!conversation.Shared || String.IsNullOrEmpty(userId) || String.IsNullOrEmpty(conversation.EmployeeId) || String.IsNullOrEmpty(conversation.TenantId)) return false;
-            if (await _Database.OfficeMembers.ReadAsync(conversation.TenantId, conversation.EmployeeId, userId, token).ConfigureAwait(false) != null) return true;
-            Employee? executive = await _Database.Employees.ReadAsync(conversation.EmployeeId, token).ConfigureAwait(false);
-            return executive != null && String.Equals(executive.OwnerUserId, userId, StringComparison.Ordinal);
+            Employee? executive = await OfficeOfAsync(conversation.EmployeeId, token).ConfigureAwait(false);
+            if (executive == null) return false;
+            if (await _Database.OfficeMembers.ReadAsync(conversation.TenantId, executive.Id, userId, token).ConfigureAwait(false) != null) return true;
+            return String.Equals(executive.OwnerUserId, userId, StringComparison.Ordinal);
         }
 
         /// <summary>
