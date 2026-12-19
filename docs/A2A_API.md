@@ -19,7 +19,7 @@ curl -s -X POST $AGENT/message:send -H "Authorization: Bearer $TOKEN" -H "A2A-Ve
   -d '{"message":{"role":"ROLE_USER","messageId":"first-1","parts":[{"text":"What do you check in a change?"}]}}'
 ```
 
-The last command waits for the answer, which is in `artifacts`. Use a new `messageId` for every question: the same one
+The last command waits for the answer, which is in `status.message`. Use a new `messageId` for every question: the same one
 returns the first answer again. [A complete exchange](#a-complete-exchange) shows the same without waiting.
 
 ## Addresses
