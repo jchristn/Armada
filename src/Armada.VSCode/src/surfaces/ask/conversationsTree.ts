@@ -187,8 +187,8 @@ export class ConversationsTreeProvider implements vscode.TreeDataProvider<Conver
   }
 }
 
-/** The view, its title-bar state and the conversation commands. */
-export function registerConversations(chat: ConversationsChat, isConnected: () => boolean, onConnectionChange: vscode.Event<unknown>, onThreadEvent: (listener: (thread: Conversation | null, conversationId: string) => void) => vscode.Disposable): vscode.Disposable[] {
+/** The view, its title-bar state and the conversation commands. onMissedEvents says that events may have been missed, so the list is read again. */
+export function registerConversations(chat: ConversationsChat, isConnected: () => boolean, onConnectionChange: vscode.Event<unknown>, onThreadEvent: (listener: (thread: Conversation | null, conversationId: string) => void) => vscode.Disposable, onMissedEvents: (listener: () => void) => vscode.Disposable): vscode.Disposable[] {
   const tree = new ConversationsTreeProvider(chat, isConnected);
   const view = vscode.window.createTreeView(CONVERSATIONS_VIEW_ID, { treeDataProvider: tree, canSelectMany: true });
   const updateView = (): void => {
@@ -199,7 +199,7 @@ export function registerConversations(chat: ConversationsChat, isConnected: () =
     void vscode.commands.executeCommand('setContext', 'armada.conversations.filtered', !!tree.search);
     void vscode.commands.executeCommand('setContext', 'armada.conversations.archived', tree.includeArchived);
   };
-  const disposables: vscode.Disposable[] = [tree, view, tree.onDidChangeTreeData(updateView)];
+  const disposables: vscode.Disposable[] = [tree, view, tree.onDidChangeTreeData(updateView), onMissedEvents(() => tree.reload())];
   updateView();
 
   // The selected rows when a menu command runs on a multi-selection, else the row it ran on.

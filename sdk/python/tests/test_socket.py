@@ -113,6 +113,41 @@ def test_it_reconnects_and_subscribes_again() -> None:
     assert headers[0]["Authorization"] == "Bearer t"
 
 
+def test_the_pauses_grow_to_a_limit_and_differ_between_clients(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(socket, "RECONNECT_BASE", 2.0)
+    for attempt, longest in enumerate([2, 4, 8, 16, 30, 30, 30]):
+        pauses = [socket.reconnect_delay(attempt) for _ in range(200)]
+        assert longest / 2 <= min(pauses) and max(pauses) <= longest
+        assert max(pauses) - min(pauses) > longest / 4
+
+
+@pytest.mark.parametrize(("lasts_after", "expected"), [(30.0, [0, 1, 2, 3]), (0.0, [0, 0, 0, 0])])
+def test_the_pauses_start_over_only_after_a_connection_that_lasted(
+    monkeypatch: pytest.MonkeyPatch, lasts_after: float, expected: list[int]
+) -> None:
+    attempts: list[int] = []
+
+    def note(attempt: int) -> float:
+        attempts.append(attempt)
+        return 0.01
+
+    monkeypatch.setattr(socket, "reconnect_delay", note)
+    monkeypatch.setattr(socket, "RECONNECT_STABLE", lasts_after)
+    opened: list[int] = []
+    settled = threading.Event()
+
+    def handler(connection: ServerConnection) -> None:
+        connection.recv()
+        opened.append(1)
+        if len(opened) > 4:
+            settled.set()
+            connection.recv()
+
+    with small_server(handler) as client, ArmadaSocket(client):
+        assert settled.wait(30)
+        assert attempts == expected
+
+
 def test_a_command_under_way_fails_when_the_socket_closes() -> None:
     def handler(connection: ServerConnection) -> None:
         connection.recv()
