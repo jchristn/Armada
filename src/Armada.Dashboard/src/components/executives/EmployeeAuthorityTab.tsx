@@ -5,6 +5,7 @@ import { listAll } from 'armada-ai-client/paging';
 import type { AuthorityItem, AuthorityPreview, Employee, PageParams } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { permissionName, scopeText } from '../../lib/approvals';
+import { isGivenPermission } from '../../lib/executives';
 import { authorityUseText, canPassDown } from '../../lib/organization';
 import { useEmployeeNames } from '../../lib/useEmployeeNames';
 import { usePlaceNames } from '../../lib/usePlaceNames';
@@ -13,6 +14,7 @@ import { useUserNames } from '../../lib/useUserNames';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
 import { ErrorState, LoadingState } from '../shared/StateBlocks';
 import StatusBadge from '../shared/StatusBadge';
+import SecretGrants from '../vault/SecretGrants';
 import AuthorityPreviewPanel from './AuthorityPreviewPanel';
 import GrantAuthorityDialog from './GrantAuthorityDialog';
 import RevokeAuthorityDialog from './RevokeAuthorityDialog';
@@ -27,11 +29,14 @@ const STATE_TEXT: Record<string, string> = {
 /** What an employee may do without asking, each permission behind it, and the ways to give one or take it back. */
 export default function EmployeeAuthorityTab({ employee }: { employee: Employee }) {
   const { t, formatDateTime, formatRelativeTime } = useLocale();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const wanted = params.get('item');
+  // A checklist links here with the permission that is missing.
+  const asked = params.get('give');
+  const askedKind = isGivenPermission(asked) ? asked : undefined;
   const [preview, setPreview] = useState<AuthorityPreview | null>(null);
   const [error, setError] = useState('');
-  const [granting, setGranting] = useState(false);
+  const [granting, setGranting] = useState(askedKind !== undefined);
   const [revoking, setRevoking] = useState<AuthorityItem | null>(null);
   const [passable, setPassable] = useState<AuthorityItem[] | null>(null);
   const userName = useUserNames();
@@ -53,7 +58,8 @@ export default function EmployeeAuthorityTab({ employee }: { employee: Employee 
   }, [employee.id]);
   useEffect(() => { loadPassable(); }, [loadPassable]);
 
-  const changed = () => { setGranting(false); setRevoking(null); void load(); void table.reload(); loadPassable(); };
+  const closeGranting = () => { setGranting(false); if (asked) setParams((current) => { const next = new URLSearchParams(current); next.delete('give'); next.delete('registry'); return next; }, { replace: true }); };
+  const changed = () => { closeGranting(); setRevoking(null); void load(); void table.reload(); loadPassable(); };
   const nameOf = usePlaceNames([...table.rows, ...(passable ?? [])].flatMap((item) => item.scopes));
   const columns: DataTableColumn<AuthorityItem>[] = [
     { key: 'kind', label: t('Permission'), required: true, render: (row) => <strong>{permissionName(t, row.kind)}</strong> },
@@ -93,6 +99,7 @@ export default function EmployeeAuthorityTab({ employee }: { employee: Employee 
           emptyMessage={t('Nothing is given. It asks before it does anything but read.')}
         />
       </section>
+      <SecretGrants employee={employee} canGive={employee.status !== 'Retired' && employee.runtimeKind === 'Local'} />
       <section aria-labelledby="authority-pass-down">
         <h3 id="authority-pass-down">{t('What it could pass down')}</h3>
         <p className="text-dim">{t('Permissions that may be passed on. A manager can give these to an employee below it, and never more than it holds.')}</p>
@@ -100,7 +107,7 @@ export default function EmployeeAuthorityTab({ employee }: { employee: Employee 
           : passable.length === 0 ? <p className="text-dim">{t('Nothing. Every permission it holds stays with it.')}</p>
             : <ul className="authority-pass-down">{passable.map((item) => <li key={item.id}><strong>{permissionName(t, item.kind)}</strong> <span className="text-dim">{scopeText(t, item.scopes, nameOf)}</span></li>)}</ul>}
       </section>
-      {granting && <GrantAuthorityDialog employee={employee} onClose={() => setGranting(false)} onGranted={changed} />}
+      {granting && <GrantAuthorityDialog employee={employee} kind={askedKind} registryId={params.get('registry') ?? undefined} onClose={closeGranting} onGranted={changed} />}
       {revoking && <RevokeAuthorityDialog item={revoking} employeeName={employee.name} onClose={() => setRevoking(null)} onRevoked={changed} />}
     </div>
   );

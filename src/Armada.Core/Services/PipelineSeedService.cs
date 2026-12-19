@@ -104,6 +104,8 @@ namespace Armada.Core.Services
                 new List<PipelineStage> { new PipelineStage(1, LegacyPersonaDuties.Worker) },
                 token).ConfigureAwait(false);
 
+            await SeedPipelineAsync(Armada.Core.Services.Releases.ReleasePipeline.Name, Armada.Core.Services.Releases.ReleasePipeline.Description, Armada.Core.Services.Releases.ReleasePipeline.Stages(), token).ConfigureAwait(false);
+
             await SeedPipelineAsync(
                 "Recorded",
                 "Worker then Recorder -- do the work, then distill durable memories from it.",
@@ -153,6 +155,7 @@ namespace Armada.Core.Services
                 clones.Add(new PipelineStage(stage.Order, stage.EmployeeName)
                 {
                     PipelineId = pipelineId,
+                    Duty = stage.Duty,
                     IsOptional = stage.IsOptional,
                     Description = stage.Description,
                     RequiresReview = stage.RequiresReview,

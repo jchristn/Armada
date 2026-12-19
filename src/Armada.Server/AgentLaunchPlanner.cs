@@ -160,7 +160,8 @@ namespace Armada.Server
                 LogFilePath = launch.LogFilePath,
                 FinalMessageFilePath = launch.FinalMessageFilePath,
                 Display = display,
-                ReadOnly = shadow
+                ReadOnly = shadow,
+                AskEveryTool = launch.Publish
             };
         }
 
@@ -174,14 +175,8 @@ namespace Armada.Server
             string host = remote?.HarborId ?? ToolServer.AdmiralHost;
             ToolServerLaunchSet set = await ToolServerLaunchPlanner.PlanAsync(_Handler.Database, mission.TenantId, mission.EmployeeId, host, launch.Captain.Runtime, shadow, launch.Secrets?.Material.Delivered).ConfigureAwait(false);
             if (launch.Secrets != null) ToolServerLaunchPlanner.Fill(set, launch.Secrets.Material.ToolServers);
-            if (remote != null && set.Entries.Count > 0)
-            {
-                // The Harbor writes its run's configuration itself and is not told of tool servers before AG-6.28.
-                foreach (ToolServerLaunchEntry entry in set.Entries)
-                    set.Skipped.Add(new ToolServerLaunchSkip { ToolServerId = entry.ToolServerId, Name = entry.Name, Reason = ToolServerLaunchSkipEnum.WrongHost, Message = "a Harbor is not given tool servers yet" });
-                set.Entries.Clear();
-            }
-
+            if (remote != null && set.Entries.Count > 0 && _Handler.HarborConnections?.Supports(remote.HarborId, HarborCapabilityFlags.ToolServers) != true)
+                ToolServerLaunchPlanner.Withdraw(set, "Harbor " + remote.HarborId + " cannot be given tool servers. Update it");
             if (set.Entries.Count > 0) WriteMissionLogNote(launch.LogFilePath, "tool servers: " + String.Join(", ", set.Entries.Select(e => e.Name + " (" + e.EffectClass + ")")));
             foreach (ToolServerLaunchSkip skip in set.Skipped)
                 WriteMissionLogNote(launch.LogFilePath, "tool server " + skip.Name + " left out: " + skip.Message);

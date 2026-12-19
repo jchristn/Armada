@@ -20,6 +20,7 @@ import { CLI_PERMISSION_EVENT_PREFIX } from '../lib/cliPermissions';
 import PendingApprovals, { isCardItem } from '../components/approvals/PendingApprovals';
 import CliPermissionCountdown from '../components/cliPermissions/CliPermissionCountdown';
 import EmployeeRef from '../components/employees/EmployeeRef';
+import KeyExpiryNote from '../components/registries/KeyExpiryNote';
 import ModelAlertActions from '../components/ModelAlertActions';
 import { DELIVERY_KIND_TEXT, DELIVERY_TIERS } from '../lib/deliveryPreferences';
 import AnsweredItemNote from '../components/inbox/AnsweredItemNote';
@@ -70,7 +71,7 @@ export default function Inbox() {
   const { seconds: refreshSeconds, setSeconds: setRefreshSeconds } = useAutoRefresh('inbox', load);
 
   // A request appears or is answered elsewhere: reload so its card appears or disappears promptly.
-  useLiveRefresh([CLI_PERMISSION_EVENT_PREFIX, 'proposal.', 'wake.', 'guard.', 'freeze.', 'lineage.', ...FEEDBACK_EVENT_PREFIXES], () => { void load(); });
+  useLiveRefresh([CLI_PERMISSION_EVENT_PREFIX, 'proposal.', 'wake.', 'guard.', 'freeze.', 'lineage.', 'release.', 'registry.', 'secret.', 'propagation.', ...FEEDBACK_EVENT_PREFIXES], () => { void load(); });
 
   // A number in a brief and the link of a push open one tier or one kind of what waits.
   const [params, setParams] = useSearchParams();
@@ -187,6 +188,7 @@ export default function Inbox() {
             ) : (
               <div className="text-dim" style={{ marginTop: '0.2rem' }}>{inboxItemDetail(t, item)}</div>
             )}
+            {item.registryKey && <KeyExpiryNote status={item.registryKey} />}
             {item.kind === INBOX_KINDS.modelAlert && item.modelAlert?.employeeName && (
               <div style={{ marginTop: '0.2rem' }}>
                 <span className="text-dim">{t('Employee')}</span>{' '}
@@ -269,9 +271,9 @@ export default function Inbox() {
                 </button>
               </>
             )}
-            {item.kind === INBOX_KINDS.backgroundJobFailed && (
+            {(item.kind === INBOX_KINDS.backgroundJobFailed || item.kind === INBOX_KINDS.keyExpiry || item.kind === INBOX_KINDS.propagationLeft) && (
               <button type="button" className="btn btn-sm" onClick={(e) => { e.stopPropagation(); navigate(item.href); }} title={t('Click to open the page where you can act on this item.')}>
-                {t('Open')}
+                {inboxActionLabel(t, item)}
               </button>
             )}
             {NOTICE_KINDS.has(item.kind) && item.id && (

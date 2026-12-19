@@ -70,8 +70,9 @@ process.stdout.write(JSON.stringify(results));
         /// <param name="url">ARMADA_MCP_URL, or null to leave it unset.</param>
         /// <param name="token">ARMADA_MCP_TOKEN, or null to leave it unset.</param>
         /// <param name="timeoutSeconds">ARMADA_PERMISSION_TIMEOUT_SECONDS, or null.</param>
+        /// <param name="everyTool">Whether ARMADA_PERMISSION_EVERY_TOOL is set.</param>
         /// <returns>One outcome per event, in input order.</returns>
-        public static async Task<List<PiGateOutcome>> RunAsync(List<PiGateEvent> events, string? url, string? token, int? timeoutSeconds)
+        public static async Task<List<PiGateOutcome>> RunAsync(List<PiGateEvent> events, string? url, string? token, int? timeoutSeconds, bool everyTool = false)
         {
             string node = FindNode() ?? throw new InvalidOperationException("node is not on PATH");
             string source = ExtensionPath;
@@ -101,6 +102,8 @@ process.stdout.write(JSON.stringify(results));
                 info.Environment.Remove(CaptainThreadMcpPlanner.UrlEnvironmentVariable);
                 info.Environment.Remove(CaptainThreadMcpPlanner.TokenEnvironmentVariable);
                 info.Environment.Remove(PiRuntime.PermissionTimeoutEnvironmentVariable);
+                info.Environment.Remove(PiRuntime.PermissionEveryToolEnvironmentVariable);
+                if (everyTool) info.Environment[PiRuntime.PermissionEveryToolEnvironmentVariable] = "1";
                 if (url != null) info.Environment[CaptainThreadMcpPlanner.UrlEnvironmentVariable] = url;
                 if (token != null) info.Environment[CaptainThreadMcpPlanner.TokenEnvironmentVariable] = token;
                 if (timeoutSeconds.HasValue) info.Environment[PiRuntime.PermissionTimeoutEnvironmentVariable] = timeoutSeconds.Value.ToString();

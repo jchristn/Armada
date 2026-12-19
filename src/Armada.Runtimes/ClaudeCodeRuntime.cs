@@ -23,6 +23,9 @@ namespace Armada.Runtimes
         /// </summary>
         public override bool SupportsReadOnly => true;
 
+        /// <inheritdoc />
+        public override bool SupportsAskEveryTool => true;
+
         /// <summary>
         /// Claude Code supports session resume.
         /// </summary>
@@ -270,7 +273,7 @@ namespace Armada.Runtimes
                 args.Add("--allowedTools");
                 args.Add("mcp__armada");
             }
-            else if (SkipPermissions && CaptainRuntimeOptions.GetAutoApprove(captain))
+            else if (!AskEveryTool && SkipPermissions && CaptainRuntimeOptions.GetAutoApprove(captain))
             {
                 args.Add("--dangerously-skip-permissions");
             }
@@ -279,7 +282,7 @@ namespace Armada.Runtimes
                 // Without the bypass, file edits are accepted and every other tool (including shell commands) needs an
                 // allow rule in the project's Claude Code settings; anything else is refused in print mode.
                 args.Add("--permission-mode");
-                args.Add("acceptEdits");
+                args.Add(AskEveryTool ? "default" : "acceptEdits");
 
                 // Armada's own MCP tools stay usable: each call is authorized by Armada for the captain's caller (and
                 // conversation calls are turned into proposals), so pre-approving the armada server does not widen what

@@ -234,6 +234,9 @@ export interface TenantEntitlements {
   MaxToolServers?: number | null;
   MaxSecrets?: number | null;
   MaxRegistries?: number | null;
+  MaxStandingOrders?: number | null;
+  MaxWakesPerDay?: number | null;
+  MaxTriggers?: number | null;
   LastUpdateUtc?: string | null;
 }
 
@@ -258,6 +261,10 @@ export interface TenantUsage {
   OutputTokensInRange: number;
   ArtifactStorageBytes?: number;
   ScratchStorageBytes?: number;
+  ToolServers?: number;
+  Secrets?: number;
+  Registries?: number;
+  ReleasesInRange?: number;
 }
 
 export interface Plan {

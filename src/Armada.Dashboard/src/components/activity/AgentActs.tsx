@@ -10,6 +10,7 @@ import { useAuthorityItems } from '../../lib/useAuthorityItems';
 import { useEmployeeNames } from '../../lib/useEmployeeNames';
 import { useServerTable } from '../../lib/useServerTable';
 import { useUserNames } from '../../lib/useUserNames';
+import OutwardPosts from './OutwardPosts';
 import EmployeeRef from '../employees/EmployeeRef';
 import RevokeAuthorityDialog from '../executives/RevokeAuthorityDialog';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
@@ -47,7 +48,8 @@ export default function AgentActs({ employeeId: fixedEmployeeId }: AgentActsProp
   const employeeName = useEmployeeNames(table.rows.map((row) => row.employeeId));
   const { itemOf, reload: reloadItems } = useAuthorityItems(useMemo(() => table.rows.filter((row) => row.authorityItemId).map((row) => row.employeeId), [table.rows]));
 
-  function filterBy(key: 'employee' | 'lineage' | 'createdAfter', value: string) {
+  const posts = !fixedEmployeeId && params.get('acts') === 'posts';
+  function filterBy(key: 'employee' | 'lineage' | 'createdAfter' | 'acts', value: string) {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value); else next.delete(key);
     setParams(next, { replace: true });
@@ -79,6 +81,16 @@ export default function AgentActs({ employeeId: fixedEmployeeId }: AgentActsProp
   ];
   const revokingItem = revoking?.authorityItemId ? itemOf(revoking.authorityItemId) : null;
 
+  const view = fixedEmployeeId ? null : (
+    <label className="table-toolbar-check">{t('What')}{' '}
+      <select className="filter-select" value={posts ? 'posts' : ''} onChange={(e) => filterBy('acts', e.target.value)}>
+        <option value="">{t('Every act')}</option>
+        <option value="posts">{t('Posts outside')}</option>
+      </select>
+    </label>
+  );
+  if (posts) return <div><PageHeader title={t('Agent Acts')} subtitle={t('What was posted where outsiders read, word for word, and who let it out.')} /><OutwardPosts toolbarExtra={view} /></div>;
+
   return (
     <div>
       {!fixedEmployeeId && <PageHeader title={t('Agent Acts')} subtitle={t('What employees did on their own, with the permission that allowed each act. Take a permission back, and they ask you first.')} />}
@@ -89,6 +101,7 @@ export default function AgentActs({ employeeId: fixedEmployeeId }: AgentActsProp
         tableKey={fixedEmployeeId ? 'employee-acts' : 'agent-acts'} columns={columns} rows={table.rows} rowKey={(row) => row.id} pagination={table.pagination} loading={table.loading} onRefresh={table.reload} ariaLabel={t('Agent Acts')}
         toolbarExtra={(
           <>
+            {view}
             {!fixedEmployeeId && (
               <label className="table-toolbar-check">{t('Employee')}{' '}
                 <select className="filter-select" value={employeeId} onChange={(e) => filterBy('employee', e.target.value)}>

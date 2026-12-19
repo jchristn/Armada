@@ -194,6 +194,26 @@ namespace Armada.Proxy.Settings
         public bool A2ARelay { get; set; } = true;
 
         /// <summary>
+        /// Whether senders such as GitHub may deliver to the triggers of connected Admirals through this proxy, at
+        /// /instances/{instanceId}/api/v1/triggers/{id}/webhook. They need no proxy session; the Admiral checks their
+        /// signature. Default true.
+        /// </summary>
+        public bool WebhookRelay { get; set; } = true;
+
+        /// <summary>
+        /// Most webhook deliveries relayed for one caller address in a minute. Default 120. Range 1 to 100000.
+        /// </summary>
+        public int WebhooksPerMinute
+        {
+            get => _WebhooksPerMinute;
+            set
+            {
+                if (value < 1 || value > 100000) throw new ArgumentOutOfRangeException(nameof(WebhooksPerMinute), "Must be in range [1, 100000]");
+                _WebhooksPerMinute = value;
+            }
+        }
+
+        /// <summary>
         /// Most A2A requests relayed for one caller address in a minute. Default 120. Range 1 to 100000.
         /// </summary>
         public int A2ARequestsPerMinute
@@ -372,6 +392,7 @@ namespace Armada.Proxy.Settings
         private int _MaxRecentEvents = 50;
         private string? _Password = Constants.DefaultRemoteTunnelPassword;
         private int _LoginMaxFailures = 10;
+        private int _WebhooksPerMinute = 120;
         private int _A2ARequestsPerMinute = 120;
         private int _A2AOpenRequestsPerCaller = 16;
         private int _A2ATimeoutSeconds = 120;
@@ -422,6 +443,8 @@ namespace Armada.Proxy.Settings
             if (section.AllowDefaultPassword.HasValue) AllowDefaultPassword = section.AllowDefaultPassword.Value;
             if (section.TrustForwardedHeaders.HasValue) TrustForwardedHeaders = section.TrustForwardedHeaders.Value;
             if (section.SecureCookie.HasValue) SecureCookie = section.SecureCookie.Value;
+            if (section.WebhookRelay.HasValue) WebhookRelay = section.WebhookRelay.Value;
+            if (section.WebhooksPerMinute.HasValue) WebhooksPerMinute = section.WebhooksPerMinute.Value;
             if (section.A2ARelay.HasValue) A2ARelay = section.A2ARelay.Value;
             if (section.A2ARequestsPerMinute.HasValue) A2ARequestsPerMinute = section.A2ARequestsPerMinute.Value;
             if (section.A2AOpenRequestsPerCaller.HasValue) A2AOpenRequestsPerCaller = section.A2AOpenRequestsPerCaller.Value;

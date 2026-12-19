@@ -109,7 +109,7 @@ export default function ToolServerFormDialog({ server, onClose, onSaved }: ToolS
         </label>
         <div className="form-field" role="group" aria-label={stdio ? t('Environment variables from the vault') : t('Headers from the vault')}>
           <span>{stdio ? t('Environment variables from the vault') : t('Headers from the vault')}</span>
-          {draft.secrets.length > 0 && <p className="alert alert-warning" role="note">{t('This release uses a secret only to test the server. A run does not get it, so a server that needs one is left out of every run.')}</p>}
+          {draft.secrets.length > 0 && <p className="alert alert-info" role="note">{t('An employee needs the secret too. Give it to the employee in the vault, or its runs start without this server.')}</p>}
           {draft.secrets.map((entry, index) => (
             <div key={index} className="tool-server-secret">
               <label className="form-field"><span>{t('Name')}</span><input type="text" className="mono" value={entry.name} onChange={(event) => setSecret(index, { name: event.target.value })} disabled={busy} /></label>

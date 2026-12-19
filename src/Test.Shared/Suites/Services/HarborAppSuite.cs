@@ -135,6 +135,7 @@ namespace Test.Shared.Suites.Services
                     AssertEqual("Logins", logins.Header, "View > Logins (macOS " + isMacOS + ")");
                     AssertFalse(logins.IsWarningLine, "the View menu item is a plain item");
                 }
+                AssertEqual(HarborMenuCommandEnum.NeedsYou, tray.Single(e => e.IsNeedsYouLine).Command, "the tray counts what waits");
                 AssertTrue(Flatten(tray).All(e => e.Key == HarborMenuKeyEnum.None), "tray items carry no shortcuts");
                 AssertEqual(HarborMenuCommandEnum.Quit, tray[tray.Count - 1].Command, "Quit is last in the tray");
                 AssertEqual(1, tray.Count(e => e.Command == HarborMenuCommandEnum.About), "About is in the tray");
@@ -218,6 +219,12 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("Ask turn", ask.Title());
                 AssertEqual("Codex", ask.Runtime);
                 AssertEqual("cpt_a", ask.CaptainId);
+
+                HarborJobInfo wake = HarborJobInfo.FromLaunch(new HarborLaunchRequest { JobId = "j", Runtime = "ClaudeCode", JobKind = "Wake", CaptainId = "cpt_a", Display = new HarborLaunchDisplay { OrderTitle = "Watch the build", ConversationId = "ath_1" } }, started);
+                AssertEqual("Wake", wake.KindName());
+                HarborRunningJobView row = HarborRunningJobView.From(wake, started, "http://127.0.0.1:7890/dashboard");
+                AssertEqual("Wake: \"Watch the build\"", row.Title, "a wake names its standing order");
+                AssertEqual("http://127.0.0.1:7890/dashboard/ask/ath_1", row.DashboardLink, "and opens its conversation");
 
                 HarborJobInfo mission = HarborJobInfo.FromLaunch(new HarborLaunchRequest { JobId = "j", Runtime = "ClaudeCode", MissionId = " msn_q " }, started);
                 AssertEqual(HarborJobKindEnum.Mission, mission.Kind, "a mission id without a kind is a mission");

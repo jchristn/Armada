@@ -202,6 +202,12 @@ namespace Armada.Core.Services
                 result.Health = ToolServerHealthEnum.NotProbed;
                 result.Message = "This Admiral has no tool server probe.";
             }
+            else if (server.Transport == ToolServerTransportEnum.Stdio && _Settings.HostedMode)
+            {
+                // Also one that was registered before the Admiral was hosted.
+                result.Health = ToolServerHealthEnum.NotProbed;
+                result.Message = "A hosted Admiral does not start a stdio server. It starts on the Harbor of a run.";
+            }
             else if (server.Transport == ToolServerTransportEnum.Stdio && !server.Hosts.Contains(ToolServer.AdmiralHost, StringComparer.Ordinal))
             {
                 result.Health = ToolServerHealthEnum.NotProbed;

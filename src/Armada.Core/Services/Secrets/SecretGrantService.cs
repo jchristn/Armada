@@ -30,6 +30,11 @@ namespace Armada.Core.Services.Secrets
         public ContainmentService? Containment { get; set; } = null;
 
         /// <summary>
+        /// Called after a grant was given or taken back and the event was stored, for the WebSocket. Null calls nothing.
+        /// </summary>
+        public Action<ArmadaEvent, SecretGrant>? OnChanged { get; set; } = null;
+
+        /// <summary>
         /// Names the registry a mission publishes to, or null when there is no release pipeline.
         /// </summary>
         public IReleaseSecretGate? Release { get; set; } = null;
@@ -472,11 +477,13 @@ namespace Armada.Core.Services.Secrets
 
         private async Task RecordAsync(AuthContext caller, SecretGrant grant, string eventType, string message, CancellationToken token)
         {
-            await _Database.Events.CreateAsync(new ArmadaEvent(eventType, message)
+            ArmadaEvent evt = new ArmadaEvent(eventType, message)
             {
                 TenantId = grant.TenantId, UserId = caller.UserId, EntityType = "secret_grant", EntityId = grant.Id,
                 Payload = JsonSerializer.Serialize(new SecretGrantEventPayload { GrantId = grant.Id, SecretId = grant.SecretId, EmployeeId = grant.EmployeeId, WorkflowProfileId = grant.WorkflowProfileId, ToolServerId = grant.ToolServerId, SourceGrantId = grant.SourceGrantId, UserId = caller.UserId })
-            }, token).ConfigureAwait(false);
+            };
+            await _Database.Events.CreateAsync(evt, token).ConfigureAwait(false);
+            OnChanged?.Invoke(evt, grant);
         }
 
         private static string How(SecretGrant grant)

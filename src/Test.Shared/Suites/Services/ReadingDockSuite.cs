@@ -11,6 +11,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Ask;
+    using Armada.Runtimes;
     using Armada.Server;
     using Armada.Server.Ask;
     using Test.Shared.Infrastructure;
@@ -204,6 +205,24 @@ namespace Test.Shared.Suites.Services
                 HarborLaunchDisplay missing = new HarborLaunchDisplay();
                 await HarborLaunchOrigin.DescribeEmployeeAsync(h.Db.Driver, missing, "emp_missing", null, h.Logging).ConfigureAwait(false);
                 AssertTrue(missing.IsEmpty(), "an unknown employee leaves the display alone");
+            }));
+
+            cases.Add(CaseAsync("harbor_job_of_a_wake_is_its_own_kind", "A wake's turn on a Harbor is a Wake job with its standing order's title; another turn stays an Ask turn (AG-5.27)", TestTags.Positive, async () =>
+            {
+                using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
+                AuthContext owner = await h.CreatePersonAsync("exec-wakes").ConfigureAwait(false);
+                Employee executive = await h.CreateExecutiveAsync(owner).ConfigureAwait(false);
+                StandingOrder order = new StandingOrder { TenantId = Constants.DefaultTenantId, EmployeeId = executive.Id, Definition = new StandingOrderDefinition { Title = "Watch the build", Objective = "Watch the build" } };
+                order = await h.Db.Driver.StandingOrders.CreateAsync(order, new StandingOrderRevision { TenantId = Constants.DefaultTenantId, StandingOrderId = order.Id, Definition = order.Definition }).ConfigureAwait(false);
+                AssertTrue(await h.Db.Driver.Wakes.TryClaimAsync(new Wake { TenantId = Constants.DefaultTenantId, StandingOrderId = order.Id, EmployeeId = executive.Id, InboxItemId = "ibx_wake" }).ConfigureAwait(false));
+                foreach (string item in new string[] { "ibx_wake", "ibx_other" })
+                {
+                    Turn turn = await h.Db.Driver.Turns.CreateAsync(new Turn { TenantId = Constants.DefaultTenantId, UserId = owner.UserId!, EmployeeId = executive.Id, InboxItemId = item }).ConfigureAwait(false);
+                    RemoteAgentRuntime runtime = new RemoteAgentRuntime(new HarborConnectionManager(new HarborService(h.Db.Driver, h.Logging), h.Logging, null), "hbr_wake", AgentRuntimeEnum.ClaudeCode) { JobKind = HarborJobKindEnum.AskTurn };
+                    await HarborLaunchOrigin.ApplyAsync(h.Db.Driver, runtime, new RunToken { EmployeeId = executive.Id, TurnId = turn.Id }, h.Logging).ConfigureAwait(false);
+                    AssertEqual(item == "ibx_wake" ? HarborJobKindEnum.Wake : HarborJobKindEnum.AskTurn, runtime.JobKind, item);
+                    AssertEqual(item == "ibx_wake" ? "Watch the build" : null, runtime.Display?.OrderTitle, item);
+                }
             }));
 
             return new TestSuiteDescriptor(SuiteId, "Conversations on a vessel and with any employee (AG-3.13)", cases);

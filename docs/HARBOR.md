@@ -170,6 +170,8 @@ Overview:
 - A job whose work a freeze holds gets an amber dot and a line that says so. It finishes, and nothing follows until a person
   releases the freeze (see [FREEZES.md](FREEZES.md)). The mark follows a freeze, or its release, within two heartbeats (30
   seconds by default).
+- A turn that a standing order or a trigger started is a job of its own kind: "Wake:" and the order's title, with the
+  conversation it runs in.
 - The `>` line is the captain's latest activity (a tool call with its command or path, text it wrote, or reasoning),
   read from the runtime's structured output (Claude Code stream-json, Codex exec --json) and refreshed every second.
   Missions stream it (see [Mission progress streaming](CAPTAINS.md#mission-progress-streaming)); Ask and chat turns,
@@ -188,12 +190,27 @@ connection too, with the Harbor's version and the link status at the top, so not
 | Menu | Items |
 |---|---|
 | **Armada Harbor** (macOS) | About Armada Harbor, Settings... (Cmd+,), and the standard Services, Hide, and Quit |
-| **Harbor** | Connect, Disconnect, Reconnect (Cmd/Ctrl+R), Copy Harbor ID, Copy MCP URL, Open Harbor Folder, Open Dashboard (Cmd/Ctrl+D; opens `DashboardUrl` in the default browser), and on macOS Close Window (Cmd+W) (on Windows and Linux Settings... (Ctrl+,) and Quit (Ctrl+Q) instead) |
+| **Harbor** | Connect, Disconnect, Reconnect (Cmd/Ctrl+R), Copy Harbor ID, Copy MCP URL, Open Harbor Folder, Open Dashboard (Cmd/Ctrl+D; opens `DashboardUrl` in the default browser), Needs You, and on macOS Close Window (Cmd+W) (on Windows and Linux Settings... (Ctrl+,) and Quit (Ctrl+Q) instead) |
 | **Edit** (macOS) | Undo (Cmd+Z), Redo (Shift+Cmd+Z), Cut, Copy, Paste, Select All, acting on the focused text field, plus the items macOS adds (Writing Tools, AutoFill, Dictation, Emoji & Symbols) |
 | **View** | Status (Cmd/Ctrl+I), Activity, Logs (Cmd/Ctrl+L), Logins, Appearance (System, Light, or Dark; saved like the Settings color scheme), and on macOS Enter Full Screen |
 | **Window** (macOS) | Minimize (Cmd+M), Zoom, Armada Harbor, Bring All to Front |
 | **Help** | Armada Documentation, Changelog, Report an Issue..., Join the Discord Server, Copy Diagnostics (versions, paths, link state, recent activity; credentials are reported only as configured or not), and About on Windows and Linux |
-| Tray | Armada Harbor and its version (for example Armada Harbor 2.0.0), link status, a **Warning:** item while a login Armada uses on this computer is signed out (it opens the Logins tab; the tray icon's tooltip repeats the warning), Open Armada Harbor, Status, Logs, Connect, Disconnect, Reconnect, Open Dashboard, Copy MCP URL, Settings..., a **Help** submenu (Armada Documentation, Changelog, Report an Issue..., Join the Discord Server, Open Harbor Folder, Copy Diagnostics), About Armada Harbor, Quit Armada Harbor |
+| Tray | Armada Harbor and its version (for example Armada Harbor 2.0.0), link status, a **Warning:** item while a login Armada uses on this computer is signed out (it opens the Logins tab; the tray icon's tooltip repeats the warning), Open Armada Harbor, Status, Logs, Connect, Disconnect, Reconnect, **Needs You** with its count (or **Sign In to See Needs You...**), Open Dashboard, Copy MCP URL, Settings..., a **Help** submenu (Armada Documentation, Changelog, Report an Issue..., Join the Discord Server, Open Harbor Folder, Copy Diagnostics), About Armada Harbor, Quit Armada Harbor |
+
+### Desktop notifications
+
+From 2.0.0 Harbor tells the person signed in to it what waits for them. Choose **Sign In to See Needs You...** in the tray
+(Harbor keeps the session until it quits). Then, every 30 seconds:
+
+- the tray icon shows the count of Needs You items, and **Needs You** opens the dashboard there, or at the item when one waits;
+- each new item of the Decision tier arrives as a notification of the operating system, and a click opens the dashboard at the
+  item. Several at once arrive as one that opens Needs You.
+
+Your [delivery preferences](NOTIFICATIONS.md#delivery-preferences) decide: a tier or kind that is not `PushNow` is only counted,
+and an item held by quiet hours is told when they end if it still waits. To silence one computer, turn Armada Harbor's
+notifications off in its system settings. macOS asks once whether Harbor may notify; a Harbor that does not run from its app
+bundle shows a plain notification that opens nothing. Windows shows them under the name Windows PowerShell, which Harbor uses
+to send them. Linux needs `notify-send` (libnotify); with one too old for its `--action` option a click opens nothing.
 
 The **About Armada Harbor** window shows the version, links to GitHub, the changelog, a new issue and the Discord
 server, then two sections: **This Harbor** (name, Harbor ID, Admiral address) and **Environment** (settings file and
@@ -359,6 +376,15 @@ replace a value there, or pipe it in with `armada-harbor --set-secret NAME`. The
 sent to the Admiral. Showing a value asks for a reason and for your fingerprint, face or password, and the reveal is recorded.
 See [VAULT.md](VAULT.md#where-a-value-lives).
 
+A registry that answers only with a key this computer holds is asked from here: the Admiral sends the address, the package and the
+version, and gets back whether the version is there (2.0.0, capability `registry-probe-v1`).
+
+### Tools on this computer
+
+The **Toolchains** tab of the Status window shows the versions of the tools that releases use: `dotnet`, `node`, `npm`, `docker`,
+`docker buildx`, `git`, `gh`, `python` and `twine`. A signed-in admin can keep the computer for publishing there. Work that receives
+no secret then stays away from it.
+
 ### Admiral settings
 
 The Admiral side is configured in `settings.json`. The Harbor link endpoint is always registered; there is no switch
@@ -432,7 +458,7 @@ buckets, the default, and 7d in 3-hour buckets, aligned to the UTC clock and end
 
 How the Admiral records them:
 
-- **Jobs.** Every captain launch the Admiral sends to a Harbor gets a `harbor_jobs` row: kind (`Mission`, `AskTurn`,
+- **Jobs.** Every captain launch the Admiral sends to a Harbor gets a `harbor_jobs` row: kind (`Mission`, `AskTurn`, `Wake`,
   `Consult`, `ContextBuild`, `ModelProbe`, `Other`; 2.0.0 removed `Planning` and `Refinement`, whose work is a conversation turn in a reading
   dock), runtime, model, mission, and captain, with the launch time. The
   row is updated when the Harbor reports `started` and `exited` (exit code, the Harbor's measured runtime and time to

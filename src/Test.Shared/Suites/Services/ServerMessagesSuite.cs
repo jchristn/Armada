@@ -198,6 +198,8 @@ namespace Test.Shared.Suites.Services
             AssertEqual("work", pushes[^1].BodyMessage!.Params["login"], "the renewal push names the login");
             foreach (ReleaseApprovalKindEnum kind in Enum.GetValues<ReleaseApprovalKindEnum>())
                 pushes.Add(PushNotificationService.FromReleaseApproval(new ReleaseApproval { Kind = kind, ReleaseId = "rel_1", CurrentVersion = "1.0.0", ProposedVersion = "1.1.0" }, "Widgets"));
+            foreach (ReleaseRunStateEnum state in new[] { ReleaseRunStateEnum.Completed, ReleaseRunStateEnum.Failed, ReleaseRunStateEnum.WaitingForPerson })
+                pushes.Add(PushNotificationService.FromReleaseRun(new ReleaseRun { ReleaseId = "rel_1", ApprovedVersion = "1.1.0", Stage = ReleaseStageEnum.Publish, State = state }, "Widgets")!);
             foreach (RegistryKeyWindowEnum window in new[] { RegistryKeyWindowEnum.Decision, RegistryKeyWindowEnum.Expired })
                 pushes.Add(PushNotificationService.FromKeyExpiry("ten_1", new RegistryKeyStatus { SecretId = "sec_1", SecretName = "nuget-key", Window = window, ExpiresUtc = DateTime.UtcNow }));
             pushes.Add(PushNotificationService.FromKeyExpiry("ten_1", new RegistryKeyStatus { SecretId = "sec_1", SecretName = "nuget-key", State = RegistryKeyStateEnum.Suspect }));

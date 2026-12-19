@@ -815,10 +815,12 @@ namespace Armada.Server
         {
             if (secrets == null) return;
             foreach (string line in secrets.Describe()) LaunchPlanner.WriteMissionLogNote(logFilePath, line);
-            if (EmitPayloadEventAsync == null) return;
             foreach (SecretWithheld missing in secrets.Missing())
-                await EmitPayloadEventAsync(SecretGrant.WithheldEventType, "Secret " + missing.SecretName + " was not given to the run: " + missing.Message, "secret_grant", missing.GrantId,
+            {
+                _WebSocketHub?.BroadcastSecretWithheld(mission, missing);
+                if (EmitPayloadEventAsync != null) await EmitPayloadEventAsync(SecretGrant.WithheldEventType, "Secret " + missing.SecretName + " was not given to the run: " + missing.Message, "secret_grant", missing.GrantId,
                     null, mission.Id, mission.VesselId, mission.VoyageId, missing).ConfigureAwait(false);
+            }
         }
 
         /// <summary>

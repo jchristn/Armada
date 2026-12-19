@@ -761,7 +761,7 @@ namespace Armada.Core.Services
             List<string> parts = new List<string> { fits + " of " + report.Slices.Count + " slice(s) fit" };
             if (large > 0) parts.Add(large + " too large");
             if (none > 0) parts.Add(none + " with no captain");
-            if (unknown > 0) parts.Add(unknown + " not checked (no estimate or no envelope)");
+            if (unknown > 0) parts.Add(unknown + " not checked");
             int findings = report.Findings.Count + report.ContractErrors.Count;
             if (findings > 0) parts.Add(findings + " finding(s)");
             report.Summary = String.Join(", ", parts) + ".";

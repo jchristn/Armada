@@ -27,6 +27,17 @@ namespace Armada.Tui.Screens.Delivery
             get { return "Release"; }
         }
 
+        /// <inheritdoc/>
+        public override IReadOnlyList<KeyValuePair<string, string>> Hints
+        {
+            get
+            {
+                List<KeyValuePair<string, string>> hints = new List<KeyValuePair<string, string>>(base.Hints);
+                if (CanCreate) hints.Insert(1, new KeyValuePair<string, string>("P", "Publish"));
+                return hints;
+            }
+        }
+
         #endregion
 
         #region Private-Members
@@ -115,6 +126,16 @@ namespace Armada.Tui.Screens.Delivery
             filters.AddSearch("search", "Search by title, version, tag, summary, or ID...");
             filters.AddSelect("status", "All statuses", EntityForm.EnumOptions<ReleaseStatusEnum>(), 18);
             filters.AddSelect("vesselId", "All vessels", new List<SelectOption<string>>(), 22);
+        }
+
+        /// <inheritdoc />
+        protected override IEnumerable<Armada.Tui.Input.ArmadaCommand> ExtraCommands()
+        {
+            return new[]
+            {
+                Cmd(CommandPrefix + ".publish", "Publish a Version", () => new Publishing.ReleaseRunDialogs(Context).Choose(), () => CanCreate, "P"),
+                Cmd(CommandPrefix + ".posts", "Posted Outside", () => new Publishing.ReleaseRunDialogs(Context).Posts(), null, "o")
+            };
         }
 
         /// <inheritdoc />

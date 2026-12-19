@@ -15,6 +15,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Security;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Releases;
     using Armada.Core.Services.Secrets;
     using Armada.Core.Settings;
     using Test.Shared.Infrastructure;
@@ -40,6 +41,7 @@ namespace Test.Shared.Suites.Services
                 Case("a_damaged_file_is_left_alone", "A file that cannot be read is never replaced", TestTags.Negative, DamagedAsync),
                 Case("two_processes_share_the_file", "Writes of two stores at once are all kept", TestTags.Positive, SharedAsync),
                 Case("the_link_carries_no_value", "Over a real link the Admiral learns of the value and of a reveal, once, and no message holds the value", TestTags.Negative, LinkAsync),
+                Case("a_registry_is_asked_on_the_harbor", "A private registry is asked with a key only the Harbor holds, and neither the link nor the answer holds the key", TestTags.Negative, RegistryAsync),
                 Case("a_harbor_reports_only_its_own", "A report about another Harbor's secret changes nothing", TestTags.Negative, ForeignAsync),
                 Case("the_unlock_must_say_yes", "Anything but a clear yes of the operating system is a no", TestTags.Negative, UnlockAsync)
             });
@@ -156,6 +158,75 @@ namespace Test.Shared.Suites.Services
             await UntilAsync(async () => (await store.ListAsync(ct).ConfigureAwait(false)).Count == 0, "deleted on the computer").ConfigureAwait(false);
             await session.DropAsync().ConfigureAwait(false);
             lock (crossed) AssertFalse(crossed.Any(m => m.Contains(Value, StringComparison.Ordinal)), "no message holds the value");
+            if (File.Exists(log)) AssertFalse((await File.ReadAllTextAsync(log, ct).ConfigureAwait(false)).Contains(Value, StringComparison.Ordinal), "nor the log");
+        }
+
+        private static async Task RegistryAsync(CancellationToken ct)
+        {
+            using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+            using LocalRegistryHost registry = new LocalRegistryHost { Key = Value, Private = true };
+            registry.SeedNpm("widget", "1.0.0", new byte[] { 1, 2, 3 });
+            SyslogLogging.LoggingModule logging = VaultFixtures.Logging(out string log);
+            SecretProtector protector = new SecretProtector(VaultFixtures.NewKeys(out _));
+            db.Driver.Secrets = protector;
+            SecretStore vault = new SecretStore(db.Driver, protector);
+            HarborConnectionManager manager = new HarborConnectionManager(new HarborService(db.Driver, logging), logging, null);
+            HostSecretStore store = NewStore();
+            ArmadaSettings settings = new ArmadaSettings();
+            settings.Publishing.LoopbackOnly = true;
+            using HarborRegistryProbeHandler handler = new HarborRegistryProbeHandler(HeldSecretProvider.ForHarbor("hbr_probe", store, new[] { TestTemp.NewDirectory("probe") }, (tenant, request, token) => throw new InvalidOperationException()), settings);
+            string answered = "";
+            List<HarborCapability> capabilities = new List<HarborCapability> { new HarborCapability { Name = HarborCapabilityFlags.RegistryProbe, Available = true } };
+            HarborLinkClient client = new HarborLinkClient("hbr_probe", "Rig", capabilities, 1, new LocalHostCommandExecutor(), logging, 0)
+            {
+                RegistryProbes = async (request, token) =>
+                {
+                    HarborRegistryProbeResult result = await handler.HandleAsync(request, token).ConfigureAwait(false);
+                    answered += JsonSerializer.Serialize(request) + JsonSerializer.Serialize(result);
+                    return result;
+                }
+            };
+            LoopbackHarborSession session = await LoopbackHarborSession.ConnectAsync(manager, "hbr_probe", client).ConfigureAwait(false);
+            Harbor harbor = (await db.Driver.Harbors.ReadAsync("hbr_probe", ct).ConfigureAwait(false))!;
+            harbor.TenantId = Constants.DefaultTenantId;
+            await db.Driver.Harbors.UpdateAsync(harbor, ct).ConfigureAwait(false);
+            Secret held = await vault.CreateAsync(new Secret { TenantId = Constants.DefaultTenantId, Name = "npm", Kind = SecretKindEnum.RegistryKey, HarborId = "hbr_probe" }, null, "usr_a", ct).ConfigureAwait(false);
+            Secret stored = await vault.CreateAsync(new Secret { TenantId = Constants.DefaultTenantId, Name = "kept" }, Value, "usr_a", ct).ConfigureAwait(false);
+
+            using RegistryHttp http = new RegistryHttp(settings);
+            RegistryService registries = new RegistryService(db.Driver, settings, new RegistryProbe(settings, http), logging) { Keys = new StandingReleaseKeys(), Harbors = new HarborLinkRegistryProbe(manager) };
+            PackageRegistry target = new PackageRegistry { Name = "private", TenantId = Constants.DefaultTenantId, Kind = RegistryKindEnum.Npm, Url = registry.NpmUrl, SecretId = held.Id };
+
+            RegistryProbeResult empty = await registries.ProbeAsync(target, "widget", "1.0.0", "run_a", ct).ConfigureAwait(false);
+            AssertEqual(RegistryVersionStateEnum.NeedsCredential, empty.State);
+            AssertContains("holds no value", empty.Message);
+
+            HarborHeldSecretList list = new HarborHeldSecretList();
+            list.Secrets.Add(new HarborHeldSecretInfo { SecretId = held.Id, Name = "npm" });
+            await store.ApplyAsync(list, ct).ConfigureAwait(false);
+            await store.SetAsync("npm", Value, null, ct).ConfigureAwait(false);
+            RegistryProbeResult present = await registries.ProbeAsync(target, "widget", "1.0.0", "run_a", ct).ConfigureAwait(false);
+            AssertEqual(RegistryVersionStateEnum.Present, present.State, present.Message);
+            AssertTrue(present.UsedCredential);
+            AssertEqual(RegistryVersionStateEnum.Absent, (await registries.ProbeAsync(target, "widget", "2.0.0", "run_a", ct).ConfigureAwait(false)).State);
+
+            // A registry that names the key in its answer does not get it past the Harbor.
+            registry.SeedNpm(Value, "1.0.0", new byte[] { 1 });
+            RegistryProbeResult echoed = await registries.ProbeAsync(target, Value, "1.0.0", "run_a", ct).ConfigureAwait(false);
+            AssertContains("repeated the key", echoed.Message);
+
+            settings.HostedMode = true;
+            target.SecretId = stored.Id;
+            RegistryProbeResult hosted = await registries.ProbeAsync(target, "widget", "1.0.0", "run_a", ct).ConfigureAwait(false);
+            AssertEqual(RegistryVersionStateEnum.NeedsCredential, hosted.State, "a hosted Admiral uses no key of its own");
+            AssertContains("Keep the key on a Harbor", hosted.Message);
+            settings.HostedMode = false;
+
+            target.SecretId = held.Id;
+            await session.DropAsync().ConfigureAwait(false);
+            AssertContains("not connected", (await registries.ProbeAsync(target, "widget", "1.0.0", "run_a", ct).ConfigureAwait(false)).Message);
+            AssertTrue(answered.Contains("widget", StringComparison.Ordinal), "the Harbor was asked");
+            AssertFalse(answered.Replace("\"Package\":\"" + Value, "", StringComparison.Ordinal).Contains(Value, StringComparison.Ordinal), "no message holds the key");
             if (File.Exists(log)) AssertFalse((await File.ReadAllTextAsync(log, ct).ConfigureAwait(false)).Contains(Value, StringComparison.Ordinal), "nor the log");
         }
 

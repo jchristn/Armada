@@ -23,7 +23,12 @@ namespace Armada.Helm.Commands
             EmployeeToolGrant? grant = await PostAsync<EmployeeToolGrant>("/api/v1/employees/" + Uri.EscapeDataString(settings.Employee) + "/tool-grants", new ToolGrantRequest { ToolServerId = settings.ToolServer }).ConfigureAwait(false);
             if (grant == null) return 1;
             if (IsJsonMode(settings)) WriteResponseJson(grant);
-            else AnsiConsole.MarkupLine("[green]Granted[/] " + Markup.Escape(grant.ToolServerName + " to " + settings.Employee));
+            else
+            {
+                AnsiConsole.MarkupLine("[green]Granted[/] " + Markup.Escape(grant.ToolServerName + " to " + settings.Employee));
+                if (grant.EffectClass is ToolServerEffectClassEnum effect && effect != ToolServerEffectClassEnum.ReadOnly) AnsiConsole.MarkupLine("[dim]Its shadow runs do not get this server, because its effect is " + effect + ". The log of each run says so.[/]");
+            }
+
             return 0;
         }
     }

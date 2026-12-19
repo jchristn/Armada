@@ -29,6 +29,8 @@ namespace Test.Shared.Suites.E2E
             {
                 Case("four_registries", "One approval publishes a NuGet package, an npm package, two Python files and an image once each, then the tag", TestTags.Positive, FourRegistriesAsync),
                 Case("dry_run", "A dry run builds and verifies, and pushes no package, no tag and claims no version", TestTags.Positive, DryRunAsync),
+                Case("built_in_pipeline", "The built-in Release pipeline is seeded, its stages set who verifies and the time limits of a release, and a dispatch with it is refused", TestTags.Positive, BuiltInPipelineAsync),
+                Case("hosted", "A hosted Admiral refuses a release before it begins, says why, and starts no build", TestTags.Negative, HostedAsync),
                 Case("stale", "An approval goes stale when more lands before it is answered, and a new one is asked", TestTags.Negative, StaleAsync),
                 Case("lost_answer", "A registry that takes a package and breaks the connection is asked, and not pushed to again", TestTags.Negative, LostAnswerAsync),
                 Case("taken", "A version that somebody else published stops the release before a push", TestTags.Negative, TakenAsync),
@@ -78,6 +80,64 @@ namespace Test.Shared.Suites.E2E
             AssertEqual("v1.0.0", rig.GitAtRemote("tag"));
             AssertEqual(0, (await rig.IntentsAsync(release).ConfigureAwait(false)).Count);
             AssertEqual("0", rig.GitAtRemote("rev-list", "--count", "main", "--grep", "1.1.0"), "the branch is as it was");
+        }
+
+        private static async Task BuiltInPipelineAsync(ReleaseRig rig)
+        {
+            Pipeline pipeline = (await rig.Admin.Pipelines.GetAsync("Release").ConfigureAwait(false))!;
+            AssertTrue(pipeline.IsBuiltIn);
+            AssertEqual("Release, Judge, Release", String.Join(", ", pipeline.Stages.OrderBy(s => s.Order).Select(s => s.Duty)));
+            Armada.Client.Models.VoyageCreateRequest voyage = new Armada.Client.Models.VoyageCreateRequest { Title = "Ship", VesselId = rig.Repository.Vessel.Id, Pipeline = "Release" };
+            voyage.Missions.Add(new Armada.Client.Models.DispatchRequest { Title = "Ship", Description = "Ship it" });
+            string refused = "";
+            try { await rig.Admin.Voyages.CreateAsync(voyage).ConfigureAwait(false); }
+            catch (ArmadaApiException e) { refused = e.StatusCode + " " + e.Message; }
+            AssertContains("armada release start", refused);
+
+            Employee auditor = (await rig.Admin.Employees.CreateAsync(new EmployeeCreateRequest { Name = "Release auditor", Duties = new List<DutyEnum> { DutyEnum.Judge } }).ConfigureAwait(false))!;
+            foreach (PipelineStage stage in pipeline.Stages)
+            {
+                stage.StageBudgetMinutes = 40 + stage.Order;
+                if (stage.Duty == DutyEnum.Judge) { stage.EmployeeName = auditor.Name; stage.EmployeeId = auditor.Id; }
+            }
+
+            await rig.Admin.Pipelines.UpdateAsync("Release", pipeline).ConfigureAwait(false);
+            await rig.RegistryAsync(RegistryKindEnum.Npm).ConfigureAwait(false);
+            ReleaseRun ended = await rig.RestAsync(await rig.ReleaseAsync().ConfigureAwait(false)).ConfigureAwait(false);
+            AssertEqual("Completed", ended.State.ToString(), Story(rig, ended));
+            List<Mission> missions = (await rig.Server.Server!.Database.Missions.EnumerateAsync().ConfigureAwait(false)).Where(m => m.LineageId == ended.LineageId).ToList();
+            AssertEqual(41, missions.Single(m => m.Id == ended.PrepareMissionId).StageBudgetMinutes);
+            AssertEqual(42, missions.Single(m => m.Id == ended.VerifyMissionId).StageBudgetMinutes);
+            AssertEqual(43, missions.Single(m => m.Title.StartsWith("Publish", StringComparison.Ordinal)).StageBudgetMinutes);
+            AssertEqual(auditor.Id, missions.Single(m => m.Id == ended.VerifyMissionId).EmployeeId, "the stage names who verifies");
+        }
+
+        private static async Task HostedAsync(ReleaseRig rig)
+        {
+            await rig.RegistryAsync(RegistryKindEnum.Npm).ConfigureAwait(false);
+            rig.Server.Settings.HostedMode = true;
+            try
+            {
+                foreach (bool preview in new[] { true, false })
+                {
+                    string refused = "";
+                    ReleaseStartRequest request = new ReleaseStartRequest { VesselId = rig.Repository.Vessel.Id, EmployeeId = rig.Publisher.Id, DryRun = true };
+                    try
+                    {
+                        if (preview) await rig.Admin.Releases.PreviewAsync(request).ConfigureAwait(false);
+                        else await rig.Admin.Releases.StartAsync(request).ConfigureAwait(false);
+                    }
+                    catch (Exception ex) { refused = ex.Message; }
+
+                    AssertContains("This Admiral is hosted", refused, preview ? "preview" : "start");
+                }
+            }
+            finally
+            {
+                rig.Server.Settings.HostedMode = false;
+            }
+
+            AssertEqual(0, (await rig.Server.Server!.Database.ReleaseRuns.EnumerateOpenForVesselAsync(rig.Repository.Vessel.Id).ConfigureAwait(false)).Count, "no release was begun");
         }
 
         private static async Task StaleAsync(ReleaseRig rig)

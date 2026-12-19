@@ -100,7 +100,7 @@ namespace Armada.Core.Services
             FreezeHold? hold = await turns.Freezes.FindHoldAsync(turn.TenantId, turn.EmployeeId, turn.LineageId, token).ConfigureAwait(false);
             if (hold != null) blocker = Wait(MissionAssignmentBlockerReasonEnum.Frozen, "Frozen: " + (String.IsNullOrWhiteSpace(hold.Reason) ? "a freeze holds this employee." : hold.Reason));
             else if (memoryHold != null) blocker = Wait(MissionAssignmentBlockerReasonEnum.AwaitingDispatch, "Waiting for memory on the Armada host: " + memoryHold);
-            else if (candidates.Count == 0) blocker = Wait(MissionAssignmentBlockerReasonEnum.NoEligibleCaptain, "No active captain may answer for this executive. Add a captain, or change the executive's captain routing.");
+            else if (candidates.Count == 0) blocker = Wait(MissionAssignmentBlockerReasonEnum.NoEligibleCaptain, "No captain can take this employee's turn. One must be active, belong to the person who asked or the employee's owner (or to nobody), and fit the employee's captain routing.");
             if (blocker == null)
             {
                 foreach (Captain candidate in candidates)

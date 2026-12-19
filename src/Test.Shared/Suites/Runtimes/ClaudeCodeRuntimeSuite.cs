@@ -116,6 +116,29 @@ namespace Test.Shared.Suites.Runtimes
                 AssertEqual("sonnet", args[modelIndex + 1]);
             }));
 
+            cases.Add(Case("ask_every_tool_leaves_no_rule_of_the_host", "A launch that must ask for every command gets no bypass, reads no settings file and has an ask rule for its one built-in tool", TestTags.Negative, () =>
+            {
+                InspectableClaudeCodeRuntime runtime = CreateRuntime();
+                AssertTrue(runtime.Args("prompt").Contains("--dangerously-skip-permissions"), "another launch");
+                runtime.AskEveryTool = true;
+                List<string> args = runtime.Args("prompt");
+                AssertFalse(args.Contains("--dangerously-skip-permissions"));
+                AssertEqual("default", args[args.IndexOf("--permission-mode") + 1], "file edits are not accepted on their own either");
+                Armada.Core.Services.CaptainThreadMcpPlanRequest request = new Armada.Core.Services.CaptainThreadMcpPlanRequest
+                {
+                    Runtime = Armada.Core.Enums.AgentRuntimeEnum.ClaudeCode, McpPort = 7999, SessionToken = "tok_run", AskEveryTool = true,
+                    ScopedConfigDirectory = Path.Combine(TestTemp.NewDirectory("askevery"), "run"), WorkingDirectory = TestTemp.NewDirectory("askevery")
+                };
+                Armada.Core.Services.CaptainLaunchIsolationPlan plan = Armada.Core.Services.CaptainLaunchIsolationPlanner.Plan(request);
+                AssertTrue(plan.ExtraArguments.Contains("--setting-sources="), "no user, project or local settings");
+                AssertEqual("Bash", plan.ExtraArguments[plan.ExtraArguments.IndexOf("--tools") + 1]);
+                string settings = plan.FilesToWrite.Single(f => f.RelativePath == Armada.Core.Services.CaptainLaunchIsolationPlanner.AskEveryToolSettingsFileName).Contents;
+                AssertContains("\"ask\": [\"Bash\"]", settings);
+                AssertContains("\"disableAllHooks\": true", settings);
+                request.AskEveryTool = false;
+                AssertFalse(Armada.Core.Services.CaptainLaunchIsolationPlanner.Plan(request).ExtraArguments.Contains("--setting-sources="));
+            }));
+
             cases.Add(Case("delivers_prompt_via_stdin_not_argument", "Delivers Prompt Via Stdin Not Argument", TestTags.Positive, () =>
             {
                 InspectableClaudeCodeRuntime runtime = CreateRuntime();

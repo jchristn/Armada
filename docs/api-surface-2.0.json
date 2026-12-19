@@ -31804,6 +31804,38 @@
         "generic": false
       },
       {
+        "type": "secret.grant_revoked",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "grantId",
+          "secretId",
+          "employeeId",
+          "workflowProfileId",
+          "toolServerId",
+          "message",
+          "createdUtc"
+        ],
+        "generic": false
+      },
+      {
+        "type": "secret.granted",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "grantId",
+          "secretId",
+          "employeeId",
+          "workflowProfileId",
+          "toolServerId",
+          "message",
+          "createdUtc"
+        ],
+        "generic": false
+      },
+      {
         "type": "secret.revealed",
         "scope": "tenant",
         "hasMessage": false,
@@ -31815,6 +31847,21 @@
           "tokenId",
           "scopedByUserId",
           "reason",
+          "createdUtc"
+        ],
+        "generic": false
+      },
+      {
+        "type": "secret.withheld",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "grantId",
+          "secretId",
+          "missionId",
+          "reason",
+          "message",
           "createdUtc"
         ],
         "generic": false
@@ -62348,8 +62395,8 @@
     },
     {
       "key": "push.categories",
-      "type": "array<enum PushCategoryEnum (Proposal|CliPermission|MissionReview|DeploymentApproval|MissionFailed|LandingFailed|CaptainStalled|VoyageFinished|ModelAlert|MissionTieredUp|RecoveryExhausted|RuntimeLogin|ReleaseApproval|KeyExpiry|Brief|WakeAttention)>",
-      "default": "[\"Proposal\",\"CliPermission\",\"MissionReview\",\"DeploymentApproval\",\"MissionFailed\",\"LandingFailed\",\"CaptainStalled\",\"VoyageFinished\",\"ModelAlert\",\"MissionTieredUp\",\"RecoveryExhausted\",\"RuntimeLogin\",\"ReleaseApproval\",\"KeyExpiry\",\"Brief\",\"WakeAttention\"]",
+      "type": "array<enum PushCategoryEnum (Proposal|CliPermission|MissionReview|DeploymentApproval|MissionFailed|LandingFailed|CaptainStalled|VoyageFinished|ModelAlert|MissionTieredUp|RecoveryExhausted|RuntimeLogin|ReleaseApproval|KeyExpiry|ReleaseResult|Brief|WakeAttention)>",
+      "default": "[\"Proposal\",\"CliPermission\",\"MissionReview\",\"DeploymentApproval\",\"MissionFailed\",\"LandingFailed\",\"CaptainStalled\",\"VoyageFinished\",\"ModelAlert\",\"MissionTieredUp\",\"RecoveryExhausted\",\"RuntimeLogin\",\"ReleaseApproval\",\"KeyExpiry\",\"ReleaseResult\",\"Brief\",\"WakeAttention\"]",
       "experimental": false
     },
     {

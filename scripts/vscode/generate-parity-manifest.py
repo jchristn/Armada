@@ -189,6 +189,30 @@ IMPLEMENTED_API = {
         "listEmployeeMemory", "createEmployeeNote", "getEmployeeNote", "updateEmployeeNote", "deleteEmployeeNote",
         "getDeliveryPreferences", "setDeliveryPreferences", "createNotificationEndpoint", "deleteNotificationEndpoint", "enumerateNotificationDeliveries",
         "enumerateNotificationEndpoints", "getNotificationEndpoint", "listNotificationEvents", "testNotificationEndpoint", "updateNotificationEndpoint")},
+    # Releases (AG-8.32): followed, answered, repeated, stopped and withdrawn from the Releases view and Needs You.
+    "getReleaseRun": "view:armadaReleases",
+    "listPublishIntents": "view:armadaReleases",
+    "getReleaseWorkflow": "command:armada.release.open",
+    "listPropagations": "command:armada.release.open",
+    "settlePropagation": "command:armada.release.settle",
+    "getReleaseApproval": "command:armada.release.review",
+    "approveRelease": "command:armada.release.approve",
+    "rejectRelease": "command:armada.release.reject",
+    "retryRelease": "command:armada.release.retry",
+    "cancelRelease": "command:armada.release.cancel",
+    "withdrawRelease": "command:armada.release.withdraw",
+    "listRegistries": "command:armada.release.open",
+    # Publishing on the dashboard's pages in Manage (AG-8.30): registries with their keys and tools, the vault with its
+    # grants, starting a release, its record and its dependents. The extension's own webviews never hold a secret's value.
+    **{name: "view:armadaNav" for name in (
+        "abandonPublishIntent", "createRegistry", "createSecretReference", "deleteRegistry", "enumerateSecretGrants", "enumerateSecretUses",
+        "getPropagation", "getRegistry", "getReleaseAudit", "grantSecret", "listToolchains", "openDependentUpdates", "previewRelease",
+        "previewSecretGrant", "probeRegistry", "probeToolchains", "revokeSecretGrant", "startRelease", "updateRegistry",
+        "deleteSecret", "enumerateSecrets", "getSecret", "updateSecret")},
+    # A vessel's release settings and Ready To Publish, a fleet's dependencies, and the outward posts of Activity (AG-8.30).
+    **{name: "view:armadaNav" for name in (
+        "getVesselReleaseSettings", "updateVesselReleaseSettings", "getVesselRemoteProtection", "listFleetDependencies",
+        "scanFleetDependencies", "listOutwardPosts")},
     # Called by dashboard pages, which open in editor tabs from Manage.
     "getStageSpeed": "view:armadaNav",
     "getCaptainStageSpeed": "view:armadaNav",
@@ -214,7 +238,20 @@ _EVALUATION_SETS = "Administrator setup of what judges a retune, over the REST A
 _NOTICES = "An outbox that the onboarding portal reads and marks to send mail; not for a person"
 _TEMPLATES = "A template is imported, read and deleted on the dashboard's Templates page, which opens from Manage; its definition is written in a file and imported, not edited in a form"
 _MANIFESTS = "The Org Chart page in Manage exports, previews and applies a manifest; its history and revert are in the CLI (armada org revert) and over MCP"
+_OBJECTIVE_VERSIONS = "A version that a person approves for a backlog item, over the REST API and the SDKs; a release asks for its version in Needs You, which the editor answers"
 NOT_APPLICABLE_API = {
+    **{name: _OBJECTIVE_VERSIONS for name in ("approveObjectiveVersion", "listObjectiveVersions", "revokeObjectiveVersion")},
+    "getOutwardPost": "One post by id, for scripts and agents; the list of posts shows the same",
+    "getPublishIntent": "One claim by id, for scripts and agents; a release's page shows the claims it holds",
+    "getSecretGrant": "One grant by id, for scripts and agents; the vault lists the grants of a secret",
+    "listReleaseApprovals": "Approvals come to the editor in Needs You, one by one; there is no separate list",
+    "listSecretGrants": "The paged enumerateSecretGrants reads the same list",
+    "listSecretUses": "The paged enumerateSecretUses reads the same list",
+    "postOutward": "Writes where outsiders read, as a tool of an employee (post_outward); a person answers on GitHub itself",
+    "proposeReleaseVersion": "Called by the employee that prepares a release (propose_release_version); a person picks any number when they approve",
+    "revealSecret": "A secret's value never reaches a webview: the dashboard's vault page in the editor answers that it is shown in the browser only (secretGuard.ts)",
+    "rotateMasterKey": "Replaces the vault's master key on the Admiral's own computer, with the CLI (armada secret rotate-key); never from an editor",
+    "startReleaseWorkflow": "Called by Armada and by employees (start_release_workflow) once a version is approved; the release page shows the run",
     "attachArtifact": "Puts a stored artifact on another record, for scripts and agents; files are given to work where it is dispatched (uploadArtifact)",
     "deleteArtifact": "An artifact opens in a read-only editor tab; the person who stored it, or an administrator, deletes it on its page in the browser",
     "listArtifacts": "The paged enumerateArtifacts reads the same list",
@@ -271,8 +308,11 @@ IMPLEMENTED_SURFACES = {
     ("tui", "route:/wakes"): "view:armadaStandingOrders",
     ("tui", "route:/triggers"): "view:armadaNav",
     ("tui", "route:/tool-servers"): "view:armadaNav",
+    ("tui", "route:/registries"): "view:armadaNav",
+    ("tui", "route:/vault"): "view:armadaNav",
     ("harbor", "menu:Changelog"): "command:armada.changelog",
     ("harbor", "menu:Community"): "command:armada.community",
+    ("harbor", "menu:NeedsYou"): "view:armadaNeedsYou",
     ("route", "/standing-orders/:id"): "command:armada.order.open",
     ("route", "/wakes/:id"): "command:armada.wake.open",
     ("route", "/triggers/:id"): "view:armadaNav",
@@ -287,9 +327,17 @@ IMPLEMENTED_SURFACES = {
     ("route", "/workspace/scratch/:id"): "view:armadaNav",
     ("tab", "Configuration:tool-servers"): "view:armadaNav",
     ("event", "wake.changed"): "view:armadaStandingOrders",
+    ("route", "/registries/:id"): "view:armadaNav",
+    ("tab", "DeliveryHub:registries"): "view:armadaNav",
     ("event", "report.filed"): "view:armadaReports",
     ("event", "employee.changed"): "view:armadaOrganization",
     ("event", "mission.tiered_up"): "view:armadaNav",
+}
+
+# Harbor's dialogs for secrets that are kept on one computer.
+HARBOR_WINDOW_NOTES = {
+    "HarborSecretDialog": "A secret kept on this computer is typed into Harbor, whose store holds it; the extension never takes or shows a secret's value",
+    "HarborReasonDialog": "Asks why Harbor shows a value that it keeps; the extension never shows one",
 }
 
 # Harbor menu commands that VS Code itself provides (editing, window management, appearance, quitting).
@@ -403,6 +451,8 @@ def build(old):
             add("harbor", "window:" + window, "not-applicable", "", "", "Generic message dialog; VS Code notifications and modal dialogs replace it")
         elif window == "HarborSignInDialog":
             add("harbor", "window:" + window, "not-applicable", "", "", "Harbor's own sign-in; VS Code signs in with armada.connect")
+        elif window in HARBOR_WINDOW_NOTES:
+            add("harbor", "window:" + window, "not-applicable", "", "", HARBOR_WINDOW_NOTES[window])
         else:
             add("harbor", "window:" + window, "planned", "", "V7", "")
     for command in CLI_COMMANDS:

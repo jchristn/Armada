@@ -97,6 +97,17 @@ namespace Armada.Proxy.Settings
         public int? RequestTimeoutSeconds { get; set; } = null;
 
         /// <summary>
+        /// See <see cref="ProxySettings.WebhookRelay"/>.
+        /// </summary>
+        [JsonConverter(typeof(StrictBooleanJsonConverter))]
+        public bool? WebhookRelay { get; set; } = null;
+
+        /// <summary>
+        /// See <see cref="ProxySettings.WebhooksPerMinute"/>.
+        /// </summary>
+        public int? WebhooksPerMinute { get; set; } = null;
+
+        /// <summary>
         /// See <see cref="ProxySettings.A2ARelay"/>.
         /// </summary>
         [JsonConverter(typeof(StrictBooleanJsonConverter))]

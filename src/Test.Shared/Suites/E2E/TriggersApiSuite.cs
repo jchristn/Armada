@@ -69,6 +69,7 @@ namespace Test.Shared.Suites.E2E
             TriggerTestResult test = (await client.Triggers.TestAsync("pager", new TriggerTestRequest { Payload = "{\"x\":1}" }).ConfigureAwait(false))!;
             AssertEqual(TriggerStartKindEnum.Wake, test.WouldStart);
             AssertNull(test.Fire);
+            AssertContains("{\"x\":1}", test.Delivered!, "the preview shows the payload the employee would read");
             await ExpectAsync(400, null, () => client.Triggers.CreateAsync(new TriggerWriteRequest { Name = "bad", Kind = TriggerKindEnum.Event, TargetKind = TriggerTargetKindEnum.Employee, Employee = employee.Id })).ConfigureAwait(false);
             await ExpectAsync(409, null, () => client.Triggers.CreateAsync(new TriggerWriteRequest { Name = "pager", Kind = TriggerKindEnum.Webhook, TargetKind = TriggerTargetKindEnum.Employee, Employee = employee.Id })).ConfigureAwait(false);
             await ExpectAsync(400, "AuthorityNotHeld", () => client.Triggers.CreateAsync(new TriggerWriteRequest { Name = "wide", Kind = TriggerKindEnum.Webhook, TargetKind = TriggerTargetKindEnum.Employee, Employee = employee.Id, AuthorityKinds = new List<AuthorityKindEnum> { AuthorityKindEnum.Hire } })).ConfigureAwait(false);

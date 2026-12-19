@@ -12,7 +12,8 @@ namespace Armada.Proxy.Services
     public class A2ACallerLimiter
     {
         private const int _MaxAddresses = 10000;
-        private readonly ProxySettings _Settings;
+        private readonly Func<int> _PerMinute;
+        private readonly Func<int> _AtOnce;
         private readonly Func<DateTime> _UtcNow;
         private readonly object _Lock = new object();
         private readonly Dictionary<string, A2ACallerWindow> _Windows = new Dictionary<string, A2ACallerWindow>(StringComparer.Ordinal);
@@ -24,8 +25,22 @@ namespace Armada.Proxy.Services
         /// <param name="utcNow">Clock, or null for the system clock.</param>
         /// <exception cref="ArgumentNullException">Thrown when settings is null.</exception>
         public A2ACallerLimiter(ProxySettings settings, Func<DateTime>? utcNow = null)
+            : this(() => settings.A2ARequestsPerMinute, () => settings.A2AOpenRequestsPerCaller, utcNow)
         {
-            _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            ArgumentNullException.ThrowIfNull(settings);
+        }
+
+        /// <summary>
+        /// Instantiate with other limits than those of A2A.
+        /// </summary>
+        /// <param name="perMinute">Most requests of one address in a minute.</param>
+        /// <param name="atOnce">Most requests of one address open at once.</param>
+        /// <param name="utcNow">Clock, or null for the system clock.</param>
+        /// <exception cref="ArgumentNullException">Thrown when a limit is null.</exception>
+        public A2ACallerLimiter(Func<int> perMinute, Func<int> atOnce, Func<DateTime>? utcNow = null)
+        {
+            _PerMinute = perMinute ?? throw new ArgumentNullException(nameof(perMinute));
+            _AtOnce = atOnce ?? throw new ArgumentNullException(nameof(atOnce));
             _UtcNow = utcNow ?? (() => DateTime.UtcNow);
         }
 
@@ -60,14 +75,14 @@ namespace Armada.Proxy.Services
                     window.Requests = 0;
                 }
 
-                if (window.Requests >= _Settings.A2ARequestsPerMinute)
+                if (window.Requests >= _PerMinute())
                 {
                     retryAfterSeconds = 60 - now.Second;
                     return false;
                 }
 
                 window.Requests++;
-                if (window.Open >= _Settings.A2AOpenRequestsPerCaller)
+                if (window.Open >= _AtOnce())
                 {
                     retryAfterSeconds = 5;
                     return false;

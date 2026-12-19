@@ -284,6 +284,7 @@ namespace Armada.Tui.Screens.Configuration
                 case WorkflowInputReferenceProviderEnum.AwsSecretsManager: return context.Loc.T("AWS Secrets Manager");
                 case WorkflowInputReferenceProviderEnum.AzureKeyVaultSecret: return context.Loc.T("Azure Key Vault");
                 case WorkflowInputReferenceProviderEnum.HashiCorpVault: return context.Loc.T("HashiCorp Vault");
+                case WorkflowInputReferenceProviderEnum.VaultSecret: return context.Loc.T("Vault Secret");
                 default: return context.Loc.T("1Password");
             }
         }
@@ -303,6 +304,7 @@ namespace Armada.Tui.Screens.Configuration
                 case WorkflowInputReferenceProviderEnum.AzureKeyVaultSecret: return "kv://armada-prod/database-password";
                 case WorkflowInputReferenceProviderEnum.HashiCorpVault: return "secret/data/armada/prod/database";
                 case WorkflowInputReferenceProviderEnum.OnePassword: return "op://Engineering/Armada Prod/database-password";
+                case WorkflowInputReferenceProviderEnum.VaultSecret: return "deploy-token";
                 default: return "Input reference";
             }
         }

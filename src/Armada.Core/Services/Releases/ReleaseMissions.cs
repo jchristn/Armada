@@ -69,6 +69,7 @@ namespace Armada.Core.Services.Releases
             Mission mission = New(run, "Prepare the release of " + vessel.Name, text);
             mission.VesselId = vessel.Id;
             mission.Mode = MissionModeEnum.Audit;
+            ReleasePipeline.Apply(mission, await ReleasePipeline.StageAsync(_Database, ReleaseStageEnum.Prepare, token).ConfigureAwait(false));
             await new StageEmployeeResolver(_Database).AssignRequestedAsync(mission, run.EmployeeId, DutyEnum.Release, token).ConfigureAwait(false);
             run.PrepareMissionId = mission.Id;
             return await StartAsync(run, mission, token).ConfigureAwait(false);
@@ -99,6 +100,7 @@ namespace Armada.Core.Services.Releases
             mission.VesselId = vessel.Id;
             mission.Mode = MissionModeEnum.Audit;
             mission.BaseBranchName = run.BranchName;
+            ReleasePipeline.Apply(mission, await ReleasePipeline.StageAsync(_Database, ReleaseStageEnum.Verify, token).ConfigureAwait(false));
             await new StageEmployeeResolver(_Database).AssignRequestedAsync(mission, run.VerifierEmployeeId, DutyEnum.Judge, token).ConfigureAwait(false);
             if (mission.EmployeeId == run.EmployeeId && run.EmployeeId != null) throw new ReleaseBlockedException(ReleaseConditionEnum.SeparateEmployees, "The employee that publishes cannot verify.");
             run.VerifyMissionId = mission.Id;
@@ -136,6 +138,7 @@ namespace Armada.Core.Services.Releases
                 + "\n\nWhen a command fails, do not try it again: report what it said. Armada asks the registry what it took. Report with armada_submit_release: artifacts, evidence and summary.";
             Mission mission = New(run, "Publish " + run.ApprovedVersion + " of " + vessel.Name + " to " + registry.Name, text);
             mission.WorkspaceKind = WorkspaceKindEnum.Scratch;
+            ReleasePipeline.Apply(mission, await ReleasePipeline.StageAsync(_Database, ReleaseStageEnum.Publish, token).ConfigureAwait(false));
             await new StageEmployeeResolver(_Database).AssignRequestedAsync(mission, run.EmployeeId, DutyEnum.Release, token).ConfigureAwait(false);
             run.PublishMissionId = mission.Id;
             run.PublishRegistryId = registry.Id;

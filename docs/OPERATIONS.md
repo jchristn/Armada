@@ -817,6 +817,7 @@ Other agents reach exposed employees over A2A, and Armada sends work to agents o
 | `a2a.enabled`, `a2a.publicBaseUrl`, `a2a.bindings`, `a2a.maxMessageBytes`, `a2a.previousKeyDays` | Whether `/a2a` is served, the address Agent Cards name, and how long a rotated signing key still verifies | [A2A_API.md](A2A_API.md#settings) |
 | `remoteEmployees.*` | How often cards are fetched again, how long an outside agent may take, and how often a stage is tried again | [REMOTE_EMPLOYEES.md](REMOTE_EMPLOYEES.md#settings) |
 | `guards.hopLimit` (8) | How many times work may be handed from agent to agent, across Admirals | [FREEZES.md](FREEZES.md) |
+| `webhookRelay`, `webhooksPerMinute` (proxy) | Deliveries to triggers the proxy relays, and how many from one address | [PROXY_API.md](PROXY_API.md#relayed-webhooks) |
 | `a2ARelay`, `a2ARequestsPerMinute`, `a2AOpenRequestsPerCaller`, `a2ATimeoutSeconds` (proxy) | What the proxy relays for outside callers | [PROXY_API.md](PROXY_API.md) |
 
 `armada doctor` checks in "A2A Address" that `a2a.publicBaseUrl` is the address the tunnel gives this Admiral and that the

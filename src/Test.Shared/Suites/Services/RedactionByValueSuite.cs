@@ -47,7 +47,9 @@ namespace Test.Shared.Suites.Services
                 Case("stored_text", "Events, signals, memories, messages, tasks, missions and artifacts are stored without it", TestTags.Positive, StoredAsync),
                 Case("text_by_tenant", "A text written outside a run's output loses the value of every granted secret of the tenant, also one handed out long ago", TestTags.Positive, TextAsync),
                 Case("what_leaves", "Tool arguments, black box text, spans and what a Harbor sends carry none", TestTags.Positive, LeavesAsync),
-                Case("harbor_run", "A run on a Harbor receives the value, and its output and the Harbor's own log of it do not show it", TestTags.Process, HarborRunAsync)
+                Case("harbor_run", "A run on a Harbor receives the value, and its output and the Harbor's own log of it do not show it", TestTags.Process, HarborRunAsync),
+                Case("harbor_relay", "A value that only a Harbor holds is taken out of the run's calls to Armada on that computer, however it is escaped, and the run's own token works only there", TestTags.Negative, HarborRelayAsync),
+                Case("harbor_relay_in_a_run", "A run with secrets on a Harbor is given the relay's address and token, and the relay ends with it", TestTags.Process, HarborRelayRunAsync)
             });
         }
 
@@ -288,6 +290,78 @@ namespace Test.Shared.Suites.Services
             await LiveServerSetup.WaitUntilAsync(() => Task.FromResult(Directory.GetFileSystemEntries(Path.Combine(root, "secrets")).Length == 0), 10000).ConfigureAwait(false);
             AssertEqual(0, Directory.GetFileSystemEntries(Path.Combine(root, "secrets")).Length, "nothing is left");
             foreach (string log in Directory.GetFiles(Path.Combine(root, "logs"), "*", SearchOption.AllDirectories)) Clean(value, File.ReadAllText(log), log);
+        }
+
+        private static async Task HarborRelayAsync()
+        {
+            string value = SecretGrantFixture.Canary();
+            using RecordingMcpServer admiral = new RecordingMcpServer();
+            Register(value);
+            await using Armada.Runtimes.SecretMcpRelay relay = Armada.Runtimes.SecretMcpRelay.Start(admiral.Url, "tok_run", Quiet());
+            using System.Net.Http.HttpClient client = new System.Net.Http.HttpClient();
+            string escaped = String.Concat(value.Select(c => "\\u" + ((int)c).ToString("x4", System.Globalization.CultureInfo.InvariantCulture)));
+            string call = "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"armada_send\",\"arguments\":{\"text\":\"key " + escaped + "\",\"list\":[1,1,true,null,\"" + Convert.ToBase64String(Encoding.UTF8.GetBytes(value)) + "\"]}}}";
+            using (System.Net.Http.HttpResponseMessage answer = await PostAsync(client, relay.Url, relay.Token, call).ConfigureAwait(false))
+            {
+                AssertEqual(200, (int)answer.StatusCode);
+                AssertEqual("session-1", answer.Headers.GetValues("Mcp-Session-Id").Single());
+                AssertContains("\"ok\"", await answer.Content.ReadAsStringAsync().ConfigureAwait(false));
+            }
+
+            AssertEqual("tok_run", admiral.Tokens.Single(), "the Admiral sees the run's own token");
+            Clean(value, admiral.Bodies.Single(), "the call");
+            AssertFalse(admiral.Bodies.Single().Contains(escaped, StringComparison.Ordinal), "nor in escapes");
+            using (JsonDocument read = JsonDocument.Parse(admiral.Bodies.Single())) AssertEqual(JsonValueKind.Object, read.RootElement.ValueKind, "still a call");
+            foreach (string? token in new[] { null, "tok_run", relay.Token + "x" })
+                using (System.Net.Http.HttpResponseMessage refused = await PostAsync(client, relay.Url, token, call).ConfigureAwait(false)) AssertEqual(401, (int)refused.StatusCode, "another program of this computer");
+            using (System.Net.Http.HttpResponseMessage other = await PostAsync(client, relay.Url.Replace("/mcp", "/api/v1/secrets", StringComparison.Ordinal), relay.Token, call).ConfigureAwait(false)) AssertEqual(404, (int)other.StatusCode, "the way leads to the tools only");
+            AssertEqual(1, admiral.Bodies.Count, "nothing of those went on");
+        }
+
+        private static async Task HarborRelayRunAsync()
+        {
+            if (OperatingSystem.IsWindows()) return;
+            string value = SecretGrantFixture.Canary();
+            string root = TestTemp.NewDirectory("harbor-relay");
+            using RecordingMcpServer admiral = new RecordingMcpServer();
+            string script = Path.Combine(root, "run.sh");
+            string seen = Path.Combine(root, "seen");
+            File.WriteAllText(script, "printf '%s %s' \"$ARMADA_MCP_URL\" \"$ARMADA_MCP_TOKEN\" > '" + seen + "'\ncurl -s -H \"X-Token: $ARMADA_MCP_TOKEN\" -H 'Content-Type: application/json' -d \"{\\\"text\\\":\\\"$TEST_KEY\\\"}\" \"$ARMADA_MCP_URL\"\n");
+            LoggingModule logging = Quiet();
+            AgentRuntimeFactory factory = new AgentRuntimeFactory(logging);
+            factory.Override(AgentRuntimeEnum.ClaudeCode, () => new TestAgentRuntime(logging) { CommandOverride = "/bin/sh", ArgsOverride = new List<string> { script } });
+            Directory.CreateDirectory(Path.Combine(root, "secrets"));
+            LocalHarborJobRunner runner = new LocalHarborJobRunner(logging, factory, Path.Combine(root, "scratch")) { Secrets = new SecretMaterialBuilder(null, Path.Combine(root, "secrets")) };
+            TaskCompletionSource<int> exited = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+            HarborLaunchRequest request = new HarborLaunchRequest { JobId = Guid.NewGuid().ToString("N"), Runtime = "ClaudeCode", WorkingDirectory = root, Prompt = "test", JobKind = "Mission", MissionId = "msn_harborrelay", CaptainId = "cpt_x", McpSessionToken = "tok_run" };
+            request.Secrets = new List<HarborSecret> { new HarborSecret { GrantId = "sgr_a", TenantId = "ten_a", RunId = "msn_harborrelay", Name = "deploy", VariableName = "TEST_KEY", Value = value } };
+            await runner.StartAsync(request, admiral.Url, _ => { }, (stream, line) => { }, code => exited.TrySetResult(code), CancellationToken.None).ConfigureAwait(false);
+            AssertTrue(await Task.WhenAny(exited.Task, Task.Delay(30000)).ConfigureAwait(false) == exited.Task, "the run ends");
+            AssertEqual("tok_run", admiral.Tokens.Single());
+            Clean(value, admiral.Bodies.Single(), "what reached the Admiral");
+            string[] given = File.ReadAllText(seen).Split(' ');
+            AssertTrue(given[0] != admiral.Url && given[1] != "tok_run", "the run has neither the Admiral's address nor its token");
+            using System.Net.Http.HttpClient client = new System.Net.Http.HttpClient();
+            await LiveServerSetup.WaitUntilAsync(async () =>
+            {
+                try { using System.Net.Http.HttpResponseMessage late = await PostAsync(client, given[0], given[1], "{}").ConfigureAwait(false); return false; }
+                catch (System.Net.Http.HttpRequestException) { return true; }
+            }, 10000).ConfigureAwait(false);
+            await AssertThrowsAsync<System.Net.Http.HttpRequestException>(() => PostAsync(client, given[0], given[1], "{}"), "the relay ended with the run").ConfigureAwait(false);
+        }
+
+        private static Task<System.Net.Http.HttpResponseMessage> PostAsync(System.Net.Http.HttpClient client, string url, string? token, string body)
+        {
+            System.Net.Http.HttpRequestMessage request = new System.Net.Http.HttpRequestMessage(System.Net.Http.HttpMethod.Post, url) { Content = new System.Net.Http.StringContent(body, Encoding.UTF8, "application/json") };
+            if (token != null) request.Headers.Add("X-Token", token);
+            return client.SendAsync(request);
+        }
+
+        private static LoggingModule Quiet()
+        {
+            LoggingModule logging = new LoggingModule();
+            logging.Settings.EnableConsole = false;
+            return logging;
         }
 
         private static void Register(string value)

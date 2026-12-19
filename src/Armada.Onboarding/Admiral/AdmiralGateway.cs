@@ -239,7 +239,10 @@ namespace Armada.Onboarding.Admiral
                     FindingRetentionDays = entitlements.FindingRetentionDays,
                     MessageRetentionDays = entitlements.MessageRetentionDays,
                     MaxSecrets = entitlements.MaxSecrets,
-                    MaxRegistries = entitlements.MaxRegistries
+                    MaxRegistries = entitlements.MaxRegistries,
+                    MaxStandingOrders = entitlements.MaxStandingOrders,
+                    MaxWakesPerDay = entitlements.MaxWakesPerDay,
+                    MaxTriggers = entitlements.MaxTriggers
                 };
                 CoreModels.TenantEntitlements? saved = await CallAsync(() => client.Tenants.SetEntitlementsAsync(tenantId, body, token)).ConfigureAwait(false);
                 if (saved == null) throw new AdmiralGatewayException(502, "The Admiral returned no entitlements.");
@@ -265,6 +268,9 @@ namespace Armada.Onboarding.Admiral
                     MessageRetentionDays = saved.MessageRetentionDays,
                     MaxSecrets = saved.MaxSecrets,
                     MaxRegistries = saved.MaxRegistries,
+                    MaxStandingOrders = saved.MaxStandingOrders,
+                    MaxWakesPerDay = saved.MaxWakesPerDay,
+                    MaxTriggers = saved.MaxTriggers,
                     LastUpdateUtc = saved.LastUpdateUtc
                 };
             }
@@ -297,7 +303,11 @@ namespace Armada.Onboarding.Admiral
                     InputTokensInRange = usage.InputTokensInRange,
                     OutputTokensInRange = usage.OutputTokensInRange,
                     ArtifactStorageBytes = usage.ArtifactStorageBytes,
-                    ScratchStorageBytes = usage.ScratchStorageBytes
+                    ScratchStorageBytes = usage.ScratchStorageBytes,
+                    ToolServers = usage.ToolServers,
+                    Secrets = usage.Secrets,
+                    Registries = usage.Registries,
+                    ReleasesInRange = usage.ReleasesInRange
                 };
             }
         }

@@ -34,6 +34,9 @@ namespace Test.Shared.Infrastructure
         /// <inheritdoc />
         public override bool SupportsReadOnly => true;
 
+        /// <inheritdoc />
+        public override bool SupportsAskEveryTool => true;
+
         #endregion
 
         #region Private-Members

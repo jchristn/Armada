@@ -76,8 +76,8 @@ namespace Armada.Core.Services
                 Skip(set, server, ToolServerLaunchSkipEnum.HarnessCannot, runtime + " cannot be kept to the server's allowed tools" + (runtime == AgentRuntimeEnum.ClaudeCode ? " until a probe lists them" : ""));
             else if (server.NeedsSecret && !HoldsSecrets(server, secrets))
                 Skip(set, server, ToolServerLaunchSkipEnum.NeedsSecret, "needs a secret that this run is not given. Grant it to the employee for this server");
-            else if (server.NeedsSecret && !ToolServerHarness.CanCarrySecrets(runtime))
-                Skip(set, server, ToolServerLaunchSkipEnum.HarnessCannot, runtime + " cannot give a secret to a tool server without giving it to the whole run");
+            else if (server.NeedsSecret && ToolServerHarness.RefuseSecrets(runtime, server) is string cannot)
+                Skip(set, server, ToolServerLaunchSkipEnum.HarnessCannot, cannot);
             else
                 set.Entries.Add(new ToolServerLaunchEntry
                 {
@@ -113,6 +113,20 @@ namespace Armada.Core.Services
             }
 
             return text.ToString();
+        }
+
+        /// <summary>
+        /// Leave every server out, because the host of the run cannot be given one.
+        /// </summary>
+        /// <param name="set">The set.</param>
+        /// <param name="message">Why.</param>
+        /// <exception cref="ArgumentNullException">Thrown when set is null.</exception>
+        public static void Withdraw(ToolServerLaunchSet set, string message)
+        {
+            ArgumentNullException.ThrowIfNull(set);
+            foreach (ToolServerLaunchEntry entry in set.Entries)
+                set.Skipped.Add(new ToolServerLaunchSkip { ToolServerId = entry.ToolServerId, Name = entry.Name, Reason = ToolServerLaunchSkipEnum.WrongHost, Message = message });
+            set.Entries.Clear();
         }
 
         /// <summary>

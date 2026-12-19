@@ -78,6 +78,7 @@ namespace Armada.Harbor
 
         private readonly HarborAppSettings _Settings;
         private Armada.Runtimes.Logins.RuntimeLoginHostOperations? _RuntimeLoginHandler = null;
+        private Armada.Core.Services.Releases.HarborRegistryProbeHandler? _RegistryProbes = null;
         private readonly LoggingModule _Logging;
         private readonly HarborRuntimeDetector _RuntimeDetector = new HarborRuntimeDetector();
         private LocalHostCommandExecutor? _Executor = null;
@@ -126,8 +127,9 @@ namespace Armada.Harbor
             {
                 _Executor = new LocalHostCommandExecutor();
                 // Values the Admiral sent and those held here, for runs and commands on this host only (AG-8.5).
-                Armada.Core.Services.Secrets.SecretMaterialBuilder secrets = new Armada.Core.Services.Secrets.SecretMaterialBuilder(
-                    Armada.Core.Services.Secrets.HeldSecretProvider.ForHarbor(_Settings.HarborId, HeldSecrets, new[] { HarborAppSettings.SettingsDirectory() }, SendToVaultAsync));
+                Armada.Core.Services.Secrets.SecretProviderSet providers = Armada.Core.Services.Secrets.HeldSecretProvider.ForHarbor(_Settings.HarborId, HeldSecrets, new[] { HarborAppSettings.SettingsDirectory() }, SendToVaultAsync);
+                Armada.Core.Services.Secrets.SecretMaterialBuilder secrets = new Armada.Core.Services.Secrets.SecretMaterialBuilder(providers);
+                _RegistryProbes = new Armada.Core.Services.Releases.HarborRegistryProbeHandler(providers, new Armada.Core.Settings.ArmadaSettings());
                 secrets.Sweep();
                 _Executor.Secrets = secrets;
 
@@ -206,6 +208,7 @@ namespace Armada.Harbor
                     // Probe, discovery, sign-in and import requests for this Harbor's logins run here.
                     client.RuntimeLoginHandler = runtimeLoginHandler;
                     client.HeldSecrets = HeldSecrets;
+                    client.RegistryProbes = _RegistryProbes!.HandleAsync;
                     client.StorageCollector = async storageToken =>
                     {
                         HarborDockSettings storageDocks = _Settings.BuildDockSettings();

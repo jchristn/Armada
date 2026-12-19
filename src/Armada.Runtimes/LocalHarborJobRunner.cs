@@ -356,8 +356,25 @@ namespace Armada.Runtimes
                 CliPermissionPromptSetup.Configure(runtime, request.CliPermissionPolicy.Value, request.PermissionPromptTimeoutSeconds ?? 600);
 
             SecretRunMaterial? secrets = null;
+            SecretMcpRelay? relay = null;
             try
             {
+                if (request.Secrets != null && request.Secrets.Count > 0 && !String.IsNullOrEmpty(request.McpSessionToken)
+                    && Uri.TryCreate(mcpBaseUrl, UriKind.Absolute, out Uri? admiral) && (admiral.Scheme == Uri.UriSchemeHttp || admiral.Scheme == Uri.UriSchemeHttps))
+                {
+                    // The run may hold a value that the Admiral never learns, so its calls to Armada lose it here.
+                    relay = SecretMcpRelay.Start(mcpBaseUrl!, request.McpSessionToken!, _Logging);
+                    SecretMcpRelay started = relay;
+                    runtime.OnProcessExited += (processId, exitCode) => _ = started.DisposeAsync().AsTask();
+                    environment[CaptainThreadMcpPlanner.TokenEnvironmentVariable] = relay.Token;
+                    environment["ARMADA_MCP_URL"] = relay.Url;
+                    if (runtime is BaseAgentRuntime relayed && bindMcp)
+                    {
+                        relayed.McpSessionToken = relay.Token;
+                        relayed.McpRelayUrl = relay.Url;
+                    }
+                }
+
                 if (request.Secrets != null && request.Secrets.Count > 0)
                 {
                     if (!(runtime is ISecretReceiver receiver)) throw new NotSupportedException(runtimeType + " cannot be given secrets on this host.");
@@ -370,6 +387,12 @@ namespace Armada.Runtimes
                         DeliveredGrantIds = secrets.Delivered.Select(d => d.GrantId).Distinct(StringComparer.Ordinal).ToList(),
                         Failed = secrets.Failed.ToList()
                     }));
+                }
+
+                if (request.ToolServers != null && request.ToolServers.Count > 0)
+                {
+                    if (!(runtime is BaseAgentRuntime served)) throw new NotSupportedException(runtimeType + " cannot be given tool servers on this host.");
+                    served.ToolServers = HarborToolServers.Ready(request, secrets, note => jobLog?.WriteNote(note));
                 }
 
                 // The runtime login the Admiral named (ML-2.7): its directory is resolved and validated here, on this host,
@@ -390,6 +413,7 @@ namespace Armada.Runtimes
             catch (Exception ex)
             {
                 if (secrets != null) await secrets.DisposeAsync().ConfigureAwait(false);
+                if (relay != null) await relay.DisposeAsync().ConfigureAwait(false);
                 _LogPaths.TryRemove(jobId, out string? _);
                 jobLog?.WriteNote("launch failed: " + ex.Message);
                 jobLog?.Dispose();

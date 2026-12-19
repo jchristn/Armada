@@ -41,6 +41,7 @@ namespace Test.Shared.Suites.E2E
                 Case("a_scoped_token_reveals_only_its_secrets", "A personal token reveals what its scope names, without a reason; every other credential is refused", TestTags.Negative, ScopedAsync),
                 Case("a_scope_is_suspended_when_its_setter_loses_the_role", "A scope whose admin was demoted stops until another admin sets it again", TestTags.Negative, SuspendedAsync),
                 Case("an_unreadable_value_is_not_revealable", "A value under another master key answers NotRevealable with where it lives", TestTags.Negative, NotRevealableAsync),
+                Case("a_grant_is_told_to_the_tenant", "secret.granted and secret.grant_revoked reach the tenant's people without the value, and no other tenant", TestTags.Negative, GrantEventsAsync),
                 Case("admins_are_told_without_the_value", "secret.revealed reaches the tenant's admins, without the value, and nobody else", TestTags.Negative, EventAsync),
                 Case("the_value_is_kept_nowhere", "After writing and revealing over REST and the socket no file of the Admiral and no span holds the value", TestTags.Negative, TraceAsync),
                 Case("no_relay_and_no_reveal_tool", "The relay refuses every write and reveal; MCP lists secrets without values and has no tool that reveals", TestTags.Negative, RelayAsync),
@@ -188,6 +189,38 @@ namespace Test.Shared.Suites.E2E
             HttpResponseMessage response = await RevealAsync(client, secret.Id, "why", server.Admin.Session, server.Admin.Elevation).ConfigureAwait(false);
             await CredentialApi.AssertRefusedAsync(ActRefusal.NotRevealable, 409, response, "another key").ConfigureAwait(false);
             AssertEqual(0L, (await RevealsAsync(client, server.Admin.Session).ConfigureAwait(false)).TotalRecords, "nothing recorded");
+        }
+
+        private static async Task GrantEventsAsync(CancellationToken ct)
+        {
+            using InProcessArmadaServer server = await StartAsync().ConfigureAwait(false);
+            using HttpClient client = Anonymous(server);
+            Secret secret = await CreateAsync(server, client, "passed").ConfigureAwait(false);
+            Employee employee = (await server.Server!.Database.Employees.EnumerateAsync(new ScopedEnumerationFilter { TenantId = Constants.DefaultTenantId }, null, ct).ConfigureAwait(false)).First(e => e.Duties.Contains(DutyEnum.Build));
+            E2ETenantUser member = await E2ETenantUser.CreateAsync(server.Client, "member", false, Constants.DefaultTenantId).ConfigureAwait(false);
+            E2ETenantUser stranger = await E2ETenantUser.CreateAsync(server.Client, "stranger", true).ConfigureAwait(false);
+            int port = server.Settings.AdmiralPort;
+            using WebSocketTestClient told = await WebSocketTestClient.ConnectAsync(port, member.BearerToken).ConfigureAwait(false);
+            using WebSocketTestClient outside = await WebSocketTestClient.ConnectAsync(port, stranger.BearerToken).ConfigureAwait(false);
+            foreach (WebSocketTestClient socket in new[] { told, outside })
+            {
+                await socket.SendAsync(new Dictionary<string, object> { ["Route"] = "subscribe" }).ConfigureAwait(false);
+                AssertNotNull(await socket.WaitForAsync(m => E2eWebSocketFrame.IsType(m, "status.snapshot")).ConfigureAwait(false), "subscribed");
+            }
+
+            HttpResponseMessage granted = await Send(client, HttpMethod.Post, "/api/v1/secret-grants", new { Secret = secret.Id, Employee = employee.Id, VariableName = "TEST_KEY", Scopes = new[] { new { Kind = "Vessel", Value = "*" } } }, server.Admin.Session, server.Admin.Elevation).ConfigureAwait(false);
+            AssertTrue(granted.IsSuccessStatusCode, await granted.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
+            SecretGrant grant = await JsonHelper.DeserializeAsync<SecretGrant>(granted).ConfigureAwait(false);
+            AssertTrue((await Send(client, HttpMethod.Delete, "/api/v1/secret-grants/" + grant.Id, null, server.Admin.Session, server.Admin.Elevation).ConfigureAwait(false)).IsSuccessStatusCode, "revoked");
+            foreach (string type in new[] { SecretGrant.GrantedEventType, SecretGrant.RevokedEventType })
+            {
+                string? frame = await told.WaitForAsync(m => E2eWebSocketFrame.IsType(m, type)).ConfigureAwait(false);
+                AssertNotNull(frame, type);
+                AssertContains(grant.Id, frame);
+                AssertContains(employee.Id, frame);
+                AssertFalse(frame.Contains(Value, StringComparison.Ordinal), "without its value");
+                AssertFalse(outside.Received().Any(m => E2eWebSocketFrame.IsType(m, type)), "another tenant hears nothing");
+            }
         }
 
         private static async Task EventAsync(CancellationToken ct)

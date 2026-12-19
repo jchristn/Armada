@@ -75,6 +75,11 @@ namespace Armada.Server
         /// <summary>What a Harbor shows for the job; null on the Admiral host.</summary>
         public HarborLaunchDisplay? Display { get; init; } = null;
 
+        /// <summary>
+        /// Whether every tool call is put to Armada first (a Publish stage, AG-8.12).
+        /// </summary>
+        public bool AskEveryTool { get; init; } = false;
+
         /// <summary>Whether the harness runs in its own read-only mode: a shadow run (AG-3.7).</summary>
         public bool ReadOnly { get; init; } = false;
 

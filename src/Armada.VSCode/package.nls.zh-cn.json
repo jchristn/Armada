@@ -229,5 +229,20 @@
   "welcome.armadaReports.connecting": "正在连接到 Armada 上将...",
   "welcome.armadaReports.connect": "连接到 Armada 上将，以阅读高管的报告。\n[连接](command:armada.connect)",
   "welcome.armadaStandingOrders.connecting": "正在连接到 Armada 上将...",
-  "welcome.armadaStandingOrders.connect": "连接到 Armada 上将，以查看员工自行照看的事务。\n[连接](command:armada.connect)"
+  "welcome.armadaStandingOrders.connect": "连接到 Armada 上将，以查看员工自行照看的事务。\n[连接](command:armada.connect)",
+  "command.armada.releases.refresh": "刷新发布",
+  "command.armada.releases.more": "加载更多发布",
+  "command.armada.release.open": "打开发布...",
+  "command.armada.release.review": "查看发布版本号...",
+  "command.armada.release.approve": "批准发布",
+  "command.armada.release.reject": "拒绝发布",
+  "command.armada.release.retry": "重试发布...",
+  "command.armada.release.accept": "仍然继续发布...",
+  "command.armada.release.cancel": "停止发布...",
+  "command.armada.release.withdraw": "撤回发布...",
+  "command.armada.release.settle": "关闭留给人处理的仓库",
+  "view.armadaReleases.name": "发布",
+  "view.armadaReleases.contextualTitle": "Armada: 发布",
+  "welcome.armadaReleases.connecting": "正在连接到 Armada 上将...",
+  "welcome.armadaReleases.connect": "连接到 Armada Admiral 以查看发布的进展。\n[连接](command:armada.connect)"
 }

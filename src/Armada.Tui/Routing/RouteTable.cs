@@ -76,6 +76,14 @@ namespace Armada.Tui.Routing
             new HubTab("trips", "Limits reached", "GuardTripsScreen", "AG-7.24"),
             new HubTab("budgets", "Budgets", "BudgetsScreen", "AG-7.24"));
 
+        /// <summary>
+        /// Sections of Settings, Vault: the secrets, who may use them, and which run received one.
+        /// </summary>
+        public static HubDefinition VaultSections { get; } = new HubDefinition(TabLinks.SectionParam,
+            new HubTab("secrets", "Secrets", "VaultScreen", "AG-8.29"),
+            new HubTab("grants", "Who uses them", "SecretGrantsScreen", "AG-8.29"),
+            new HubTab("uses", "Uses", "SecretUsesScreen", "AG-8.29"));
+
         #endregion
 
         #region Public-Methods
@@ -151,6 +159,7 @@ namespace Armada.Tui.Routing
                 new HubTab("deployments", "Deployments", "DeploymentsScreen", "W5.1"),
                 new HubTab("environments", "Environments", "EnvironmentsScreen", "W5.2"),
                 new HubTab("releases", "Releases", "ReleasesScreen", "W5.3"),
+                new HubTab("registries", "Registries", "RegistriesScreen", "AG-8.29"),
                 new HubTab("incidents", "Incidents", "IncidentsScreen", "W5.4"),
                 new HubTab("checks", "Checks", "ChecksScreen", "W5.5"),
                 new HubTab("runbooks", "Runbooks", "RunbooksScreen", "W5.6"));
@@ -165,7 +174,7 @@ namespace Armada.Tui.Routing
                 new HubTab("tenants", "Tenants", "TenantsScreen", "W7.9", true, false),
                 new HubTab("users", "Users", "UsersScreen", "W7.9", false, true),
                 new HubTab("access", "Access", "AccessScreen", "AG-2.38"),
-                new HubTab("vault", "Vault", "VaultScreen", "AG-4.27"),
+                new HubTab("vault", "Vault", "VaultSectionsScreen", "AG-8.29"),
                 new HubTab("a2a", "A2A", "A2AScreen", "AG-4.27", false, true),
                 new HubTab("notifications", "Notifications", "NotificationsScreen", "AG-5.23"),
                 new HubTab("guards", "Guards", "GuardSectionsScreen", "AG-7.24"),
@@ -282,6 +291,9 @@ namespace Armada.Tui.Routing
             r.Add(Redirect("/releases", "/delivery?tab=releases"));
             r.Add(Screen("/releases/new", "New Release", "ReleaseScreen", "W5.3"));
             r.Add(Screen("/releases/:id", "Release", "ReleaseScreen", "W5.3"));
+            r.Add(Redirect("/registries", TabLinks.RegistriesPath));
+            r.Add(Screen("/registries/:id", "Registry", "RegistryScreen", "AG-8.29"));
+            r.Add(Redirect("/vault", TabLinks.VaultPath));
             r.Add(Redirect("/incidents", "/delivery?tab=incidents"));
             r.Add(Screen("/incidents/:id", "Incident", "IncidentScreen", "W5.4"));
             r.Add(Redirect("/runbooks", "/delivery?tab=runbooks"));

@@ -40,10 +40,16 @@ namespace Armada.Core.Services
         /// </summary>
         public const string GeminiSystemSettingsFileName = "gemini-system-settings.json";
 
+        /// <summary>
+        /// The Claude Code settings of a launch whose every command is put to Armada.
+        /// </summary>
+        public const string AskEveryToolSettingsFileName = "ask-every-tool.json";
+
         #endregion
 
         #region Private-Members
 
+        private const string _AskEveryToolSettings = "{\n  \"permissions\": { \"ask\": [\"Bash\"] },\n  \"sandbox\": { \"autoAllowBashIfSandboxed\": false },\n  \"disableAllHooks\": true\n}\n";
         private const string CursorTokenReference = "${env:" + CaptainThreadMcpPlanner.TokenEnvironmentVariable + "}";
 
         /// <summary>
@@ -132,8 +138,23 @@ namespace Armada.Core.Services
                 servers[CaptainThreadMcpPlanner.ServerName] = new JsonObject { ["type"] = "http", ["url"] = url, ["headers"] = new JsonObject { ["X-Token"] = token } };
             ToolServerMcpConfig.AddClaudeCode(request.ToolServers, servers, plan);
             plan.FilesToWrite.Add(new IsolationConfigFile("armada-mcp.json", new JsonObject { ["mcpServers"] = servers }.ToJsonString(_Indented)));
-            plan.ExtraArguments.Add("--setting-sources");
-            plan.ExtraArguments.Add("project,local");
+            if (request.AskEveryTool)
+            {
+                // No settings file is read, and an ask rule wins over an allow rule of any other source, managed settings
+                // included. Only the shell is left of the built-in tools, and Armada decides each command.
+                plan.FilesToWrite.Add(new IsolationConfigFile(AskEveryToolSettingsFileName, _AskEveryToolSettings));
+                plan.ExtraArguments.Add("--setting-sources=");
+                plan.ExtraArguments.Add("--settings");
+                plan.ExtraArguments.Add(Path.Combine(request.ScopedConfigDirectory, AskEveryToolSettingsFileName));
+                plan.ExtraArguments.Add("--tools");
+                plan.ExtraArguments.Add("Bash");
+            }
+            else
+            {
+                plan.ExtraArguments.Add("--setting-sources");
+                plan.ExtraArguments.Add("project,local");
+            }
+
             plan.ExtraArguments.Add("--strict-mcp-config");
             plan.ExtraArguments.Add("--mcp-config");
             plan.ExtraArguments.Add(Path.Combine(request.ScopedConfigDirectory, "armada-mcp.json"));
@@ -158,7 +179,7 @@ namespace Armada.Core.Services
                 }
             }
 
-            ToolServerMcpConfig.AddCodex(request.ToolServers, names, plan);
+            ToolServerMcpConfig.AddCodex(request.ToolServers, names, request.ScopedConfigDirectory, request.HostCodexConfigToml, plan);
             if (url == null) return;
             // 'codex exec' runs with approval policy "never" and refuses MCP calls without this mode. Armada decides them.
             plan.ExtraArguments.Add("-c");
@@ -215,7 +236,7 @@ namespace Armada.Core.Services
             JsonObject servers = new JsonObject();
             foreach (string name in names)
                 servers[name] = new JsonObject { ["url"] = url, ["headers"] = new JsonObject { ["X-Token"] = CursorTokenReference } };
-            ToolServerMcpConfig.AddKeyed(request.ToolServers, servers);
+            ToolServerMcpConfig.AddKeyed(request.ToolServers, request.ScopedConfigDirectory, plan, servers);
 
             plan.FilesToWrite.Add(new IsolationConfigFile(Path.Combine(".cursor", "mcp.json"), new JsonObject { ["mcpServers"] = servers }.ToJsonString(_Indented))
             {
@@ -248,7 +269,7 @@ namespace Armada.Core.Services
                 });
             }
 
-            ToolServerMcpConfig.AddMux(request.ToolServers, servers);
+            ToolServerMcpConfig.AddMux(request.ToolServers, request.ScopedConfigDirectory, plan, servers);
             plan.FilesToWrite.Add(new IsolationConfigFile("mcp-servers.json", new JsonObject { ["servers"] = servers }.ToJsonString(_Indented)));
             plan.ExtraArguments.Add("--mcp-config");
             plan.ExtraArguments.Add(Path.Combine(request.ScopedConfigDirectory, "mcp-servers.json"));

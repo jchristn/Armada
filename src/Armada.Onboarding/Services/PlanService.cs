@@ -130,7 +130,10 @@ namespace Armada.Onboarding.Services
                 MaxScratchStorageBytes = plan.Entitlements.MaxScratchStorageBytes,
                 MaxToolServers = plan.Entitlements.MaxToolServers,
                 MaxSecrets = plan.Entitlements.MaxSecrets,
-                MaxRegistries = plan.Entitlements.MaxRegistries
+                MaxRegistries = plan.Entitlements.MaxRegistries,
+                MaxStandingOrders = plan.Entitlements.MaxStandingOrders,
+                MaxWakesPerDay = plan.Entitlements.MaxWakesPerDay,
+                MaxTriggers = plan.Entitlements.MaxTriggers
             };
         }
 
