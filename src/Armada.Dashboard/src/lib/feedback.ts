@@ -130,7 +130,7 @@ export function recommendedOption(escalation: Pick<Escalation, 'options' | 'reco
 /** What was answered: the option that was chosen, the words, or both. */
 export function escalationAnswerText(escalation: Pick<Escalation, 'options' | 'answerOption' | 'answerText'>): string | null {
   const option = escalation.answerOption ? escalation.options[escalation.answerOption - 1]?.label : null;
-  return [option, escalation.answerText].filter(Boolean).join('\n') || null;
+  return [option, escalation.answerText].filter(Boolean).join(': ') || null;
 }
 
 // Consults

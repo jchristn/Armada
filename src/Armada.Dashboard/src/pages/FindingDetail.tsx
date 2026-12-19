@@ -15,6 +15,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import { feedbackHref, FINDING_ACT_TEXT, FINDING_DISPOSITION_TEXT, FINDING_SEVERITY_TEXT, FINDING_STATE_HELP_TEXT, FINDING_SUBJECT_TEXT, findingCheckText, findingHref, findingPlace, findingTitle, findingUpheldText } from '../lib/feedback';
+import { clipText } from '../lib/clipText';
 import { lineageHref } from '../lib/lineages';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
 import { useRecord } from '../lib/useRecord';
@@ -38,8 +39,8 @@ export default function FindingDetail() {
   const names = useActorNames([found?.finding.authorEmployeeId, found?.finding.addresseeEmployeeId, ...(found?.events ?? []).map((event) => event.actorEmployeeId)]);
 
   const list = feedbackHref('findings');
-  const title = found ? findingTitle(found.finding) : t('Finding');
-  const breadcrumb = [{ label: t('Findings'), to: list }, { label: found ? title : id }];
+  const title = found ? clipText(findingTitle(found.finding), 160) : t('Finding');
+  const breadcrumb = [{ label: t('Findings'), to: list }, { label: found ? clipText(title, 60) : id }];
   if (!record.value || !found) return <div><PageHeader breadcrumb={breadcrumb} title={title} /><RecordPlaceholder record={record} missing={t('Finding not found.')} backTo={list} backLabel={t('Open Findings')} /></div>;
 
   const { finding, events } = found;
@@ -64,8 +65,8 @@ export default function FindingDetail() {
         )} />
       {record.problem && <ErrorState message={record.problem} onRetry={() => void record.reload()} />}
       <section className="card" aria-labelledby="finding-what">
-        <div className="authority-sections-head"><h3 id="finding-what">{t('What is wrong')}</h3><KindMark kind="finding" /></div>
-        <p className="feedback-text">{finding.scenario}</p>
+        <h3 id="finding-what" className="kind-heading"><KindMark kind="finding" signOnly />{t('What is wrong')}</h3>
+        {finding.scenario.trim() !== title && <p className="feedback-text">{finding.scenario}</p>}
         {finding.requiredFix && <><h4>{t('What would settle it')}</h4><p className="feedback-text">{finding.requiredFix}</p></>}
         {finding.evidence && <details className="ask-confirm-details"><summary>{t('What it points to')}</summary><pre className="feedback-text is-code">{finding.evidence}</pre></details>}
         <dl className="approval-facts">
@@ -94,7 +95,7 @@ export default function FindingDetail() {
       )}
       {dispute && (
         <section className="card" aria-labelledby="finding-dispute">
-          <div className="authority-sections-head"><h3 id="finding-dispute">{t('The two sides')}</h3><KindMark kind="dispute" /></div>
+          <h3 id="finding-dispute" className="kind-heading"><KindMark kind="dispute" signOnly />{t('The two sides')}</h3>
           <DisputeView dispute={dispute} onDecided={() => done(t('Your decision is sent to both.'))} />
         </section>
       )}

@@ -36,7 +36,7 @@ export default function LeaveMessageDialog({ employee, onClose, onSent }: { empl
           <button type="submit" form={id} className="btn btn-primary" disabled={busy || !body.trim()}>{busy ? t('Sending...') : t('Send')}</button>
         </>
       )}>
-      <form id={id} onSubmit={(event) => void send(event)}>
+      <form id={id} className="dialog-stack" onSubmit={(event) => void send(event)}>
         {error && <div className="alert alert-error" role="alert">{error}</div>}
         <div className="form-group"><label htmlFor={`${id}-subject`}>{t('Subject (optional)')}</label><input id={`${id}-subject`} value={subject} maxLength={200} disabled={busy} onChange={(event) => setSubject(event.target.value)} /></div>
         <div className="form-group"><label htmlFor={`${id}-body`}>{t('Message')}</label><textarea id={`${id}-body`} rows={6} required value={body} maxLength={16000} disabled={busy} onChange={(event) => setBody(event.target.value)} /></div>

@@ -54,7 +54,7 @@ export default function BudgetDialog({ initial, onClose, onSaved }: { initial?: 
           <button type="submit" form={id} className="btn btn-primary" disabled={busy || !!problem}>{busy ? t('Saving...') : t('Save')}</button>
         </>
       )}>
-      <form id={id} onSubmit={(event) => void save(event)}>
+      <form id={id} className="dialog-stack" onSubmit={(event) => void save(event)}>
         {error && <div className="alert alert-error" role="alert">{error}</div>}
         {select<BudgetScope>('scope', t('What it is for'), draft.scope, BUDGET_SCOPE_TEXT, (scope) => change({ scope, scopeId: '' }))}
         {(draft.scope === 'Employee' || draft.scope === 'Subtree') && (

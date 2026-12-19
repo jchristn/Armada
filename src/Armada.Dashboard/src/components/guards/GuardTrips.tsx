@@ -54,10 +54,12 @@ export default function GuardTrips() {
       />
       {open && (
         <DialogShell open title={t(GUARD_NAME_TEXT[open.guard] ?? open.guard)} subtitle={formatDateTime(open.createdUtc)} onClose={() => setOpen(null)}>
+          <div className="dialog-stack">
           <p><strong>{guardTripText(t, open, format)}</strong></p>
           <p className="text-dim">{t(GUARD_HELP_TEXT[open.guard] ?? open.detail)}</p>
-          <p>{t(GUARD_ACTION_TEXT[open.action] ?? open.action)}.{open.escalationId && <> <Link to={escalationHref(open.escalationId)}>{t('Open the question')}</Link></>}</p>
+          <p>{t(GUARD_ACTION_TEXT[open.action] ?? open.action)}{open.escalationId && <> <Link to={escalationHref(open.escalationId)}>{t('Open the question')}</Link></>}</p>
           {open.chain.length > 0 ? <><h4>{t('What led to it')}</h4><GuardChain acts={open.chain} /></> : <p className="text-dim">{open.detail}</p>}
+          </div>
         </DialogShell>
       )}
     </>

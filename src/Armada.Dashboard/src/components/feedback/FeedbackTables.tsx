@@ -74,7 +74,7 @@ function useWhen() {
   };
 }
 
-const ident = (href: string, text: string) => <Link to={href} onClick={(e) => e.stopPropagation()}>{text}</Link>;
+const ident = (href: string, text: string) => <div className="feedback-cell"><Link to={href} onClick={(e) => e.stopPropagation()}>{text}</Link></div>;
 
 export function DisputesTable(props: FeedbackTableProps) {
   const { t } = useLocale();
@@ -109,7 +109,7 @@ export function EscalationsTable(props: FeedbackTableProps) {
         { key: 'question', label: t('Question'), required: true, render: (row) => <>{ident(escalationHref(row.id), row.question)}{row.blocking && row.state === 'Open' && <div className="text-dim">{t('The work stands still until it is answered.')}</div>}</> },
         { key: 'asker', label: t('Asked by'), render: (row) => <Actor employeeId={row.employeeId} names={names} /> },
         { key: 'holder', label: t('Who answers'), render: (row) => (row.state === 'Answered' ? <Actor employeeId={row.answeredByEmployeeId} userId={row.answeredByUserId} names={names} /> : row.state === 'Open' ? <Actor employeeId={row.holderEmployeeId} names={names} empty={t(ESCALATION_LEVEL_TEXT[row.level])} /> : '-') },
-        { key: 'answer', label: t('Answer'), render: (row) => escalationAnswerText(row) ?? '-' },
+        { key: 'answer', label: t('Answer'), cellTitle: (row) => escalationAnswerText(row) ?? '', render: (row) => <div className="feedback-cell">{escalationAnswerText(row) ?? '-'}</div> },
         { key: 'state', label: t('Status'), render: (row) => <StateTag state={row.state} label={ESCALATION_STATE_TEXT[row.state]} /> },
         when('when', t('Asked'), (row) => row.createdUtc),
       ]}
@@ -131,7 +131,7 @@ export function ConsultsTable(props: FeedbackTableProps) {
         { key: 'question', label: t('Question'), required: true, render: (row) => ident(consultHref(row.id), row.questionText) },
         { key: 'asker', label: t('Asked by'), render: (row) => <Actor employeeId={row.askerEmployeeId} name={row.askerName} names={names} /> },
         { key: 'employee', label: t('Asked'), render: (row) => <Actor employeeId={row.employeeId} name={row.employeeName} names={names} /> },
-        { key: 'answer', label: t('Answer'), render: (row) => row.answerText ?? '-' },
+        { key: 'answer', label: t('Answer'), cellTitle: (row) => row.answerText ?? '', render: (row) => <div className="feedback-cell">{row.answerText ?? '-'}</div> },
         { key: 'state', label: t('Status'), render: (row) => <StateTag state={row.state} tone={CONSULT_TONES[row.state]} label={CONSULT_STATE_TEXT[row.state] ?? row.state} help={CONSULT_STATE_HELP_TEXT[row.state]} /> },
         when('when', t('When'), (row) => row.createdUtc),
       ]}

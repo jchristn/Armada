@@ -60,7 +60,7 @@ export default function FindingsTable({ tableKey, of, emptyMessage, filters, onT
   const columns: DataTableColumn<Finding>[] = [
     {
       key: 'finding', label: t('Finding'), required: true,
-      render: (row) => <><Link to={findingHref(row.id)} onClick={(e) => e.stopPropagation()}>{findingTitle(row)}</Link><div className="text-dim">{findingPlace(row) ?? t(FINDING_SUBJECT_TEXT[row.subjectKind] ?? row.subjectKind)}{row.severity === 'Blocking' && ` · ${t(FINDING_SEVERITY_TEXT.Blocking)}`}</div></>,
+      render: (row) => <><div className="feedback-cell"><Link to={findingHref(row.id)} onClick={(e) => e.stopPropagation()}>{findingTitle(row)}</Link></div><div className="text-dim">{findingPlace(row) ?? t(FINDING_SUBJECT_TEXT[row.subjectKind] ?? row.subjectKind)}{row.severity === 'Blocking' && ` · ${t(FINDING_SEVERITY_TEXT.Blocking)}`}</div></>,
     },
     { key: 'author', label: t('Raised by'), render: (row) => <Actor employeeId={row.authorEmployeeId} name={row.authorEmployeeName} userId={row.authorUserId} names={names} /> },
     { key: 'addressee', label: t('Addressed to'), headerTitle: t('Who has to answer it.'), render: (row) => <Actor employeeId={row.addresseeEmployeeId} name={row.addresseeEmployeeName} userId={row.addresseeUserId} names={names} /> },

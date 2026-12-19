@@ -2,6 +2,7 @@ import { useLocale } from '../../context/LocaleContext';
 import { useEmployeeNames } from '../../lib/useEmployeeNames';
 import { useUserNames } from '../../lib/useUserNames';
 import EmployeeRef from '../employees/EmployeeRef';
+import './Feedback.css';
 
 interface ActorProps {
   employeeId?: string | null;

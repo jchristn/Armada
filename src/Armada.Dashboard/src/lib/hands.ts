@@ -32,13 +32,15 @@ export interface HandSources {
 
 export function buildHands(detail: Pick<LineageDetail, 'lineage' | 'missions'>, sources: HandSources = {}): HandGraph {
   const root = detail.lineage.rootEmployeeId ?? PERSON_NODE;
-  const nodes = new Map<string, HandNode>([[root, { id: root, hop: null }]]);
+  // Where a person asked for it the drawing starts at them, else at the employee it started with.
+  const start = detail.lineage.rootKind === 'Person' ? PERSON_NODE : root;
+  const nodes = new Map<string, HandNode>([[start, { id: start, hop: null }]]);
   const edges = new Map<string, HandEdge>();
 
   const touch = (id: string, hop: number | null) => {
     const node = nodes.get(id);
-    if (!node) nodes.set(id, { id, hop });
-    else if (hop != null) node.hop = Math.max(node.hop ?? 0, hop);
+    if (!node) nodes.set(id, { id, hop: id === PERSON_NODE ? null : hop });
+    else if (hop != null && id !== PERSON_NODE) node.hop = Math.max(node.hop ?? 0, hop);
   };
   const add = (kind: HandKind, from: string | null | undefined, to: string | null | undefined, hop: number | null, personal = false) => {
     const source = from || PERSON_NODE;
@@ -51,6 +53,7 @@ export function buildHands(detail: Pick<LineageDetail, 'lineage' | 'missions'>, 
     if (edge) { edge.count += 1; if (hop != null) edge.hop = Math.max(edge.hop ?? 0, hop); } else edges.set(key, { from: source, to: target, kind, count: 1, hop });
   };
 
+  if (start !== root && !(sources.tasks ?? []).some((task) => !task.callerEmployeeId && task.employeeId === root)) add('work', start, root, null);
   const tasks = (sources.tasks ?? []).filter((task) => task.kind !== 'Consult');
   const giver = new Map<string, string | null>();
   for (const task of tasks) {
@@ -82,14 +85,15 @@ export interface HandLayout { boxes: HandBox[]; paths: HandPath[]; width: number
 export function layoutHands(graph: HandGraph): HandLayout {
   const depth = new Map<string, number>();
   if (graph.nodes.length > 0) depth.set(graph.nodes[0].id, 0);
-  const queue = graph.nodes.slice(0, 1).map((node) => node.id);
-  while (queue.length > 0) {
-    const id = queue.shift()!;
-    // Work decides the column where it can; the other hands place whoever got no work.
-    const next = [...graph.edges].filter((edge) => edge.from === id || edge.to === id).sort((a, b) => HAND_KINDS.indexOf(a.kind) - HAND_KINDS.indexOf(b.kind));
-    for (const edge of next) {
-      const other = edge.from === id ? edge.to : edge.from;
-      if (!depth.has(other)) { depth.set(other, depth.get(id)! + 1); queue.push(other); }
+  // Work decides the column where it can; the other hands place whoever got no work.
+  for (const edges of [graph.edges.filter((edge) => edge.kind === 'work'), graph.edges]) {
+    const queue = [...depth.keys()];
+    while (queue.length > 0) {
+      const id = queue.shift()!;
+      for (const edge of edges) {
+        const other = edge.from === id ? edge.to : edge.to === id ? edge.from : null;
+        if (other && !depth.has(other)) { depth.set(other, depth.get(id)! + 1); queue.push(other); }
+      }
     }
   }
   const rows = new Map<number, number>();
@@ -101,7 +105,10 @@ export function layoutHands(graph: HandGraph): HandLayout {
   });
   const at = new Map(boxes.map((box) => [box.node.id, box]));
   const lanes = new Map<string, number>();
+  const tallest = Math.max(1, ...rows.values());
+  const floor = PADDING + tallest * HAND_NODE_HEIGHT + (tallest - 1) * ROW_GAP;
   let right = 0;
+  let passing = 0;
   const paths = graph.edges.flatMap((edge): HandPath[] => {
     const from = at.get(edge.from);
     const to = at.get(edge.to);
@@ -116,19 +123,27 @@ export function layoutHands(graph: HandGraph): HandLayout {
       const x = from.x + HAND_NODE_WIDTH;
       const bend = x + COLUMN_GAP / 2 + lane * LANE;
       right = Math.max(right, bend);
-      return [{ edge, d: `M ${x} ${y1} C ${bend} ${y1}, ${bend} ${y2}, ${x} ${y2}`, labelX: x + (bend - x) * 0.75, labelY: (y1 + y2) / 2 }];
+      return [{ edge, d: `M ${x} ${y1} C ${bend} ${y1}, ${bend} ${y2}, ${x} ${y2}`, labelX: x + (bend - x) * 0.75, labelY: (y1 + y2) / 2 + (lane % 2 === 0 ? -1 : 1) * LANE }];
     }
     const forward = to.x > from.x;
     const x1 = forward ? from.x + HAND_NODE_WIDTH : from.x;
     const x2 = forward ? to.x : to.x + HAND_NODE_WIDTH;
+    if (Math.abs(to.x - from.x) > HAND_NODE_WIDTH + COLUMN_GAP) {
+      // Past a column: below every employee, so that no line runs through somebody it does not concern.
+      passing += 1;
+      const y = floor + passing * LANE * 1.5;
+      const step = forward ? 1 : -1;
+      const down = x1 + step * 70;
+      const up = x2 - step * 70;
+      return [{ edge, d: `M ${x1} ${y1} C ${x1 + step * 50} ${y1}, ${x1 + step * 20} ${y}, ${down} ${y} L ${up} ${y} C ${x2 - step * 20} ${y}, ${x2 - step * 50} ${y2}, ${x2} ${y2}`, labelX: (down + up) / 2, labelY: y }];
+    }
     const curve = (x2 - x1) / 2;
     return [{ edge, d: `M ${x1} ${y1} C ${x1 + curve} ${y1}, ${x2 - curve} ${y2}, ${x2} ${y2}`, labelX: (x1 + x2) / 2, labelY: (y1 + y2) / 2 }];
   });
   const columns = Math.max(1, ...[...rows.keys()].map((column) => column + 1));
-  const tallest = Math.max(1, ...rows.values());
   return {
     boxes, paths,
     width: Math.max(PADDING * 2 + columns * HAND_NODE_WIDTH + (columns - 1) * COLUMN_GAP, right + PADDING * 3),
-    height: PADDING * 2 + tallest * HAND_NODE_HEIGHT + (tallest - 1) * ROW_GAP,
+    height: floor + PADDING + passing * LANE * 1.5,
   };
 }

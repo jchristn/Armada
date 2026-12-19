@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { apiErrorMessage, dismissInboxNotices, getInbox, getMissionBlackBox, getMissionBlackBoxBrief, retryMissionLanding } from 'armada-ai-client';
 import { copyToClipboard } from '../components/shared/CopyButton';
@@ -80,6 +80,16 @@ export default function Inbox() {
   useEffect(() => {
     if (wantedHere) document.getElementById(`item-${wanted}`)?.scrollIntoView?.({ block: 'center' });
   }, [wanted, wantedHere]);
+
+  // The card that was answered goes away with the button that had the focus: go on at the top of what is left.
+  const listRef = useRef<HTMLDivElement>(null);
+  async function acted() {
+    await load();
+    window.setTimeout(() => {
+      if (document.activeElement && document.activeElement !== document.body) return;
+      listRef.current?.querySelector<HTMLElement>('[data-inbox-heading]')?.focus({ preventScroll: true });
+    }, 0);
+  }
 
   async function dismiss(ids?: string[]) {
     try {
@@ -163,7 +173,7 @@ export default function Inbox() {
               }} />
             )}
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
             <span
               className="tag"
               style={{ color: severityColor(item.severity), borderColor: severityColor(item.severity), whiteSpace: 'nowrap' }}
@@ -237,12 +247,12 @@ export default function Inbox() {
   // Several items of one kind from one piece of work stand under one line.
   function renderList(list: InboxItem[], render: (item: InboxItem, index: number) => ReactNode, openGroups = false) {
     return groupInbox(list).map((group, index) => (group.length === 1 ? render(group[0], index) : (
-      <InboxGroup key={group[0].groupKey} items={group} open={openGroups || group.some(isWanted)} onChanged={() => { void load(); }}>{group.map(render)}</InboxGroup>
+      <InboxGroup key={group[0].groupKey} items={group} open={openGroups || group.some(isWanted)} onChanged={() => { void acted(); }}>{group.map(render)}</InboxGroup>
     )));
   }
 
   function renderDecision(item: InboxItem, index: number) {
-    if (isFeedbackItem(item)) return <FeedbackItemCard key={inboxItemKey(item, index)} item={item} highlighted={isWanted(item)} onChanged={() => { void load(); }} />;
+    if (isFeedbackItem(item)) return <FeedbackItemCard key={inboxItemKey(item, index)} item={item} highlighted={isWanted(item)} onChanged={() => { void acted(); }} />;
     return renderItem(item, index);
   }
 
@@ -287,27 +297,28 @@ export default function Inbox() {
         </div>
       </div>
 
+      <div ref={listRef}>
       {!loaded ? (
         <LoadingIndicator compact label={t('Loading...')} />
       ) : items.length === 0 ? (
         <div className="playbook-empty-state">
-          <strong>{t('You are all caught up.')}</strong>
+          <strong tabIndex={-1} data-inbox-heading>{t('You are all caught up.')}</strong>
           <span>{t('Nothing needs your attention right now.')}</span>
         </div>
       ) : (
         <>
           {approvals.length > 0 && (
             <section aria-label={t('Waiting for your approval')} style={{ marginBottom: '1rem' }}>
-              <h2 style={{ fontSize: '1rem', margin: '0 0 0.5rem' }} title={t('Requests that cannot continue until you approve or deny them, such as review gates, deployments and captain tool permissions.')}>{t('Waiting for your approval')} ({approvals.length})</h2>
+              <h2 tabIndex={-1} data-inbox-heading style={{ fontSize: '1rem', margin: '0 0 0.5rem' }} title={t('Requests that cannot continue until you approve or deny them, such as review gates, deployments and captain tool permissions.')}>{t('Waiting for your approval')} ({approvals.length})</h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                {cards.length > 0 && <PendingApprovals items={cards} onChanged={() => { void load(); }} />}
+                {cards.length > 0 && <PendingApprovals items={cards} onChanged={() => { void acted(); }} />}
                 {renderList(approvals.filter((item) => !isCardItem(item)), renderDecision, true)}
               </div>
             </section>
           )}
           {interventions.length > 0 && (
             <section aria-label={t('Needs intervention')}>
-              <h2 style={{ fontSize: '1rem', margin: '0 0 0.5rem' }} title={t('Problems Armada could not resolve on its own, such as failed missions, failed landings or merges, and stalled captains.')}>{t('Needs intervention')} ({interventions.length})</h2>
+              <h2 tabIndex={-1} data-inbox-heading style={{ fontSize: '1rem', margin: '0 0 0.5rem' }} title={t('Problems Armada could not resolve on its own, such as failed missions, failed landings or merges, and stalled captains.')}>{t('Needs intervention')} ({interventions.length})</h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                 {renderList(interventions, renderItem)}
               </div>
@@ -316,7 +327,7 @@ export default function Inbox() {
           {notices.length > 0 && (
             <section aria-label={t('Good to know')} style={{ marginTop: '1rem' }}>
               <div className="inbox-section-head">
-                <h2 title={t('Nothing here needs an answer.')}>{t('Good to know')} ({notices.length})</h2>
+                <h2 tabIndex={-1} data-inbox-heading title={t('Nothing here needs an answer.')}>{t('Good to know')} ({notices.length})</h2>
                 <button type="button" className="btn btn-sm" onClick={() => void dismiss()} title={t('Take every notice off your list. An alert about a model is marked as ignored.')}>{t('Dismiss all')}</button>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
@@ -326,6 +337,7 @@ export default function Inbox() {
           )}
         </>
       )}
+      </div>
 
       {unreadAlerts.length > 0 && (
         <div style={{ marginTop: '1.5rem' }}>

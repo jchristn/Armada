@@ -12,6 +12,7 @@ import { ErrorState } from '../components/shared/StateBlocks';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import { ESCALATION_LEVEL_TEXT, ESCALATION_SEVERITY_TEXT, ESCALATION_STATE_TEXT, ESCALATION_STEP_TEXT, escalationAnswerText, feedbackHref } from '../lib/feedback';
+import { clipText } from '../lib/clipText';
 import { lineageHref } from '../lib/lineages';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
 import { useRecord } from '../lib/useRecord';
@@ -32,7 +33,7 @@ export default function EscalationDetail() {
 
   const list = feedbackHref('escalations');
   const title = record.value?.escalation.question ?? t('Question');
-  const breadcrumb = [{ label: t('Escalations'), to: list }, { label: record.value ? title : id }];
+  const breadcrumb = [{ label: t('Escalations'), to: list }, { label: record.value ? clipText(title, 60) : id }];
   if (!record.value) return <div><PageHeader breadcrumb={breadcrumb} title={title} /><RecordPlaceholder record={record} missing={t('Question not found.')} backTo={list} backLabel={t('Open Escalations')} /></div>;
 
   const { escalation, steps } = record.value;
@@ -59,7 +60,7 @@ export default function EscalationDetail() {
         actions={open && escalation.holderEmployeeId && <button type="button" className="btn btn-sm" onClick={() => { setError(''); setReason(''); setPassing(true); }} title={t('Let the next level answer instead of the one that holds it now.')}>{t('Pass it up')}</button>} />
       {record.problem && <ErrorState message={record.problem} onRetry={() => void record.reload()} />}
       <section className="card" aria-labelledby="escalation-what">
-        <div className="authority-sections-head"><h3 id="escalation-what">{open ? t('What it needs to know') : t('What it asked')}</h3><KindMark kind="escalation" /></div>
+        <h3 id="escalation-what" className="kind-heading"><KindMark kind="escalation" signOnly />{open ? t('What it needs to know') : t('What it asked')}</h3>
         {escalation.context && <p className="feedback-text">{escalation.context}</p>}
         <dl className="approval-facts">
           <div><dt>{t('Status')}</dt><dd><StateTag state={escalation.state} label={ESCALATION_STATE_TEXT[escalation.state]} /></dd></div>

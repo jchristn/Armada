@@ -36,7 +36,7 @@ export default function FindingCheckDialog({ finding, accept, onClose, onChecked
           <button type="submit" form={id} className="btn btn-primary" disabled={busy || !ready}>{busy ? t('Sending...') : accept ? t('Accept') : t('Send it back')}</button>
         </>
       )}>
-      <form id={id} onSubmit={(event) => void send(event)}>
+      <form id={id} className="dialog-stack" onSubmit={(event) => void send(event)}>
         {error && <div className="alert alert-error" role="alert">{error}</div>}
         <div className="form-group">
           <label htmlFor={`${id}-evidence`}>{accept ? t('What you checked (optional)') : t('What shows that it is still wrong')}</label>

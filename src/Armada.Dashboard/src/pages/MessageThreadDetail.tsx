@@ -10,6 +10,7 @@ import PageHeader from '../components/shared/PageHeader';
 import { ErrorState } from '../components/shared/StateBlocks';
 import { useLocale } from '../context/LocaleContext';
 import { feedbackHref, REACH_TEXT, THREAD_STATE_HELP_TEXT, THREAD_STATE_TEXT } from '../lib/feedback';
+import { clipText } from '../lib/clipText';
 import { lineageHref } from '../lib/lineages';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
 import { useRecord } from '../lib/useRecord';
@@ -32,7 +33,7 @@ export default function MessageThreadDetail() {
 
   const list = feedbackHref('messages');
   const title = record.value?.thread.subject ?? t('Messages');
-  const breadcrumb = [{ label: t('Messages'), to: list }, { label: record.value ? title : id }];
+  const breadcrumb = [{ label: t('Messages'), to: list }, { label: record.value ? clipText(title, 60) : id }];
   if (!record.value) return <div><PageHeader breadcrumb={breadcrumb} title={title} /><RecordPlaceholder record={record} missing={t('Thread not found.')} backTo={list} backLabel={t('Open Messages')} /></div>;
 
   const { thread, messages } = record.value;

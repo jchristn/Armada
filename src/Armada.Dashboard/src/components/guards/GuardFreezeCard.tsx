@@ -97,11 +97,13 @@ export default function GuardFreezeCard({ item, highlighted, onChanged }: { item
             <button type="button" className="btn btn-primary" disabled={busy || !raiseReady} onClick={() => void settle({ action: 'Release', limit: Number(limit) }, t('It goes on.'))}>{busy ? t('Working...') : t('Go on')}</button>
           </>
         )}>
+        <div className="dialog-stack">
         {error && <div className="alert alert-error" role="alert">{error}</div>}
         <p>{sentence}</p>
         <div className="form-group">
           <label htmlFor={`${id}-limit`}>{t('New limit (more than {{limit}})', { limit: format(highest) })}</label>
           <input id={`${id}-limit`} type="number" min={highest + 1} step={1} value={limit} onChange={(event) => setLimit(event.target.value)} />
+        </div>
         </div>
       </DialogShell>
       <ConfirmDialog open={closing} title={t('End this work?')} message={t('What waits is cancelled, and nothing new can start from it. What is finished stays.')} confirmLabel={t('End this work')} cancelLabel={t('Keep it')} danger onCancel={() => setClosing(false)} onConfirm={() => void settle({ action: 'CloseLineage' }, t('The work has ended.'))} />

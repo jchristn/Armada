@@ -43,7 +43,7 @@ export default function FindingAnswerDialog({ finding, onClose, onAnswered }: { 
           <button type="submit" form={id} className="btn btn-primary" disabled={busy || !ready}>{busy ? t('Sending...') : t('Answer')}</button>
         </>
       )}>
-      <form id={id} onSubmit={(event) => void send(event)}>
+      <form id={id} className="dialog-stack" onSubmit={(event) => void send(event)}>
         {error && <div className="alert alert-error" role="alert">{error}</div>}
         <fieldset className="choice-list" disabled={busy}>
           <legend>{t('What is done about it')}</legend>
