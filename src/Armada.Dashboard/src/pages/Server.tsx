@@ -27,6 +27,7 @@ import WeathertopSettings from '../components/settings/WeathertopSettings';
 import RuntimeLoginSettings from '../components/settings/RuntimeLoginSettings';
 import AccountLanguageField from '../components/settings/AccountLanguageField';
 import ExecutiveSettings from '../components/settings/ExecutiveSettings';
+import VerificationSettings from '../components/settings/VerificationSettings';
 import ReliabilitySettings, { type ReliabilitySettingsData } from '../components/settings/ReliabilitySettings';
 import BlackBoxSettings from '../components/settings/BlackBoxSettings';
 import CliPermissionSettings from '../components/settings/CliPermissionSettings';
@@ -920,6 +921,15 @@ export default function Server() {
       {settings && isAdmin && (
         <ReliabilitySettings
           settings={settings as unknown as ReliabilitySettingsData}
+          locked={remoteSettingsLocked}
+          onSaved={(updated) => applyIncomingSettings(updated as unknown as ServerSettings)}
+          notify={showToast}
+        />
+      )}
+
+      {settings && isAdmin && (
+        <VerificationSettings
+          settings={settings.verification}
           locked={remoteSettingsLocked}
           onSaved={(updated) => applyIncomingSettings(updated as unknown as ServerSettings)}
           notify={showToast}

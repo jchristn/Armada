@@ -13,6 +13,7 @@ import DataTable, { type DataTableColumn } from '../shared/DataTable';
 import ScopeBadge from '../shared/ScopeBadge';
 import { ErrorState } from '../shared/StateBlocks';
 import StatusBadge from '../shared/StatusBadge';
+import EmployeeTrackRecord from './EmployeeTrackRecord';
 
 /** What each kind of submission is called. */
 const CONTRACT_TEXT: Record<string, string> = { Plan: 'A plan', Verdict: 'A verdict with findings', Result: 'A result' };
@@ -24,10 +25,12 @@ interface EmployeeOverviewProps {
   /** The viewer is an admin and the employee can still be changed. */
   canSetPolicy?: boolean;
   onSetPolicy?: (policy: CliPermissionPolicy | null) => void;
+  /** A captain's name by id, when it is known. */
+  captainName?: (captainId: string) => string | undefined;
 }
 
-/** Who the employee is, whom it reports to, who reports to it, and what each of its duties asks for. */
-export default function EmployeeOverview({ employee, frozen = false, canSetPolicy = false, onSetPolicy }: EmployeeOverviewProps) {
+/** Who the employee is, whom it reports to, who reports to it, what each of its duties asks for, and how well it did. */
+export default function EmployeeOverview({ employee, frozen = false, canSetPolicy = false, onSetPolicy, captainName = () => undefined }: EmployeeOverviewProps) {
   const { t, formatDateTime } = useLocale();
   const [manager, setManager] = useState<Employee | null>(null);
   const [reports, setReports] = useState<Employee[]>([]);
@@ -128,6 +131,7 @@ export default function EmployeeOverview({ employee, frozen = false, canSetPolic
           <DataTable tableKey="employee-duties" columns={columns} rows={duties} rowKey={(row) => row.duty} loading={loading} ariaLabel={t('Duties')} emptyMessage={t('This employee has no duties.')} />
         )}
       </section>
+      <EmployeeTrackRecord employee={employee} captainName={captainName} />
     </>
   );
 }

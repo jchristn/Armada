@@ -126,6 +126,7 @@ namespace Armada.Client
         /// <param name="token">Cancellation token.</param>
         /// <returns>The runs.</returns>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("runReviewerBattery")]
         public Task<ReviewerBatteryResult?> RunReviewersAsync(ReviewerBatteryRequest? request = null, CancellationToken token = default)
         {
             return _Transport.PostAsync<ReviewerBatteryResult>($"/api/v1/battery/reviewer-runs", request ?? new ReviewerBatteryRequest(), null, token);

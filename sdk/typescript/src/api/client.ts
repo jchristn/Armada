@@ -19,7 +19,7 @@ import type { CaptainStageSpeed, FirstResponseObservation, MissionAttemptHistory
 import type { UsageSelectionRecovery, UsageSelectionRecoveryRequest, CaptainSelectionSummary, CaptainSelectionDecisionView, CaptainSelectionDecisionDetail, CaptainSelectionCandidateView, CaptainSelectionPreview, CaptainSelectionHistoryQuery } from '../types/models.ts';
 import type { RuntimeLogin, RuntimeLoginRequest, RuntimeLoginQuery, RuntimeLoginDiscoveryResult, RuntimeLoginAdoptRequest, RuntimeLoginSignIn, RuntimeLoginUsage, RuntimeLoginDeleteOptions, RuntimeLoginDeleteResult, RuntimeLoginImportRequest, RuntimeLoginApiKeyResult, RuntimeLoginDrainResult, RuntimeLoginTerminalResult, RuntimeLoginOverview, AdmiralRuntimeInventory, CaptainTargetPreviewRequest } from '../types/models.ts';
 import type { Employee, EmployeeChangeNote, EmployeeCreateRequest, EmployeeDuties, EmployeePriorityPreview, EmployeePriorityPreviewRequest, EmployeeQuery, EmployeeRevision, EmployeeRevisionQuery, EmployeeTrackRecordReport, EmployeeUpdateRequest, OrganizationTreeNode } from '../types/models.ts';
-import type { BatteryRun, GateReport, ReliabilitySummary, ReliabilitySummaryQuery } from '../types/reliability.ts';
+import type { BatteryRun, GateReport, ReliabilitySummary, ReliabilitySummaryQuery, ReviewerBatteryRequest, ReviewerBatteryResult } from '../types/reliability.ts';
 import type {
   Artifact,
   ArtifactAttachmentKind,
@@ -3526,6 +3526,12 @@ export const getGateReport = (id: string) =>
 /** One page of battery runs, newest first, without per-task results. */
 export const listBatteryRuns = (query: PageParams & { captainId?: string; status?: string } = {}) =>
   get<EnumerationResult<BatteryRun>>(`/api/v1/battery/runs${cliQuery({ captainId: query.captainId, status: query.status, ...pageQuery(query) })}`);
+/**
+ * Measure which planted defects the employees that check work catch: one queued run for each employee on each captain it uses. With
+ * `preview` it starts nothing and answers what would run and roughly what it uses. Administrators of the server or the tenant.
+ */
+export const runReviewerBattery = (request: ReviewerBatteryRequest = {}) =>
+  post<ReviewerBatteryResult>('/api/v1/battery/reviewer-runs', request);
 /** Cancel a battery run: stops its open missions and releases their docks. A finished run comes back unchanged. */
 export const cancelBatteryRun = (id: string, reason?: string) =>
   post<BatteryRun>(`/api/v1/battery/runs/${encodeURIComponent(id)}/cancel`, reason ? { Reason: reason } : {});

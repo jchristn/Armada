@@ -7,7 +7,7 @@ const SOURCES = import.meta.glob<string>([
   '/src/components/organization/*.tsx', '/src/components/organization/*.ts', '/src/pages/OrgChart.tsx', '/src/pages/OrganizationHub.tsx', '/src/pages/Directory.tsx',
   '/src/pages/EmployeeTemplates.tsx', '/src/pages/EmployeeTemplateDetail.tsx', '/src/pages/EmployeeDetail.tsx', '/src/components/employees/*.tsx',
   '/src/components/employees/revisionText.ts', '/src/components/shared/TextDiff.tsx', '/src/components/executives/EmployeeAuthorityTab.tsx', '/src/components/approvals/OrganizationRequestDetails.tsx',
-  '/src/components/vessels/VesselConversations.tsx', '/src/lib/organization.ts', '/src/lib/agentCard.ts', '/src/lib/employeeTemplates.ts',
+  '/src/components/vessels/VesselConversations.tsx', '/src/lib/organization.ts', '/src/lib/trackRecord.ts', '/src/components/reliability/*.tsx', '/src/components/settings/VerificationSettings.tsx', '/src/lib/agentCard.ts', '/src/lib/employeeTemplates.ts',
   '!/src/**/*.test.tsx', '!/src/**/*.test.ts',
 ], { eager: true, query: '?raw', import: 'default' });
 

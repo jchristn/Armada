@@ -13,6 +13,7 @@ import {
   previewEmployeePriorities,
   retireEmployee,
   rollbackEmployee,
+  runReviewerBattery,
   setAuthToken,
   updateEmployee,
 } from './client.ts';
@@ -41,6 +42,8 @@ describe('employee client', () => {
     ['names a successor', () => retireEmployee('emp_1', 'emp_2'), 'DELETE', '/api/v1/employees/emp_1?successorId=emp_2'],
     ['reads duties', () => getEmployeeDuties('emp_1'), 'GET', '/api/v1/employees/emp_1/duties'],
     ['reads the track record', () => getEmployeeTrackRecord('emp_1'), 'GET', '/api/v1/employees/emp_1/track-record'],
+    ['previews a reviewer battery', () => runReviewerBattery({ employees: ['emp_1'], runCount: 3, preview: true }), 'POST', '/api/v1/battery/reviewer-runs'],
+    ['starts a reviewer battery', () => runReviewerBattery(), 'POST', '/api/v1/battery/reviewer-runs'],
     ['lists revisions', () => enumerateEmployeeRevisions('emp_1'), 'POST', '/api/v1/employees/emp_1/revisions/enumerate'],
     ['reads a revision', () => getEmployeeRevision('emp_1', 3), 'GET', '/api/v1/employees/emp_1/revisions/3'],
     ['rolls back', () => rollbackEmployee('emp_1', 3), 'POST', '/api/v1/employees/emp_1/revisions/3/rollback'],
