@@ -1,8 +1,11 @@
 namespace Armada.Tui.Screens.Workspaces
 {
+    using System.Text.Json.Serialization;
+
     /// <summary>
     /// How the terminal shows the content of an artifact.
     /// </summary>
+    [JsonConverter(typeof(JsonStringEnumConverter))]
     public enum ArtifactViewEnum
     {
         /// <summary>

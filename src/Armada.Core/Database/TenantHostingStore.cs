@@ -71,9 +71,9 @@ namespace Armada.Core.Database
             entitlements.MaxToolServers = NullableInt(reader, 16);
             entitlements.MaxSecrets = NullableInt(reader, 17);
             entitlements.MaxRegistries = NullableInt(reader, 18);
-            entitlements.MaxStandingOrders = NullableInt(reader, 17);
-            entitlements.MaxWakesPerDay = NullableInt(reader, 18);
-            entitlements.MaxTriggers = NullableInt(reader, 19);
+            entitlements.MaxStandingOrders = NullableInt(reader, 19);
+            entitlements.MaxWakesPerDay = NullableInt(reader, 20);
+            entitlements.MaxTriggers = NullableInt(reader, 21);
             return entitlements;
         }
 

@@ -104,6 +104,7 @@ namespace Test.Shared.Suites.E2E
             ["GET /api/v1/releases/{id}/workflow"] = "One workflow run",
             ["GET /api/v1/vessels/{id}/remote-protection"] = "One report",
             ["GET /api/v1/vessels/{id}/release-settings"] = "The settings of one vessel",
+            ["GET /api/v1/plans/{id}/fit"] = "How one plan fits the employees its slices name; a plan has few slices",
             ["GET /api/v1/releases/{id}/run"] = "The pipeline of one release",
             ["GET /api/v1/missions/{id}/evaluate-autoland"] = "One decision",
             ["GET /api/v1/missions/{id}/diff"] = "One mission's diff",

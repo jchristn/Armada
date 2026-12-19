@@ -9,6 +9,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Releases;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
@@ -127,6 +128,11 @@ namespace Test.Shared.Suites.Services
             await fx.TickAsync(opened[0].Id).ConfigureAwait(false);
             AssertEqual(1, fx.Harness.Dispatcher.Dispatched.Count, "one update");
             await AssertThrowsAsync<ArgumentException>(() => fx.Propagations.PreviewAsync(Tenant, fx.Vessels["Core"].Id, new[] { "Elsewhere" }, null, ct), "a package it does not publish").ConfigureAwait(false);
+            fx.Dependencies.PublishedPackages = new PublishedPackageSource(fx.Db);
+            PackageRegistry images = new PackageRegistry { TenantId = Tenant, Name = "images", Kind = RegistryKindEnum.Oci, Url = "http://127.0.0.1:9" };
+            images.Packages.Add(new RegistryPackage { VesselId = fx.Vessels["Core"].Id, Package = "acme/core", ArtifactPattern = "core.tar" });
+            await fx.Db.Registries.CreateAsync(images, ct).ConfigureAwait(false);
+            AssertNotNull(await fx.Propagations.PreviewAsync(Tenant, fx.Vessels["Core"].Id, new[] { "acme/core" }, null, ct).ConfigureAwait(false), "a package a registry named after the last scan");
             await AssertThrowsAsync<KeyNotFoundException>(() => fx.Propagations.OpenAsync(new PropagationOpening { TenantId = "ten_other", ReleaseId = release.Id }, ct), "another tenant").ConfigureAwait(false);
         }
 

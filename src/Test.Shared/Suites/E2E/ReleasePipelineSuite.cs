@@ -59,6 +59,12 @@ namespace Test.Shared.Suites.E2E
             AssertFalse(JsonHelper.Serialize((await rig.Admin.Releases.GetAuditAsync(release).ConfigureAwait(false))!).Contains(ReleaseRig.Canary, StringComparison.Ordinal), "the audit shows no key");
             List<ArmadaEvent> events = await rig.Server.Server.Database.Events.EnumerateRecentAsync(500).ConfigureAwait(false);
             AssertFalse(JsonHelper.Serialize(events).Contains(ReleaseRig.Canary, StringComparison.Ordinal), "and no event does");
+
+            PackageRegistry files = new PackageRegistry { Name = "files", Kind = RegistryKindEnum.GitHubReleases, Url = "http://127.0.0.1:9/" };
+            files.Packages.Add(new RegistryPackage { VesselId = rig.Repository.Vessel.Id, Package = "acme/files", ArtifactPattern = "*.zip" });
+            await rig.Admin.Registries.CreateAsync(files).ConfigureAwait(false);
+            preview = (await rig.Admin.Releases.PreviewAsync(new ReleaseStartRequest { VesselId = rig.Repository.Vessel.Id, EmployeeId = rig.Publisher.Id }).ConfigureAwait(false))!;
+            AssertEqual(5, preview.Packages.Count, "files of a GitHub release, which no vessel depends on, are shown as well");
         }
 
         private static async Task DryRunAsync(ReleaseRig rig)

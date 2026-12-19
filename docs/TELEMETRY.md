@@ -273,7 +273,7 @@ Added in 2.0.0. No id, name, reason or message text is ever a label. A value tha
 | `armada_elevations_total` | counter | `client`, `outcome` | Attempts to elevate a session |
 | `armada_attention_items_total`, `armada_attention_wait_seconds` | counter, histogram | `kind`, `outcome` | Items a person answered, and how long they waited |
 | `armada_attention_open` | gauge | `kind` | Items that wait for a person |
-| `armada_guards_trips_total` | counter | `guard`, `action` | Guards that tripped. `delegation_depth` is an assignment nested deeper than `Guards.DelegationDepth` allows, and `hop_limit` work handed from agent to agent more often than `Guards.HopLimit` allows; `fan_out_width` is one act that names more reports than `Guards.FanOutWidth` allows; `hop_limit` is work handed from agent to agent more often than `Guards.HopLimit` allows |
+| `armada_guards_trips_total` | counter | `guard`, `action` | Guards that tripped. `delegation_depth` is an assignment nested deeper than `Guards.DelegationDepth` allows; `fan_out_width` is one act that names more reports than `Guards.FanOutWidth` allows; `hop_limit` is work handed from agent to agent more often than `Guards.HopLimit` allows |
 | `armada_assignments_total` | counter | `outcome` | Work a manager assigned with `assign_work`. `outcome` is `accepted` or `refused` when it is assigned, and `completed` or `failed` when its task ends |
 | `armada_a2a_requests_total` | counter | `method` | A2A requests: `SendMessage`, `CancelTask`, `Card`, `ExtendedCard`, `Directory`, `KeySet` ([A2A_API.md](A2A_API.md)) |
 | `armada_a2a_tasks_total` | counter | `outcome` | A2A tasks: `accepted` or `rejected` when asked for, then the state each reached |

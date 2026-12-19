@@ -30,7 +30,7 @@ namespace Test.Shared.Suites.Services
             {
                 Pure("every_row_decides", "Each row of the table decides for some caller, and every combination of facts has an answer", TestTags.Positive, EveryRowDecides),
                 Pure("rules_hold_for_every_fact", "No facts let an employee do a person's act, change itself, or act with no item and no duty", TestTags.Negative, RulesHold),
-                Pure("every_kind_is_declared", "The sixteen kinds have a row, and a kind with no subject yet cannot be granted", TestTags.Positive, EveryKindIsDeclared),
+                Pure("every_kind_is_declared", "The sixteen kinds have a row, and each of them can be granted", TestTags.Positive, EveryKindIsDeclared),
                 Case("workspace_kinds", "An item that names the Dock kind does not cover Scratch work, and one without a kind covers both", TestTags.Positive, WorkspaceKindsAsync),
                 Case("grant_covers_its_scope", "An item covers a vessel, a fleet or any, and nothing else", TestTags.Positive, GrantCoversItsScopeAsync),
                 Case("choices_need_their_own_kind", "A dispatch that names a pipeline or a captain needs those kinds too", TestTags.Negative, ChoicesNeedTheirOwnKindAsync),
@@ -331,7 +331,6 @@ namespace Test.Shared.Suites.Services
             await Refused(EmployeeWriteStatusEnum.Invalid, fx.Admin, new AuthorityGrantRequest { Kind = AuthorityKindEnum.Dispatch }, "a wide grant is written out");
             await Refused(EmployeeWriteStatusEnum.Invalid, fx.Admin, Scoped(AuthorityKindEnum.Dispatch, AuthorityScopeKindEnum.Vessel, "vsl_none"), "an unknown vessel");
             await Refused(EmployeeWriteStatusEnum.Invalid, fx.Admin, Scoped(AuthorityKindEnum.Dispatch, AuthorityScopeKindEnum.Channel, "*"), "a scope of another kind");
-            await Refused(EmployeeWriteStatusEnum.Invalid, fx.Admin, new AuthorityGrantRequest { Kind = AuthorityKindEnum.SetStandingOrders }, "a kind with no subject yet");
             await Refused(EmployeeWriteStatusEnum.Invalid, fx.Admin, Scoped(AuthorityKindEnum.Publish, AuthorityScopeKindEnum.Vessel, "*"), "a publish grant that names no registry");
             await Refused(EmployeeWriteStatusEnum.Invalid, fx.Admin, Scoped(AuthorityKindEnum.Retune, AuthorityScopeKindEnum.Subtree, fx.Other.Id), "another team");
             await Refused(EmployeeWriteStatusEnum.Invalid, fx.Admin, new AuthorityGrantRequest { Kind = AuthorityKindEnum.Retire, ParallelLimit = 2 }, "a limit of another kind");

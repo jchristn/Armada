@@ -338,13 +338,24 @@ namespace Armada.Core.Services.Publishing
             }
         }
 
+        private static bool IsPackage(FleetPackage package, string name)
+        {
+            return PackageNames.KeyOf(package.Ecosystem, name) == PackageNames.KeyOf(package.Ecosystem, package.Name);
+        }
+
         private async Task<List<PropagationTarget>> TargetsAsync(string tenantId, string vesselId, IReadOnlyCollection<string>? packages, string? lineageId, List<string> published, CancellationToken token)
         {
             await _Dependencies.ScanAsync(tenantId, null, DateTime.UtcNow - FleetDependencyService.FreshFor, token).ConfigureAwait(false);
             List<FleetPackage> own = await _Database.FleetDependencies.ListPackagesAsync(tenantId, vesselId, token).ConfigureAwait(false);
             HashSet<string> wanted = new HashSet<string>((packages ?? Array.Empty<string>()).Where(p => !String.IsNullOrWhiteSpace(p)).Select(p => p.Trim()), StringComparer.OrdinalIgnoreCase);
-            List<FleetPackage> released = own.Where(p => wanted.Count == 0 || wanted.Any(w => PackageNames.KeyOf(p.Ecosystem, w) == PackageNames.KeyOf(p.Ecosystem, p.Name))).ToList();
-            string? unknown = wanted.FirstOrDefault(w => !released.Any(p => PackageNames.KeyOf(p.Ecosystem, w) == PackageNames.KeyOf(p.Ecosystem, p.Name)));
+            if (wanted.Any(w => !own.Any(p => IsPackage(p, w))))
+            {
+                await _Dependencies.RefreshAsync(tenantId, vesselId, token).ConfigureAwait(false);
+                own = await _Database.FleetDependencies.ListPackagesAsync(tenantId, vesselId, token).ConfigureAwait(false);
+            }
+
+            List<FleetPackage> released = own.Where(p => wanted.Count == 0 || wanted.Any(w => IsPackage(p, w))).ToList();
+            string? unknown = wanted.FirstOrDefault(w => !released.Any(p => IsPackage(p, w)));
             if (unknown != null) throw new ArgumentException("The vessel does not publish a package named " + unknown + ".", nameof(packages));
             published.AddRange(released.Select(p => p.Name).Distinct(StringComparer.Ordinal));
             HashSet<string> keys = released.Select(p => p.Ecosystem + "|" + PackageNames.KeyOf(p.Ecosystem, p.Name)).ToHashSet(StringComparer.Ordinal);

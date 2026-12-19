@@ -779,7 +779,8 @@ namespace Armada.Core.Services.Releases
         private async Task<bool> PropagateAsync(ReleaseRun run, CancellationToken token)
         {
             string after = "";
-            List<string> packages = run.Packages.Select(p => p.Package).Distinct().ToList();
+            HashSet<string> used = (await _Database.Registries.EnumerateForVesselAsync(run.TenantId, run.VesselId, token).ConfigureAwait(false)).Where(r => PublishedPackageSource.EcosystemOf(r.Kind) != null).Select(r => r.Id).ToHashSet(StringComparer.Ordinal);
+            List<string> packages = run.Packages.Where(p => used.Contains(p.RegistryId)).Select(p => p.Package).Distinct().ToList();
             if (DependentUpdates != null && packages.Count > 0)
             {
                 try

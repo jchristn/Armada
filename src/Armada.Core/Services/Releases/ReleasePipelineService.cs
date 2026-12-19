@@ -124,8 +124,9 @@ namespace Armada.Core.Services.Releases
 
             AddCommand(preview, ReleaseStageEnum.Confirm, "Smoke test", settings.SmokeCommand, version);
             preview.Commands.Add(new ReleaseCommandPreview { Stage = ReleaseStageEnum.TagAndNotes, Label = "Push the tag", Command = "git push origin COMMIT:refs/tags/" + tag });
-            if (Conductor.DependentUpdates != null && preview.Packages.Count > 0)
-                preview.Dependents = (await Conductor.DependentUpdates.PreviewAsync(tenantId, vessel.Id, preview.Packages.Select(p => p.Label).Distinct().ToList(), null, token).ConfigureAwait(false))
+            List<string> used = registries.Where(r => PublishedPackageSource.EcosystemOf(r.Kind) != null).SelectMany(r => r.Packages).Where(p => p.VesselId == vessel.Id).Select(p => p.Package).Distinct().ToList();
+            if (Conductor.DependentUpdates != null && used.Count > 0)
+                preview.Dependents = (await Conductor.DependentUpdates.PreviewAsync(tenantId, vessel.Id, used, null, token).ConfigureAwait(false))
                     .Select(t => new ReleaseDependent { VesselId = t.VesselId, Name = t.VesselName, Detail = t.Uses }).ToList();
             if (vessel.ReleasePublisher != ReleasePublisherEnum.Agent)
             {

@@ -28,6 +28,28 @@ namespace Test.Shared.Infrastructure.OpenApi
             {
                 "POST employees/{id}/trials"
             } },
+            { "It belongs to a release that runs in the pipeline, and starting one runs captains. E2E.ReleasePipeline and E2E.PublishStage start, read, retry, cancel, answer and withdraw releases on loopback registries, and Services.PublishIntents abandons an intent.", new string[]
+            {
+                "GET releases/{id}/run",
+                "POST releases/start",
+                "POST releases/{id}/version",
+                "POST releases/{id}/retry",
+                "POST releases/{id}/cancel",
+                "POST releases/{id}/withdraw",
+                "GET release-approvals/{id}",
+                "POST release-approvals/{id}/approve",
+                "POST release-approvals/{id}/reject",
+                "GET publish-intents/{id}",
+                "POST publish-intents/{id}/abandon"
+            } },
+            { "Only a shipped release that other vessels use leaves a propagation to settle. Services.Propagations settles one.", new string[]
+            {
+                "POST propagations/{id}/settle"
+            } },
+            { "Its last part is a version and no id. Client.ContractPublishing takes one back.", new string[]
+            {
+                "DELETE objectives/{id}/versions/{version}"
+            } },
             { "It reads the plan of a Plan stage, and the tour runs none. E2E.PlanFit reads one.", new string[]
             {
                 "GET plans/{id}/fit"

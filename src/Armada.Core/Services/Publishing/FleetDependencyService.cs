@@ -120,6 +120,21 @@ namespace Armada.Core.Services.Publishing
             return new FleetDependencyGraph(await _Database.FleetDependencies.ListInternalAsync(tenantId, token).ConfigureAwait(false));
         }
 
+        // Read one vessel again, however fresh it is: a registry may have named a package since.
+        internal async Task RefreshAsync(string tenantId, string vesselId, CancellationToken token)
+        {
+            Vessel? vessel = await _Database.Vessels.ReadAsync(tenantId, vesselId, token).ConfigureAwait(false);
+            if (vessel == null) return;
+            try
+            {
+                await ScanVesselAsync(tenantId, vessel, token).ConfigureAwait(false);
+            }
+            catch (Exception e) when (!(e is OperationCanceledException))
+            {
+                _Logging.Warn(_Header + "could not read the manifests of " + vessel.Id + ": " + e.Message);
+            }
+        }
+
         private async Task<PackageManifest> ScanVesselAsync(string tenantId, Vessel vessel, CancellationToken token)
         {
             PackageManifest manifest = PackageManifestParser.Parse(await _Reader.ReadAsync(vessel, token).ConfigureAwait(false));

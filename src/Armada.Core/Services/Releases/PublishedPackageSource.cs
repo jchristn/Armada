@@ -43,7 +43,8 @@ namespace Armada.Core.Services.Releases
             return packages;
         }
 
-        private static PackageEcosystemEnum? EcosystemOf(RegistryKindEnum kind)
+        // Null for a kind nothing depends on by name: files of a GitHub release and editor extensions.
+        internal static PackageEcosystemEnum? EcosystemOf(RegistryKindEnum kind)
         {
             switch (kind)
             {
