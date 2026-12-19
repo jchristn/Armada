@@ -14783,7 +14783,9 @@
         "New Lineage": "Nuevo linaje",
         "Delete Lineage": "Eliminar linaje",
         "New Task": "Nueva tarea",
-        "Delete Task": "Eliminar tarea"
+        "Delete Task": "Eliminar tarea",
+        "Draft Release": "Crear borrador de versión",
+        "F5 Retry": "F5 Reintentar"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -29012,7 +29014,9 @@
         "New Lineage": "新建谱系",
         "Delete Lineage": "删除谱系",
         "New Task": "新建任务",
-        "Delete Task": "删除任务"
+        "Delete Task": "删除任务",
+        "Draft Release": "起草发布",
+        "F5 Retry": "F5 重试"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -43212,7 +43216,9 @@
         "New Lineage": "新增譜系",
         "Delete Lineage": "刪除譜系",
         "New Task": "新增任務",
-        "Delete Task": "刪除任務"
+        "Delete Task": "刪除任務",
+        "Draft Release": "草擬發行",
+        "F5 Retry": "F5 重試"
       },
       "sections": {}
     },
@@ -57391,7 +57397,9 @@
         "New Lineage": "新增譜系",
         "Delete Lineage": "刪除譜系",
         "New Task": "新增任務",
-        "Delete Task": "刪除任務"
+        "Delete Task": "刪除任務",
+        "Draft Release": "草擬發佈",
+        "F5 Retry": "F5 重試"
       },
       "sections": {}
     },
@@ -71577,7 +71585,9 @@
         "New Lineage": "新しい系譜",
         "Delete Lineage": "系譜を削除",
         "New Task": "新しいタスク",
-        "Delete Task": "タスクを削除"
+        "Delete Task": "タスクを削除",
+        "Draft Release": "リリースを下書き",
+        "F5 Retry": "F5 再試行"
       },
       "sections": {}
     },
@@ -85758,7 +85768,9 @@
         "New Lineage": "Neue Abstammung",
         "Delete Lineage": "Abstammung löschen",
         "New Task": "Neue Aufgabe",
-        "Delete Task": "Aufgabe löschen"
+        "Delete Task": "Aufgabe löschen",
+        "Draft Release": "Release entwerfen",
+        "F5 Retry": "F5 Wiederholen"
       },
       "sections": {}
     },
@@ -99939,7 +99951,9 @@
         "New Lineage": "Nouvelle lignée",
         "Delete Lineage": "Supprimer la lignée",
         "New Task": "Nouvelle tâche",
-        "Delete Task": "Supprimer la tâche"
+        "Delete Task": "Supprimer la tâche",
+        "Draft Release": "Rédiger une version",
+        "F5 Retry": "F5 Réessayer"
       },
       "sections": {}
     },
@@ -114120,7 +114134,9 @@
         "New Lineage": "Nuova discendenza",
         "Delete Lineage": "Elimina discendenza",
         "New Task": "Nuova attività",
-        "Delete Task": "Elimina attività"
+        "Delete Task": "Elimina attività",
+        "Draft Release": "Crea bozza release",
+        "F5 Retry": "F5 Riprova"
       },
       "sections": {}
     }
