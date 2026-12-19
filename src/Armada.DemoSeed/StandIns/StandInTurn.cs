@@ -102,7 +102,8 @@ namespace Armada.DemoSeed.StandIns
             if (request.Contains("aap_", StringComparison.Ordinal))
             {
                 // Armada tells what became of a proposal. The same is never asked for a second time.
-                _Voice.Say(request.Contains("It ran successfully.", StringComparison.Ordinal) ? "Thank you. It is done, and you see the result above."
+                _Voice.Say(request.Contains("It ran successfully.", StringComparison.Ordinal)
+                        ? request.Contains("Dispatch voyage", StringComparison.Ordinal) ? "Thank you. The work has started, and each step shows here." : "Thank you. It is done, and you see the result above."
                     : request.Contains("It failed:", StringComparison.Ordinal) ? "You agreed, but it did not work. The reason is above." : "Understood. I leave it as it is.");
                 return;
             }

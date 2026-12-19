@@ -40,7 +40,7 @@ without administrator rights. Work the tour as `admin@armada`. It changes data o
 
   ```bash
   code --user-data-dir ~/armada-review/vscode --extensions-dir ~/armada-review/vscode-ext --install-extension vsix/armada-vscode-2.0.0.vsix
-  code --user-data-dir ~/armada-review/vscode --extensions-dir ~/armada-review/vscode-ext ~/armada-review/checkouts/storefront
+  code --user-data-dir ~/armada-review/vscode --extensions-dir ~/armada-review/vscode-ext ~/armada-review/data/git/checkouts/storefront
   ```
 
 - **Phone.** Run the app in the iOS simulator (see [its README](../src/Armada.Mobile/README.md)) and add the printed
@@ -66,7 +66,7 @@ the result. **Who is missing in the team** ends in a proposal to hire somebody, 
 Click **+ New** and send `Fix issue 7 properly.` The VP starts eight stages: specification, plan, build, usability, tests,
 lint, review and notes. They show in the conversation and take about a minute. Then it asks whether the change may land.
 Click **Approve**. The last update says that the work is done, and the change is on `main` in
-`~/armada-review/checkouts/storefront`.
+`~/armada-review/data/git/checkouts/storefront`.
 
 Try `Hire somebody for accessibility.` and `Have the small things done.` too.
 
