@@ -2,7 +2,7 @@
     "info": {
         "_postman_id": "armada-api-collection",
         "name": "Armada API",
-        "description": "Complete API collection for the Armada multi-agent orchestration system.\n\nVersion: 2.0.0\n\n## Setup\n1. Set the `baseUrl` variable to your Admiral server (default: `http://localhost:7890`)\n2. For bearer token auth, set `bearerToken` to a personal token (`armada token create`). There is no default token\n3. For session token auth, use the Authenticate request and set `sessionToken` from the response\n4. Creating, rotating or revealing a token needs an elevated session: call POST /api/v1/account/elevate, then send the secret it returns as `X-Armada-Elevation`\n5. Use the Status > Health Check request to verify connectivity\n\n## Role model\n- IsAdmin=true: global system-wide admin\n- IsAdmin=false and IsTenantAdmin=true: tenant-scoped admin\n- IsAdmin=false and IsTenantAdmin=false: regular user with self-service on own account and credentials\n\n## Data scoping\nArmada scopes data per user within a tenant, in two categories.\n\n**Category A - owned operational entities** (fleets, vessels, voyages, captains, missions, docks, signals, events, merge queue, objectives/backlog): a regular user sees/manages only rows they own; a tenant admin sees the whole tenant; a global admin sees everything. Enumeration is scoped from the caller's identity. Admins may narrow the view with the `userId` query filter (and a global admin with `tenantId`) on list/enumerate requests; these filters are ignored when they would exceed a regular user's own scope.\n\n**Category B - shared configuration entities** (model endpoints, playbooks, skills, prompt templates, employees, pipelines, workflow profiles, project profiles, runbooks): each object carries an ownership scope, `TenantWide` or `UserSpecific`, in a `scope` field (workflow profiles and project profiles use `ownershipScope`, because their `scope` field means application scope - Global/Fleet/Vessel). Reads for a regular user return all tenant-wide objects plus their own user-specific objects. A regular user may create only user-specific objects (the requested scope is coerced) and may edit/delete only their own; tenant-wide objects require a tenant admin. Only admins may change an object's ownership scope. Include `\"scope\": \"UserSpecific\"` or `\"scope\": \"TenantWide\"` in create/update bodies to set it (admins only for TenantWide).\n\nNote: MCP tools run as the MCP caller (credential identity, or a mission-scoped token for mission captains; every call needs a credential), check a declared permission level per tool, and resolve entity ids in the caller's scope like REST.\n\n## Notes\n- Tenant, user, and credential protection is server-controlled through IsProtected\n- Immutable fields such as IDs, ownership columns, and creation timestamps are preserved server-side on update\n- Includes Objectives, Delivery workflow profiles, structured checks, environments, deployments, incidents, runbooks, releases, cross-entity history, Workspace, Planning Sessions, Request History, Mux runtime helpers, and OpenAPI discovery examples.",
+        "description": "Complete API collection for the Armada multi-agent orchestration system.\n\nVersion: 2.0.0\n\n## Setup\n1. Set the `baseUrl` variable to your Admiral server (default: `http://localhost:7890`)\n2. Sign in with Authentication Endpoints > Authenticate: it fills `bearerToken`, and every request uses it. Or set `bearerToken` to a personal token (`armada token create`), which cannot do what only a signed-in person may (`PersonOnly`). There is no default token\n3. Send Authentication Endpoints > Elevate before an act that asks for fresh proof (`ElevationRequired`), such as writing a secret. The collection then sends `X-Armada-Elevation` itself\n4. The folders Vault, A2A and Peers and remote employees run from top to bottom as they are, signed in and elevated\n5. Use the Status > Health Check request to verify connectivity\n\n## Role model\n- IsAdmin=true: global system-wide admin\n- IsAdmin=false and IsTenantAdmin=true: tenant-scoped admin\n- IsAdmin=false and IsTenantAdmin=false: regular user with self-service on own account and credentials\n\n## Data scoping\nArmada scopes data per user within a tenant, in two categories.\n\n**Category A - owned operational entities** (fleets, vessels, voyages, captains, missions, docks, signals, events, merge queue, objectives/backlog): a regular user sees/manages only rows they own; a tenant admin sees the whole tenant; a global admin sees everything. Enumeration is scoped from the caller's identity. Admins may narrow the view with the `userId` query filter (and a global admin with `tenantId`) on list/enumerate requests; these filters are ignored when they would exceed a regular user's own scope.\n\n**Category B - shared configuration entities** (model endpoints, playbooks, skills, prompt templates, employees, pipelines, workflow profiles, project profiles, runbooks): each object carries an ownership scope, `TenantWide` or `UserSpecific`, in a `scope` field (workflow profiles and project profiles use `ownershipScope`, because their `scope` field means application scope - Global/Fleet/Vessel). Reads for a regular user return all tenant-wide objects plus their own user-specific objects. A regular user may create only user-specific objects (the requested scope is coerced) and may edit/delete only their own; tenant-wide objects require a tenant admin. Only admins may change an object's ownership scope. Include `\"scope\": \"UserSpecific\"` or `\"scope\": \"TenantWide\"` in create/update bodies to set it (admins only for TenantWide).\n\nNote: MCP tools run as the MCP caller (credential identity, or a mission-scoped token for mission captains; every call needs a credential), check a declared permission level per tool, and resolve entity ids in the caller's scope like REST.\n\n## Notes\n- Tenant, user, and credential protection is server-controlled through IsProtected\n- Immutable fields such as IDs, ownership columns, and creation timestamps are preserved server-side on update\n- Includes Objectives, Delivery workflow profiles, structured checks, environments, deployments, incidents, runbooks, releases, cross-entity history, Workspace, Planning Sessions, Request History, Mux runtime helpers, and OpenAPI discovery examples.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
     "auth": {
@@ -631,6 +631,12 @@
         {
             "key": "remoteAgentUrl",
             "value": "http://127.0.0.1:4919"
+        },
+        {
+            "key": "elevation",
+            "value": "",
+            "type": "string",
+            "description": "Set by Authentication Endpoints > Elevate."
         }
     ],
     "item": [
@@ -683,13 +689,17 @@
                         {
                             "listen": "test",
                             "script": {
+                                "type": "text/javascript",
                                 "exec": [
                                     "if (pm.response.code === 200) {",
                                     "    const body = pm.response.json();",
-                                    "    if (body && body.Token) pm.collectionVariables.set('sessionToken', body.Token);",
+                                    "    if (body && body.Token) {",
+                                    "        pm.collectionVariables.set('sessionToken', body.Token);",
+                                    "        // With no token of your own, the collection goes on as the person who signed in.",
+                                    "        if (!pm.collectionVariables.get('bearerToken')) pm.collectionVariables.set('bearerToken', body.Token);",
+                                    "    }",
                                     "}"
-                                ],
-                                "type": "text/javascript"
+                                ]
                             }
                         }
                     ],
@@ -719,7 +729,7 @@
                                 "authenticate"
                             ]
                         },
-                        "description": "Authenticate with tenant ID, email, and password. Returns an encrypted session token (24-hour lifetime). The test script auto-saves the token to the sessionToken variable."
+                        "description": "Authenticate with tenant ID, email, and password. Returns an encrypted session token (24-hour lifetime). The test script saves the token as sessionToken, and as bearerToken when that is empty."
                     },
                     "response": [
                         {
@@ -853,12 +863,24 @@
                                 "elevate"
                             ]
                         },
-                        "description": "Fresh proof that the person of the session is present, for an act that asks for it (ElevationRequired). Send the returned Elevation in the X-Armada-Elevation header. Needs a session, not a token.",
+                        "description": "Fresh proof that the person of the session is present, for an act that asks for it (ElevationRequired). The test script saves the returned Elevation, and the collection sends it as X-Armada-Elevation on every later request. Needs a session, not a token.",
                         "body": {
                             "mode": "raw",
                             "raw": "{\n    \"Password\": \"your password\"\n}"
                         }
-                    }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Elevation) pm.collectionVariables.set('elevation', body.Elevation);"
+                                ]
+                            }
+                        }
+                    ]
                 },
                 {
                     "name": "Sign Out",
@@ -2100,7 +2122,7 @@
         },
         {
             "name": "Vault",
-            "description": "Secrets the Admiral keeps encrypted under its master key, the reveal of one (recorded, person or scoped token only), the reveal scopes of personal tokens, and the private networks a tenant's outbound requests may reach. See docs/VAULT.md.",
+            "description": "Secrets the Admiral keeps encrypted under its master key, the reveal of one (recorded, person or scoped token only), the reveal scopes of personal tokens, and the private networks a tenant's outbound requests may reach. See docs/VAULT.md. Run it from top to bottom, signed in and elevated.",
             "item": [
                 {
                     "name": "List Secrets",
@@ -2180,7 +2202,7 @@
                         "description": "Stores a secret, encrypted under the master key. A tenant admin's act from an elevated session; no token writes a secret. Kind: Token, Password, SigningKey, WebhookSecret, PeerCredential or Other.",
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"Name\": \"ci-registry\",\n    \"Kind\": \"Token\",\n    \"Description\": \"npm token for CI\",\n    \"Value\": \"replace-with-the-value\"\n}"
+                            "raw": "{\n    \"Name\": \"ci-registry-{{$timestamp}}\",\n    \"Kind\": \"Token\",\n    \"Description\": \"npm token for CI\",\n    \"Value\": \"replace-with-the-value\"\n}"
                         }
                     },
                     "event": [
@@ -2288,45 +2310,44 @@
                     ]
                 },
                 {
-                    "name": "Delete Secret",
+                    "name": "Create a Token to Scope",
                     "request": {
-                        "method": "DELETE",
-                        "header": [],
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/secrets/{{secretId}}",
+                            "raw": "{{baseUrl}}/api/v1/credentials",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "secrets",
-                                "{{secretId}}"
+                                "credentials"
                             ]
                         },
-                        "description": "Deletes the secret, its value and every reveal scope that names it. Tenant admins."
-                    }
-                },
-                {
-                    "name": "Get Reveal Scope",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/credentials/{{credentialId}}/reveal-scope",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "credentials",
-                                "{{credentialId}}",
-                                "reveal-scope"
-                            ]
-                        },
-                        "description": "The secrets a personal token may reveal; Suspended marks a scope whose admin lost the role."
-                    }
+                        "description": "A personal token for a script. Sets credentialId. Set Reveal Scope names the secrets it may read.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"TenantId\": \"{{tenantId}}\",\n  \"UserId\": \"{{userId}}\",\n  \"Name\": \"reveal-script\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Id) pm.collectionVariables.set('credentialId', body.Id);"
+                                ]
+                            }
+                        }
+                    ]
                 },
                 {
                     "name": "Set Reveal Scope",
@@ -2354,8 +2375,69 @@
                         "description": "Names the secrets a personal token may reveal, by id or name; an empty list takes the right away. A tenant admin's act from an elevated session.",
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"Secrets\": [\"ci-registry\"]\n}"
+                            "raw": "{\n    \"Secrets\": [\"{{secretId}}\"]\n}"
                         }
+                    }
+                },
+                {
+                    "name": "Get Reveal Scope",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/credentials/{{credentialId}}/reveal-scope",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "credentials",
+                                "{{credentialId}}",
+                                "reveal-scope"
+                            ]
+                        },
+                        "description": "The secrets a personal token may reveal; Suspended marks a scope whose admin lost the role."
+                    }
+                },
+                {
+                    "name": "Delete the Token",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/credentials/{{credentialId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "credentials",
+                                "{{credentialId}}"
+                            ]
+                        },
+                        "description": "Ends the token of Create a Token to Scope, and its reveal scope."
+                    }
+                },
+                {
+                    "name": "Delete Secret",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/secrets/{{secretId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "secrets",
+                                "{{secretId}}"
+                            ]
+                        },
+                        "description": "Deletes the secret, its value and every reveal scope that names it. Tenant admins."
                     }
                 },
                 {
@@ -13144,6 +13226,55 @@
             "name": "Agent Tasks",
             "item": [
                 {
+                    "name": "Choose an Employee to Ask",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "Sets employeeId, managerEmployeeId and a2aHandle for the requests below: the employee in employeeId if you set one, else the one with an office.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"MaxResults\": 100\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "const list = body.Objects || [];",
+                                    "// Keep the employee you chose. Otherwise take the one with an office: it answers questions.",
+                                    "const chosen = list.find((e) => e.Id === pm.collectionVariables.get('employeeId') && e.Status !== 'Retired') || list.find((e) => e.HasOffice);",
+                                    "pm.test('an employee that answers questions', () => pm.expect(chosen).to.be.an('object'));",
+                                    "if (chosen) {",
+                                    "    pm.collectionVariables.set('employeeId', chosen.Id);",
+                                    "    pm.collectionVariables.set('managerEmployeeId', chosen.Id);",
+                                    "    if (chosen.Handle) pm.collectionVariables.set('a2aHandle', chosen.Handle);",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
                     "name": "Enumerate Agent Tasks",
                     "request": {
                         "method": "POST",
@@ -13196,7 +13327,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"Employee\": \"Outside Reviewer\",\n  \"Text\": \"Is the retry change safe?\"\n}"
+                            "raw": "{\n  \"Employee\": \"{{employeeId}}\",\n  \"Text\": \"Is the retry change safe?\"\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/api/v1/agent-tasks",
@@ -25105,8 +25236,57 @@
         },
         {
             "name": "A2A",
-            "description": "Employees as A2A agents (docs/A2A_API.md). Management routes under /api/v1, and the protocol under /a2a/{tenant}/{handle} with both bindings. Set a2aHandle with Expose an Employee first. Streaming (message:stream, tasks/{id}:subscribe) answers Server-Sent Events, which Postman shows as one response; use armada a2a send --stream or an A2A client.",
+            "description": "Employees as A2A agents (docs/A2A_API.md). Management routes under /api/v1, and the protocol under /a2a/{tenant}/{handle} with both bindings. Run it from top to bottom, signed in: the first request chooses an employee, the second exposes it to your tenant. Streaming (message:stream, tasks/{id}:subscribe) answers Server-Sent Events, which Postman shows as one response; use armada a2a send --stream or an A2A client.",
             "item": [
+                {
+                    "name": "Choose an Employee",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "Sets employeeId, managerEmployeeId and a2aHandle for the requests below: the employee in employeeId if you set one, else the one with an office.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"MaxResults\": 100\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "const list = body.Objects || [];",
+                                    "// Keep the employee you chose. Otherwise take the one with an office: it answers questions.",
+                                    "const chosen = list.find((e) => e.Id === pm.collectionVariables.get('employeeId') && e.Status !== 'Retired') || list.find((e) => e.HasOffice);",
+                                    "pm.test('an employee that answers questions', () => pm.expect(chosen).to.be.an('object'));",
+                                    "if (chosen) {",
+                                    "    pm.collectionVariables.set('employeeId', chosen.Id);",
+                                    "    pm.collectionVariables.set('managerEmployeeId', chosen.Id);",
+                                    "    if (chosen.Handle) pm.collectionVariables.set('a2aHandle', chosen.Handle);",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ]
+                },
                 {
                     "name": "Expose an Employee",
                     "request": {
@@ -25194,37 +25374,6 @@
                             ]
                         },
                         "description": "A new key signs the tenant's cards from now on; the previous one stays in the key set for a2a.previousKeyDays. Tenant administrators.",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{}"
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Cancel an Agent Task",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/agent-tasks/{{agentTaskId}}/cancel",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "agent-tasks",
-                                "{{agentTaskId}}",
-                                "cancel"
-                            ]
-                        },
-                        "description": "Cancel a task that has not ended, with the voyage it stands for. Whoever asked for it may, and so may an administrator; an ended task answers 409.",
                         "body": {
                             "mode": "raw",
                             "raw": "{}"
@@ -25473,7 +25622,7 @@
                     "response": []
                 },
                 {
-                    "name": "CancelTask",
+                    "name": "SendMessage without waiting",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -25487,7 +25636,7 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{baseUrl}}/a2a/{{tenantId}}/{{a2aHandle}}/tasks/{{a2aTaskId}}:cancel",
+                            "raw": "{{baseUrl}}/a2a/{{tenantId}}/{{a2aHandle}}/message:send",
                             "host": [
                                 "{{baseUrl}}"
                             ],
@@ -25495,17 +25644,27 @@
                                 "a2a",
                                 "{{tenantId}}",
                                 "{{a2aHandle}}",
-                                "tasks",
-                                "{{a2aTaskId}}:cancel"
+                                "message:send"
                             ]
                         },
-                        "description": "Cancel the task; the Armada task record and its voyage are canceled too. An ended task answers TaskNotCancelable.",
+                        "description": "configuration.returnImmediately answers with the task at once. The requests below follow it, register a webhook for it and cancel it.",
                         "body": {
                             "mode": "raw",
-                            "raw": "{}"
+                            "raw": "{\n  \"message\": {\n    \"role\": \"ROLE_USER\",\n    \"messageId\": \"{{$guid}}\",\n    \"parts\": [\n      {\n        \"text\": \"What changed this week?\"\n      }\n    ]\n  },\n  \"configuration\": {\n    \"returnImmediately\": true\n  }\n}"
                         }
                     },
-                    "response": []
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                                    "if (pm.response.code === 200) { const b = pm.response.json(); if (b.task) pm.collectionVariables.set('a2aTaskId', b.task.id); }"
+                                ]
+                            }
+                        }
+                    ]
                 },
                 {
                     "name": "Create Push Config",
@@ -25570,13 +25729,274 @@
                         "description": "The task's webhooks (tokens are never returned)."
                     },
                     "response": []
+                },
+                {
+                    "name": "CancelTask",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "A2A-Version",
+                                "value": "1.0"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/a2a/{{tenantId}}/{{a2aHandle}}/tasks/{{a2aTaskId}}:cancel",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "a2a",
+                                "{{tenantId}}",
+                                "{{a2aHandle}}",
+                                "tasks",
+                                "{{a2aTaskId}}:cancel"
+                            ]
+                        },
+                        "description": "Cancel the task; the Armada task record and its voyage are canceled too. An ended task answers TaskNotCancelable.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('answers 200 or 400', () => pm.expect(pm.response.code).to.be.oneOf([200, 400]));",
+                                    "// A task that has already ended answers 400 TASK_NOT_CANCELABLE.",
+                                    "if (pm.response.code === 400) pm.test('it had ended', () => pm.expect(pm.response.text()).to.include('TASK_NOT_CANCELABLE'));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Create an Agent Task",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/agent-tasks",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "agent-tasks"
+                            ]
+                        },
+                        "description": "The same record as a message, made through the management API. Sets agentTaskId.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Employee\": \"{{employeeId}}\",\n  \"Text\": \"What is waiting for me?\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('answers 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                                    "const body = pm.response.json();",
+                                    "if (body.Id) pm.collectionVariables.set('agentTaskId', body.Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Cancel an Agent Task",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/agent-tasks/{{agentTaskId}}/cancel",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "agent-tasks",
+                                "{{agentTaskId}}",
+                                "cancel"
+                            ]
+                        },
+                        "description": "Cancel a task that has not ended, with the voyage it stands for. Whoever asked for it may, and so may an administrator; an ended task answers 409.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('answers 200 or 409', () => pm.expect(pm.response.code).to.be.oneOf([200, 409]));"
+                                ]
+                            }
+                        }
+                    ]
                 }
             ]
         },
         {
             "name": "Peers and remote employees",
-            "description": "Who may send tasks to this Admiral, which outside agents are hired, and which employees are offered as MCP tools (docs/PEERS.md, docs/REMOTE_EMPLOYEES.md). postman/mocks/a2a-peer is an agent to hire without another system.",
+            "description": "Who may send tasks to this Admiral, which outside agents are hired, and which employees are offered as MCP tools (docs/PEERS.md, docs/REMOTE_EMPLOYEES.md). postman/mocks/a2a-peer is an agent to hire without another system. Run it from top to bottom, signed in, elevated and with the mock running (PORT=4919 node postman/mocks/a2a-peer/default.js). Allow the Mock's Network replaces your list of allowed private networks: skip it when the agent in remoteAgentUrl has a public address.",
             "item": [
+                {
+                    "name": "Choose the Employee a Peer May Ask",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "Sets employeeId, managerEmployeeId and a2aHandle for the requests below: the employee in employeeId if you set one, else the one with an office.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"MaxResults\": 100\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "const list = body.Objects || [];",
+                                    "// Keep the employee you chose. Otherwise take the one with an office: it answers questions.",
+                                    "const chosen = list.find((e) => e.Id === pm.collectionVariables.get('employeeId') && e.Status !== 'Retired') || list.find((e) => e.HasOffice);",
+                                    "pm.test('an employee that answers questions', () => pm.expect(chosen).to.be.an('object'));",
+                                    "if (chosen) {",
+                                    "    pm.collectionVariables.set('employeeId', chosen.Id);",
+                                    "    pm.collectionVariables.set('managerEmployeeId', chosen.Id);",
+                                    "    if (chosen.Handle) pm.collectionVariables.set('a2aHandle', chosen.Handle);",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Expose It to the Tenant",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/exposure",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "exposure"
+                            ]
+                        },
+                        "description": "A peer reaches only employees that are exposed.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Exposure\": \"Tenant\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Allow the Mock's Network",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/outbound/allowed-networks",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "outbound",
+                                "allowed-networks"
+                            ]
+                        },
+                        "description": "The mock listens on this machine, and Armada refuses private addresses a tenant has not allowed. This replaces the whole list.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Networks\": [\n    {\n      \"Network\": \"127.0.0.0/8\",\n      \"Reason\": \"The mock agent of this collection\"\n    }\n  ]\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                                ]
+                            }
+                        }
+                    ]
+                },
                 {
                     "name": "Register a Peer",
                     "request": {
@@ -25602,7 +26022,7 @@
                         "description": "Let another agent system send tasks to exposed employees. A person's act. Employees and Duties are its scope; with neither it reaches no one. The credential is in this answer only.",
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"Name\": \"partner\",\n  \"Description\": \"The partner team's agents\",\n  \"Duties\": [\n    \"Judge\"\n  ],\n  \"TasksPerHour\": 20\n}"
+                            "raw": "{\n  \"Name\": \"partner {{$timestamp}}\",\n  \"Description\": \"The partner team's agents\",\n  \"Employees\": [\n    \"{{employeeId}}\"\n  ],\n  \"Duties\": [\n    \"Judge\"\n  ],\n  \"TasksPerHour\": 20\n}"
                         }
                     },
                     "response": [],
@@ -25712,6 +26132,10 @@
                             {
                                 "key": "Content-Type",
                                 "value": "application/json"
+                            },
+                            {
+                                "key": "A2A-Version",
+                                "value": "1.0"
                             }
                         ],
                         "url": {
@@ -25743,6 +26167,101 @@
                         }
                     },
                     "response": []
+                },
+                {
+                    "name": "Announce an Agent (as the Peer)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/remote-employees/announcements",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "remote-employees",
+                                "announcements"
+                            ]
+                        },
+                        "description": "A peer announces one of its agents for a time. It becomes a draft that takes no work until it is hired.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"CardUrl\": \"{{remoteAgentUrl}}\",\n  \"LifetimeSeconds\": 3600,\n  \"Duties\": [\n    \"Judge\"\n  ]\n}"
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{peerCredential}}",
+                                    "type": "string"
+                                }
+                            ]
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.EmployeeId) pm.collectionVariables.set('remoteEmployeeId', body.EmployeeId);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Hire an Announced Agent",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/remote-employees/{{remoteEmployeeId}}/hire",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "remote-employees",
+                                "{{remoteEmployeeId}}",
+                                "hire"
+                            ]
+                        },
+                        "description": "Put an announced agent under a manager.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"ParentEmployeeId\": \"{{managerEmployeeId}}\",\n  \"Duties\": [\n    \"Judge\"\n  ],\n  \"Reason\": \"The partner offers it\"\n}"
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('answers 200 or 409', () => pm.expect(pm.response.code).to.be.oneOf([200, 409]));",
+                                    "// The mock announces one address: after the first run it is hired already, and 409 says so."
+                                ]
+                            }
+                        }
+                    ]
                 },
                 {
                     "name": "Remove Peer",
@@ -25790,7 +26309,7 @@
                         "description": "Hire an agent outside Armada. With the mock peer of postman/mocks/a2a-peer, remoteAgentUrl is its address, and 127.0.0.1 must be in the tenant's allowed networks.",
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"Name\": \"Outside Reviewer\",\n  \"Protocol\": \"A2A\",\n  \"Endpoint\": \"{{remoteAgentUrl}}\",\n  \"Duties\": [\n    \"Judge\"\n  ],\n  \"ParentEmployeeId\": \"{{managerEmployeeId}}\",\n  \"Reason\": \"Second opinions\"\n}"
+                            "raw": "{\n  \"Name\": \"Outside Reviewer {{$timestamp}}\",\n  \"Protocol\": \"A2A\",\n  \"Endpoint\": \"{{remoteAgentUrl}}\",\n  \"Duties\": [\n    \"Judge\"\n  ],\n  \"ParentEmployeeId\": \"{{managerEmployeeId}}\",\n  \"Reason\": \"Second opinions\"\n}"
                         }
                     },
                     "response": [],
@@ -25888,86 +26407,27 @@
                             "raw": "{}"
                         }
                     },
-                    "response": []
-                },
-                {
-                    "name": "Announce an Agent (as the Peer)",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('answers 200 or 409', () => pm.expect(pm.response.code).to.be.oneOf([200, 409]));",
+                                    "// 409 when no changed card waits. Start the mock with another A2A_PEER_VERSION and refresh to see one."
+                                ]
                             }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/remote-employees/announcements",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "remote-employees",
-                                "announcements"
-                            ]
-                        },
-                        "description": "A peer announces one of its agents for a time. It becomes a draft that takes no work until it is hired.",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"CardUrl\": \"{{remoteAgentUrl}}\",\n  \"LifetimeSeconds\": 3600,\n  \"Duties\": [\n    \"Judge\"\n  ]\n}"
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{peerCredential}}",
-                                    "type": "string"
-                                }
-                            ]
                         }
-                    },
-                    "response": []
+                    ]
                 },
                 {
-                    "name": "Hire an Announced Agent",
+                    "name": "Retire the Remote Employee",
                     "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/remote-employees/{{remoteEmployeeId}}/hire",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "remote-employees",
-                                "{{remoteEmployeeId}}",
-                                "hire"
-                            ]
-                        },
-                        "description": "Put an announced agent under a manager.",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"ParentEmployeeId\": \"{{managerEmployeeId}}\",\n  \"Duties\": [\n    \"Judge\"\n  ],\n  \"Reason\": \"The partner offers it\"\n}"
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Get Employee Tool",
-                    "request": {
-                        "method": "GET",
+                        "method": "DELETE",
                         "header": [],
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/mcp-tool",
+                            "raw": "{{baseUrl}}/api/v1/employees/{{remoteEmployeeId}}",
                             "host": [
                                 "{{baseUrl}}"
                             ],
@@ -25975,13 +26435,22 @@
                                 "api",
                                 "v1",
                                 "employees",
-                                "{{employeeId}}",
-                                "mcp-tool"
+                                "{{remoteEmployeeId}}"
                             ]
                         },
-                        "description": "How the employee is offered as a tool on the Admiral's MCP server; 404 when it is not."
+                        "description": "Ends the employment. The record stays, and its name stays taken."
                     },
-                    "response": []
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                                ]
+                            }
+                        }
+                    ]
                 },
                 {
                     "name": "Offer an Employee as a Tool",
@@ -26015,6 +26484,28 @@
                     "response": []
                 },
                 {
+                    "name": "Get Employee Tool",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/mcp-tool",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "mcp-tool"
+                            ]
+                        },
+                        "description": "How the employee is offered as a tool on the Admiral's MCP server; 404 when it is not."
+                    },
+                    "response": []
+                },
+                {
                     "name": "Stop Offering an Employee as a Tool",
                     "request": {
                         "method": "DELETE",
@@ -26037,6 +26528,19 @@
                     "response": []
                 }
             ]
+        }
+    ],
+    "event": [
+        {
+            "listen": "prerequest",
+            "script": {
+                "type": "text/javascript",
+                "exec": [
+                    "// Elevate saves its answer here. It proves that the person of the session is present.",
+                    "const elevation = pm.collectionVariables.get('elevation');",
+                    "if (elevation) pm.request.headers.upsert({ key: 'X-Armada-Elevation', value: elevation });"
+                ]
+            }
         }
     ]
 }
