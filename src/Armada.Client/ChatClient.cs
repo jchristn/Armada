@@ -97,7 +97,7 @@ namespace Armada.Client
         /// nothing.
         /// </summary>
         /// <param name="connectionId">Connection, by id or name.</param>
-        /// <param name="channelId">The channel's id, or the link to it.</param>
+        /// <param name="channelId">The channel's id, the link to it, or the #name of a Slack channel.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The answer.</returns>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>

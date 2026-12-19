@@ -132,18 +132,22 @@ Microsoft raises the version of the protocol, the connection stops and says so.
 
 ### Linking a channel
 
-A channel is named by its id or by the link that Slack or Teams copies for it. `POST .../connections/{id}/check-channel` asks the service
-before the link is made: whether the channel exists, whether the app is in it, and its name. Teams tells a bot no name of a channel,
+A channel is named by its id, by the link that Slack or Teams copies for it, or, in Slack, by its name as `#builds`. Armada looks a name up
+in the workspace (`conversations.list`, which needs `channels:read` for public channels and `groups:read` for private ones) and stores the
+id, so a channel that is renamed later stays linked. It finds public channels and the private ones that the app is in; an archived channel
+is not found. When the name is not found, or the app lacks one of those permissions, the answer says to paste the channel's link. Teams
+tells a bot no names, so there it takes the link (the channel's menu, **Copy link**). `POST .../connections/{id}/check-channel` asks the
+service before the link is made: whether the channel exists, whether the app is in it, and its name. Teams tells a bot no name of a channel,
 and says only whether the app is installed there. `POST .../links/{id}/test` posts a test message.
 
 ### In each client
 
 | Client | What it does |
 |---|---|
-| CLI | `armada chat connection`, `link`, `person`, `post` and `manifest` do all of it. Credentials are typed without echo or read from a file (`--bot-token-file`, `--app-token-file`, `--client-secret-file`), never given as arguments |
-| TUI | Settings, Chat does all of it |
-| Phone | Settings, Chat shows how each connection stands, makes a code for your own account and unlinks it. Setup opens the dashboard |
-| VS Code | **Armada: Slack and Microsoft Teams...** does what the phone does. The dashboard's Chat page also opens from Manage |
+| CLI | `armada chat connection`, `link`, `person`, `post` and `manifest` do all of it, for example `armada chat link add acme "#builds" --kind TeamFeed --employee Ava`. Credentials are typed without echo or read from a file (`--bot-token-file`, `--app-token-file`, `--client-secret-file`), never given as arguments |
+| TUI | Settings, Chat does all of it; a channel is given as in the CLI |
+| Phone | Settings, Chat shows how each connection stands, makes a code for your own account and unlinks it, and lists the linked channels with what each is for ("Office of Ava", "Follow the team of Ava"). Admins also see each permission the app lacks. Setup opens the dashboard |
+| VS Code | **Armada: Slack and Microsoft Teams...** does what the phone does, in two lists: the connections, then for one of them your code or account, its channels, what the app lacks, and Unlink last. A conversation that came from a chat shows where it was written in **Executives in an Editor Tab**. The dashboard's Chat page also opens from Manage |
 
 ### Addresses
 
@@ -187,7 +191,7 @@ back by themselves and need no grant.
 
 | Rule | How |
 |---|---|
-| It needs a grant | `UseChat` for the link (`chl_`) or for every channel of a connection (`chc_`), with `RatePerHour` if you want a limit. Without it the post waits as a proposal, and an admin who approves it lets it out under the employee's name |
+| It needs a grant | `UseChat` for the link (`chl_`) or for every channel of a connection (`chc_`), with `RatePerHour` if you want a limit. Without it the post waits as a proposal, and an admin who approves it lets it out under the employee's name. In the CLI: `armada authority grant Ava UseChat --scope "Channel=#builds" --rate 3`, or `--scope Channel=acme` for every linked channel of the connection acme; the CLI refuses UseChat without a scope. The TUI's grant dialog and the dashboard's Grant authority offer the linked channels and "Posts an hour" |
 | Outsiders read it | A link with `HasOutsidePeople` needs `PostOutward` for the channel and no `UseChat` covers it. A run that has read text from outside then asks a person, unless the grant allows it |
 | It calls people | `mention` names up to five users by id or email, each with a linked account. A name or `@channel` in the text notifies nobody |
 | It speaks to colleagues | `to` names employees. They get it as an ordinary message, along the lines of [the organization](CONSULTS_AND_MESSAGES.md), and their answers come to the thread |
