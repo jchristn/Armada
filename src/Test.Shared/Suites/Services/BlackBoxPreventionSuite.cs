@@ -255,6 +255,16 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(voyage.OverlapWarnings!.Count >= 2, "both voyage missions overlap the unrelated mission or each other");
                 List<Mission> voyageMissions = await t.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
                 AssertTrue(voyageMissions.Any(m => m.DependsOnMissionId != null), "a voyage mission is chained");
+
+                Voyage tree = await admiral.DispatchVoyageAsync("Tree", "t", vessel.Id, new List<MissionDescription>
+                {
+                    new MissionDescription("Server", "Touch only src/a.cs") { Key = "server" },
+                    new MissionDescription("Page", "Draw the page") { Key = "page", ParentKey = "server" },
+                    new MissionDescription("Tests", "Touch only src/a.cs") { ParentKey = "page" }
+                }).ConfigureAwait(false);
+                Mission tests = (await t.Driver.Missions.EnumerateByVoyageAsync(tree.Id).ConfigureAwait(false)).Single(m => m.Title == "Tests");
+                AssertNull(tests.DependsOnMissionId, "a mission that waits for its parent is not chained after its grandparent");
+                AssertTrue(tree.OverlapWarnings!.Any(x => x.MissionId == tests.Id), "it is still warned");
             }));
 
             cases.Add(Case("nothing_waits_for_a_failed_voyage", "Work that a failed or cancelled voyage left unlanded warns nobody and holds nobody; in an open voyage it does", TestTags.Positive, async () =>
