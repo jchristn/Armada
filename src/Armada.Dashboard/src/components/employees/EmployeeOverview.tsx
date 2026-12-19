@@ -6,7 +6,9 @@ import type { CliPermissionPolicy, Employee, EmployeeDuty } from 'armada-ai-clie
 import { useLocale } from '../../context/LocaleContext';
 import { DUTY_EXPLANATION, dutyDescription, dutyName } from '../../lib/duties';
 import { EMPLOYEE_CLI_POLICY_TOOLTIP, EMPLOYEE_STATUS_TEXT, employeeHref } from '../../lib/employees';
+import { isRemote } from '../../lib/remoteAgents';
 import CliPermissionPolicySelect from '../cliPermissions/CliPermissionPolicySelect';
+import ChatLinksCard from '../chat/ChatLinksCard';
 import { useProvenance } from '../organization/useProvenance';
 import CopyButton from '../shared/CopyButton';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
@@ -79,6 +81,8 @@ export default function EmployeeOverview({ employee, frozen = false, canSetPolic
   ];
 
   const status = frozen && employee.status === 'Active' ? 'Frozen' : employee.status;
+  // People talk to an executive in a channel, and follow the team of anybody who manages.
+  const talks = employee.status !== 'Retired' && !isRemote(employee) && (employee.hasOffice || employee.duties.includes('Manage'));
   const onlyGeneral = employee.duties.length === 1 && employee.duties[0] === 'General';
   return (
     <>
@@ -131,6 +135,7 @@ export default function EmployeeOverview({ employee, frozen = false, canSetPolic
           <DataTable tableKey="employee-duties" columns={columns} rows={duties} rowKey={(row) => row.duty} loading={loading} ariaLabel={t('Duties')} emptyMessage={t('This employee has no duties.')} />
         )}
       </section>
+      {talks && <ChatLinksCard employee={employee} />}
       <EmployeeTrackRecord employee={employee} captainName={captainName} />
     </>
   );

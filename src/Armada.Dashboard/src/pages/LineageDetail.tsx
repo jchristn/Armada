@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ApiError, apiErrorMessage, closeLineage, getLineage } from 'armada-ai-client';
 import type { LineageDetail as Detail } from 'armada-ai-client/types/models';
 import ArtifactsCard from '../components/artifacts/ArtifactsCard';
+import ChatLinksCard from '../components/chat/ChatLinksCard';
 import LineageFeedbackSections from '../components/lineages/LineageFeedbackSections';
 import LineageTimelineChart from '../components/lineages/LineageTimelineChart';
 import PlaceFreezeDialog from '../components/freezes/PlaceFreezeDialog';
@@ -116,6 +117,7 @@ export default function LineageDetail() {
         </dl>
       </div>
       <ArtifactsCard of={{ lineageId: lineage.id }} />
+      <ChatLinksCard lineage={{ id: lineage.id, name: lineageTitle(lineage, t) }} />
       <LineageTimelineChart lineageId={lineage.id} />
       <LineageFeedbackSections detail={detail} people={starters} />
       <h3>{t('Step by step')}</h3>
