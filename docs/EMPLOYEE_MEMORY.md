@@ -90,6 +90,7 @@ pinned notes are in every wake, also in one that continues a session.
 | MCP | `search_memory`, `get_memory`, `create_memory`, `update_memory`, `delete_memory` with `memoryScope`, `employee`, `pinned`, `fromUntrusted`, `expectedVersion` ([MCP_API.md](MCP_API.md#memory)) |
 | WebSocket | `list_employee_memory`, `create_employee_note`, `get_employee_note`, `update_employee_note`, `delete_employee_note` |
 | CLI | `armada employee memory list|show|add|update|pin|unpin|remove` |
+| Dashboard | Memory in the Activity group of the employee's page: the pinned notes it has in front of it, then every note it can read, each with its author and whether it is trusted |
 | .NET | `MemoriesClient.ListEmployeeAsync`, `CreateEmployeeNoteAsync`, `GetEmployeeNoteAsync`, `UpdateEmployeeNoteAsync`, `DeleteEmployeeNoteAsync` |
 | TypeScript | `listEmployeeMemory`, `createEmployeeNote`, `getEmployeeNote`, `updateEmployeeNote`, `deleteEmployeeNote` |
 | Telemetry | `armada_memory_writes_total` (`scope`, `origin`), `armada_memory_injected_tokens` (`scope`, `origin`) ([TELEMETRY.md](TELEMETRY.md)) |

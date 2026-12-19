@@ -2,7 +2,7 @@ import { Stack, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { enumerateConversations, enumerateFreezes, enumerateLineages, enumerateOfficeMembers, enumerateWakes, getEmployeeDesk, getExecutive, getObjective, getOrganizationSubtree, removeOfficeMember, setOfficeMember } from 'armada-ai-client';
 import type { Desk as DeskSummary, Employee, Freeze, Objective, OfficeMember, OrganizationTreeNode, Wake } from 'armada-ai-client/types/models';
-import { REPORT_HEALTH } from '@dashboard/lib/executiveRecords';
+import { healthWord } from '@dashboard/lib/executiveRecords';
 import { canRelease, FREEZE_SCOPE_TEXT, FREEZES_PATH } from '@dashboard/lib/freezes';
 import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';
 import { useAuth } from '../../auth/AuthContext';
@@ -159,7 +159,7 @@ export function ExecutiveDetailScreen({ id, tab, onTabChange }: { id: string; ta
   if (!data) return <DetailPending loading={loading} error={error} onRetry={() => void reload()} />;
 
   const { executive, freezes, objectives, team, summary, wakes } = data;
-  const health = summary ? REPORT_HEALTH[summary.health] : null;
+  const health = summary ? healthWord(summary.health) : null;
   const incoming = new Map((summary?.team ?? []).map((member) => [member.employeeId, member.incoming]));
   const go = (path: string) => router.push(path as Href);
   const owner = viewer.isAdmin || viewer.isTenantAdmin || executive.ownerUserId === viewer.user?.user?.id;

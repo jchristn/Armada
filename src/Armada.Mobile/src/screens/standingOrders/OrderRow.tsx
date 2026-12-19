@@ -1,5 +1,6 @@
 import type { StandingOrder } from 'armada-ai-client/types/models';
-import { orderWord, scheduleWords, WAKE_OUTCOME } from '@dashboard/lib/executiveRecords';
+import { orderWord } from '@dashboard/lib/executiveRecords';
+import { scheduleText } from '@dashboard/lib/standingOrders';
 import { ResourceRow } from '../../components/resource/ResourceRow';
 import { useLocale } from '../../i18n/LocaleContext';
 import { canPause, canResume, type OrderActions } from './useOrderActions';
@@ -14,8 +15,8 @@ export function OrderRow({ order, actions, showEmployee = true, selected, onPres
 }) {
   const { t, formatRelativeTime } = useLocale();
   const word = orderWord(order);
-  const last = order.lastOutcome ? t('Last wake: {{outcome}}', { outcome: t(WAKE_OUTCOME[order.lastOutcome]?.text ?? order.lastOutcome) }) : t('No wake yet');
-  const next = order.state === 'Active' && !order.isHeld && order.nextDueUtc ? t('Next wake {{when}}', { when: formatRelativeTime(order.nextDueUtc) }) : scheduleWords(t, order);
+  const last = order.lastOutcome ? t('Last wake: {{outcome}}', { outcome: t(order.lastOutcome) }) : t('No wake yet');
+  const next = order.state === 'Active' && !order.isHeld && order.nextDueUtc ? t('Next wake {{when}}', { when: formatRelativeTime(order.nextDueUtc) }) : scheduleText(t, order.definition);
   return (
     <ResourceRow
       title={order.definition.title}

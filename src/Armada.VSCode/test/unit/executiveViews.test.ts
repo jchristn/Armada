@@ -39,9 +39,9 @@ describe('briefs and reports view', () => {
   afterEach(() => useMock(new MockFetch()));
 
   it('names the report, what is wrong before who wrote it, and stays plain when all is well', () => {
-    assert.match(String(reportItem(report()).description), /^At risk \u00b7 Executive brief \u00b7 Ada \u00b7 /);
+    assert.match(String(reportItem(report()).description), /^At risk \u00b7 Brief \u00b7 Ada \u00b7 /);
     const calm = reportItem(report({ health: 'Healthy' }));
-    assert.match(String(calm.description), /^Executive brief \u00b7 Ada \u00b7 /);
+    assert.match(String(calm.description), /^Brief \u00b7 Ada \u00b7 /);
     assert.strictEqual((calm.iconPath as { color?: unknown }).color, undefined);
     assert.deepStrictEqual(calm.command, { command: 'armada.report.open', title: 'Open', arguments: ['rpt_1'] });
   });
@@ -146,7 +146,7 @@ describe('standing orders view', () => {
   it('reads as a page: what it waits for, why each wake started and what came of it', () => {
     const detail: StandingOrderDetail = { order: order({ isHeld: true, heldCondition: 'The token expired.' }), employeeName: 'Ada', minIntervalMinutes: 30, maxIntervalMinutes: 240, openWake: null, recentWakes: NIGHT };
     const html = renderDetailContent(orderPage(detail));
-    assert.ok(html.includes('Waits for a person') && html.includes('The token expired.') && html.includes('Every 30 minutes') && html.includes('3 quiet wakes'));
+    assert.ok(html.includes('Waits for an answer') && html.includes('The token expired.') && html.includes('Every 30 minutes') && html.includes('3 quiet wakes'));
     assert.ok(html.includes('Something happened on GitHub \u00b7 1 hour ago'), 'a wake says why it started');
     assert.deepStrictEqual(orderPage(detail).actions.map((a) => a.label), ['Resume the order', 'Pause the order']);
     const woken = renderDetailContent(wakePage(wake('wak_5', { source: 'GitHub', note: 'Run 12 failed', lineageId: 'lin_1' }), 'Keep the build green'));

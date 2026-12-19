@@ -7,7 +7,8 @@
 import * as vscode from 'vscode';
 import { enumerateStandingOrders, enumerateWakes, getStandingOrder, pauseStandingOrder, resumeStandingOrder, wakeStandingOrder } from 'armada-ai-client';
 import type { EnumerationResult, PageParams, StandingOrder, Wake } from 'armada-ai-client/types/models';
-import { foldQuiet, orderWord, scheduleWords, WAKE_OUTCOME, WAKE_REASON_TEXT, wakeWord } from '@dashboard/lib/executiveRecords';
+import { foldQuiet, orderWord, wakeWord } from '@dashboard/lib/executiveRecords';
+import { scheduleText, WAKE_SOURCE_TEXT } from '@dashboard/lib/standingOrders';
 import { t, tf } from '../../i18n';
 import { describeError } from '../../transport/errors';
 import { quietLine, say } from './executivePages';
@@ -43,8 +44,8 @@ export function orderItem(order: StandingOrder): vscode.TreeItem {
     escapeMarkdown(order.definition.objective),
     held && order.heldCondition ? escapeMarkdown(order.heldCondition) : '',
     order.state === 'Paused' && order.pausedReason ? escapeMarkdown(order.pausedReason) : '',
-    escapeMarkdown(`${name}. ${scheduleWords(say, order)}.`),
-    order.lastOutcome ? escapeMarkdown(`${tf('Last wake: {{outcome}}', { outcome: t(WAKE_OUTCOME[order.lastOutcome]?.text ?? order.lastOutcome) })} (${relative(order.lastWakeUtc)})`) : t('No wake yet'),
+    escapeMarkdown(`${name}. ${scheduleText(say, order.definition)}.`),
+    order.lastOutcome ? escapeMarkdown(`${tf('Last wake: {{outcome}}', { outcome: t(order.lastOutcome) })} (${relative(order.lastWakeUtc)})`) : t('No wake yet'),
   ].filter(Boolean).join('\n\n'));
   item.command = { command: 'armada.order.open', title: t('Open'), arguments: [order.id] };
   item.contextValue = ['armadaOrder', order.state === 'Active' || order.state === 'Frozen' ? 'armadaOrder.pausable' : '', order.state === 'Paused' || order.state === 'Draft' || held ? 'armadaOrder.resumable' : '', waits ? 'armadaOrder.wakeable' : ''].filter(Boolean).join(' ');
@@ -58,7 +59,7 @@ export function wakeItem(wake: Wake): vscode.TreeItem {
   item.id = `wake:${wake.id}`;
   item.description = [wake.condition || wake.summary ? t(word.text) : '', relative(wake.startedUtc ?? wake.dueUtc)].filter(Boolean).join(' \u00b7 ');
   item.iconPath = toneIcon(wake.outcome === 'Attention' ? 'bell-dot' : wake.outcome === 'Failed' ? 'error' : wake.outcome === 'Acted' ? 'check' : wake.outcome ? 'circle-outline' : 'sync', word.tone);
-  item.tooltip = [wake.condition, wake.summary, [t(WAKE_REASON_TEXT[wake.source] ?? wake.source), wake.note].filter(Boolean).join(': ')].filter(Boolean).join('\n\n');
+  item.tooltip = [wake.condition, wake.summary, [t(WAKE_SOURCE_TEXT[wake.source] ?? wake.source), wake.note].filter(Boolean).join(': ')].filter(Boolean).join('\n\n');
   item.command = { command: 'armada.wake.open', title: t('Open'), arguments: [wake.id] };
   item.contextValue = 'armadaWake';
   return item;

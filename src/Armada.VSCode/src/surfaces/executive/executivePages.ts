@@ -5,7 +5,9 @@
  */
 
 import type { Report, ReportMetric, StandingOrderDetail, Wake } from 'armada-ai-client/types/models';
-import { foldQuiet, metricLabel, metricValue, orderWord, REPORT_AUDIENCE_TEXT, REPORT_HEALTH, REPORT_KIND_TEXT, scheduleWords, WAKE_REASON_TEXT, wakeWord, type RecordWord } from '@dashboard/lib/executiveRecords';
+import { foldQuiet, metricValue, orderWord, REPORT_AUDIENCE_TEXT, healthWord, wakeWord, type RecordWord } from '@dashboard/lib/executiveRecords';
+import { metricLabel, REPORT_KIND_TEXT } from '@dashboard/lib/reports';
+import { scheduleText, WAKE_SOURCE_TEXT } from '@dashboard/lib/standingOrders';
 import type { BadgeTone } from '@dashboard/lib/badgeTypes';
 import { activeLocale, t, tf } from '../../i18n';
 import { isDashboardRoute } from '../dashboard/routes';
@@ -64,7 +66,7 @@ export function reportPage(report: Report): DetailPage {
       { label: 'Why now', value: report.wakeId ? t('A standing order woke it for this') : '', link: report.wakeId ? { command: 'armada.wake.open', args: [report.wakeId] } : undefined },
     ],
   });
-  return { title: report.title, status: pill(REPORT_HEALTH[report.health] ?? REPORT_HEALTH.Unknown), kicker: t(REPORT_KIND_TEXT[report.kind] ?? report.kind), actions: [{ label: 'Copy', command: 'armada.copyText', args: [reportMarkdown(report)] }], sections };
+  return { title: report.title, status: pill(healthWord(report.health)), kicker: t(REPORT_KIND_TEXT[report.kind] ?? report.kind), actions: [{ label: 'Copy', command: 'armada.copyText', args: [reportMarkdown(report)] }], sections };
 }
 
 /** A report as Markdown, to pass on. */
@@ -82,7 +84,7 @@ export function reportMarkdown(report: Report): string {
 /** One wake as a line of a list. */
 function wakeLine(wake: Wake): DetailListItem {
   const word = wakeWord(wake);
-  const reason = t(WAKE_REASON_TEXT[wake.source] ?? wake.source);
+  const reason = t(WAKE_SOURCE_TEXT[wake.source] ?? wake.source);
   const said = wake.condition || wake.summary;
   return {
     label: said || reason,
@@ -126,7 +128,7 @@ export function orderPage(detail: StandingOrderDetail): DetailPage {
         kind: 'fields',
         rows: [
           { label: 'Employee', value: detail.employeeName ?? order.employeeId, link: { command: 'armada.employee.open', args: [order.employeeId] } },
-          { label: 'When it wakes', value: scheduleWords(say, order) },
+          { label: 'When it wakes', value: scheduleText(say, order.definition) },
           { label: 'Now', value: openWake ? tf('It is awake. This wake started {{when}}.', { when: relative(openWake.startedUtc ?? openWake.createdUtc) }) : '', link: openWake ? { command: 'armada.wake.open', args: [openWake.id] } : undefined },
           { label: 'Next wake', value: waiting ? moment(order.nextDueUtc) : '' },
           { label: 'Last wake', value: moment(order.lastWakeUtc) },
@@ -160,7 +162,7 @@ export function wakePage(wake: Wake, orderTitle?: string): DetailPage {
       {
         kind: 'fields',
         rows: [
-          { label: 'Why it woke', value: [t(WAKE_REASON_TEXT[wake.source] ?? wake.source), wake.note].filter(Boolean).join(': ') },
+          { label: 'Why it woke', value: [t(WAKE_SOURCE_TEXT[wake.source] ?? wake.source), wake.note].filter(Boolean).join(': ') },
           { label: 'Due', value: moment(wake.dueUtc) },
           { label: 'Started', value: moment(wake.startedUtc) },
           { label: 'Ended', value: moment(wake.endedUtc) },

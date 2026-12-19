@@ -2,7 +2,8 @@ import { Stack, useRouter, type Href } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { getReport } from 'armada-ai-client';
 import type { ReportMetric } from 'armada-ai-client/types/models';
-import { metricLabel, metricValue, REPORT_AUDIENCE_TEXT, REPORT_HEALTH, REPORT_KIND_TEXT } from '@dashboard/lib/executiveRecords';
+import { metricLabel, REPORT_KIND_TEXT } from '@dashboard/lib/reports';
+import { metricValue, REPORT_AUDIENCE_TEXT, healthWord } from '@dashboard/lib/executiveRecords';
 import { Markdown, linkTarget } from '../../components/ask/Markdown';
 import { DetailBody, DetailHeader, DetailPending, Field, FieldCard } from '../../components/resource/DetailParts';
 import { ResourceRow } from '../../components/resource/ResourceRow';
@@ -38,7 +39,7 @@ export function ReportScreen({ id }: { id: string }) {
   if (!report) return <DetailPending loading={loading} error={error} onRetry={() => void reload()} />;
 
   const go = (path: string) => router.push(path as Href);
-  const health = REPORT_HEALTH[report.health] ?? REPORT_HEALTH.Unknown;
+  const health = healthWord(report.health);
   const author = report.employeeName ?? report.employeeId;
   const numbers = (value: number) => { try { return value.toLocaleString(locale); } catch { return String(value); } };
   const open = (metric: ReportMetric): (() => void) | undefined => {

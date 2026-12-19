@@ -10,7 +10,7 @@ export function OrganizationHub() {
   const tabs: HubTab[] = [
     { key: 'chart', label: 'Org Chart', render: () => <OrgChartTab /> },
     { key: 'employees', label: 'Employees', render: () => <EmployeesTab /> },
-    { key: 'orders', label: 'Standing orders', render: () => <StandingOrdersTab /> },
+    { key: 'orders', label: 'Standing Orders', render: () => <StandingOrdersTab /> },
   ];
   return <HubScreen title={t('Organization')} tabs={tabs} defaultKey="chart" label={t('Organization sections')} testID="organization" />;
 }

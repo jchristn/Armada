@@ -2,7 +2,8 @@ import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { enumerateReports } from 'armada-ai-client';
 import type { Report, ReportKind } from 'armada-ai-client/types/models';
-import { REPORT_HEALTH, REPORT_KIND_TEXT } from '@dashboard/lib/executiveRecords';
+import { healthWord } from '@dashboard/lib/executiveRecords';
+import { REPORT_KIND_TEXT } from '@dashboard/lib/reports';
 import { FieldCard } from '../../components/resource/DetailParts';
 import { ResourceRow } from '../../components/resource/ResourceRow';
 import { resourceStyles } from '../../components/resource/styles';
@@ -18,7 +19,7 @@ import { View } from 'react-native';
 export function ReportRow({ report, showEmployee = false }: { report: Pick<Report, 'id' | 'employeeId' | 'employeeName' | 'title' | 'kind' | 'health' | 'createdUtc'>; showEmployee?: boolean }) {
   const { t, formatRelativeTime } = useLocale();
   const router = useRouter();
-  const health = REPORT_HEALTH[report.health] ?? REPORT_HEALTH.Unknown;
+  const health = healthWord(report.health);
   return (
     <ResourceRow
       title={report.title}

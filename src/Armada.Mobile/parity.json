@@ -1033,6 +1033,14 @@
     },
     {
       "kind": "tab",
+      "key": "OrganizationHub:orders",
+      "status": "implemented",
+      "mobile": "src/screens/standingOrders/StandingOrdersTab.tsx",
+      "workstream": "AG-5.25",
+      "notes": "Standing Orders"
+    },
+    {
+      "kind": "tab",
       "key": "OrganizationHub:peers",
       "status": "not-applicable",
       "mobile": "",
@@ -1086,6 +1094,14 @@
       "mobile": "src/screens/system/FreezesTab.tsx",
       "workstream": "W4.4",
       "notes": "Guards: the freezes"
+    },
+    {
+      "kind": "tab",
+      "key": "ServerHub:notifications",
+      "status": "implemented",
+      "mobile": "src/push/DeliveryPreferencesSection.tsx",
+      "workstream": "AG-5.25",
+      "notes": "The address opens the preferences of the app, where what is sent to a person stands above the switches of the phone; notification addresses are set up at a desk"
     },
     {
       "kind": "tab",
@@ -7297,10 +7313,58 @@
     },
     {
       "kind": "setting",
+      "key": "settings.retention.inboxItemRetentionDays",
+      "status": "implemented",
+      "mobile": "src/screens/system/ServerPolicySections.tsx",
+      "workstream": "AG-5.25",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
       "key": "settings.retention.jobRetentionDays",
       "status": "implemented",
       "mobile": "src/screens/system/ServerPolicySections.tsx",
       "workstream": "W4.4",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.notificationDeliveryRetentionDays",
+      "status": "implemented",
+      "mobile": "src/screens/system/ServerPolicySections.tsx",
+      "workstream": "AG-5.25",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.reportArchiveAfterDays",
+      "status": "implemented",
+      "mobile": "src/screens/system/ServerPolicySections.tsx",
+      "workstream": "AG-5.25",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.reportDeleteAfterDays",
+      "status": "implemented",
+      "mobile": "src/screens/system/ServerPolicySections.tsx",
+      "workstream": "AG-5.25",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.triggerFireRetentionDays",
+      "status": "implemented",
+      "mobile": "src/screens/system/ServerPolicySections.tsx",
+      "workstream": "AG-5.25",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.wakeRetentionDays",
+      "status": "implemented",
+      "mobile": "src/screens/system/ServerPolicySections.tsx",
+      "workstream": "AG-5.25",
       "notes": ""
     },
     {

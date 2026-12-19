@@ -2,8 +2,9 @@ import { getCalendars } from 'expo-localization';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { getDeliveryPreferences, setDeliveryPreferences } from 'armada-ai-client';
-import type { DeliveryMode, DeliveryPreferences, InboxTier, QuietHours } from 'armada-ai-client/types/models';
-import { DELIVERY_MODE_TEXT, NEEDS_YOU_KIND_TEXT, TIER_TEXT } from '@dashboard/lib/executiveRecords';
+import type { DeliveryMode, DeliveryPreferences, QuietHours } from 'armada-ai-client/types/models';
+import { DELIVERY_KIND_TEXT, DELIVERY_MODE_TEXT, DELIVERY_MODES, DELIVERY_TIERS, withKind, withTier } from '@dashboard/lib/deliveryPreferences';
+import { DELIVERY_MODE_HINT } from '@dashboard/lib/executiveRecords';
 import { AppText, Button, Section } from '../components/ui';
 import { SelectField } from '../components/ui/SelectSheet';
 import { SwitchRow } from '../components/ui/SwitchRow';
@@ -11,9 +12,6 @@ import { TextField } from '../components/ui/TextField';
 import { useLocale } from '../i18n/LocaleContext';
 import { errorText, useLoad } from '../resource/useLoad';
 import { spacing } from '../theme/typography';
-
-const TIERS: readonly InboxTier[] = ['Decision', 'Problem', 'Notice'];
-const MODES = Object.keys(DELIVERY_MODE_TEXT) as DeliveryMode[];
 
 /** The value of an exception that is taken away again. */
 const FOLLOW = 'follow';
@@ -73,7 +71,7 @@ export function DeliveryPreferencesSection() {
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState('');
 
-  const modes = MODES.map((mode) => ({ value: mode, label: t(DELIVERY_MODE_TEXT[mode].label), description: t(DELIVERY_MODE_TEXT[mode].hint) }));
+  const modes = DELIVERY_MODES.map((mode) => ({ value: mode, label: t(DELIVERY_MODE_TEXT[mode]), description: t(DELIVERY_MODE_HINT[mode]) }));
 
   async function save(next: DeliveryPreferences) {
     setBusy(true);
@@ -89,11 +87,10 @@ export function DeliveryPreferencesSection() {
 
   function setKind(kind: string, mode: DeliveryMode | typeof FOLLOW) {
     if (!data) return;
-    const others = data.kinds.filter((row) => row.kind !== kind);
-    void save({ ...data, kinds: mode === FOLLOW ? others : [...others, { kind, mode }] });
+    void save(withKind(data, kind, mode === FOLLOW ? null : mode));
   }
 
-  const free = Object.keys(NEEDS_YOU_KIND_TEXT).filter((kind) => !data?.kinds.some((row) => row.kind === kind));
+  const free = Object.keys(DELIVERY_KIND_TEXT).filter((kind) => !data?.kinds.some((row) => row.kind === kind));
 
   return (
     <Section title={t('What is sent to you')} footer={t('This applies to you on every phone and tablet. Below, you choose what this phone shows of it.')}>
@@ -108,23 +105,23 @@ export function DeliveryPreferencesSection() {
         {saveError ? <AppText color="danger" accessibilityRole="alert" accessibilityLiveRegion="polite" testID="delivery-error">{saveError}</AppText> : null}
         {data ? (
           <>
-            {TIERS.map((tier) => (
+            {DELIVERY_TIERS.map(({ tier, label, detail }) => (
               <SelectField<DeliveryMode>
                 key={tier}
-                label={t(TIER_TEXT[tier].label)}
-                hint={t(TIER_TEXT[tier].hint)}
+                label={t(label)}
+                hint={t(detail)}
                 value={data.tiers.find((row) => row.tier === tier)?.mode ?? 'PushNow'}
                 options={modes}
                 disabled={busy}
                 closeLabel={t('Close')}
-                onChange={(mode) => void save({ ...data, tiers: [...data.tiers.filter((row) => row.tier !== tier), { tier, mode }] })}
+                onChange={(mode) => void save(withTier(data, tier, mode))}
                 testID={`delivery-tier-${tier}`}
               />
             ))}
             {data.kinds.map(({ kind, mode }) => (
               <SelectField<DeliveryMode | typeof FOLLOW>
                 key={kind}
-                label={t('Exception: {{kind}}', { kind: t(NEEDS_YOU_KIND_TEXT[kind] ?? kind) })}
+                label={t('Exception: {{kind}}', { kind: t(DELIVERY_KIND_TEXT[kind] ?? kind) })}
                 value={mode}
                 options={[...modes, { value: FOLLOW, label: t('No exception'), description: t('Treat it like the rest of its group.') }]}
                 disabled={busy}
@@ -138,7 +135,7 @@ export function DeliveryPreferencesSection() {
                 label={t('Make an exception')}
                 value=""
                 placeholder={t('Choose...')}
-                options={free.map((kind) => ({ value: kind, label: t(NEEDS_YOU_KIND_TEXT[kind]) }))}
+                options={free.map((kind) => ({ value: kind, label: t(DELIVERY_KIND_TEXT[kind]) }))}
                 disabled={busy}
                 closeLabel={t('Close')}
                 onChange={(kind) => setKind(kind, 'PushNow')}

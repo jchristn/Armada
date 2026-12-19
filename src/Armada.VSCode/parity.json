@@ -481,6 +481,22 @@
     },
     {
       "kind": "route",
+      "key": "/standing-orders/:id",
+      "status": "implemented",
+      "surface": "command:armada.order.open",
+      "milestone": "",
+      "notes": ""
+    },
+    {
+      "kind": "route",
+      "key": "/triggers/:id",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": ""
+    },
+    {
+      "kind": "route",
       "key": "/vessels",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -541,6 +557,14 @@
       "status": "implemented",
       "surface": "command:armada.dispatchVoyage",
       "milestone": "V1",
+      "notes": ""
+    },
+    {
+      "kind": "route",
+      "key": "/wakes/:id",
+      "status": "implemented",
+      "surface": "command:armada.wake.open",
+      "milestone": "",
       "notes": ""
     },
     {
@@ -929,6 +953,14 @@
     },
     {
       "kind": "tab",
+      "key": "OrganizationHub:orders",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Standing Orders"
+    },
+    {
+      "kind": "tab",
       "key": "OrganizationHub:peers",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -982,6 +1014,14 @@
       "surface": "view:armadaNav",
       "milestone": "V6",
       "notes": "Guards"
+    },
+    {
+      "kind": "tab",
+      "key": "ServerHub:notifications",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V1",
+      "notes": "Notifications"
     },
     {
       "kind": "tab",
@@ -7161,9 +7201,57 @@
     },
     {
       "kind": "setting",
+      "key": "settings.retention.inboxItemRetentionDays",
+      "status": "planned",
+      "surface": "",
+      "milestone": "V6",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
       "key": "settings.retention.jobRetentionDays",
       "status": "implemented",
       "surface": "view:armadaNav",
+      "milestone": "V6",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.notificationDeliveryRetentionDays",
+      "status": "planned",
+      "surface": "",
+      "milestone": "V6",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.reportArchiveAfterDays",
+      "status": "planned",
+      "surface": "",
+      "milestone": "V6",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.reportDeleteAfterDays",
+      "status": "planned",
+      "surface": "",
+      "milestone": "V6",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.triggerFireRetentionDays",
+      "status": "planned",
+      "surface": "",
+      "milestone": "V6",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.wakeRetentionDays",
+      "status": "planned",
+      "surface": "",
       "milestone": "V6",
       "notes": ""
     },

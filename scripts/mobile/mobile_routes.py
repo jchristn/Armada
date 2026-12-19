@@ -164,11 +164,6 @@ DASHBOARD_ONLY_ROUTES = {
 }
 
 
-# Pages the server already links to (a push, a Needs You item) and the phone has, listed here until the dashboard's own
-# route table holds them. A route the dashboard has is taken from there, so an entry that arrived changes nothing.
-PENDING_DASHBOARD_ROUTES = ["/standing-orders/:id", "/wakes/:id"]
-
-
 def build():
     """Every mobile route derived from the dashboard: dicts with dashboard, pattern, tab, file, workstream, redirect."""
     route_list, redirects = routes()
@@ -176,7 +171,7 @@ def build():
     labels = nav_labels()
     out = []
     seen = set()
-    for dashboard in route_list + [pending for pending in PENDING_DASHBOARD_ROUTES if pending not in route_list]:
+    for dashboard in route_list:
         # Dashboard-only surfaces have explicit parity exceptions and are not native screen paths.
         if dashboard in DASHBOARD_ONLY_ROUTES:
             continue

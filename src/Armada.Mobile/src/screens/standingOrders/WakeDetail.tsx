@@ -1,7 +1,8 @@
 import { Stack, useRouter, type Href } from 'expo-router';
 import { getStandingOrder, getWake } from 'armada-ai-client';
 import type { StandingOrderDetail, Wake } from 'armada-ai-client/types/models';
-import { WAKE_REASON_TEXT, wakeWord } from '@dashboard/lib/executiveRecords';
+import { WAKE_SOURCE_TEXT } from '@dashboard/lib/standingOrders';
+import { wakeWord } from '@dashboard/lib/executiveRecords';
 import { lineageHref } from '@dashboard/lib/lineages';
 import { DetailBody, DetailHeader, DetailPending, Field, FieldCard, TextBlock } from '../../components/resource/DetailParts';
 import { Banner } from '../../components/ui/Banner';
@@ -36,7 +37,7 @@ export function WakeDetail({ id }: { id: string }) {
       {wake.condition ? <Banner tone={wake.outcome === 'Attention' ? 'warning' : 'info'} title={wake.condition} /> : null}
       {wake.summary ? <TextBlock title={t('What came of it')} text={wake.summary} testID="wake-summary" /> : null}
       <FieldCard>
-        <Field label={t('Why it woke')} value={[t(WAKE_REASON_TEXT[wake.source] ?? wake.source), wake.note].filter(Boolean).join(': ')} testID="wake-reason" />
+        <Field label={t('Why it woke')} value={[t(WAKE_SOURCE_TEXT[wake.source] ?? wake.source), wake.note].filter(Boolean).join(': ')} testID="wake-reason" />
         <Field label={t('Due')} value={formatDateTime(wake.dueUtc)} />
         {wake.startedUtc ? <Field label={t('Started')} value={formatDateTime(wake.startedUtc)} /> : null}
         {wake.endedUtc ? <Field label={t('Ended')} value={formatDateTime(wake.endedUtc)} /> : null}

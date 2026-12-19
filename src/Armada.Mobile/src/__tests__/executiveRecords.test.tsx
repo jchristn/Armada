@@ -1,7 +1,9 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as client from 'armada-ai-client';
 import type { Employee } from 'armada-ai-client/types/models';
-import { EXECUTIVE_RECORD_KEYS, foldQuiet, metricValue, NEEDS_YOU_KIND_TEXT, orderWord, scheduleWords } from '@dashboard/lib/executiveRecords';
+import { EXECUTIVE_RECORD_KEYS, foldQuiet, metricValue, orderWord } from '@dashboard/lib/executiveRecords';
+import { DELIVERY_KIND_TEXT } from '@dashboard/lib/deliveryPreferences';
+import { scheduleText } from '@dashboard/lib/standingOrders';
 import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';
 import { translateTemplate } from '@dashboard/i18n/catalog';
 import ExecutiveRoute from '../app/(app)/(ask)/executives/[executiveId]';
@@ -48,17 +50,14 @@ describe('the words of the records', () => {
   });
 
   it('say when an order wakes and what state it is in', () => {
-    expect(scheduleWords(t, order())).toBe('Every 30 minutes');
-    expect(scheduleWords(t, order({ currentIntervalMinutes: 60 }))).toBe('Every hour');
-    expect(scheduleWords(t, order({ currentIntervalMinutes: 240 }))).toBe('Every 4 hours');
-    expect(scheduleWords(t, order({ definition: { ...order().definition, schedule: 'Cron', cronExpression: '0 7 * * *', timeZone: 'Europe/Berlin' } }))).toBe('On the schedule 0 7 * * * (Europe/Berlin)');
-    expect(orderWord(order({ isHeld: true })).text).toBe('Waits for a person');
+    expect(scheduleText(t, { ...order().definition, schedule: 'Cron', cronExpression: '0 7 * * *', timeZone: 'Europe/Berlin' })).toBe('Every day at 07:00 (Europe/Berlin)');
+    expect(orderWord(order({ isHeld: true })).text).toBe('Waits for an answer');
     expect(orderWord(order({ state: 'Paused', isHeld: true })).text).toBe('Paused');
     expect(metricValue({ value: 3, unit: 'h' })).toBe('3 h');
   });
 
   it('name every kind of Needs You item a person can make an exception for', () => {
-    expect(Object.keys(NEEDS_YOU_KIND_TEXT).sort()).toEqual(Object.values(INBOX_KINDS).sort());
+    expect(Object.keys(DELIVERY_KIND_TEXT).sort()).toEqual(Object.values(INBOX_KINDS).sort());
     expect(new Set(EXECUTIVE_RECORD_KEYS).size).toBe(EXECUTIVE_RECORD_KEYS.length);
   });
 });
@@ -93,7 +92,7 @@ describe('a brief', () => {
     api.enumerateReports.mockResolvedValue(page([brief()]) as never);
     await renderW4Routes(ROUTES, '/executives/emp_exec?tab=reports');
     await waitFor(() => expect(screen.getByTestId('report-rpt_1')).toBeTruthy());
-    expect(screen.getByText('Executive brief')).toBeTruthy();
+    expect(screen.getByText('Brief')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('reports-from'));
     await fireEvent.press(screen.getByTestId('reports-from-option-team'));
     await waitFor(() => expect(api.enumerateReports).toHaveBeenLastCalledWith(expect.objectContaining({ belowEmployeeId: 'emp_exec' })));
@@ -160,7 +159,7 @@ describe('standing orders', () => {
     api.enumerateStandingOrders.mockResolvedValue(page([order(), order({ id: 'sor_2', isHeld: true, lastOutcome: 'Attention' })]) as never);
     const h = await renderW4Routes(ROUTES, '/organization?tab=orders');
     await waitFor(() => expect(screen.getByTestId('order-sor_2')).toBeTruthy());
-    expect(screen.getByText('Waits for a person')).toBeTruthy();
+    expect(screen.getByText('Waits for an answer')).toBeTruthy();
     const reads = api.enumerateStandingOrders.mock.calls.length;
     await emit(h, { type: 'wake.changed', data: {} });
     await waitFor(() => expect(api.enumerateStandingOrders.mock.calls.length).toBeGreaterThan(reads));
@@ -171,7 +170,7 @@ describe('standing orders', () => {
   it('say why a wake started and lead to what it caused', async () => {
     api.getWake.mockResolvedValue(wake('wak_4', { outcome: 'Acted', source: 'Webhook', note: 'deploy finished', summary: 'Repaired the build.', lineageId: 'lin_1' }));
     await renderW4Routes(ROUTES, '/wakes/wak_4');
-    await waitFor(() => expect(screen.getByTestId('wake-reason')).toHaveTextContent(/A message from another system: deploy finished/));
+    await waitFor(() => expect(screen.getByTestId('wake-reason')).toHaveTextContent(/A webhook: deploy finished/));
     expect(screen.getByTestId('wake-summary')).toHaveTextContent(/Repaired the build/);
     expect(screen.getByTestId('wake-lineage')).toBeTruthy();
     expect(screen.getByTestId('wake-order')).toHaveTextContent(/Keep the nightly build green/);
@@ -214,7 +213,7 @@ describe('delivery preferences', () => {
     await fireEvent.press(screen.getByTestId('delivery-tier-Notice'));
     await fireEvent.press(screen.getByTestId('delivery-tier-Notice-option-InAppOnly'));
     await waitFor(() => expect(api.setDeliveryPreferences).toHaveBeenCalled());
-    expect(last().tiers).toContainEqual({ tier: 'Notice', mode: 'InAppOnly' });
+    expect(last().tiers).toContainEqual({ tier: 'Notice', mode: 'InAppOnly', isDefault: false });
     expect(last().tiers).toHaveLength(3);
   });
 

@@ -1,6 +1,7 @@
 import { Stack, useRouter, type Href } from 'expo-router';
 import { getStandingOrder } from 'armada-ai-client';
-import { orderWord, scheduleWords } from '@dashboard/lib/executiveRecords';
+import { orderWord } from '@dashboard/lib/executiveRecords';
+import { scheduleText } from '@dashboard/lib/standingOrders';
 import { ActionBar, DetailBody, DetailHeader, DetailPending, Field, FieldCard } from '../../components/resource/DetailParts';
 import { resourceStyles } from '../../components/resource/styles';
 import { AppText } from '../../components/ui/AppText';
@@ -48,7 +49,7 @@ export function StandingOrderDetail({ id, embedded, onChanged }: { id: string; e
       </ActionBar>
       <FieldCard>
         <Field label={t('Employee')} value={name} onPress={() => router.push(employeePath(order.employeeId) as Href)} testID="order-employee" />
-        <Field label={t('When it wakes')} value={scheduleWords(t, order)} testID="order-schedule" />
+        <Field label={t('When it wakes')} value={scheduleText(t, order.definition)} testID="order-schedule" />
         {openWake ? <Field label={t('Now')} value={t('It is awake. This wake started {{when}}.', { when: formatRelativeTime(openWake.startedUtc ?? openWake.createdUtc) })} onPress={() => router.push(wakePath(openWake.id) as Href)} /> : null}
         {waiting && order.nextDueUtc ? <Field label={t('Next wake')} value={when(order.nextDueUtc)} testID="order-next" /> : null}
         {order.lastWakeUtc ? <Field label={t('Last wake')} value={when(order.lastWakeUtc)} /> : null}

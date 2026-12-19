@@ -1,6 +1,7 @@
 import { useRouter, type Href } from 'expo-router';
 import type { Wake } from 'armada-ai-client/types/models';
-import { foldQuiet, WAKE_REASON_TEXT, wakeWord } from '@dashboard/lib/executiveRecords';
+import { foldQuiet, wakeWord } from '@dashboard/lib/executiveRecords';
+import { WAKE_SOURCE_TEXT } from '@dashboard/lib/standingOrders';
 import { ResourceRow } from '../../components/resource/ResourceRow';
 import { resourceStyles } from '../../components/resource/styles';
 import { AppText } from '../../components/ui/AppText';
@@ -17,7 +18,7 @@ function WakeRow({ wake }: { wake: Wake }) {
   return (
     <ResourceRow
       title={wake.condition || wake.summary || t(word.text)}
-      subtitle={t(WAKE_REASON_TEXT[wake.source] ?? wake.source)}
+      subtitle={t(WAKE_SOURCE_TEXT[wake.source] ?? wake.source)}
       badge={{ label: t(word.text), tone: word.tone }}
       meta={formatRelativeTime(wake.startedUtc ?? wake.dueUtc)}
       onPress={() => router.push(wakePath(wake.id) as Href)}

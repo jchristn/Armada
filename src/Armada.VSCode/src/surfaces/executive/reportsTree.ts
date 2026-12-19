@@ -7,7 +7,8 @@
 import * as vscode from 'vscode';
 import { enumerateReports } from 'armada-ai-client';
 import type { EnumerationResult, PageParams, Report } from 'armada-ai-client/types/models';
-import { REPORT_HEALTH, REPORT_KIND_TEXT } from '@dashboard/lib/executiveRecords';
+import { healthWord } from '@dashboard/lib/executiveRecords';
+import { REPORT_KIND_TEXT } from '@dashboard/lib/reports';
 import { t } from '../../i18n';
 import { describeError } from '../../transport/errors';
 import { escapeMarkdown, relative, RecordTree, toneIcon, type RecordTreeText } from './recordTree';
@@ -26,7 +27,7 @@ export interface ReportNode {
 
 /** The tree item of a report. Pure, for tests. */
 export function reportItem(report: Report): vscode.TreeItem {
-  const health = REPORT_HEALTH[report.health] ?? REPORT_HEALTH.Unknown;
+  const health = healthWord(report.health);
   const kind = t(REPORT_KIND_TEXT[report.kind] ?? report.kind);
   const author = report.employeeName ?? report.employeeId;
   const item = new vscode.TreeItem(report.title, vscode.TreeItemCollapsibleState.None);
