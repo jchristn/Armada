@@ -53,6 +53,11 @@ namespace Test.Shared.Infrastructure
         public CancellationToken Token { get; }
 
         /// <summary>
+        /// Token the launch was handed, or null.
+        /// </summary>
+        public string? SessionToken => _SessionToken;
+
+        /// <summary>
         /// Tool calls made so far, in order.
         /// </summary>
         public List<ScriptedCaptainCall> Calls { get; } = new List<ScriptedCaptainCall>();
