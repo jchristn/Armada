@@ -1,15 +1,15 @@
 ---
 type: "Reference"
-title: "Planning session (psn_): repo-aware chat with a captain before dispatch"
-description: "PlanningSession (psn_) reserves a captain (state Planning) and a dock on a vessel; transcript-backed turns; reply can be summarized into a dispatch draft or dispatched directly; SQLite only."
-timestamp: "2026-10-05T05:30:54.6586730Z"
+title: "Planning session (removed in 2.0.0): a conversation attached to a vessel"
+description: "Gone since 2.0.0. A conversation attached to a vessel or an objective does this work, as a turn of an employee."
+timestamp: "2026-12-19T00:00:00.0000000Z"
 created: "2026-10-05T05:30:54.1367550Z"
 slug: "term-planning-session"
 category: "cat_muusxrxu_YBcdiRddqNsX3iS6xvM"
 links: ["arch-planning-sessions", "term-refinement-session", "data-sqlite-only-features"]
-version: "1"
+version: "2"
 salience: "0.5"
 ---
-Term: Planning session (src/Armada.Core/Models/PlanningSession.cs prefix psn_; messages psm_; PlanningSessionStatusEnum Created, Active, Responding, Stopping, Stopped, Failed). A persistent planning conversation between a user and a captain on a vessel, run by Armada.Server/PlanningSessionCoordinator.
+Removed in 2.0.0 with its models, coordinator, routes, tools and events. Planning and refinement are turns of an ordinary conversation: attach the conversation to a vessel to plan a change (the turn reads the code in a reading dock), or to an objective to refine it, and let the employee dispatch or propose the work. Old sessions are turned into conversations by the upgrade.
 
-Behavior: reserves the chosen captain (CaptainStateEnum.Planning) and a dock/worktree for the vessel while active; the captain can read and modify the repo (tool-capable, not read-only). Each turn relaunches the runtime against the preserved transcript (no persistent stdin session). Supported runtimes: CLI runtimes (ClaudeCode, Codex, Gemini, Cursor, Mux, OpenCode); ApiEndpoint, Custom, and Harbor-hosted runtimes report SupportsPlanningSessions=false. A selected reply can be summarized into a server-owned dispatch draft (PlanningSummaryDraftDocument), opened in Dispatch, or dispatched directly (voyage records SourcePlanningSessionId/MessageId). Persistence exists only for SQLite; PostgreSQL throws NotSupportedException (HTTP 501). Cleanup: PlanningSessionInactivityTimeoutMinutes (code default 60), PlanningSessionAbandonmentTimeoutMinutes (240), PlanningSessionRetentionDays (0 = keep). REST /api/v1/planning-sessions; MCP backlog planning tools. See [[arch-planning-sessions]].
+Where to read: docs/EXECUTIVES.md, and docs/UPGRADING.md for what each removed name was replaced with. Code: src/Armada.Core/Services/Ask/ConversationService.cs, src/Armada.Server/Ask/AskTurnCoordinator.cs and ReadingDockService.cs.

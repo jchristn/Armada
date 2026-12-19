@@ -14,7 +14,7 @@ scripts. Each OS can only build its own native formats, so build on all three OS
 
 ## Supported install paths
 
-Armada 1.0 ships these install paths and no others (decision D1 in `archive/V1_READINESS.md`):
+Armada ships these install paths and no others (decision D1 in `archive/V1_READINESS.md`):
 
 | Platform | Deliverable | Channel in `publisher.json` |
 |----------|-------------|-----------------------------|
@@ -35,7 +35,7 @@ Produces the Harbor `.exe` (Inno), the CLI `.msi` and Server `.msi` (WiX), and t
 ```powershell
 choco install innosetup -y
 dotnet tool install --global wix --version 6.0.2
-.\build-installers.bat 1.0.0
+.\build-installers.bat 2.0.0
 ```
 
 The WiX recipe (`src/Armada.Publisher/Channels/WixChannel.cs`) generates a `.wxs` per Windows runtime next to the
@@ -55,7 +55,7 @@ nothing to `brew install`.
 ```bash
 xcode-select --install   # once, if the command-line tools are missing
 chmod +x build-installers.sh
-./build-installers.sh 1.0.0
+./build-installers.sh 2.0.0
 ```
 
 - **`Armada Harbor.app`**: `Contents/Info.plist` (bundle id `com.joelchristner.armada.harbor`, version from the
@@ -88,7 +88,7 @@ and git; the Harbor packages also depend on the X11 client libraries and fontcon
 ```bash
 sudo gem install --no-document fpm
 chmod +x build-installers.sh
-./build-installers.sh 1.0.0
+./build-installers.sh 2.0.0
 ```
 
 ## Where the installers land
@@ -98,15 +98,15 @@ flattened into a version-specific directory with a `SHA256SUMS` manifest:
 
 ```
 installers/
-  1.0.0/
-    armada-harbor-1.0.0-win-x64.exe
-    armada-1.0.0-win-x64.msi
-    armada-server-1.0.0-win-x64.msi
-    armada-harbor-1.0.0-osx-arm64.dmg
-    armada-1.0.0-osx-arm64.pkg
-    armada-server-1.0.0-osx-arm64.pkg
-    armada-harbor_1.0.0_amd64.deb
-    Armada.Helm.1.0.0.nupkg
+  2.0.0/
+    armada-harbor-2.0.0-win-x64.exe
+    armada-2.0.0-win-x64.msi
+    armada-server-2.0.0-win-x64.msi
+    armada-harbor-2.0.0-osx-arm64.dmg
+    armada-2.0.0-osx-arm64.pkg
+    armada-server-2.0.0-osx-arm64.pkg
+    armada-harbor_2.0.0_amd64.deb
+    Armada.Helm.2.0.0.nupkg
     SHA256SUMS
     ...
   _work/            <- intermediate publish + per-channel output (safe to delete)
@@ -124,7 +124,7 @@ download with `sha256sum -c SHA256SUMS --ignore-missing` (Linux) or `shasum -a 2
 regenerate the manifest for any directory:
 
 ```
-dotnet run --project src/Armada.Publisher -- checksums --dir installers/1.0.0
+dotnet run --project src/Armada.Publisher -- checksums --dir installers/2.0.0
 ```
 
 ## Source assets (where inputs live)
@@ -140,7 +140,7 @@ Pushing a tag runs the GitHub Actions matrix (`windows`/`macos`/`ubuntu`), which
 every installer to a GitHub Release. This is the normal release path.
 
 ```bash
-git tag v1.0.0 && git push origin v1.0.0
+git tag v2.0.0 && git push origin v2.0.0
 ```
 
 ## Signing
@@ -156,7 +156,7 @@ Publisher prints a line saying so.
   anything, and the `.dmg` and `.pkg` are unsigned. Gatekeeper then blocks the first open on any other Mac: use
   **System Settings > Privacy & Security > Open Anyway**, or run
   `xattr -dr com.apple.quarantine "/Applications/Armada Harbor.app"`.
-- **Linux:** the `.deb` and `.rpm` packages are not signed in 1.0; verify them against `SHA256SUMS`. The
+- **Linux:** the `.deb` and `.rpm` packages are not signed; verify them against `SHA256SUMS`. The
   `signing.linux` block in `publisher.json` is reserved, and the Publisher does not use it yet.
 
 ## macOS signing and notarization

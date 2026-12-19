@@ -60,6 +60,7 @@ ENTRIES = [
     ("API artifacts", "Black box record schema", r"docs/(BLACKBOX_SCHEMA\.md|blackbox-record\.schema\.json)$", "AG-1.9 AG-12.2", ""),
 
     ("Docs", "Employee and duty pages", r"docs/(EMPLOYEES(_GUIDE)?|DUTIES)\.md$", "AG-1.34", ""),
+    ("Docs", "The organization on one page, the glossary, and the page for people who know Garrison", r"docs/(ORGANIZATIONS|GLOSSARY|GARRISON_PARITY)\.md$", "AG-12.1 AG-12.6", ""),
     ("Docs", "Findings and feedback", r"docs/FEEDBACK\.md$", "AG-7.30", ""),
     ("Docs", "Budgets", r"docs/BUDGETS\.md$", "AG-7.30", ""),
     ("Docs", "Executives, authority, freezes, guards and lineages, and the Ask Armada page that points to them", r"docs/(ASK_ARMADA_HOME_BASE|EXECUTIVES|AUTHORITY|FREEZES|GUARDS|LINEAGE)\.md$", "AG-2.44", ""),

@@ -57,6 +57,7 @@ change the table, not the page. With `--check` the script fails when a file has 
 | What | Where | Updated by, or why not |
 |---|---|---|
 | Employee and duty pages | `docs/DUTIES.md`, `docs/EMPLOYEES.md`, `docs/EMPLOYEES_GUIDE.md` | AG-1.34 |
+| The organization on one page, the glossary, and the page for people who know Garrison | `docs/GARRISON_PARITY.md`, `docs/GLOSSARY.md`, `docs/ORGANIZATIONS.md` | AG-12.1, AG-12.6 |
 | Findings and feedback | `docs/FEEDBACK.md` | AG-7.30 |
 | Budgets | `docs/BUDGETS.md` | AG-7.30 |
 | Executives, authority, freezes, guards and lineages, and the Ask Armada page that points to them | `docs/ASK_ARMADA_HOME_BASE.md`, `docs/AUTHORITY.md`, `docs/EXECUTIVES.md`, `docs/FREEZES.md` and 2 more | AG-2.44 |
