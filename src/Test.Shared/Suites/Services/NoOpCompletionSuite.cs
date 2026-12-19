@@ -238,6 +238,18 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(0, stored.NoOpRedispatchAttempts);
             }));
 
+            cases.Add(CaseAsync("review_stage_with_short_verdict_is_not_a_no_op", "A Judge stage with a short verdict and no changes is not failed or re-dispatched as a no-op (row no_op_not_a_work_stage)", TestTags.Negative, async () =>
+            {
+                Mission stored = await CompleteStaleBranchAsync(new NoOpStaleBranchCase
+                {
+                    EmployeeName = LegacyPersonaDuties.Judge,
+                    AgentOutput = StageOutputContract.VerdictMarker + " PASS"
+                }).ConfigureAwait(false);
+                AssertTrue(stored.FailureKind != MissionFailureKindEnum.NoOp, "a Judge stage was failed as a no-op: " + stored.FailureReason);
+                // It goes on to its output contract (here a repair, because the verdict lacks its lens sections), not to the no-op gate.
+                AssertEqual(0, stored.NoOpRedispatchAttempts);
+            }));
+
             return new TestSuiteDescriptor(
                 suiteId: SuiteId,
                 displayName: "No-Op Completion Detector",
@@ -353,7 +365,7 @@ namespace Test.Shared.Suites.Services
                     Mission mission = new Mission("Example");
                     mission.Status = MissionStatusEnum.InProgress;
                     mission.Mode = scenario.Mode;
-                    mission.EmployeeName = LegacyPersonaDuties.Worker;
+                    mission.EmployeeName = scenario.EmployeeName;
                     mission.VesselId = vessel.Id;
                     mission.CaptainId = captain.Id;
                     mission.DockId = dock.Id;

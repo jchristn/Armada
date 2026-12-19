@@ -1222,6 +1222,12 @@ namespace Armada.Core.Services
             if (!unfinished && !NoOpCompletionDetector.IsNoOp(changeEvidence, StageSubmissionText.EffectiveOutput(mission), mission.TotalRuntimeMs))
                 return false;
 
+            // UnlandedWorkRecovery owns the decision (rows no_op_*): a work stage is re-dispatched while its no-op allowance
+            // lasts, then tiered up, then failed. A review, planning or release stage that changed nothing is not a no-op
+            // (a release may already have published, so it is never started again here).
+            WorkRecoveryVerdict noOpVerdict = new UnlandedWorkRecovery(_Settings).Decide(mission, RecoveryCauseEnum.NoOp);
+            if (noOpVerdict.Action == WorkRecoveryActionEnum.NoAction) return false;
+
             // Release the dock/captain before re-dispatching or failing.
             if (dock != null)
             {
@@ -1229,20 +1235,14 @@ namespace Armada.Core.Services
                 catch (Exception ex) { _Logging.Warn(_Header + "no-op reclaim error for mission " + mission.Id + ": " + ex.ToString()); }
             }
 
-            // RS-5.10: re-dispatch while the budget lasts, then tier up, then fail.
-            int maxAttempts = _Settings.MaxNoOpRedispatchAttempts;
-            RecoveryDecision noOpDecision = RecoveryPolicyEngine.Decide(new RecoveryFacts(RecoverySiteEnum.NoOpCompletion)
-            {
-                Redispatches = mission.NoOpRedispatchAttempts,
-                RedispatchLimit = maxAttempts
-            });
-            if (noOpDecision.First.Action == RecoveryActionEnum.Redispatch)
+            int maxAttempts = noOpVerdict.Limit;
+            if (noOpVerdict.Action == WorkRecoveryActionEnum.Requeue)
             {
                 // The retry takes over this attempt's usage reservation instead of adding a second one (in memory only:
                 // after a restart the retry simply reserves again, which over-reserves but never under-reserves).
                 if (!String.IsNullOrEmpty(mission.UsageAdmissionExecutionKey)) _UsageSelection.SetCarry(mission.Id, mission.UsageAdmissionExecutionKey);
                 MissionStatusEnum noOpRetryFrom = mission.Status;
-                mission.NoOpRedispatchAttempts++;
+                UnlandedWorkRecovery.Spend(mission, RecoveryCauseEnum.NoOp);
                 mission.CaptainId = null;
                 mission.DockId = null;
                 mission.ProcessId = null;
@@ -1271,7 +1271,7 @@ namespace Armada.Core.Services
             // which gets its own re-dispatches; past the last hop it fails to the operator inbox.
             string? noOpCaptainId = mission.CaptainId;
             Captain? noOpCaptain = String.IsNullOrEmpty(noOpCaptainId) ? null : await _Database.Captains.ReadAsync(noOpCaptainId!, token).ConfigureAwait(false);
-            TierUpChoice? noOpTierUp = noOpCaptain == null || !noOpDecision.Includes(RecoveryActionEnum.TierUp) ? null : await _Context.MissionTierUpService.ChooseTierUpAsync(mission, noOpCaptainId, token).ConfigureAwait(false);
+            TierUpChoice? noOpTierUp = noOpCaptain == null || noOpVerdict.Action != WorkRecoveryActionEnum.TierUp ? null : await _Context.MissionTierUpService.ChooseTierUpAsync(mission, noOpCaptainId, token).ConfigureAwait(false);
             if (noOpCaptain != null && noOpTierUp != null)
             {
                 int spent = mission.NoOpRedispatchAttempts;
