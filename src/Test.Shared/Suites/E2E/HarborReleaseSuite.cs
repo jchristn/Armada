@@ -79,8 +79,12 @@ namespace Test.Shared.Suites.E2E
                 foreach (string? id in new[] { ended.PrepareMissionId, ended.VerifyMissionId }) AssertEqual(harbor.Id, (await database.Missions.ReadAsync(id!).ConfigureAwait(false))!.AssignedHarborId, "every mission of the release ran there");
                 AssertFalse(Directory.Exists(Path.Combine(rig.DataDirectory, "releases")), "nothing was built on the Admiral");
                 AssertTrue(harbor.Steps.Contains(HarborReleaseOperationEnum.Run) && harbor.Steps.Contains(HarborReleaseOperationEnum.Push) && harbor.Steps.Contains(HarborReleaseOperationEnum.Stage), "the Harbor did it");
-                AssertEqual(head, Git(rig, "rev-parse", "HEAD"), "the person's checkout is as it was");
                 AssertEqual(tags, Git(rig, "tag"), "and so are its tags");
+                await rig.Server.Server.Components!.MergeQueue.ProcessQueueAsync().ConfigureAwait(false);
+                MergeEntry landed = (await database.MergeEntries.EnumerateAsync().ConfigureAwait(false)).Single();
+                AssertEqual(MergeStatusEnum.Landed, landed.Status, landed.TestOutput);
+                AssertContains("\"version\": \"1.1.0\"", rig.GitAtRemote("show", "main:package.json"), "the version landed from the Harbor's repository");
+                AssertEqual(head, Git(rig, "rev-parse", "HEAD"), "the person's checkout is as it was");
                 AssertEqual("", Git(rig, "status", "--porcelain"));
             }
             finally

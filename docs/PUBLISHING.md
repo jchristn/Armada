@@ -132,7 +132,7 @@ A release runs on one computer: the Admiral's own, or a Harbor. The key decides.
 release runs on the Admiral, except on a hosted Admiral and with `RequireHarborForLaunch`: there it runs on a connected Harbor of
 the tenant that has the repository, a publishing host first.
 
-- The Harbor uses its checkout of the repository only to fetch. It builds in a directory of its own, and your branch, files and tags stay as they are.
+- The Harbor uses its checkout of the repository only to fetch. It builds in a directory of its own, and your branch and files stay as they are.
 - The key never leaves the Harbor. The Admiral sends a reference to the secret, and the Harbor takes the value out of everything it answers.
 - The Publish stage has every protection it has on the Admiral. The captain must be a Claude Code or Pi captain whose Harbor can send its permission
   prompts to Armada.
