@@ -24,7 +24,7 @@ namespace Armada.DemoSeed.Organization
         /// <summary>
         /// Rows.
         /// </summary>
-        public DemoRows Rows { get; }
+        public DemoRows Rows => _Rows ?? throw new InvalidOperationException("This part of the history runs before the rows.");
 
         /// <summary>
         /// Now.
@@ -66,18 +66,19 @@ namespace Armada.DemoSeed.Organization
         /// </summary>
         public DemoCaptainsEnum Work { get; }
 
+        private readonly DemoRows? _Rows;
         private int _Number = 0;
 
         /// <summary>
         /// Create the story.
         /// </summary>
-        /// <param name="rows">Rows.</param>
+        /// <param name="rows">Rows, or null while the parts that use services run.</param>
         /// <param name="people">People.</param>
         /// <param name="work">Who does the new work.</param>
         /// <param name="now">Now.</param>
-        public DemoStory(DemoRows rows, DemoPeople people, DemoCaptainsEnum work, DateTime now)
+        public DemoStory(DemoRows? rows, DemoPeople people, DemoCaptainsEnum work, DateTime now)
         {
-            Rows = rows ?? throw new ArgumentNullException(nameof(rows));
+            _Rows = rows;
             People = people ?? throw new ArgumentNullException(nameof(people));
             Work = work;
             Now = now;

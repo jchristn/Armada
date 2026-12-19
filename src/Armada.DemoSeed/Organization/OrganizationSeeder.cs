@@ -70,6 +70,10 @@ namespace Armada.DemoSeed.Organization
             foreach (string name in _Skills)
                 await _Db.Skills.CreateAsync(new Skill { TenantId = Constants.DefaultTenantId, UserId = _People.AdministratorId, Name = name, Category = "Standards", Description = "The " + name.ToLowerInvariant() + " of the fleet Product.", Content = SkillText(name) }).ConfigureAwait(false);
             await ApplyAsync(employees).ConfigureAwait(false);
+
+            // Six weeks into it, somebody gave the Local Engineer less time.
+            Employee local = await _Db.Employees.ReadByNameAsync(Constants.DefaultTenantId, "Local Engineer").ConfigureAwait(false) ?? throw new InvalidOperationException("The organization has no Local Engineer.");
+            await employees.UpdateAsync(_People.Administrator(), local.Id, new EmployeeUpdateRequest { StageBudgetMinutes = 25, StageBudgetMinutesPresent = true, Reason = "Tasks that take longer come back from the Judge. It gets smaller ones." }).ConfigureAwait(false);
         }
 
         private async Task SeedVesselsAsync()
@@ -86,6 +90,13 @@ namespace Armada.DemoSeed.Organization
                 if (_Work != DemoCaptainsEnum.None)
                 {
                     DemoRepository made = DemoRepository.Create(Path.Combine(_DataDirectory, "git"), repository.Key, repository.Value, _Started);
+                    if (repository.Key == "design-kit")
+                    {
+                        // Work that was never released, so that there is a next version.
+                        made.Change("src/button.css", ".button { border-radius: 6px; padding: 8px 14px; }\n.button.wide { width: 100%; }\n", "feat: a button can be as wide as its place", DateTime.UtcNow.AddDays(-6), "v2.3.0");
+                        made.Change("src/focus.css", ":focus-visible { outline: 3px solid #2f5d50; }\n", "fix: the focus ring is easy to see", DateTime.UtcNow.AddDays(-3));
+                    }
+
                     vessel.RepoUrl = made.Remote;
                     vessel.WorkingDirectory = made.Checkout;
                 }
@@ -132,11 +143,7 @@ namespace Armada.DemoSeed.Organization
             {
                 StandingOrders = new StandingOrderService(_Db, _Settings, _Logging, new SeededWakes())
             };
-            AuthContext person = new AuthContext
-            {
-                IsAuthenticated = true, IsAdmin = true, IsTenantAdmin = true, TenantId = Constants.DefaultTenantId, UserId = _People.AdministratorId, AuthMethod = "Session",
-                CredentialKind = CredentialKindEnum.Session, CredentialClient = CredentialClientEnum.Dashboard, ElevatedUntilUtc = DateTime.UtcNow.AddMinutes(5)
-            };
+            AuthContext person = _People.Administrator();
             using Stream file = typeof(OrganizationSeeder).Assembly.GetManifestResourceStream("vp-of-product.yaml") ?? throw new InvalidOperationException("The manifest is missing from this build.");
             using StreamReader reader = new StreamReader(file);
             ManifestApply apply = await manifests.ApplyAsync(person, new ManifestApplyRequest { Manifest = await reader.ReadToEndAsync().ConfigureAwait(false), GrantAuthority = true, Reason = "Try the VP of Product organization." }).ConfigureAwait(false);

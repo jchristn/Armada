@@ -61,6 +61,23 @@ namespace Armada.DemoSeed.Organization
             return new DemoRepository(remote, checkout);
         }
 
+        /// <summary>
+        /// Commit a changed file and push it.
+        /// </summary>
+        /// <param name="file">File.</param>
+        /// <param name="content">New content.</param>
+        /// <param name="message">Commit message.</param>
+        /// <param name="when">Time of the commit.</param>
+        /// <param name="tag">Tag to put on the commit before it, or null.</param>
+        public void Change(string file, string content, string message, DateTime when, string? tag = null)
+        {
+            if (tag != null) Git(Checkout, when, "tag", tag);
+            File.WriteAllText(Path.Combine(Checkout, file), content);
+            Git(Checkout, when, "add", "-A");
+            Git(Checkout, when, "commit", "--quiet", "--no-gpg-sign", "-m", message);
+            Git(Checkout, when, "push", "--quiet", "--tags", "origin", "main");
+        }
+
         private static void Git(string directory, DateTime when, params string[] arguments)
         {
             ProcessStartInfo start = new ProcessStartInfo("git") { WorkingDirectory = directory, RedirectStandardError = true, RedirectStandardOutput = true, UseShellExecute = false };

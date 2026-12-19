@@ -37,7 +37,8 @@ namespace Armada.DemoSeed.Organization
             ["design-kit"] = new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 ["README.md"] = "# Design kit\n\nButtons, forms and colors of the shop, published as a package.\n",
-                ["package.json"] = "{\n  \"name\": \"@larkspur/design-kit\",\n  \"version\": \"2.3.0\",\n  \"files\": [\"src\"]\n}\n",
+                ["Larkspur.DesignKit.csproj"] = "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net10.0</TargetFramework>\n    <Version>2.3.0</Version>\n    <Authors>Larkspur Goods</Authors>\n    <Description>Buttons, forms and colors of the shop</Description>\n    <IncludeBuildOutput>false</IncludeBuildOutput>\n    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>\n    <NoWarn>NU5128</NoWarn>\n  </PropertyGroup>\n  <ItemGroup>\n    <Content Include=\"src/**\" PackagePath=\"css\" />\n  </ItemGroup>\n</Project>\n",
+                [".gitignore"] = "bin/\nobj/\ndist/\n",
                 ["CHANGELOG.md"] = "# Changelog\n\n## 2.3.0\n\n- A button can show that it is busy.\n",
                 ["src/button.css"] = ".button { border-radius: 6px; padding: 8px 14px; }\n"
             }

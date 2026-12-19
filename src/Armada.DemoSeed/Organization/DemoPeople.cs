@@ -1,6 +1,9 @@
 namespace Armada.DemoSeed.Organization
 {
     using System;
+    using Armada.Core;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
 
     /// <summary>
     /// The people of the seeded organization: the administrator, and a member who is none.
@@ -34,6 +37,19 @@ namespace Armada.DemoSeed.Organization
             AdministratorId = administratorId ?? throw new ArgumentNullException(nameof(administratorId));
             MemberId = memberId ?? throw new ArgumentNullException(nameof(memberId));
             OwnerId = ownerIsMember ? memberId : administratorId;
+        }
+
+        /// <summary>
+        /// The administrator, signed in to the dashboard and confirmed a moment ago, for the services that ask who does something.
+        /// </summary>
+        /// <returns>The context.</returns>
+        public AuthContext Administrator()
+        {
+            return new AuthContext
+            {
+                IsAuthenticated = true, IsAdmin = true, IsTenantAdmin = true, TenantId = Constants.DefaultTenantId, UserId = AdministratorId, AuthMethod = "Session", CredentialKind = CredentialKindEnum.Session, CredentialClient = CredentialClientEnum.Dashboard,
+                ElevatedUntilUtc = DateTime.UtcNow.AddMinutes(5)
+            };
         }
     }
 }

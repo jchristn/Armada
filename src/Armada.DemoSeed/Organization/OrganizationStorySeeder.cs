@@ -1,12 +1,16 @@
 namespace Armada.DemoSeed.Organization
 {
     using System;
+    using System.Collections.Generic;
+    using System.Linq;
     using System.Threading.Tasks;
     using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Security;
+    using Armada.Core.Services;
+    using Armada.Core.Services.Insights;
     using Armada.Core.Settings;
     using SyslogLogging;
 
@@ -52,7 +56,60 @@ namespace Armada.DemoSeed.Organization
         public async Task SeedAsync()
         {
             DateTime now = DateTime.UtcNow;
-            await new OrganizationSeeder(_Db, _Settings, _Logging, _People, _Options.Captains, _Options.DataDirectory, now.AddDays(-DemoStory.Days)).SeedAsync().ConfigureAwait(false);
+            DateTime started = now.AddDays(-DemoStory.Days);
+            List<Captain> before = await _Db.Captains.EnumerateAsync().ConfigureAwait(false);
+            await new OrganizationSeeder(_Db, _Settings, _Logging, _People, _Options.Captains, _Options.DataDirectory, started).SeedAsync().ConfigureAwait(false);
+            if (_Options.Captains != DemoCaptainsEnum.None)
+            {
+                // The captains of the first part exist for their pages only: new work goes to those that can do it.
+                foreach (Captain captain in before)
+                {
+                    captain.AllowedDuties = new List<DutyEnum> { DutyEnum.Research };
+                    await _Db.Captains.UpdateAsync(captain).ConfigureAwait(false);
+                }
+            }
+
+            DeliverySeeder delivery = new DeliverySeeder(_Db, _Settings, _Logging, _Options.DataDirectory);
+            Dictionary<string, Employee> employees = (await _Db.Employees.EnumerateAsync(new ScopedEnumerationFilter { TenantId = Constants.DefaultTenantId }).ConfigureAwait(false)).ToDictionary(e => e.Name, StringComparer.Ordinal);
+            DemoStory prepared = await StoryAsync(null, now, employees).ConfigureAwait(false);
+            await delivery.PrepareAsync(prepared, _Protector).ConfigureAwait(false);
+
+            await HistoryAsync(prepared, delivery, now, started).ConfigureAwait(false);
+            TenantMetadata tenant = await _Db.Tenants.ReadAsync(Constants.DefaultTenantId).ConfigureAwait(false) ?? throw new InvalidOperationException("The tenant is missing.");
+            await new InsightsRollupService(_Db, _Settings, _Logging, new LineageRetrospectiveService(_Db, _Logging)).RunTenantAsync(tenant).ConfigureAwait(false);
+        }
+
+        private async Task HistoryAsync(DemoStory prepared, DeliverySeeder delivery, DateTime now, DateTime started)
+        {
+            using DemoRows rows = new DemoRows(_DatabasePath, Constants.DefaultTenantId, now);
+            DemoStory story = await StoryAsync(rows, now, prepared.Employees).ConfigureAwait(false);
+            foreach (KeyValuePair<string, Secret> secret in prepared.Secrets) story.Secrets[secret.Key] = secret.Value;
+            await BackdateAsync(story, started).ConfigureAwait(false);
+            await new WorkHistorySeeder(story).SeedAsync().ConfigureAwait(false);
+            await new FeatureSeeder(story).SeedAsync().ConfigureAwait(false);
+            await new ConversationSeeder(story).SeedAsync().ConfigureAwait(false);
+            await new RoutineSeeder(story).SeedAsync().ConfigureAwait(false);
+            await delivery.SeedAsync(story).ConfigureAwait(false);
+            await rows.CommitAsync().ConfigureAwait(false);
+        }
+
+        private async Task<DemoStory> StoryAsync(DemoRows? rows, DateTime now, Dictionary<string, Employee> employees)
+        {
+            DemoStory story = new DemoStory(rows, _People, _Options.Captains, now);
+            foreach (KeyValuePair<string, Employee> employee in employees) story.Employees[employee.Key] = employee.Value;
+            foreach (Vessel vessel in await _Db.Vessels.EnumerateAsync().ConfigureAwait(false)) story.Vessels[vessel.Name] = vessel;
+            foreach (Captain captain in await _Db.Captains.EnumerateAsync().ConfigureAwait(false)) story.Captains[captain.Name] = captain;
+            foreach (StandingOrder order in (await _Db.StandingOrders.EnumeratePageAsync(new EnumerationQuery { MaxResults = 50 }, new ScopedEnumerationFilter { TenantId = Constants.DefaultTenantId }).ConfigureAwait(false)).Objects) story.Orders[order.Definition.Title] = order;
+            return story;
+        }
+
+        // The organization is as old as its history. The Local Engineer was changed two weeks ago.
+        private static async Task BackdateAsync(DemoStory story, DateTime started)
+        {
+            foreach (string table in new[] { "tenants", "employees", "employee_revisions", "employee_authority_items", "standing_orders", "standing_order_revisions", "vessels", "fleets", "captains" })
+                await story.Rows.ExecuteAsync("UPDATE " + table + " SET created_utc = @at", new Row { ["at"] = started }).ConfigureAwait(false);
+            await story.Rows.ExecuteAsync("UPDATE employee_revisions SET created_utc = @at WHERE employee_id = @id AND revision_number > 1", new Row { ["at"] = story.Ago(14), ["id"] = story.IdOf("Local Engineer") }).ConfigureAwait(false);
+            await story.Rows.ExecuteAsync("UPDATE employees SET created_utc = @at WHERE id = @id", new Row { ["at"] = story.Ago(19), ["id"] = story.IdOf("Translator") }).ConfigureAwait(false);
         }
     }
 }
