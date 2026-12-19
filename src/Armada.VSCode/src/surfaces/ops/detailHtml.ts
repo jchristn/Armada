@@ -166,6 +166,7 @@ button:hover { background: var(--vscode-button-hoverBackground); }
 button.secondary { background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); }
 button.secondary:hover { background: var(--vscode-button-secondaryHoverBackground); }
 table.fields { border-collapse: collapse; }
+section + section > table.fields:first-child { margin-top: 14px; }
 table.fields th { text-align: left; font-weight: normal; color: var(--vscode-descriptionForeground); padding: 3px 18px 3px 0; vertical-align: top; white-space: nowrap; }
 table.fields td { padding: 3px 0; }
 .text { white-space: pre-wrap; background: var(--vscode-textBlockQuote-background); border-left: 3px solid var(--vscode-textBlockQuote-border); padding: 8px 12px; }

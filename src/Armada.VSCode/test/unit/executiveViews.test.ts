@@ -147,6 +147,7 @@ describe('standing orders view', () => {
     const detail: StandingOrderDetail = { order: order({ isHeld: true, heldCondition: 'The token expired.' }), employeeName: 'Ada', minIntervalMinutes: 30, maxIntervalMinutes: 240, openWake: null, recentWakes: NIGHT };
     const html = renderDetailContent(orderPage(detail));
     assert.ok(html.includes('Waits for a person') && html.includes('The token expired.') && html.includes('Every 30 minutes') && html.includes('3 quiet wakes'));
+    assert.ok(html.includes('Something happened on GitHub \u00b7 1 hour ago'), 'a wake says why it started');
     assert.deepStrictEqual(orderPage(detail).actions.map((a) => a.label), ['Resume the order', 'Pause the order']);
     const woken = renderDetailContent(wakePage(wake('wak_5', { source: 'GitHub', note: 'Run 12 failed', lineageId: 'lin_1' }), 'Keep the build green'));
     assert.ok(woken.includes('Something happened on GitHub: Run 12 failed') && woken.includes('/lineages/lin_1'));

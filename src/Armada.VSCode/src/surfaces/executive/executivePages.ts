@@ -82,9 +82,11 @@ export function reportMarkdown(report: Report): string {
 /** One wake as a line of a list. */
 function wakeLine(wake: Wake): DetailListItem {
   const word = wakeWord(wake);
+  const reason = t(WAKE_REASON_TEXT[wake.source] ?? wake.source);
+  const said = wake.condition || wake.summary;
   return {
-    label: wake.condition || wake.summary || t(WAKE_REASON_TEXT[wake.source] ?? wake.source),
-    description: relative(wake.startedUtc ?? wake.dueUtc),
+    label: said || reason,
+    description: [said ? reason : '', relative(wake.startedUtc ?? wake.dueUtc)].filter(Boolean).join(' \u00b7 '),
     status: pill(word),
     link: { command: 'armada.wake.open', args: [wake.id] },
   };
