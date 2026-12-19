@@ -937,7 +937,7 @@ namespace Armada.Tui.Screens.Operations
 
         private void RestartMission(MissionSummary m)
         {
-            Call((c, t) => c.Missions.RestartAsync(m.Id, t), r => LoadAll(), null, ex => { });
+            Call((c, t) => c.Missions.RestartAsync(m.Id, t), r => LoadAll(), null, ex => ShowMessage(Tr("Restart failed: {{message}}", LocalizationArgs.Of("message", ex.Message))));
         }
 
         private void DeleteMission(MissionSummary m)

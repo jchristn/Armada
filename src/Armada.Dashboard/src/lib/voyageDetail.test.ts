@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Mission, Voyage, VoyageProgress } from 'armada-ai-client/types/models';
-import { formatDeliveryMode, isVoyageActive, voyageCaptainAssignments, retryMissionPayload, splitVoyageResponse, voyageProgress, voyageProgressFromDetail } from './voyageDetail';
+import { formatDeliveryMode, isVoyageActive, voyageCaptainAssignments, restartMissions, splitVoyageResponse, voyageProgress, voyageProgressFromDetail } from './voyageDetail';
 
 describe('voyage detail helpers', () => {
   it('summarizes progress', () => {
@@ -20,9 +20,10 @@ describe('voyage detail helpers', () => {
     expect(formatDeliveryMode('AttachIntoWorktree')).toBe('Attach Into Worktree');
   });
 
-  it('builds the retry payload', () => {
-    expect(retryMissionPayload({ title: 'T', description: null, vesselId: 'vsl_1', voyageId: 'vyg_1', priority: 5 } as unknown as Mission))
-      .toEqual({ title: 'T', description: undefined, vesselId: 'vsl_1', voyageId: 'vyg_1', priority: 5 });
+  it('restarts each failed mission once, and not one that another restart brought back', async () => {
+    const restart = vi.fn((id: string) => Promise.resolve({ id, restoredMissionIds: id === 'msn_1' ? ['msn_2'] : null } as Mission));
+    await restartMissions([{ id: 'msn_1' }, { id: 'msn_2' }, { id: 'msn_3' }], restart);
+    expect(restart.mock.calls).toEqual([['msn_1'], ['msn_3']]);
   });
 
   it('splits the voyage detail (counts, no embedded missions) and a bare voyage', () => {

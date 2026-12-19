@@ -5,6 +5,7 @@ namespace Armada.Tui.Screens.Delivery
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Client;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Routing;
@@ -171,7 +172,8 @@ namespace Armada.Tui.Screens.Delivery
         /// <inheritdoc />
         protected override async Task<List<KpiItem>?> FetchKpisAsync(CancellationToken token)
         {
-            Task<List<Release>> all = EntityLookups.ReleasesAsync(Context.Client, token);
+            // A failed read must fail here: the figures then keep their last values instead of showing 0.
+            Task<List<Release>> all = ArmadaPaging.ReadAllAsync(new ReleaseQuery(), (q, ct) => Context.Client.Releases.ListAsync(q, ct), 20, token);
             Task<List<Vessel>> vessels = EntityLookups.VesselsAsync(Context.Client, token);
             Task<List<WorkflowProfile>> profiles = EntityLookups.WorkflowProfilesAsync(Context.Client, token);
             await Task.WhenAll(all, vessels, profiles).ConfigureAwait(false);

@@ -307,12 +307,11 @@ namespace Armada.Tui.Screens.Operations
         /// <inheritdoc />
         public override void Load()
         {
-            bool initial = !Loaded;
             Call((c, t) => c.Missions.GetAsync(MissionId, t), m =>
             {
                 if (m == null)
                 {
-                    if (initial) LoadError = Tr("Mission not found.");
+                    LoadError = Tr("Mission not found.");
                     return;
                 }
 
@@ -333,7 +332,7 @@ namespace Armada.Tui.Screens.Operations
                 if (String.IsNullOrEmpty(m.PrUrl)) PullRequest = null;
             }, null, ex =>
             {
-                if (initial) LoadError = Tr("Failed to load mission: {{message}}", LocalizationArgs.Of("message", ex.Message));
+                LoadError = Tr("Failed to load mission: {{message}}", LocalizationArgs.Of("message", ex.Message));
             });
         }
 

@@ -101,7 +101,6 @@ namespace Armada.Tui.Screens.Build
         /// <inheritdoc />
         public override void Load()
         {
-            bool initial = !Loaded;
             Call(async (c, t) =>
             {
                 Task<FleetDetail?> fleet = c.Fleets.GetAsync(FleetId, t);
@@ -132,7 +131,7 @@ namespace Armada.Tui.Screens.Build
                 Overview.Invalidate();
             }, null, ex =>
             {
-                if (initial) LoadError = FailureText.Of(Context.Loc, "Failed to load fleet.", ex);
+                LoadError = FailureText.Of(Context.Loc, "Failed to load fleet.", ex);
             });
         }
 

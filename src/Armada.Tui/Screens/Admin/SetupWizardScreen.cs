@@ -322,12 +322,11 @@ namespace Armada.Tui.Screens.Admin
         {
             get
             {
-                return new List<KeyValuePair<string, string>>
-                {
-                    new KeyValuePair<string, string>("Tab", "Next field"),
-                    new KeyValuePair<string, string>("Ctrl+S", "Run step"),
-                    new KeyValuePair<string, string>("Enter", "Press"),
-                };
+                List<KeyValuePair<string, string>> hints = new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Tab", "Next field") };
+                // The first step has nothing to run.
+                if (Current > 0) hints.Add(new KeyValuePair<string, string>("Ctrl+S", "Run step"));
+                hints.Add(new KeyValuePair<string, string>("Enter", "Press"));
+                return hints;
             }
         }
 

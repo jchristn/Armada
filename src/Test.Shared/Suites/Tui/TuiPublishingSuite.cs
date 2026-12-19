@@ -105,7 +105,7 @@ namespace Test.Shared.Suites.Tui
                 host.Tui.Context.Events.Inject(AskFixtures.EventJson("release.progress", "{\"id\":\"" + TuiPublishingFixtures.WaitingId + "\"}"));
                 AssertTrue(host.WaitForText("Builds and tests 2.4.0."), "moved\n" + host.Screen());
                 AssertEqual(reads, stub.CountFor("GET", "/api/v1/releases/" + TuiPublishingFixtures.WaitingId), "the form of the page is not read again");
-                host.Press("c");
+                host.Press("X");
                 AssertTrue(host.PumpUntil(() => host.App.Modals.Top is ConfirmDialog), "cancel asks");
                 AssertEqual(0, stub.CountFor("POST", "/api/v1/releases/" + TuiPublishingFixtures.WaitingId + "/cancel"), "not yet");
                 host.Press("esc");

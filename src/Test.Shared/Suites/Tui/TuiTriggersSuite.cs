@@ -104,7 +104,7 @@ namespace Test.Shared.Suites.Tui
                 AssertEqual(false, stub.LastBody<TriggerWriteRequest>("PUT", One).Enabled, "off");
                 host.SettleRequests();
                 stub.Json("PUT", One, ArmadaJson.Serialize(new TriggerWriteResult { Trigger = TuiStandingFixtures.Trigger(), SigningSecret = "whsec_second" }));
-                host.Press("s");
+                host.Press("N");
                 AssertTrue(host.WaitForText("Make a new signing secret?"), "rotate");
                 host.Press("y");
                 AssertTrue(host.WaitForText("whsec_second"), "shown once\n" + host.Screen());

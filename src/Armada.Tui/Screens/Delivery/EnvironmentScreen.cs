@@ -118,6 +118,7 @@ namespace Armada.Tui.Screens.Delivery
                 }
 
                 EntityUi.Toast(Context, NotificationSeverityEnum.Success, EntityUi.T(Context, "Environment \"{{name}}\" saved.", "name", saved.Name));
+                Editor.MarkClean();
                 Entity = saved;
                 Populate(saved);
             }, "Save failed.", ex => _Saving = false);
@@ -197,6 +198,7 @@ namespace Armada.Tui.Screens.Delivery
             {
                 if (Entity != null) FillEditor(Entity);
             };
+            form.MarkClean();
             AddPanel("edit", "Environment", form.View);
         }
 
@@ -260,7 +262,8 @@ namespace Armada.Tui.Screens.Delivery
             Overview.Row("Environment ID", e.Id, t => t.Code);
             Overview.Row("Created", EntityUi.When(Context, e.CreatedUtc) + "  (" + EntityUi.Date(Context, e.CreatedUtc) + ")");
             Overview.Row("Last Updated", EntityUi.When(Context, e.LastUpdateUtc) + "  (" + EntityUi.Date(Context, e.LastUpdateUtc) + ")");
-            FillEditor(e);
+            // A refresh leaves what the person is typing alone.
+            if (Editor != null && !Editor.View.IsDirty) FillEditor(e);
         }
 
         #endregion

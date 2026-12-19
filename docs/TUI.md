@@ -474,7 +474,7 @@ Standing Orders (`/organization?tab=orders&view=triggers`, the address the dashb
 signing secret is shown once and stays until you close it; `y` copies it. `t` tries a trigger with a sample: it shows what
 would start, for whom, and the text the employee would read, and starts nothing unless you say so. `/triggers/ID` says how
 the sender is set up, and its Deliveries panel (`?tab=fires`) is the log of what arrived, the answer, and what came of it.
-`Enter` reads a delivery; for a refused one it also says what to do. `o` opens what it started, `s` makes a new signing
+`Enter` reads a delivery; for a refused one it also says what to do. `o` opens what it started, `N` makes a new signing
 secret.
 
 ### Reports, the desk, incoming items and notes
@@ -486,7 +486,7 @@ number: `Enter` on one Armada counted opens the records behind it, and one the w
 An employee's page has three panels for its own work. Desk (`?tab=desk`) is what a manager sees: how things are, its team,
 what waits from below, and its last wakes. Incoming (`?tab=incoming`) is the employee's inbox: messages, escalations and
 wakes, with who sent each and what became of it. Memory (`?tab=memory`) lists its notes with who wrote each and where it
-comes from, such as a person, a mission or outside text; `n` writes one, `c` changes it, `p` pins it and `x` removes it.
+comes from, such as a person, a mission or outside text; `n` writes one, `w` changes it, `p` pins it and `x` removes it.
 
 ### Notifications
 
@@ -555,7 +555,7 @@ The Vault has three sections (`[` and `]` switch). Who may use them lists the gr
 
 Registries (`/delivery?tab=registries`, or `/registries`) says where releases publish packages and when each key ends. `Enter` opens one, and `k` there asks the registry whether it has a package and a version; nothing is pushed.
 
-Publishing a release. On the list of releases, `P` shows what a release would publish and what is still missing, and `s` there starts it; `o` lists what was posted outside. A release that Armada publishes opens at its Publishing tab, where the stages move as the Admiral reports them. `a` answers the version approval: the dialog says what cannot be undone, and nothing is published until the version is typed into it. `d` rejects, `x` reads all of it, `c` stops the release. The approval, an expiring registry key and repositories left to update by hand also stand in Needs You. A fleet's Dependencies tab shows which vessel uses what another one publishes, `S` on a vessel opens its release settings, and `T` on Harbors shows the tools each host has.
+Publishing a release. On the list of releases, `P` shows what a release would publish and what is still missing, and `s` there starts it; `o` lists what was posted outside. A release that Armada publishes opens at its Publishing tab, where the stages move as the Admiral reports them. `a` answers the version approval: the dialog says what cannot be undone, and nothing is published until the version is typed into it. `d` rejects, `x` reads all of it, `X` stops the release. The approval, an expiring registry key and repositories left to update by hand also stand in Needs You. A fleet's Dependencies tab shows which vessel uses what another one publishes, `S` on a vessel opens its release settings, and `T` on Harbors shows the tools each host has.
 
 Insights. `g n` (`/insights`) shows how your organization does, what it takes from you, and where the allowance goes. Overview answers five questions in sentences; `Up`/`Down` choose an answer and `Enter` opens what it is about. The other tabs are Attention, Organization, People, Feedback, Guards, Wakes, A2A, Publishing and Capacity; a tab about a feature you do not use is hidden. Each tab has a summary (now, before, and what the difference comes to), charts and tables. Every chart is drawn from the table below it. `n` and `p` go to the next and previous table, `v` lists every value of the row, `i` says what the measures count, `h` shows or hides the chart, `t` limits the screen to the team of the employee in the row and `x` shows everyone again, and `e` exports CSV. The filter row sets the range: 7 or 30 days, or 12, 26 or 52 weeks. An interval is drawn as `[--O--]`: the rate, and the range it may really be in. A value that Armada does not know says `unavailable`, and a rate of too few cases shows only its counts. What each measure means is in [INSIGHTS.md](INSIGHTS.md).
 
@@ -600,7 +600,7 @@ The first time you sign in after the server was upgraded from an older major ver
 | Needs You | `a` approve (allow once); `d` deny (with a reason for a proposal); `r` reject a proposal at once; `x` details and arguments; `A` approve and allow from now on (for a CLI request: allow and remember); `z` snooze; `f` decisions only or everything; `M` mark alerts read; `c` conditionally approve; `m` more work; `d` deny; `l` retry landing; `s` stop; `R` recall; `t` restart; `Enter` open; `F5` refresh |
 | Detail pages | `[` / `]` or `Ctrl+PgUp` / `Ctrl+PgDn` previous and next panel, `Alt+1` to `Alt+9` jump to a panel; `PgUp` / `PgDn` a screen up or down, and the arrows scroll a value taller than the screen; `Tab` between the action buttons and the panel; `Enter` on a link row opens it; `e` edit, `j` View JSON, `Del` delete |
 | Standing orders | `n` new, `e` edit, `k` wake now, `p` pause or let it go on, `w` wakes; on an order `a` all its wakes, `d` what a revision changed; on Wakes `o` standing orders |
-| Triggers | `n` new, `e` edit, `t` try it, `p` turn on or off, `s` new signing secret, `o` open what a delivery started |
+| Triggers | `n` new, `e` edit, `t` try it, `p` turn on or off, `N` new signing secret, `o` open what a delivery started |
 | Reports | `b` newest brief; on a report `f` figures and sources, `r` the text, `n` Needs You, `c` copy |
 | Long text and list fields | `Ctrl+E` edit in `$EDITOR`; `Ctrl+Z` / `Ctrl+Y` undo and redo; in lists `a` add, `Enter` edit, `Del` remove, `Alt+Up` / `Alt+Down` move, `Space` toggle |
 | Workspace | `Tab` tree and editor; `Ctrl+S` save; `Ctrl+W` close tab; `Ctrl+PgUp` / `Ctrl+PgDn` switch tabs; in the tree `Space` mark, `n` new file, `N` new folder, `R` rename, `Del` delete, `i` metadata, `P` plan, `D` dispatch, `C` context, `d` diff, `t` terminal, `F` search, `V` switch vessel |

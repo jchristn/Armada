@@ -185,9 +185,23 @@ namespace Armada.Tui.Screens.Entities
             {
                 string progressTitle = targets.Count == 1 ? DeletingTitle : DeletingManyTitle;
                 int? progressCount = targets.Count == 1 ? (int?)null : targets.Count;
+                // What is deleted leaves the list, so a retry goes on with the rest.
+                Queue<T> left = new Queue<T>(targets);
                 DeleteProgress.RunVoid(Context, progressTitle, async ct =>
                 {
-                    foreach (T target in targets) await DeleteAsync(target, ct).ConfigureAwait(false);
+                    while (left.Count > 0)
+                    {
+                        try
+                        {
+                            await DeleteAsync(left.Peek(), ct).ConfigureAwait(false);
+                        }
+                        catch (ArmadaApiException ex) when (ex.StatusCode == 404 && targets.Count > 1)
+                        {
+                            // Already gone.
+                        }
+
+                        left.Dequeue();
+                    }
                 }, () =>
                 {
                     Grid.ClearMarks();
@@ -196,7 +210,12 @@ namespace Armada.Tui.Screens.Entities
                         : EntityUi.T(Context, "Deleted {{count}} records.", "count", targets.Count);
                     EntityUi.Toast(Context, NotificationSeverityEnum.Warning, text);
                     Reload();
-                }, "Delete failed.", progressCount);
+                }, "Delete failed.", progressCount, () =>
+                {
+                    if (left.Count == targets.Count) return;
+                    foreach (T gone in targets.Except(left)) Grid.Marked.Remove(IdOf(gone));
+                    Reload();
+                });
             }, "Delete", DeleteRequiredText);
         }
 

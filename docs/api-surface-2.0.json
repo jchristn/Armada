@@ -50887,7 +50887,7 @@
     },
     {
       "command": "mission retry",
-      "description": "Retry a failed mission (creates a new copy)",
+      "description": "Retry a failed mission (starts it again as it was defined)",
       "parameters": [
         {
           "kind": "argument",
