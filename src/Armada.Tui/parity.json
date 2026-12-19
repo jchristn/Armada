@@ -3711,6 +3711,14 @@
     },
     {
       "kind": "api",
+      "key": "getPlanFit",
+      "status": "implemented",
+      "tui": "ArmadaClient.Envelopes.ReadFitAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "getPlaybook",
       "status": "implemented",
       "tui": "ArmadaClient.Playbooks.GetAsync",
