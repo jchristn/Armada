@@ -29,5 +29,14 @@ namespace Armada.Core.Services.Interfaces
         /// <param name="token">Cancellation token.</param>
         /// <returns>False when the conversation is gone or the note was filed before under its dedupe key.</returns>
         Task<bool> TellAsync(string conversationId, EmployeeInboxItem note, CancellationToken token = default);
+
+        /// <summary>
+        /// Stop a turn that has not ended, with the captain that runs it. A turn that ended, or is gone, is left alone.
+        /// </summary>
+        /// <param name="turnId">Turn id.</param>
+        /// <param name="reason">Why, for the record.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        Task StopAsync(string turnId, string reason, CancellationToken token = default);
     }
 }

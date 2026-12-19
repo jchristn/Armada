@@ -82,7 +82,7 @@ namespace Armada.Server.A2A
             _Services = new A2AServices(database, tasks, store, new A2ACallers(), followers, decisions, peers, logging);
             _Signing = new A2ACardSigning(database, secrets, settings, logging);
             _Cards = new A2ACardBuilder(cards, _Signing, settings);
-            _Resolver = new EmployeeAgentResolver(_Services, _Cards, new ArmadaA2APushConfigStore(database, secrets));
+            _Resolver = new EmployeeAgentResolver(_Services, _Cards, new ArmadaA2APushConfigStore(database, secrets, _Services.Callers));
             _Push = new A2APushSender(database, logging);
             _Endpoint = new A2AEndpoint(_Resolver)
             {
@@ -231,6 +231,8 @@ namespace Armada.Server.A2A
             }
 
             byte[] body = method == "GET" || method == "DELETE" ? Array.Empty<byte>() : (ctx.Request.DataAsBytes ?? Array.Empty<byte>());
+            if (caller != null)
+                caller.ReadsPushConfigs = rest == "/" ? A2ARpcMethod.Of(body).Contains("PushNotificationConfig", StringComparison.Ordinal) : rest.Contains("/pushNotificationConfigs", StringComparison.Ordinal);
             A2AEndpointRequest request = new A2AEndpointRequest
             {
                 Method = method,
@@ -257,14 +259,37 @@ namespace Armada.Server.A2A
 
             if (response.Events == null)
             {
-                await ctx.Response.Send(response.Body.ToArray(), token).ConfigureAwait(false);
+                await ctx.Response.Send(A2AErrors.Complete(response.Body, rest == "/", caller?.Refusal).ToArray(), token).ConfigureAwait(false);
+                return;
+            }
+
+            await using IAsyncEnumerator<ReadOnlyMemory<byte>> events = response.Events.GetAsyncEnumerator(token);
+            bool more = await events.MoveNextAsync().ConfigureAwait(false);
+            ReadOnlyMemory<byte> opening = ReadOnlyMemory<byte>.Empty;
+            if (more && rest == "/" && events.Current.Length > 0 && events.Current.Span[0] == (byte)':')
+            {
+                // Voltaic opens a stream with a comment, before it knows whether the call is refused. The task follows at once.
+                opening = events.Current.ToArray();
+                more = await events.MoveNextAsync().ConfigureAwait(false);
+            }
+
+            if (more && rest == "/" && A2AErrors.OfEvent(events.Current) is ReadOnlyMemory<byte> refused)
+            {
+                // Nothing was streamed, so the error is a plain answer, as it is over HTTP+JSON.
+                ctx.Response.ContentType = "application/json";
+                await ctx.Response.Send(A2AErrors.Complete(refused, true, caller?.Refusal).ToArray(), token).ConfigureAwait(false);
                 return;
             }
 
             ctx.Response.ChunkedTransfer = true;
             ctx.Response.Headers["Cache-Control"] = "no-cache";
-            await foreach (ReadOnlyMemory<byte> item in response.Events.WithCancellation(token).ConfigureAwait(false))
-                await ctx.Response.SendChunk(item.ToArray(), false, token).ConfigureAwait(false);
+            if (opening.Length > 0) await ctx.Response.SendChunk(opening.ToArray(), false, token).ConfigureAwait(false);
+            while (more)
+            {
+                await ctx.Response.SendChunk(events.Current.ToArray(), false, token).ConfigureAwait(false);
+                more = await events.MoveNextAsync().ConfigureAwait(false);
+            }
+
             await ctx.Response.SendChunk(Array.Empty<byte>(), true, token).ConfigureAwait(false);
         }
 

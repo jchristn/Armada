@@ -25293,7 +25293,7 @@
                                 "{{a2aHandle}}"
                             ]
                         },
-                        "description": "JSON-RPC binding: every A2A method is posted to the agent's address. The answer is the task; an error carries the Armada code in error.data.armadaCode.",
+                        "description": "JSON-RPC binding: every A2A method is posted to the agent's address. The answer is the task; an error carries the Armada code in error.data[0].metadata.armadaCode.",
                         "body": {
                             "mode": "raw",
                             "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"SendMessage\",\n  \"params\": {\n    \"message\": {\n      \"role\": \"ROLE_USER\",\n      \"messageId\": \"{{$guid}}\",\n      \"parts\": [\n        {\n          \"text\": \"What is the build status?\"\n        }\n      ]\n    }\n  }\n}"

@@ -183,10 +183,12 @@ namespace Armada.Core.Services.Remote
 
         private async Task RunAsync(string missionId, Employee employee, RemoteAgent agent, AgentTask task)
         {
+            using CancellationTokenSource ended = new CancellationTokenSource();
             try
             {
                 Mission? mission = await _Database.Missions.ReadAsync(missionId, Stopping).ConfigureAwait(false);
                 if (mission == null) return;
+                _ = WithdrawWhenStoppedAsync(missionId, task.Id, ended.Token);
                 string text = mission.Title + "\n\n" + (mission.Description ?? String.Empty);
                 RemoteRunResult result = await _Sender.SendAsync(employee, agent, task, text, async accepted =>
                 {
@@ -224,8 +226,33 @@ namespace Armada.Core.Services.Remote
             }
             finally
             {
+                ended.Cancel();
                 _Running.TryRemove(missionId, out _);
                 _Missions.Context.MissionWaitCoordinator.RequestDispatch();
+            }
+        }
+
+        // A stage that someone cancelled or restarted is cancelled at the agent too, instead of running on for nobody.
+        private async Task WithdrawWhenStoppedAsync(string missionId, string taskId, CancellationToken ended)
+        {
+            try
+            {
+                while (true)
+                {
+                    await Task.Delay(_Settings.RemoteEmployees.PollIntervalMs, ended).ConfigureAwait(false);
+                    Mission? mission = await _Database.Missions.ReadAsync(missionId, ended).ConfigureAwait(false);
+                    if (mission != null && mission.Status == MissionStatusEnum.InProgress) continue;
+                    _Sender.Withdraw(taskId);
+                    return;
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // The agent ended first.
+            }
+            catch (Exception ex)
+            {
+                _Logging.Warn(_Header + "stage " + missionId + " is no longer watched for a cancel: " + ex.Message);
             }
         }
 

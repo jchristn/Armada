@@ -343,7 +343,8 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Cancel a task that has not ended. The voyage it stands for is cancelled with it; a question not yet read is withdrawn.
+        /// Cancel a task that has not ended. The voyage it stands for is cancelled with it; a question not yet read is withdrawn,
+        /// a turn that answers nothing else is stopped, and the agent of a remote employee is told.
         /// The person or employee that asked may cancel, and so may an administrator of the tenant.
         /// </summary>
         /// <param name="caller">Caller.</param>
@@ -384,15 +385,22 @@ namespace Armada.Core.Services
                 if (voyage != null) await VoyageCancellation.CancelAsync(_Database, _Admiral, voyage, voyage.TenantId, token).ConfigureAwait(false);
             }
 
+            string? runningTurn = null;
             if (!String.IsNullOrEmpty(task.InboxItemId))
             {
                 EmployeeInboxItem? item = await _Database.EmployeeInbox.ReadAsync(task.InboxItemId, token).ConfigureAwait(false);
                 if (item != null && item.State == InboxItemStateEnum.Pending) await _Database.EmployeeInbox.CompleteAsync(item.Id, InboxItemOutcomeEnum.Skipped, token).ConfigureAwait(false);
+                // A turn that reads other notes too goes on for them.
+                if (item != null && item.State == InboxItemStateEnum.Delivered && !String.IsNullOrEmpty(item.TurnId)
+                    && (await _Database.EmployeeInbox.EnumerateByTurnAsync(item.TurnId, token).ConfigureAwait(false)).All(i => i.Id == item.Id)) runningTurn = item.TurnId;
             }
 
             task.State = AgentTaskStateEnum.Canceled;
             task.ErrorText = text;
             await MoveAsync(task, text, token).ConfigureAwait(false);
+            // Last, so that the end of the turn, or the agent's, finds a task that has ended.
+            Remote?.Withdraw(task.Id);
+            if (runningTurn != null && Turns != null) await Turns.StopAsync(runningTurn, "Task " + task.Id + " was cancelled.", token).ConfigureAwait(false);
             return await _Database.AgentTasks.ReadAsync(task.Id, token).ConfigureAwait(false) ?? task;
         }
 
@@ -482,8 +490,10 @@ namespace Armada.Core.Services
             string from = submission.CallerKind == AgentTaskCallerKindEnum.Peer ? "A peer" : CallerName(caller);
             string? rejected = null;
             string? code = null;
-            if (employee.Status == EmployeeStatusEnum.Frozen)
+            FreezeHold? hold = await new FreezeGate(_Database).FindHoldAsync(employee.TenantId ?? Constants.DefaultTenantId, employee.Id, submission.LineageId, token).ConfigureAwait(false);
+            if (employee.Status == EmployeeStatusEnum.Frozen || hold != null)
             {
+                // The reason of a freeze is the organization's own; a peer is not told it.
                 rejected = employee.Name + " is frozen and takes no requests.";
                 code = "Frozen";
             }

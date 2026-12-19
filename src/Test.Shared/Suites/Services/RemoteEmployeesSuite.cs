@@ -50,6 +50,7 @@ namespace Test.Shared.Suites.Services
                 Case("signed_card", "A signed card is verified with a trusted key, and a card signed with another key is refused", TestTags.Negative, SignedCardAsync),
                 Case("work_round_trip", "Work goes out with the agent's ids kept, by send and poll and by stream, and comes back wrapped as untrusted with its data part", TestTags.Positive, RoundTripAsync),
                 Case("timeout_cancels", "An agent that does not finish in time is cancelled at the agent and counts as unreachable", TestTags.Negative, TimeoutAsync),
+                Case("cancel_reaches_agent", "Cancelling a question, or the stage a remote employee has, cancels the task at the agent", TestTags.Positive, CancelReachesAgentAsync),
                 Case("consult_outside", "Sending work to a remote employee needs ConsultOutside for it, and an unavailable one refuses with RemoteUnavailable", TestTags.Negative, ConsultOutsideAsync),
                 Case("question_task", "A question to a remote report is sent to its agent and its task completes with the wrapped answer", TestTags.Positive, QuestionAsync),
                 Case("tree_guards", "Hiring a remote employee goes through the hiring service: a manager at the Span limit or one at the TreeDepth limit is refused, for an added agent and an accepted draft", TestTags.Negative, TreeGuardsAsync),
@@ -192,6 +193,42 @@ namespace Test.Shared.Suites.Services
             AssertFalse(agent.Cancelled.IsEmpty, "the task was cancelled at the agent");
             RemoteAgent stored = (await rig.Db.RemoteAgents.ReadAsync(remote.Employee.Id))!;
             AssertNotNull(stored.LastError, "the failure is noted");
+        }
+
+        private static async Task CancelReachesAgentAsync(Rig rig)
+        {
+            foreach (bool streaming in new[] { false, true })
+            {
+                using StandInRemoteAgent agent = await StandInRemoteAgent.StartAsync("Patient Writer", streaming);
+                agent.Hang = true;
+                RemoteEmployee remote = await rig.AddAsync(agent, DutyEnum.Record, "Patient Writer " + streaming);
+                AgentTask question = await rig.TaskAsync(remote.Employee, "Take your time");
+                rig.Tasks.Remote!.Start(question, remote.Employee);
+                await WaitAsync(async () => (await rig.Db.AgentTasks.ReadAsync(question.Id))!.State == AgentTaskStateEnum.Working, "the agent has the question");
+                await rig.Tasks.CancelAsync(rig.Fx.Admin, question.Id);
+                await WaitAsync(() => Task.FromResult(!agent.Cancelled.IsEmpty), "the question is cancelled at the agent, streaming " + streaming);
+                AssertEqual(AgentTaskStateEnum.Canceled, (await rig.Db.AgentTasks.ReadAsync(question.Id))!.State);
+
+                agent.Cancelled.Clear();
+                Mission mission = await rig.MissionAsync(remote.Employee, DutyEnum.Record);
+                AssertTrue(await rig.Runner.TryTakeAsync(mission, default));
+                await WaitAsync(() => Task.FromResult(agent.Received.Count == 2), "the agent has the stage");
+                Mission running = (await rig.Db.Missions.ReadAsync(mission.Id))!;
+                running.Status = MissionStatusEnum.Cancelled;
+                await rig.Db.Missions.UpdateAsync(running);
+                await WaitAsync(() => Task.FromResult(!agent.Cancelled.IsEmpty), "the stage is cancelled at the agent, streaming " + streaming);
+            }
+        }
+
+        private static async Task WaitAsync(Func<Task<bool>> done, string what)
+        {
+            for (int i = 0; i < 200; i++)
+            {
+                if (await done()) return;
+                await Task.Delay(100);
+            }
+
+            AssertTrue(false, what);
         }
 
         private static async Task ConsultOutsideAsync(Rig rig)

@@ -197,6 +197,8 @@ All notable changes to Armada are documented in this file.
   harness token works on MCP only, and a Harbor credential for one Harbor only. An enrollment code gives an unattended
   machine its token once.
 - **Show a token again.** A tenant admin can reveal a token, with a reason. Each reveal is recorded and its owner is told.
+- A2A: errors carry the standard `google.rpc.ErrorInfo` details, and cancelling work given to a remote employee cancels it
+  at its agent. `scripts/common/a2a-interop/run.sh` runs the conformance checks with a client that is not Voltaic's.
 
 ### Changed
 

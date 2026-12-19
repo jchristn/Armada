@@ -26,7 +26,8 @@ namespace Test.Automated
     ///
     /// <c>--generate-openapi &lt;file&gt;</c> runs no tests: it writes the OpenAPI document of a throwaway Admiral
     /// (scripts/common/generate-python-sdk.sh). <c>--serve-admiral &lt;file&gt;</c> starts a throwaway Admiral, writes how to
-    /// reach it to the file, and runs until standard input ends (the tests of sdk/python).
+    /// reach it to the file, and runs until standard input ends (the tests of sdk/python). <c>--serve-a2a-admiral &lt;file&gt;</c>
+    /// does the same with an employee exposed over A2A behind a scripted captain (scripts/common/a2a-interop).
     /// </summary>
     public static class Program
     {
@@ -43,6 +44,7 @@ namespace Test.Automated
             string? blackBoxSchemaDirectory = null;
             string? openApiPath = null;
             string? admiralInfoPath = null;
+            string? a2aInfoPath = null;
 
             for (int i = 0; i < args.Length; i++)
             {
@@ -89,6 +91,9 @@ namespace Test.Automated
                     case "--serve-admiral":
                         if (next != null) admiralInfoPath = next;
                         break;
+                    case "--serve-a2a-admiral":
+                        if (next != null) a2aInfoPath = next;
+                        break;
                     case "--db-name":
                         if (next != null) Environment.SetEnvironmentVariable("ARMADA_TEST_DB_NAME", next);
                         break;
@@ -122,6 +127,12 @@ namespace Test.Automated
             if (admiralInfoPath != null)
             {
                 await Test.Shared.Infrastructure.ThrowawayAdmiral.ServeAsync(admiralInfoPath, Console.In).ConfigureAwait(false);
+                return 0;
+            }
+
+            if (a2aInfoPath != null)
+            {
+                await Test.Shared.Infrastructure.A2AInteropAdmiral.ServeAsync(a2aInfoPath, Console.In).ConfigureAwait(false);
                 return 0;
             }
 

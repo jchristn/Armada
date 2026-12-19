@@ -1,6 +1,7 @@
 namespace Armada.Core.Services.Remote
 {
     using System;
+    using System.Collections.Concurrent;
     using System.Diagnostics;
     using System.Text;
     using System.Threading;
@@ -26,6 +27,7 @@ namespace Armada.Core.Services.Remote
         private readonly RemoteEmployeeService _Remotes;
         private readonly ArmadaSettings _Settings;
         private readonly LoggingModule _Logging;
+        private readonly ConcurrentDictionary<string, CancellationTokenSource> _Sent = new ConcurrentDictionary<string, CancellationTokenSource>(StringComparer.Ordinal);
 
         /// <summary>
         /// Instantiate.
@@ -82,21 +84,30 @@ namespace Armada.Core.Services.Remote
 
             Stopwatch watch = Stopwatch.StartNew();
             RemoteRunResult result;
+            using CancellationTokenSource withdrawn = CancellationTokenSource.CreateLinkedTokenSource(token);
+            _Sent[task.Id] = withdrawn;
             try
             {
+                // Cancelled before it was registered here, so nobody could withdraw it.
+                AgentTask? stored = await _Database.AgentTasks.ReadAsync(task.Id, withdrawn.Token).ConfigureAwait(false);
+                if (stored != null && AgentTaskStates.IsFinal(stored.State)) return new RemoteRunResult { State = stored.State, Error = "The task ended before it was sent." };
                 result = await _Client.RunAsync(agent, credential, work, async accepted =>
                 {
-                    await _Database.RemoteAgents.SetRemoteTaskAsync(task.Id, accepted.RemoteTaskId, accepted.RemoteContextId, token).ConfigureAwait(false);
+                    await _Database.RemoteAgents.SetRemoteTaskAsync(task.Id, accepted.RemoteTaskId, accepted.RemoteContextId, CancellationToken.None).ConfigureAwait(false);
                     if (onAccepted != null) await onAccepted(accepted).ConfigureAwait(false);
-                }, token).ConfigureAwait(false);
+                }, withdrawn.Token).ConfigureAwait(false);
             }
-            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            catch (OperationCanceledException) when (withdrawn.IsCancellationRequested)
             {
-                result = new RemoteRunResult { State = Enums.AgentTaskStateEnum.Canceled, Error = "Armada stopped before the agent answered." };
+                result = new RemoteRunResult { State = Enums.AgentTaskStateEnum.Canceled, Error = token.IsCancellationRequested ? "Armada stopped before the agent answered." : "Cancelled." };
             }
             catch (Exception ex)
             {
                 result = new RemoteRunResult { State = Enums.AgentTaskStateEnum.Failed, Unreachable = true, Error = ex.Message };
+            }
+            finally
+            {
+                _Sent.TryRemove(task.Id, out _);
             }
 
             if (result.RemoteTaskId != null) await _Database.RemoteAgents.SetRemoteTaskAsync(task.Id, result.RemoteTaskId, result.RemoteContextId, CancellationToken.None).ConfigureAwait(false);
@@ -106,6 +117,17 @@ namespace Armada.Core.Services.Remote
             PeerTelemetry.RemoteTask(agent.Protocol.ToString(), result.State.ToString(), watch.Elapsed.TotalSeconds);
             _Logging.Debug(_Header + "task " + task.Id + " to " + employee.Id + " ended " + result.State + (result.Error == null ? "" : ": " + result.Error));
             return result;
+        }
+
+        /// <summary>
+        /// Stop waiting for a task and cancel it at its agent. Returns at once; a task that is not with an agent is left alone.
+        /// </summary>
+        /// <param name="taskId">Id of the agent task.</param>
+        public void Withdraw(string taskId)
+        {
+            if (String.IsNullOrEmpty(taskId) || !_Sent.TryGetValue(taskId, out CancellationTokenSource? sent)) return;
+            try { _ = sent.CancelAsync(); }
+            catch (ObjectDisposedException) { _Logging.Debug(_Header + "task " + taskId + " ended as it was withdrawn"); }
         }
 
         private static string? Compose(string? text, string? data)

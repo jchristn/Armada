@@ -70,9 +70,10 @@ task, with the voyage it stands for.
 
 ## Errors
 
-A protocol error is the A2A error (`TaskNotFound`, `TaskNotCancelable`, `InvalidParams`, ...) and carries the Armada code in
-`error.data.armadaCode` (JSON-RPC) or `armadaCode` (HTTP+JSON). A rejected task carries it in its status message's
-`metadata.armadaCode`. The codes are those of `GET /api/v1/error-codes`.
+A protocol error is the A2A error (`TaskNotFound`, `TaskNotCancelable`, `InvalidParams`, ...). Its details are a list, in
+`error.data` (JSON-RPC) or `error.details` (HTTP+JSON), with one `google.rpc.ErrorInfo`: the A2A `reason`, such as
+`TASK_NOT_FOUND`, and the Armada code in `metadata.armadaCode`. A streaming call refused before it streams answers the
+error as plain JSON. A rejected task carries the code in its status message's `metadata.armadaCode`. The codes are those of `GET /api/v1/error-codes`.
 
 ## Push notifications
 
@@ -161,3 +162,35 @@ armada a2a tasks
 `armada.a2a.requests.total` (by method), `armada.a2a.tasks.total` (by outcome), `armada.a2a.push.deliveries.total` (by
 outcome) and `armada.a2a.cards.total` (by kind). A request's `traceparent` is kept, and push deliveries send one. See
 [TELEMETRY.md](TELEMETRY.md).
+
+## Conformance
+
+`E2E.A2AConformance` checks the server by method and binding with Voltaic, which is also the library behind it. The scripts in
+`scripts/common/a2a-interop` check it with software that shares no code with it. Each starts a throwaway Admiral on free
+loopback ports with a scripted captain (`Test.Automated --serve-a2a-admiral`), so none calls a model or reads `~/.armada`.
+They need the .NET SDK, git and [uv](https://github.com/astral-sh/uv), and a built `src/Test.Automated`:
+
+```
+dotnet build src/Test.Automated
+scripts/common/a2a-interop/run.sh checklist             # the same checklist with the A2A project's Python SDK
+scripts/common/a2a-interop/run.sh garrison <folder>     # Armada and Garrison calling each other
+scripts/common/a2a-interop/run.sh tck                   # the A2A project's compatibility kit
+```
+
+`garrison` takes the folder of a Garrison git repository and only reads it: it copies the last commit, and builds and runs the
+copy in a temporary folder. `tck` and the Python packages are downloaded. Set `A2A_INTEROP_WORK` to a folder to keep the
+builds for the next run.
+
+Known results, 2026-12-18:
+
+- **Checklist** (a2a-sdk 1.4.1): every check passes over both bindings.
+- **Garrison** (Voltaic 2.4.0): an Armada remote employee that is a Garrison agent works, with streaming, cancel, a changed
+  card and errors. The other way, Garrison cannot read an employee's card: Voltaic 2.4.0 expects the scopes of
+  `securityRequirements` as a bare array, where A2A 1.0 has `{"list": []}`. With that one field rewritten on the way,
+  messages, long tasks, rejections and refusals work. Garrison waits for the answer in `SendMessage` and knows no task id
+  until then, so a run cancelled in Garrison leaves the employee's task running.
+- **Compatibility kit** (a2a-tck 1.0): 160 pass, 11 fail, 90 are skipped and 2 fail as allowed. Eight failures need an agent
+  that returns files, data or a bare message on request, which the scripted captain does not. The other three are Voltaic
+  2.7.0's: timestamps end in `+00:00` instead of `Z`, and the media type of HTTP+JSON is `application/json` (allowed in
+  1.0.0, not in 1.0.1). The two allowed ones are also Voltaic's: a `SendMessage` that waits returns the whole history
+  whatever its `historyLength`.

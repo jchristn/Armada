@@ -31,6 +31,17 @@ namespace Armada.Server.A2A
         /// </summary>
         public bool IsResume { get; init; } = false;
 
+        /// <summary>
+        /// Why Armada refused this request, or null. Voltaic does not carry it over HTTP+JSON, so the host adds it.
+        /// </summary>
+        public A2AErrorInfo? Refusal { get; internal set; } = null;
+
+        /// <summary>
+        /// True when the request reads webhook configurations: it gets them without their token and credentials, which only a
+        /// delivery reads.
+        /// </summary>
+        public bool ReadsPushConfigs { get; internal set; } = false;
+
         #endregion
 
         #region Constructors-and-Factories

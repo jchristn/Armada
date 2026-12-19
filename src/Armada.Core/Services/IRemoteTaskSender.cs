@@ -25,5 +25,11 @@ namespace Armada.Core.Services
         /// <param name="task">The task.</param>
         /// <param name="employee">The remote employee.</param>
         void Start(AgentTask task, Employee employee);
+
+        /// <summary>
+        /// Cancel a task at the agent, when it is with one. Returns at once; the agent is told in the background.
+        /// </summary>
+        /// <param name="taskId">Id of the task.</param>
+        void Withdraw(string taskId);
     }
 }

@@ -23,11 +23,13 @@ namespace Armada.Server.A2A
         private static readonly JsonSerializerOptions _Plain = new JsonSerializerOptions();
         private readonly DatabaseDriver _Database;
         private readonly ISecretStore _Secrets;
+        private readonly A2ACallers _Callers;
 
-        internal ArmadaA2APushConfigStore(DatabaseDriver database, ISecretStore secrets)
+        internal ArmadaA2APushConfigStore(DatabaseDriver database, ISecretStore secrets, A2ACallers callers)
         {
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _Secrets = secrets ?? throw new ArgumentNullException(nameof(secrets));
+            _Callers = callers ?? throw new ArgumentNullException(nameof(callers));
         }
 
         /// <inheritdoc />
@@ -72,12 +74,14 @@ namespace Armada.Server.A2A
         public async Task<IReadOnlyList<TaskPushNotificationConfig>> ListAsync(string taskId, A2ACallContext context, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(context);
+            // Voltaic lists the configurations for a delivery too, with the same context.
+            bool withSecrets = _Callers.Of(context)?.ReadsPushConfigs != true;
             List<TaskPushNotificationConfig> configs = new List<TaskPushNotificationConfig>();
             foreach (A2APushConfigRecord record in await _Database.A2A.EnumeratePushConfigsAsync(context.AgentId, taskId, token).ConfigureAwait(false))
             {
                 if (!context.IsHost && !String.Equals(record.Principal, context.Principal, StringComparison.Ordinal)) continue;
                 A2APushSecrets secrets = new A2APushSecrets();
-                if (!String.IsNullOrEmpty(record.SecretId) && !String.IsNullOrEmpty(record.TenantId))
+                if (withSecrets && !String.IsNullOrEmpty(record.SecretId) && !String.IsNullOrEmpty(record.TenantId))
                 {
                     string? plain = await _Secrets.UseAsync(record.TenantId, record.SecretId, token).ConfigureAwait(false);
                     if (plain != null) secrets = JsonSerializer.Deserialize<A2APushSecrets>(plain, _Plain) ?? new A2APushSecrets();

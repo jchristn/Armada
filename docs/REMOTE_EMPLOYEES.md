@@ -55,7 +55,7 @@ Armada uses, and a credential: the ID of a secret in the vault that Armada sends
   `armada remote accept`, or `POST /api/v1/remote-employees/{id}/accept-card`.
 - **Work** is a stage, an assignment (a Question or an Objective) or a consult. Armada sends it as an A2A message,
   follows it by stream when the card says the agent streams and otherwise polls the task, and cancels it at the agent
-  when it runs over `RemoteEmployees.TaskTimeoutSeconds`. Over MCP, it calls the named tool with `text`, `duty` and
+  when it runs over `RemoteEmployees.TaskTimeoutSeconds` or when the task or its stage is cancelled in Armada. Over MCP, it calls the named tool with `text`, `duty` and
   `taskId`.
 - **What comes back** is wrapped as untrusted content (source `remote employee`). For a duty with an output contract
   (Plan, Specify, Judge and the others), the agent's data part must meet the contract and is stored as the stage's

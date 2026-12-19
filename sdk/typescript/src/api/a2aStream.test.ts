@@ -45,12 +45,12 @@ describe('A2A message stream', () => {
   });
 
   it('gives the message and the code of a refusal', async () => {
-    answer([JSON.stringify({ error: { code: 429, message: 'Too many tasks.', details: [{ armadaCode: 'SlowDown' }] } })], 429);
+    answer([JSON.stringify({ error: { code: 429, message: 'Too many tasks.', details: [{ '@type': 'type.googleapis.com/google.rpc.ErrorInfo', reason: 'UNSUPPORTED_OPERATION', metadata: { armadaCode: 'SlowDown' } }] } })], 429);
     await expect(streamA2AMessage('default', 'qalead', { text: 'Hi' }, () => undefined)).rejects.toMatchObject({ message: 'Too many tasks.', status: 429, data: { code: 'SlowDown' } });
   });
 
   it('reads a whole task with its refusal code, and skips what says nothing', () => {
-    expect(a2aStreamUpdate(JSON.stringify({ task: { id: 't2', status: { state: 'TASK_STATE_REJECTED' }, metadata: { armadaCode: 'Frozen' } } }))).toMatchObject({ taskId: 't2', state: 'Rejected', code: 'Frozen' });
+    expect(a2aStreamUpdate(JSON.stringify({ task: { id: 't2', status: { state: 'TASK_STATE_REJECTED', message: { metadata: { armadaCode: 'Frozen' } } } } }))).toMatchObject({ taskId: 't2', state: 'Rejected', code: 'Frozen' });
     expect(a2aStreamUpdate('{}')).toBeNull();
     expect(splitServerEvents('data: 1\r\n\r\ndata: 2')).toEqual({ data: ['1'], rest: 'data: 2' });
   });

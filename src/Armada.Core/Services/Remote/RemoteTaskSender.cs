@@ -84,6 +84,12 @@ namespace Armada.Core.Services.Remote
             _ = Task.Run(() => RunAsync(task, employee));
         }
 
+        /// <inheritdoc />
+        public void Withdraw(string taskId)
+        {
+            _Sender.Withdraw(taskId);
+        }
+
         #endregion
 
         #region Private-Methods

@@ -4211,16 +4211,23 @@ rule).
   through A2A and compares the records. Evidence: `E2E.TaskParity`. Main tree, 2026-12-18: SQLite 2,227 of 2,235 (8
   skipped), PostgreSQL 910 of 920 (9 skipped; 1 harness deadlock, fixed and passing), upgrade 10 of 10 on both, all
   clients. Committed locally, not pushed.
-- [-] **AG-4.19** Conformance and interoperability. `E2E.A2AConformance` is a checklist by method and binding: card
+- [x] **AG-4.19** Conformance and interoperability. `E2E.A2AConformance` is a checklist by method and binding: card
   shape and signature, authentication failures, send, stream, get, list with paging, cancel, subscribe, push,
-  input-required, auth-required, error codes. It runs with Voltaic's `A2AClient` and with a second client library that
-  shares no code with Voltaic, because a server and a client from one author can agree on the same mistake.
+  input-required, auth-required, error codes. It runs with Voltaic's `A2AClient` and with a second client library
+  that shares no code with Voltaic, because a server and a client from one author can agree on the same mistake.
   Interoperability runs both ways against a local Garrison, unchanged: a Garrison remote agent pointed at an Armada
-  employee, and an Armada remote employee pointed at a Garrison agent. If the A2A project publishes a test kit for 1.0
-  by then, run it too. Check before assuming it exists. Evidence: `E2E.A2AConformance` by method and binding. Garrison
-  interoperability not run. Main tree, 2026-12-18: SQLite 2,227 of 2,235 (8 skipped), PostgreSQL 910 of 920 (9
-  skipped; 1 harness deadlock, fixed and passing), upgrade 10 of 10 on both, all clients. Committed locally, not
-  pushed.
+  employee, and an Armada remote employee pointed at a Garrison agent. If the A2A project publishes a test kit for
+  1.0 by then, run it too. Check before assuming it exists. Evidence: `E2E.A2AConformance` by method and binding.
+  Garrison interoperability not run. Main tree, 2026-12-18: SQLite 2,227 of 2,235 (8 skipped), PostgreSQL 910 of 920
+  (9 skipped; 1 harness deadlock, fixed and passing), upgrade 10 of 10 on both, all clients. Committed locally, not
+  pushed. Finished the same day with `scripts/common/a2a-interop/run.sh`. Second client (a2a-sdk 1.4.1): 34 of 34
+  over both bindings. Garrison 4945eb69, unmodified: Armada to Garrison works (card, changed card, stream, failure,
+  401, cancel). Garrison to Armada fails on the card, because its Voltaic 2.4.0 reads `securityRequirements` scopes
+  as a bare array and Armada sends the A2A 1.0 form; with a relay rewriting that field, send, a long task, a
+  rejection and a 401 work, and cancelling there leaves the Armada task running. a2a-tck (pinned commit): 160
+  passed, 11 failed, 90 skipped, 2 expected failures; 8 failures need an agent returning files, data or a bare
+  message, the rest are Voltaic 2.7.0. Main tree: 108 of 108 on SQLite, `npm` clients all pass; PostgreSQL 42 of 42
+  in the worktree. Committed locally, not pushed.
 - [x] **AG-4.20** Hosted mode. Per-tenant paths already separate tenants. A remote employee's credential and a
   tenant's signing key are secrets the Admiral uses, so they stay in its vault and are never delivered to a process.
   Entitlements gain `MaxPeers` and an inbound task rate. The directory requires a credential, so a tenant's employees
@@ -6106,3 +6113,5 @@ Build, test and measurement results go here, newest last, with the item they bel
 | 2026-12-17 | AG-2.12 | Joel, 2026-12-18: the upgrade moves 1.x `ten_system` records to `default` (migration 210, `SystemTenantMoveStep`); collisions are renamed and listed on What Changed. Refusing unknown settings fields is not done: VS Code sends back nine read-only fields and the .NET client always sends `UsageSelectionRevision` | Database.SystemTenantMove; upgrade test 10 of 10 on both |
 | 2026-12-17 | AG-3.10 | Merging directory with the ten_system move: an employee of ten_system whose handle default had could not move. `SystemTenantEmployees.FreeHandlesAsync` gives it the first free handle (only a store with handles needs it; a real 1.x upgrade runs 210 before 218) | Database.SystemTenantMove on both providers |
 | 2026-12-17 | AG-4.4 | Voltaic 2.7.0 gaps met while building A2A, for Joel (none blocks; each has a workaround in Armada): the A2A host cannot push an event outside a handler (`A2AResumer`); a handler's queued events are saved only after it returns (`A2AFollowers`); no hook chooses the task id; the push address policy is per endpoint, not per tenant; a blocking send cancels the handler when the client disconnects; `McpHttpServer` has no per-caller `tools/list` hook or dynamic tool registration (AG-4.15 reads its private `_Methods` by reflection until then); no common interface over `A2AClient` and `A2AHttpJsonClient`; `A2AJwksCardKeyResolver` accepts https origins only; `OutboundAddressPolicy` allows networks, not host names, and has no redirect helper | see AG-4.15, AG-4.3 |
+| 2026-12-18 | AG-4.19 | For Joel, outside Armada: Garrison needs a newer Voltaic.A2A to read an A2A 1.0 card. Voltaic 2.7.0 writes timestamps with `+00:00` and not `Z`, answers `application/json` and not `application/a2a+json`, and ignores `historyLength` on a waiting `SendMessage` | a2a-tck run, see AG-4.19 |
+| 2026-12-18 | AG-2.39 | `Services.Localization`, cited in evidence from Phase 2, is not a suite: it matched nothing, and the counts beside it are those of the `Tui.` suites. Localization is checked by `Tui.ThemeI18n`, `Services.ServerMessages` and the client tests | none needed |

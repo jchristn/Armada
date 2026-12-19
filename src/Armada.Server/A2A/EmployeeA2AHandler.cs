@@ -40,29 +40,37 @@ namespace Armada.Server.A2A
         {
             ArgumentNullException.ThrowIfNull(context);
             ArgumentNullException.ThrowIfNull(eventQueue);
-            A2ACaller caller = _Services.Callers.Of(context.Call) ?? throw new A2AProtocolException(A2AErrorCode.InvalidRequest, "Authentication required.", Code("NotAuthorized"));
+            A2ACaller caller = _Services.Callers.Of(context.Call) ?? throw A2AErrors.Refusal(A2AErrorCode.InvalidRequest, "Authentication required.", "NotAuthorized");
             A2ATelemetry.Request("SendMessage");
 
-            if (context.IsContinuation)
+            try
             {
-                await ContinueAsync(context, eventQueue, caller, token).ConfigureAwait(false);
-                return;
+                if (context.IsContinuation) await ContinueAsync(context, eventQueue, caller, token).ConfigureAwait(false);
+                else await StartAsync(context, eventQueue, caller, token).ConfigureAwait(false);
             }
+            catch (A2AProtocolException ex) when (ex.ErrorData is List<A2AErrorInfo> details && details.Count > 0)
+            {
+                caller.Refusal = details[0];
+                throw;
+            }
+        }
 
+        private async Task StartAsync(A2ARequestContext context, A2AAgentEventQueue eventQueue, A2ACaller caller, CancellationToken token)
+        {
             Employee employee = await _Services.Database.Employees.ReadAsync(_EmployeeId, token).ConfigureAwait(false)
-                ?? throw new A2AProtocolException(A2AErrorCode.InvalidRequest, "Agent not found.", Code("NotFound"));
+                ?? throw A2AErrors.Refusal(A2AErrorCode.InvalidRequest, "Agent not found.", "NotFound");
             bool fromPeer = caller.Kind == AgentTaskCallerKindEnum.Peer;
             if (fromPeer && !await _Services.Peers.MayAskAsync(caller, employee, token).ConfigureAwait(false))
-                throw new A2AProtocolException(A2AErrorCode.InvalidRequest, "This peer may not ask " + employee.Name + ".", Code("NotExposed"));
+                throw A2AErrors.Refusal(A2AErrorCode.InvalidRequest, "This peer may not ask " + employee.Name + ".", "NotExposed");
 
-            string text = ArmadaA2ATaskStore.TextOf(context.Message.Parts) ?? String.Empty;
+            string text = A2AMessageText.Read(context.Message.Parts);
             A2AMessageOptions options = OptionsOf(context);
             LineagePosition? position = null;
             if (fromPeer)
             {
                 PeerAdmission admission = await _Services.Peers.AdmitAsync(caller, employee, token).ConfigureAwait(false);
                 if (!admission.Allowed)
-                    throw new A2AProtocolException(A2AErrorCode.InvalidRequest, admission.Message ?? "This peer may not send a task now.", Code(admission.Code ?? "Forbidden"));
+                    throw A2AErrors.Refusal(A2AErrorCode.InvalidRequest, admission.Message ?? "This peer may not send a task now.", admission.Code ?? "Forbidden");
                 position = await _Services.Peers.PlaceAsync(caller, employee, options.Hop, context.ContextId, context.Message.ReferenceTaskIds, token).ConfigureAwait(false);
             }
 
@@ -103,11 +111,13 @@ namespace Armada.Server.A2A
             if (record.State == AgentTaskStateEnum.Rejected)
             {
                 _Services.Followers.Expect(record.Id, AgentTaskStateEnum.Rejected);
+                await OpenStreamAsync(context, eventQueue, binding, token).ConfigureAwait(false);
                 await StatusAsync(eventQueue, context, TaskState.Rejected, record.ErrorText ?? result.Message, result.Code ?? "Forbidden", token).ConfigureAwait(false);
                 return;
             }
 
-            await StatusAsync(eventQueue, context, TaskState.Submitted, null, null, token).ConfigureAwait(false);
+            if (!await OpenStreamAsync(context, eventQueue, binding, token).ConfigureAwait(false))
+                await StatusAsync(eventQueue, context, TaskState.Submitted, null, null, token).ConfigureAwait(false);
             await FollowAsync(context, eventQueue, follower, AgentTaskStateEnum.Submitted, token).ConfigureAwait(false);
         }
 
@@ -121,7 +131,7 @@ namespace Armada.Server.A2A
                 ?? throw A2AProtocolException.TaskNotFound(context.TaskId);
             ArmadaTask? record = await _Services.Database.AgentTasks.ReadAsync(binding.TaskId, token).ConfigureAwait(false);
             if (record == null) throw A2AProtocolException.TaskNotFound(context.TaskId);
-            if (AgentTaskStates.IsFinal(record.State)) throw new A2AProtocolException(A2AErrorCode.TaskNotCancelable, "The task has ended " + record.State + ".", Code("Conflict"));
+            if (AgentTaskStates.IsFinal(record.State)) throw A2AErrors.Refusal(A2AErrorCode.TaskNotCancelable, "The task has ended " + record.State + ".", "Conflict");
             _Services.Followers.Expect(record.Id, AgentTaskStateEnum.Canceled);
             await _Services.Tasks.CancelTaskAsync(record, "The caller cancelled it over A2A.", token).ConfigureAwait(false);
             await StatusAsync(eventQueue, context, TaskState.Canceled, "Cancelled.", null, token).ConfigureAwait(false);
@@ -141,7 +151,8 @@ namespace Armada.Server.A2A
                 return;
             }
 
-            string text = ArmadaA2ATaskStore.TextOf(context.Message.Parts) ?? String.Empty;
+            string text = A2AMessageText.Read(context.Message.Parts);
+            if (record.State == AgentTaskStateEnum.InputRequired || record.State == AgentTaskStateEnum.AuthRequired) await OpenStreamAsync(context, queue, binding, token).ConfigureAwait(false);
             if (record.State == AgentTaskStateEnum.InputRequired && !String.IsNullOrEmpty(binding.ProposalId) && _Services.Decisions != null && IsDecision(text, out bool approve))
             {
                 AskProposalDecision decision = approve
@@ -168,12 +179,23 @@ namespace Armada.Server.A2A
             if (record.State == AgentTaskStateEnum.InputRequired)
             {
                 if (await _Services.Tasks.ContinueAsync(record.Id, text, token).ConfigureAwait(false) == null)
-                    throw new A2AProtocolException(A2AErrorCode.UnsupportedOperation, "The task cannot take an answer now.", Code("Conflict"));
+                    throw A2AErrors.Refusal(A2AErrorCode.UnsupportedOperation, "The task cannot take an answer now.", "Conflict");
                 await FollowAsync(context, queue, follower, AgentTaskStateEnum.InputRequired, token).ConfigureAwait(false);
                 return;
             }
 
-            throw new A2AProtocolException(A2AErrorCode.UnsupportedOperation, "The task is " + record.State + " and does not wait for a message. Follow it with SubscribeToTask or GetTask.", Code("Conflict"));
+            throw A2AErrors.Refusal(A2AErrorCode.UnsupportedOperation, "The task is " + record.State + " and does not wait for a message. Follow it with SubscribeToTask or GetTask.", "Conflict");
+        }
+
+        // A stream begins with the task (A2A 1.0, 3.1.2). An answer that is not streamed is the task anyway.
+        private async Task<bool> OpenStreamAsync(A2ARequestContext context, A2AAgentEventQueue queue, A2ATaskBinding binding, CancellationToken token)
+        {
+            if (!context.StreamingResponse) return false;
+            Voltaic.A2A.AgentTask task = await _Services.Store.BuildAsync(binding, token).ConfigureAwait(false);
+            task.History ??= new List<Message>();
+            if (task.History.All(m => m.MessageId != context.Message.MessageId)) task.History.Add(context.Message);
+            await queue.WriteAsync(new StreamResponse { Task = task }, token).ConfigureAwait(false);
+            return true;
         }
 
         private async Task FollowAsync(A2ARequestContext context, A2AAgentEventQueue queue, A2AFollowers.Follower follower, AgentTaskStateEnum announced, CancellationToken token)
@@ -303,7 +325,7 @@ namespace Armada.Server.A2A
             }
             catch (JsonException)
             {
-                throw A2AProtocolException.InvalidParams("The message metadata is not what Armada reads: vesselId and title are strings, hop is a number.", Code("InvalidArgument"));
+                throw A2AErrors.Refusal(A2AErrorCode.InvalidParams, "The message metadata is not what Armada reads: vesselId and title are strings, hop is a number.", "InvalidArgument");
             }
         }
 
@@ -318,12 +340,7 @@ namespace Armada.Server.A2A
         {
             string code = result.Code ?? (result.Status == EmployeeWriteStatusEnum.NotFound ? "NotFound" : result.Status == EmployeeWriteStatusEnum.Forbidden ? "AuthorityRequired" : "InvalidArgument");
             A2AErrorCode kind = result.Status == EmployeeWriteStatusEnum.Invalid ? A2AErrorCode.InvalidParams : A2AErrorCode.InvalidRequest;
-            return new A2AProtocolException(kind, String.IsNullOrEmpty(result.Message) ? "The request was refused." : result.Message, Code(code));
-        }
-
-        internal static A2AErrorData Code(string code)
-        {
-            return new A2AErrorData { ArmadaCode = code };
+            return A2AErrors.Refusal(kind, String.IsNullOrEmpty(result.Message) ? "The request was refused." : result.Message, code);
         }
     }
 }

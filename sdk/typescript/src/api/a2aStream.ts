@@ -3,9 +3,11 @@ import type { A2AStreamUpdate, AgentTaskState } from '../types/models.ts';
 /** Reading the answers of an A2A 1.0 stream. The protocol's own JSON, so no key is converted. */
 
 interface A2APart { text?: string | null }
-interface A2AMessage { parts?: A2APart[] | null; taskId?: string | null; contextId?: string | null }
+interface A2AMessage { parts?: A2APart[] | null; taskId?: string | null; contextId?: string | null; metadata?: A2AMetadata | null }
 interface A2AStatus { state?: string | null; message?: A2AMessage | null }
 interface A2AMetadata { armadaCode?: string | null }
+/** One google.rpc.ErrorInfo of an error: `data` over JSON-RPC, `details` over HTTP+JSON. */
+interface A2AErrorInfo { metadata?: A2AMetadata | null }
 interface A2AEvent {
   task?: { id?: string | null; contextId?: string | null; status?: A2AStatus | null; metadata?: A2AMetadata | null } | null;
   statusUpdate?: { taskId?: string | null; contextId?: string | null; status?: A2AStatus | null; metadata?: A2AMetadata | null } | null;
@@ -36,7 +38,7 @@ export function a2aStreamUpdate(json: string): A2AStreamUpdate | null {
   const step = event.statusUpdate ?? event.task;
   if (step) {
     const taskId = (event.statusUpdate ? event.statusUpdate.taskId : event.task?.id) ?? null;
-    return { taskId, contextId: step.contextId ?? null, state: STATES[step.status?.state ?? ''] ?? null, text: textOf(step.status?.message?.parts), artifact: false, code: step.metadata?.armadaCode ?? null };
+    return { taskId, contextId: step.contextId ?? null, state: STATES[step.status?.state ?? ''] ?? null, text: textOf(step.status?.message?.parts), artifact: false, code: step.status?.message?.metadata?.armadaCode ?? step.metadata?.armadaCode ?? null };
   }
   if (event.message) return { taskId: event.message.taskId ?? null, contextId: event.message.contextId ?? null, state: null, text: textOf(event.message.parts), artifact: true, code: null };
   return null;
@@ -53,8 +55,8 @@ export function splitServerEvents(buffer: string): { data: string[]; rest: strin
 /** The message and Armada's code of an A2A error answer, or nulls when it is none. */
 export function a2aError(text: string): { message: string | null; code: string | null } {
   try {
-    const error = (JSON.parse(text) as { error?: { message?: string | null; data?: A2AMetadata | null; details?: A2AMetadata[] | null } }).error;
-    return { message: error?.message ?? null, code: error?.data?.armadaCode ?? error?.details?.find((detail) => detail.armadaCode)?.armadaCode ?? null };
+    const error = (JSON.parse(text) as { error?: { message?: string | null; data?: A2AErrorInfo[] | null; details?: A2AErrorInfo[] | null } }).error;
+    return { message: error?.message ?? null, code: (error?.details ?? error?.data)?.find((info) => info.metadata?.armadaCode)?.metadata?.armadaCode ?? null };
   } catch {
     return { message: null, code: null };
   }

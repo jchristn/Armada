@@ -3,7 +3,7 @@ namespace Armada.Server.A2A
     using System.Text.Json.Serialization;
 
     /// <summary>
-    /// The data of an A2A protocol error, and the metadata of a refused task's status: Armada's error code (AG-0.29).
+    /// The metadata of a refused task's status: Armada's error code (AG-0.29). An error carries it in <see cref="A2AErrorInfo"/>.
     /// </summary>
     public sealed class A2AErrorData
     {

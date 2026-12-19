@@ -58,7 +58,12 @@ namespace Test.Shared.Suites.A2A
                 Case("auth_required_peer", "A peer's task that waits for a person is a Needs You item that names the peer", WaitingPeerAsync),
                 Case("errors_carry_codes", "Frozen rejects with armadaCode Frozen; an unknown task is TaskNotFound; a vessel without a fitting duty is rejected with NoFittingDuty", ErrorsAsync),
                 Case("push_signed_and_logged", "A webhook gets signed notifications through the address policy, and every attempt is in the delivery log", PushAsync),
-                Case("peer_credential", "A peer's credential reaches the employees of its scope in its own tenant only; its task is recorded as the peer's, in a lineage, and its hourly rate holds", PeerAsync)
+                Case("peer_credential", "A peer's credential reaches the employees of its scope in its own tenant only; its task is recorded as the peer's, in a lineage, and its hourly rate holds", PeerAsync),
+                Case("stream_begins_with_task", "The first item of a stream is the task, with the caller's message once", A2AWireCases.StreamBeginsWithTaskAsync),
+                Case("error_details", "An error's details are an array of google.rpc.ErrorInfo with the A2A reason and armadaCode, over both bindings", A2AWireCases.ErrorDetailsAsync),
+                Case("freezes_reject", "A freeze of the employee or its tenant rejects a task at once, with armadaCode Frozen and without the freeze's reason", A2AWireCases.FreezesRejectAsync),
+                Case("content_types", "Data parts and text files are read; a picture or a file named by address is ContentTypeNotSupported", A2AWireCases.ContentTypesAsync),
+                Case("cancel_stops_turn", "Cancelling a task stops the turn that runs for it", A2AWireCases.CancelStopsTurnAsync)
             };
         }
 
@@ -421,6 +426,12 @@ namespace Test.Shared.Suites.A2A
             listener.Stop();
             AssertTrue(delivered, "the end was pushed: " + String.Join(" | ", received));
             AssertTrue(received.All(r => r.StartsWith("valid ", StringComparison.Ordinal)), "every request is signed");
+
+            TaskPushNotificationConfig read = (await client.ListTaskPushNotificationConfigAsync(new ListTaskPushNotificationConfigRequest { TaskId = accepted.Id }).ConfigureAwait(false)).Configs.Single();
+            AssertNull(read.PushNotificationConfig.Token, "the token is never read back");
+            string plainRead = await world.Http(world.Server.AdminToken).GetStringAsync(world.AgentUrl + "/tasks/" + accepted.Id + "/pushNotificationConfigs").ConfigureAwait(false);
+            AssertContains("127.0.0.1", plainRead, "the webhook is listed over HTTP+JSON");
+            AssertFalse(plainRead.Contains("hook-secret", StringComparison.Ordinal), "nor is its token");
 
             List<A2APushDelivery> log = new List<A2APushDelivery>();
             await LiveServerSetup.WaitUntilAsync(async () =>
