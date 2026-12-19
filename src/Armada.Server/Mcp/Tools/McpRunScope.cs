@@ -49,6 +49,11 @@ namespace Armada.Server.Mcp.Tools
         }.AsReadOnly();
 
         /// <summary>
+        /// The tool that saves a file of the work in hand. It stays open during a freeze, and is refused to a run that writes nothing.
+        /// </summary>
+        public const string SaveTool = "put_artifact";
+
+        /// <summary>
         /// The one tool that is not a read which a turn that answers a consult may call.
         /// </summary>
         public const string ConsultTool = "consult_employee";
@@ -191,6 +196,8 @@ namespace Armada.Server.Mcp.Tools
                 if (own != null && own.IsEvaluation && !String.IsNullOrEmpty(own.VoyageId) && ShadowRuns.IsShadow(await database.Voyages.ReadAsync(own.VoyageId!, token).ConfigureAwait(false)))
                     return McpToolError.Forbidden("A shadow run cannot call " + toolName + ". It may read and submit its result; nothing it does is written.", "ShadowRun");
             }
+
+            if (toolName == SaveTool) return null;
 
             // A freeze that cancels running work has already ended the run; any other one lets it finish what it has in hand.
             FreezeHold? hold = await freezes.FindHoldAsync(caller.TenantId ?? Constants.DefaultTenantId, caller.EmployeeId, caller.LineageId, token).ConfigureAwait(false);

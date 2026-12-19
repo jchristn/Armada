@@ -18,6 +18,7 @@ namespace Armada.Core.Services.Releases
     {
         #region Private-Members
 
+        private const string _Told = "What the Publish mission before this one was told. It left no branch: run the commands above as they are written.\n\n";
         private readonly DatabaseDriver _Database;
         private readonly IAdmiralService _Admiral;
 
@@ -145,6 +146,11 @@ namespace Armada.Core.Services.Releases
                 + "\n\nWhen a command fails, do not try it again: report what it said. Armada asks the registry what it took. Report with armada_submit_release: artifacts, evidence and summary.";
             Mission mission = New(run, "Publish " + run.ApprovedVersion + " of " + vessel.Name + " to " + registry.Name, text);
             mission.WorkspaceKind = WorkspaceKindEnum.Scratch;
+            // A Publish mission that was stopped for a person is not started again, so this one hears what the person said.
+            string? beforeId = intents.Where(i => i.MissionId != null).OrderByDescending(i => i.PushStartedUtc ?? i.CreatedUtc).Select(i => i.MissionId).FirstOrDefault();
+            Mission? before = beforeId == null ? null : await _Database.Missions.ReadAsync(beforeId, token).ConfigureAwait(false);
+            string? told = before == null ? null : MissionNotes.Get(before, MissionNoteKindEnum.Resume);
+            if (told != null) MissionNotes.Set(mission, MissionNoteKindEnum.Resume, told.StartsWith(_Told, StringComparison.Ordinal) ? told : _Told + told);
             ReleasePipeline.Apply(mission, await ReleasePipeline.StageAsync(_Database, ReleaseStageEnum.Publish, token).ConfigureAwait(false));
             await new StageEmployeeResolver(_Database).AssignRequestedAsync(mission, run.EmployeeId, DutyEnum.Release, token).ConfigureAwait(false);
             run.PublishMissionId = mission.Id;

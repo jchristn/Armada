@@ -242,7 +242,7 @@ def armada_asks_garrison(armada, garrison, report):
         relay.seen.clear()
         armada.refused(tool, {"text": "Not yet."})
         check(not relay.methods(), "nothing is sent on a card nobody accepted")
-        accepted = armada.call("POST", "/remote-employees/" + employee + "/accept-card")
+        accepted = armada.call("POST", "/remote-employees/" + employee + "/accept-card", {"PendingCardHash": changed["PendingCardHash"]})
         check(accepted["Agent"]["State"] == "Available", "accepted")
         check("Echo: " in json.dumps(armada.tool(tool, {"text": "Again."})), "work goes out again")
         report("Armada -> Garrison", "changed card", "no work until a person accepted it, then completed")

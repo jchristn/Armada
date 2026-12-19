@@ -1386,6 +1386,7 @@ if TYPE_CHECKING:
     from .remote_agent_state_enum import RemoteAgentStateEnum
     from .remote_announcement import RemoteAnnouncement
     from .remote_announcement_result import RemoteAnnouncementResult
+    from .remote_card_accept_request import RemoteCardAcceptRequest
     from .remote_control_settings import RemoteControlSettings
     from .remote_control_settings_input import RemoteControlSettingsInput
     from .remote_employee import RemoteEmployee
@@ -3256,6 +3257,7 @@ _MODULES = {
     "RemoteAgentStateEnum": ".remote_agent_state_enum",
     "RemoteAnnouncement": ".remote_announcement",
     "RemoteAnnouncementResult": ".remote_announcement_result",
+    "RemoteCardAcceptRequest": ".remote_card_accept_request",
     "RemoteControlSettings": ".remote_control_settings",
     "RemoteControlSettingsInput": ".remote_control_settings_input",
     "RemoteEmployee": ".remote_employee",
@@ -5125,6 +5127,7 @@ __all__ = (
     "RemoteAgentStateEnum",
     "RemoteAnnouncement",
     "RemoteAnnouncementResult",
+    "RemoteCardAcceptRequest",
     "RemoteControlSettings",
     "RemoteControlSettingsInput",
     "RemoteEmployee",
