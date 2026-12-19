@@ -38,6 +38,8 @@ describe('executive addresses', () => {
     assert.strictEqual(hostHandledRoute('/executives/emp_2?tab=members'), undefined);
     assert.strictEqual(hostHandledRoute('/executives/new'), undefined);
     assert.deepStrictEqual(hostHandledRoute('/conversations/cnv_1'), { command: 'armada.conversations.open', args: ['cnv_1'] });
+    assert.deepStrictEqual(hostHandledRoute('/artifacts/atf_1'), { command: 'armada.artifact.open', args: ['atf_1'] });
+    assert.strictEqual(hostHandledRoute('/artifacts'), undefined);
     assert.deepStrictEqual(hostHandledRoute('/ask?prompt=hello'), { command: 'armada.executive.open', args: [null, 'hello'] }, 'the retired address keeps its prompt');
     assert.deepStrictEqual(hostHandledRoute('/ask/cnv_9'), { command: 'armada.conversations.open', args: ['cnv_9'] });
     assert.strictEqual(hostHandledRoute('/inbox'), undefined);

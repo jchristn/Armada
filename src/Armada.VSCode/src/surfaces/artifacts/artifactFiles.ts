@@ -122,20 +122,27 @@ export async function openArtifact(artifact: Artifact): Promise<void> {
   }
 }
 
-/** Asks which of the newest artifacts to open. */
-async function pickArtifact(): Promise<Artifact | undefined> {
-  const newest = (await enumerateArtifacts({ maxResults: PICK_FROM })).objects ?? [];
+/** Asks which of the newest artifacts to open: those of one mission, or any. A mission with a single one needs no question. */
+async function pickArtifact(missionId?: string): Promise<Artifact | undefined> {
+  const newest = (await enumerateArtifacts({ maxResults: PICK_FROM, ...(missionId ? { missionId } : {}) })).objects ?? [];
   if (!newest.length) {
-    void vscode.window.showInformationMessage(`Armada: ${t('No artifacts yet. A mission stores one when its answer is a file.')}`);
+    void vscode.window.showInformationMessage(`Armada: ${missionId ? t('This mission has no artifacts.') : t('No artifacts yet. A mission stores one when its answer is a file.')}`);
     return undefined;
   }
+  if (missionId && newest.length === 1) return newest[0];
   const picked = await vscode.window.showQuickPick(newest.map((artifact) => ({
     label: artifact.name, description: `${formatBytes(artifact.sizeBytes)} \u00b7 ${relative(artifact.createdUtc)}`, detail: artifact.missionId ?? undefined, artifact,
   })), { title: t('Open which artifact?'), placeHolder: t('Type a name, or the id of a mission'), matchOnDetail: true });
   return picked?.artifact;
 }
 
-/** Registers the file system and Open Artifact, which takes an artifact id or asks for one. */
+/** The mission of a row of the Missions view, which the menu passes to the command. */
+function missionOf(arg: unknown): string | undefined {
+  const node = arg as { kind?: string; mission?: { id?: string } } | null | undefined;
+  return node && typeof node === 'object' && node.kind === 'mission' ? node.mission?.id : undefined;
+}
+
+/** Registers the file system and Open Artifact, which takes an artifact id, a mission's row (asks which of its artifacts), or nothing. */
 export function registerArtifacts(requireConnected: () => Promise<boolean>): vscode.Disposable[] {
   return [
     vscode.workspace.registerFileSystemProvider(ARTIFACT_SCHEME, new ArtifactFileSystem(), {
@@ -145,7 +152,7 @@ export function registerArtifacts(requireConnected: () => Promise<boolean>): vsc
     vscode.commands.registerCommand('armada.artifact.open', async (arg: unknown) => {
       try {
         if (!await requireConnected()) return;
-        const artifact = typeof arg === 'string' && arg ? await getArtifact(arg) : await pickArtifact();
+        const artifact = typeof arg === 'string' && arg ? await getArtifact(arg) : await pickArtifact(missionOf(arg));
         if (artifact) await openArtifact(artifact);
       } catch (err) {
         void vscode.window.showErrorMessage(`Armada: ${describeError(err)}`);

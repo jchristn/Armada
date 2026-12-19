@@ -2391,8 +2391,13 @@
         },
         {
           "command": "armada.mission.viewDiff",
-          "when": "viewItem =~ /armadaMission\\b/",
+          "when": "viewItem =~ /armadaMission\\b/ && viewItem =~ /^(?!.*noRepository)/",
           "group": "1_view@2"
+        },
+        {
+          "command": "armada.artifact.open",
+          "when": "viewItem =~ /armadaMission\\b/",
+          "group": "1_view@3"
         },
         {
           "command": "armada.mission.approve",

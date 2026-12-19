@@ -118,6 +118,14 @@ describe('artifacts in editor tabs', () => {
     useMock(new MockFetch().on('POST', '/api/v1/artifacts/enumerate', { json: page([]) }));
     await fake.registered.get('armada.artifact.open')!();
     assert.match(fake.messages.at(-1)!.text, /No artifacts yet/);
+    const row = { kind: 'mission', mission: { id: 'msn_1' } };
+    await fake.registered.get('armada.artifact.open')!(row);
+    assert.match(fake.messages.at(-1)!.text, /This mission has no artifacts/);
+    const one = new MockFetch().on('POST', '/api/v1/artifacts/enumerate', { json: page([artifact()]) });
+    useMock(one);
+    await fake.registered.get('armada.artifact.open')!(row);
+    assert.match(JSON.stringify(one.requests[0].body), /"msn_1"/, 'only the files of that mission');
+    assert.strictEqual(fake.executed.length, 2, 'a single artifact opens without a question');
   });
 
   it('is a read-only file that says when it is gone or not allowed', async () => {

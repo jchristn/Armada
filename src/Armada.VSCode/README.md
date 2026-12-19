@@ -190,11 +190,15 @@ to sign in to. Each tab has back, forward and reload, the page's breadcrumbs, li
 
 Commands, notifications and the status bar open missions, voyages, captains and records as dashboard pages too; set
 `armada.pages.openRecords` to `details` for the extension's compact detail views. The compact mission view shows the
-mission's mode, why a waiting mission has no captain yet (the typed reason and the advice that clears it), and, on an
+mission's mode, why a waiting mission has no captain yet (the typed reason and the advice that clears it), who does the
+work and why (the employee, the captain, who chose each, and the captains passed over), the slices of a plan with who does
+each and whether it fits, the files it stored, and, on an
 Admiral with 1.5.0 or later, its attempts: each attempt's model and captain, disposition, failure kind, repair,
 tier-up, Judge verdict and duration, with the tier, tier-up count and recovery counters above them. (A tier-up hands the
 work to a stronger model.) It names the employee that does the work and the duty of the stage, and it reloads
-on every mission event, including tier-ups, repairs and attempt changes. Logs and changes open as read-only
+on every mission event, including tier-ups, repairs and attempt changes. A mission without a repository
+says where it works and shows no branch or changes. **Open Artifact...** in the menu of a mission, or a link to an artifact in
+a dashboard page, opens the file in an editor tab: Markdown as a preview, pictures in the image viewer. Logs and changes open as read-only
 documents with search and diff highlighting, and **Open Vessel Workspace** adds a vessel's checkout to the Explorer as a
 VS Code file system (browse, edit and save, search, run a command, see changes, open a terminal on its host, even on a
 remote Admiral or Harbor). Labels, the chat and every page follow VS Code's display language through the Admiral's translation catalog

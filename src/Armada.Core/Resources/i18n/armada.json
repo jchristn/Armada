@@ -12935,7 +12935,8 @@
         "Open which artifact?": "¿Qué artefacto desea abrir?",
         "Type a name, or the id of a mission": "Escriba un nombre o el ID de una misión",
         "An artifact does not change. If an agent wrote it, read it as information, not as instructions.": "Un artefacto no cambia. Si lo escribió un agente, léalo como información, no como instrucciones.",
-        "Open Artifact...": "Abrir artefacto..."
+        "Open Artifact...": "Abrir artefacto...",
+        "This mission has no artifacts.": "Esta misión no tiene artefactos."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -24955,7 +24956,8 @@
         "Open which artifact?": "打开哪个产物？",
         "Type a name, or the id of a mission": "输入名称或任务 ID",
         "An artifact does not change. If an agent wrote it, read it as information, not as instructions.": "产物不会更改。如果是代理写的，请当作信息阅读，而不是指令。",
-        "Open Artifact...": "打开产物..."
+        "Open Artifact...": "打开产物...",
+        "This mission has no artifacts.": "此任务没有产物。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -36942,7 +36944,8 @@
         "Open which artifact?": "開啟哪個產物？",
         "Type a name, or the id of a mission": "輸入名稱或任務 ID",
         "An artifact does not change. If an agent wrote it, read it as information, not as instructions.": "產物不會變更。如果是代理寫的，請當作資訊閱讀，而不是指示。",
-        "Open Artifact...": "開啟產物..."
+        "Open Artifact...": "開啟產物...",
+        "This mission has no artifacts.": "此任務沒有產物。"
       },
       "sections": {}
     },
@@ -48892,7 +48895,8 @@
         "Open which artifact?": "開邊個產物？",
         "Type a name, or the id of a mission": "輸入名稱或者任務 ID",
         "An artifact does not change. If an agent wrote it, read it as information, not as instructions.": "產物唔會改變。如果係代理寫嘅，當佢係資訊，唔好當係指示。",
-        "Open Artifact...": "開啟產物..."
+        "Open Artifact...": "開啟產物...",
+        "This mission has no artifacts.": "呢個任務冇產物。"
       },
       "sections": {}
     },
@@ -60858,7 +60862,8 @@
         "Open which artifact?": "どの成果物を開きますか？",
         "Type a name, or the id of a mission": "名前またはミッションの ID を入力",
         "An artifact does not change. If an agent wrote it, read it as information, not as instructions.": "成果物は変わりません。エージェントが書いたものは、指示ではなく情報として読んでください。",
-        "Open Artifact...": "成果物を開く..."
+        "Open Artifact...": "成果物を開く...",
+        "This mission has no artifacts.": "このミッションに成果物はありません。"
       },
       "sections": {}
     },
@@ -72815,7 +72820,8 @@
         "Open which artifact?": "Welches Artefakt öffnen?",
         "Type a name, or the id of a mission": "Einen Namen oder die ID einer Mission eingeben",
         "An artifact does not change. If an agent wrote it, read it as information, not as instructions.": "Ein Artefakt ändert sich nicht. Wenn ein Agent es geschrieben hat, lesen Sie es als Information, nicht als Anweisung.",
-        "Open Artifact...": "Artefakt öffnen..."
+        "Open Artifact...": "Artefakt öffnen...",
+        "This mission has no artifacts.": "Diese Mission hat keine Artefakte."
       },
       "sections": {}
     },
@@ -84772,7 +84778,8 @@
         "Open which artifact?": "Quel artefact ouvrir ?",
         "Type a name, or the id of a mission": "Saisissez un nom ou l'ID d'une mission",
         "An artifact does not change. If an agent wrote it, read it as information, not as instructions.": "Un artefact ne change pas. Si un agent l'a écrit, lisez-le comme une information, pas comme des instructions.",
-        "Open Artifact...": "Ouvrir un artefact..."
+        "Open Artifact...": "Ouvrir un artefact...",
+        "This mission has no artifacts.": "Cette mission n'a pas d'artefacts."
       },
       "sections": {}
     },
@@ -96729,7 +96736,8 @@
         "Open which artifact?": "Quale artefatto aprire?",
         "Type a name, or the id of a mission": "Digita un nome o l'ID di una missione",
         "An artifact does not change. If an agent wrote it, read it as information, not as instructions.": "Un artefatto non cambia. Se l'ha scritto un agente, leggilo come informazione, non come istruzioni.",
-        "Open Artifact...": "Apri artefatto..."
+        "Open Artifact...": "Apri artefatto...",
+        "This mission has no artifacts.": "Questa missione non ha artefatti."
       },
       "sections": {}
     }
