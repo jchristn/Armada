@@ -63,6 +63,7 @@ namespace Test.Shared.Suites.E2E
             ["stop_trial"] = "trial (TrialService reads it in the caller's tenant only; covered by E2E.Trials)",
             ["revert_manifest"] = "manifest apply (OrganizationManifestService reads it in the caller's tenant only, and a revert takes a signed-in person; covered by E2E.Manifests)",
             ["disconnect_teams"] = "team connection (TeamConnectionService reads the caller's tenant only; covered by Services.Directory team_connection_rules)",
+            ["preview_secret_grant"] = "a preview answers a refusal and no record (SecretGrantService refuses every token and user before it reads the secret; covered by Services.SecretGrants)",
             ["get_lineage"] = "lineage (LineageService scopes by caller; covered by Services.Lineage)",
             ["get_agent_task"] = "agent task (AgentTaskService.CanSeeAsync refuses another tenant before anything else)",
             ["get_deployment"] = "deployment (DeploymentService scopes by caller)",
@@ -167,7 +168,7 @@ namespace Test.Shared.Suites.E2E
             "merge_queue", "employees", "memories", "prompt_templates", "pipelines", "playbooks", "workflow_profiles",
             "project_profiles", "skills", "check_runs", "vessel_import_batch", "fleet_action", "fleet_action_run",
             "inbox", "cli_permission_rules", "cli_permission_requests", "blackbox", "runtime_logins", "artifacts",
-            "scratch_workspaces", "tool_servers"
+            "scratch_workspaces", "tool_servers", "secrets", "secret_grants", "secret_uses"
         };
 
         private SecurityTestServer? _Server;
@@ -796,6 +797,13 @@ namespace Test.Shared.Suites.E2E
                 toolServer = await db.ToolServers.CreateAsync(toolServer).ConfigureAwait(false);
                 _Ids["toolserver"] = toolServer.Id;
 
+                Secret secret = new Secret { TenantId = tenant, Name = "iso-secret-" + suffix, Description = _Marker, Provider = SecretProviderEnum.EnvironmentVariable, ReferenceKey = "ISO_KEY" };
+                secret = await db.VaultSecrets.CreateAsync(secret, null).ConfigureAwait(false);
+                SecretGrant secretGrant = new SecretGrant { TenantId = tenant, SecretId = secret.Id, EmployeeId = _Ids["employee"], VariableName = "ISO_KEY", KeyReach = _Marker };
+                secretGrant = await db.SecretGrants.CreateAsync(secretGrant).ConfigureAwait(false);
+                _Ids["secretgrant"] = secretGrant.Id;
+                await db.SecretUses.CreateAsync(new SecretUse { TenantId = tenant, GrantId = secretGrant.Id, SecretId = secret.Id, SecretName = _Marker, RunId = "msn_iso" }).ConfigureAwait(false);
+
                 Artifact artifact = new Artifact();
                 artifact.TenantId = tenant;
                 artifact.UserId = user;
@@ -944,6 +952,9 @@ namespace Test.Shared.Suites.E2E
                     single = _Ids["objective"]; break;
                 case "memoryId":
                     single = _Ids["memory"]; break;
+                case "grantId":
+                case "sourceGrantId":
+                    single = _Ids["secretgrant"]; break;
                 case "toolServerId":
                     single = _Ids["toolserver"]; break;
                 case "artifactId":

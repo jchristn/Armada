@@ -2,7 +2,7 @@ import type { A2ASigningKey, AgentTask, AgentTaskDetail, AgentTaskQuery, Employe
 import type { AgentAct, AgentActQuery, AuthorityGrantRequest, AuthorityItem, AuthorityItemQuery, AuthorityPreview, AuthorityPreviewRequest, ExecutiveCreateRequest, ExecutivePreview, ExecutiveTemplateList } from '../types/models.ts';
 import type { AccountNotice, EnrollRequest } from '../types/models.ts';
 import type { EmployeeToolGrant, EmployeeToolGrants, ToolServer, ToolServerProbeResult, ToolServerRequest } from '../types/models.ts';
-import type { MasterKeyChange, OutboundAllowedNetworks, RevealScope, RevealedSecret, Secret, SecretKind, SecretWriteRequest } from '../types/models.ts';
+import type { MasterKeyChange, OutboundAllowedNetworks, RevealScope, RevealedSecret, Secret, SecretGrant, SecretGrantPreview, SecretGrantQuery, SecretGrantRequest, SecretKind, SecretUse, SecretUseQuery, SecretWriteRequest } from '../types/models.ts';
 import type { A2AMessageRequest, A2APeer, A2APeerQuery, A2APeerRegistration, A2APeerRequest, EmployeeTool, EmployeeToolRequest, EmployeeToolWithdrawal, RemoteAnnouncement, RemoteAnnouncementResult, RemoteEmployee, RemoteEmployeeRequest, RemoteHireRequest, A2AStreamUpdate } from '../types/models.ts';
 import type { AgentCardDetail, AgentCardLint, AgentCardOverrides, DirectoryEntry, DirectorySearchQuery, EmployeeSkills, TeamConnection, TeamConnectionQuery, TeamConnectionRequest } from '../types/models.ts';
 import type { MissionAssignmentExplanation, PipelineComposeRequest, PipelineComposition, PipelineSuggestions, PipelineSuggestRequest } from '../types/models.ts';
@@ -1382,6 +1382,22 @@ export const grantToolServer = (employeeId: string, serverIdOrName: string) => p
 export const revokeToolServerGrant = (employeeId: string, serverIdOrName: string) => del<void>(`/api/v1/employees/${encodeURIComponent(employeeId)}/tool-grants/${encodeURIComponent(serverIdOrName)}`);
 
 // ==================== Vault: scopes and networks (2.0.0) ====================
+/** One page of secret grants: who may receive which secret, never with a value. */
+export const enumerateSecretGrants = (query?: SecretGrantQuery) => post<EnumerationResult<SecretGrant>>('/api/v1/secret-grants/enumerate', query ?? {});
+/** The first page of secret grants. */
+export const listSecretGrants = (params?: PageParams) => get<EnumerationResult<SecretGrant>>(`/api/v1/secret-grants${buildQuery(params)}`);
+/** One secret grant with its state and how well its value is kept apart. */
+export const getSecretGrant = (id: string) => get<SecretGrant>(`/api/v1/secret-grants/${encodeURIComponent(id)}`);
+/** Grant a secret. A tenant admin's act from an elevated session. */
+export const grantSecret = (request: SecretGrantRequest) => post<SecretGrant>('/api/v1/secret-grants', request);
+/** What a secret grant would do: the open missions that would receive the value, and why the others would not. */
+export const previewSecretGrant = (request: SecretGrantRequest) => post<SecretGrantPreview>('/api/v1/secret-grants/preview', request);
+/** Take a secret grant back. Grants passed down from it end with it. */
+export const revokeSecretGrant = (id: string) => del<SecretGrant>(`/api/v1/secret-grants/${encodeURIComponent(id)}`);
+/** One page of the runs that received a secret. */
+export const enumerateSecretUses = (query?: SecretUseQuery) => post<EnumerationResult<SecretUse>>('/api/v1/secret-uses/enumerate', query ?? {});
+/** The latest runs that received a secret. */
+export const listSecretUses = (params?: PageParams) => get<EnumerationResult<SecretUse>>(`/api/v1/secret-uses${buildQuery(params)}`);
 /** The secrets a personal token may reveal. */
 export const getRevealScope = (credentialId: string) => get<RevealScope>(`/api/v1/credentials/${encodeURIComponent(credentialId)}/reveal-scope`);
 /** Name the secrets a personal token may reveal (ids or names). A tenant admin's act from an elevated session. */

@@ -337,6 +337,150 @@ export interface MasterKeyChange {
   location: string;
 }
 
+export type SecretDeliveryMode = 'EnvironmentVariable' | 'File' | 'Brokered';
+export type SecretGrantScopeKind = 'Vessel' | 'Registry' | 'Duty';
+export type SecretGrantState = 'Active' | 'Expired' | 'Revoked' | 'Ended';
+export type SecretGranteeKind = 'Employee' | 'ToolServer' | 'WorkflowProfile';
+export type SecretRunKind = 'Mission' | 'CheckRun' | 'Turn';
+
+/** Why a run does not receive a granted secret. */
+export type SecretWithheld =
+  | 'Turn'
+  | 'ShadowRun'
+  | 'NoEmployee'
+  | 'EmployeeInactive'
+  | 'RemoteEmployee'
+  | 'GrantEnded'
+  | 'SecretExpired'
+  | 'WrongVessel'
+  | 'WrongRegistry'
+  | 'WrongDuty'
+  | 'WrongHost'
+  | 'HostCannot'
+  | 'CommandOverride'
+  | 'NotDeclared'
+  | 'NotStartedByPerson'
+  | 'Brokered'
+  | 'ReleaseBlocked'
+  | 'VariableTaken'
+  | 'Unavailable';
+
+/** A vessel (or `*`), a registry or a duty that a secret grant is for. */
+export interface SecretGrantScope {
+  kind: SecretGrantScopeKind;
+  value: string;
+}
+
+/** One secret given to one employee, tool server or workflow profile. It names the secret and never holds its value. */
+export interface SecretGrant {
+  id: string;
+  tenantId: string;
+  secretId: string;
+  secretName: string | null;
+  granteeKind: SecretGranteeKind;
+  employeeId: string | null;
+  toolServerId: string | null;
+  workflowProfileId: string | null;
+  granteeName: string | null;
+  scopes: SecretGrantScope[];
+  deliveryMode: SecretDeliveryMode;
+  variableName: string | null;
+  fileName: string | null;
+  /** The Harbor that may receive a value the Admiral keeps. */
+  harborId: string | null;
+  /** What the key itself can do, as the person who granted it wrote it. */
+  keyReach: string | null;
+  expiresUtc: string | null;
+  delegable: boolean;
+  grantedByUserId: string | null;
+  grantedByEmployeeId: string | null;
+  sourceGrantId: string | null;
+  state: SecretGrantState;
+  containment: ContainmentStatement | null;
+  revokedUtc: string | null;
+  revokedByUserId: string | null;
+  revokedByEmployeeId: string | null;
+  lastUsedUtc: string | null;
+  createdUtc: string;
+}
+
+/** A secret grant to make or to preview. Names or ids. */
+export interface SecretGrantRequest {
+  secret: string;
+  employee?: string;
+  toolServer?: string;
+  workflowProfileId?: string;
+  scopes: SecretGrantScope[];
+  deliveryMode?: SecretDeliveryMode;
+  variableName?: string;
+  fileName?: string;
+  harborId?: string;
+  keyReach?: string;
+  expiresUtc?: string;
+  delegable?: boolean;
+  sourceGrantId?: string;
+}
+
+/** An open mission, and why it would not receive the secret. `withheld` is null when it would. */
+export interface SecretGrantRun {
+  missionId: string;
+  title: string;
+  status: string | null;
+  vesselId: string | null;
+  vesselName: string | null;
+  duty: string | null;
+  withheld: SecretWithheld | null;
+  message: string | null;
+}
+
+/** What a secret grant would do. Nothing is stored. */
+export interface SecretGrantPreview {
+  grant: SecretGrant | null;
+  summary: string;
+  refusal: string | null;
+  runs: SecretGrantRun[];
+  receivingRuns: number;
+  later: string;
+  containment: ContainmentStatement | null;
+  warnings: string[];
+  warningKeys: string[];
+}
+
+/** One time a run received a secret. */
+export interface SecretUse {
+  id: string;
+  tenantId: string;
+  grantId: string;
+  secretId: string;
+  secretName: string;
+  runKind: SecretRunKind;
+  runId: string;
+  missionId: string | null;
+  vesselId: string | null;
+  registryId: string | null;
+  harborId: string | null;
+  deliveryMode: SecretDeliveryMode;
+  variableName: string | null;
+  toolServerId: string | null;
+  endedUtc: string | null;
+  createdUtc: string;
+}
+
+export interface SecretGrantQuery extends PageParams {
+  secretId?: string;
+  employeeId?: string;
+  workflowProfileId?: string;
+  grantedByEmployeeId?: string;
+  includeRevoked?: boolean;
+}
+
+export interface SecretUseQuery extends PageParams {
+  secretId?: string;
+  grantId?: string;
+  employeeId?: string;
+  runId?: string;
+}
+
 /** The value of a secret, read back once. */
 export interface RevealedSecret {
   revealId: string;
@@ -3975,6 +4119,8 @@ export interface Harbor {
   lastConnectedUtc: string | null;
   createdUtc: string;
   lastUpdateUtc: string;
+  /** Runs only missions that name this Harbor or that receive a secret there; absent on older servers. */
+  publishingHost?: boolean;
   /** Capability flags this Admiral expects that the Harbor did not advertise; absent on older servers. */
   missingCapabilities?: string[];
   /** True when the Harbor is missing an expected capability flag and runs earlier behavior for it. */
