@@ -182,7 +182,7 @@ namespace Armada.Core
 
         /// <summary>Bytes of artifacts stored (AG-6.9, AG-6.29). Tag: origin.</summary>
         public static readonly Counter<long> ArtifactBytesStored =
-            _Meter.CreateCounter<long>("armada.artifacts.stored.bytes", "By", "Artifact bytes stored");
+            _Meter.CreateCounter<long>("armada.artifacts.bytes", "By", "Artifact bytes stored");
 
         /// <summary>Artifact writes refused (AG-6.9, AG-6.29). Tag: reason (SecretInContent, StorageLimitExceeded).</summary>
         public static readonly Counter<long> ArtifactsRefused =

@@ -22,7 +22,6 @@ def _get_kwargs(
     message_thread_id: str | Unset = UNSET,
     employee_id: str | Unset = UNSET,
     urgency: PostMessagesEnumerateUrgency | Unset = UNSET,
-    lineage_id: str | Unset = UNSET,
     order: PostMessagesEnumerateOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
     created_before: datetime.datetime | Unset = UNSET,
@@ -46,8 +45,6 @@ def _get_kwargs(
         json_urgency = urgency.value
 
     params["urgency"] = json_urgency
-
-    params["lineageId"] = lineage_id
 
     json_order: str | Unset = UNSET
     if not isinstance(order, Unset):
@@ -101,7 +98,6 @@ def sync(
     message_thread_id: str | Unset = UNSET,
     employee_id: str | Unset = UNSET,
     urgency: PostMessagesEnumerateUrgency | Unset = UNSET,
-    lineage_id: str | Unset = UNSET,
     order: PostMessagesEnumerateOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
     created_before: datetime.datetime | Unset = UNSET,
@@ -122,7 +118,6 @@ def sync(
         message_thread_id (str | Unset): Filter: messageThreadId
         employee_id (str | Unset): Filter: employeeId
         urgency (PostMessagesEnumerateUrgency | Unset): Filter: urgency
-        lineage_id (str | Unset): Filter: lineageId
         order (PostMessagesEnumerateOrder | Unset): CreatedDescending (default) or
             CreatedAscending
         created_after (datetime.datetime | Unset): Only records created after this time (ISO 8601)
@@ -141,7 +136,6 @@ def sync(
             message_thread_id=message_thread_id,
             employee_id=employee_id,
             urgency=urgency,
-            lineage_id=lineage_id,
             order=order,
             created_after=created_after,
             created_before=created_before,
@@ -160,7 +154,6 @@ async def asyncio(
     message_thread_id: str | Unset = UNSET,
     employee_id: str | Unset = UNSET,
     urgency: PostMessagesEnumerateUrgency | Unset = UNSET,
-    lineage_id: str | Unset = UNSET,
     order: PostMessagesEnumerateOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
     created_before: datetime.datetime | Unset = UNSET,
@@ -181,7 +174,6 @@ async def asyncio(
         message_thread_id (str | Unset): Filter: messageThreadId
         employee_id (str | Unset): Filter: employeeId
         urgency (PostMessagesEnumerateUrgency | Unset): Filter: urgency
-        lineage_id (str | Unset): Filter: lineageId
         order (PostMessagesEnumerateOrder | Unset): CreatedDescending (default) or
             CreatedAscending
         created_after (datetime.datetime | Unset): Only records created after this time (ISO 8601)
@@ -200,7 +192,6 @@ async def asyncio(
             message_thread_id=message_thread_id,
             employee_id=employee_id,
             urgency=urgency,
-            lineage_id=lineage_id,
             order=order,
             created_after=created_after,
             created_before=created_before,

@@ -119,8 +119,8 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     cmd =>
                     {
                         SqliteCommandHelper.Add(cmd, "@kind", message.Kind.ToString());
-                        SqliteCommandHelper.Add(cmd, "@content_text", DeliveredSecrets.Redact(message.ContentText));
-                        SqliteCommandHelper.Add(cmd, "@thinking_text", DeliveredSecrets.Redact(message.ThinkingText));
+                        SqliteCommandHelper.Add(cmd, "@content_text", DeliveredSecrets.Redact(message.ContentText, RedactionStreamEnum.Message));
+                        SqliteCommandHelper.Add(cmd, "@thinking_text", DeliveredSecrets.Redact(message.ThinkingText, RedactionStreamEnum.Message));
                         SqliteCommandHelper.Add(cmd, "@proposal_id", message.ProposalId);
                         SqliteCommandHelper.Add(cmd, "@tracked_work_id", message.TrackedWorkId);
                         SqliteCommandHelper.Add(cmd, "@captain_id", message.CaptainId);
@@ -172,8 +172,8 @@ namespace Armada.Core.Database.Sqlite.Implementations
             SqliteCommandHelper.Add(cmd, "@sequence", message.Sequence);
             SqliteCommandHelper.Add(cmd, "@role", message.Role.ToString());
             SqliteCommandHelper.Add(cmd, "@kind", message.Kind.ToString());
-            SqliteCommandHelper.Add(cmd, "@content_text", DeliveredSecrets.Redact(message.ContentText));
-            SqliteCommandHelper.Add(cmd, "@thinking_text", DeliveredSecrets.Redact(message.ThinkingText));
+            SqliteCommandHelper.Add(cmd, "@content_text", DeliveredSecrets.Redact(message.ContentText, RedactionStreamEnum.Message));
+            SqliteCommandHelper.Add(cmd, "@thinking_text", DeliveredSecrets.Redact(message.ThinkingText, RedactionStreamEnum.Message));
             SqliteCommandHelper.Add(cmd, "@proposal_id", message.ProposalId);
             SqliteCommandHelper.Add(cmd, "@tracked_work_id", message.TrackedWorkId);
             SqliteCommandHelper.Add(cmd, "@captain_id", message.CaptainId);

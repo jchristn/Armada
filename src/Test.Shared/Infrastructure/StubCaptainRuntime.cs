@@ -93,6 +93,8 @@ namespace Test.Shared.Infrastructure
             CancellationTokenSource cts = CancellationTokenSource.CreateLinkedTokenSource(token);
             _Running[processId] = cts;
             string? sessionToken = McpSessionToken;
+            // A Harbor gives its captains the address instead of the port.
+            if (mcpPort == 0 && Uri.TryCreate(McpUrl, UriKind.Absolute, out Uri? address)) mcpPort = address.Port;
             // A real launch adds what the employee was granted to the environment, and a scripted one gets the same.
             if (SecretMaterial != null && SecretMaterial.Environment.Count > 0)
             {

@@ -108,10 +108,13 @@ namespace Armada.Core.Services.Releases
             using IDisposable logScope = RunLogScope.Push(new RunWork { LineageId = run.LineageId, EmployeeId = run.EmployeeId, MissionId = missionId, Duty = DutyEnum.Release });
             using System.Diagnostics.Activity? span = PublishTelemetry.StartSpan("push", run.LineageId, run.ReleaseId, registry.Name, intent.Package);
 
+            long started = System.Diagnostics.Stopwatch.GetTimestamp();
+
             // From here on the push runs to its end. A caller that hangs up does not stop it in the middle.
             CheckRun check = registry.Kind == RegistryKindEnum.Oci ? await PushImageAsync(run, registry, intent, files[0], key).ConfigureAwait(false) : await PushFilesAsync(run, registry, intent, packages, files, key).ConfigureAwait(false);
             if (check.Status != CheckRunStatusEnum.Passed)
             {
+                PublishTelemetry.Attempted(registry.Kind, PublishAttemptOutcomeEnum.Failed, System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalSeconds);
                 if (key != null && SaysRefused(check.Output)) await _Registries.RecordKeyUseAsync(registry, false, "The registry refused the key while " + intent.Package + " " + intent.Version + " was pushed.", CancellationToken.None).ConfigureAwait(false);
                 return "The push of " + intent.Package + " " + intent.Version + " did not finish (check " + check.Id + "): " + ReleaseCommands.Tail(check) + " Armada asks the registry what it took. Do not push again.";
             }
@@ -161,7 +164,10 @@ namespace Armada.Core.Services.Releases
                 Artifact artifact = await _Database.Artifacts.ReadAsync(run.TenantId, package.ArtifactId!, token).ConfigureAwait(false) ?? throw new ReleaseStoppedException("The stored file " + package.FileName + " is gone.", failed: true);
                 await File.WriteAllBytesAsync(Path.Combine(directory, package.FileName), await _Artifacts.ReadBytesAsync(artifact, token).ConfigureAwait(false), token).ConfigureAwait(false);
                 Dictionary<string, string> environment = PublishWorkspace.WriteHome(directory, registry, true);
-                return await _Commands.RunAsync(run, CheckRunTypeEnum.PublishArtifact, "Dry run of " + package.Package, RegistryKindRules.Fill(template, registry, package.Package, run.ApprovedVersion!, package.FileName), directory, environment, token).ConfigureAwait(false);
+                long started = System.Diagnostics.Stopwatch.GetTimestamp();
+                CheckRun check = await _Commands.RunAsync(run, CheckRunTypeEnum.PublishArtifact, "Dry run of " + package.Package, RegistryKindRules.Fill(template, registry, package.Package, run.ApprovedVersion!, package.FileName), directory, environment, token).ConfigureAwait(false);
+                PublishTelemetry.Attempted(registry.Kind, check.Status == CheckRunStatusEnum.Passed ? PublishAttemptOutcomeEnum.DryRun : PublishAttemptOutcomeEnum.Failed, System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalSeconds);
+                return check;
             }
             finally
             {

@@ -31,7 +31,7 @@ namespace Armada.Core.Services
                 EmployeeRevisionOriginEnum.SelfInitiated => "self_initiated",
                 _ => TelemetryLabel.Other
             };
-            _Retunes.Add(1, new TagList { { "origin", originLabel }, { "class", TelemetryLabel.Of<RetuneClassEnum>(retuneClass) }, { "outcome", outcome } });
+            _Retunes.Add(1, new TagList { { "origin", originLabel }, { "class", TelemetryLabel.Of<RetuneClassEnum>(retuneClass) }, { "outcome", TelemetryLabel.Known(outcome, "activated", "trial", "rolled_back", "refused") } });
         }
 
         /// <summary>

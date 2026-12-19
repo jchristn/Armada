@@ -45,8 +45,8 @@ namespace Armada.Core.Database
                     _Sql.Add(cmd, "@caller_user", task.CallerUserId);
                     _Sql.Add(cmd, "@caller_conversation", task.CallerConversationId);
                     _Sql.Add(cmd, "@context", task.ContextId);
-                    _Sql.Add(cmd, "@title", DeliveredSecrets.Redact(task.Title));
-                    _Sql.Add(cmd, "@instructions", DeliveredSecrets.Redact(task.Instructions));
+                    _Sql.Add(cmd, "@title", DeliveredSecrets.Redact(task.Title, RedactionStreamEnum.A2A));
+                    _Sql.Add(cmd, "@instructions", DeliveredSecrets.Redact(task.Instructions, RedactionStreamEnum.A2A));
                     _Sql.Add(cmd, "@vessel", task.VesselId);
                     _Sql.Add(cmd, "@voyage", task.VoyageId);
                     _Sql.Add(cmd, "@mission", task.MissionId);
@@ -56,8 +56,8 @@ namespace Armada.Core.Database
                     _Sql.Add(cmd, "@parent", task.ParentTaskId);
                     _Sql.Add(cmd, "@hop", task.Hop);
                     _Sql.Add(cmd, "@depth", task.Depth);
-                    _Sql.Add(cmd, "@result", DeliveredSecrets.Redact(task.ResultText));
-                    _Sql.Add(cmd, "@error", DeliveredSecrets.Redact(task.ErrorText));
+                    _Sql.Add(cmd, "@result", DeliveredSecrets.Redact(task.ResultText, RedactionStreamEnum.A2A));
+                    _Sql.Add(cmd, "@error", DeliveredSecrets.Redact(task.ErrorText, RedactionStreamEnum.A2A));
                     _Sql.Add(cmd, "@request_key", task.RequestKey);
                     _Sql.Add(cmd, "@employee", task.EmployeeId);
                     _Sql.Add(cmd, "@revision", task.RevisionId);
@@ -195,8 +195,8 @@ namespace Armada.Core.Database
                 {
                     _Sql.Add(cmd, "@id", task.Id);
                     _Sql.Add(cmd, "@state", task.State.ToString());
-                    _Sql.Add(cmd, "@result", DeliveredSecrets.Redact(task.ResultText));
-                    _Sql.Add(cmd, "@error", DeliveredSecrets.Redact(task.ErrorText));
+                    _Sql.Add(cmd, "@result", DeliveredSecrets.Redact(task.ResultText, RedactionStreamEnum.A2A));
+                    _Sql.Add(cmd, "@error", DeliveredSecrets.Redact(task.ErrorText, RedactionStreamEnum.A2A));
                     _Sql.Add(cmd, "@turn", task.TurnId);
                     _Sql.AddDate(cmd, "@completed", task.CompletedUtc);
                     _Sql.AddDate(cmd, "@now", task.LastUpdateUtc);
@@ -260,7 +260,7 @@ namespace Armada.Core.Database
                 _Sql.Add(cmd, "@tenant", entry.TenantId);
                 _Sql.Add(cmd, "@sequence", entry.Sequence);
                 _Sql.Add(cmd, "@state", entry.State.ToString());
-                _Sql.Add(cmd, "@text", DeliveredSecrets.Redact(entry.Text));
+                _Sql.Add(cmd, "@text", DeliveredSecrets.Redact(entry.Text, RedactionStreamEnum.A2A));
                 _Sql.Add(cmd, "@turn", entry.TurnId);
                 _Sql.AddDate(cmd, "@created", entry.CreatedUtc);
             }, token).ConfigureAwait(false);

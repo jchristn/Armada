@@ -7,6 +7,7 @@ namespace Armada.Core.BlackBox
     using System.Threading;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
 
     /// <summary>
     /// Black box instruments on Armada's meter (<see cref="ArmadaMetrics.MeterName"/>), exported by the Admiral's
@@ -60,10 +61,10 @@ namespace Armada.Core.BlackBox
             try
             {
                 Entries.Add(1,
-                    new KeyValuePair<string, object?>("phase", phase.ToString()),
-                    new KeyValuePair<string, object?>("step", step.ToString()),
-                    new KeyValuePair<string, object?>("kind", kind?.ToString() ?? "None"),
-                    new KeyValuePair<string, object?>("triage", triage.ToString()));
+                    new KeyValuePair<string, object?>("phase", TelemetryLabel.Name(phase)),
+                    new KeyValuePair<string, object?>("step", TelemetryLabel.Name(step)),
+                    new KeyValuePair<string, object?>("kind", kind.HasValue ? TelemetryLabel.Name(kind.Value) : "None"),
+                    new KeyValuePair<string, object?>("triage", TelemetryLabel.Name(triage)));
             }
             catch (Exception)
             {
@@ -109,7 +110,7 @@ namespace Armada.Core.BlackBox
         {
             if (usage == null) return;
             Dictionary<string, long> next = new Dictionary<string, long>(StringComparer.Ordinal);
-            foreach (BlackBoxStorageTargetUsage row in usage) next[row.Target.ToString()] = next.GetValueOrDefault(row.Target.ToString()) + row.Bytes;
+            foreach (BlackBoxStorageTargetUsage row in usage) next[TelemetryLabel.Name(row.Target)] = next.GetValueOrDefault(TelemetryLabel.Name(row.Target)) + row.Bytes;
             Volatile.Write(ref _Bytes, next);
         }
 

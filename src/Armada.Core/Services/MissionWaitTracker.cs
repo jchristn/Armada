@@ -133,9 +133,9 @@ namespace Armada.Core.Services
                 DateTime episodeStart = timing.QueueStartUtc ?? timing.ReadyUtc;
                 await RetryTransientAsync(() => _Database.MissionWaitIntervals.AttributeCaptainAsync(mission.Id, mission.CaptainId!, episodeStart, token), token).ConfigureAwait(false);
             }
-            KeyValuePair<string, object?> duty = new KeyValuePair<string, object?>("duty", DutyResolver.OfOrBuild(mission).ToString());
+            KeyValuePair<string, object?> duty = new KeyValuePair<string, object?>("duty", TelemetryLabel.Name(DutyResolver.OfOrBuild(mission)));
             ArmadaMetrics.SlotWaitSeconds.Record(Math.Max(0, (timing.AssignedUtc - timing.ReadyUtc).TotalSeconds),
-                new KeyValuePair<string, object?>("gate_last", timing.LastCapacityGate?.ToString() ?? "None"), duty);
+                new KeyValuePair<string, object?>("gate_last", timing.LastCapacityGate.HasValue ? TelemetryLabel.Name(timing.LastCapacityGate.Value) : "None"), duty);
             if (timing.QueueStartUtc.HasValue)
                 ArmadaMetrics.QueueSeconds.Record(Math.Max(0, (timing.AssignedUtc - timing.QueueStartUtc.Value).TotalSeconds), duty,
                     new KeyValuePair<string, object?>("root", await Armada.Core.Services.Routing.RoutingTelemetry.RootLabelAsync(_Database, mission, token).ConfigureAwait(false)));
@@ -187,7 +187,7 @@ namespace Armada.Core.Services
         {
             await RetryTransientAsync(() => _Database.MissionWaitIntervals.CloseOpenAsync(missionId, endedUtc, token), token).ConfigureAwait(false);
             ArmadaMetrics.GateWaitSeconds.Record(Math.Max(0, (endedUtc - wait.StartedUtc).TotalSeconds),
-                new KeyValuePair<string, object?>("gate", wait.Gate!.Value.ToString()));
+                new KeyValuePair<string, object?>("gate", TelemetryLabel.Name(wait.Gate!.Value)));
             wait.Gate = null;
         }
 
@@ -197,7 +197,7 @@ namespace Armada.Core.Services
             TimeSpan waited = now - wait.EpisodeStartUtc;
             if (waited < TimeSpan.FromMinutes(_Settings.Concurrency.StarvationWarningMinutes)) return;
             wait.StarvationReported = true;
-            ArmadaMetrics.MissionsStarving.Add(1, new KeyValuePair<string, object?>("gate", wait.Gate.Value.ToString()));
+            ArmadaMetrics.MissionsStarving.Add(1, new KeyValuePair<string, object?>("gate", TelemetryLabel.Name(wait.Gate.Value)));
             ArmadaEvent evt = new ArmadaEvent("mission.starving", "Mission " + mission.Id + " has waited " + (int)waited.TotalMinutes + " minutes; it now waits on " + wait.Gate.Value + ".")
             {
                 EntityType = "mission", EntityId = mission.Id, MissionId = mission.Id, VesselId = mission.VesselId, VoyageId = mission.VoyageId,

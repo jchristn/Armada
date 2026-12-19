@@ -4,7 +4,10 @@ namespace Test.Shared.Infrastructure
     using System.Collections.Concurrent;
     using System.Collections.Generic;
     using System.Linq;
+    using Armada.Core.Enums;
+    using Armada.Runtimes;
     using Armada.Server;
+    using SyslogLogging;
 
     /// <summary>
     /// The captains of a test organization, each with the scripts it plays, launch after launch. Installed on an
@@ -24,6 +27,11 @@ namespace Test.Shared.Infrastructure
         /// Launches that could not be played: a captain with no script, or a step that threw. Empty in a passing test.
         /// </summary>
         public ConcurrentQueue<string> Errors => _Behavior.Errors;
+
+        /// <summary>
+        /// Chooses the script of a captain that has none of its own, or null. A Harbor does not tell the name of the captain it runs.
+        /// </summary>
+        public Func<ScriptedCaptainRun, ScriptedCaptainScript>? Otherwise { get; set; } = null;
 
         #endregion
 
@@ -88,6 +96,18 @@ namespace Test.Shared.Infrastructure
         }
 
         /// <summary>
+        /// The runtimes of a Harbor that runs the same scripts.
+        /// </summary>
+        /// <param name="logging">Logging.</param>
+        /// <returns>Runtimes whose captains play the scripts.</returns>
+        public AgentRuntimeFactory RuntimesOf(LoggingModule logging)
+        {
+            AgentRuntimeFactory runtimes = new AgentRuntimeFactory(logging);
+            runtimes.Override(AgentRuntimeEnum.ClaudeCode, () => new StubCaptainRuntime(logging, _Behavior));
+            return runtimes;
+        }
+
+        /// <summary>
         /// A captain's launches, in order.
         /// </summary>
         /// <param name="captainName">Captain name.</param>
@@ -105,6 +125,8 @@ namespace Test.Shared.Infrastructure
         {
             Runs.Enqueue(run);
             if (!_Scripts.TryGetValue(run.CaptainName, out Func<ScriptedCaptainRun, ScriptedCaptainScript>? choose))
+                choose = Otherwise;
+            if (choose == null)
                 throw new InvalidOperationException("captain " + run.CaptainName + " was launched and has no script");
             return choose(run);
         }

@@ -43,5 +43,11 @@ namespace Armada.Core.Models
         /// Trace context that came with the signed request which starts it (W3C traceparent), or null.
         /// </summary>
         public string? CallerTraceParent { get; set; } = null;
+
+        /// <summary>
+        /// Trace contexts of the work it carries on, such as the missions a release ships. When they are all of one trace, the
+        /// lineage stays in that trace; otherwise it has one of its own with a link to each. Counts for tracing only.
+        /// </summary>
+        public List<string> WorkTraceParents { get; set; } = new List<string>();
     }
 }

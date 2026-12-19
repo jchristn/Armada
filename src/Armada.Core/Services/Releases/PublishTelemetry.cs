@@ -19,6 +19,8 @@ namespace Armada.Core.Services.Releases
         private static readonly Counter<long> _Blocked = _Meter.CreateCounter<long>("armada.publish.blocked.total", null, "Publishes refused, by the condition that did not hold");
         private static readonly Counter<long> _Approvals = _Meter.CreateCounter<long>("armada.publish.approvals.total", null, "Release approvals answered or closed, by kind and state");
         private static readonly Counter<long> _KeysSuspect = _Meter.CreateCounter<long>("armada.publish.keys.suspect.total", null, "Registry keys a registry refused during a publish");
+        private static readonly Counter<long> _Attempts = _Meter.CreateCounter<long>("armada.publish.attempts.total", null, "Packages a release tried to publish, by registry kind and outcome");
+        private static readonly Histogram<double> _Seconds = _Meter.CreateHistogram<double>("armada.publish.duration", "s", "From the start of a push to its outcome");
         private static readonly Histogram<double> _ConfirmSeconds = _Meter.CreateHistogram<double>("armada.publish.confirm.duration", "s", "From the push to the registry serving the version with the right digest");
 
         /// <summary>
@@ -124,6 +126,19 @@ namespace Armada.Core.Services.Releases
         public static void Confirmed(RegistryKindEnum kind, double seconds)
         {
             _ConfirmSeconds.Record(seconds, new TagList { { "kind", TelemetryLabel.Of<RegistryKindEnum>(kind) } });
+        }
+
+        /// <summary>
+        /// Count what came of publishing one package.
+        /// </summary>
+        /// <param name="kind">Kind of the registry.</param>
+        /// <param name="outcome">What came of it.</param>
+        /// <param name="seconds">Time since the push began, or null when it is not known.</param>
+        public static void Attempted(RegistryKindEnum kind, PublishAttemptOutcomeEnum outcome, double? seconds)
+        {
+            TagList tags = new TagList { { "registry", TelemetryLabel.Of<RegistryKindEnum>(kind) }, { "outcome", TelemetryLabel.Of<PublishAttemptOutcomeEnum>(outcome) } };
+            _Attempts.Add(1, tags);
+            if (seconds.HasValue) _Seconds.Record(seconds.Value < 0 ? 0 : seconds.Value, tags);
         }
     }
 }

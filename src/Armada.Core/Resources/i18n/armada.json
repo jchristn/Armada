@@ -17178,7 +17178,10 @@
         "The same limit keeps stopping {{employee}}": "El mismo límite sigue deteniendo a {{employee}}",
         "Guard: {{guard}}. Trips in the last 7 days: {{trips}}. Look at the work it stops, or change the limit.": "Límite: {{guard}}. Activaciones en los últimos 7 días: {{trips}}. Revise el trabajo que detiene o cambie el límite.",
         "Alerts about your organization": "Alertas sobre su organización",
-        "Organization alert": "Alerta de la organización"
+        "Organization alert": "Alerta de la organización",
+        "Trace": "Traza",
+        "Log lines": "Líneas de registro",
+        "In Grafana": "En Grafana"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -33824,7 +33827,10 @@
         "The same limit keeps stopping {{employee}}": "同一限制反复让 {{employee}} 停下",
         "Guard: {{guard}}. Trips in the last 7 days: {{trips}}. Look at the work it stops, or change the limit.": "限制：{{guard}}。最近 7 天触发次数：{{trips}}。请查看被停止的工作，或更改上限。",
         "Alerts about your organization": "关于您组织的提醒",
-        "Organization alert": "组织提醒"
+        "Organization alert": "组织提醒",
+        "Trace": "跟踪",
+        "Log lines": "日志行",
+        "In Grafana": "在 Grafana 中"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -50441,7 +50447,10 @@
         "The same limit keeps stopping {{employee}}": "同一限制反覆讓 {{employee}} 停下",
         "Guard: {{guard}}. Trips in the last 7 days: {{trips}}. Look at the work it stops, or change the limit.": "限制：{{guard}}。最近 7 天觸發次數：{{trips}}。請查看被停止的工作，或更改上限。",
         "Alerts about your organization": "關於您組織的提醒",
-        "Organization alert": "組織提醒"
+        "Organization alert": "組織提醒",
+        "Trace": "追蹤",
+        "Log lines": "日誌行",
+        "In Grafana": "在 Grafana 中"
       },
       "sections": {}
     },
@@ -67039,7 +67048,10 @@
         "The same limit keeps stopping {{employee}}": "同一個限制成日停咗 {{employee}}",
         "Guard: {{guard}}. Trips in the last 7 days: {{trips}}. Look at the work it stops, or change the limit.": "限制：{{guard}}。最近 7 日觸發次數：{{trips}}。睇下佢停咗咩工作，或者改個上限。",
         "Alerts about your organization": "關於你組織嘅提示",
-        "Organization alert": "組織提示"
+        "Organization alert": "組織提示",
+        "Trace": "追蹤",
+        "Log lines": "日誌行",
+        "In Grafana": "喺 Grafana"
       },
       "sections": {}
     },
@@ -83644,7 +83656,10 @@
         "The same limit keeps stopping {{employee}}": "同じ上限が {{employee}} を繰り返し止めています",
         "Guard: {{guard}}. Trips in the last 7 days: {{trips}}. Look at the work it stops, or change the limit.": "ガード: {{guard}}。過去 7 日の発動回数: {{trips}}。止められた作業を確認するか、上限を変更してください。",
         "Alerts about your organization": "組織に関するアラート",
-        "Organization alert": "組織のアラート"
+        "Organization alert": "組織のアラート",
+        "Trace": "トレース",
+        "Log lines": "ログ行",
+        "In Grafana": "Grafana で開く"
       },
       "sections": {}
     },
@@ -100244,7 +100259,10 @@
         "The same limit keeps stopping {{employee}}": "Dasselbe Limit stoppt {{employee}} immer wieder",
         "Guard: {{guard}}. Trips in the last 7 days: {{trips}}. Look at the work it stops, or change the limit.": "Limit: {{guard}}. Auslösungen in den letzten 7 Tagen: {{trips}}. Sehen Sie sich die gestoppte Arbeit an oder ändern Sie das Limit.",
         "Alerts about your organization": "Hinweise zu Ihrer Organisation",
-        "Organization alert": "Hinweis zur Organisation"
+        "Organization alert": "Hinweis zur Organisation",
+        "Trace": "Trace",
+        "Log lines": "Logzeilen",
+        "In Grafana": "In Grafana"
       },
       "sections": {}
     },
@@ -116844,7 +116862,10 @@
         "The same limit keeps stopping {{employee}}": "La même limite arrête sans cesse {{employee}}",
         "Guard: {{guard}}. Trips in the last 7 days: {{trips}}. Look at the work it stops, or change the limit.": "Limite : {{guard}}. Déclenchements ces 7 derniers jours : {{trips}}. Regardez le travail qu'elle arrête ou changez la limite.",
         "Alerts about your organization": "Alertes sur votre organisation",
-        "Organization alert": "Alerte de l'organisation"
+        "Organization alert": "Alerte de l'organisation",
+        "Trace": "Trace",
+        "Log lines": "Lignes de journal",
+        "In Grafana": "Dans Grafana"
       },
       "sections": {}
     },
@@ -133444,7 +133465,10 @@
         "The same limit keeps stopping {{employee}}": "Lo stesso limite continua a fermare {{employee}}",
         "Guard: {{guard}}. Trips in the last 7 days: {{trips}}. Look at the work it stops, or change the limit.": "Limite: {{guard}}. Scatti negli ultimi 7 giorni: {{trips}}. Controlli il lavoro che ferma o cambi il limite.",
         "Alerts about your organization": "Avvisi sulla sua organizzazione",
-        "Organization alert": "Avviso dell'organizzazione"
+        "Organization alert": "Avviso dell'organizzazione",
+        "Trace": "Traccia",
+        "Log lines": "Righe di log",
+        "In Grafana": "In Grafana"
       },
       "sections": {}
     }

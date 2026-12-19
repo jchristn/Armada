@@ -2,7 +2,9 @@ namespace Armada.Core.Services
 {
     using System;
     using System.Collections.Concurrent;
+    using System.Collections.Generic;
     using System.Diagnostics;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Database;
@@ -88,11 +90,17 @@ namespace Armada.Core.Services
         /// </summary>
         public const string TraceParentHeader = "traceparent";
 
+        /// <summary>
+        /// Whether anything collects the traces of this process.
+        /// </summary>
+        internal static bool IsListening => _Source.HasListeners();
+
         #endregion
 
         #region Private-Members
 
         private const int _MaxRemembered = 20000;
+        private const int _MaxLinks = 32;
         private static readonly ActivitySource _Source = new ActivitySource(ArmadaMetrics.MeterName);
         private static readonly ConcurrentDictionary<string, string> _Roots = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
         private static readonly ConcurrentQueue<string> _Order = new ConcurrentQueue<string>();
@@ -110,16 +118,19 @@ namespace Armada.Core.Services
         /// <param name="lineage">The lineage.</param>
         /// <param name="cause">The lineage whose work caused it, or null.</param>
         /// <param name="callerTraceParent">Trace context the request came with (W3C traceparent), or null.</param>
+        /// <param name="work">Trace contexts of the work it carries on, or null. Work of one trace is joined, of several linked.</param>
         /// <exception cref="ArgumentNullException">Thrown when lineage is null.</exception>
-        public static void Open(Lineage lineage, Lineage? cause = null, string? callerTraceParent = null)
+        public static void Open(Lineage lineage, Lineage? cause = null, string? callerTraceParent = null, IReadOnlyCollection<string>? work = null)
         {
             ArgumentNullException.ThrowIfNull(lineage);
             Activity? ambient = Activity.Current;
             if (callerTraceParent == null && ambient != null && ambient.OperationName == A2ATrace.RequestSpan) callerTraceParent = ambient.Id;
             bool recurring = lineage.RootKind == LineageRootKindEnum.Schedule || lineage.RootKind == LineageRootKindEnum.Trigger;
             ActivityContext? caused = Parse(cause?.TraceParent);
-            ActivityContext parent = caused.HasValue && !recurring ? caused.Value : Parse(callerTraceParent) ?? default;
-            ActivityLink[]? links = caused.HasValue && recurring ? new[] { new ActivityLink(caused.Value) } : null;
+            List<ActivityContext> carried = (work ?? Array.Empty<string>()).Select(Parse).OfType<ActivityContext>().DistinctBy(c => c.TraceId).Take(_MaxLinks).ToList();
+            ActivityContext parent = caused.HasValue && !recurring ? caused.Value : Parse(callerTraceParent) ?? (carried.Count == 1 ? carried[0] : default);
+            List<ActivityLink> links = carried.Where(c => c.TraceId != parent.TraceId).Select(c => new ActivityLink(c)).ToList();
+            if (caused.HasValue && recurring) links.Add(new ActivityLink(caused.Value));
             try
             {
                 // The request that opens the lineage has a span of its own, which is not the parent.

@@ -343,8 +343,8 @@
           "refId": "A"
         },
         {
-          "expr": "sum by (gate) (increase(armada_admission_stuck_total[5m]))",
-          "legendFormat": "stuck {{gate}}",
+          "expr": "sum(increase(armada_admission_stuck_total[5m]))",
+          "legendFormat": "stuck",
           "refId": "B"
         },
         {
@@ -368,6 +368,35 @@
               }
             ]
           }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Missions holding a captain slot",
+      "description": "Missions that hold a captain slot now, by runtime.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 36
+      },
+      "targets": [
+        {
+          "expr": "sum by (runtime) (armada_missions_active)",
+          "refId": "A",
+          "legendFormat": "{{runtime}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
         },
         "overrides": []
       }

@@ -99,7 +99,7 @@ namespace Armada.Core.BlackBox
         public string? Redact(string? text, BlackBoxRedaction? report = null)
         {
             if (String.IsNullOrEmpty(text)) return text;
-            string result = DeliveredSecrets.Redact(text, out bool delivered);
+            string result = DeliveredSecrets.Redact(text, out bool delivered, Armada.Core.Enums.RedactionStreamEnum.BlackBox);
             if (delivered) Record(report, KnownSecretRule, 1);
             foreach (string secret in _KnownSecrets.Keys)
             {

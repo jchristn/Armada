@@ -1,0 +1,19 @@
+# Where the alerts of prometheus-rules.yml go, for the optional Alertmanager of the compose files (docs/ALERTS.md).
+# As shipped, it groups alerts and sends them nowhere. Add a receiver and name it in "route".
+# Keep a password or token out of this file: use the _file form of the setting and mount the file.
+route:
+  receiver: nobody
+  group_by: ["alertname", "service"]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 12h
+
+receivers:
+  - name: nobody
+
+  # - name: on-call
+  #   webhook_configs:
+  #     - url: "https://alerts.example.com/armada"
+  #       http_config:
+  #         authorization:
+  #           credentials_file: /run/secrets/alert_token

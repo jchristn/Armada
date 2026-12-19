@@ -16,7 +16,6 @@ T = TypeVar("T", bound="MessageThreadEnumerateRequest")
 
 _WIRE_NAMES = camel_names(
     "EmployeeId",
-    "LineageId",
     "Order",
     "CreatedAfter",
     "CreatedBefore",
@@ -35,6 +34,7 @@ _WIRE_NAMES = camel_names(
     "WaitingGate",
     "MaxConcurrency",
     "LoginId",
+    "LineageId",
     "ConversationId",
     "UserId",
     "TenantId",
@@ -49,7 +49,6 @@ class MessageThreadEnumerateRequest:
     """
     Attributes:
         employee_id (None | str | Unset):
-        lineage_id (None | str | Unset):
         order (EnumerationOrderEnum | Unset):
         created_after (datetime.datetime | None | Unset):
         created_before (datetime.datetime | None | Unset):
@@ -68,6 +67,7 @@ class MessageThreadEnumerateRequest:
         waiting_gate (MissionWaitGateEnum | None | Unset):
         max_concurrency (int | None | Unset):
         login_id (None | str | Unset):
+        lineage_id (None | str | Unset):
         conversation_id (None | str | Unset):
         user_id (None | str | Unset):
         tenant_id (None | str | Unset):
@@ -77,7 +77,6 @@ class MessageThreadEnumerateRequest:
     """
 
     employee_id: None | str | Unset = UNSET
-    lineage_id: None | str | Unset = UNSET
     order: EnumerationOrderEnum | Unset = UNSET
     created_after: datetime.datetime | None | Unset = UNSET
     created_before: datetime.datetime | None | Unset = UNSET
@@ -96,6 +95,7 @@ class MessageThreadEnumerateRequest:
     waiting_gate: MissionWaitGateEnum | None | Unset = UNSET
     max_concurrency: int | None | Unset = UNSET
     login_id: None | str | Unset = UNSET
+    lineage_id: None | str | Unset = UNSET
     conversation_id: None | str | Unset = UNSET
     user_id: None | str | Unset = UNSET
     tenant_id: None | str | Unset = UNSET
@@ -110,12 +110,6 @@ class MessageThreadEnumerateRequest:
             employee_id = UNSET
         else:
             employee_id = self.employee_id
-
-        lineage_id: None | str | Unset
-        if isinstance(self.lineage_id, Unset):
-            lineage_id = UNSET
-        else:
-            lineage_id = self.lineage_id
 
         order: str | Unset = UNSET
         if not isinstance(self.order, Unset):
@@ -233,6 +227,12 @@ class MessageThreadEnumerateRequest:
         else:
             login_id = self.login_id
 
+        lineage_id: None | str | Unset
+        if isinstance(self.lineage_id, Unset):
+            lineage_id = UNSET
+        else:
+            lineage_id = self.lineage_id
+
         conversation_id: None | str | Unset
         if isinstance(self.conversation_id, Unset):
             conversation_id = UNSET
@@ -274,8 +274,6 @@ class MessageThreadEnumerateRequest:
         field_dict.update({})
         if employee_id is not UNSET:
             field_dict["EmployeeId"] = employee_id
-        if lineage_id is not UNSET:
-            field_dict["LineageId"] = lineage_id
         if order is not UNSET:
             field_dict["Order"] = order
         if created_after is not UNSET:
@@ -312,6 +310,8 @@ class MessageThreadEnumerateRequest:
             field_dict["MaxConcurrency"] = max_concurrency
         if login_id is not UNSET:
             field_dict["LoginId"] = login_id
+        if lineage_id is not UNSET:
+            field_dict["LineageId"] = lineage_id
         if conversation_id is not UNSET:
             field_dict["ConversationId"] = conversation_id
         if user_id is not UNSET:
@@ -339,15 +339,6 @@ class MessageThreadEnumerateRequest:
             return cast(None | str | Unset, data)
 
         employee_id = _parse_employee_id(d.pop("EmployeeId", UNSET))
-
-        def _parse_lineage_id(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
-        lineage_id = _parse_lineage_id(d.pop("LineageId", UNSET))
 
         _order = d.pop("Order", UNSET)
         order: EnumerationOrderEnum | Unset
@@ -549,6 +540,15 @@ class MessageThreadEnumerateRequest:
 
         login_id = _parse_login_id(d.pop("LoginId", UNSET))
 
+        def _parse_lineage_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        lineage_id = _parse_lineage_id(d.pop("LineageId", UNSET))
+
         def _parse_conversation_id(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -605,7 +605,6 @@ class MessageThreadEnumerateRequest:
 
         message_thread_enumerate_request = cls(
             employee_id=employee_id,
-            lineage_id=lineage_id,
             order=order,
             created_after=created_after,
             created_before=created_before,
@@ -624,6 +623,7 @@ class MessageThreadEnumerateRequest:
             waiting_gate=waiting_gate,
             max_concurrency=max_concurrency,
             login_id=login_id,
+            lineage_id=lineage_id,
             conversation_id=conversation_id,
             user_id=user_id,
             tenant_id=tenant_id,

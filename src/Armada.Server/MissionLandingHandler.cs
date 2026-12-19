@@ -147,7 +147,7 @@ namespace Armada.Server
                     if (diffVessel != null) baseBranch = diffVessel.DefaultBranch;
                 }
 
-                string diff = DeliveredSecrets.Redact(await git.DiffAsync(dock.WorktreePath, baseBranch).ConfigureAwait(false) ?? "");
+                string diff = DeliveredSecrets.Redact(await git.DiffAsync(dock.WorktreePath, baseBranch).ConfigureAwait(false) ?? "", RedactionStreamEnum.Handoff);
                 if (!String.IsNullOrEmpty(diff))
                 {
                     // Persist to database so it survives worktree reclamation

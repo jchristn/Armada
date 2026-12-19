@@ -42,6 +42,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(CaseAsync("stall_under_limit_stops_and_relaunches", "Stalled captain under the recovery limit is stopped and relaunched", TestTags.Reliability, async () =>
             {
+                using MeasurementLog measured = new MeasurementLog("armada.captains.");
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
                     ArmadaSettings settings = CreateSettings();
@@ -59,10 +60,12 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(MissionStatusEnum.InProgress, mission!.Status, "mission keeps running after recovery");
                     AssertEqual(4242, mission.ProcessId, "mission records the relaunched process");
                 }
+                AssertTrue(measured.Sum("armada.captains.stalls") >= 1 && measured.Sum("armada.captains.recoveries") >= 1, "the stall and the recovery are counted");
             }));
 
             cases.Add(CaseAsync("stall_recovery_exhausted_fails_mission_and_releases", "Stalled captain with recovery exhausted fails the mission and is released", TestTags.Reliability, async () =>
             {
+                using MeasurementLog measured = new MeasurementLog("armada.missions.failed");
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
                     ArmadaSettings settings = CreateSettings();
@@ -90,6 +93,7 @@ namespace Test.Shared.Suites.Services
                     List<ArmadaEvent> events = await testDb.Driver.Events.EnumerateByMissionAsync(fixture.Mission.Id).ConfigureAwait(false);
                     AssertTrue(events.Exists(e => e.EventType == "mission.failed"), "mission.failed event emitted");
                 }
+                AssertTrue(measured.Sum("armada.missions.failed") >= 1, "the failure is counted");
             }));
 
             cases.Add(CaseAsync("stall_is_judged_from_the_heartbeat_not_last_update", "R17-1.7: a mission whose record was just updated but whose output heartbeat is old is still stalled", TestTags.Reliability, async () =>

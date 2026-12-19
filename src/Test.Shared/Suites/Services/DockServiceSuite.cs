@@ -144,6 +144,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(CaseAsync("provision_async_writes_start_commit_metadata_and_reclaim_removes_it", "ProvisionAsync writes dock start commit metadata and ReclaimAsync removes it", TestTags.Positive, async () =>
             {
+                using MeasurementLog measured = new MeasurementLog("armada.docks.");
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
                     LoggingModule logging = new LoggingModule();
@@ -180,6 +181,7 @@ namespace Test.Shared.Suites.Services
                     AssertTrue(Directory.Exists(replacement.WorktreePath!), "Late local-dock reclaim must not remove the replacement's worktree.");
                     await service.ReclaimAsync(replacement.Id).ConfigureAwait(false);
                 }
+                AssertTrue(measured.Sum("armada.docks.provisioned") >= 1 && measured.Sum("armada.docks.reclaimed") >= 1, "both are counted");
             }));
 
             return new TestSuiteDescriptor(

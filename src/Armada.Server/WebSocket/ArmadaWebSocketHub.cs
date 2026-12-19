@@ -1029,7 +1029,7 @@ namespace Armada.Server.WebSocket
         {
             try
             {
-                string json = DeliveredSecrets.Redact(JsonSerializer.Serialize(payload, _JsonOptions));
+                string json = DeliveredSecrets.Redact(JsonSerializer.Serialize(payload, _JsonOptions), RedactionStreamEnum.Event);
 
                 foreach (KeyValuePair<Guid, WebSocketClientState> kvp in _Clients)
                 {

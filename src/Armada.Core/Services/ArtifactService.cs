@@ -167,7 +167,7 @@ namespace Armada.Core.Services
 
             string? rule = null;
             string content = Encoding.UTF8.GetString(data);
-            string clean = DeliveredSecrets.Redact(content, out bool delivered);
+            string clean = DeliveredSecrets.Redact(content, out bool delivered, RedactionStreamEnum.Artifact);
             if (delivered)
             {
                 // Text is stored without the value. Bytes that are not text cannot be cleaned, so they are refused.
@@ -248,8 +248,8 @@ namespace Armada.Core.Services
             }
 
             artifact.Attachments = attachments;
-            ArmadaMetrics.ArtifactsStored.Add(1, new KeyValuePair<string, object?>("origin", origin.ToString()));
-            ArmadaMetrics.ArtifactBytesStored.Add(data.LongLength, new KeyValuePair<string, object?>("origin", origin.ToString()));
+            ArmadaMetrics.ArtifactsStored.Add(1, new KeyValuePair<string, object?>("origin", TelemetryLabel.Name(origin)));
+            ArmadaMetrics.ArtifactBytesStored.Add(data.LongLength, new KeyValuePair<string, object?>("origin", TelemetryLabel.Name(origin)));
             await AnnounceAsync(artifact).ConfigureAwait(false);
             _Logging.Info(_Header + "stored " + artifact.Id + " (" + artifact.Name + ", " + artifact.SizeBytes + " bytes, " + target + ") in tenant " + tenantId);
             return artifact;

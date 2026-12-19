@@ -690,7 +690,7 @@ namespace Armada.Core.Services
                 }
 
                 await ProcessItemAsync(item, selected.Contains(item.Id), request, tenantId, userId, index, token).ConfigureAwait(false);
-                ArmadaMetrics.VesselImportItems.Add(1, new KeyValuePair<string, object?>("outcome", item.Outcome.ToString()));
+                ArmadaMetrics.VesselImportItems.Add(1, new KeyValuePair<string, object?>("outcome", TelemetryLabel.Name(item.Outcome)));
                 if (item.Outcome == VesselImportOutcomeEnum.Created) created++;
                 else if (item.Outcome == VesselImportOutcomeEnum.Failed) failed++;
                 else skipped++;

@@ -42,7 +42,6 @@ namespace Armada.Server.A2A
             ArgumentNullException.ThrowIfNull(context);
             ArgumentNullException.ThrowIfNull(eventQueue);
             A2ACaller caller = _Services.Callers.Of(context.Call) ?? throw A2AErrors.Refusal(A2AErrorCode.InvalidRequest, "Authentication required.", "NotAuthorized");
-            A2ATelemetry.Request("SendMessage");
             if (!String.IsNullOrEmpty(context.TaskId)) A2ATrace.Remember(context.TaskId);
 
             try
@@ -149,7 +148,6 @@ namespace Armada.Server.A2A
         {
             ArgumentNullException.ThrowIfNull(context);
             ArgumentNullException.ThrowIfNull(eventQueue);
-            A2ATelemetry.Request("CancelTask");
             A2ATaskBinding binding = await _Services.Database.A2A.ReadBindingAsync(context.Call.AgentId, context.TaskId, token).ConfigureAwait(false)
                 ?? throw A2AProtocolException.TaskNotFound(context.TaskId);
             ArmadaTask? record = await _Services.Database.AgentTasks.ReadAsync(binding.TaskId, token).ConfigureAwait(false);
@@ -241,7 +239,7 @@ namespace Armada.Server.A2A
                     announced = record.State;
                     if (AgentTaskStates.IsFinal(announced) || A2AStateMapping.IsInterrupted(announced))
                     {
-                        A2ATelemetry.Task(announced.ToString().ToLowerInvariant());
+                        A2ATelemetry.Task(TelemetryLabel.Of<AgentTaskStateEnum>(announced));
                         return;
                     }
                 }

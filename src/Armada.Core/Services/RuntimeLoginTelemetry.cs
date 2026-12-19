@@ -53,7 +53,7 @@ namespace Armada.Core.Services
         /// <param name="result">Observed status name, or Error.</param>
         public static void Verification(AgentRuntimeEnum runtime, string result)
         {
-            try { _Verifications.Add(1, new KeyValuePair<string, object?>("runtime", runtime.ToString()), new KeyValuePair<string, object?>("result", CaptainSelectionTelemetry.Label(result))); }
+            try { _Verifications.Add(1, new KeyValuePair<string, object?>("runtime", TelemetryLabel.Name(runtime)), new KeyValuePair<string, object?>("result", CaptainSelectionTelemetry.Label(result))); }
             catch (Exception) { }
         }
 
@@ -64,7 +64,7 @@ namespace Armada.Core.Services
         /// <param name="captains">Sibling captains held, used only as the measurement value.</param>
         public static void Cooldown(AgentRuntimeEnum runtime, int captains = 1)
         {
-            try { _Cooldowns.Add(1, new KeyValuePair<string, object?>("runtime", runtime.ToString()), new KeyValuePair<string, object?>("captains", captains > 1 ? "Shared" : "Single")); }
+            try { _Cooldowns.Add(1, new KeyValuePair<string, object?>("runtime", TelemetryLabel.Name(runtime)), new KeyValuePair<string, object?>("captains", captains > 1 ? "Shared" : "Single")); }
             catch (Exception) { }
         }
 

@@ -17,6 +17,7 @@ namespace Armada.Server.A2A
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
+    using Armada.Core.Services.Peers;
     using Armada.Server.Ask;
     using SyslogLogging;
     using Voltaic.A2A;
@@ -214,7 +215,7 @@ namespace Armada.Server.A2A
                 return;
             }
 
-            if (cardRequest) A2ATelemetry.Card(caller == null ? "public" : "tenant");
+            if (cardRequest) PeerTelemetry.CardRead(PeerTelemetry.Inbound, caller == null ? "public" : "tenant");
             long length = ctx.Request.ContentLength;
             if (length > _Settings.A2A.MaxMessageBytes)
             {
@@ -243,6 +244,9 @@ namespace Armada.Server.A2A
 
             using Activity? span = A2ATrace.Accept(ctx.Request.Headers.Get("traceparent"), ctx.Request.Headers.Get("tracestate"));
             span?.SetTag("armada.employee.id", employee.Id);
+            long started = Stopwatch.GetTimestamp();
+            string rpc = A2ATelemetry.MethodOf(method, rest, body);
+            string binding = rest == "/" ? "JSONRPC" : "HTTP+JSON";
             await using A2AEndpointResponse response = await _Endpoint.HandleAsync(request, token).ConfigureAwait(false);
             ctx.Response.StatusCode = response.StatusCode;
             foreach (KeyValuePair<string, string> header in response.Headers)
@@ -261,6 +265,7 @@ namespace Armada.Server.A2A
 
             if (response.Events == null)
             {
+                PeerTelemetry.Request(PeerTelemetry.Inbound, binding, rpc, response.StatusCode >= 500 ? "failed" : response.StatusCode >= 400 || caller?.Refusal != null ? "refused" : "ok", Stopwatch.GetElapsedTime(started).TotalSeconds);
                 await ctx.Response.Send(A2AErrors.Complete(response.Body, rest == "/", caller?.Refusal).ToArray(), token).ConfigureAwait(false);
                 return;
             }
@@ -278,11 +283,13 @@ namespace Armada.Server.A2A
             if (more && rest == "/" && A2AErrors.OfEvent(events.Current) is ReadOnlyMemory<byte> refused)
             {
                 // Nothing was streamed, so the error is a plain answer, as it is over HTTP+JSON.
+                PeerTelemetry.Request(PeerTelemetry.Inbound, binding, rpc, "refused", Stopwatch.GetElapsedTime(started).TotalSeconds);
                 ctx.Response.ContentType = "application/json";
                 await ctx.Response.Send(A2AErrors.Complete(refused, true, caller?.Refusal).ToArray(), token).ConfigureAwait(false);
                 return;
             }
 
+            PeerTelemetry.Request(PeerTelemetry.Inbound, binding, rpc, "ok", Stopwatch.GetElapsedTime(started).TotalSeconds);
             ctx.Response.ChunkedTransfer = true;
             ctx.Response.Headers["Cache-Control"] = "no-cache";
             // A stream lasts as long as its task, which may wait for a person. The span covers the request up to its first event.
@@ -306,7 +313,7 @@ namespace Armada.Server.A2A
                 return;
             }
 
-            A2ATelemetry.Request("Directory");
+            PeerTelemetry.Request(PeerTelemetry.Inbound, "HTTP+JSON", "Directory", "ok", 0);
             CallerResult found = await CallerAsync(ctx, tenantId, token).ConfigureAwait(false);
             if (found.Foreign)
             {
@@ -358,7 +365,7 @@ namespace Armada.Server.A2A
                 return;
             }
 
-            A2ATelemetry.Request("KeySet");
+            PeerTelemetry.Request(PeerTelemetry.Inbound, "HTTP+JSON", "KeySet", "ok", 0);
             if (await _Services.Database.Tenants.ReadAsync(tenantId, token).ConfigureAwait(false) == null)
             {
                 await NotFoundAsync(ctx).ConfigureAwait(false);
