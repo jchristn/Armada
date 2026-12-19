@@ -21,6 +21,11 @@ namespace Armada.Core.Enums
         /// <summary>
         /// A GitHub webhook delivery to the trigger's endpoint, checked against GitHub's own signature.
         /// </summary>
-        GitHub
+        GitHub,
+
+        /// <summary>
+        /// Messages in a chat channel that is linked as an office.
+        /// </summary>
+        Chat
     }
 }

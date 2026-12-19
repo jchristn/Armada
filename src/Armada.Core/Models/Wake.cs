@@ -191,10 +191,16 @@ namespace Armada.Core.Models
         public DateTime LastUpdateUtc { get; set; } = DateTime.UtcNow;
 
         /// <summary>
-        /// Whether it is a one-time wake.
+        /// Whether it stands alone, without a standing order: a one-time wake, or one for the messages of a chat channel.
         /// </summary>
         [System.Text.Json.Serialization.JsonIgnore]
-        public bool IsOnce => Source == WakeSourceEnum.Once;
+        public bool IsOnce => Source == WakeSourceEnum.Once || IsListening;
+
+        /// <summary>
+        /// Whether it is for the messages of a channel the employee listens to. SourceReference is the link.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool IsListening => Source == WakeSourceEnum.Chat && String.IsNullOrEmpty(StandingOrderId);
 
         #endregion
     }

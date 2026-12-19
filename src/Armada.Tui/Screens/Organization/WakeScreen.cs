@@ -37,6 +37,7 @@ namespace Armada.Tui.Screens.Organization
 
         private StandingOrderDetail? _Order = null;
         private string? _TriggerName = null;
+        private string? _Channel = null;
 
         #endregion
 
@@ -74,6 +75,7 @@ namespace Armada.Tui.Screens.Organization
             try
             {
                 if (!entity.IsOnce) _Order = await Context.Client.StandingOrders.GetAsync(entity.StandingOrderId, token).ConfigureAwait(false);
+                if (entity.IsListening && !String.IsNullOrEmpty(entity.SourceReference)) _Channel = await ChatSetup.ChatWords.ChannelAsync(Context, entity.SourceReference, token).ConfigureAwait(false);
                 if (FromTrigger(entity) && !String.IsNullOrEmpty(entity.SourceReference)) _TriggerName = (await Context.Client.Triggers.GetAsync(entity.SourceReference, token).ConfigureAwait(false))?.Name;
             }
             catch (ArmadaApiException)
@@ -93,7 +95,7 @@ namespace Armada.Tui.Screens.Organization
         protected override void BuildActions()
         {
             AddAction("order", "Standing order", () => Context.Navigate(TabLinks.StandingOrder(Entity!.StandingOrderId)), () => Entity != null && !Entity.IsOnce, "o");
-            AddAction("cancel-wake", "Cancel the wake", () => new OneTimeWakeDialogs(Context).Cancel(Entity!, Reload), () => Entity?.State == WakeStateEnum.Waiting, "x");
+            AddAction("cancel-wake", "Cancel the wake", () => new OneTimeWakeDialogs(Context).Cancel(Entity!, Reload), () => Entity?.State == WakeStateEnum.Waiting && !Entity.IsListening, "x");
             AddAction("conversation", "Open the conversation", () => Context.Navigate("/conversations/" + Uri.EscapeDataString(Entity!.ConversationId!)), () => !String.IsNullOrEmpty(Entity?.ConversationId), "c");
             AddAction("answer", "Answer in Needs You", () => Context.Navigate(TabLinks.DecisionsPath), () => Entity != null && Entity.Id == _Order?.Order.HeldByWakeId, "a");
             AddAction("lineage", "Open Lineage", () => Context.Navigate("/lineages/" + Uri.EscapeDataString(Entity!.LineageId!)), () => !String.IsNullOrEmpty(Entity?.LineageId), "l");
@@ -103,7 +105,7 @@ namespace Armada.Tui.Screens.Organization
         /// <inheritdoc />
         protected override string HeaderTitle(Wake entity)
         {
-            return _Order?.Order.Definition.Title ?? (entity.IsOnce ? T("One-time wake") : entity.Id);
+            return _Order?.Order.Definition.Title ?? (entity.IsOnce ? T(OneTimeWakeText.Title(entity)) : entity.Id);
         }
 
         /// <inheritdoc />
@@ -162,7 +164,7 @@ namespace Armada.Tui.Screens.Organization
 
         private static bool FromTrigger(Wake wake)
         {
-            return wake.Source == WakeSourceEnum.Webhook || wake.Source == WakeSourceEnum.Event || wake.Source == WakeSourceEnum.GitHub;
+            return wake.Source == WakeSourceEnum.Webhook || wake.Source == WakeSourceEnum.Event || wake.Source == WakeSourceEnum.GitHub || (wake.Source == WakeSourceEnum.Chat && !wake.IsListening);
         }
 
         private void Reason(Wake wake)
@@ -171,6 +173,7 @@ namespace Armada.Tui.Screens.Organization
             string? reference = wake.SourceReference;
             if (String.IsNullOrEmpty(reference)) return;
             if (FromTrigger(wake)) Overview.Link("Trigger", _TriggerName ?? reference, () => Context.Navigate(TabLinks.Trigger(reference)));
+            else if (wake.IsListening) Overview.Row("Channel", _Channel ?? reference);
             else if (wake.Source == WakeSourceEnum.Manual || wake.IsOnce) Overview.Row(wake.IsOnce ? "Who asked" : "Woken by", reference.StartsWith(Armada.Core.Constants.EmployeeIdPrefix, StringComparison.Ordinal) ? Context.Names.Employee(reference) : Context.Names.Person(reference));
         }
 

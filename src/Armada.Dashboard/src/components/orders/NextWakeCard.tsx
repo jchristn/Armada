@@ -5,7 +5,8 @@ import type { Employee, NextWake, StandingOrder, Wake } from 'armada-ai-client/t
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { FREEZES_PATH } from '../../lib/freezes';
-import { idleOrdersText, nextWakeText, ONE_TIME_WAKES_PATH, oneTimeWakeNote, scheduleText, standingOrderHref, wakeHref } from '../../lib/standingOrders';
+import { idleOrdersText, isListeningWake, nextWakeText, ONE_TIME_WAKES_PATH, oneTimeWakeNote, scheduleText, standingOrderHref, WAKE_SOURCE_TEXT, wakeHref } from '../../lib/standingOrders';
+import OutcomeBadge from './OutcomeBadge';
 import { useLiveRefresh } from '../../lib/useLiveRefresh';
 import { ErrorState } from '../shared/StateBlocks';
 import ScheduleWakeDialog from './ScheduleWakeDialog';
@@ -21,6 +22,7 @@ export default function NextWakeCard({ employee }: { employee: Pick<Employee, 'i
   const { pushToast } = useNotifications();
   const [next, setNext] = useState<NextWake | null>(null);
   const [waiting, setWaiting] = useState<{ rows: Wake[]; total: number }>({ rows: [], total: 0 });
+  const [heard, setHeard] = useState<Wake[]>([]);
   const [drafts, setDrafts] = useState<StandingOrder[]>([]);
   const [error, setError] = useState('');
   const [adding, setAdding] = useState(false);
@@ -31,6 +33,7 @@ export default function NextWakeCard({ employee }: { employee: Pick<Employee, 'i
       setNext(found);
       setWaiting({ rows: once.objects, total: once.totalRecords ?? once.objects.length });
       setDrafts(found.drafts > 0 ? (await enumerateStandingOrders({ employeeId: employee.id, status: 'Draft', maxResults: MOST_ROWS })).objects : []);
+      setHeard(found.channels > 0 ? (await enumerateWakes({ employeeId: employee.id, source: 'Chat', maxResults: MOST_ROWS })).objects.filter(isListeningWake) : []);
       setError('');
     } catch (err: unknown) {
       setError(apiErrorMessage(err, t('When it wakes next could not be read.')));
@@ -79,6 +82,19 @@ export default function NextWakeCard({ employee }: { employee: Pick<Employee, 'i
                 ))}
               </ul>
               {waiting.total > waiting.rows.length && <Link to={ONE_TIME_WAKES_PATH}>{t('See all {{count}}', { count: waiting.total })}</Link>}
+            </>
+          )}
+          {heard.length > 0 && (
+            <>
+              <h4>{t(WAKE_SOURCE_TEXT.Chat)}</h4>
+              <ul className="executive-rows">
+                {heard.map((wake) => (
+                  <li key={wake.id}>
+                    <span><Link to={wakeHref(wake.id)} title={formatDateTime(wake.startedUtc ?? wake.dueUtc)}>{formatRelativeTime(wake.startedUtc ?? wake.dueUtc)}</Link> {wake.summary}</span>
+                    <OutcomeBadge wake={wake} />
+                  </li>
+                ))}
+              </ul>
             </>
           )}
         </>

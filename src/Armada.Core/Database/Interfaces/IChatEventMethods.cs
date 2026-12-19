@@ -99,5 +99,68 @@ namespace Armada.Core.Database.Interfaces
         /// <param name="token">Cancellation token.</param>
         /// <returns>How many were deleted.</returns>
         Task<int> DeleteBeforeAsync(DateTime beforeUtc, CancellationToken token = default);
+
+        /// <summary>
+        /// Read one event.
+        /// </summary>
+        /// <param name="tenantId">Tenant.</param>
+        /// <param name="id">Event (che_ prefix).</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The event, or null.</returns>
+        Task<ChatEvent?> ReadAsync(string tenantId, string id, CancellationToken token = default);
+
+        /// <summary>
+        /// The channels with messages their employee has not read, the one that waits longest first.
+        /// </summary>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>One entry for each link.</returns>
+        Task<List<ChatHeard>> EnumerateHeardAsync(CancellationToken token = default);
+
+        /// <summary>
+        /// Give the unread messages of a link to a wake. Each is given to one wake only.
+        /// </summary>
+        /// <param name="linkId">Link.</param>
+        /// <param name="wakeId">Wake.</param>
+        /// <param name="nowUtc">Now.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>How many.</returns>
+        Task<int> TakeHeardAsync(string linkId, string wakeId, DateTime nowUtc, CancellationToken token = default);
+
+        /// <summary>
+        /// Forget the unread messages of a link, because nobody is to read them any more. Their text is deleted.
+        /// </summary>
+        /// <param name="linkId">Link.</param>
+        /// <param name="note">Why.</param>
+        /// <param name="nowUtc">Now.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>How many.</returns>
+        Task<int> DropHeardAsync(string linkId, string note, DateTime nowUtc, CancellationToken token = default);
+
+        /// <summary>
+        /// Change an unread message as its writer did.
+        /// </summary>
+        /// <param name="id">Event.</param>
+        /// <param name="text">The new text, or null when it was deleted.</param>
+        /// <param name="nowUtc">Now.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>False when it was read already.</returns>
+        Task<bool> TryEditHeardAsync(string id, string? text, DateTime nowUtc, CancellationToken token = default);
+
+        /// <summary>
+        /// The newest messages that a wake read, oldest first.
+        /// </summary>
+        /// <param name="wakeId">Wake.</param>
+        /// <param name="limit">The most.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The messages.</returns>
+        Task<List<ChatEvent>> EnumerateByWakeAsync(string wakeId, int limit, CancellationToken token = default);
+
+        /// <summary>
+        /// How many messages a wake read.
+        /// </summary>
+        /// <param name="wakeId">Wake.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The number.</returns>
+        Task<long> CountByWakeAsync(string wakeId, CancellationToken token = default);
     }
 }

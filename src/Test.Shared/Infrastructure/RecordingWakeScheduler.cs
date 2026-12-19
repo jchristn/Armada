@@ -22,6 +22,11 @@ namespace Test.Shared.Infrastructure
         public string? SkipReason { get; set; } = null;
 
         /// <summary>
+        /// When set, every employee is asleep for this reason.
+        /// </summary>
+        public string? AsleepReason { get; set; } = null;
+
+        /// <summary>
         /// Called once a trigger's wake was recorded, or null.
         /// </summary>
         public System.Action? Woken { get; set; } = null;
@@ -30,6 +35,12 @@ namespace Test.Shared.Infrastructure
         public Task<Wake> WakeNowAsync(WakeRequest request, CancellationToken token = default)
         {
             return Task.FromResult(new Wake { StandingOrderId = request.StandingOrderId, Source = request.Source });
+        }
+
+        /// <inheritdoc />
+        public Task<string?> WhyAsleepAsync(string tenantId, string employeeId, CancellationToken token = default)
+        {
+            return Task.FromResult(AsleepReason);
         }
 
         /// <inheritdoc />

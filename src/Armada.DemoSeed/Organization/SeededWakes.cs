@@ -18,6 +18,12 @@ namespace Armada.DemoSeed.Organization
         }
 
         /// <inheritdoc />
+        public Task<string?> WhyAsleepAsync(string tenantId, string employeeId, CancellationToken token = default)
+        {
+            throw new NotSupportedException("The seeder wakes nobody.");
+        }
+
+        /// <inheritdoc />
         public Task<TriggerWakeResult> WakeFromTriggerAsync(TriggerWakeRequest request, CancellationToken token = default)
         {
             throw new NotSupportedException("The seeder wakes nobody.");

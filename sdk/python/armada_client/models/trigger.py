@@ -41,6 +41,8 @@ _WIRE_NAMES = camel_names(
     "VesselId",
     "IntakeAction",
     "Filter",
+    "ChatLinkId",
+    "ChatSender",
     "SecretId",
     "WebhookPath",
     "CreatedByUserId",
@@ -73,6 +75,8 @@ class Trigger:
         vessel_id (None | str | Unset):
         intake_action (None | TriggerIntakeActionEnum | Unset):
         filter_ (None | str | Unset):
+        chat_link_id (None | str | Unset):
+        chat_sender (None | str | Unset):
         secret_id (None | str | Unset):
         webhook_path (None | str | Unset):
         created_by_user_id (None | str | Unset):
@@ -100,6 +104,8 @@ class Trigger:
     vessel_id: None | str | Unset = UNSET
     intake_action: None | TriggerIntakeActionEnum | Unset = UNSET
     filter_: None | str | Unset = UNSET
+    chat_link_id: None | str | Unset = UNSET
+    chat_sender: None | str | Unset = UNSET
     secret_id: None | str | Unset = UNSET
     webhook_path: None | str | Unset = UNSET
     created_by_user_id: None | str | Unset = UNSET
@@ -175,6 +181,18 @@ class Trigger:
         else:
             filter_ = self.filter_
 
+        chat_link_id: None | str | Unset
+        if isinstance(self.chat_link_id, Unset):
+            chat_link_id = UNSET
+        else:
+            chat_link_id = self.chat_link_id
+
+        chat_sender: None | str | Unset
+        if isinstance(self.chat_sender, Unset):
+            chat_sender = UNSET
+        else:
+            chat_sender = self.chat_sender
+
         secret_id: None | str | Unset
         if isinstance(self.secret_id, Unset):
             secret_id = UNSET
@@ -245,6 +263,10 @@ class Trigger:
             field_dict["IntakeAction"] = intake_action
         if filter_ is not UNSET:
             field_dict["Filter"] = filter_
+        if chat_link_id is not UNSET:
+            field_dict["ChatLinkId"] = chat_link_id
+        if chat_sender is not UNSET:
+            field_dict["ChatSender"] = chat_sender
         if secret_id is not UNSET:
             field_dict["SecretId"] = secret_id
         if webhook_path is not UNSET:
@@ -356,6 +378,24 @@ class Trigger:
 
         filter_ = _parse_filter_(d.pop("Filter", UNSET))
 
+        def _parse_chat_link_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        chat_link_id = _parse_chat_link_id(d.pop("ChatLinkId", UNSET))
+
+        def _parse_chat_sender(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        chat_sender = _parse_chat_sender(d.pop("ChatSender", UNSET))
+
         def _parse_secret_id(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -446,6 +486,8 @@ class Trigger:
             vessel_id=vessel_id,
             intake_action=intake_action,
             filter_=filter_,
+            chat_link_id=chat_link_id,
+            chat_sender=chat_sender,
             secret_id=secret_id,
             webhook_path=webhook_path,
             created_by_user_id=created_by_user_id,

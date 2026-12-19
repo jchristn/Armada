@@ -5,6 +5,7 @@ namespace Armada.Helm.Commands
     using System.Globalization;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Tui.Screens.Organization;
 
     /// <summary>
     /// When an employee wakes by itself next and why, or that nothing wakes it, for <c>employee show</c>,
@@ -21,8 +22,8 @@ namespace Armada.Helm.Commands
         {
             ArgumentNullException.ThrowIfNull(next);
             if (next.Frozen) return "A freeze holds it, so nothing wakes it.";
-            if (!next.DueUtc.HasValue) return next.Triggers > 0 ? "It wakes only when a trigger fires." : "Nothing wakes it. It works only when somebody asks.";
-            return "Wakes " + ListNotes.When(next.DueUtc) + (next.Source == WakeSourceEnum.Once ? ", for a one-time wake." : String.IsNullOrEmpty(next.Title) ? "." : ", for: " + next.Title);
+            if (!next.DueUtc.HasValue) return OneTimeWakeText.Asleep(next);
+            return "Wakes " + ListNotes.When(next.DueUtc) + (next.Source == WakeSourceEnum.Once ? ", for a one-time wake." : next.Source == WakeSourceEnum.Chat && String.IsNullOrEmpty(next.Title) ? ", for messages in a chat channel." : String.IsNullOrEmpty(next.Title) ? "." : ", for: " + next.Title);
         }
 
         /// <summary>

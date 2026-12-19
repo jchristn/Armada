@@ -105,7 +105,8 @@ namespace Armada.Helm.Commands
                 LineageId = settings.Lineage,
                 Listen = BlackBoxCli.ParseEnum<ChatListenEnum>("--listen", settings.Listen),
                 Show = BlackBoxCli.ParseEnum<ChatShowEnum>("--show", settings.Show),
-                HasOutsidePeople = settings.OutsidePeople
+                HasOutsidePeople = settings.OutsidePeople,
+                OutsidersMayWake = settings.OutsidersMayWake
             };
             if (settings.People == null || settings.People.Length == 0) return request;
             if (settings.People.Any(p => String.Equals(p.Trim(), "everybody", StringComparison.OrdinalIgnoreCase)))

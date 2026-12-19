@@ -23,6 +23,7 @@ namespace Armada.Helm.Commands
             AnsiConsole.MarkupLine("  Employee: " + Markup.Escape(employeeName ?? trigger.EmployeeId ?? "none") + "   Authority: " + Markup.Escape(trigger.AuthorityKinds.Count == 0 ? "none" : String.Join(", ", trigger.AuthorityKinds)));
             if (trigger.EventTypes.Count > 0) AnsiConsole.MarkupLine("  Events: " + Markup.Escape(String.Join(", ", trigger.EventTypes)));
             if (!String.IsNullOrEmpty(trigger.Filter)) AnsiConsole.MarkupLine("  Filter: " + Markup.Escape(trigger.Filter));
+            if (!String.IsNullOrEmpty(trigger.ChatLinkId)) AnsiConsole.MarkupLine("  Channel: " + Markup.Escape(trigger.ChatLinkId) + (String.IsNullOrEmpty(trigger.ChatSender) ? "" : "   Sender: " + Markup.Escape(trigger.ChatSender)));
             if (trigger.WebhookPath != null) AnsiConsole.MarkupLine("  Post to: " + Markup.Escape(server.TrimEnd('/') + trigger.WebhookPath) + (trigger.HasSigningSecret ? "" : " [red](no signing secret: every delivery is refused)[/]"));
             AnsiConsole.MarkupLine("  Rate: " + trigger.RatePerMinute + "/min   Last fired: " + (trigger.LastFiredUtc == null ? "never" : ListNotes.When(trigger.LastFiredUtc)) + (trigger.LastOutcome != null ? " " + trigger.LastOutcome : ""));
             if (secret != null)

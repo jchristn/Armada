@@ -205,8 +205,27 @@ namespace Armada.Core.Database
             {
                 // Two asks at the same moment take turns, so that both cannot take the last place.
                 await WakeRunLimit.LockAsync(_Sql, conn, tx, wake.TenantId, token).ConfigureAwait(false);
-                long waiting = await _Sql.ScalarLongAsync(conn, tx, "SELECT COUNT(*) FROM wakes WHERE employee_id = @employee AND " + _Waiting + ";", cmd => _Sql.Add(cmd, "@employee", wake.EmployeeId), token).ConfigureAwait(false);
+                long waiting = await _Sql.ScalarLongAsync(conn, tx, "SELECT COUNT(*) FROM wakes WHERE employee_id = @employee AND source = 'Once' AND " + _Waiting + ";", cmd => _Sql.Add(cmd, "@employee", wake.EmployeeId), token).ConfigureAwait(false);
                 if (waiting >= maxWaiting) return;
+                inserted = await _Sql.ExecuteAsync(conn, tx, "INSERT INTO wakes (" + _Columns + ") VALUES (" + _Values + ");", cmd => Bind(cmd, wake), token).ConfigureAwait(false);
+            }, token).ConfigureAwait(false);
+            return inserted == 1;
+        }
+
+        /// <inheritdoc />
+        public async Task<bool> TryAddListeningAsync(Wake wake, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(wake);
+            int inserted = 0;
+            await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
+            {
+                await WakeRunLimit.LockAsync(_Sql, conn, tx, wake.TenantId, token).ConfigureAwait(false);
+                long open = await _Sql.ScalarLongAsync(conn, tx, "SELECT COUNT(*) FROM wakes WHERE employee_id = @employee AND source = 'Chat' AND source_reference = @link AND state <> 'Ended';", cmd =>
+                {
+                    _Sql.Add(cmd, "@employee", wake.EmployeeId);
+                    _Sql.Add(cmd, "@link", wake.SourceReference);
+                }, token).ConfigureAwait(false);
+                if (open > 0) return;
                 inserted = await _Sql.ExecuteAsync(conn, tx, "INSERT INTO wakes (" + _Columns + ") VALUES (" + _Values + ");", cmd => Bind(cmd, wake), token).ConfigureAwait(false);
             }, token).ConfigureAwait(false);
             return inserted == 1;
@@ -273,14 +292,14 @@ namespace Armada.Core.Database
                 next.Title = BlackBoxSqlDialect.ReadString(reader["title"]);
                 return next;
             }, token).ConfigureAwait(false);
-            await _Sql.QueryAsync("SELECT employee_id, id, due_utc FROM (SELECT employee_id, id, due_utc, ROW_NUMBER() OVER (PARTITION BY employee_id ORDER BY due_utc, id) AS place FROM wakes "
+            await _Sql.QueryAsync("SELECT employee_id, id, due_utc, source FROM (SELECT employee_id, id, due_utc, source, ROW_NUMBER() OVER (PARTITION BY employee_id ORDER BY due_utc, id) AS place FROM wakes "
                 + "WHERE tenant_id = @tenant AND " + _Waiting + one + ") ranked WHERE place = 1;", Named, reader =>
             {
                 NextWake next = Of(reader);
                 DateTime? due = _Sql.ReadDate(reader["due_utc"]);
                 if (next.DueUtc.HasValue && next.DueUtc <= due) return next;
                 next.DueUtc = due;
-                next.Source = WakeSourceEnum.Once;
+                next.Source = BlackBoxSqlDialect.ReadEnum(reader["source"], WakeSourceEnum.Once);
                 next.StandingOrderId = null;
                 next.Title = null;
                 next.WakeId = BlackBoxSqlDialect.ReadString(reader["id"]);
@@ -300,6 +319,12 @@ namespace Armada.Core.Database
             {
                 NextWake next = Of(reader);
                 next.Triggers = (int)BlackBoxSqlDialect.ReadLong(reader["triggers"], 0);
+                return next;
+            }, token).ConfigureAwait(false);
+            await _Sql.QueryAsync("SELECT employee_id, COUNT(*) AS channels FROM chat_links WHERE tenant_id = @tenant AND enabled = 1 AND kind = 'Office' AND listen = 'Everything' AND channel_id <> 'direct'" + one + " GROUP BY employee_id;", Named, reader =>
+            {
+                NextWake next = Of(reader);
+                next.Channels = (int)BlackBoxSqlDialect.ReadLong(reader["channels"], 0);
                 return next;
             }, token).ConfigureAwait(false);
             return found.Values.ToList();
@@ -388,7 +413,7 @@ namespace Armada.Core.Database
                 ConversationId = BlackBoxSqlDialect.ReadString(reader["conversation_id"]),
                 MissionId = BlackBoxSqlDialect.ReadString(reader["asked_mission_id"])
             };
-            if (wake.IsOnce) wake.StandingOrderId = String.Empty;
+            if (wake.Source == WakeSourceEnum.Once || String.Equals(wake.StandingOrderId, wake.Id, StringComparison.Ordinal)) wake.StandingOrderId = String.Empty;
             return wake;
         }
     }

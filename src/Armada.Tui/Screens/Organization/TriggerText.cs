@@ -21,7 +21,7 @@ namespace Armada.Tui.Screens.Organization
         /// <returns>English label.</returns>
         public static string Kind(TriggerKindEnum kind)
         {
-            return kind == TriggerKindEnum.Event ? "Event in Armada" : kind.ToString();
+            return kind == TriggerKindEnum.Event ? "Event in Armada" : kind == TriggerKindEnum.Chat ? "Messages in a chat channel" : kind.ToString();
         }
 
         /// <summary>
@@ -35,6 +35,7 @@ namespace Armada.Tui.Screens.Organization
             {
                 case TriggerKindEnum.GitHub: return "Issues, pull requests, comments, releases and workflow runs of a repository.";
                 case TriggerKindEnum.Event: return "Something that happens in Armada, such as a failed mission.";
+                case TriggerKindEnum.Chat: return "What people write in a linked Slack or Teams channel.";
                 default: return "Any service that can post a signed message.";
             }
         }

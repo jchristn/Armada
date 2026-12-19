@@ -1568,7 +1568,7 @@ and how a sender signs. A write is a person's act (`403 PersonOnly` for a token 
 |---|---|---|
 | `GET /api/v1/triggers`, `POST /api/v1/triggers/enumerate` | Authenticated | The tenant's triggers (`trg_`); filters `kind`, `employeeId`, `enabled` |
 | `GET /api/v1/triggers/{id}` | Authenticated | By id or name. Never the secret: `HasSigningSecret` and `WebhookPath` |
-| `POST /api/v1/triggers` | TenantAdmin, signed-in session | `{ "Name", "Kind", "TargetKind", "Employee", "AuthorityKinds", ... }`; `201` with `{ "Trigger", "SigningSecret" }`, the secret shown this once; `400 AuthorityNotHeld`; `409` for a name in use; `403 TenantLimitExceeded` over `MaxTriggers` |
+| `POST /api/v1/triggers` | TenantAdmin, signed-in session | `{ "Name", "Kind", "TargetKind", "Employee", "AuthorityKinds", ... }`, for `Kind` `Chat` also `ChatLinkId` and `ChatSender` ([TRIGGERS.md](TRIGGERS.md#chat-triggers)); `201` with `{ "Trigger", "SigningSecret" }`, the secret shown this once; `400 AuthorityNotHeld`; `409` for a name in use; `403 TenantLimitExceeded` over `MaxTriggers` |
 | `PUT /api/v1/triggers/{id}` | TenantAdmin, signed-in session | A field left out is kept; `Kind` does not change; `RotateSecret: true` answers the new secret once |
 | `DELETE /api/v1/triggers/{id}` | TenantAdmin, signed-in session | Deletes its signing secret; its fires stay |
 | `POST /api/v1/triggers/{id}/test` | TenantAdmin, signed-in session | `{ "Payload", "EventName", "Fire" }`: what it would start, for whom and with which authority; `Fire: true` fires a test fire at once |
@@ -1596,7 +1596,7 @@ linking are a person's acts (`403 PersonOnly` for a token or a run). No answer h
 | `POST /api/v1/chat/connections/{id}/teams` | None: Microsoft's signed token is the proof | `200` taken, `401`, `403` another tenant or bot, `404`, `413`, `501` for a button, `503` when Microsoft's keys cannot be read |
 | `POST /api/v1/chat/links/enumerate` | Authenticated | The tenant's linked channels (`chl_`); filters `connectionId`, `employeeId` |
 | `GET /api/v1/chat/links/{id}` | Authenticated | One link |
-| `POST /api/v1/chat/links` | TenantAdmin, signed-in session | `{ "ConnectionId", "ChannelId", "Kind", "Employee", "LineageId", "Posters", "UserIds", "Listen", "Show", "HasOutsidePeople", "AnswerKinds" }`. `201`. `AnswerKinds` is for `NeedsYou` and empty at first ([CHAT.md](CHAT.md#deciding-in-chat)) |
+| `POST /api/v1/chat/links` | TenantAdmin, signed-in session | `{ "ConnectionId", "ChannelId", "Kind", "Employee", "LineageId", "Posters", "UserIds", "Listen", "Show", "HasOutsidePeople", "OutsidersMayWake", "AnswerKinds" }`. `201`. `AnswerKinds` is for `NeedsYou` and empty at first ([CHAT.md](CHAT.md#deciding-in-chat)). `Listen` `Everything` on an `Office` wakes its executive for the other messages too, and `OutsidersMayWake` lets people who have not linked an account wake it ([CHAT.md](CHAT.md#listening-to-a-channel)) |
 | `PUT /api/v1/chat/links/{id}` | TenantAdmin, signed-in session | A field left out is kept; connection, channel and `Kind` do not change |
 | `DELETE /api/v1/chat/links/{id}` | TenantAdmin, signed-in session | Conversations in Armada stay |
 | `POST /api/v1/chat/links/{id}/test` | TenantAdmin, signed-in session | `202` with the post, which waits to be sent |

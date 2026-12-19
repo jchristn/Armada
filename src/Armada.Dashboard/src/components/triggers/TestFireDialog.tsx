@@ -4,7 +4,7 @@ import { apiErrorMessage, testTrigger } from 'armada-ai-client';
 import type { Trigger, TriggerTestResult } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { permissionName } from '../../lib/approvals';
-import { FIRE_RESULT_TEXT, samplePayload, startedHref, testResultText } from '../../lib/triggers';
+import { FIRE_RESULT_TEXT, hasEvents, samplePayload, startedHref, testResultText } from '../../lib/triggers';
 import DialogShell from '../shared/DialogShell';
 
 interface TestFireDialogProps {
@@ -65,8 +65,8 @@ export default function TestFireDialog({ trigger, onClose, onFired }: TestFireDi
         )}
       </div>
       <div className="form-stack">
-        {trigger.kind !== 'Webhook' && <label className="form-field"><span>{t('Event')}</span><input type="text" className="mono" value={eventName} onChange={(event) => setEventName(event.target.value)} disabled={busy} spellCheck={false} /></label>}
-        <label className="form-field"><span>{t('What arrives (JSON)')}</span><textarea className="mono" rows={12} value={payload} onChange={(event) => setPayload(event.target.value)} disabled={busy} spellCheck={false} /></label>
+        {hasEvents(trigger.kind) && <label className="form-field"><span>{t('Event')}</span><input type="text" className="mono" value={eventName} onChange={(event) => setEventName(event.target.value)} disabled={busy} spellCheck={false} /></label>}
+        <label className="form-field"><span>{trigger.kind === 'Chat' ? t('Message') : t('What arrives (JSON)')}</span><textarea className={trigger.kind === 'Chat' ? undefined : 'mono'} rows={trigger.kind === 'Chat' ? 4 : 12} value={payload} onChange={(event) => setPayload(event.target.value)} disabled={busy} spellCheck={false} /></label>
       </div>
     </DialogShell>
   );
