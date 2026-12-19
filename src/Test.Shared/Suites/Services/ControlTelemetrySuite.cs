@@ -35,6 +35,7 @@ namespace Test.Shared.Suites.Services
         private static readonly HashSet<string> _Keys = new HashSet<string>(StringComparer.Ordinal) { "kind", "outcome", "result", "class", "actor", "via", "what", "client", "guard", "action", "scope", "origin", "root" };
         // The A2A series have their own bounded labels (docs/TELEMETRY.md).
         private static readonly HashSet<string> _A2AKeys = new HashSet<string>(StringComparer.Ordinal) { "method", "protocol", "state", "reason" };
+        private static readonly string[] _PublishKeys = { "state", "stage", "dry_run", "condition", "kind", "settlement", "answer", "mode", "reason", "armada_publish_state" };
 
         #endregion
 
@@ -185,7 +186,7 @@ namespace Test.Shared.Suites.Services
             {
                 HashSet<string> series = Series();
                 string folder = Path.Combine(DashboardSource.RepoRoot(), "docker", "armada", "observability");
-                foreach (string uid in new[] { "armada-attention", "armada-guards", "armada-organization", "armada-a2a" })
+                foreach (string uid in new[] { "armada-attention", "armada-guards", "armada-organization", "armada-a2a", "armada-publishing" })
                 {
                     GrafanaDashboardFile dashboard = JsonSerializer.Deserialize<GrafanaDashboardFile>(File.ReadAllText(Path.Combine(folder, "grafana", "dashboards", uid + ".json")))!;
                     AssertEqual(uid, dashboard.Uid, "uid");
@@ -239,7 +240,7 @@ namespace Test.Shared.Suites.Services
             foreach (Match match in Regex.Matches(expression, "armada_[a-z0-9_]+")) AssertTrue(series.Contains(match.Value), where + " queries " + match.Value + ", which nothing emits");
             foreach (Match match in Regex.Matches(expression, "by \\(([a-z,_]+)\\)"))
                 foreach (string label in match.Groups[1].Value.Split(','))
-                    AssertTrue(label == "le" || label == "service" || _Keys.Contains(label) || (expression.Contains("armada_a2a_", StringComparison.Ordinal) && _A2AKeys.Contains(label)), where + " groups by " + label);
+                    AssertTrue(label == "le" || label == "service" || _Keys.Contains(label) || (expression.Contains("armada_a2a_", StringComparison.Ordinal) && _A2AKeys.Contains(label)) || (Regex.IsMatch(expression, "armada_(publish|vault)_") && _PublishKeys.Contains(label)), where + " groups by " + label);
         }
 
         // The names the collector gives the instruments: dots become underscores, seconds become a suffix, a histogram has buckets.
@@ -249,7 +250,7 @@ namespace Test.Shared.Suites.Services
             LineageTelemetry.Tripped(new GuardEvent());
             HiringTelemetry.Hired(false, HireOutcomeEnum.Hired);
             TurnTelemetry.Ended(new Turn(), TurnStateEnum.Finished, DateTime.UtcNow);
-            foreach (Type instruments in new[] { typeof(RetuneTelemetry), typeof(AgentTaskTelemetry), typeof(DirectoryTelemetry), typeof(OrganizationTelemetry), typeof(Armada.Core.Services.Peers.PeerTelemetry), typeof(Armada.Server.A2A.A2ATelemetry) })
+            foreach (Type instruments in new[] { typeof(RetuneTelemetry), typeof(AgentTaskTelemetry), typeof(DirectoryTelemetry), typeof(OrganizationTelemetry), typeof(Armada.Core.Services.Peers.PeerTelemetry), typeof(Armada.Server.A2A.A2ATelemetry), typeof(Armada.Core.Services.Releases.PublishTelemetry), typeof(Armada.Core.Services.Publishing.PublishingTelemetry), typeof(Armada.Core.Services.Secrets.VaultTelemetry), typeof(Armada.Core.Services.Secrets.SecretDeliveryTelemetry) })
                 System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(instruments.TypeHandle);
             using TestDatabase unused = TestDatabaseHelper.CreateDatabaseAsync().GetAwaiter().GetResult();
             _ = new ControlTelemetry(unused.Driver);

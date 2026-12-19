@@ -71,6 +71,9 @@ namespace Armada.Core.Services.Releases
                 ids.AddRange(await ObjectivesAsync(new ObjectiveQuery { TenantId = mission.TenantId, MissionId = id }, token).ConfigureAwait(false));
             if (!String.IsNullOrEmpty(mission.VoyageId)) ids.AddRange(await ObjectivesAsync(new ObjectiveQuery { TenantId = mission.TenantId, VoyageId = mission.VoyageId }, token).ConfigureAwait(false));
             List<string> versions = new List<string>();
+            // The missions of a release work on the commit that says the version a person approved for it.
+            ReleaseRun? release = await _Database.ReleaseRuns.ReadByMissionAsync(mission.Id, token).ConfigureAwait(false);
+            if (release?.ApprovedVersion != null) versions.Add(release.ApprovedVersion);
             foreach (string id in ids.Distinct(StringComparer.Ordinal)) versions.AddRange((await _Database.VesselReleaseSettings.EnumerateObjectiveVersionsAsync(id, token).ConfigureAwait(false)).Select(a => a.Version));
             return versions;
         }

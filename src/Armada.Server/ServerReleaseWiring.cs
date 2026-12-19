@@ -3,6 +3,7 @@ namespace Armada.Server
     using System;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Releases;
@@ -85,13 +86,13 @@ namespace Armada.Server
                 });
                 if (evt.EventType == ReleaseEvents.Approval) _ = TryAsync(components, "approval " + evt.EntityId, () => AnnounceAsync(components, evt));
             };
-            if (components.WebSocketHub != null)
+            // Every status change of a mission goes through the checked transition, so a release hears of its mission at once.
+            Func<Mission, MissionStatusEnum, string, Task>? told = components.Transitions.StatusChanged;
+            components.Transitions.StatusChanged = async (mission, previous, message) =>
             {
-                components.WebSocketHub.EntityChanged += (entityType, entityId) =>
-                {
-                    if (entityType == "mission") _ = TryAsync(components, "mission " + entityId, () => MissionAsync(components, releases, entityId));
-                };
-            }
+                if (told != null) await told(mission, previous, message).ConfigureAwait(false);
+                if (ReleaseMissions.Ended(mission)) _ = TryAsync(components, "mission " + mission.Id, () => releases.MissionChangedAsync(mission));
+            };
 
             CancellationToken stop = components.TokenSource.Token;
             _ = Task.Run(async () =>
@@ -125,12 +126,6 @@ namespace Armada.Server
             KeyExpiryNotifier notifier = new KeyExpiryNotifier(components.Database);
             foreach (TenantMetadata tenant in await components.Database.Tenants.EnumerateAsync(token).ConfigureAwait(false))
                 foreach (RegistryKeyStatus key in await notifier.DueAsync(tenant.Id, token).ConfigureAwait(false)) components.PushNotifications?.OnKeyExpiry(tenant.Id, key);
-        }
-
-        private static async Task MissionAsync(ArmadaServerComponents components, ReleasePipelineService releases, string missionId)
-        {
-            Mission? mission = await components.Database.Missions.ReadAsync(missionId).ConfigureAwait(false);
-            if (mission != null) await releases.MissionChangedAsync(mission).ConfigureAwait(false);
         }
 
         private static async Task TryAsync(ArmadaServerComponents components, string what, Func<Task> work)

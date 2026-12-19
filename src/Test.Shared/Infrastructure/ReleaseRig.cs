@@ -29,7 +29,7 @@ namespace Test.Shared.Infrastructure
         public const string Canary = "canary-registry-key-that-opens-nothing";
 
         private static readonly Regex _Script = new Regex(@"\./publish-\d+\.sh", RegexOptions.Compiled);
-        private static readonly Regex _Intent = new Regex(@"pin_[A-Za-z0-9]+", RegexOptions.Compiled);
+        private static readonly Regex _Intent = new Regex(@"pin_[A-Za-z0-9_]+", RegexOptions.Compiled);
 
         /// <summary>
         /// The Admiral.
@@ -246,6 +246,7 @@ namespace Test.Shared.Infrastructure
             {
                 run = await ReadAsync(releaseId).ConfigureAwait(false);
                 if (wanted(run)) return run;
+                if (!Captains.Errors.IsEmpty) break;
                 await Server.Server!.Components.Releases!.SweepAsync().ConfigureAwait(false);
                 await Task.Delay(300).ConfigureAwait(false);
             }
@@ -386,11 +387,25 @@ namespace Test.Shared.Infrastructure
             if (LiveServerSetup.Git(Repository.WorkingDirectory, out string output, args) != 0) throw new InvalidOperationException("git " + String.Join(" ", args) + ": " + output);
         }
 
+        /// <summary>
+        /// What the mission of a run asks for.
+        /// </summary>
+        /// <param name="run">The run.</param>
+        /// <returns>The description of its mission.</returns>
+        public async Task<string> BriefAsync(ScriptedCaptainRun run)
+        {
+            ArgumentNullException.ThrowIfNull(run);
+            Captain captain = (await Server.Server!.Database.Captains.ReadByNameAsync(run.CaptainName).ConfigureAwait(false))!;
+            string? mission = await MissionOfAsync(captain.Id).ConfigureAwait(false);
+            return (mission == null ? null : await Server.Server.Database.Missions.ReadAsync(mission).ConfigureAwait(false))?.Description ?? "";
+        }
+
         private async Task PublisherAsync(ScriptedCaptainRun run)
         {
-            if (run.Prompt.Contains("Check the proposed version", StringComparison.Ordinal))
+            string brief = await BriefAsync(run).ConfigureAwait(false);
+            if (brief.Contains("Check the proposed version", StringComparison.Ordinal))
             {
-                string version = Regex.Match(run.Prompt, @"Proposed: ([0-9.]+)\. ").Groups[1].Value;
+                string version = Regex.Match(brief, @"Proposed: ([0-9.]+)\. ").Groups[1].Value;
                 await SubmitAsync(run, new { version, versionReason = "A feature and nothing that breaks callers.", notes = "Adds a feature.", summary = "The number fits.", artifacts = Array.Empty<object>(), evidence = Array.Empty<string>() }).ConfigureAwait(false);
                 return;
             }
@@ -399,11 +414,11 @@ namespace Test.Shared.Infrastructure
             List<string> evidence = new List<string>();
             if (!Idle)
             {
-                foreach (string script in _Script.Matches(run.Prompt).Select(m => m.Value).Distinct())
+                foreach (string script in _Script.Matches(brief).Select(m => m.Value).Distinct())
                     evidence.Add((await AskAsync(run, script).ConfigureAwait(false)).Allowed ? await ShellAsync(run, script).ConfigureAwait(false) : "refused");
-                if (run.Prompt.Contains("publish_package", StringComparison.Ordinal))
+                if (brief.Contains("publish_package", StringComparison.Ordinal))
                 {
-                    foreach (string intent in _Intent.Matches(run.Prompt).Select(m => m.Value).Distinct())
+                    foreach (string intent in _Intent.Matches(brief).Select(m => m.Value).Distinct())
                     {
                         ScriptedCaptainCall call = await run.CallAsync("publish_package", new { intentId = intent }).ConfigureAwait(false);
                         Asked.Add("publish_package " + intent + ": " + call.Text);
@@ -425,7 +440,10 @@ namespace Test.Shared.Infrastructure
 
         private Task JudgeAsync(ScriptedCaptainRun run)
         {
-            run.Say("## Completeness\nok\n## Correctness\nok\n## Tests\nok\n## Failure Modes\nok");
+            List<string> lines = new List<string>();
+            foreach (string section in DutyCatalog.For(DutyEnum.Judge).RequiredSections) lines.AddRange(new[] { "## " + section, "Read package.json and ran the build; the release holds what the plan says." });
+            if (Verdict != "PASS") lines.AddRange(new[] { "## Affected Case", "File: package.json:1", "Expected: the packed file is the built one. Actual: it is not. Correction: build it again." });
+            foreach (string line in lines) run.Say(line);
             run.Say("[ARMADA:VERDICT] " + Verdict);
             return Task.CompletedTask;
         }

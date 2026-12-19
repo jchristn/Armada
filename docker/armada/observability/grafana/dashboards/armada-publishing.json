@@ -1,0 +1,350 @@
+{
+  "title": "Armada Publishing",
+  "uid": "armada-publishing",
+  "tags": [
+    "armada",
+    "publishing"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "timezone": "browser",
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "links": [
+    {
+      "title": "Armada Guards and Freezes",
+      "type": "link",
+      "url": "/d/armada-guards"
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Keys close to their expiry",
+      "description": "Secrets of the vault in their last quarter (Notice), in their last three days (Urgent) or past their date (Expired). An alert fires for Urgent and Expired.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 8,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "sum by (stage) (armada_vault_secrets_expiring)",
+          "refId": "A",
+          "legendFormat": "{{stage}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Releases that ended today",
+      "description": "Release pipelines that ended in the last 24 hours, by how. Dry runs are left out.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 8,
+        "x": 8,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "sum by (state) (increase(armada_publish_releases_total{dry_run=\"false\"}[24h]))",
+          "refId": "A",
+          "legendFormat": "{{state}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Burned or partial versions",
+      "description": "Versions in the last 7 days that a registry holds in part or never takes again. Each needs a person.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 8,
+        "x": 16,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "sum by (state) (increase(armada_publish_intents_total{state=~\"burned|partial\"}[7d]))",
+          "refId": "A",
+          "legendFormat": "{{state}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Stages entered",
+      "description": "Stages that release pipelines entered, per hour. A stage with many entries and no later one is where releases stop.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 5
+      },
+      "targets": [
+        {
+          "expr": "sum by (stage) (increase(armada_publish_stages_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{stage}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Publishes refused",
+      "description": "Publishes refused per hour, by the condition that did not hold.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 5
+      },
+      "targets": [
+        {
+          "expr": "sum by (condition) (increase(armada_publish_blocked_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{condition}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Publish intents",
+      "description": "Claims on a version that reached a state, per hour, by kind of registry.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 13
+      },
+      "targets": [
+        {
+          "expr": "sum by (kind,state) (increase(armada_publish_intents_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{kind}} {{state}}"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "What a stopped push turned out to be",
+      "description": "A push that stopped is not repeated: the registry is asked first. This is what the answers meant.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 13
+      },
+      "targets": [
+        {
+          "expr": "sum by (settlement) (increase(armada_publish_settlements_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{settlement}}"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Answers of registries",
+      "description": "Questions to registries per hour, by kind and answer.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 21
+      },
+      "targets": [
+        {
+          "expr": "sum by (kind,answer) (increase(armada_publish_probes_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{kind}} {{answer}}"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Time to confirm",
+      "description": "From the push until the registry serves the version with the right digest.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 21
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(armada_publish_confirm_duration_seconds_bucket[1h])))",
+          "refId": "A",
+          "legendFormat": "half"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(armada_publish_confirm_duration_seconds_bucket[1h])))",
+          "refId": "B",
+          "legendFormat": "95%"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Approvals",
+      "description": "Version and withdrawal cards answered or closed, per hour.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 29
+      },
+      "targets": [
+        {
+          "expr": "sum by (kind,state) (increase(armada_publish_approvals_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{kind}} {{state}}"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Keys that a registry refused",
+      "description": "Registry keys marked as suspect after a failed sign-in during a publish.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 29
+      },
+      "targets": [
+        {
+          "expr": "sum(increase(armada_publish_keys_suspect_total[1h]))",
+          "refId": "A",
+          "legendFormat": "refused"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Secrets handed to runs",
+      "description": "Granted secrets that runs received, by mode, and those that were withheld, by reason, per hour.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 37
+      },
+      "targets": [
+        {
+          "expr": "sum by (mode) (increase(armada_vault_deliveries_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{mode}}"
+        },
+        {
+          "expr": "sum by (reason) (increase(armada_vault_withheld_total[1h]))",
+          "refId": "B",
+          "legendFormat": "withheld: {{reason}}"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Outward posts and dependent updates",
+      "description": "Posts on GitHub by state, releases that a workflow published by state, and repositories that a release opened an update in, per hour.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 37
+      },
+      "targets": [
+        {
+          "expr": "sum by (armada_publish_state) (increase(armada_publish_outward_posts_total[1h]))",
+          "refId": "A",
+          "legendFormat": "post {{armada_publish_state}}"
+        },
+        {
+          "expr": "sum by (armada_publish_state) (increase(armada_publish_workflows_total[1h]))",
+          "refId": "B",
+          "legendFormat": "workflow {{armada_publish_state}}"
+        },
+        {
+          "expr": "sum by (armada_publish_state) (increase(armada_publish_propagation_targets_total[1h]))",
+          "refId": "C",
+          "legendFormat": "update {{armada_publish_state}}"
+        }
+      ]
+    }
+  ]
+}

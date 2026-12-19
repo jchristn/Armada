@@ -133,8 +133,6 @@ Per-vessel, per-captain and per-mission waits are served by the REST API, not Pr
 Example alerts:
 
 ```yaml
-- alert: ArmadaSecretExpiresSoon
-  expr: armada_vault_secrets_expiring{stage=~"Urgent|Expired"} > 0
 - alert: ArmadaConcurrencyLimitViolation
   expr: increase(armada_concurrency_limit_violations_total{cause="unexpected"}[15m]) > 0
   labels: { severity: warning }
@@ -249,6 +247,13 @@ Added in 2.0.0. No id, name, reason or message text is ever a label. A value tha
 | `armada_publish_propagations_total`, `armada_publish_propagation_targets_total` | counter | `armada_publish_state` (targets) | Propagations opened by releases, and the repositories in them by the state they started in ([PUBLISHING.md](PUBLISHING.md)) |
 | `armada_publish_outward_posts_total` | counter | `armada_publish_kind`, `armada_publish_state` | Outward posts: `Posted`, `Failed` or `Unconfirmed`. Any `Unconfirmed` post needs a look on GitHub |
 | `armada_publish_workflows_total` | counter | `armada_publish_state` | Releases published by a workflow, when started and when ended |
+| `armada_publish_releases_total`, `armada_publish_stages_total` | counter | `state`, `dry_run`; `stage` | Release pipelines that ended, and the stages they entered ([PUBLISHING.md](PUBLISHING.md)) |
+| `armada_publish_blocked_total` | counter | `condition` | Publishes refused, by the condition that did not hold |
+| `armada_publish_intents_total`, `armada_publish_settlements_total` | counter | `kind`, `state`; `settlement` | Claims on a version by the state they reached, and what a registry's answer meant for a push that had stopped |
+| `armada_publish_probes_total`, `armada_publish_confirm_duration_seconds` | counter, histogram | `kind`, `answer`; none | Questions to registries, and the time from a push until the registry serves it with the right digest |
+| `armada_publish_approvals_total` | counter | `kind`, `state` | Version and withdrawal cards answered or closed |
+| `armada_publish_keys_suspect_total` | counter | none | Registry keys a registry refused during a publish |
+| `armada_vault_deliveries_total`, `armada_vault_withheld_total`, `armada_vault_grants_total` | counter | `mode`, `run_kind`; `reason`, `run_kind`; `act` | Secrets handed to runs, granted secrets that were withheld, and grants made, passed down or revoked |
 | `armada_elevations_total` | counter | `client`, `outcome` | Attempts to elevate a session |
 | `armada_attention_items_total`, `armada_attention_wait_seconds` | counter, histogram | `kind`, `outcome` | Items a person answered, and how long they waited |
 | `armada_attention_open` | gauge | `kind` | Items that wait for a person |
@@ -342,6 +347,7 @@ Config files live under `docker/armada/observability/`:
 - `grafana/dashboards/armada-attention.json` -- what waits for a person, answers and decisions with the time they took, elevations and reveals, and turns
 - `grafana/dashboards/armada-guards.json` -- guard trips, freezes and the time to release them, and lineages
 - `grafana/dashboards/armada-a2a.json` -- A2A requests, cards, tasks in and out, refused credentials, push notifications and chains stopped at the hop limit
+- `grafana/dashboards/armada-publishing.json` -- keys close to their expiry, releases and their stages, refused publishes, publish intents and what became of stopped pushes, answers of registries, secrets handed to runs, and outward posts
 - `grafana/dashboards/armada-storage.json` -- file bytes, database allocation and storage collections
 - `grafana/dashboards/armada-runtime-logins.json` -- logins by runtime and status, signed-out or expired logins, verifications by result, login cooldowns, and selections by strategy and by target kind
 

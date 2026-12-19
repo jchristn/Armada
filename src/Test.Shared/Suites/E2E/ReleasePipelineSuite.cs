@@ -159,7 +159,7 @@ namespace Test.Shared.Suites.E2E
                 if (!stop) return;
                 stop = false;
                 // Every push of this registry is done, and nobody hears of it.
-                foreach (string script in System.Text.RegularExpressions.Regex.Matches(run.Prompt, @"\./publish-\d+\.sh").Select(m => m.Value).Distinct())
+                foreach (string script in System.Text.RegularExpressions.Regex.Matches(await rig.BriefAsync(run).ConfigureAwait(false), @"\./publish-\d+\.sh").Select(m => m.Value).Distinct())
                     if ((await rig.AskAsync(run, script).ConfigureAwait(false)).Allowed) await ReleaseRig.ShellAsync(run, script).ConfigureAwait(false);
                 stopped.TrySetResult();
                 await Task.Delay(System.Threading.Timeout.Infinite, run.Token).ConfigureAwait(false);

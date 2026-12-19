@@ -18,7 +18,7 @@ namespace Armada.Core.Services.Secrets
     {
         private static readonly Meter _Meter = new Meter(ArmadaMetrics.MeterName);
         private static readonly ActivitySource _Source = new ActivitySource(ArmadaMetrics.MeterName);
-        private static readonly Counter<long> _Resolutions = _Meter.CreateCounter<long>("armada.vault.resolutions", null, "Secret references resolved or checked, by provider and outcome");
+        private static readonly Counter<long> _Resolutions = _Meter.CreateCounter<long>("armada.vault.resolutions.total", null, "Secret references resolved or checked, by provider and outcome");
         private static volatile IReadOnlyDictionary<SecretExpiryStageEnum, int>? _Stages = null;
 
         static VaultTelemetry()

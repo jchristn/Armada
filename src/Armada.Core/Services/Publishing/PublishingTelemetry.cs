@@ -12,10 +12,10 @@ namespace Armada.Core.Services.Publishing
     internal static class PublishingTelemetry
     {
         private static readonly Meter _Meter = new Meter(ArmadaMetrics.MeterName);
-        private static readonly Counter<long> _Propagations = _Meter.CreateCounter<long>("armada.publish.propagations", "{propagation}", "Propagations opened");
-        private static readonly Counter<long> _Targets = _Meter.CreateCounter<long>("armada.publish.propagation.targets", "{repository}", "Repositories in opened propagations, by state when it opened");
-        private static readonly Counter<long> _Posts = _Meter.CreateCounter<long>("armada.publish.outward.posts", "{post}", "Outward posts, by kind and state");
-        private static readonly Counter<long> _Workflows = _Meter.CreateCounter<long>("armada.publish.workflows", "{release}", "Releases that a workflow published, by state when it ended");
+        private static readonly Counter<long> _Propagations = _Meter.CreateCounter<long>("armada.publish.propagations.total", "{propagation}", "Propagations opened");
+        private static readonly Counter<long> _Targets = _Meter.CreateCounter<long>("armada.publish.propagation.targets.total", "{repository}", "Repositories in opened propagations, by state when it opened");
+        private static readonly Counter<long> _Posts = _Meter.CreateCounter<long>("armada.publish.outward.posts.total", "{post}", "Outward posts, by kind and state");
+        private static readonly Counter<long> _Workflows = _Meter.CreateCounter<long>("armada.publish.workflows.total", "{release}", "Releases that a workflow published, by state when it ended");
 
         internal static void RecordPropagation(Propagation propagation)
         {

@@ -93,6 +93,13 @@ namespace Test.Shared.Infrastructure
             CancellationTokenSource cts = CancellationTokenSource.CreateLinkedTokenSource(token);
             _Running[processId] = cts;
             string? sessionToken = McpSessionToken;
+            // A real launch adds what the employee was granted to the environment, and a scripted one gets the same.
+            if (SecretMaterial != null && SecretMaterial.Environment.Count > 0)
+            {
+                environment = new Dictionary<string, string>(environment ?? new Dictionary<string, string>());
+                foreach (KeyValuePair<string, string> variable in SecretMaterial.Environment) environment[variable.Key] = variable.Value;
+            }
+
             RaiseProcessStarted(processId);
 
             _ = Task.Run(async () =>

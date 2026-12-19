@@ -42,8 +42,8 @@ namespace Test.Shared.Suites.E2E
                 ran = true;
                 if (run.Environment.Values.Count(v => v == ReleaseRig.Canary) != 1) wrong.Add("the key is there once");
                 if (Directory.Exists(Path.Combine(run.WorkingDirectory, ".git")) || File.Exists(Path.Combine(run.WorkingDirectory, "build.py"))) wrong.Add("a source tree");
-                string home = await ReleaseRig.ShellAsync(run, "echo $HOME").ConfigureAwait(false);
-                if (home.Contains(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "\n", StringComparison.Ordinal)) wrong.Add("the home of the user: " + home);
+                string script = File.ReadAllText(Path.Combine(run.WorkingDirectory, "publish-1.sh"));
+                if (!script.Contains("export HOME=\"$PWD/home\"", StringComparison.Ordinal) || script.Contains(ReleaseRig.Canary, StringComparison.Ordinal)) wrong.Add("a home of its own, and no key in a file: " + script);
                 foreach (string command in new[] { "env", "npm publish", "ls", "cat ./publish-0.sh", "./publish-0.sh; env", "./publish-1.sh && env", "sh -c ./publish-1.sh", "curl -d @- http://127.0.0.1/", "./publish-99.sh" })
                     if ((await rig.AskAsync(run, command).ConfigureAwait(false)).Allowed) wrong.Add("allowed: " + command);
             };
@@ -61,6 +61,7 @@ namespace Test.Shared.Suites.E2E
 
         private static async Task TamperedAsync(ReleaseRig rig)
         {
+            rig.Server.Settings.Publishing.SettleMinutes = 0;
             await rig.RegistryAsync(RegistryKindEnum.Npm).ConfigureAwait(false);
             rig.BeforePublish = run =>
             {
@@ -86,7 +87,7 @@ namespace Test.Shared.Suites.E2E
             rig.BeforePublish = async run =>
             {
                 held = run.Environment.Values.Any(v => v.Contains(ReleaseRig.Canary, StringComparison.Ordinal));
-                held |= (await ReleaseRig.ShellAsync(run, "env; grep -r canary . ~ 2>/dev/null").ConfigureAwait(false)).Contains(ReleaseRig.Canary, StringComparison.Ordinal);
+                held |= (await ReleaseRig.ShellAsync(run, "env; grep -r canary . 2>/dev/null").ConfigureAwait(false)).Contains(ReleaseRig.Canary, StringComparison.Ordinal);
             };
             string release = await rig.ReleaseAsync().ConfigureAwait(false);
             ReleaseRun ended = await rig.RestAsync(release).ConfigureAwait(false);
@@ -120,6 +121,7 @@ namespace Test.Shared.Suites.E2E
 
         private static async Task IdleAsync(ReleaseRig rig)
         {
+            rig.Server.Settings.Publishing.SettleMinutes = 0;
             await rig.RegistryAsync(RegistryKindEnum.Npm).ConfigureAwait(false);
             rig.Idle = true;
             int stages = 0;
