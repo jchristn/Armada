@@ -368,8 +368,15 @@ namespace Armada.Server.Routes
                     return new ApiErrorResponse { Error = ctx.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized, Message = ctx.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required" };
                 }
                 RemovedRequestNames.EnsureNone(req.Http.Request.DataAsString);
+                VoyageOnlyMissionFields.EnsureNone(req.Http.Request.DataAsString);
                 Mission mission = JsonSerializer.Deserialize<Mission>(req.Http.Request.DataAsString, _jsonOptions)
                     ?? throw new InvalidOperationException("Request body could not be deserialized as Mission.");
+                if (String.Equals(mission.Title, new Mission().Title, StringComparison.Ordinal) && String.IsNullOrWhiteSpace(mission.Description))
+                {
+                    req.Http.Response.StatusCode = 400;
+                    return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "A mission needs a title or a description: say what it must do." };
+                }
+
                 mission.TenantId = ctx.TenantId;
                 mission.UserId = ctx.UserId;
                 EntityUpdateMerger.ResetMissionConcurrencyMetadata(mission);

@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for <c>armada guard show</c>.
     /// </summary>
-    public class GuardShowSettings : BaseSettings
+    public class GuardShowSettings : OutputSettings
     {
         /// <summary>
         /// Employee ID or name.

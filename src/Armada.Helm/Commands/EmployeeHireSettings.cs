@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings of armada employee hire.
     /// </summary>
-    public class EmployeeHireSettings : BaseSettings
+    public class EmployeeHireSettings : OutputSettings
     {
         /// <summary>
         /// Name of the new employee.

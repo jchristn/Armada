@@ -9,7 +9,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for <c>armada budget set</c>.
     /// </summary>
-    public class BudgetSetSettings : BaseSettings
+    public class BudgetSetSettings : OutputSettings
     {
         /// <summary>
         /// What the budget counts.

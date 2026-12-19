@@ -6,6 +6,8 @@ namespace Armada.Server.Mcp
     using System.Text.Json;
     using System.Text.Json.Nodes;
     using Armada.Core.ApiSurface;
+    using Armada.Core.Enums;
+    using Armada.Server.Mcp.Tools;
 
     /// <summary>
     /// The arguments each entity type of the MCP <c>enumerate</c> tool reads, besides entityType and paging (AG-2.33). The
@@ -31,6 +33,24 @@ namespace Armada.Server.Mcp
         #region Private-Members
 
         private static readonly Dictionary<string, McpEnumerateFilterSet> _ByName = Index();
+
+        // The types whose reads take any text as a status. The others refuse an unknown one themselves.
+        private static readonly Dictionary<string, Type> _Statuses = new Dictionary<string, Type>(StringComparer.Ordinal)
+        {
+            { "objectives", typeof(ObjectiveStatusEnum) },
+            { "captains", typeof(CaptainStateEnum) },
+            { "missions", typeof(MissionStatusEnum) },
+            { "voyages", typeof(VoyageStatusEnum) },
+            { "releases", typeof(ReleaseStatusEnum) },
+            { "deployments", typeof(DeploymentStatusEnum) },
+            { "merge_queue", typeof(MergeStatusEnum) },
+            { "vessel_import_batch", typeof(VesselImportBatchStatusEnum) },
+            { "fleet_action_run", typeof(FleetActionRunStatusEnum) },
+            { "scratch_workspaces", typeof(ScratchWorkspaceStatusEnum) },
+            { "propagations", typeof(PropagationStateEnum) },
+            { "outward_posts", typeof(OutwardPostStateEnum) },
+            { "tool_servers", typeof(ToolServerHealthEnum) }
+        };
 
         #endregion
 
@@ -69,6 +89,30 @@ namespace Armada.Server.Mcp
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// The refusal of a call with a status its entity type does not have, or with an order or a date that cannot be
+        /// read. It would otherwise match nothing, or be left out without a word.
+        /// </summary>
+        /// <param name="entityType">Entity type as sent.</param>
+        /// <param name="args">Arguments as read.</param>
+        /// <returns>Notice, or null.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when args is null.</exception>
+        public static InvalidFilterNotice? CheckValues(string? entityType, EnumerateArgs args)
+        {
+            ArgumentNullException.ThrowIfNull(args);
+            McpEnumerateFilterSet? set = Find(entityType);
+            if (set == null) return null;
+            if (_Statuses.TryGetValue(set.Name, out Type? statuses))
+            {
+                InvalidFilterNotice? status = ListValueCheck.CheckStatus(statuses, args.Status);
+                if (status != null) return status;
+            }
+
+            return ListValueCheck.Read(typeof(EnumerationOrderEnum), "order", args.Order)
+                ?? ListValueCheck.Read(typeof(DateTime), "createdAfter", args.CreatedAfter)
+                ?? ListValueCheck.Read(typeof(DateTime), "createdBefore", args.CreatedBefore);
         }
 
         #endregion

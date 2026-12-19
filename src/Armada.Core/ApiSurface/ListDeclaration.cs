@@ -45,6 +45,11 @@ namespace Armada.Core.ApiSurface
         public ListPostQuerystringEnum PostQuerystring { get; private set; } = ListPostQuerystringEnum.Filters;
 
         /// <summary>
+        /// The enum the status filter names a value of, or null when the query type already says it or the list has no status.
+        /// </summary>
+        public Type? StatusType { get; private set; } = null;
+
+        /// <summary>
         /// Whether the list takes the paging fields: true when its query type is a <see cref="PagedQuery"/>.
         /// </summary>
         public bool Paged
@@ -90,6 +95,17 @@ namespace Armada.Core.ApiSurface
         public ListDeclaration PostReads(ListPostQuerystringEnum mode)
         {
             PostQuerystring = mode;
+            return this;
+        }
+
+        /// <summary>
+        /// Say which statuses the records of the list have.
+        /// </summary>
+        /// <typeparam name="T">The enum.</typeparam>
+        /// <returns>This declaration.</returns>
+        public ListDeclaration Statuses<T>() where T : struct, Enum
+        {
+            StatusType = typeof(T);
             return this;
         }
 

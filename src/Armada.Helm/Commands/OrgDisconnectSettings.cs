@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for the org disconnect command.
     /// </summary>
-    public class OrgDisconnectSettings : BaseSettings
+    public class OrgDisconnectSettings : OutputSettings
     {
         /// <summary>
         /// Team connection ID.

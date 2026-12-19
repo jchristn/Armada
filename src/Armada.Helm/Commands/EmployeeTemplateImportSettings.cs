@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings of armada employee-template import.
     /// </summary>
-    public class EmployeeTemplateImportSettings : BaseSettings
+    public class EmployeeTemplateImportSettings : OutputSettings
     {
         /// <summary>
         /// A role file, or a library name.

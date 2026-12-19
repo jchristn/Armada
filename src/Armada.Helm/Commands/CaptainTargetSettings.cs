@@ -8,7 +8,7 @@ namespace Armada.Helm.Commands
     /// <c>voyage create</c>. With none of <c>--captain</c>, <c>--login</c> or <c>--runtime</c> no target is sent and
     /// routing is exactly as in 1.5.0.
     /// </summary>
-    public class CaptainTargetSettings : BaseSettings
+    public class CaptainTargetSettings : OutputSettings
     {
         /// <summary>
         /// Run on this captain (ID or name).

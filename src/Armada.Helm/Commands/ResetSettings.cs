@@ -9,7 +9,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for the reset command.
     /// </summary>
-    public class ResetSettings : BaseSettings
+    public class ResetSettings : OutputSettings
     {
         /// <summary>
         /// Skip confirmation prompt.

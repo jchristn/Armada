@@ -158,7 +158,7 @@ profile. Look first, then grant:
 
 ```bash
 armada secret grant npm-publish --employee Publisher --vessel my-lib --variable NPM_TOKEN --preview
-armada secret grant npm-publish --employee Publisher --vessel my-lib --variable NPM_TOKEN --expires-days 30
+armada secret grant npm-publish --employee Publisher --vessel my-lib --variable NPM_TOKEN --days 30
 armada secret grant signing --employee Publisher --vessel my-lib --file --variable SIGNING_KEY_FILE --file-name key.pem
 armada secret grant test-db --workflow-profile wfp_abc123 --vessel my-lib --variable TEST_DB_URL
 armada secret grants

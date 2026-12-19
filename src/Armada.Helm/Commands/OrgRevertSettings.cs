@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for <c>armada org revert</c>.
     /// </summary>
-    public class OrgRevertSettings : BaseSettings
+    public class OrgRevertSettings : OutputSettings
     {
         /// <summary>
         /// Manifest apply id.

@@ -12,7 +12,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for voyage show command.
     /// </summary>
-    public class VoyageShowSettings : BaseSettings
+    public class VoyageShowSettings : OutputSettings
     {
         /// <summary>
         /// Voyage identifier or title.

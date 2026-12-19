@@ -11,7 +11,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for fleet remove command.
     /// </summary>
-    public class FleetRemoveSettings : BaseSettings
+    public class FleetRemoveSettings : OutputSettings
     {
         /// <summary>
         /// Fleet name or ID.

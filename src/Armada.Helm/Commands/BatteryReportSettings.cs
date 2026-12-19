@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for the battery report command.
     /// </summary>
-    public class BatteryReportSettings : BaseSettings
+    public class BatteryReportSettings : OutputSettings
     {
         /// <summary>
         /// Gate report ID (gate- prefix); omit for the latest report.

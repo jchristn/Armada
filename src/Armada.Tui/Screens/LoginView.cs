@@ -511,7 +511,7 @@ namespace Armada.Tui.Screens
                         return;
                     }
 
-                    ServerProfile profile = _Context.Prefs.UpsertProfile(uri.Authority, uri.GetLeftPart(UriPartial.Authority));
+                    ServerProfile profile = _Context.Prefs.UpsertProfile(uri.Authority, uri.GetLeftPart(UriPartial.Path).TrimEnd('/'));
                     _Context.Prefs.Save();
                     SwitchTo(profile);
                 });

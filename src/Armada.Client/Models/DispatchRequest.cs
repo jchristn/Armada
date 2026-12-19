@@ -1,10 +1,13 @@
 namespace Armada.Client.Models
 {
     using System;
+    using System.Collections.Generic;
     using Armada.Core.Enums;
 
     /// <summary>
-    /// One mission to dispatch (also used inside a voyage create request).
+    /// One mission to dispatch, on its own or inside a voyage create request. <see cref="Key"/>, <see cref="ParentKey"/>,
+    /// <see cref="OwnedPaths"/>, <see cref="Estimate"/> and <see cref="Verifier"/> are for a voyage: the Admiral refuses them on
+    /// a mission dispatched on its own.
     /// </summary>
     public class DispatchRequest
     {
@@ -45,6 +48,11 @@ namespace Armada.Client.Models
         /// Optional Key of an earlier mission in the same voyage create request; this mission becomes its child.
         /// </summary>
         public string? ParentKey { get; set; } = null;
+
+        /// <summary>
+        /// Files or directories (trailing slash) this mission may change.
+        /// </summary>
+        public List<string>? OwnedPaths { get; set; } = null;
 
         /// <summary>
         /// Optional branch relationship to the parent: New, ContinueParent or ForkFromParent.

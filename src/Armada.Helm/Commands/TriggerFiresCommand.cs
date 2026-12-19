@@ -17,12 +17,12 @@ namespace Armada.Helm.Commands
     /// List the fires of a trigger: every delivery it received and what it started.
     /// </summary>
     [Description("List the fires of a trigger")]
-    public class TriggerFiresCommand : BaseCommand<TriggerIdSettings>
+    public class TriggerFiresCommand : BaseCommand<TriggerRecordsSettings>
     {
         /// <inheritdoc />
-        public override async Task<int> ExecuteAsync(CommandContext context, TriggerIdSettings settings, CancellationToken cancellationToken)
+        public override async Task<int> ExecuteAsync(CommandContext context, TriggerRecordsSettings settings, CancellationToken cancellationToken)
         {
-            EnumerationResult<TriggerFire>? page = await PostAsync<EnumerationResult<TriggerFire>>("/api/v1/triggers/" + Uri.EscapeDataString(settings.Name) + "/fires/enumerate", new { MaxResults = 50 }).ConfigureAwait(false);
+            EnumerationResult<TriggerFire>? page = await PostAsync<EnumerationResult<TriggerFire>>("/api/v1/triggers/" + Uri.EscapeDataString(settings.Name) + "/fires/enumerate", settings.ApplyPaging(new PagedQuery(), 50)).ConfigureAwait(false);
             List<TriggerFire> fires = page?.Objects ?? new List<TriggerFire>();
             if (IsJsonMode(settings))
             {
@@ -42,6 +42,7 @@ namespace Armada.Helm.Commands
             }
 
             AnsiConsole.Write(table);
+            TableRenderer.RenderPaginationHeader(page!);
             foreach (TriggerFireOutcomeEnum outcome in fires.Select(f => f.Outcome).Distinct())
             {
                 string? advice = TriggerText.Advice(outcome);

@@ -913,7 +913,7 @@ namespace Armada.Server.WebSocket
                 : WebSocketClientCredential.FromToken(credentials.TokenHeader!);
         }
 
-        private static WebSocketCredentials ExtractCredentials(HttpContextBase ctx)
+        internal static WebSocketCredentials ExtractCredentials(HttpContextBase ctx)
         {
             WebSocketCredentials credentials = new WebSocketCredentials();
             credentials.AuthorizationHeader = ctx.Request.Headers.Get("Authorization");
@@ -967,7 +967,8 @@ namespace Armada.Server.WebSocket
                 }
 
                 string errorJson = JsonSerializer.Serialize(
-                    new { type = "error", message = "Unknown route: " + (route ?? "null") + ". Send a message with route 'subscribe' or 'command'" },
+                    new { type = "error", message = (routeMessage == null ? "The message is not a JSON object" : route == null ? "The message has no route" : "Unknown route: " + route)
+                        + ". Send a message with route 'subscribe' or 'command', such as {\"route\": \"command\", \"action\": \"status\"}" },
                     _JsonOptions);
                 EnqueueFrame(client, errorJson);
             }

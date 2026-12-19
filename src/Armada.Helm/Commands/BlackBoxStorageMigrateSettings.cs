@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for <c>armada blackbox storage migrate</c>.
     /// </summary>
-    public class BlackBoxStorageMigrateSettings : BaseSettings
+    public class BlackBoxStorageMigrateSettings : OutputSettings
     {
         /// <summary>
         /// Target.

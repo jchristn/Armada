@@ -12,7 +12,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for config show command.
     /// </summary>
-    public class ConfigShowSettings : BaseSettings
+    public class ConfigShowSettings : OutputSettings
     {
     }
 }

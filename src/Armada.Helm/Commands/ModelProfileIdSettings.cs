@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for model profile commands that take a profile ID.
     /// </summary>
-    public class ModelProfileIdSettings : BaseSettings
+    public class ModelProfileIdSettings : OutputSettings
     {
         /// <summary>
         /// Model profile ID (mdl_ prefix).

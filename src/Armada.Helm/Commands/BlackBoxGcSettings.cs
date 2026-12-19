@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for <c>armada blackbox gc</c>.
     /// </summary>
-    public class BlackBoxGcSettings : BaseSettings
+    public class BlackBoxGcSettings : OutputSettings
     {
         /// <summary>
         /// Dry run.

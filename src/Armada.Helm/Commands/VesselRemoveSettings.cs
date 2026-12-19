@@ -11,7 +11,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for vessel remove command.
     /// </summary>
-    public class VesselRemoveSettings : BaseSettings
+    public class VesselRemoveSettings : OutputSettings
     {
         /// <summary>
         /// Vessel name or ID.

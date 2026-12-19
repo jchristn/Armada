@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for the battery cancel command.
     /// </summary>
-    public class BatteryCancelSettings : BaseSettings
+    public class BatteryCancelSettings : OutputSettings
     {
         /// <summary>
         /// Run ID (bat_ prefix).

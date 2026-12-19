@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for <c>armada blackbox timeline</c>.
     /// </summary>
-    public class BlackBoxTimelineSettings : BlackBoxIdSettings
+    public class BlackBoxTimelineSettings : BlackBoxRecordsSettings
     {
         /// <summary>
         /// Newest first instead of oldest first.

@@ -795,7 +795,7 @@ namespace Armada.Helm
                     .WithExample("org", "disconnect", "tcn_abc");
                 org.AddCommand<OrgExportCommand>("export")
                     .WithDescription("Write the organization, or one subtree, as a manifest (YAML)")
-                    .WithExample("org", "export", "--out", "org.yaml")
+                    .WithExample("org", "export", "--output", "org.yaml")
                     .WithExample("org", "export", "\"Head of Platform\"");
                 org.AddCommand<OrgApplyCommand>("apply")
                     .WithDescription("Apply an organization manifest; --dry-run prints what it would do")

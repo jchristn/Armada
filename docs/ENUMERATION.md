@@ -43,8 +43,9 @@ WebSocket command, answers code `Removed` with the replacement and does nothing 
 own page on `POST /api/v1/check-runs/sync/github-actions`. `CollectionLimits.DefaultPageSize` and `MaxPageSize`, and
 settings such as `blackBox.sweeper.pageSize`, are not arguments of a list and keep their names.
 
-The CLI takes `--max-results`, `--skip` and `--continuation-token` on every list command and prints the token of the next
-records under the table. `--page` and `--page-size` print the removal notice.
+The CLI takes `--max-results`, `--skip` and `--continuation-token` on the list commands that print one page, and prints the
+token of the next records under the table. A list command without these options prints every record, and any other command
+refuses them. `--page` and `--page-size` print the removal notice.
 In `Armada.Client`, `PagedQuery.MoveNext(result)` and `ArmadaPaging.ReadAllAsync(query, fetch)` follow tokens.
 
 ### Continuation tokens

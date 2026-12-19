@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for creating or changing a standing order. On update, options left out stay as they are.
     /// </summary>
-    public class OrderWriteSettings : BaseSettings
+    public class OrderWriteSettings : OutputSettings
     {
         /// <summary>
         /// Order id, on update.

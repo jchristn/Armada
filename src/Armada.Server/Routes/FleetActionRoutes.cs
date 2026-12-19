@@ -281,7 +281,7 @@ namespace Armada.Server.Routes
             }
             catch (JsonException e)
             {
-                throw new ArgumentException("The request body is not valid JSON for " + typeof(T).Name + ": " + e.Message);
+                throw new ArgumentException(JsonValueErrorTranslator.Describe(e).Message);
             }
         }
 

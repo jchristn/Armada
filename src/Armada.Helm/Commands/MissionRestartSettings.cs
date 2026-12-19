@@ -13,7 +13,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for mission restart command.
     /// </summary>
-    public class MissionRestartSettings : BaseSettings
+    public class MissionRestartSettings : OutputSettings
     {
         /// <summary>
         /// Mission identifier or title.

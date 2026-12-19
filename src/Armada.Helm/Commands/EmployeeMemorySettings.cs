@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for the employee memory commands.
     /// </summary>
-    public class EmployeeMemorySettings : EmployeeNameSettings
+    public class EmployeeMemorySettings : EmployeeRecordsSettings
     {
         /// <summary>
         /// The note to show, change, pin, unpin or remove.

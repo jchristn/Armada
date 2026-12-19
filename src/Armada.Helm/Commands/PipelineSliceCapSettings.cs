@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for <c>armada pipeline slice-cap</c>.
     /// </summary>
-    public class PipelineSliceCapSettings : BaseSettings
+    public class PipelineSliceCapSettings : OutputSettings
     {
         /// <summary>
         /// Pipeline name.
