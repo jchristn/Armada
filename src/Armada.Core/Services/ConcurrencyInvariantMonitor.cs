@@ -100,6 +100,7 @@ namespace Armada.Core.Services
                 }
                 foreach (string key in _Previous.Keys.Where(key => !seen.Contains(key)).ToList()) _Previous.Remove(key);
                 ConcurrencyGaugeState.Publish(gauges);
+                await Secrets.VaultTelemetry.PublishExpiryAsync(_Database, DateTime.UtcNow, token).ConfigureAwait(false);
             }
             finally { _Gate.Release(); }
         }
