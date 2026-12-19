@@ -458,9 +458,20 @@ namespace Armada.Harbor
             LogBox.CaretIndex = text.LastIndexOf('\n') + 1;
         }
 
-        private Task RunLoopAsync(CancellationToken token)
+        private async Task RunLoopAsync(CancellationToken token)
         {
-            return _Host.RunAsync(token);
+            try
+            {
+                await _Host.RunAsync(token).ConfigureAwait(true);
+            }
+            catch (Exception ex)
+            {
+                // Nobody awaits this: unreported, the window would say Connecting for good.
+                if (token.IsCancellationRequested) return;
+                StopConnecting();
+                SetDetail("Could not start the link to the Admiral: " + ex.Message);
+                AppendInfo("The link could not start: " + ex.Message, HarborLogCategoryEnum.Link, HarborLogOutcomeEnum.Failed);
+            }
         }
 
         private void ShowRuntimes(List<HarborCapability> runtimes)

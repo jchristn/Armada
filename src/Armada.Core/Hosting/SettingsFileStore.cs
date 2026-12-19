@@ -176,6 +176,37 @@ namespace Armada.Core.Hosting
         }
 
         /// <summary>
+        /// The text of a settings file or, when it cannot be read, of its newest backup that can. A slip in a hand edit
+        /// would otherwise start the program with default settings, which then replace the file.
+        /// </summary>
+        /// <param name="path">Settings file.</param>
+        /// <param name="isReadable">Whether a text can be read as these settings.</param>
+        /// <returns>The text, or null when the file does not exist or no version can be read.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static string? ReadNewestReadable(string path, Func<string, bool> isReadable)
+        {
+            if (String.IsNullOrWhiteSpace(path)) throw new ArgumentNullException(nameof(path));
+            if (isReadable == null) throw new ArgumentNullException(nameof(isReadable));
+            if (!File.Exists(path)) return null;
+            List<string> versions = new List<string> { path };
+            versions.AddRange(ListBackupEntries(path).ConvertAll(entry => entry.Path));
+            foreach (string version in versions)
+            {
+                try
+                {
+                    string text = File.ReadAllText(version);
+                    if (isReadable(text)) return text;
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    // The next version may still be readable.
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
         /// The backups of a settings file, newest first.
         /// </summary>
         /// <param name="path">Settings file.</param>

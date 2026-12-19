@@ -4,8 +4,6 @@ namespace Armada.Core.Services
     using System.Collections.Concurrent;
     using System.Collections.Generic;
     using System.Linq;
-    using System.Net.Http;
-    using System.Text;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -26,13 +24,18 @@ namespace Armada.Core.Services
         /// only to addresses the guard allows (never loopback, private, link-local or other internal addresses), through
         /// its transport; a refused URL is recorded as a failed check run.
         /// </summary>
-        public OutboundUrlGuard? OutboundGuard { get; set; } = null;
+        public OutboundUrlGuard? OutboundGuard
+        {
+            get { return _Probes.OutboundGuard; }
+            set { _Probes.OutboundGuard = value; }
+        }
 
         private readonly string _Header = "[DeploymentService] ";
         private readonly DatabaseDriver _Database;
         private readonly WorkflowProfileService _WorkflowProfiles;
         private readonly DeploymentEnvironmentService _Environments;
         private readonly CheckRunService _CheckRuns;
+        private readonly DeploymentProbeRunner _Probes;
         private readonly LoggingModule _Logging;
         // The deployments this process deploys, verifies, rolls back or monitors now. One thing at a time happens to each.
         private readonly ConcurrentDictionary<string, byte> _Acting = new ConcurrentDictionary<string, byte>(StringComparer.Ordinal);
@@ -51,6 +54,7 @@ namespace Armada.Core.Services
             _WorkflowProfiles = workflowProfiles ?? throw new ArgumentNullException(nameof(workflowProfiles));
             _Environments = environments ?? throw new ArgumentNullException(nameof(environments));
             _CheckRuns = checkRuns ?? throw new ArgumentNullException(nameof(checkRuns));
+            _Probes = new DeploymentProbeRunner(_CheckRuns);
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
         }
 
@@ -144,6 +148,11 @@ namespace Armada.Core.Services
             if (request == null) throw new ArgumentNullException(nameof(request));
             CollectionBounds.Validate(request);
 
+            return await HoldAsync(id, () => UpdateCoreAsync(auth, id, request, token)).ConfigureAwait(false);
+        }
+
+        private async Task<Deployment> UpdateCoreAsync(AuthContext auth, string id, DeploymentUpsertRequest request, CancellationToken token)
+        {
             Deployment existing = await ReadAsync(auth, id, token).ConfigureAwait(false)
                 ?? throw new KeyNotFoundException("Deployment not found.");
 
@@ -271,6 +280,7 @@ namespace Armada.Core.Services
             DeploymentEnvironment environment = await _Environments.ReadAsync(auth, deployment.EnvironmentId, token).ConfigureAwait(false)
                 ?? throw new KeyNotFoundException("Environment not found or not accessible.");
             WorkflowProfile? profile = await _WorkflowProfiles.ResolveForVesselAsync(auth, vessel, deployment.WorkflowProfileId, token).ConfigureAwait(false);
+            await RequireDeployedAsync(deployment, token).ConfigureAwait(false);
 
             deployment.VerificationStatus = DeploymentVerificationStatusEnum.Running;
             deployment.LastUpdateUtc = DateTime.UtcNow;
@@ -278,6 +288,20 @@ namespace Armada.Core.Services
             EmitChanged(deployment);
 
             return await RunPostDeployVerificationAsync(auth, deployment, profile, environment, token).ConfigureAwait(false);
+        }
+
+        // A verification that passes ends as Succeeded, so there must be a deploy that worked to verify.
+        private async Task RequireDeployedAsync(Deployment deployment, CancellationToken token)
+        {
+            if (deployment.Status == DeploymentStatusEnum.Succeeded || deployment.Status == DeploymentStatusEnum.VerificationFailed) return;
+            if (deployment.Status == DeploymentStatusEnum.Failed && deployment.DeployCheckRunId != null && deployment.RollbackCheckRunId == null)
+            {
+                // The deploy worked and its verification was cut off.
+                CheckRun? deploy = await _Database.CheckRuns.ReadAsync(deployment.DeployCheckRunId, null, token).ConfigureAwait(false);
+                if (deploy?.Status == CheckRunStatusEnum.Passed) return;
+            }
+
+            throw new InvalidOperationException("There is no finished deploy to verify (status " + deployment.Status + ").");
         }
 
         /// <summary>
@@ -298,6 +322,8 @@ namespace Armada.Core.Services
         {
             Deployment deployment = await ReadAsync(auth, id, token).ConfigureAwait(false)
                 ?? throw new KeyNotFoundException("Deployment not found.");
+            if (deployment.Status == DeploymentStatusEnum.PendingApproval || deployment.Status == DeploymentStatusEnum.Denied || deployment.Status == DeploymentStatusEnum.RolledBack)
+                throw new InvalidOperationException("There is no deploy to roll back (status " + deployment.Status + ").");
             if (String.IsNullOrWhiteSpace(deployment.VesselId) || String.IsNullOrWhiteSpace(deployment.EnvironmentName))
                 throw new InvalidOperationException("Deployment is missing required vessel or environment links.");
 
@@ -326,7 +352,7 @@ namespace Armada.Core.Services
                 EnvironmentName = deployment.EnvironmentName,
                 Label = "Rollback " + deployment.EnvironmentName
             }, token).ConfigureAwait(false);
-            AppendCheckRun(deployment, rollbackRun.Id);
+            DeploymentProbeRunner.Link(deployment, rollbackRun.Id);
             deployment.RollbackCheckRunId = rollbackRun.Id;
 
             if (rollbackRun.Status != CheckRunStatusEnum.Passed)
@@ -355,7 +381,7 @@ namespace Armada.Core.Services
                     EnvironmentName = deployment.EnvironmentName,
                     Label = "Rollback Verify " + deployment.EnvironmentName
                 }, token).ConfigureAwait(false);
-                AppendCheckRun(deployment, verificationRun.Id);
+                DeploymentProbeRunner.Link(deployment, verificationRun.Id);
                 deployment.RollbackVerificationCheckRunId = verificationRun.Id;
                 if (verificationRun.Status != CheckRunStatusEnum.Passed)
                 {
@@ -393,12 +419,16 @@ namespace Armada.Core.Services
             if (auth == null) throw new ArgumentNullException(nameof(auth));
             if (String.IsNullOrWhiteSpace(id)) throw new ArgumentNullException(nameof(id));
 
-            Deployment? existing = await ReadAsync(auth, id, token).ConfigureAwait(false);
-            if (existing == null)
-                throw new KeyNotFoundException("Deployment not found.");
+            await HoldAsync(id, async () =>
+            {
+                Deployment? existing = await ReadAsync(auth, id, token).ConfigureAwait(false);
+                if (existing == null)
+                    throw new KeyNotFoundException("Deployment not found.");
 
-            await _Database.Deployments.DeleteAsync(id, BuildScopeQuery(auth), token).ConfigureAwait(false);
-            _Logging.Info(_Header + "deleted deployment " + id);
+                await _Database.Deployments.DeleteAsync(id, BuildScopeQuery(auth), token).ConfigureAwait(false);
+                _Logging.Info(_Header + "deleted deployment " + id);
+                return existing;
+            }).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -414,6 +444,11 @@ namespace Armada.Core.Services
             if (String.IsNullOrWhiteSpace(deploymentId)) throw new ArgumentNullException(nameof(deploymentId));
             if (checkRunIds == null) throw new ArgumentNullException(nameof(checkRunIds));
 
+            return await HoldAsync(deploymentId, () => LinkCoreAsync(auth, deploymentId, checkRunIds, token)).ConfigureAwait(false);
+        }
+
+        private async Task<Deployment> LinkCoreAsync(AuthContext auth, string deploymentId, IEnumerable<string> checkRunIds, CancellationToken token)
+        {
             Deployment deployment = await ReadAsync(auth, deploymentId, token).ConfigureAwait(false)
                 ?? throw new KeyNotFoundException("Deployment not found.");
 
@@ -424,7 +459,7 @@ namespace Armada.Core.Services
                 if (String.IsNullOrWhiteSpace(normalized))
                     continue;
 
-                AppendCheckRun(deployment, normalized);
+                DeploymentProbeRunner.Link(deployment, normalized);
                 changed = true;
             }
 
@@ -441,23 +476,35 @@ namespace Armada.Core.Services
         // second is refused. What ends in an exception or a cancel ends Failed, since nothing else would end it.
         private async Task<Deployment> ActAsync(string id, Func<Task<Deployment>> act)
         {
+            return await HoldAsync(id, async () =>
+            {
+                try
+                {
+                    return await act().ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    try
+                    {
+                        await FailInterruptedAsync(id, ex is OperationCanceledException ? "The call was cancelled while this ran." : ex.Message, CancellationToken.None).ConfigureAwait(false);
+                    }
+                    catch (Exception failed)
+                    {
+                        _Logging.Warn(_Header + "could not store that deployment " + id + " failed: " + failed.Message);
+                    }
+
+                    throw;
+                }
+            }).ConfigureAwait(false);
+        }
+
+        // An edit, a link or a delete writes the whole row, so it too waits its turn: it would undo what a running act stored.
+        private async Task<Deployment> HoldAsync(string id, Func<Task<Deployment>> act)
+        {
             if (!_Acting.TryAdd(id, 0)) throw new InvalidOperationException("Deployment " + id + " is being worked on. Wait until that ends.");
             try
             {
                 return await act().ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                try
-                {
-                    await FailInterruptedAsync(id, ex is OperationCanceledException ? "The call was cancelled while this ran." : ex.Message, CancellationToken.None).ConfigureAwait(false);
-                }
-                catch (Exception failed)
-                {
-                    _Logging.Warn(_Header + "could not store that deployment " + id + " failed: " + failed.Message);
-                }
-
-                throw;
             }
             finally
             {
@@ -468,28 +515,42 @@ namespace Armada.Core.Services
         private async Task<bool> FailInterruptedAsync(string id, string reason, CancellationToken token)
         {
             Deployment? deployment = await _Database.Deployments.ReadAsync(id, null, token).ConfigureAwait(false);
-            if (deployment == null || deployment.Status != DeploymentStatusEnum.Running && deployment.Status != DeploymentStatusEnum.RollingBack) return false;
-            deployment.Summary = (deployment.Status == DeploymentStatusEnum.RollingBack ? "The rollback" : "The deployment") + " did not finish. " + reason + " Check the environment before you go on.";
-            deployment.Status = DeploymentStatusEnum.Failed;
-            deployment.CompletedUtc = DateTime.UtcNow;
+            if (deployment == null) return false;
+            bool executing = deployment.Status == DeploymentStatusEnum.Running || deployment.Status == DeploymentStatusEnum.RollingBack;
+            if (!executing && deployment.VerificationStatus != DeploymentVerificationStatusEnum.Running) return false;
+            if (deployment.VerificationStatus == DeploymentVerificationStatusEnum.Running) deployment.VerificationStatus = DeploymentVerificationStatusEnum.NotRun;
+            string what = !executing ? "The verification" : deployment.Status == DeploymentStatusEnum.RollingBack ? "The rollback" : "The deployment";
+            deployment.Summary = what + " did not finish. " + reason + (executing ? " Check the environment before you go on." : " Verify again.");
+            if (executing)
+            {
+                deployment.Status = DeploymentStatusEnum.Failed;
+                deployment.CompletedUtc = DateTime.UtcNow;
+            }
+
             deployment.LastUpdateUtc = DateTime.UtcNow;
             deployment = await _Database.Deployments.UpdateAsync(deployment, token).ConfigureAwait(false);
             EmitChanged(deployment);
             return true;
         }
 
-        // Deployments that say they run and that no call of this process works on: the Admiral that ran them stopped.
+        // Deployments that say they run, or are verified, and that no call of this process works on: the Admiral that ran them stopped.
         private async Task FailAbandonedAsync(CancellationToken token)
         {
-            foreach (DeploymentStatusEnum status in new[] { DeploymentStatusEnum.Running, DeploymentStatusEnum.RollingBack })
+            DeploymentQuery[] unfinished = new[]
             {
-                foreach (Deployment open in await _Database.Deployments.EnumerateAllAsync(new DeploymentQuery { Status = status, MaxResults = 1000 }, token).ConfigureAwait(false))
+                new DeploymentQuery { Status = DeploymentStatusEnum.Running },
+                new DeploymentQuery { Status = DeploymentStatusEnum.RollingBack },
+                new DeploymentQuery { VerificationStatus = DeploymentVerificationStatusEnum.Running }
+            };
+            foreach (DeploymentQuery query in unfinished)
+            {
+                foreach (Deployment open in await _Database.Deployments.EnumerateAllAsync(query, token).ConfigureAwait(false))
                 {
                     if (!_Acting.TryAdd(open.Id, 0)) continue;
                     try
                     {
                         if (await FailInterruptedAsync(open.Id, "Armada stopped while it ran.", token).ConfigureAwait(false))
-                            _Logging.Warn(_Header + "deployment " + open.Id + " was cut off by a stop of the Admiral and is Failed");
+                            _Logging.Warn(_Header + "deployment " + open.Id + " was cut off by a stop of the Admiral");
                     }
                     finally
                     {
@@ -540,7 +601,7 @@ namespace Armada.Core.Services
                 Label = "Deploy " + environment.Name,
                 BranchName = deployment.SourceRef
             }, token).ConfigureAwait(false);
-            AppendCheckRun(deployment, deployRun.Id);
+            DeploymentProbeRunner.Link(deployment, deployRun.Id);
             deployment.DeployCheckRunId = deployRun.Id;
 
             if (deployRun.Status != CheckRunStatusEnum.Passed)
@@ -555,7 +616,9 @@ namespace Armada.Core.Services
                 return deployment;
             }
 
+            // Stored before the verification, which may be cut off: the deploy itself is done.
             deployment.Summary = deployRun.Summary ?? "Deployment command completed.";
+            deployment = await _Database.Deployments.UpdateAsync(deployment, token).ConfigureAwait(false);
             return await RunPostDeployVerificationAsync(auth, deployment, resolvedProfile, environment, token).ConfigureAwait(false);
         }
 
@@ -594,7 +657,7 @@ namespace Armada.Core.Services
                     Label = "Smoke " + environment.Name
                 }, token).ConfigureAwait(false);
                 verificationRuns.Add(smokeRun);
-                AppendCheckRun(deployment, smokeRun.Id);
+                DeploymentProbeRunner.Link(deployment, smokeRun.Id);
                 deployment.SmokeTestCheckRunId = smokeRun.Id;
             }
 
@@ -603,9 +666,9 @@ namespace Armada.Core.Services
             if (!String.IsNullOrWhiteSpace(baseUrl) && !String.IsNullOrWhiteSpace(healthEndpoint))
             {
                 anyVerificationConfigured = true;
-                CheckRun healthRun = await ExecuteHealthCheckAsync(deployment, baseUrl!, healthEndpoint!, token).ConfigureAwait(false);
+                CheckRun healthRun = await _Probes.CheckHealthAsync(deployment, baseUrl!, healthEndpoint!, token).ConfigureAwait(false);
                 verificationRuns.Add(healthRun);
-                AppendCheckRun(deployment, healthRun.Id);
+                DeploymentProbeRunner.Link(deployment, healthRun.Id);
                 deployment.HealthCheckRunId = healthRun.Id;
             }
 
@@ -615,11 +678,10 @@ namespace Armada.Core.Services
             if (definitions.Count > 0)
             {
                 anyVerificationConfigured = true;
-                List<CheckRun> definitionRuns = await ExecuteVerificationDefinitionsAsync(
+                List<CheckRun> definitionRuns = await _Probes.VerifyAsync(
                     deployment,
                     environment,
                     definitions,
-                    CheckRunTypeEnum.DeploymentVerification,
                     "Verify ",
                     token).ConfigureAwait(false);
 
@@ -648,7 +710,7 @@ namespace Armada.Core.Services
                     Label = "Deploy Verify " + environment.Name
                 }, token).ConfigureAwait(false);
                 verificationRuns.Add(verifyRun);
-                AppendCheckRun(deployment, verifyRun.Id);
+                DeploymentProbeRunner.Link(deployment, verifyRun.Id);
                 deployment.DeploymentVerificationCheckRunId = verifyRun.Id;
             }
 
@@ -702,85 +764,6 @@ namespace Armada.Core.Services
             return deployment;
         }
 
-        private async Task<CheckRun> ExecuteHealthCheckAsync(
-            Deployment deployment,
-            string baseUrl,
-            string healthEndpoint,
-            CancellationToken token)
-        {
-            string url = BuildAbsoluteUrl(baseUrl, healthEndpoint);
-            DateTime startedUtc = DateTime.UtcNow;
-
-            using HttpClient client = OutboundGuard != null ? OutboundGuard.CreateHttpClient() : new HttpClient();
-            HttpResponseMessage response;
-            string body;
-            try
-            {
-                if (OutboundGuard != null) await OutboundGuard.EnsureAllowedAsync(url, "healthEndpoint", token).ConfigureAwait(false);
-                response = await client.GetAsync(url, token).ConfigureAwait(false);
-                body = await response.Content.ReadAsStringAsync(token).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                return await _CheckRuns.RecordCompletedAsync(new CheckRun
-                {
-                    TenantId = deployment.TenantId,
-                    UserId = deployment.UserId,
-                    WorkflowProfileId = deployment.WorkflowProfileId,
-                    VesselId = deployment.VesselId,
-                    MissionId = deployment.MissionId,
-                    VoyageId = deployment.VoyageId,
-                    DeploymentId = deployment.Id,
-                    Label = "Health " + deployment.EnvironmentName,
-                    Type = CheckRunTypeEnum.HealthCheck,
-                    Source = CheckRunSourceEnum.Armada,
-                    Status = CheckRunStatusEnum.Failed,
-                    EnvironmentName = deployment.EnvironmentName,
-                    Command = "GET " + url,
-                    Output = ex.ToString(),
-                    Summary = "Health probe failed: " + ex.Message,
-                    StartedUtc = startedUtc,
-                    CompletedUtc = DateTime.UtcNow,
-                    CreatedUtc = startedUtc,
-                    LastUpdateUtc = DateTime.UtcNow,
-                    DurationMs = Convert.ToInt64(Math.Round((DateTime.UtcNow - startedUtc).TotalMilliseconds)),
-                    ExitCode = -1
-                }, token).ConfigureAwait(false);
-            }
-
-            bool success = response.IsSuccessStatusCode;
-            string output = "GET " + url + Environment.NewLine + Environment.NewLine
-                + "HTTP " + ((int)response.StatusCode).ToString() + Environment.NewLine
-                + body;
-
-            return await _CheckRuns.RecordCompletedAsync(new CheckRun
-            {
-                TenantId = deployment.TenantId,
-                UserId = deployment.UserId,
-                WorkflowProfileId = deployment.WorkflowProfileId,
-                VesselId = deployment.VesselId,
-                MissionId = deployment.MissionId,
-                VoyageId = deployment.VoyageId,
-                DeploymentId = deployment.Id,
-                Label = "Health " + deployment.EnvironmentName,
-                Type = CheckRunTypeEnum.HealthCheck,
-                Source = CheckRunSourceEnum.Armada,
-                Status = success ? CheckRunStatusEnum.Passed : CheckRunStatusEnum.Failed,
-                EnvironmentName = deployment.EnvironmentName,
-                Command = "GET " + url,
-                Output = output,
-                Summary = success
-                    ? "Health probe returned HTTP " + ((int)response.StatusCode).ToString() + "."
-                    : "Health probe returned HTTP " + ((int)response.StatusCode).ToString() + ".",
-                StartedUtc = startedUtc,
-                CompletedUtc = DateTime.UtcNow,
-                CreatedUtc = startedUtc,
-                LastUpdateUtc = DateTime.UtcNow,
-                DurationMs = Convert.ToInt64(Math.Round((DateTime.UtcNow - startedUtc).TotalMilliseconds)),
-                ExitCode = success ? 0 : 1
-            }, token).ConfigureAwait(false);
-        }
-
         /// <summary>
         /// Run configured rollout-monitoring checks for deployments whose monitoring windows are still active.
         /// </summary>
@@ -788,10 +771,7 @@ namespace Armada.Core.Services
         {
             await FailAbandonedAsync(token).ConfigureAwait(false);
             DateTime utcNow = DateTime.UtcNow;
-            List<Deployment> deployments = await _Database.Deployments.EnumerateAllAsync(new DeploymentQuery
-            {
-                MaxResults = 1000
-            }, token).ConfigureAwait(false);
+            List<Deployment> deployments = await _Database.Deployments.EnumerateAllAsync(new DeploymentQuery { Status = DeploymentStatusEnum.Succeeded }, token).ConfigureAwait(false);
 
             int monitoredCount = 0;
             foreach (Deployment deployment in deployments)
@@ -813,236 +793,44 @@ namespace Armada.Core.Services
                     continue;
                 }
 
-                Deployment updated;
                 if (!_Acting.TryAdd(deployment.Id, 0)) continue;
                 try
                 {
                     // A rollback or a new check may have ended since the list was read.
                     Deployment? current = await _Database.Deployments.ReadAsync(deployment.Id, null, token).ConfigureAwait(false);
                     if (current == null || !ShouldMonitorDeployment(current, utcNow)) continue;
-                    updated = await RunRolloutMonitoringPassAsync(current, environment, token).ConfigureAwait(false);
+                    Deployment updated = await RunRolloutMonitoringPassAsync(current, environment, token).ConfigureAwait(false);
+                    monitoredCount += 1;
+
+                    if (updated.Status == DeploymentStatusEnum.VerificationFailed
+                        && environment.AlertOnRegression
+                        && (!updated.LastRegressionAlertUtc.HasValue
+                            || updated.LastRegressionAlertUtc.Value < updated.LastMonitoredUtc))
+                    {
+                        updated.LastRegressionAlertUtc = updated.LastMonitoredUtc;
+                        updated.LastUpdateUtc = DateTime.UtcNow;
+                        updated = await _Database.Deployments.UpdateAsync(updated, token).ConfigureAwait(false);
+                        EmitChanged(updated);
+                    }
                 }
                 catch (CollectionLimitExceededException limit)
                 {
                     // The deployment has as many linked check runs as it may hold; stop monitoring it rather than run
                     // checks whose results could not be linked.
                     _Logging.Warn(_Header + "rollout monitoring skipped for deployment " + deployment.Id + ": " + limit.Message);
-                    continue;
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    // One deployment that cannot be checked does not keep the others from being watched.
+                    _Logging.Warn(_Header + "rollout monitoring of deployment " + deployment.Id + " failed: " + ex.Message);
                 }
                 finally
                 {
                     _Acting.TryRemove(deployment.Id, out _);
                 }
-
-                monitoredCount += 1;
-
-                if (updated.Status == DeploymentStatusEnum.VerificationFailed
-                    && environment.AlertOnRegression
-                    && (!updated.LastRegressionAlertUtc.HasValue
-                        || updated.LastRegressionAlertUtc.Value < updated.LastMonitoredUtc))
-                {
-                    updated.LastRegressionAlertUtc = updated.LastMonitoredUtc;
-                    updated.LastUpdateUtc = DateTime.UtcNow;
-                    updated = await _Database.Deployments.UpdateAsync(updated, token).ConfigureAwait(false);
-                    EmitChanged(updated);
-                }
             }
 
             return monitoredCount;
-        }
-
-        private async Task<List<CheckRun>> ExecuteVerificationDefinitionsAsync(
-            Deployment deployment,
-            DeploymentEnvironment environment,
-            List<DeploymentVerificationDefinition> definitions,
-            CheckRunTypeEnum type,
-            string labelPrefix,
-            CancellationToken token)
-        {
-            // Refuse before running anything when the runs could not all be linked.
-            EnsureCheckRunCapacity(deployment, definitions.Count);
-            List<CheckRun> runs = new List<CheckRun>();
-            foreach (DeploymentVerificationDefinition definition in definitions)
-            {
-                CheckRun run = await ExecuteVerificationDefinitionAsync(
-                    deployment,
-                    environment,
-                    definition,
-                    type,
-                    labelPrefix,
-                    token).ConfigureAwait(false);
-                runs.Add(run);
-                AppendCheckRun(deployment, run.Id);
-            }
-
-            return runs;
-        }
-
-        private async Task<CheckRun> ExecuteVerificationDefinitionAsync(
-            Deployment deployment,
-            DeploymentEnvironment environment,
-            DeploymentVerificationDefinition definition,
-            CheckRunTypeEnum type,
-            string labelPrefix,
-            CancellationToken token)
-        {
-            string baseUrl = Normalize(environment.BaseUrl) ?? String.Empty;
-            string method = String.IsNullOrWhiteSpace(definition.Method)
-                ? "GET"
-                : definition.Method.Trim().ToUpperInvariant();
-            DateTime startedUtc = DateTime.UtcNow;
-
-            string url;
-            if (TryParseHttpUrl(definition.Path, out Uri? absolute))
-            {
-                url = absolute!.ToString();
-            }
-            else if (!String.IsNullOrWhiteSpace(baseUrl))
-            {
-                url = BuildAbsoluteUrl(baseUrl, definition.Path);
-            }
-            else
-            {
-                return await _CheckRuns.RecordCompletedAsync(new CheckRun
-                {
-                    TenantId = deployment.TenantId,
-                    UserId = deployment.UserId,
-                    WorkflowProfileId = deployment.WorkflowProfileId,
-                    VesselId = deployment.VesselId,
-                    MissionId = deployment.MissionId,
-                    VoyageId = deployment.VoyageId,
-                    DeploymentId = deployment.Id,
-                    Label = labelPrefix + definition.Name,
-                    Type = type,
-                    Source = CheckRunSourceEnum.Armada,
-                    Status = CheckRunStatusEnum.Failed,
-                    EnvironmentName = deployment.EnvironmentName,
-                    Command = method + " " + definition.Path,
-                    Output = "Verification definition uses a relative path but the environment base URL is empty.",
-                    Summary = definition.Name + " could not be executed because the environment base URL is not configured.",
-                    StartedUtc = startedUtc,
-                    CompletedUtc = DateTime.UtcNow,
-                    CreatedUtc = startedUtc,
-                    LastUpdateUtc = DateTime.UtcNow,
-                    DurationMs = Convert.ToInt64(Math.Round((DateTime.UtcNow - startedUtc).TotalMilliseconds)),
-                    ExitCode = -1
-                }, token).ConfigureAwait(false);
-            }
-
-            using HttpClient client = OutboundGuard != null ? OutboundGuard.CreateHttpClient() : new HttpClient();
-            using HttpRequestMessage request = new HttpRequestMessage(new HttpMethod(method), url);
-            Dictionary<string, string> requestHeaders = definition.Headers ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (KeyValuePair<string, string> header in requestHeaders)
-            {
-                if (!request.Headers.TryAddWithoutValidation(header.Key, header.Value))
-                {
-                    if (request.Content == null)
-                        request.Content = new StringContent(String.Empty, Encoding.UTF8, "application/json");
-                    request.Content.Headers.Remove(header.Key);
-                    request.Content.Headers.TryAddWithoutValidation(header.Key, header.Value);
-                }
-            }
-
-            if (!String.IsNullOrWhiteSpace(definition.RequestBody))
-            {
-                string contentType = requestHeaders.TryGetValue("Content-Type", out string? headerValue) && !String.IsNullOrWhiteSpace(headerValue)
-                    ? headerValue
-                    : "application/json";
-                request.Content = new StringContent(definition.RequestBody, Encoding.UTF8, contentType);
-            }
-
-            HttpResponseMessage response;
-            string responseBody;
-            try
-            {
-                if (OutboundGuard != null) await OutboundGuard.EnsureAllowedAsync(url, "path", token).ConfigureAwait(false);
-                response = await client.SendAsync(request, token).ConfigureAwait(false);
-                responseBody = await response.Content.ReadAsStringAsync(token).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                return await _CheckRuns.RecordCompletedAsync(new CheckRun
-                {
-                    TenantId = deployment.TenantId,
-                    UserId = deployment.UserId,
-                    WorkflowProfileId = deployment.WorkflowProfileId,
-                    VesselId = deployment.VesselId,
-                    MissionId = deployment.MissionId,
-                    VoyageId = deployment.VoyageId,
-                    DeploymentId = deployment.Id,
-                    Label = labelPrefix + definition.Name,
-                    Type = type,
-                    Source = CheckRunSourceEnum.Armada,
-                    Status = CheckRunStatusEnum.Failed,
-                    EnvironmentName = deployment.EnvironmentName,
-                    Command = method + " " + url,
-                    Output = ex.ToString(),
-                    Summary = definition.Name + " failed: " + ex.Message,
-                    StartedUtc = startedUtc,
-                    CompletedUtc = DateTime.UtcNow,
-                    CreatedUtc = startedUtc,
-                    LastUpdateUtc = DateTime.UtcNow,
-                    DurationMs = Convert.ToInt64(Math.Round((DateTime.UtcNow - startedUtc).TotalMilliseconds)),
-                    ExitCode = -1
-                }, token).ConfigureAwait(false);
-            }
-
-            bool statusMatched = !definition.ExpectedStatusCode.HasValue
-                || (int)response.StatusCode == definition.ExpectedStatusCode.Value;
-            bool bodyMatched = String.IsNullOrWhiteSpace(definition.MustContainText)
-                || responseBody.IndexOf(definition.MustContainText, StringComparison.OrdinalIgnoreCase) >= 0;
-            bool success = statusMatched && bodyMatched;
-
-            StringBuilder outputBuilder = new StringBuilder();
-            outputBuilder.AppendLine(method + " " + url);
-            foreach (KeyValuePair<string, string> header in requestHeaders)
-                outputBuilder.AppendLine(header.Key + ": " + header.Value);
-            if (!String.IsNullOrWhiteSpace(definition.RequestBody))
-            {
-                outputBuilder.AppendLine();
-                outputBuilder.AppendLine(definition.RequestBody);
-            }
-            outputBuilder.AppendLine();
-            outputBuilder.AppendLine("HTTP " + ((int)response.StatusCode).ToString());
-            foreach (KeyValuePair<string, IEnumerable<string>> header in response.Headers)
-                outputBuilder.AppendLine(header.Key + ": " + String.Join(", ", header.Value));
-            foreach (KeyValuePair<string, IEnumerable<string>> header in response.Content.Headers)
-                outputBuilder.AppendLine(header.Key + ": " + String.Join(", ", header.Value));
-            outputBuilder.AppendLine();
-            outputBuilder.Append(responseBody);
-
-            string summary;
-            if (!statusMatched && definition.ExpectedStatusCode.HasValue)
-                summary = definition.Name + " expected HTTP " + definition.ExpectedStatusCode.Value + " but received HTTP " + ((int)response.StatusCode).ToString() + ".";
-            else if (!bodyMatched)
-                summary = definition.Name + " response did not contain required text.";
-            else
-                summary = definition.Name + " returned HTTP " + ((int)response.StatusCode).ToString() + ".";
-
-            return await _CheckRuns.RecordCompletedAsync(new CheckRun
-            {
-                TenantId = deployment.TenantId,
-                UserId = deployment.UserId,
-                WorkflowProfileId = deployment.WorkflowProfileId,
-                VesselId = deployment.VesselId,
-                MissionId = deployment.MissionId,
-                VoyageId = deployment.VoyageId,
-                DeploymentId = deployment.Id,
-                Label = labelPrefix + definition.Name,
-                Type = type,
-                Source = CheckRunSourceEnum.Armada,
-                Status = success ? CheckRunStatusEnum.Passed : CheckRunStatusEnum.Failed,
-                EnvironmentName = deployment.EnvironmentName,
-                Command = method + " " + url,
-                Output = outputBuilder.ToString(),
-                Summary = summary,
-                StartedUtc = startedUtc,
-                CompletedUtc = DateTime.UtcNow,
-                CreatedUtc = startedUtc,
-                LastUpdateUtc = DateTime.UtcNow,
-                DurationMs = Convert.ToInt64(Math.Round((DateTime.UtcNow - startedUtc).TotalMilliseconds)),
-                ExitCode = success ? 0 : 1
-            }, token).ConfigureAwait(false);
         }
 
         private async Task<Deployment> RunRolloutMonitoringPassAsync(
@@ -1059,11 +847,10 @@ namespace Armada.Core.Services
             if (definitions.Count > 0)
             {
                 anyVerificationConfigured = true;
-                List<CheckRun> definitionRuns = await ExecuteVerificationDefinitionsAsync(
+                List<CheckRun> definitionRuns = await _Probes.VerifyAsync(
                     deployment,
                     environment,
                     definitions,
-                    CheckRunTypeEnum.DeploymentVerification,
                     "Monitor ",
                     token).ConfigureAwait(false);
                 verificationRuns.AddRange(definitionRuns);
@@ -1076,9 +863,9 @@ namespace Armada.Core.Services
             if (!String.IsNullOrWhiteSpace(baseUrl) && !String.IsNullOrWhiteSpace(healthEndpoint))
             {
                 anyVerificationConfigured = true;
-                CheckRun healthRun = await ExecuteHealthCheckAsync(deployment, baseUrl!, healthEndpoint!, token).ConfigureAwait(false);
+                CheckRun healthRun = await _Probes.CheckHealthAsync(deployment, baseUrl!, healthEndpoint!, token).ConfigureAwait(false);
                 verificationRuns.Add(healthRun);
-                AppendCheckRun(deployment, healthRun.Id);
+                DeploymentProbeRunner.Link(deployment, healthRun.Id);
                 deployment.HealthCheckRunId = healthRun.Id;
             }
 
@@ -1358,30 +1145,6 @@ namespace Armada.Core.Services
             OnDeploymentChanged?.Invoke(deployment);
         }
 
-        private static string BuildAbsoluteUrl(string baseUrl, string healthEndpoint)
-        {
-            if (TryParseHttpUrl(healthEndpoint, out Uri? absolute))
-                return absolute!.ToString();
-            if (!baseUrl.EndsWith("/", StringComparison.Ordinal))
-                baseUrl += "/";
-            return new Uri(new Uri(baseUrl), healthEndpoint.TrimStart('/')).ToString();
-        }
-
-        /// <summary>
-        /// Parse an absolute http(s) URL. A rooted path such as <c>/api/health</c> is not treated as absolute:
-        /// on Linux and macOS <see cref="Uri.TryCreate(string, UriKind, out Uri)"/> accepts it as a
-        /// <c>file:///</c> URI, which would bypass the environment's base URL.
-        /// </summary>
-        private static bool TryParseHttpUrl(string? value, out Uri? uri)
-        {
-            uri = null;
-            if (String.IsNullOrWhiteSpace(value)) return false;
-            if (!Uri.TryCreate(value, UriKind.Absolute, out Uri? parsed)) return false;
-            if (parsed.Scheme != Uri.UriSchemeHttp && parsed.Scheme != Uri.UriSchemeHttps) return false;
-            uri = parsed;
-            return true;
-        }
-
         private static string BuildTitle(Vessel vessel, DeploymentEnvironment environment, Release? release)
         {
             if (release != null)
@@ -1401,28 +1164,6 @@ namespace Armada.Core.Services
             if (anyFailed)
                 return DeploymentVerificationStatusEnum.Failed;
             return DeploymentVerificationStatusEnum.Partial;
-        }
-
-        private static void AppendCheckRun(Deployment deployment, string? checkRunId)
-        {
-            if (deployment == null || String.IsNullOrWhiteSpace(checkRunId))
-                return;
-            if (deployment.CheckRunIds.Contains(checkRunId, StringComparer.OrdinalIgnoreCase))
-                return;
-            // The link list is bounded (docs/ENUMERATION.md): a link past the limit is rejected, never dropped. Every
-            // check run also carries its DeploymentId, so the full set stays readable through the check-run enumeration.
-            EnsureCheckRunCapacity(deployment, 1);
-            deployment.CheckRunIds.Add(checkRunId);
-        }
-
-        private static void EnsureCheckRunCapacity(Deployment deployment, int additional)
-        {
-            long wanted = (long)deployment.CheckRunIds.Count + additional;
-            if (wanted > CollectionLimits.MaxLinkedIds)
-                throw new CollectionLimitExceededException("CheckRunIds", CollectionLimits.MaxLinkedIds, wanted,
-                    "Deployment " + deployment.Id + " already links " + deployment.CheckRunIds.Count + " check runs; linking "
-                    + additional + " more would exceed the limit of " + CollectionLimits.MaxLinkedIds
-                    + ". Read its check runs with the check-run enumeration (deploymentId filter) and start a new deployment.");
         }
 
         private static void AddCandidate(HashSet<string> values, string? value)

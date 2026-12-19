@@ -135,7 +135,8 @@ namespace Armada.Harbor
 
         /// <summary>
         /// Load settings from the default path, applying defaults for any missing values and generating an
-        /// identity on first run.
+        /// identity on first run. A file that cannot be read gives the newest saved version that can, so this Harbor
+        /// keeps its identity and its credential.
         /// </summary>
         /// <returns>The loaded settings.</returns>
         public static HarborAppSettings Load()
@@ -145,12 +146,8 @@ namespace Armada.Harbor
 
             try
             {
-                if (File.Exists(path))
-                {
-                    string json = File.ReadAllText(path);
-                    HarborAppSettings? loaded = JsonSerializer.Deserialize<HarborAppSettings>(json);
-                    if (loaded != null) settings = loaded;
-                }
+                string? json = SettingsFileStore.ReadNewestReadable(path, text => Parse(text) != null);
+                if (json != null) settings = Parse(json)!;
             }
             catch
             {
@@ -361,6 +358,22 @@ namespace Armada.Harbor
         {
             string? overrideDir = Environment.GetEnvironmentVariable("ARMADA_HARBOR_HOME");
             return String.IsNullOrWhiteSpace(overrideDir) ? null : SettingsDirectory();
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private static HarborAppSettings? Parse(string json)
+        {
+            try
+            {
+                return JsonSerializer.Deserialize<HarborAppSettings>(json);
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
         }
 
         #endregion
