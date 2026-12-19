@@ -9,6 +9,7 @@ namespace Armada.DemoSeed.StandIns
     using System.Threading.Tasks;
     using Armada.Core.Enums;
     using Armada.Core.Services;
+    using Armada.DemoSeed.Organization;
 
     /// <summary>
     /// Plays one stage of a mission: it does what the duty asks and submits the result.
@@ -22,6 +23,8 @@ namespace Armada.DemoSeed.StandIns
         private static readonly Regex _Proposed = new Regex(@"Proposed: ([0-9.]+)\. ", RegexOptions.Compiled);
 
         private static readonly Regex _Published = new Regex(@"^Publish ([0-9][0-9A-Za-z.\-]*) of ", RegexOptions.Compiled | RegexOptions.Multiline);
+        private static readonly Regex _Update = new Regex(@"Update this repository to version ([0-9.]+) of what", RegexOptions.Compiled);
+        private static readonly Regex _Used = new Regex("Include=\"Larkspur.DesignKit\" Version=\"[^\"]+\"", RegexOptions.Compiled);
         private static readonly Regex _Short = new Regex(@"Mission: (.+?) Branch: ", RegexOptions.Compiled);
         private static readonly Regex _Role = new Regex(@"You are an Armada (architect|product manager|test engineer|linter|judge|usability engineer|worker) agent", RegexOptions.Compiled);
         private static readonly Regex _Tool = new Regex(@"armada_submit_(plan|verdict|result|triage|release|report)\b", RegexOptions.Compiled);
@@ -40,7 +43,7 @@ namespace Armada.DemoSeed.StandIns
         public StandInMission(string prompt, StandInTools tools, StandInVoice voice)
         {
             _Prompt = prompt ?? throw new ArgumentNullException(nameof(prompt));
-            _Instructions = prompt + String.Concat(new[] { "CLAUDE.md", "AGENTS.md", "GEMINI.md", "MUX.md" }.Where(File.Exists).Select(f => "\n" + File.ReadAllText(f)));
+            _Instructions = prompt + String.Concat(new[] { "CLAUDE.md", "AGENTS.override.md", "AGENTS.md", "GEMINI.md", "MUX.md" }.Where(File.Exists).Select(f => "\n" + File.ReadAllText(f)));
             _Tools = tools ?? throw new ArgumentNullException(nameof(tools));
             _Voice = voice ?? throw new ArgumentNullException(nameof(voice));
         }
@@ -81,7 +84,7 @@ namespace Armada.DemoSeed.StandIns
         private DutyEnum Duty()
         {
             if (Enum.TryParse(Environment.GetEnvironmentVariable("ARMADA_SUBMIT_DUTY"), true, out DutyEnum named)) return named;
-            string role = _Role.Match(_Prompt) is Match found && found.Success ? found.Groups[1].Value : "";
+            string role = _Role.Match(_Instructions) is Match found && found.Success ? found.Groups[1].Value : "";
             switch (role)
             {
                 case "architect": return DutyEnum.Plan;
@@ -93,11 +96,12 @@ namespace Armada.DemoSeed.StandIns
                 default: break;
             }
 
+            // A mission without an employee names no tool: it is plain work.
             Match tool = _Tool.Match(_Instructions);
             return tool.Success ? tool.Groups[1].Value switch
             {
                 "triage" => DutyEnum.Triage, "release" => DutyEnum.Release, "report" => DutyEnum.Research, "verdict" => DutyEnum.Judge, "plan" => DutyEnum.Plan, _ => DutyEnum.Build
-            } : DutyEnum.Record;
+            } : role == "worker" ? DutyEnum.Build : DutyEnum.Record;
         }
 
         private async Task PlanAsync()
@@ -120,6 +124,15 @@ namespace Armada.DemoSeed.StandIns
 
         private async Task BuildAsync()
         {
+            Match update = _Update.Match(_Instructions);
+            if (update.Success && File.Exists(DemoRepositories.StylesManifest))
+            {
+                string now = File.ReadAllText(DemoRepositories.StylesManifest);
+                Change(DemoRepositories.StylesManifest, _Used.Replace(now, "Include=\"Larkspur.DesignKit\" Version=\"" + update.Groups[1].Value + "\""));
+                await SubmitAsync("armada_submit_result", new { status = "complete", summary = "Uses Larkspur.DesignKit " + update.Groups[1].Value + " now." }).ConfigureAwait(false);
+                return;
+            }
+
             string file = _Owned.Matches(_Instructions).Select(m => m.Value).LastOrDefault(v => v == "src/checkout.js" || v.StartsWith("docs/changes/", StringComparison.Ordinal)) ?? FileFor(Title());
             Change(file, file == "src/checkout.js"
                 ? "import { cart, total } from './cart.js';\n\nexport function open() {\n  if (cart.length === 0) return { message: 'Your cart is empty. Choose something first.' };\n  return { items: cart, total: total(), first: cart[0].name };\n}\n"

@@ -29,7 +29,7 @@ export default function ReleasePropagations({ release, wantedId, canOpen }: { re
     }
   }, [release.id, t]);
   useEffect(() => { void load(); }, [load]);
-  useLiveRefresh(['propagation.'], () => void load());
+  useLiveRefresh(['propagation.', 'release.'], () => void load());
   useEffect(() => { if (wantedId && propagations.length > 0) document.getElementById(wantedId)?.scrollIntoView?.({ block: 'center' }); }, [wantedId, propagations.length]);
 
   async function act(call: () => Promise<unknown>, done: string) {

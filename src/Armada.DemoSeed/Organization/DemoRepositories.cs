@@ -9,6 +9,14 @@ namespace Armada.DemoSeed.Organization
     public static class DemoRepositories
     {
         /// <summary>
+        /// Where a site of the shop names the design kit it uses.
+        /// </summary>
+        public const string StylesManifest = "styles/Directory.Build.props";
+
+        // Only named here: a project file would have Armada build it, and these repositories build nothing.
+        private const string _Styles = "<Project>\n  <ItemGroup>\n    <PackageReference Include=\"Larkspur.DesignKit\" Version=\"2.3.0\" />\n  </ItemGroup>\n</Project>\n";
+
+        /// <summary>
         /// Files of each repository, by name.
         /// </summary>
         public static Dictionary<string, Dictionary<string, string>> All { get; } = new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal)
@@ -17,6 +25,7 @@ namespace Armada.DemoSeed.Organization
             {
                 ["README.md"] = "# Storefront\n\nThe shop that customers see. Open `index.html`.\n\nTests: `sh check.sh`\n",
                 ["index.html"] = "<!doctype html>\n<title>Larkspur Goods</title>\n<h1>Larkspur Goods</h1>\n<script type=\"module\" src=\"src/cart.js\"></script>\n",
+                [StylesManifest] = _Styles,
                 ["src/cart.js"] = "export const cart = [];\n\nexport function add(item) {\n  cart.push(item);\n}\n\nexport function total() {\n  return cart.reduce((sum, item) => sum + item.price, 0);\n}\n",
                 ["src/checkout.js"] = "import { cart, total } from './cart.js';\n\nexport function open() {\n  return { items: cart, total: total(), first: cart[0].name };\n}\n",
                 ["check.sh"] = "#!/bin/sh\nset -e\ntest -f src/cart.js\ntest -f src/checkout.js\necho \"2 checks passed\"\n"
@@ -31,6 +40,7 @@ namespace Armada.DemoSeed.Organization
             ["help-center"] = new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 ["README.md"] = "# Help center\n\nThe pages that answer customers.\n",
+                [StylesManifest] = _Styles,
                 ["docs/returns.md"] = "# Send something back\n\nYou have thirty days. Open the order and choose **Return**.\n",
                 ["docs/delivery.md"] = "# Delivery\n\nWe send orders within two working days.\n"
             },
