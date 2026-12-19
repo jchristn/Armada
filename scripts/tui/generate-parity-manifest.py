@@ -110,6 +110,22 @@ def main():
             ("/peers/:id", "PeerScreen", "One peer: the employees it reaches and its rates" + later)]:
         if not any(e["kind"] == "route" and e["key"] == key for e in entries):
             add("route", key, "extension", screen, "AG-4.27", notes)
+    feedback = " (the dashboard page comes with AG-7.25)"
+    for key, screen, notes in [
+            ("/findings", "FindingsScreen", "Opens the Findings list of Missions, Feedback" + feedback),
+            ("/findings/:id", "FindingScreen", "One finding: what is wrong, what was done, its dispute and its history" + feedback),
+            ("/disputes", "DisputesScreen", "Opens the Disputes list of Missions, Feedback" + feedback),
+            ("/disputes/:id", "FindingScreen", "Opens the finding in dispute" + feedback),
+            ("/escalations", "EscalationsScreen", "Opens the Escalations list of Missions, Feedback" + feedback),
+            ("/escalations/:id", "EscalationScreen", "One question that went up: its options, the levels it passed and the answer" + feedback),
+            ("/consults", "ConsultsScreen", "Opens the Consults list of Missions, Feedback" + feedback),
+            ("/consults/:id", "ConsultScreen", "One question between employees and its answer" + feedback),
+            ("/message-threads", "MessageThreadsScreen", "Opens the Messages list of Missions, Feedback" + feedback),
+            ("/message-threads/:id", "MessageThreadScreen", "One thread: its messages, who read them, and writing into it" + feedback)]:
+        if not any(e["kind"] == "route" and e["key"] == key for e in entries):
+            add("route", key, "extension", screen, "AG-7.24", notes)
+    if not any(e["kind"] == "tab" and e["key"] == "MissionsHub:feedback" for e in entries):
+        add("tab", "MissionsHub:feedback", "extension", "FeedbackScreen", "AG-7.24", "Feedback: findings, disputes, escalations, consults and messages" + feedback)
     for key, screen, workstream, notes in [
             ("OrganizationHub:directory", "DirectoryScreen", "AG-3.23", "Directory: find employees by words, duty, skill or tag, with how to reach each (the dashboard tab comes with AG-3.24)"),
             ("OrganizationHub:peers", "PeersScreen", "AG-4.27", "Peers: agent systems of others that may send tasks, what each may ask for" + later),

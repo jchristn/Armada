@@ -10,6 +10,7 @@ namespace Armada.Helm.Commands
     using Spectre.Console.Cli;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Helm.Rendering;
 
     /// <summary>
     /// Show the limits in force.
@@ -29,12 +30,11 @@ namespace Armada.Helm.Commands
             }
 
             if (guards == null) return 1;
-            Table table = new Table();
-            foreach (string column in new[] { "Limit", "Value", "From", "Guard" }) table.AddColumn(column);
+            Table table = OrganizationWords.TableWithId(null, "Limit", "Value", "From", "Guard");
             foreach (GuardExplanation guard in guards.Guards)
                 foreach (GuardLimitInForce limit in guard.Limits) table.AddRow(Markup.Escape(limit.Setting), GuardText.Limit(limit), GuardText.Source(limit), guard.Guard.ToString());
             AnsiConsole.Write(table);
-            AnsiConsole.MarkupLine("[dim]Change one with: armada guard set <limit> <value>. What one does: armada guard explain <guard>[/]");
+            AnsiConsole.MarkupLine("[dim]Change one with: armada guard set <limit> <value>[/]\n[dim]What one does: armada guard explain <guard>[/]");
             return 0;
         }
     }

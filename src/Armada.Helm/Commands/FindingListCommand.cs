@@ -6,7 +6,9 @@ namespace Armada.Helm.Commands
     using System.Threading.Tasks;
     using Spectre.Console;
     using Spectre.Console.Cli;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Helm.Rendering;
 
     /// <summary>
     /// List findings.
@@ -31,12 +33,12 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
-            Table table = new Table();
-            foreach (string column in new[] { "ID", "State", "Severity", "About", "From", "To", "Finding", "Created (UTC)" }) table.AddColumn(column);
+            Table table = OrganizationWords.TableWithId(null, "What is wrong", "State", "ID");
             foreach (Finding finding in page.Objects)
-                table.AddRow(Markup.Escape(finding.Id), finding.State.ToString(), finding.Severity.ToString(), finding.SubjectKind.ToString(), Markup.Escape(finding.AuthorEmployeeName ?? finding.AuthorUserId ?? ""),
-                    Markup.Escape(finding.AddresseeEmployeeName ?? finding.AddresseeUserId ?? ""), Markup.Escape(Short(finding.Scenario)), finding.CreatedUtc.ToString("yyyy-MM-dd HH:mm"));
+                table.AddRow(Markup.Escape(Short(finding.Scenario)) + "\n[dim]" + (finding.Severity == HandoffFindingSeverityEnum.Blocking ? "Blocks the work. " : "") + "From " + Markup.Escape(finding.AuthorEmployeeName ?? finding.AuthorUserId ?? "-") + " to " + Markup.Escape(finding.AddresseeEmployeeName ?? finding.AddresseeUserId ?? "-")
+                    + ", " + OrganizationWords.Time(finding.CreatedUtc) + "[/]", OrganizationWords.Say(finding.State) + (finding.Disposition == null ? "" : "\n[dim]" + OrganizationWords.Say(finding.Disposition) + "[/]"), Markup.Escape(finding.Id));
             AnsiConsole.Write(table);
+            TableRenderer.RenderPaginationHeader(page);
             return 0;
         }
 

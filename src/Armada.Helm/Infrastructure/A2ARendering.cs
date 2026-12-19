@@ -51,7 +51,7 @@ namespace Armada.Helm.Infrastructure
         {
             ArgumentNullException.ThrowIfNull(task);
             if (task.Status != null) WriteStatus(task.Id, task.Status.State, task.Status.Message);
-            foreach (Artifact artifact in task.Artifacts)
+            foreach (Artifact artifact in task.Artifacts ?? new List<Artifact>())
                 AnsiConsole.WriteLine(TextOf(artifact.Parts));
             if (!String.IsNullOrEmpty(task.ContextId)) AnsiConsole.MarkupLine("[dim]context " + Markup.Escape(task.ContextId) + "[/]");
         }

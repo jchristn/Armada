@@ -2,12 +2,15 @@ namespace Armada.Helm.Commands
 {
     using System;
     using System.ComponentModel;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
     using Spectre.Console;
     using Spectre.Console.Cli;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Helm.Infrastructure;
+    using Armada.Helm.Rendering;
 
     /// <summary>
     /// List disputes, or show one.
@@ -33,12 +36,13 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
-            Table table = new Table();
-            foreach (string column in new[] { "Finding", "State", "Waits for", "Raised by", "Rejected by", "Subject", "Decision" }) table.AddColumn(column);
+            EntityNames names = await ReadNamesAsync(page.Objects.SelectMany(d => new[] { d.Author.EmployeeId, d.Addressee.EmployeeId, d.HolderEmployeeId })).ConfigureAwait(false);
+            Table table = OrganizationWords.TableWithId(null, "What is disputed", "State", "Finding ID");
             foreach (Dispute item in page.Objects)
-                table.AddRow(Markup.Escape(item.Id), item.State.ToString(), Markup.Escape(item.State != DisputeStateEnum.Open ? "" : item.HolderEmployeeId ?? "a person"), Markup.Escape(item.Author.EmployeeId ?? ""),
-                    Markup.Escape(item.Addressee.EmployeeId ?? ""), Markup.Escape(item.Subject), item.Decision?.ToString() ?? "");
+                table.AddRow(Markup.Escape(item.Subject) + "\n[dim]" + Markup.Escape((names.Of(item.Author.EmployeeId) ?? "-") + " against " + (names.Of(item.Addressee.EmployeeId) ?? "-")) + "[/]",
+                    item.State == DisputeStateEnum.Open ? "Waits for " + Markup.Escape(names.Of(item.HolderEmployeeId) ?? "a person") : item.Decision == null ? OrganizationWords.Say(item.State) : OrganizationWords.Say(item.Decision), Markup.Escape(item.Id));
             AnsiConsole.Write(table);
+            TableRenderer.RenderPaginationHeader(page);
             return 0;
         }
 

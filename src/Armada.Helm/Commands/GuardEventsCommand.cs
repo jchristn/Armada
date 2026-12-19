@@ -4,12 +4,14 @@ namespace Armada.Helm.Commands
     using System.Collections.Generic;
     using System.ComponentModel;
     using System.Linq;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
     using Spectre.Console;
     using Spectre.Console.Cli;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Helm.Rendering;
 
     /// <summary>
     /// List the trips of the guards.
@@ -35,11 +37,13 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
-            Table table = new Table();
-            foreach (string column in new[] { "When (UTC)", "Guard", "Used / limit", "Lineage", "What happened" }) table.AddColumn(column);
+            Table table = OrganizationWords.TableWithId(null, "What happened", "When (UTC)", "Lineage ID");
             foreach (GuardEvent trip in page.Objects)
-                table.AddRow(trip.CreatedUtc.ToString("yyyy-MM-dd HH:mm"), trip.Guard.ToString(), trip.Used + " / " + trip.Limit, Markup.Escape(trip.LineageId ?? "-"), Markup.Escape(trip.Detail) + (trip.FreezeId == null ? "" : " [dim]" + Markup.Escape(trip.FreezeId) + "[/]"));
+                table.AddRow(Markup.Escape(trip.Detail), OrganizationWords.Time(trip.CreatedUtc), Markup.Escape(trip.LineageId ?? "-"));
             AnsiConsole.Write(table);
+            TableRenderer.RenderPaginationHeader(page);
+            foreach (GuardEvent trip in page.Objects.Where(t => t.FreezeId != null))
+                AnsiConsole.MarkupLine("[dim]" + trip.Guard + " of " + OrganizationWords.Time(trip.CreatedUtc) + " froze work:[/] " + Markup.Escape(trip.FreezeId!));
             return 0;
         }
     }

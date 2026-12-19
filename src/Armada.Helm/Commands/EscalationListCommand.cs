@@ -2,12 +2,15 @@ namespace Armada.Helm.Commands
 {
     using System;
     using System.ComponentModel;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
     using Spectre.Console;
     using Spectre.Console.Cli;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Helm.Infrastructure;
+    using Armada.Helm.Rendering;
 
     /// <summary>
     /// List escalations, or show one with its history.
@@ -33,12 +36,13 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
-            Table table = new Table();
-            foreach (string column in new[] { "ID", "State", "Waits for", "From", "Question", "Created (UTC)" }) table.AddColumn(column);
+            EntityNames names = await ReadNamesAsync(page.Objects.SelectMany(e => new[] { e.EmployeeId, e.HolderEmployeeId })).ConfigureAwait(false);
+            Table table = OrganizationWords.TableWithId(null, "Question", "State", "ID");
             foreach (Escalation item in page.Objects)
-                table.AddRow(Markup.Escape(item.Id), item.State.ToString(), Markup.Escape(item.State != EscalationStateEnum.Open ? "" : item.HolderEmployeeId ?? "a person"), Markup.Escape(item.EmployeeId ?? ""),
-                    Markup.Escape(item.Question.Length > 100 ? item.Question.Substring(0, 97) + "..." : item.Question), item.CreatedUtc.ToString("yyyy-MM-dd HH:mm"));
+                table.AddRow(Markup.Escape(item.Question.Length > 100 ? item.Question.Substring(0, 97) + "..." : item.Question) + "\n[dim]Asked by " + Markup.Escape(names.Of(item.EmployeeId) ?? "-") + ", " + OrganizationWords.Time(item.CreatedUtc) + "[/]",
+                    item.State == EscalationStateEnum.Open ? "Waits for " + Markup.Escape(names.Of(item.HolderEmployeeId) ?? "a person") : OrganizationWords.Say(item.State), Markup.Escape(item.Id));
             AnsiConsole.Write(table);
+            TableRenderer.RenderPaginationHeader(page);
             return 0;
         }
 

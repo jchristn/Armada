@@ -135,6 +135,22 @@
     },
     {
       "kind": "route",
+      "key": "/consults",
+      "status": "extension",
+      "tui": "ConsultsScreen",
+      "workstream": "AG-7.24",
+      "notes": "Opens the Consults list of Missions, Feedback (the dashboard page comes with AG-7.25)"
+    },
+    {
+      "kind": "route",
+      "key": "/consults/:id",
+      "status": "extension",
+      "tui": "ConsultScreen",
+      "workstream": "AG-7.24",
+      "notes": "One question between employees and its answer (the dashboard page comes with AG-7.25)"
+    },
+    {
+      "kind": "route",
       "key": "/conversations/:conversationId",
       "status": "implemented",
       "tui": "AskScreen",
@@ -167,6 +183,22 @@
     },
     {
       "kind": "route",
+      "key": "/disputes",
+      "status": "extension",
+      "tui": "DisputesScreen",
+      "workstream": "AG-7.24",
+      "notes": "Opens the Disputes list of Missions, Feedback (the dashboard page comes with AG-7.25)"
+    },
+    {
+      "kind": "route",
+      "key": "/disputes/:id",
+      "status": "extension",
+      "tui": "FindingScreen",
+      "workstream": "AG-7.24",
+      "notes": "Opens the finding in dispute (the dashboard page comes with AG-7.25)"
+    },
+    {
+      "kind": "route",
       "key": "/docks/:id",
       "status": "implemented",
       "tui": "DockScreen",
@@ -196,6 +228,22 @@
       "tui": "EnvironmentScreen",
       "workstream": "W5.2",
       "notes": "detail with verification definitions"
+    },
+    {
+      "kind": "route",
+      "key": "/escalations",
+      "status": "extension",
+      "tui": "EscalationsScreen",
+      "workstream": "AG-7.24",
+      "notes": "Opens the Escalations list of Missions, Feedback (the dashboard page comes with AG-7.25)"
+    },
+    {
+      "kind": "route",
+      "key": "/escalations/:id",
+      "status": "extension",
+      "tui": "EscalationScreen",
+      "workstream": "AG-7.24",
+      "notes": "One question that went up: its options, the levels it passed and the answer (the dashboard page comes with AG-7.25)"
     },
     {
       "kind": "route",
@@ -244,6 +292,22 @@
       "tui": "ExecutiveCreateScreen",
       "workstream": "AG-2.38",
       "notes": "template, starting point or single permissions, places and captains, with a live preview and a confirmation"
+    },
+    {
+      "kind": "route",
+      "key": "/findings",
+      "status": "extension",
+      "tui": "FindingsScreen",
+      "workstream": "AG-7.24",
+      "notes": "Opens the Findings list of Missions, Feedback (the dashboard page comes with AG-7.25)"
+    },
+    {
+      "kind": "route",
+      "key": "/findings/:id",
+      "status": "extension",
+      "tui": "FindingScreen",
+      "workstream": "AG-7.24",
+      "notes": "One finding: what is wrong, what was done, its dispute and its history (the dashboard page comes with AG-7.25)"
     },
     {
       "kind": "route",
@@ -300,6 +364,22 @@
       "tui": "MergeEntryScreen",
       "workstream": "W3.10",
       "notes": "fields, landing preview, test output, actions"
+    },
+    {
+      "kind": "route",
+      "key": "/message-threads",
+      "status": "extension",
+      "tui": "MessageThreadsScreen",
+      "workstream": "AG-7.24",
+      "notes": "Opens the Messages list of Missions, Feedback (the dashboard page comes with AG-7.25)"
+    },
+    {
+      "kind": "route",
+      "key": "/message-threads/:id",
+      "status": "extension",
+      "tui": "MessageThreadScreen",
+      "workstream": "AG-7.24",
+      "notes": "One thread: its messages, who read them, and writing into it (the dashboard page comes with AG-7.25)"
     },
     {
       "kind": "route",
@@ -895,6 +975,14 @@
     },
     {
       "kind": "tab",
+      "key": "MissionsHub:feedback",
+      "status": "extension",
+      "tui": "FeedbackScreen",
+      "workstream": "AG-7.24",
+      "notes": "Feedback: findings, disputes, escalations, consults and messages (the dashboard page comes with AG-7.25)"
+    },
+    {
+      "kind": "tab",
       "key": "MissionsHub:merge-queue",
       "status": "implemented",
       "tui": "MergeQueueScreen",
@@ -993,9 +1081,9 @@
       "kind": "tab",
       "key": "ServerHub:guards",
       "status": "implemented",
-      "tui": "FreezesScreen",
-      "workstream": "AG-2.38",
-      "notes": "Freezes"
+      "tui": "GuardSectionsScreen",
+      "workstream": "AG-7.24",
+      "notes": "Guards: freezes, the limits in force, what they stopped, and budgets"
     },
     {
       "kind": "tab",

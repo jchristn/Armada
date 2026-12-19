@@ -9,6 +9,7 @@ namespace Armada.Helm.Commands
     using Spectre.Console.Cli;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Helm.Rendering;
 
     /// <summary>
     /// List message threads, or show one with its messages.
@@ -34,13 +35,11 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
-            Table table = new Table();
-            table.AddColumn(new TableColumn("ID").NoWrap());
-            foreach (string column in new[] { "State", "Subject", "Messages", "Last message (UTC)" }) table.AddColumn(column);
+            Table table = OrganizationWords.TableWithId(null, "Subject", "State", "Messages", "ID");
             foreach (MessageThread thread in page.Objects)
-                table.AddRow(Markup.Escape(thread.Id), thread.State.ToString(), Markup.Escape(thread.Subject), thread.MessageCount.ToString(), thread.LastMessageUtc.ToString("yyyy-MM-dd HH:mm"));
+                table.AddRow(Markup.Escape(thread.Subject) + "\n[dim]Last message " + OrganizationWords.Time(thread.LastMessageUtc) + "[/]", OrganizationWords.Say(thread.State), thread.MessageCount.ToString(), Markup.Escape(thread.Id));
             AnsiConsole.Write(table);
-            if (page.TotalRecords > page.Objects.Count) AnsiConsole.MarkupLine("[dim]" + page.Objects.Count + " of " + page.TotalRecords + " threads.[/]");
+            TableRenderer.RenderPaginationHeader(page);
             return 0;
         }
 
