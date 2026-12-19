@@ -127,6 +127,17 @@ namespace Test.Shared.Suites.Services
                 AssertContains("OutsideRevealScope", run.StandardError, "the code");
             }));
 
+            cases.Add(CaseAsync("inbox_names_the_waiting_peer", "The inbox names the outside agent whose task waits for an approval", TestTags.Positive, async () =>
+            {
+                using RecordingAdmiralStub stub = new RecordingAdmiralStub();
+                InboxItem asked = new InboxItem { Id = "aap_peer", EntityId = "aap_peer", Kind = InboxItemKinds.Proposal, Title = "Dispatch the fix" };
+                stub.Replies["POST /api/v1/inbox/enumerate"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new EnumerationResult<InboxItem> { Objects = new List<InboxItem> { asked }, TotalRecords = 1 }));
+                stub.Replies["GET /api/v1/inbox/aap_peer"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new InboxItemDetail { Id = "aap_peer", Kind = "proposal", WaitingPeerName = "PartnerCo" }));
+                HelmCliRun run = await RunAsync(stub, "inbox").ConfigureAwait(false);
+                AssertEqual(0, run.ExitCode, run.StandardError + run.Output);
+                AssertContains("PartnerCo", run.Output, "who is waiting");
+            }));
+
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "The CLI's A2A client", cases: cases);
         }
 

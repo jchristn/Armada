@@ -12650,7 +12650,8 @@
         "Anything else waits for a person in Needs You.": "Todo lo demás espera a una persona en «Requiere tu atención».",
         "It may do nothing alone: every act they ask for waits for a person in Needs You.": "No puede hacer nada por su cuenta: cada acto que pidan espera a una persona en «Requiere tu atención».",
         "What it may do alone, it may also do because they ask. Anything else waits for a person in Needs You.": "Lo que puede hacer por su cuenta, también puede hacerlo porque se lo pidan. Todo lo demás espera a una persona en «Requiere tu atención».",
-        "What you allow here, {{name}} can have it do from now on too, and nobody is asked.": "Lo que permita aquí, {{name}} también podrá pedirle que lo haga a partir de ahora, sin que se pregunte a nadie."
+        "What you allow here, {{name}} can have it do from now on too, and nobody is asked.": "Lo que permita aquí, {{name}} también podrá pedirle que lo haga a partir de ahora, sin que se pregunte a nadie.",
+        "Everything across the fleet that is waiting on a decision or intervention from you.": "Todo lo que en la flota espera una decisión o intervención suya."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -24382,7 +24383,8 @@
         "Anything else waits for a person in Needs You.": "其他操作都会在“待你处理”中等待人工处理。",
         "It may do nothing alone: every act they ask for waits for a person in Needs You.": "它不能独自执行任何操作：他们要求的每个操作都会在“待你处理”中等待人工处理。",
         "What it may do alone, it may also do because they ask. Anything else waits for a person in Needs You.": "它可以独自执行的操作，也可能应他们的要求执行。其他操作都会在“待你处理”中等待人工处理。",
-        "What you allow here, {{name}} can have it do from now on too, and nobody is asked.": "您在此允许的操作，{{name}} 今后也可以让它执行，并且不会再询问任何人。"
+        "What you allow here, {{name}} can have it do from now on too, and nobody is asked.": "您在此允许的操作，{{name}} 今后也可以让它执行，并且不会再询问任何人。",
+        "Everything across the fleet that is waiting on a decision or intervention from you.": "整个舰队中等待您决定或处理的所有事项。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -36081,7 +36083,8 @@
         "Anything else waits for a person in Needs You.": "其他操作都會在「待你處理」中等待人工處理。",
         "It may do nothing alone: every act they ask for waits for a person in Needs You.": "它不能獨自執行任何操作：他們要求的每個操作都會在「待你處理」中等待人工處理。",
         "What it may do alone, it may also do because they ask. Anything else waits for a person in Needs You.": "它可以獨自執行的操作，也可能應他們的要求執行。其他操作都會在「待你處理」中等待人工處理。",
-        "What you allow here, {{name}} can have it do from now on too, and nobody is asked.": "您在此允許的操作，{{name}} 今後也可以讓它執行，並且不會再詢問任何人。"
+        "What you allow here, {{name}} can have it do from now on too, and nobody is asked.": "您在此允許的操作，{{name}} 今後也可以讓它執行，並且不會再詢問任何人。",
+        "Everything across the fleet that is waiting on a decision or intervention from you.": "整個艦隊中等待您決定或處理的所有事項。"
       },
       "sections": {}
     },
@@ -47743,7 +47746,8 @@
         "Anything else waits for a person in Needs You.": "其他嘢都會喺「等你處理」等人決定。",
         "It may do nothing alone: every act they ask for waits for a person in Needs You.": "佢乜都唔可以自己做：人哋叫佢做嘅每樣嘢都會喺「等你處理」等人決定。",
         "What it may do alone, it may also do because they ask. Anything else waits for a person in Needs You.": "佢可以自己做嘅嘢，人哋叫到都可能會做。其他嘢都會喺「等你處理」等人決定。",
-        "What you allow here, {{name}} can have it do from now on too, and nobody is asked.": "你喺度准許嘅嘢，{{name}} 之後都可以叫佢做，而且唔會再問人。"
+        "What you allow here, {{name}} can have it do from now on too, and nobody is asked.": "你喺度准許嘅嘢，{{name}} 之後都可以叫佢做，而且唔會再問人。",
+        "Everything across the fleet that is waiting on a decision or intervention from you.": "成個艦隊入面等緊你決定或者處理嘅所有嘢。"
       },
       "sections": {}
     },
@@ -59421,7 +59425,8 @@
         "Anything else waits for a person in Needs You.": "それ以外は「要対応」で人の判断を待ちます。",
         "It may do nothing alone: every act they ask for waits for a person in Needs You.": "単独でできることはありません。依頼された操作はすべて「要対応」で人の判断を待ちます。",
         "What it may do alone, it may also do because they ask. Anything else waits for a person in Needs You.": "単独でできることは、依頼されて行うこともあります。それ以外は「要対応」で人の判断を待ちます。",
-        "What you allow here, {{name}} can have it do from now on too, and nobody is asked.": "ここで許可した操作は、今後 {{name}} が依頼した場合にも、誰にも確認せずに行われます。"
+        "What you allow here, {{name}} can have it do from now on too, and nobody is asked.": "ここで許可した操作は、今後 {{name}} が依頼した場合にも、誰にも確認せずに行われます。",
+        "Everything across the fleet that is waiting on a decision or intervention from you.": "フリート全体で、あなたの判断または対応を待っているすべての項目です。"
       },
       "sections": {}
     },
@@ -71090,7 +71095,8 @@
         "Anything else waits for a person in Needs You.": "Alles andere wartet unter „Braucht Sie“ auf eine Person.",
         "It may do nothing alone: every act they ask for waits for a person in Needs You.": "Er darf nichts allein tun: Jede Handlung, um die sie bitten, wartet unter „Braucht Sie“ auf eine Person.",
         "What it may do alone, it may also do because they ask. Anything else waits for a person in Needs You.": "Was er allein tun darf, darf er auch tun, weil sie darum bitten. Alles andere wartet unter „Braucht Sie“ auf eine Person.",
-        "What you allow here, {{name}} can have it do from now on too, and nobody is asked.": "Was Sie hier erlauben, kann künftig auch {{name}} von ihm verlangen, ohne dass jemand gefragt wird."
+        "What you allow here, {{name}} can have it do from now on too, and nobody is asked.": "Was Sie hier erlauben, kann künftig auch {{name}} von ihm verlangen, ohne dass jemand gefragt wird.",
+        "Everything across the fleet that is waiting on a decision or intervention from you.": "Alles in der Flotte, was auf Ihre Entscheidung oder Ihr Eingreifen wartet."
       },
       "sections": {}
     },
@@ -82759,7 +82765,8 @@
         "Anything else waits for a person in Needs You.": "Tout le reste attend une personne dans « À votre attention ».",
         "It may do nothing alone: every act they ask for waits for a person in Needs You.": "Il ne peut rien faire seul : chaque acte qu'ils demandent attend une personne dans « À votre attention ».",
         "What it may do alone, it may also do because they ask. Anything else waits for a person in Needs You.": "Ce qu'il peut faire seul, il peut aussi le faire parce qu'ils le demandent. Tout le reste attend une personne dans « À votre attention ».",
-        "What you allow here, {{name}} can have it do from now on too, and nobody is asked.": "Ce que vous autorisez ici, {{name}} pourra aussi le lui faire faire désormais, sans que personne ne soit consulté."
+        "What you allow here, {{name}} can have it do from now on too, and nobody is asked.": "Ce que vous autorisez ici, {{name}} pourra aussi le lui faire faire désormais, sans que personne ne soit consulté.",
+        "Everything across the fleet that is waiting on a decision or intervention from you.": "Tout ce qui, dans la flotte, attend une décision ou une intervention de votre part."
       },
       "sections": {}
     },
@@ -94428,7 +94435,8 @@
         "Anything else waits for a person in Needs You.": "Tutto il resto attende una persona in «Richiede la tua attenzione».",
         "It may do nothing alone: every act they ask for waits for a person in Needs You.": "Non può fare nulla da solo: ogni azione che chiedono attende una persona in «Richiede la tua attenzione».",
         "What it may do alone, it may also do because they ask. Anything else waits for a person in Needs You.": "Ciò che può fare da solo, può farlo anche perché glielo chiedono. Tutto il resto attende una persona in «Richiede la tua attenzione».",
-        "What you allow here, {{name}} can have it do from now on too, and nobody is asked.": "Ciò che consenti qui, {{name}} potrà farglielo fare da ora in poi, senza che nessuno venga interpellato."
+        "What you allow here, {{name}} can have it do from now on too, and nobody is asked.": "Ciò che consenti qui, {{name}} potrà farglielo fare da ora in poi, senza che nessuno venga interpellato.",
+        "Everything across the fleet that is waiting on a decision or intervention from you.": "Tutto ciò che nella flotta attende una tua decisione o un tuo intervento."
       },
       "sections": {}
     }
