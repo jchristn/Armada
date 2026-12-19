@@ -31,6 +31,11 @@ namespace Armada.Core.Enums
         /// <summary>
         /// A Triage decision (<c>armada_submit_triage</c>, AG-6.13).
         /// </summary>
-        Triage
+        Triage,
+
+        /// <summary>
+        /// A release (<c>armada_submit_release</c>, AG-8.10).
+        /// </summary>
+        Release
     }
 }

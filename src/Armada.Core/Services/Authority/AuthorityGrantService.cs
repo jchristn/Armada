@@ -386,6 +386,7 @@ namespace Armada.Core.Services.Authority
             {
                 case AuthorityScopeKindEnum.Fleet: return (await _Database.Fleets.ReadAsync(tenantId, value, token).ConfigureAwait(false))?.Id;
                 case AuthorityScopeKindEnum.Vessel: return (await _Database.Vessels.ReadAsync(tenantId, value, token).ConfigureAwait(false))?.Id;
+                case AuthorityScopeKindEnum.Registry: return (await _Database.Registries.ReadAsync(tenantId, value, token).ConfigureAwait(false))?.Id;
                 case AuthorityScopeKindEnum.Captain: return (await _Database.Captains.ReadAsync(tenantId, value, token).ConfigureAwait(false))?.Id;
                 case AuthorityScopeKindEnum.Login: return (await _Database.RuntimeLogins.ReadAsync(tenantId, value, token).ConfigureAwait(false))?.Id;
                 case AuthorityScopeKindEnum.Pipeline:
@@ -473,6 +474,7 @@ namespace Armada.Core.Services.Authority
             {
                 case AuthorityScopeKindEnum.Fleet: name = (await _Database.Fleets.ReadAsync(tenantId, scope.Value, token).ConfigureAwait(false))?.Name; break;
                 case AuthorityScopeKindEnum.Vessel: name = (await _Database.Vessels.ReadAsync(tenantId, scope.Value, token).ConfigureAwait(false))?.Name; break;
+                case AuthorityScopeKindEnum.Registry: name = (await _Database.Registries.ReadAsync(tenantId, scope.Value, token).ConfigureAwait(false))?.Name; break;
                 case AuthorityScopeKindEnum.Captain: name = (await _Database.Captains.ReadAsync(tenantId, scope.Value, token).ConfigureAwait(false))?.Name; break;
                 case AuthorityScopeKindEnum.Login: name = (await _Database.RuntimeLogins.ReadAsync(tenantId, scope.Value, token).ConfigureAwait(false))?.Name; break;
                 case AuthorityScopeKindEnum.Pipeline: name = (await _Database.Pipelines.ReadAsync(scope.Value, token).ConfigureAwait(false))?.Name; break;

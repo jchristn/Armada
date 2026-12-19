@@ -240,9 +240,10 @@ namespace Armada.Core.Services.Releases
         public async Task<List<RegistryKeyStatus>> KeysNeedingAttentionAsync(string tenantId, CancellationToken token = default)
         {
             Dictionary<string, RegistryKeyStatus> keys = new Dictionary<string, RegistryKeyStatus>(StringComparer.Ordinal);
-            for (int page = 1; ; page++)
+            EnumerationQuery query = new EnumerationQuery { MaxResults = CollectionLimits.MaxConfigItems };
+            while (true)
             {
-                EnumerationResult<PackageRegistry> batch = await _Database.Registries.EnumerateAsync(new EnumerationQuery { PageNumber = page, PageSize = CollectionLimits.MaxConfigItems }, tenantId, token).ConfigureAwait(false);
+                EnumerationResult<PackageRegistry> batch = await _Database.Registries.EnumerateAsync(query, tenantId, token).ConfigureAwait(false);
                 foreach (PackageRegistry registry in batch.Objects)
                 {
                     RegistryKeyStatus? status = await StatusAsync(registry, token).ConfigureAwait(false);
@@ -263,7 +264,8 @@ namespace Armada.Core.Services.Releases
                     }
                 }
 
-                if (batch.Objects.Count < CollectionLimits.MaxConfigItems) break;
+                if (batch.ContinuationToken == null) break;
+                query = new EnumerationQuery { MaxResults = CollectionLimits.MaxConfigItems, ContinuationToken = batch.ContinuationToken };
             }
 
             return keys.Values.OrderBy(k => k.ExpiresUtc ?? DateTime.MaxValue).ToList();

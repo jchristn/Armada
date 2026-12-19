@@ -76,6 +76,10 @@ namespace Armada.Core.Services
                     envelope.Triage = Read<StageTriageSubmission>(argumentsJson!, check.Errors);
                     if (envelope.Triage != null && CheckBounds(envelope.Triage, check.Errors)) StageSubmissionNoCodeChecks.CheckTriage(envelope.Triage, check.Errors);
                     break;
+                case StageSubmissionKindEnum.Release:
+                    envelope.Release = Read<StageReleaseSubmission>(argumentsJson!, check.Errors);
+                    if (envelope.Release != null && CheckBounds(envelope.Release, check.Errors)) StageSubmissionNoCodeChecks.CheckRelease(envelope.Release, check.Errors);
+                    break;
             }
 
             if (check.Errors.Count > StageSubmissionCheck.MaxErrors)

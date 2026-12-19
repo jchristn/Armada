@@ -36,6 +36,11 @@ namespace Armada.Core.Services
         public const string SubmitTriage = "armada_submit_triage";
 
         /// <summary>
+        /// Tool a Release employee submits its release with (AG-8.10).
+        /// </summary>
+        public const string SubmitRelease = "armada_submit_release";
+
+        /// <summary>
         /// Environment variable the Admiral sets on a mission launch to name the submit tool the stage must call, so a runtime
         /// knows which native tool to offer without reading the prompt.
         /// </summary>
@@ -73,6 +78,7 @@ namespace Armada.Core.Services
                 case StageSubmissionKindEnum.Result: return SubmitResult;
                 case StageSubmissionKindEnum.Report: return SubmitReport;
                 case StageSubmissionKindEnum.Triage: return SubmitTriage;
+                case StageSubmissionKindEnum.Release: return SubmitRelease;
                 default: throw new ArgumentOutOfRangeException(nameof(kind));
             }
         }
@@ -101,6 +107,7 @@ namespace Armada.Core.Services
             if (String.Equals(toolName, SubmitResult, StringComparison.Ordinal)) return StageSubmissionKindEnum.Result;
             if (String.Equals(toolName, SubmitReport, StringComparison.Ordinal)) return StageSubmissionKindEnum.Report;
             if (String.Equals(toolName, SubmitTriage, StringComparison.Ordinal)) return StageSubmissionKindEnum.Triage;
+            if (String.Equals(toolName, SubmitRelease, StringComparison.Ordinal)) return StageSubmissionKindEnum.Release;
             return null;
         }
 
@@ -125,6 +132,8 @@ namespace Armada.Core.Services
                     return "Submit your Research report: a summary, the full report as body (or bodyArtifactId for an artifact that holds it), every source with its link, and your confidence. Only a Research stage may call it." + tail;
                 case StageSubmissionKindEnum.Triage:
                     return "Submit your Triage decision for the item: its classification, its priority, the earlier items it repeats, and where it goes (route, close, escalate or defer) with the reason. Only a Triage stage may call it." + tail;
+                case StageSubmissionKindEnum.Release:
+                    return "Submit your release: the version with the reason for it, every artifact with its SHA-256 and where it went, the tag, the notes and your evidence. Only a Release stage can submit one. Armada asks each registry itself, so report exactly what happened. Never include a key.";
                 default:
                     throw new ArgumentOutOfRangeException(nameof(kind));
             }

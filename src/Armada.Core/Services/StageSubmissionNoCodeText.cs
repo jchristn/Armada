@@ -71,5 +71,40 @@ namespace Armada.Core.Services
             text.Append(StageOutputContract.ResultCompleteLine).Append('\n');
             text.Append(triage.Summary.Trim()).Append('\n');
         }
+
+        /// <summary>
+        /// Render a release.
+        /// </summary>
+        /// <param name="release">Release.</param>
+        /// <param name="text">Builder.</param>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static void RenderRelease(StageReleaseSubmission release, StringBuilder text)
+        {
+            ArgumentNullException.ThrowIfNull(release);
+            ArgumentNullException.ThrowIfNull(text);
+            text.Append("## Version\n").Append(release.Version.Trim());
+            if (!String.IsNullOrWhiteSpace(release.VersionReason)) text.Append(": ").Append(release.VersionReason!.Trim());
+            text.Append("\n\n");
+            if (release.Artifacts.Count > 0)
+            {
+                text.Append("## Artifacts\n");
+                foreach (StageReleaseArtifact artifact in release.Artifacts)
+                {
+                    text.Append("- ").Append(artifact.FileName.Trim()).Append(" sha256:").Append(artifact.Sha256.Trim());
+                    if (!String.IsNullOrWhiteSpace(artifact.Registry)) text.Append(" to ").Append(artifact.Registry!.Trim());
+                    if (!String.IsNullOrWhiteSpace(artifact.Url)) text.Append(" (").Append(artifact.Url!.Trim()).Append(')');
+                    text.Append('\n');
+                }
+
+                text.Append('\n');
+            }
+
+            if (!String.IsNullOrWhiteSpace(release.Tag)) text.Append("## Tag\n").Append(release.Tag!.Trim()).Append("\n\n");
+            if (!String.IsNullOrWhiteSpace(release.Notes)) text.Append("## Notes\n").Append(release.Notes!.Trim()).Append("\n\n");
+            text.Append("## Evidence\n");
+            foreach (string evidence in release.Evidence) text.Append("- ").Append(evidence.Trim()).Append('\n');
+            text.Append('\n').Append(StageOutputContract.ResultCompleteLine).Append('\n');
+            text.Append(release.Summary.Trim()).Append('\n');
+        }
     }
 }

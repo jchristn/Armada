@@ -156,10 +156,17 @@ namespace Armada.Core.Services
             RecoveryCauseEnum[] afterRun = { RecoveryCauseEnum.ModelTimeout, RecoveryCauseEnum.ProcessExit, RecoveryCauseEnum.HostLost, RecoveryCauseEnum.RemoteUnavailable };
             RecoveryDutyKindEnum[] work = { RecoveryDutyKindEnum.Work };
             RecoveryDutyKindEnum[] notWork = { RecoveryDutyKindEnum.Review, RecoveryDutyKindEnum.Planning };
+            RecoveryDutyKindEnum[] release = { RecoveryDutyKindEnum.Release };
             const string UsedUp = "{cause} used up ({used} of {limit}{history}).";
 
             return new List<RecoveryTableRow>
             {
+                // A Release stage that stopped without a result (AG-8.13). It may have pushed a package, and a push cannot be
+                // undone, so no allowance starts it again as it was: it fails, and the release asks every registry what is there
+                // before it decides whether anything is left to push. A freeze holds nothing here, because nothing would start.
+                new RecoveryTableRow("release_never_relaunched", stopped, _AllModes, restart.Concat(stageFailure).Concat(hostLost).Concat(remote).ToArray(), _AnyBudget, release,
+                    WorkRecoveryActionEnum.Fail, "mission.failed", "{cause}: a release stage is never started again as it was, because it may have published already. The release asks each registry what is there first."),
+
                 // A stage that stopped without a result. A stage without a dock is covered by the same rows: it starts again
                 // in the scratch workspace it already has, through Pending, because there is no worktree to relaunch in.
                 new RecoveryTableRow("restart_requeue_unlaunched", new[] { MissionStatusEnum.Assigned }, _AllModes, restart, _Within, _AnyKind,
@@ -216,7 +223,7 @@ namespace Armada.Core.Services
                     WorkRecoveryActionEnum.Requeue, "mission.redispatched", null),
                 new RecoveryTableRow("no_op_tier_up", workProduced, _AllModes, noOp, _Exhausted, work,
                     WorkRecoveryActionEnum.TierUp, "mission.tiered_up", "{cause} used up ({used} of {limit}{history}); no stronger captain was available."),
-                new RecoveryTableRow("no_op_not_a_work_stage", workProduced, _AllModes, noOp, _AnyBudget, notWork,
+                new RecoveryTableRow("no_op_not_a_work_stage", workProduced, _AllModes, noOp, _AnyBudget, notWork.Concat(release).ToArray(),
                     WorkRecoveryActionEnum.NoAction, null, null),
                 new RecoveryTableRow("no_op_settled", settled, _AllModes, noOp, _AnyBudget, _AnyKind,
                     WorkRecoveryActionEnum.NoAction, null, null),

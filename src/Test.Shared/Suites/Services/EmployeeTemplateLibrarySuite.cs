@@ -112,7 +112,7 @@ namespace Test.Shared.Suites.Services
             AssertEqual("release-captain", parsed.Name);
             AssertEqual("cto", parsed.ReportsTo);
             AssertEqual("Ships it.", parsed.Description);
-            AssertTrue(parsed.PlannedDuties.SequenceEqual(new[] { "Release" }), "a duty still to come is kept");
+            AssertTrue(parsed.Duties.SequenceEqual(new[] { DutyEnum.Build, DutyEnum.Release }), "both duties are read");
             AssertEqual(CaptainTierEnum.Premium, parsed.SuggestedRouting.Single().MinimumTier);
             AssertTrue(parsed.Instructions!.EndsWith("The body.", StringComparison.Ordinal), "the body is the instructions");
         }

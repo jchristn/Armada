@@ -331,7 +331,8 @@ namespace Test.Shared.Suites.Services
             await Refused(EmployeeWriteStatusEnum.Invalid, fx.Admin, new AuthorityGrantRequest { Kind = AuthorityKindEnum.Dispatch }, "a wide grant is written out");
             await Refused(EmployeeWriteStatusEnum.Invalid, fx.Admin, Scoped(AuthorityKindEnum.Dispatch, AuthorityScopeKindEnum.Vessel, "vsl_none"), "an unknown vessel");
             await Refused(EmployeeWriteStatusEnum.Invalid, fx.Admin, Scoped(AuthorityKindEnum.Dispatch, AuthorityScopeKindEnum.Channel, "*"), "a scope of another kind");
-            await Refused(EmployeeWriteStatusEnum.Invalid, fx.Admin, Scoped(AuthorityKindEnum.Publish, AuthorityScopeKindEnum.Vessel, "*"), "a kind with no subject yet");
+            await Refused(EmployeeWriteStatusEnum.Invalid, fx.Admin, Scoped(AuthorityKindEnum.PostOutward, AuthorityScopeKindEnum.Channel, "*"), "a kind with no subject yet");
+            await Refused(EmployeeWriteStatusEnum.Invalid, fx.Admin, Scoped(AuthorityKindEnum.Publish, AuthorityScopeKindEnum.Vessel, "*"), "a publish grant that names no registry");
             await Refused(EmployeeWriteStatusEnum.Invalid, fx.Admin, Scoped(AuthorityKindEnum.Retune, AuthorityScopeKindEnum.Subtree, fx.Other.Id), "another team");
             await Refused(EmployeeWriteStatusEnum.Invalid, fx.Admin, new AuthorityGrantRequest { Kind = AuthorityKindEnum.Retire, ParallelLimit = 2 }, "a limit of another kind");
             await Refused(EmployeeWriteStatusEnum.Invalid, fx.Admin, new AuthorityGrantRequest { Kind = AuthorityKindEnum.Retire, ExpiresUtc = DateTime.UtcNow.AddDays(-1) }, "a past expiry");

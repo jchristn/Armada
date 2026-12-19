@@ -40,6 +40,7 @@ namespace Armada.Server.Mcp.Tools
             "armada_submit_result",
             "armada_submit_report",
             "armada_submit_triage",
+            "armada_submit_release",
             "cli_permission_prompt"
         }.AsReadOnly();
 

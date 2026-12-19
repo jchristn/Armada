@@ -124,7 +124,7 @@ namespace Test.Shared.Suites.Services
             AssertEqual(ServerMessages.AuthorityPlaces, place.TextKey);
             AssertContains(fx.Vessel1.Name, place.Text);
             AssertTrue(preview.NotCovered.Contains(ServerMessages.AuthorityNotBypass), "what authority does not cover");
-            AssertFalse(preview.Lines.Single(l => l.Kind == AuthorityKindEnum.Publish).CanBeGranted, "not grantable yet");
+            AssertFalse(preview.Lines.Single(l => l.Kind == AuthorityKindEnum.PostOutward).CanBeGranted, "not grantable yet");
 
             Employee made = (await Service(fx).CreateAsync(fx.Admin, request)).Employee!;
             AuthorityPreview after = (await fx.Grants.PreviewAsync(fx.Admin, made.Id, null)).Value!;

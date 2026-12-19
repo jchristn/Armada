@@ -44,5 +44,11 @@ namespace Armada.Core.Models
         /// </summary>
         [JsonPropertyName("triage")]
         public StageTriageSubmission? Triage { get; set; } = null;
+
+        /// <summary>
+        /// The release, for <see cref="StageSubmissionKindEnum.Release"/>.
+        /// </summary>
+        [JsonPropertyName("release")]
+        public StageReleaseSubmission? Release { get; set; } = null;
     }
 }

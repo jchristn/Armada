@@ -9,7 +9,7 @@ namespace Armada.Server.Mcp.Tools
 
     /// <summary>
     /// Registers the submit tools (RELIABILITY_SIMPLICITY_PLAN.md RS-6.2, AG-6.13): armada_submit_plan, armada_submit_verdict,
-    /// armada_submit_result, armada_submit_report and armada_submit_triage, which a captain calls with its run token to submit its stage output as typed JSON,
+    /// armada_submit_result, armada_submit_report, armada_submit_triage and armada_submit_release, which a captain calls with its run token to submit its stage output as typed JSON,
     /// and get_mission_submissions, which reads what a mission submitted. A submission is checked in the same call; the
     /// errors come back in the result (accepted false) so the model can fix them and call again.
     /// </summary>
@@ -39,7 +39,7 @@ namespace Armada.Server.Mcp.Tools
         {
             if (register == null) throw new ArgumentNullException(nameof(register));
 
-            foreach (StageSubmissionKindEnum kind in new[] { StageSubmissionKindEnum.Plan, StageSubmissionKindEnum.Verdict, StageSubmissionKindEnum.Result, StageSubmissionKindEnum.Report, StageSubmissionKindEnum.Triage })
+            foreach (StageSubmissionKindEnum kind in new[] { StageSubmissionKindEnum.Plan, StageSubmissionKindEnum.Verdict, StageSubmissionKindEnum.Result, StageSubmissionKindEnum.Report, StageSubmissionKindEnum.Triage, StageSubmissionKindEnum.Release })
             {
                 StageSubmissionKindEnum submitted = kind;
                 register(

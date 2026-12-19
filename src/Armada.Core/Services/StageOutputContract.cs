@@ -207,6 +207,7 @@ namespace Armada.Core.Services
                     return ResultContract(definition);
                 case StageSubmissionKindEnum.Report:
                 case StageSubmissionKindEnum.Triage:
+                case StageSubmissionKindEnum.Release:
                     return Heading + "\n" + SubmitHint(definition.OutputContract.Value) + "\n" + NoCodeContracts.For(definition.OutputContract.Value);
                 default:
                     return String.Empty;
@@ -253,6 +254,7 @@ namespace Armada.Core.Services
                         + " with a standalone " + ResultCompleteLine + " line followed by a brief plain-text summary.";
                 case StageSubmissionKindEnum.Report:
                 case StageSubmissionKindEnum.Triage:
+                case StageSubmissionKindEnum.Release:
                     return opening + NoCodeContracts.Summary(definition.OutputContract.Value);
                 default:
                     return "You are an Armada captain executing a mission.";

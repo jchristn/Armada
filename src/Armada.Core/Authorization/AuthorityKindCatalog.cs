@@ -140,7 +140,7 @@ namespace Armada.Core.Authorization
                 },
                 Row(AuthorityKindEnum.Land, "merge finished work", _Places, AuthorityScopeKindEnum.LandingMode),
                 Row(AuthorityKindEnum.OpenPullRequest, "open and update pull requests", _Places),
-                Later(AuthorityKindEnum.Publish, "publish a release with a granted secret", "AG-8.10", AuthorityScopeKindEnum.Registry, AuthorityScopeKindEnum.Vessel),
+                Row(AuthorityKindEnum.Publish, "publish a release with a granted secret", new[] { AuthorityScopeKindEnum.Registry, AuthorityScopeKindEnum.Vessel }),
                 Later(AuthorityKindEnum.PostOutward, "post where outsiders read", "AG-8.18", AuthorityScopeKindEnum.Channel),
                 Row(AuthorityKindEnum.CreateVessel, "register a repository as a vessel", new[] { AuthorityScopeKindEnum.Account }, AuthorityScopeKindEnum.Visibility),
                 new AuthorityKindDefinition
