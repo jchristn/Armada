@@ -108,6 +108,20 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public async Task<DateTime?> ReadLastInThreadAsync(string connectionId, string channelId, string threadId, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(connectionId)) throw new ArgumentNullException(nameof(connectionId));
+            if (String.IsNullOrEmpty(channelId)) throw new ArgumentNullException(nameof(channelId));
+            if (String.IsNullOrEmpty(threadId)) throw new ArgumentNullException(nameof(threadId));
+            return (await _Sql.QueryAsync("SELECT * FROM " + _Table + " WHERE connection_id = @connection_id AND channel_id = @channel_id AND (thread_id = @thread_id OR message_id = @thread_id) ORDER BY received_utc DESC LIMIT 1;", cmd =>
+            {
+                _Sql.Add(cmd, "@connection_id", connectionId);
+                _Sql.Add(cmd, "@channel_id", channelId);
+                _Sql.Add(cmd, "@thread_id", threadId);
+            }, FromReader, token).ConfigureAwait(false)).FirstOrDefault()?.ReceivedUtc;
+        }
+
+        /// <inheritdoc />
         public async Task<int> DeleteBeforeAsync(DateTime beforeUtc, CancellationToken token = default)
         {
             int changed = 0;

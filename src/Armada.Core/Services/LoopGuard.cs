@@ -235,6 +235,43 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Ask whether one more post may go into a chat channel in this hour. The trips of one hour are one trip.
+        /// </summary>
+        /// <param name="post">The post.</param>
+        /// <param name="posted">Posts the channel got since an hour ago.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The trip, or null when it may go out.</returns>
+        /// <exception cref="ArgumentNullException">post is null.</exception>
+        public Task<GuardEvent?> TestChatPostRateAsync(ChatPost post, long posted, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(post);
+            return TestAsync(new GuardCheck
+            {
+                Guard = GuardEnum.ChatPostRate, TenantId = post.TenantId, EmployeeId = post.EmployeeId, LineageId = post.LineageId, Used = posted + 1, OncePerSinceUtc = _UtcNow().AddHours(-1), Subject = post.ConnectionId + "/" + post.ChannelId,
+                Detail = "The chat channel got " + posted + " posts in the last hour, which is its limit."
+            }, token);
+        }
+
+        /// <summary>
+        /// Ask whether an employee may post in a chat thread once more before a person writes there. The trips of one hour are one
+        /// trip.
+        /// </summary>
+        /// <param name="post">The post.</param>
+        /// <param name="posted">Posts of employees in the thread since a person wrote there.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The trip, or null when it may go out.</returns>
+        /// <exception cref="ArgumentNullException">post is null.</exception>
+        public Task<GuardEvent?> TestChatRepliesAsync(ChatPost post, long posted, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(post);
+            return TestAsync(new GuardCheck
+            {
+                Guard = GuardEnum.ChatReplies, TenantId = post.TenantId, EmployeeId = post.EmployeeId, LineageId = post.LineageId, Used = posted + 1, OncePerSinceUtc = _UtcNow().AddHours(-1), Subject = post.ConnectionId + "/" + post.ChannelId + "/" + post.ThreadId,
+                Detail = "Employees wrote " + posted + " posts in one chat thread since a person wrote there, which is its limit."
+            }, token);
+        }
+
+        /// <summary>
         /// Minutes a consult of an employee may take, or null when the guard is off.
         /// </summary>
         /// <param name="consult">The consult.</param>

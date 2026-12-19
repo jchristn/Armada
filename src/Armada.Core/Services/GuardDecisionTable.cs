@@ -42,6 +42,8 @@ namespace Armada.Core.Services
             new GuardRule(GuardEnum.EscalationServiceTime, "minutes a manager has held an escalation", GuardActionEnum.Escalate) { TripsAtLimit = true, Settings = new[] { "escalationServiceTime" }, Advice = "The next manager up has it now." },
             new GuardRule(GuardEnum.ReEscalation, "times one issue was raised again after an answer", GuardActionEnum.Escalate) { TripsAtLimit = true, Settings = new[] { "reEscalation" }, Advice = "It skips a level this time." },
             new GuardRule(GuardEnum.InboundPeerRate, "A2A tasks from one peer", GuardActionEnum.Refuse) { Settings = new[] { "inboundPeerRate", "inboundPeerConcurrent", "inboundPeerDaily" }, Advice = "Send fewer tasks, or ask the owner of this Admiral for a higher rate." },
+            new GuardRule(GuardEnum.ChatPostRate, "posts in one chat channel in the last hour", GuardActionEnum.Skip) { Settings = new[] { "chatPostRate" }, Advice = "The posts wait until the hour allows them. Show summaries in the channel, or link less to it." },
+            new GuardRule(GuardEnum.ChatReplies, "posts of employees in one chat thread without a message of a person between them", GuardActionEnum.Skip) { Settings = new[] { "chatReplies" }, Advice = "Armada keeps the text. Write in the thread to let the employees post there again." },
             new GuardRule(GuardEnum.Budget, "tokens, cost or allowance of a scope", GuardActionEnum.FreezeScope) { Advice = "A person raises the budget or releases the scope." }
         };
 

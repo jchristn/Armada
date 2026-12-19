@@ -79,6 +79,18 @@ namespace Armada.Core.Database.Interfaces
         Task<int> CountSentSinceAsync(string connectionId, string channelId, DateTime sinceUtc, CancellationToken token = default);
 
         /// <summary>
+        /// Count the posts of employees that a thread got after a time. The parts of one text count once.
+        /// </summary>
+        /// <param name="connectionId">Connection.</param>
+        /// <param name="channelId">Channel, by the provider's id.</param>
+        /// <param name="threadId">Thread, by the provider's id.</param>
+        /// <param name="sinceUtc">After when, or null for all.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>How many.</returns>
+        /// <exception cref="System.ArgumentNullException">Thrown when an id is null or empty.</exception>
+        Task<int> CountInThreadAsync(string connectionId, string channelId, string threadId, DateTime? sinceUtc, CancellationToken token = default);
+
+        /// <summary>
         /// Delete the finished posts made before a time.
         /// </summary>
         /// <param name="beforeUtc">The time (UTC).</param>

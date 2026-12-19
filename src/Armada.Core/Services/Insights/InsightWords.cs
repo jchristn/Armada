@@ -71,7 +71,9 @@ namespace Armada.Core.Services.Insights
                 ["PingPong"] = "Limit: back and forth with nothing new", ["ThreadSize"] = "Limit: too many messages in one thread",
                 ["SendRate"] = "Limit: too many messages in a minute", ["WakeRate"] = "Limit: woken too often",
                 ["EscalationServiceTime"] = "Limit: a manager did not answer in time", ["ReEscalation"] = "Limit: a question came back too often",
-                ["InboundPeerRate"] = "Limit: too many tasks from another organization", ["TreeDepth"] = "Limit: too many levels of managers",
+                ["InboundPeerRate"] = "Limit: too many tasks from another organization", 
+                ["ChatPostRate"] = "Limit: too many posts in one chat channel", ["ChatReplies"] = "Limit: employees post in a chat thread with no person in it",
+                ["TreeDepth"] = "Limit: too many levels of managers",
                 ["Span"] = "Limit: too many direct reports", ["Headcount"] = "Limit: too many employees", ["HireRate"] = "Limit: too many hires in one day",
                 ["RetuneInterval"] = "Limit: an employee changed again too soon", ["RetuneOscillation"] = "Limit: an employee changed back",
                 ["ShadowReplays"] = "Limit: too many replays in a trial", ["Budget"] = "A budget is used up"

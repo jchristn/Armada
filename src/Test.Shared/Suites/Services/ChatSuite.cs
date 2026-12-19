@@ -10,6 +10,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Chat;
+    using Armada.Core.Settings;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
@@ -44,6 +45,8 @@ namespace Test.Shared.Suites.Services
                 Case("posts", "Posts keep their order and pace in a channel, hide secrets, post a key once and are cut to the provider's size", TestTags.Positive, PostsAsync),
                 Case("undelivered", "A pause is waited for, a passing failure tried again, and a post that cannot be delivered is shown as undelivered", TestTags.Negative, UndeliveredAsync),
                 Case("freeze", "A freeze stops listening and holds posts, which go out when it ends or are given up after four hours", TestTags.Negative, FreezeAsync),
+                Case("guards", "A full channel lets posts wait, a thread without a person gets no more posts of employees, and a person's message opens it again", TestTags.Negative, GuardsAsync),
+                Case("retention", "Handled events and finished posts are deleted when they are old, and what waits is kept", TestTags.Positive, RetentionAsync),
                 Case("other_tenant", "Another tenant finds no connection, link or account, and deleting a connection deletes what belongs to it", TestTags.Negative, OtherTenantAsync)
             };
             return new TestSuiteDescriptor(SuiteId, "Chat connections, links, people, events and posts (AG-16.2 to AG-16.4, AG-16.13)", cases);
@@ -449,6 +452,63 @@ namespace Test.Shared.Suites.Services
             AssertEqual(1, await rig.Outbox.PumpAsync(connection, rig.Service));
             AssertEqual("frozen", (await rig.Db.ChatPosts.EnumerateByStateAsync(connection.Id, ChatPostStateEnum.Undelivered, 10)).Single().ErrorCode);
             AssertEqual(1, rig.Service.Sent.Count);
+        }
+
+        private static async Task GuardsAsync(ChatRig rig)
+        {
+            ArmadaSettings settings = new ArmadaSettings();
+            settings.Guards.ChatPostRate.Limit = 4;
+            settings.Guards.ChatReplies.Limit = 2;
+            LoopGuard guard = new LoopGuard(rig.Db, settings, rig.Logging, new FreezeRegistry(rig.Db, rig.Logging), () => rig.Time.GetUtcNow().UtcDateTime);
+            rig.Outbox.Guard = guard;
+            ChatConnection connection = await rig.SlackAsync();
+            await rig.OfficeAsync(connection);
+            rig.Intake.Handlers[ChatLinkKindEnum.Office] = new RecordingHandler();
+            await rig.Intake.AcceptAsync(connection, ChatRig.Says("t1", "begin"));
+            async Task<string> PostAsync(string text, string? thread, bool employee = true)
+            {
+                rig.Time.Advance(TimeSpan.FromSeconds(2));
+                ChatPost post = (await rig.Outbox.QueueAsync(new ChatPost { TenantId = connection.TenantId, ConnectionId = connection.Id, ChannelId = "C1", ThreadId = thread, Text = text, SourceKey = text, EmployeeId = employee ? rig.Fx.Vp.Id : null }, ChatShowEnum.Full)).Single();
+                await rig.Outbox.PumpAsync(connection, rig.Service);
+                post = (await rig.Db.ChatPosts.EnumerateAsync(new EnumerationQuery(), connection.TenantId, connection.Id, null)).Objects.Single(p => p.Id == post.Id);
+                return post.State + "," + post.ErrorCode;
+            }
+
+            AssertEqual("Sent,", await PostAsync("one", "t1"));
+            AssertEqual("Sent,", await PostAsync("two", "t1"));
+            AssertEqual("Undelivered,ChatReplies", await PostAsync("three", "t1"));
+            AssertEqual("Undelivered,ChatReplies", await PostAsync("four", "t1"));
+            AssertEqual("Sent,", await PostAsync("Armada itself", "t1", false));
+            AssertEqual("Sent,", await PostAsync("another thread", "t2"), "each thread has its own count");
+            rig.Time.Advance(TimeSpan.FromMinutes(1));
+            await rig.Intake.AcceptAsync(connection, ChatRig.Says("t3", "go on", "U1", "C1", "t1"));
+            AssertEqual("Waiting,ChatPostRate", await PostAsync("five", "t1"), "a person wrote, and the channel is full");
+            AssertEqual(1, (await rig.Db.GuardEvents.EnumeratePageAsync(new EnumerationQuery(), new ScopedEnumerationFilter(), new GuardEventCriteria { Guard = GuardEnum.ChatReplies })).Objects.Count, "the trips of an hour are one");
+            rig.Time.Advance(TimeSpan.FromMinutes(62));
+            await rig.Outbox.PumpAsync(connection, rig.Service);
+            AssertEqual("one,two,Armada itself,another thread,five", String.Join(",", rig.Service.Sent.Select(s => s.Text)));
+            AssertEqual("", await rig.PostsAsync(connection));
+        }
+
+        private static async Task RetentionAsync(ChatRig rig)
+        {
+            ChatConnection connection = await rig.SlackAsync();
+            await rig.OfficeAsync(connection);
+            rig.Intake.Handlers[ChatLinkKindEnum.Office] = new RecordingHandler();
+            await rig.Intake.AcceptAsync(connection, ChatRig.Says("1", "handled"));
+            await rig.Intake.ProcessAsync(connection);
+            await rig.Intake.AcceptAsync(connection, ChatRig.Says("2", "waits"));
+            await rig.Intake.ReplyAsync(connection, (await rig.Db.ChatEvents.ReadMessageAsync(connection.Id, "C1", "1"))!, "k1", "sent");
+            await rig.Outbox.PumpAsync(connection, rig.Service);
+            await rig.Intake.ReplyAsync(connection, (await rig.Db.ChatEvents.ReadMessageAsync(connection.Id, "C1", "2"))!, "k2", "waiting");
+            ChatRetention rule = new ChatRetention(rig.Db);
+            DateTime now = rig.Time.GetUtcNow().UtcDateTime;
+            RetentionSettings settings = new RetentionSettings();
+            AssertEqual(0, await rule.PruneAsync(settings, now.AddDays(1)), "not old yet");
+            AssertEqual(2, await rule.PruneAsync(settings, now.AddDays(Math.Max(settings.TriggerFireRetentionDays, settings.NotificationDeliveryRetentionDays) + 1)));
+            AssertNull(await rig.Db.ChatEvents.ReadMessageAsync(connection.Id, "C1", "1"));
+            AssertNotNull(await rig.Db.ChatEvents.ReadMessageAsync(connection.Id, "C1", "2"));
+            AssertEqual("waiting", await rig.PostsAsync(connection));
         }
 
         private static async Task OtherTenantAsync(ChatRig rig)

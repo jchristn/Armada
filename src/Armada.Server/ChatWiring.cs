@@ -1,0 +1,93 @@
+namespace Armada.Server
+{
+    using System;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using Armada.Core.Enums;
+    using Armada.Core.Services;
+    using Armada.Core.Services.Chat;
+    using Armada.Core.Services.Chat.Teams;
+
+    /// <summary>
+    /// Composes Slack and Microsoft Teams (AG-16) into the Admiral: the services, the loop that holds the connections, the
+    /// retention of their records, and the chat.changed event.
+    /// </summary>
+    internal static class ChatWiring
+    {
+        /// <summary>
+        /// Time between two passes over the connections. Well within the lease.
+        /// </summary>
+        internal static readonly TimeSpan PassInterval = TimeSpan.FromSeconds(5);
+
+        private const string _Header = "[ChatWiring] ";
+
+        /// <summary>
+        /// Create the chat services and start their loop. Call before the routes.
+        /// </summary>
+        /// <param name="components">The Admiral's components.</param>
+        /// <param name="guard">Limits the posts.</param>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        internal static void Apply(ArmadaServerComponents components, LoopGuard guard)
+        {
+            ArgumentNullException.ThrowIfNull(components);
+            ArgumentNullException.ThrowIfNull(guard);
+            ChatConnectionService connections = new ChatConnectionService(components.Database, components.SecretStore);
+            ChatLinkService links = new ChatLinkService(components.Database);
+            ChatPeopleService people = new ChatPeopleService(components.Database, components.Time);
+            ChatOutbox outbox = new ChatOutbox(components.Database, components.Time, components.Logging) { Freezes = components.FreezeGate, Guard = guard, Redactor = components.SecretText };
+            ChatIntake intake = new ChatIntake(components.Database, people, outbox, components.Time, components.Logging) { Freezes = components.FreezeGate };
+            ChatHost host = new ChatHost(components.Database, connections, new ChatConnectorFactory(components.OutboundPolicy, components.Logging), intake, outbox, components.Time, components.Logging);
+            links.FindChannel = host.FindChannelAsync;
+            intake.OnStored = host.Wake;
+            outbox.OnQueued = host.Wake;
+            CancellationToken stop = components.TokenSource.Token;
+            connections.OnChanged = connection =>
+            {
+                Broadcast(components, connection.TenantId, "Connection", connection.Id, connection.Id, connection.State.ToString());
+                _ = Task.Run(() => PassAsync(components, host, stop));
+            };
+            links.OnChanged = link => Broadcast(components, link.TenantId, "Link", link.Id, link.ConnectionId, null);
+            people.OnChanged = person => Broadcast(components, person.TenantId, "Person", person.Id, person.ConnectionId, null);
+            host.OnState = connection => Broadcast(components, connection.TenantId, "Connection", connection.Id, connection.Id, connection.State.ToString());
+            outbox.OnSettled = post =>
+            {
+                if (post.State == ChatPostStateEnum.Undelivered) Broadcast(components, post.TenantId, "Post", post.Id, post.ConnectionId, post.State.ToString());
+            };
+            components.Chat = new ChatComponents
+            {
+                Connections = connections, Links = links, People = people, Outbox = outbox, Intake = intake, Host = host,
+                Teams = new TeamsInbound(components.Database, intake, components.OutboundPolicy, components.Time)
+            };
+            components.Retention.Rules.Add(new ChatRetention(components.Database));
+            _ = Task.Run(async () =>
+            {
+                while (!stop.IsCancellationRequested)
+                {
+                    await PassAsync(components, host, stop).ConfigureAwait(false);
+                    await Task.Delay(PassInterval, stop).ConfigureAwait(false);
+                }
+            });
+        }
+
+        private static async Task PassAsync(ArmadaServerComponents components, ChatHost host, CancellationToken stop)
+        {
+            try
+            {
+                await host.PassAsync(stop).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (stop.IsCancellationRequested)
+            {
+                // The Admiral stops.
+            }
+            catch (Exception ex)
+            {
+                components.Logging.Warn(_Header + "chat pass failed: " + ex.Message);
+            }
+        }
+
+        private static void Broadcast(ArmadaServerComponents components, string tenantId, string kind, string id, string connectionId, string? state)
+        {
+            components.WebSocketHub?.BroadcastToTenant(tenantId, "chat.changed", new { id = id, kind = kind, connectionId = connectionId, state = state });
+        }
+    }
+}

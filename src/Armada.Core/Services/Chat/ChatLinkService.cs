@@ -28,6 +28,11 @@ namespace Armada.Core.Services.Chat
         /// </summary>
         public Func<ChatConnection, string, CancellationToken, Task<ChatChannel?>>? FindChannel { get; set; } = null;
 
+        /// <summary>
+        /// Called after a link was added, changed or deleted.
+        /// </summary>
+        public Action<ChatLink>? OnChanged { get; set; } = null;
+
         #endregion
 
         #region Private-Members
@@ -95,6 +100,7 @@ namespace Armada.Core.Services.Chat
 
             await _Database.ChatLinks.CreateAsync(link, token).ConfigureAwait(false);
             await ChatAdmin.AuditAsync(_Database, caller, tenantId, "add_chat_link", link.Id, "Linked the channel " + (link.ChannelName ?? link.ChannelId) + " of " + connection.Name + " as " + link.Kind + ".", token).ConfigureAwait(false);
+            OnChanged?.Invoke(link);
             return link;
         }
 
@@ -122,6 +128,7 @@ namespace Armada.Core.Services.Chat
             await ApplyAsync(link, request, token).ConfigureAwait(false);
             await _Database.ChatLinks.UpdateAsync(link, token).ConfigureAwait(false);
             await ChatAdmin.AuditAsync(_Database, caller, link.TenantId, "update_chat_link", link.Id, "Changed the link of the channel " + (link.ChannelName ?? link.ChannelId) + ".", token).ConfigureAwait(false);
+            OnChanged?.Invoke(link);
             return link;
         }
 
@@ -142,6 +149,7 @@ namespace Armada.Core.Services.Chat
             ChatLink link = await ReadAsync(caller, id, token).ConfigureAwait(false);
             await _Database.ChatLinks.DeleteAsync(link.TenantId, link.Id, token).ConfigureAwait(false);
             await ChatAdmin.AuditAsync(_Database, caller, link.TenantId, "delete_chat_link", link.Id, "Deleted the link of the channel " + (link.ChannelName ?? link.ChannelId) + ".", token).ConfigureAwait(false);
+            OnChanged?.Invoke(link);
         }
 
         /// <summary>

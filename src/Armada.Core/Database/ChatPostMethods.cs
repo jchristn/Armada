@@ -129,6 +129,22 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public async Task<int> CountInThreadAsync(string connectionId, string channelId, string threadId, DateTime? sinceUtc, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(connectionId)) throw new ArgumentNullException(nameof(connectionId));
+            if (String.IsNullOrEmpty(channelId)) throw new ArgumentNullException(nameof(channelId));
+            if (String.IsNullOrEmpty(threadId)) throw new ArgumentNullException(nameof(threadId));
+            return (int)await _Sql.ScalarLongAsync("SELECT COUNT(*) FROM " + _Table + " WHERE connection_id = @connection_id AND channel_id = @channel_id AND thread_id = @thread_id AND employee_id IS NOT NULL "
+                + "AND (source_key IS NULL OR source_key NOT LIKE '%#%') AND sent_utc IS NOT NULL" + (sinceUtc == null ? "" : " AND sent_utc > @since") + ";", cmd =>
+            {
+                _Sql.Add(cmd, "@connection_id", connectionId);
+                _Sql.Add(cmd, "@channel_id", channelId);
+                _Sql.Add(cmd, "@thread_id", threadId);
+                if (sinceUtc != null) _Sql.AddDate(cmd, "@since", sinceUtc.Value);
+            }, token).ConfigureAwait(false);
+        }
+
+        /// <inheritdoc />
         public async Task<int> DeleteFinishedBeforeAsync(DateTime beforeUtc, CancellationToken token = default)
         {
             int changed = 0;

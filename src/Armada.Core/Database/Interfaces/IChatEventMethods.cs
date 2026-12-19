@@ -72,6 +72,17 @@ namespace Armada.Core.Database.Interfaces
         Task<List<ChatEvent>> EnumerateByConversationAsync(string conversationId, CancellationToken token = default);
 
         /// <summary>
+        /// When a person last wrote in a thread, its first message included.
+        /// </summary>
+        /// <param name="connectionId">Connection.</param>
+        /// <param name="channelId">Channel, by the provider's id.</param>
+        /// <param name="threadId">Thread, by the provider's id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The time, or null when no message of a person in it is known.</returns>
+        /// <exception cref="System.ArgumentNullException">Thrown when an id is null or empty.</exception>
+        Task<DateTime?> ReadLastInThreadAsync(string connectionId, string channelId, string threadId, CancellationToken token = default);
+
+        /// <summary>
         /// Delete the settled events that arrived before a time.
         /// </summary>
         /// <param name="beforeUtc">The time (UTC).</param>

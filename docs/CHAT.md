@@ -96,4 +96,4 @@ Microsoft raises the version of the protocol, the connection stops and says so.
 
 ### Addresses
 
-Both services are reached under the outbound address policy of the organization ([outbound addresses](OUTBOUND_ADDRESSES.md)).
+Both services are reached under the outbound address policy of the organization ([Outbound addresses](OPERATIONS.md)).

@@ -52,7 +52,9 @@ namespace Armada.Core.Services
             Of("reEscalation", GuardEnum.ReEscalation, "times"),
             Of("inboundPeerRate", GuardEnum.InboundPeerRate, "an hour"),
             Of("inboundPeerConcurrent", GuardEnum.InboundPeerRate, "at once", "inboundPeerRate"),
-            Of("inboundPeerDaily", GuardEnum.InboundPeerRate, "a day", "inboundPeerRate")
+            Of("inboundPeerDaily", GuardEnum.InboundPeerRate, "a day", "inboundPeerRate"),
+            Of("chatPostRate", GuardEnum.ChatPostRate, "an hour"),
+            Of("chatReplies", GuardEnum.ChatReplies, "posts")
         };
 
         /// <summary>
@@ -106,6 +108,8 @@ namespace Armada.Core.Services
                 case "escalationServiceTime": return guards.EscalationServiceTime;
                 case "reEscalation": return guards.ReEscalation;
                 case "inboundPeerRate": return guards.InboundPeerRate;
+                case "chatPostRate": return guards.ChatPostRate;
+                case "chatReplies": return guards.ChatReplies;
                 case "inboundPeerConcurrent": return guards.InboundPeerConcurrent;
                 case "inboundPeerDaily": return guards.InboundPeerDaily;
                 default: throw new KeyNotFoundException("No guard limit is named " + name + ".");

@@ -35,6 +35,11 @@ namespace Armada.Core.Services.Chat
         /// </summary>
         public const string LinkWord = "link";
 
+        /// <summary>
+        /// Called after an account was linked or unlinked.
+        /// </summary>
+        public Action<ChatPerson>? OnChanged { get; set; } = null;
+
         #endregion
 
         #region Private-Members
@@ -152,6 +157,7 @@ namespace Armada.Core.Services.Chat
             _Wrong.TryRemove(key, out List<DateTime>? _);
             AuthContext caller = AuthContext.Authenticated(user.TenantId, user.Id, false, false, "ChatLinkCode");
             await ChatAdmin.AuditAsync(_Database, caller, connection.TenantId, "link_chat_account", person.Id, "Linked the " + connection.Provider + " account " + (accountName ?? accountId) + ".", token).ConfigureAwait(false);
+            OnChanged?.Invoke(person);
             return "Linked. From now on what you write here counts as " + NameOf(user) + " in Armada. You can unlink it in Armada at any time.";
         }
 
@@ -211,6 +217,7 @@ namespace Armada.Core.Services.Chat
             if (person == null || (!caller.IsAdmin && !caller.IsTenantAdmin && person.UserId != caller.UserId)) throw new KeyNotFoundException("Linked chat account not found: " + id + ".");
             await _Database.ChatPeople.DeleteAsync(tenantId, person.Id, token).ConfigureAwait(false);
             await ChatAdmin.AuditAsync(_Database, caller, tenantId, "unlink_chat_account", person.Id, "Unlinked the chat account " + (person.AccountName ?? person.AccountId) + " of user " + person.UserId + ".", token).ConfigureAwait(false);
+            OnChanged?.Invoke(person);
         }
 
         #endregion

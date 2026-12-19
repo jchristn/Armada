@@ -42,6 +42,11 @@ namespace Armada.Core.Services.Chat
         public IFreezeGate? Freezes { get; set; } = null;
 
         /// <summary>
+        /// Counts the posts of a channel and of a thread, or null when nothing limits them.
+        /// </summary>
+        public LoopGuard? Guard { get; set; } = null;
+
+        /// <summary>
         /// Removes the values of the tenant's secrets, or null to remove only what looks like one.
         /// </summary>
         public IOutwardRedactor? Redactor { get; set; } = null;
@@ -63,6 +68,7 @@ namespace Armada.Core.Services.Chat
         private const string _Header = "[ChatOutbox] ";
         private const int _Batch = 200;
         private static readonly TimeSpan _HoldCheck = TimeSpan.FromSeconds(15);
+        private static readonly TimeSpan _RateCheck = TimeSpan.FromMinutes(1);
         private readonly DatabaseDriver _Database;
         private readonly TimeProvider _Time;
         private readonly LoggingModule _Logging;
@@ -184,14 +190,40 @@ namespace Armada.Core.Services.Chat
             if (now - post.CreatedUtc > MaxWait)
             {
                 await GiveUpAsync(post, hold == null ? "expired" : "frozen", hold == null
-                    ? "It waited for more than " + (int)MaxWait.TotalHours + " hours while the connection was down." : "A freeze held it for more than " + (int)MaxWait.TotalHours + " hours.", token).ConfigureAwait(false);
+                    ? "It waited for more than " + (int)MaxWait.TotalHours + " hours, because the connection was down or the channel was full." : "A freeze held it for more than " + (int)MaxWait.TotalHours + " hours.", token).ConfigureAwait(false);
                 return true;
             }
 
-            if (hold == null) return false;
-            post.ErrorCode = "frozen";
-            post.Error = "A freeze holds it. It is posted when the freeze ends.";
-            post.NextAttemptUtc = now + _HoldCheck;
+            if (hold != null) return await WaitAsync(post, "frozen", "A freeze holds it. It is posted when the freeze ends.", now + _HoldCheck, token).ConfigureAwait(false);
+            return await IsGuardedAsync(post, now, token).ConfigureAwait(false);
+        }
+
+        // A full channel lets the post wait. A thread in which only employees write gets no more posts until a person writes there.
+        // The later parts of a text go with its first.
+        private async Task<bool> IsGuardedAsync(ChatPost post, DateTime now, CancellationToken token)
+        {
+            if (Guard == null) return false;
+            if (post.EmployeeId != null && post.ThreadId != null && post.SourceKey?.Contains('#', StringComparison.Ordinal) != true)
+            {
+                DateTime? person = await _Database.ChatEvents.ReadLastInThreadAsync(post.ConnectionId, post.ChannelId, post.ThreadId, token).ConfigureAwait(false);
+                int replies = await _Database.ChatPosts.CountInThreadAsync(post.ConnectionId, post.ChannelId, post.ThreadId, person, token).ConfigureAwait(false);
+                if (await Guard.TestChatRepliesAsync(post, replies, token).ConfigureAwait(false) != null)
+                {
+                    await GiveUpAsync(post, nameof(GuardEnum.ChatReplies), "Employees wrote " + replies + " posts in this thread since a person wrote there. A message of a person lets them post there again.", token).ConfigureAwait(false);
+                    return true;
+                }
+            }
+
+            int posted = await _Database.ChatPosts.CountSentSinceAsync(post.ConnectionId, post.ChannelId, now.AddHours(-1), token).ConfigureAwait(false);
+            if (await Guard.TestChatPostRateAsync(post, posted, token).ConfigureAwait(false) == null) return false;
+            return await WaitAsync(post, nameof(GuardEnum.ChatPostRate), "The channel got " + posted + " posts in an hour. This one waits until the hour allows it.", now + _RateCheck, token).ConfigureAwait(false);
+        }
+
+        private async Task<bool> WaitAsync(ChatPost post, string code, string error, DateTime until, CancellationToken token)
+        {
+            post.ErrorCode = code;
+            post.Error = error;
+            post.NextAttemptUtc = until;
             await _Database.ChatPosts.UpdateAsync(post, token).ConfigureAwait(false);
             return true;
         }
