@@ -3,6 +3,7 @@ namespace Armada.Runtimes
     using System;
     using System.Collections.Generic;
     using System.IO;
+    using System.Linq;
     using Armada.Core.Enums;
     using Armada.Core.Harbor;
     using Armada.Core.Models;
@@ -134,6 +135,11 @@ namespace Armada.Runtimes
         /// The secrets the launch carries to the Harbor (AG-8.5), or null. Cleared when it is sent.
         /// </summary>
         public IReadOnlyList<HarborSecret>? Secrets { get; set; } = null;
+
+        /// <summary>
+        /// The tool servers of this launch, without secret values (AG-6.28). The Harbor fills those in.
+        /// </summary>
+        public List<Armada.Core.Models.ToolServerLaunchEntry> ToolServers { get; set; } = new List<Armada.Core.Models.ToolServerLaunchEntry>();
 
         /// <summary>
         /// Raised once when the Harbor said what it handed to the run and what it could not.
@@ -345,6 +351,12 @@ namespace Armada.Runtimes
                 InferenceOptions sent = request.InferenceEndpoint.InferenceOptions;
                 bool harborStreams = _Manager.Supports(_HarborId, HarborCapabilityFlags.InferenceStreaming);
                 sent.StreamingMode = sent.ResolveStreaming(endpoint.Provider, harborStreams) ? InferenceStreamingModeEnum.On : InferenceStreamingModeEnum.Off;
+            }
+
+            if (ToolServers.Count > 0)
+            {
+                if (!_Manager.Supports(_HarborId, HarborCapabilityFlags.ToolServers)) throw new InvalidOperationException("Harbor " + _HarborId + " cannot be given tool servers. Update it.");
+                request.ToolServers = ToolServers.ToList();
             }
 
             if (Secrets != null && Secrets.Count > 0)

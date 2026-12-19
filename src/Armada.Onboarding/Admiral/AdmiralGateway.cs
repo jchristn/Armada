@@ -303,7 +303,11 @@ namespace Armada.Onboarding.Admiral
                     InputTokensInRange = usage.InputTokensInRange,
                     OutputTokensInRange = usage.OutputTokensInRange,
                     ArtifactStorageBytes = usage.ArtifactStorageBytes,
-                    ScratchStorageBytes = usage.ScratchStorageBytes
+                    ScratchStorageBytes = usage.ScratchStorageBytes,
+                    ToolServers = usage.ToolServers,
+                    Secrets = usage.Secrets,
+                    Registries = usage.Registries,
+                    ReleasesInRange = usage.ReleasesInRange
                 };
             }
         }

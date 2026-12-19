@@ -31,6 +31,10 @@ _WIRE_NAMES = camel_names(
     "OutputTokensInRange",
     "ArtifactStorageBytes",
     "ScratchStorageBytes",
+    "ToolServers",
+    "Secrets",
+    "Registries",
+    "ReleasesInRange",
 )
 
 
@@ -57,6 +61,10 @@ class TenantUsageSummary:
         output_tokens_in_range (int):
         artifact_storage_bytes (int):
         scratch_storage_bytes (int):
+        tool_servers (int):
+        secrets (int):
+        registries (int):
+        releases_in_range (int):
     """
 
     tenant_id: str
@@ -78,6 +86,10 @@ class TenantUsageSummary:
     output_tokens_in_range: int
     artifact_storage_bytes: int
     scratch_storage_bytes: int
+    tool_servers: int
+    secrets: int
+    registries: int
+    releases_in_range: int
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -119,6 +131,14 @@ class TenantUsageSummary:
 
         scratch_storage_bytes = self.scratch_storage_bytes
 
+        tool_servers = self.tool_servers
+
+        secrets = self.secrets
+
+        registries = self.registries
+
+        releases_in_range = self.releases_in_range
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -142,6 +162,10 @@ class TenantUsageSummary:
                 "OutputTokensInRange": output_tokens_in_range,
                 "ArtifactStorageBytes": artifact_storage_bytes,
                 "ScratchStorageBytes": scratch_storage_bytes,
+                "ToolServers": tool_servers,
+                "Secrets": secrets,
+                "Registries": registries,
+                "ReleasesInRange": releases_in_range,
             }
         )
 
@@ -188,6 +212,14 @@ class TenantUsageSummary:
 
         scratch_storage_bytes = d.pop("ScratchStorageBytes")
 
+        tool_servers = d.pop("ToolServers")
+
+        secrets = d.pop("Secrets")
+
+        registries = d.pop("Registries")
+
+        releases_in_range = d.pop("ReleasesInRange")
+
         tenant_usage_summary = cls(
             tenant_id=tenant_id,
             from_utc=from_utc,
@@ -208,6 +240,10 @@ class TenantUsageSummary:
             output_tokens_in_range=output_tokens_in_range,
             artifact_storage_bytes=artifact_storage_bytes,
             scratch_storage_bytes=scratch_storage_bytes,
+            tool_servers=tool_servers,
+            secrets=secrets,
+            registries=registries,
+            releases_in_range=releases_in_range,
         )
 
         tenant_usage_summary.additional_properties = d

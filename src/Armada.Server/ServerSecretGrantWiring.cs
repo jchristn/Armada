@@ -27,7 +27,7 @@ namespace Armada.Server
             CheckRunSecrets checks = new CheckRunSecrets(planner, delivery);
             components.SecretPlanner = planner;
             components.SecretDelivery = delivery;
-            components.SecretGrants = new SecretGrantService(components.Database, components.Authority ?? new AuthorityService(components.Database), planner) { Containment = components.Containment, Release = components.ReleaseSecretGate };
+            components.SecretGrants = new SecretGrantService(components.Database, components.Authority ?? new AuthorityService(components.Database), planner) { Containment = components.Containment, Release = components.ReleaseSecretGate, OnChanged = (evt, grant) => components.WebSocketHub?.BroadcastSecretGrant(evt, grant) };
             components.SecretText = new SecretTextRedactor(components.Database, components.SecretProviders);
             components.CheckRunService.Secrets = checks;
             missions.CheckSecrets = checks;

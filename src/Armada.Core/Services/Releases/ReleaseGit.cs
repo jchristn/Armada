@@ -18,6 +18,11 @@ namespace Armada.Core.Services.Releases
     /// </summary>
     public sealed class ReleaseGit
     {
+        /// <summary>
+        /// What a hosted Admiral says to a release.
+        /// </summary>
+        public const string HostedRefusal = "This Admiral is hosted and builds nothing itself. A release that a Harbor builds and publishes is not available yet. Release this repository outside Armada until it is.";
+
         #region Public-Members
 
         /// <summary>
@@ -68,7 +73,7 @@ namespace Armada.Core.Services.Releases
         public async Task<string> RefreshAsync(Vessel vessel, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(vessel);
-            if (_Settings.HostedMode) throw new ReleaseBlockedException(ReleaseConditionEnum.PublishingHost, "This Admiral is hosted and builds nothing itself. Releases that a Harbor builds are not available yet.");
+            if (_Settings.HostedMode) throw new ReleaseBlockedException(ReleaseConditionEnum.PublishingHost, HostedRefusal);
             string clone = vessel.LocalPath ?? Path.Combine(_Settings.ReposDirectory, vessel.Name + ".git");
             if (!await _Git.IsRepositoryAsync(clone, token).ConfigureAwait(false))
             {

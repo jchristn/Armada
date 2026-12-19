@@ -49,6 +49,9 @@ namespace Test.Shared.Suites.Services
             AssertEqual("10.0.100 29.1.3 3.13.1", tools["dotnet"].Version + " " + tools["docker"].Version + " " + tools["python"].Version);
             AssertFalse(tools["npm"].Available);
             AssertNull(tools["npm"].Version);
+            List<HostToolchain> read = await ToolchainService.ReadHostAsync(new Harbor { Id = "hbr_here", Name = "Here" }, Host(), false);
+            AssertEqual(String.Join(",", ToolchainService.Tools), String.Join(",", read.Select(t => t.Tool)), "what the Harbor app shows");
+            AssertEqual("10.0.100", read[0].Version);
         }
 
         private static async Task SweepAsync(CancellationToken ct)

@@ -261,6 +261,10 @@ export interface TenantUsage {
   OutputTokensInRange: number;
   ArtifactStorageBytes?: number;
   ScratchStorageBytes?: number;
+  ToolServers?: number;
+  Secrets?: number;
+  Registries?: number;
+  ReleasesInRange?: number;
 }
 
 export interface Plan {

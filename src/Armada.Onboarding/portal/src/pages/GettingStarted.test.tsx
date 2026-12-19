@@ -30,6 +30,13 @@ describe('GettingStarted', () => {
     expect(calls.some((c) => c.path === '/credentials')).toBe(false);
   });
 
+  it('says that secrets stay on the Harbor', () => {
+    mockFetch({ 'GET /harbor/downloads': { body: downloads } });
+    renderPage(<GettingStarted platform={mac} />, { session: { session: userSession } });
+    expect(screen.getByRole('heading', { name: 'Your secrets stay on your Harbor' })).toBeInTheDocument();
+    expect(screen.getByText(/our servers get its name and never its value/)).toBeInTheDocument();
+  });
+
   it('names the built-in executive and offers to create a first one', async () => {
     mockFetch({ 'GET /harbor/downloads': { body: downloads }, 'GET /executives': { body: { BuiltInName: 'Armada', Others: 0 } } });
     renderPage(<GettingStarted platform={mac} />, { session: { session: userSession } });

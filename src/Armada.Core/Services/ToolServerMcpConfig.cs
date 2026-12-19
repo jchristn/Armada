@@ -16,6 +16,14 @@ namespace Armada.Core.Services
     public static class ToolServerMcpConfig
     {
         /// <summary>
+        /// How the variables begin that hold the secret headers Codex sends to a tool server.
+        /// </summary>
+        public const string CodexHeaderVariablePrefix = "ARMADA_TOOL_HEADER_";
+
+        private static readonly System.Text.RegularExpressions.Regex _CodexExclude = new System.Text.RegularExpressions.Regex(
+            "shell_environment_policy(?:(?!\\n\\s*\\[)[\\s\\S])*?\\bexclude\\s*=\\s*\\[(?<items>[^\\]]*)\\]", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+        /// <summary>
         /// Claude Code: entries in the strict <c>--mcp-config</c> document, and the tools a server may not use left out by
         /// <c>--disallowedTools</c>.
         /// </summary>
@@ -45,22 +53,51 @@ namespace Armada.Core.Services
         /// </summary>
         /// <param name="entries">The run's servers.</param>
         /// <param name="hostNames">Server names in the host's config.toml.</param>
+        /// <param name="directory">The run's private directory, for start scripts that hold secrets.</param>
+        /// <param name="hostConfigToml">The host's config.toml, whose list of variables kept from shell commands stays in force, or null.</param>
         /// <param name="plan">The plan, for arguments.</param>
-        public static void AddCodex(IReadOnlyList<ToolServerLaunchEntry> entries, List<string> hostNames, CaptainLaunchIsolationPlan plan)
+        public static void AddCodex(IReadOnlyList<ToolServerLaunchEntry> entries, List<string> hostNames, string directory, string? hostConfigToml, CaptainLaunchIsolationPlan plan)
         {
+            int variables = 0;
             foreach (ToolServerLaunchEntry entry in entries ?? new List<ToolServerLaunchEntry>())
             {
                 if (hostNames.Contains(entry.Name) || !CaptainThreadMcpPlanner.IsBareTomlKey(entry.Name)) continue;
                 StringBuilder table = new StringBuilder("{ ");
                 if (entry.Transport == ToolServerTransportEnum.Http)
+                {
                     table.Append("url = ").Append(Toml(entry.Url ?? ""));
+                    if (entry.SecretHeaders.Count > 0)
+                    {
+                        List<string> headers = new List<string>();
+                        foreach (KeyValuePair<string, string> header in entry.SecretHeaders)
+                        {
+                            string variable = CodexHeaderVariablePrefix + (variables++).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                            plan.EnvironmentOverrides[variable] = header.Value;
+                            headers.Add(Toml(header.Key) + " = " + Toml(variable));
+                        }
+
+                        table.Append(", env_http_headers = { ").Append(String.Join(", ", headers)).Append(" }");
+                    }
+                }
                 else
-                    table.Append("command = ").Append(Toml(entry.Command ?? "")).Append(", args = [").Append(String.Join(", ", entry.Arguments.Select(Toml))).Append(']');
+                {
+                    ToolServerStart start = ToolServerStart.For(entry, directory, plan);
+                    table.Append("command = ").Append(Toml(start.Command)).Append(", args = [").Append(String.Join(", ", start.Arguments.Select(Toml))).Append(']');
+                }
+
                 if (entry.AllowedTools.Count > 0) table.Append(", enabled_tools = [").Append(String.Join(", ", entry.AllowedTools.Select(Toml))).Append(']');
                 table.Append(" }");
                 plan.ExtraArguments.Add("-c");
                 plan.ExtraArguments.Add("mcp_servers." + entry.Name + "=" + table);
             }
+
+            if (variables == 0) return;
+            // Codex sends the headers itself; its shell commands do not inherit the variables they come from.
+            List<string> kept = new List<string> { Toml(CodexHeaderVariablePrefix + "*") };
+            System.Text.RegularExpressions.Match host = _CodexExclude.Match(hostConfigToml ?? "");
+            if (host.Success) kept.AddRange(host.Groups["items"].Value.Split(',').Select(i => i.Trim()).Where(i => i.Length > 1 && (i[0] == '"' || i[0] == '\'') && i[^1] == i[0]));
+            plan.ExtraArguments.Add("-c");
+            plan.ExtraArguments.Add("shell_environment_policy.exclude=[" + String.Join(", ", kept) + "]");
         }
 
         /// <summary>
@@ -90,14 +127,21 @@ namespace Armada.Core.Services
         /// Cursor and pi: entries keyed by name in the project mcpServers object (command and args, or url).
         /// </summary>
         /// <param name="entries">The run's servers.</param>
+        /// <param name="directory">The run's private directory, for start scripts that hold secrets.</param>
+        /// <param name="plan">The plan, for those scripts.</param>
         /// <param name="servers">The mcpServers object.</param>
-        public static void AddKeyed(IReadOnlyList<ToolServerLaunchEntry> entries, JsonObject servers)
+        public static void AddKeyed(IReadOnlyList<ToolServerLaunchEntry> entries, string directory, CaptainLaunchIsolationPlan plan, JsonObject servers)
         {
             foreach (ToolServerLaunchEntry entry in entries ?? new List<ToolServerLaunchEntry>())
             {
-                servers[entry.Name] = entry.Transport == ToolServerTransportEnum.Http
-                    ? new JsonObject { ["url"] = entry.Url }
-                    : new JsonObject { ["command"] = entry.Command, ["args"] = Array(entry.Arguments) };
+                if (entry.Transport == ToolServerTransportEnum.Http)
+                {
+                    servers[entry.Name] = new JsonObject { ["url"] = entry.Url };
+                    continue;
+                }
+
+                ToolServerStart start = ToolServerStart.For(entry, directory, plan);
+                servers[entry.Name] = new JsonObject { ["command"] = start.Command, ["args"] = Array(start.Arguments) };
             }
         }
 
@@ -105,15 +149,26 @@ namespace Armada.Core.Services
         /// Mux: entries in the strict scoped server document.
         /// </summary>
         /// <param name="entries">The run's servers.</param>
+        /// <param name="directory">The run's private directory, for start scripts that hold secrets.</param>
+        /// <param name="plan">The plan, for those scripts.</param>
         /// <param name="servers">The document's servers array.</param>
-        public static void AddMux(IReadOnlyList<ToolServerLaunchEntry> entries, JsonArray servers)
+        public static void AddMux(IReadOnlyList<ToolServerLaunchEntry> entries, string directory, CaptainLaunchIsolationPlan plan, JsonArray servers)
         {
             foreach (ToolServerLaunchEntry entry in entries ?? new List<ToolServerLaunchEntry>())
             {
                 if (entry.Transport == ToolServerTransportEnum.Http && Uri.TryCreate(entry.Url, UriKind.Absolute, out Uri? uri))
-                    servers.Add(new JsonObject { ["name"] = entry.Name, ["transport"] = "http", ["url"] = uri.GetLeftPart(UriPartial.Authority), ["mcpPath"] = uri.AbsolutePath });
+                {
+                    JsonObject server = new JsonObject { ["name"] = entry.Name, ["transport"] = "http", ["url"] = uri.GetLeftPart(UriPartial.Authority), ["mcpPath"] = uri.AbsolutePath };
+                    // The document is a private file of the run. Mux sends one header.
+                    foreach (KeyValuePair<string, string> header in entry.SecretHeaders.Take(1))
+                        server["auth"] = new JsonObject { ["type"] = "apikey", ["apiKeyHeader"] = header.Key, ["apiKeyValue"] = header.Value };
+                    servers.Add(server);
+                }
                 else if (entry.Transport == ToolServerTransportEnum.Stdio)
-                    servers.Add(new JsonObject { ["name"] = entry.Name, ["transport"] = "stdio", ["command"] = entry.Command, ["args"] = Array(entry.Arguments) });
+                {
+                    ToolServerStart start = ToolServerStart.For(entry, directory, plan);
+                    servers.Add(new JsonObject { ["name"] = entry.Name, ["transport"] = "stdio", ["command"] = start.Command, ["args"] = Array(start.Arguments) });
+                }
             }
         }
 
@@ -121,8 +176,10 @@ namespace Armada.Core.Services
         /// OpenCode: entries in the <c>mcp</c> object of <c>OPENCODE_CONFIG_CONTENT</c>.
         /// </summary>
         /// <param name="entries">The run's servers.</param>
+        /// <param name="directory">The run's private directory, for start scripts that hold secrets.</param>
+        /// <param name="plan">The plan, for those scripts.</param>
         /// <param name="mcp">The mcp object.</param>
-        public static void AddOpenCode(IReadOnlyList<ToolServerLaunchEntry> entries, JsonObject mcp)
+        public static void AddOpenCode(IReadOnlyList<ToolServerLaunchEntry> entries, string directory, CaptainLaunchIsolationPlan plan, JsonObject mcp)
         {
             foreach (ToolServerLaunchEntry entry in entries ?? new List<ToolServerLaunchEntry>())
             {
@@ -132,12 +189,12 @@ namespace Armada.Core.Services
                 }
                 else
                 {
-                    List<string> command = new List<string> { entry.Command ?? "" };
-                    command.AddRange(entry.Arguments);
+                    // The document is a variable that the run's own commands inherit, so no value goes into it.
+                    ToolServerStart start = ToolServerStart.For(entry, directory, plan);
+                    List<string> command = new List<string> { start.Command };
+                    command.AddRange(start.Arguments);
                     mcp[entry.Name] = new JsonObject { ["type"] = "local", ["command"] = Array(command), ["enabled"] = true };
                 }
-
-                AddSecrets((JsonObject)mcp[entry.Name]!, entry, "environment");
             }
         }
 

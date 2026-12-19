@@ -376,6 +376,15 @@ replace a value there, or pipe it in with `armada-harbor --set-secret NAME`. The
 sent to the Admiral. Showing a value asks for a reason and for your fingerprint, face or password, and the reveal is recorded.
 See [VAULT.md](VAULT.md#where-a-value-lives).
 
+A registry that answers only with a key this computer holds is asked from here: the Admiral sends the address, the package and the
+version, and gets back whether the version is there (2.0.0, capability `registry-probe-v1`).
+
+### Tools on this computer
+
+The **Toolchains** tab of the Status window shows the versions of the tools that releases use: `dotnet`, `node`, `npm`, `docker`,
+`docker buildx`, `git`, `gh`, `python` and `twine`. A signed-in admin can keep the computer for publishing there. Work that receives
+no secret then stays away from it.
+
 ### Admiral settings
 
 The Admiral side is configured in `settings.json`. The Harbor link endpoint is always registered; there is no switch
