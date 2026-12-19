@@ -828,7 +828,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive }: A
     <p className="text-dim">{t('Send the first message to begin.')}</p>
   ) : (
     <div className="ask-empty">
-      <p className="ask-empty-greeting">{greeting}</p>
+      <p className="ask-empty-greeting">{t(greeting)}</p>
       <p className="ask-empty-sub">
         {activeCaptain
           ? t('Ask {{name}} anything about your fleet, or start work with a quick action.', { name: executiveName ?? activeCaptain.name })

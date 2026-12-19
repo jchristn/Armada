@@ -442,7 +442,7 @@ export default function Runbooks() {
             type="text"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder={t('Search by title, file name, description, environment, or ID...')}
+            aria-label={t('Search by title, file name, description, environment, or ID...')} placeholder={t('Search by title, file name, description, environment, or ID...')}
             title={t('Filters the list to runbooks whose title, file name, description, environment, or ID contains this text.')}
           />
           <select aria-label={t('All states')} title={t('Show only active or only retired runbooks.')} value={activeFilter} onChange={(event) => setActiveFilter(event.target.value as typeof activeFilter)}>

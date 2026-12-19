@@ -530,7 +530,7 @@ export default function Objectives() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             title={t('Show only items whose title, description, owner, category, captain, tags or ID contain this text.')}
-            placeholder={t('Search by title, description, owner, category, captain, tags, or ID...')}
+            aria-label={t('Search by title, description, owner, category, captain, tags, or ID...')} placeholder={t('Search by title, description, owner, category, captain, tags, or ID...')}
           />
           <select aria-label={t('All kinds')} title={t('Show only one kind of work, such as Bug or Feature.')} value={kindFilter} onChange={(event) => setKindFilter(event.target.value as typeof kindFilter)}>
             <option value="all">{t('All kinds')}</option>
@@ -579,14 +579,14 @@ export default function Objectives() {
             value={ownerFilter}
             onChange={(event) => setOwnerFilter(event.target.value)}
             title={t('Show only items whose owner contains this text.')}
-            placeholder={t('Owner filter')}
+            aria-label={t('Owner filter')} placeholder={t('Owner filter')}
           />
           <input
             type="text"
             value={targetVersionFilter}
             onChange={(event) => setTargetVersionFilter(event.target.value)}
             title={t('Show only items whose target version contains this text, for example 1.2.')}
-            placeholder={t('Target version filter')}
+            aria-label={t('Target version filter')} placeholder={t('Target version filter')}
           />
           <select aria-label={t('Sort by rank')} title={t('Order the list by backlog rank, priority band, last update or due date.')} value={sortBy} onChange={(event) => setSortBy(event.target.value as BacklogSortKey)}>
             <option value="rank">{t('Sort by rank')}</option>

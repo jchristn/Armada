@@ -485,7 +485,7 @@ export default function History() {
             type="text"
             value={textFilter}
             onChange={(event) => setTextFilter(event.target.value)}
-            placeholder={t('Search title, status, route, or metadata...')}
+            aria-label={t('Search title, status, route, or metadata...')} placeholder={t('Search title, status, route, or metadata...')}
             title={t('Text to find in an entry\'s title, description, status, route, or metadata, case-insensitive. Click Apply to search.')}
           />
           <select aria-label={t('All backlog items')} title={t('Show only activity linked to this backlog item. Click Apply to filter.')} value={objectiveFilter} onChange={(event) => setObjectiveFilter(event.target.value)}>
@@ -498,7 +498,7 @@ export default function History() {
             type="text"
             value={actorFilter}
             onChange={(event) => setActorFilter(event.target.value)}
-            placeholder={t('Filter by actor or principal...')}
+            aria-label={t('Filter by actor or principal...')} placeholder={t('Filter by actor or principal...')}
             title={t('Show only entries whose actor name or ID contains this text, such as a user email or captain name. Click Apply to filter.')}
           />
           <select aria-label={t('All vessels')} title={t('Show only activity for this vessel. Click Apply to filter.')} value={vesselFilter} onChange={(event) => setVesselFilter(event.target.value)}>

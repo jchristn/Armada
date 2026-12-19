@@ -34,6 +34,8 @@
 .breadcrumb a,
 p a:not(.btn),
 li > a:not(.btn):not([class]),
+dd > a:not(.btn):not([class]),
+dd > span > a:not(.btn):not([class]),
 .text-block a:not(.btn) {
     text-decoration: underline;
     text-underline-offset: 2px;
@@ -115,6 +117,9 @@ button.card { color: var(--text); }
 
 /* Every control is at least 24 by 24 pixels, or has that much room to itself (WCAG 2.2, 2.5.8). */
 .sidebar-section-header { min-height: 24px; }
+.btn-sm, .theme-toggle, .segmented-option, .page-input, .page-size-select, .th-sort-btn, .ask-link-btn { min-height: 24px; }
+.copy-btn { min-width: 24px; min-height: 24px; }
+.top-bar-health { min-width: 24px; min-height: 24px; justify-content: center; }
 .employee-ref a { display: inline-flex; align-items: center; min-width: 24px; min-height: 24px; }
 .ask-threads-archived,
 .ask-threads-select-all,

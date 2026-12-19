@@ -470,7 +470,7 @@ export default function WorkflowProfiles() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             title={t('Show only profiles whose name, description or ID contains this text.')}
-            placeholder={t('Search by name, description, or ID...')}
+            aria-label={t('Search by name, description, or ID...')} placeholder={t('Search by name, description, or ID...')}
           />
           <select aria-label={t('All scopes')} title={t('Show profiles of every scope, or only Global, Fleet or Vessel ones.')} value={scopeFilter} onChange={(event) => setScopeFilter(event.target.value as typeof scopeFilter)}>
             <option value="all">{t('All scopes')}</option>

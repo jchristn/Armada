@@ -9,5 +9,9 @@ export const resourceStyles = StyleSheet.create({
   action: { marginBottom: 0 },
   /** Horizontal padding for free content inside a detail body. */
   pad: { marginHorizontal: spacing.lg, marginBottom: spacing.md },
+  /** A row of choices between two parts of a detail body. */
+  tabs: { marginHorizontal: spacing.md },
+  /** Free content that fills a card. */
+  panel: { padding: spacing.lg },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, alignItems: 'center' },
 });

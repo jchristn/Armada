@@ -74,7 +74,7 @@ export function LineageDetail({ id, embedded }: OperationsDetailProps) {
     <DetailBody embedded={embedded} refreshing={refreshing} onRefresh={() => void refresh()} testID="lineage-detail">
       {!embedded ? <Stack.Screen options={{ title: t('Lineage') }} /> : null}
       <DetailHeader title={started} subtitle={lineage.id} badges={<StatusBadge label={t(lineage.state)} tone={statusTone(lineage.state)} />} />
-      <AppText muted>{t('Everything that one piece of work caused, from its start.')}</AppText>
+      <AppText muted style={resourceStyles.pad}>{t('Everything that one piece of work caused, from its start.')}</AppText>
       {hold ? (
         <View>
           <Banner tone="warning" title={t('This work is frozen.')} message={hold.reason ?? undefined} />
