@@ -8,6 +8,10 @@
 - **Organization view**: every employee under its manager, with its duties (the kinds of work it may be given), updated
   live. New commands: New Employee, Open Employee, Edit Employee, Employee Actions, Retire Employee and Refresh
   Organization.
+- **Briefs and Reports view**: what executives and their teams filed, as pages to read; every figure that Armada counted
+  opens the list behind it.
+- **Standing Orders view**: what employees look after by themselves, with the next wake, the latest wakes and why each
+  started. Pause, resume and wake an order; a wake item in Needs You opens its order.
 - **Employees replace personas**: the record kind has the employee's duties, manager, revisions and rollback, everyone
   below it, and previews of its captain priorities and prompt. An employee is retired and never deleted. No command id
   left the extension.

@@ -14,9 +14,10 @@ sidebar. The extension is being built out to full parity with the dashboard, the
 
 ## The Armada view container
 
-The Armada icon in the activity bar opens six views: **Needs You** (what waits for you), **Executives** (the chat),
-**Conversations** (its conversation list), **Organization** (your employees, each under its manager), **Missions**
-(collapsed at first) and **Manage** (everything else, in one tree laid out like the dashboard's navigation). They
+The Armada icon in the activity bar opens eight views: **Needs You** (what waits for you), **Executives** (the chat),
+**Conversations** (its conversation list), **Briefs and Reports**, **Standing Orders**, **Organization** (your employees, each under its manager), **Missions**
+and **Manage** (everything else, in one tree laid out like the dashboard's navigation). Briefs and Reports, Standing Orders,
+Organization and Missions are collapsed at first. They
 update live from the Admiral's event stream. A status bar item shows the active mission count and how many requests
 wait for your answer (click it to open Needs You, or Missions when nothing waits), and a second one, on a warning
 background, appears while work is frozen (click it for the freezes and who can release them).
@@ -54,6 +55,14 @@ background, appears while work is frozen (click it for the freezes and who can r
   right-click to rename, summarize, mark read or unread, archive or unarchive, or delete (select several to act on
   them together). The title bar starts a new conversation, searches titles, summaries and messages, shows or hides
   archived conversations, and refreshes.
+- **Briefs and Reports**: what your executives and their teams filed, newest first; a row says at once when an area is at
+  risk or unhealthy. Click one to read it as a page: what its author says, open problems, decisions, then the figures. A
+  figure says whether Armada counted it, and opens the list it was counted from; a brief links the wake that wrote it. The
+  title bar shows only briefs or every report. The book button of the Executives view brings you here.
+- **Standing Orders**: what employees look after by themselves. A row says when the order wakes next or what it waits for,
+  with **Pause** and **Resume** inline (each takes an optional reason) and **Wake Now** in its menu. It opens to its latest
+  wakes, where three or more quiet ones in a row are one line; click a wake for why it started and what came of it. A new
+  order is written on the dashboard's page, which opens from Manage. A wake that needs you is also in Needs You.
 - **Organization**: every employee under the manager it reports to, with its title and its duties. A duty is a kind of
   work an employee may be given: Plan, Specify, Build, Test, Lint, Review Usability, Judge, Record or General; hover for
   what each one means. Hover for who hired it and since when, and for the organization's advice about it (an idle
@@ -342,6 +351,13 @@ From source: `./build-vscode.sh --install` (or `build-vscode.bat --install`) at 
 | Armada: Send to Employee... | Send an employee a message with the lines selected in the editor |
 | Armada: Search the Directory..., Clear Directory Search | Show who matches words, a duty, a skill or a tag in the Organization view |
 | Armada: Show Retired Employees, Hide Retired Employees | Show or hide retired employees in the Organization view |
+| Armada: Show Briefs and Reports | Open the Briefs and Reports view |
+| Armada: Open Brief or Report... | Read one as a page |
+| Armada: Show Only Briefs, Show All Reports | Filter the Briefs and Reports view |
+| Armada: Open Standing Order... | Its schedule, what it is asked to do and its latest wakes |
+| Armada: Pause Standing Order..., Resume Standing Order... | Stop an order from waking, or put it back on its schedule |
+| Armada: Wake Standing Order Now... | One wake now; the schedule stays |
+| Armada: Refresh Briefs and Reports, Refresh Standing Orders | Read the list again |
 | Armada: Refresh Organization | Read the organization again |
 | Armada: Process Merge Queue | Land everything queued |
 | Armada: Refresh | Reload the Armada views |

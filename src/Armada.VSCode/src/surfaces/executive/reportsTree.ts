@@ -8,7 +8,7 @@ import * as vscode from 'vscode';
 import { enumerateReports } from 'armada-ai-client';
 import type { EnumerationResult, PageParams, Report } from 'armada-ai-client/types/models';
 import { REPORT_HEALTH, REPORT_KIND_TEXT } from '@dashboard/lib/executiveRecords';
-import { t, tf } from '../../i18n';
+import { t } from '../../i18n';
 import { describeError } from '../../transport/errors';
 import { escapeMarkdown, relative, RecordTree, toneIcon, type RecordTreeText } from './recordTree';
 

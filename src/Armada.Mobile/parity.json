@@ -553,6 +553,22 @@
     },
     {
       "kind": "route",
+      "key": "/standing-orders/:id",
+      "status": "implemented",
+      "mobile": "src/app/(app)/(work)/standing-orders/[id].tsx",
+      "workstream": "AG-5.25",
+      "notes": "StandingOrderDetail"
+    },
+    {
+      "kind": "route",
+      "key": "/triggers/:id",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "A trigger holds a signing secret and is set up at a desk; the phone shows the wakes it causes."
+    },
+    {
+      "kind": "route",
       "key": "/vessels",
       "status": "implemented",
       "mobile": "src/app/(app)/(work)/vessels/index.tsx",
@@ -617,6 +633,14 @@
     },
     {
       "kind": "route",
+      "key": "/wakes/:id",
+      "status": "implemented",
+      "mobile": "src/app/(app)/(work)/wakes/[id].tsx",
+      "workstream": "AG-5.25",
+      "notes": "WakeDetail"
+    },
+    {
+      "kind": "route",
       "key": "/workflow-profiles/:id",
       "status": "implemented",
       "mobile": "src/app/(app)/(more)/workflow-profiles/[id].tsx",
@@ -642,10 +666,10 @@
     {
       "kind": "tab",
       "key": "Activity:agent-acts",
-      "status": "not-applicable",
-      "mobile": "",
-      "workstream": "W4.3",
-      "notes": "the audit of every call an employee made is a dashboard table; the phone follows the work through lineages"
+      "status": "implemented",
+      "mobile": "src/screens/activity/AgentActsList.tsx",
+      "workstream": "AG-5.25",
+      "notes": "Agent Acts"
     },
     {
       "kind": "tab",
@@ -1498,10 +1522,10 @@
     {
       "kind": "api",
       "key": "createEmployeeNote",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Employee memory (2.0.0)"
+      "notes": "A phone shows an employee's pinned notes with their author and date; writing, pinning and removing a note is done on the dashboard"
     },
     {
       "kind": "api",
@@ -1626,10 +1650,10 @@
     {
       "kind": "api",
       "key": "createNotificationEndpoint",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+      "notes": "An administrator connects mail, Slack or a webhook on the dashboard; the phone sets the person's own delivery preferences and quiet hours"
     },
     {
       "kind": "api",
@@ -1722,10 +1746,10 @@
     {
       "kind": "api",
       "key": "createStandingOrder",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Standing orders and wakes (2.0.0)"
+      "notes": "A standing order is written and changed on the dashboard, where its instructions and limits are edited and compared; the phone reads, pauses, resumes and wakes it"
     },
     {
       "kind": "api",
@@ -1738,10 +1762,10 @@
     {
       "kind": "api",
       "key": "createTrigger",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Triggers"
+      "notes": "A trigger connects another system with a secret and a filter, and is set up and tested on the dashboard; the phone shows why each wake started"
     },
     {
       "kind": "api",
@@ -1890,10 +1914,10 @@
     {
       "kind": "api",
       "key": "deleteEmployeeNote",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Employee memory (2.0.0)"
+      "notes": "A phone shows an employee's pinned notes with their author and date; writing, pinning and removing a note is done on the dashboard"
     },
     {
       "kind": "api",
@@ -2002,10 +2026,10 @@
     {
       "kind": "api",
       "key": "deleteNotificationEndpoint",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+      "notes": "An administrator connects mail, Slack or a webhook on the dashboard; the phone sets the person's own delivery preferences and quiet hours"
     },
     {
       "kind": "api",
@@ -2130,10 +2154,10 @@
     {
       "kind": "api",
       "key": "deleteTrigger",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Triggers"
+      "notes": "A trigger connects another system with a secret and a filter, and is set up and tested on the dashboard; the phone shows why each wake started"
     },
     {
       "kind": "api",
@@ -2330,10 +2354,10 @@
     {
       "kind": "api",
       "key": "enumerateAgentActs",
-      "status": "not-applicable",
-      "mobile": "",
-      "workstream": "AG-2.40",
-      "notes": "Executives. The audit of every call an employee made is a dashboard table; the phone follows the work through lineages."
+      "status": "implemented",
+      "mobile": "src/screens/activity/AgentActsList.tsx",
+      "workstream": "AG-5.25",
+      "notes": "Activity, Agent Acts; the figure of a brief opens it filtered"
     },
     {
       "kind": "api",
@@ -2442,10 +2466,10 @@
     {
       "kind": "api",
       "key": "enumerateEmployeeInbox",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/organization/EmployeeSummary.tsx",
       "workstream": "AG-5.25",
-      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+      "notes": "the Incoming count of an employee"
     },
     {
       "kind": "api",
@@ -2634,18 +2658,18 @@
     {
       "kind": "api",
       "key": "enumerateNotificationDeliveries",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+      "notes": "An administrator connects mail, Slack or a webhook on the dashboard; the phone sets the person's own delivery preferences and quiet hours"
     },
     {
       "kind": "api",
       "key": "enumerateNotificationEndpoints",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+      "notes": "An administrator connects mail, Slack or a webhook on the dashboard; the phone sets the person's own delivery preferences and quiet hours"
     },
     {
       "kind": "api",
@@ -2698,10 +2722,10 @@
     {
       "kind": "api",
       "key": "enumerateReports",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/reports/ReportRows.tsx",
       "workstream": "AG-5.25",
-      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+      "notes": "Reports tab of an executive; the latest brief on its desk"
     },
     {
       "kind": "api",
@@ -2738,18 +2762,18 @@
     {
       "kind": "api",
       "key": "enumerateStandingOrderRevisions",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Standing orders and wakes (2.0.0)"
+      "notes": "A standing order is written and changed on the dashboard, where its instructions and limits are edited and compared; the phone reads, pauses, resumes and wakes it"
     },
     {
       "kind": "api",
       "key": "enumerateStandingOrders",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/standingOrders/StandingOrdersTab.tsx",
       "workstream": "AG-5.25",
-      "notes": "Standing orders and wakes (2.0.0)"
+      "notes": "Organization, Standing orders; also on an employee"
     },
     {
       "kind": "api",
@@ -2794,18 +2818,18 @@
     {
       "kind": "api",
       "key": "enumerateTriggerFires",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Triggers"
+      "notes": "A trigger connects another system with a secret and a filter, and is set up and tested on the dashboard; the phone shows why each wake started"
     },
     {
       "kind": "api",
       "key": "enumerateTriggers",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Triggers"
+      "notes": "A trigger connects another system with a secret and a filter, and is set up and tested on the dashboard; the phone shows why each wake started"
     },
     {
       "kind": "api",
@@ -2834,10 +2858,10 @@
     {
       "kind": "api",
       "key": "enumerateWakes",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/standingOrders/WakeRows.tsx",
       "workstream": "AG-5.25",
-      "notes": "Standing orders and wakes (2.0.0)"
+      "notes": ""
     },
     {
       "kind": "api",
@@ -3154,10 +3178,10 @@
     {
       "kind": "api",
       "key": "getDeliveryPreferences",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/push/DeliveryPreferencesSection.tsx",
       "workstream": "AG-5.25",
-      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+      "notes": "Preferences"
     },
     {
       "kind": "api",
@@ -3202,10 +3226,10 @@
     {
       "kind": "api",
       "key": "getEmployeeDesk",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/organization/EmployeeSummary.tsx",
       "workstream": "AG-5.25",
-      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+      "notes": "the desk behind the Incoming count and the executive page"
     },
     {
       "kind": "api",
@@ -3234,10 +3258,10 @@
     {
       "kind": "api",
       "key": "getEmployeeNote",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Employee memory (2.0.0)"
+      "notes": "A phone shows an employee's pinned notes with their author and date; writing, pinning and removing a note is done on the dashboard"
     },
     {
       "kind": "api",
@@ -3610,10 +3634,10 @@
     {
       "kind": "api",
       "key": "getNotificationEndpoint",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+      "notes": "An administrator connects mail, Slack or a webhook on the dashboard; the phone sets the person's own delivery preferences and quiet hours"
     },
     {
       "kind": "api",
@@ -3746,10 +3770,10 @@
     {
       "kind": "api",
       "key": "getReport",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/reports/ReportScreen.tsx",
       "workstream": "AG-5.25",
-      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+      "notes": "a brief or report as a page; opened by its push"
     },
     {
       "kind": "api",
@@ -3874,10 +3898,10 @@
     {
       "kind": "api",
       "key": "getStandingOrder",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/standingOrders/StandingOrderDetail.tsx",
       "workstream": "AG-5.25",
-      "notes": "Standing orders and wakes (2.0.0)"
+      "notes": ""
     },
     {
       "kind": "api",
@@ -3930,18 +3954,18 @@
     {
       "kind": "api",
       "key": "getTrigger",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Triggers"
+      "notes": "A trigger connects another system with a secret and a filter, and is set up and tested on the dashboard; the phone shows why each wake started"
     },
     {
       "kind": "api",
       "key": "getTriggerFire",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Triggers"
+      "notes": "A trigger connects another system with a secret and a filter, and is set up and tested on the dashboard; the phone shows why each wake started"
     },
     {
       "kind": "api",
@@ -4162,10 +4186,10 @@
     {
       "kind": "api",
       "key": "getWake",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/standingOrders/WakeDetail.tsx",
       "workstream": "AG-5.25",
-      "notes": "Standing orders and wakes (2.0.0)"
+      "notes": ""
     },
     {
       "kind": "api",
@@ -4466,10 +4490,10 @@
     {
       "kind": "api",
       "key": "listEmployeeMemory",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/organization/PinnedNotes.tsx",
       "workstream": "AG-5.25",
-      "notes": "Employee memory (2.0.0)"
+      "notes": "the pinned notes of an employee, with their author and date"
     },
     {
       "kind": "api",
@@ -4650,10 +4674,10 @@
     {
       "kind": "api",
       "key": "listNotificationEvents",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+      "notes": "An administrator connects mail, Slack or a webhook on the dashboard; the phone sets the person's own delivery preferences and quiet hours"
     },
     {
       "kind": "api",
@@ -4802,10 +4826,10 @@
     {
       "kind": "api",
       "key": "listTriggers",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Triggers"
+      "notes": "A trigger connects another system with a secret and a filter, and is set up and tested on the dashboard; the phone shows why each wake started"
     },
     {
       "kind": "api",
@@ -5026,10 +5050,10 @@
     {
       "kind": "api",
       "key": "pauseStandingOrder",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/standingOrders/useOrderActions.tsx",
       "workstream": "AG-5.25",
-      "notes": "Standing orders and wakes (2.0.0)"
+      "notes": ""
     },
     {
       "kind": "api",
@@ -5426,10 +5450,10 @@
     {
       "kind": "api",
       "key": "resumeStandingOrder",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/standingOrders/useOrderActions.tsx",
       "workstream": "AG-5.25",
-      "notes": "Standing orders and wakes (2.0.0)"
+      "notes": ""
     },
     {
       "kind": "api",
@@ -5674,10 +5698,10 @@
     {
       "kind": "api",
       "key": "setDeliveryPreferences",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/push/DeliveryPreferencesSection.tsx",
       "workstream": "AG-5.25",
-      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+      "notes": "Preferences"
     },
     {
       "kind": "api",
@@ -5834,18 +5858,18 @@
     {
       "kind": "api",
       "key": "testNotificationEndpoint",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+      "notes": "An administrator connects mail, Slack or a webhook on the dashboard; the phone sets the person's own delivery preferences and quiet hours"
     },
     {
       "kind": "api",
       "key": "testTrigger",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Triggers"
+      "notes": "A trigger connects another system with a secret and a filter, and is set up and tested on the dashboard; the phone shows why each wake started"
     },
     {
       "kind": "api",
@@ -5954,10 +5978,10 @@
     {
       "kind": "api",
       "key": "updateEmployeeNote",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Employee memory (2.0.0)"
+      "notes": "A phone shows an employee's pinned notes with their author and date; writing, pinning and removing a note is done on the dashboard"
     },
     {
       "kind": "api",
@@ -6058,10 +6082,10 @@
     {
       "kind": "api",
       "key": "updateNotificationEndpoint",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+      "notes": "An administrator connects mail, Slack or a webhook on the dashboard; the phone sets the person's own delivery preferences and quiet hours"
     },
     {
       "kind": "api",
@@ -6170,10 +6194,10 @@
     {
       "kind": "api",
       "key": "updateStandingOrder",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Standing orders and wakes (2.0.0)"
+      "notes": "A standing order is written and changed on the dashboard, where its instructions and limits are edited and compared; the phone reads, pauses, resumes and wakes it"
     },
     {
       "kind": "api",
@@ -6186,10 +6210,10 @@
     {
       "kind": "api",
       "key": "updateTrigger",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Triggers"
+      "notes": "A trigger connects another system with a secret and a filter, and is set up and tested on the dashboard; the phone shows why each wake started"
     },
     {
       "kind": "api",
@@ -6274,10 +6298,10 @@
     {
       "kind": "api",
       "key": "wakeStandingOrder",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/standingOrders/useOrderActions.tsx",
       "workstream": "AG-5.25",
-      "notes": "Standing orders and wakes (2.0.0)"
+      "notes": ""
     },
     {
       "kind": "api",

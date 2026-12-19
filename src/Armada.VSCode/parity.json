@@ -1426,9 +1426,9 @@
     {
       "kind": "api",
       "key": "createEmployeeNote",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Employee memory (2.0.0)"
     },
     {
@@ -1554,9 +1554,9 @@
     {
       "kind": "api",
       "key": "createNotificationEndpoint",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Inboxes, desks, reports and notifications (2.0.0)"
     },
     {
@@ -1650,9 +1650,9 @@
     {
       "kind": "api",
       "key": "createStandingOrder",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Standing orders and wakes (2.0.0)"
     },
     {
@@ -1666,9 +1666,9 @@
     {
       "kind": "api",
       "key": "createTrigger",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Triggers"
     },
     {
@@ -1818,9 +1818,9 @@
     {
       "kind": "api",
       "key": "deleteEmployeeNote",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Employee memory (2.0.0)"
     },
     {
@@ -1930,9 +1930,9 @@
     {
       "kind": "api",
       "key": "deleteNotificationEndpoint",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Inboxes, desks, reports and notifications (2.0.0)"
     },
     {
@@ -2058,9 +2058,9 @@
     {
       "kind": "api",
       "key": "deleteTrigger",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Triggers"
     },
     {
@@ -2370,9 +2370,9 @@
     {
       "kind": "api",
       "key": "enumerateEmployeeInbox",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Inboxes, desks, reports and notifications (2.0.0)"
     },
     {
@@ -2562,17 +2562,17 @@
     {
       "kind": "api",
       "key": "enumerateNotificationDeliveries",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Inboxes, desks, reports and notifications (2.0.0)"
     },
     {
       "kind": "api",
       "key": "enumerateNotificationEndpoints",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Inboxes, desks, reports and notifications (2.0.0)"
     },
     {
@@ -2626,9 +2626,9 @@
     {
       "kind": "api",
       "key": "enumerateReports",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaReports",
+      "milestone": "V5",
       "notes": "Inboxes, desks, reports and notifications (2.0.0)"
     },
     {
@@ -2666,17 +2666,17 @@
     {
       "kind": "api",
       "key": "enumerateStandingOrderRevisions",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Standing orders and wakes (2.0.0)"
     },
     {
       "kind": "api",
       "key": "enumerateStandingOrders",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaStandingOrders",
+      "milestone": "V5",
       "notes": "Standing orders and wakes (2.0.0)"
     },
     {
@@ -2722,17 +2722,17 @@
     {
       "kind": "api",
       "key": "enumerateTriggerFires",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Triggers"
     },
     {
       "kind": "api",
       "key": "enumerateTriggers",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Triggers"
     },
     {
@@ -2762,9 +2762,9 @@
     {
       "kind": "api",
       "key": "enumerateWakes",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaStandingOrders",
+      "milestone": "V5",
       "notes": "Standing orders and wakes (2.0.0)"
     },
     {
@@ -3082,9 +3082,9 @@
     {
       "kind": "api",
       "key": "getDeliveryPreferences",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Inboxes, desks, reports and notifications (2.0.0)"
     },
     {
@@ -3130,9 +3130,9 @@
     {
       "kind": "api",
       "key": "getEmployeeDesk",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Inboxes, desks, reports and notifications (2.0.0)"
     },
     {
@@ -3162,9 +3162,9 @@
     {
       "kind": "api",
       "key": "getEmployeeNote",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Employee memory (2.0.0)"
     },
     {
@@ -3538,9 +3538,9 @@
     {
       "kind": "api",
       "key": "getNotificationEndpoint",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Inboxes, desks, reports and notifications (2.0.0)"
     },
     {
@@ -3674,9 +3674,9 @@
     {
       "kind": "api",
       "key": "getReport",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.report.open",
+      "milestone": "V5",
       "notes": "Inboxes, desks, reports and notifications (2.0.0)"
     },
     {
@@ -3802,9 +3802,9 @@
     {
       "kind": "api",
       "key": "getStandingOrder",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.order.open",
+      "milestone": "V5",
       "notes": "Standing orders and wakes (2.0.0)"
     },
     {
@@ -3858,17 +3858,17 @@
     {
       "kind": "api",
       "key": "getTrigger",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Triggers"
     },
     {
       "kind": "api",
       "key": "getTriggerFire",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Triggers"
     },
     {
@@ -4090,9 +4090,9 @@
     {
       "kind": "api",
       "key": "getWake",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.wake.open",
+      "milestone": "V5",
       "notes": "Standing orders and wakes (2.0.0)"
     },
     {
@@ -4394,9 +4394,9 @@
     {
       "kind": "api",
       "key": "listEmployeeMemory",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Employee memory (2.0.0)"
     },
     {
@@ -4578,9 +4578,9 @@
     {
       "kind": "api",
       "key": "listNotificationEvents",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Inboxes, desks, reports and notifications (2.0.0)"
     },
     {
@@ -4730,9 +4730,9 @@
     {
       "kind": "api",
       "key": "listTriggers",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Triggers"
     },
     {
@@ -4922,9 +4922,9 @@
     {
       "kind": "api",
       "key": "pauseStandingOrder",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.order.pause",
+      "milestone": "V5",
       "notes": "Standing orders and wakes (2.0.0)"
     },
     {
@@ -5322,9 +5322,9 @@
     {
       "kind": "api",
       "key": "resumeStandingOrder",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.order.resume",
+      "milestone": "V5",
       "notes": "Standing orders and wakes (2.0.0)"
     },
     {
@@ -5570,9 +5570,9 @@
     {
       "kind": "api",
       "key": "setDeliveryPreferences",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Inboxes, desks, reports and notifications (2.0.0)"
     },
     {
@@ -5730,17 +5730,17 @@
     {
       "kind": "api",
       "key": "testNotificationEndpoint",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Inboxes, desks, reports and notifications (2.0.0)"
     },
     {
       "kind": "api",
       "key": "testTrigger",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Triggers"
     },
     {
@@ -5850,9 +5850,9 @@
     {
       "kind": "api",
       "key": "updateEmployeeNote",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Employee memory (2.0.0)"
     },
     {
@@ -5954,9 +5954,9 @@
     {
       "kind": "api",
       "key": "updateNotificationEndpoint",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Inboxes, desks, reports and notifications (2.0.0)"
     },
     {
@@ -6066,9 +6066,9 @@
     {
       "kind": "api",
       "key": "updateStandingOrder",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Standing orders and wakes (2.0.0)"
     },
     {
@@ -6082,9 +6082,9 @@
     {
       "kind": "api",
       "key": "updateTrigger",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Triggers"
     },
     {
@@ -6170,9 +6170,9 @@
     {
       "kind": "api",
       "key": "wakeStandingOrder",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.order.wake",
+      "milestone": "V5",
       "notes": "Standing orders and wakes (2.0.0)"
     },
     {
