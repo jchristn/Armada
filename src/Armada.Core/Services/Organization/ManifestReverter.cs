@@ -141,7 +141,11 @@ namespace Armada.Core.Services.Organization
                     await _Directory.Orders.RestoreAsync(caller, inverse.ItemId!, inverse.StandingOrder!, inverse.RevisionNumber, note.Reason, token).ConfigureAwait(false);
                     return null;
                 case ManifestInverseKindEnum.RestoreEnvelope:
-                    await _Directory.Envelopes.SetAsync(caller, inverse.EmployeeId!, inverse.Envelope!, token).ConfigureAwait(false);
+                    ManifestEnvelope was = inverse.Envelope!;
+                    await _Directory.Envelopes.SetAsync(caller, inverse.EmployeeId!, new EmployeeEnvelopeRequest
+                    {
+                        Duty = was.Duty, Tier = was.Tier, MaxFiles = was.MaxFiles, MaxSteps = was.MaxSteps, MaxContextTokens = was.MaxContextTokens, Capabilities = was.Capabilities, Reason = was.Reason
+                    }, token).ConfigureAwait(false);
                     return null;
                 case ManifestInverseKindEnum.Revoke:
                 {

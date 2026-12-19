@@ -1566,7 +1566,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-623 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+642 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -1988,9 +1988,9 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `get_inbox_item` | `GET /api/v1/inbox/{id}` | `id` |  | Authenticated |
 | `answer_inbox_item` | `POST /api/v1/inbox/{id}/answer` | `id` | `InboxAnswerRequest` | Authenticated |
 | `snooze_inbox_item` | `POST /api/v1/inbox/{id}/snooze` | `id` | `InboxSnoozeRequest` | Authenticated |
+| `dismiss_inbox_notices` | `POST /api/v1/inbox/dismiss` |  | `InboxDismissRequest` | Authenticated |
 | `get_delivery_preferences` | `GET /api/v1/inbox/preferences` |  |  | Authenticated |
 | `set_delivery_preferences` | `PUT /api/v1/inbox/preferences` |  | `DeliveryPreferences` | Authenticated |
-| `dismiss_inbox_notices` | `POST /api/v1/inbox/dismiss` |  | `InboxDismissRequest` | Authenticated |
 
 ### Employees and the organization
 

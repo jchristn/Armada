@@ -1607,19 +1607,19 @@
     },
     {
       "kind": "api",
-      "key": "clearBudget",
-      "status": "implemented",
-      "tui": "ArmadaClient.Budgets.ClearAsync",
-      "workstream": "W0.2",
-      "notes": "Budgets (2.0.0)"
-    },
-    {
-      "kind": "api",
       "key": "cleanScratchWorkspace",
       "status": "implemented",
       "tui": "ArmadaClient.ScratchWorkspaces.CleanAsync",
       "workstream": "W0.2",
       "notes": "Scratch workspaces (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "clearBudget",
+      "status": "implemented",
+      "tui": "ArmadaClient.Budgets.ClearAsync",
+      "workstream": "W0.2",
+      "notes": "Budgets (2.0.0)"
     },
     {
       "kind": "api",

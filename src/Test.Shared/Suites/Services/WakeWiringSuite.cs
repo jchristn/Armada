@@ -28,6 +28,7 @@ namespace Test.Shared.Suites.Services
             {
                 Case("trigger_wakes_order", "A trigger wakes the employee's order in its own lineage with its digest, and one that is awake is not woken again", TestTags.Positive, TriggerAsync),
                 Case("trigger_tells_employee", "An employee without an order is told on its thread, within the hourly rate and not while frozen", TestTags.Negative, TellAsync),
+                Case("urgent_message_wakes", "An urgent message wakes the recipient's order in the message's lineage; a normal one, a frozen recipient and a spent wake rate wake nobody", TestTags.Negative, MessageAsync),
                 Case("tenant_limits", "MaxStandingOrders refuses another order but not a draft, and MaxWakesPerDay skips the wake over it", TestTags.Negative, LimitsAsync),
                 Case("held_order_answered", "The wake that holds an order is its Needs You item; a stranger sees none, its own employee cannot answer, and an answer by the wake's id releases it", TestTags.Negative, HeldAsync),
                 Case("order_change_is_retune", "A manager's change of a report's order obeys the person's lock and is told as a retune; a schedule change is WakeTuning", TestTags.Negative, RetuneAsync),
@@ -96,6 +97,30 @@ namespace Test.Shared.Suites.Services
             AssertTrue(frozen.Skipped, "frozen");
             AssertContains("frozen", frozen.Reason ?? "");
             AssertEqual(1, rig.Turns.Filed.Count);
+        }
+
+        private static async Task MessageAsync(WakeRig rig)
+        {
+            AgentMessageService messages = new AgentMessageService(rig.Db, rig.Lineages, rig.Logging) { Turns = rig.Turns, Wakes = rig.Scheduler };
+            StandingOrder order = await rig.CreateAsync(rig.Fx.Director, r => r.MinIntervalMinutes = 60);
+            await rig.Scheduler.TickAsync();
+            MessageSendRequest Send(InboxUrgencyEnum urgency) => new MessageSendRequest { To = new List<string> { rig.Fx.Director.Id }, Subject = "Release", Body = "Hold the release", Urgency = urgency };
+            await messages.SendAsync(rig.Fx.Admin, Send(InboxUrgencyEnum.Normal));
+            AssertEqual(0, (await rig.WakesOfAsync(order)).Count, "a normal message waits for the next turn");
+
+            AgentMessage sent = await messages.SendAsync(rig.Fx.Admin, Send(InboxUrgencyEnum.Urgent));
+            Wake wake = await rig.OpenWakeAsync(order);
+            AssertEqual(sent.Id, wake.SourceReference);
+            AssertEqual(sent.LineageId, wake.LineageId);
+            AssertContains("An urgent message woke you", rig.Turns.Filed.Single(n => n.Id == wake.InboxItemId).Body);
+            await rig.ReportAsync(wake, rig.Fx.Director, WakeOutcomeEnum.Quiet);
+
+            rig.Clock.Advance(TimeSpan.FromMinutes(1));
+            rig.Settings.Guards.WakeRate.Limit = 1;
+            await messages.SendAsync(rig.Fx.Admin, Send(InboxUrgencyEnum.Urgent));
+            AssertEqual(1, (await rig.WakesOfAsync(order)).Count, "the wake rate is spent, and the message stays in the inbox");
+            AssertTrue(await rig.Db.GuardEvents.ExistsSinceAsync(GuardEnum.WakeRate, rig.Fx.Director.Id, rig.Now.AddHours(-1)), "a guard trip");
+            AssertEqual(4, rig.Turns.Filed.Count, "three messages and one wake are filed");
         }
 
         private static async Task LimitsAsync(WakeRig rig)

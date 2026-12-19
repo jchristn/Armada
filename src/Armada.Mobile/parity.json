@@ -1537,19 +1537,19 @@
     },
     {
       "kind": "api",
-      "key": "clearBudget",
-      "status": "not-applicable",
-      "mobile": "",
-      "workstream": "AG-7.26",
-      "notes": "Budgets and limits are set at a desk; the phone shows how close a lineage is to its limits, and a freeze card raises one for its own work"
-    },
-    {
-      "kind": "api",
       "key": "cleanScratchWorkspace",
       "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-6.26",
       "notes": "The files of work without a repository are browsed, searched and edited on the dashboard; on a phone the answer of that work is an artifact, which the mission lists and the viewer opens"
+    },
+    {
+      "kind": "api",
+      "key": "clearBudget",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "Budgets and limits are set at a desk; the phone shows how close a lineage is to its limits, and a freeze card raises one for its own work"
     },
     {
       "kind": "api",

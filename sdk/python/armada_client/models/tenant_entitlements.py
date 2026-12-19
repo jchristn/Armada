@@ -33,6 +33,8 @@ _WIRE_NAMES = camel_names(
     "MaxArtifactStorageBytes",
     "MaxScratchStorageBytes",
     "MaxToolServers",
+    "FindingRetentionDays",
+    "MessageRetentionDays",
 )
 
 
@@ -60,6 +62,8 @@ class TenantEntitlements:
         max_artifact_storage_bytes (int | None | Unset):
         max_scratch_storage_bytes (int | None | Unset):
         max_tool_servers (int | None | Unset):
+        finding_retention_days (int | None | Unset):
+        message_retention_days (int | None | Unset):
     """
 
     tenant_id: str
@@ -82,6 +86,8 @@ class TenantEntitlements:
     max_artifact_storage_bytes: int | None | Unset = UNSET
     max_scratch_storage_bytes: int | None | Unset = UNSET
     max_tool_servers: int | None | Unset = UNSET
+    finding_retention_days: int | None | Unset = UNSET
+    message_retention_days: int | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -197,6 +203,18 @@ class TenantEntitlements:
         else:
             max_tool_servers = self.max_tool_servers
 
+        finding_retention_days: int | None | Unset
+        if isinstance(self.finding_retention_days, Unset):
+            finding_retention_days = UNSET
+        else:
+            finding_retention_days = self.finding_retention_days
+
+        message_retention_days: int | None | Unset
+        if isinstance(self.message_retention_days, Unset):
+            message_retention_days = UNSET
+        else:
+            message_retention_days = self.message_retention_days
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -241,6 +259,10 @@ class TenantEntitlements:
             field_dict["MaxScratchStorageBytes"] = max_scratch_storage_bytes
         if max_tool_servers is not UNSET:
             field_dict["MaxToolServers"] = max_tool_servers
+        if finding_retention_days is not UNSET:
+            field_dict["FindingRetentionDays"] = finding_retention_days
+        if message_retention_days is not UNSET:
+            field_dict["MessageRetentionDays"] = message_retention_days
 
         return field_dict
 
@@ -413,6 +435,24 @@ class TenantEntitlements:
 
         max_tool_servers = _parse_max_tool_servers(d.pop("MaxToolServers", UNSET))
 
+        def _parse_finding_retention_days(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        finding_retention_days = _parse_finding_retention_days(d.pop("FindingRetentionDays", UNSET))
+
+        def _parse_message_retention_days(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        message_retention_days = _parse_message_retention_days(d.pop("MessageRetentionDays", UNSET))
+
         tenant_entitlements = cls(
             tenant_id=tenant_id,
             last_update_utc=last_update_utc,
@@ -434,6 +474,8 @@ class TenantEntitlements:
             max_artifact_storage_bytes=max_artifact_storage_bytes,
             max_scratch_storage_bytes=max_scratch_storage_bytes,
             max_tool_servers=max_tool_servers,
+            finding_retention_days=finding_retention_days,
+            message_retention_days=message_retention_days,
         )
 
         tenant_entitlements.additional_properties = d

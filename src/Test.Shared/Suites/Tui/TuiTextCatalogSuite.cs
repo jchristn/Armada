@@ -134,14 +134,15 @@ namespace Test.Shared.Suites.Tui
 
             cases.Add(TuiCase.Sync(Suite, "new_text_is_caught", "The rules report a new text and leave keys, argument names and allowed text alone", () =>
             {
-                const string source = "class S { void Build() { Button(T(\"Frobnicate the gizmo\")); form.Text(\"Gizmo count\", v); Draw(\"Total \" + count); Draw($\"{n} gizmos left over\");"
+                const string source = "class S { void Build() { Button(T(\"Frobnicate the gizmo\")); form.Text(\"Gizmo count\", v); form.Text(\"Set A Gizmo\", w); Draw(\"Total \" + count); Draw($\"{n} gizmos left over\");"
                     + " T(Context, \"Cancel\", \"gizmo\", id); Find(\"gizmo\"); if (x == \"Some Gizmo\") throw new InvalidOperationException(\"Gizmo is not set.\"); Hint = \" Enter \" + T(\"Close\"); } }";
                 List<TuiTextLiteral> literals = TuiTextScanner.Source("Screens/S.cs", source);
                 TuiTextRules rules = new TuiTextRules(Catalog());
                 string missing = String.Join("\n", rules.NotInCatalog(literals));
                 AssertTrue(missing.Contains("Frobnicate the gizmo", StringComparison.Ordinal), "text in T: " + missing);
                 AssertTrue(missing.Contains("Gizmo count", StringComparison.Ordinal), "text passed to a widget: " + missing);
-                AssertEqual(2, missing.Split('\n').Length, "nothing else: " + missing);
+                AssertTrue(missing.Contains("Set A Gizmo", StringComparison.Ordinal), "words around a single letter: " + missing);
+                AssertEqual(3, missing.Split('\n').Length, "nothing else: " + missing);
                 string raw = String.Join("\n", rules.DrawnRaw(literals));
                 AssertTrue(raw.Contains("Total ", StringComparison.Ordinal) && raw.Contains("gizmos left over", StringComparison.Ordinal), "joined text: " + raw);
                 AssertEqual(2, raw.Split('\n').Length, "nothing else joined: " + raw);

@@ -114,17 +114,13 @@ namespace Armada.Core.Services.Organization
                     continue;
                 }
 
-                entry.Envelopes.Add(new ManifestEnvelope
-                {
-                    Duty = envelope.Duty, Tier = envelope.Tier, MaxFiles = envelope.MaxFiles, MaxSteps = envelope.MaxSteps, MaxContextTokens = envelope.MaxContextTokens,
-                    Capabilities = envelope.Capabilities.ToList(), Reason = envelope.Reason
-                });
+                entry.Envelopes.Add(EntryOf(envelope));
             }
         }
 
-        internal static EmployeeEnvelopeRequest RequestOf(EmployeeEnvelope envelope)
+        internal static ManifestEnvelope EntryOf(EmployeeEnvelope envelope)
         {
-            return new EmployeeEnvelopeRequest
+            return new ManifestEnvelope
             {
                 Duty = envelope.Duty, Tier = envelope.Tier, MaxFiles = envelope.MaxFiles, MaxSteps = envelope.MaxSteps, MaxContextTokens = envelope.MaxContextTokens,
                 Capabilities = envelope.Capabilities.ToList(), Reason = envelope.Reason

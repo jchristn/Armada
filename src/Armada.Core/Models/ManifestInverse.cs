@@ -94,6 +94,6 @@ namespace Armada.Core.Models
         /// <summary>
         /// The envelope as it was before the apply; without limits when there was none.
         /// </summary>
-        public EmployeeEnvelopeRequest? Envelope { get; set; } = null;
+        public ManifestEnvelope? Envelope { get; set; } = null;
     }
 }

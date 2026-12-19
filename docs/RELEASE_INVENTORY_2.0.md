@@ -57,13 +57,16 @@ change the table, not the page. With `--check` the script fails when a file has 
 | What | Where | Updated by, or why not |
 |---|---|---|
 | Employee and duty pages | `docs/DUTIES.md`, `docs/EMPLOYEES.md`, `docs/EMPLOYEES_GUIDE.md` | AG-1.34 |
-| Executives, authority, freezes and lineages, and the Ask Armada page that points to them | `docs/ASK_ARMADA_HOME_BASE.md`, `docs/AUTHORITY.md`, `docs/EXECUTIVES.md`, `docs/FREEZES.md` and 1 more | AG-2.44 |
+| Findings and feedback | `docs/FEEDBACK.md` | AG-7.30 |
+| Budgets | `docs/BUDGETS.md` | AG-7.30 |
+| Executives, authority, freezes, guards and lineages, and the Ask Armada page that points to them | `docs/ASK_ARMADA_HOME_BASE.md`, `docs/AUTHORITY.md`, `docs/EXECUTIVES.md`, `docs/FREEZES.md` and 2 more | AG-2.44 |
 | The vault: secrets, reveals and the outbound address policy | `docs/VAULT.md` | AG-4.33 |
 | Workspaces and artifacts | `docs/ARTIFACTS.md`, `docs/WORKSPACES.md` | AG-6.30 |
 | Tool servers: registration, grants and what a run is given | `docs/TOOL_SERVERS.md` | AG-6.10 |
 | Employee memory, lessons and session continuity | `docs/EMPLOYEE_MEMORY.md` | AG-5.29 |
 | Desks, reports, briefs and notifications | `docs/NOTIFICATIONS.md`, `docs/REPORTS_AND_BRIEFS.md` | AG-5.29 |
-| The organization: assigning work and agent tasks, the directory, Agent Cards and skills | `docs/AGENT_CARDS.md`, `docs/AGENT_TASKS.md`, `docs/DIRECTORY.md`, `docs/SKILLS.md` | AG-3.29 |
+| The organization: assigning work and agent tasks, the directory, Agent Cards and skills | `docs/AGENT_CARDS.md`, `docs/AGENT_TASKS.md`, `docs/CONSULTS_AND_MESSAGES.md`, `docs/DIRECTORY.md` and 1 more | AG-3.29 |
+| Escalations, disputes and waiting work | `docs/ESCALATIONS.md` | AG-7.19 |
 | The organization: manifests, their schema and an example | `docs/ORG_MANIFESTS.md`, `docs/schemas/`, `examples/organizations/` | AG-3.12 |
 | The organization: retunes, locks, trials and shadow runs | `docs/RETUNING.md` | AG-3.6, AG-3.7 |
 | Work breakdown: slices, envelopes and the fit check | `docs/WORK_BREAKDOWN.md` | AG-6.30 |

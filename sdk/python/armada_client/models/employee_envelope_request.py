@@ -12,12 +12,13 @@ from ..types import UNSET, Unset
 from ..wire import camel_names
 
 if TYPE_CHECKING:
-    from ..models.captain_target_input import CaptainTargetInput
+    from ..models.captain_target import CaptainTarget
 
 
 T = TypeVar("T", bound="EmployeeEnvelopeRequest")
 
 _WIRE_NAMES = camel_names(
+    "AcceptMeasured",
     "Duty",
     "Tier",
     "CaptainTarget",
@@ -25,7 +26,6 @@ _WIRE_NAMES = camel_names(
     "MaxSteps",
     "MaxContextTokens",
     "Capabilities",
-    "AcceptMeasured",
     "Reason",
 )
 
@@ -34,30 +34,32 @@ _WIRE_NAMES = camel_names(
 class EmployeeEnvelopeRequest:
     """
     Attributes:
+        accept_measured (bool):
         duty (DutyEnum | None | Unset):
         tier (CaptainTierEnum | None | Unset):
-        captain_target (CaptainTargetInput | None | Unset):
+        captain_target (CaptainTarget | None | Unset):
         max_files (int | None | Unset):
         max_steps (int | None | Unset):
         max_context_tokens (int | None | Unset):
         capabilities (list[str] | None | Unset):
-        accept_measured (bool | Unset):
         reason (None | str | Unset):
     """
 
+    accept_measured: bool
     duty: DutyEnum | None | Unset = UNSET
     tier: CaptainTierEnum | None | Unset = UNSET
-    captain_target: CaptainTargetInput | None | Unset = UNSET
+    captain_target: CaptainTarget | None | Unset = UNSET
     max_files: int | None | Unset = UNSET
     max_steps: int | None | Unset = UNSET
     max_context_tokens: int | None | Unset = UNSET
     capabilities: list[str] | None | Unset = UNSET
-    accept_measured: bool | Unset = UNSET
     reason: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        from ..models.captain_target_input import CaptainTargetInput  # noqa: PLC0415
+        from ..models.captain_target import CaptainTarget  # noqa: PLC0415
+
+        accept_measured = self.accept_measured
 
         duty: None | str | Unset
         if isinstance(self.duty, Unset):
@@ -78,7 +80,7 @@ class EmployeeEnvelopeRequest:
         captain_target: dict[str, Any] | None | Unset
         if isinstance(self.captain_target, Unset):
             captain_target = UNSET
-        elif isinstance(self.captain_target, CaptainTargetInput):
+        elif isinstance(self.captain_target, CaptainTarget):
             captain_target = self.captain_target.to_dict()
         else:
             captain_target = self.captain_target
@@ -110,8 +112,6 @@ class EmployeeEnvelopeRequest:
         else:
             capabilities = self.capabilities
 
-        accept_measured = self.accept_measured
-
         reason: None | str | Unset
         if isinstance(self.reason, Unset):
             reason = UNSET
@@ -120,7 +120,11 @@ class EmployeeEnvelopeRequest:
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
-        field_dict.update({})
+        field_dict.update(
+            {
+                "AcceptMeasured": accept_measured,
+            }
+        )
         if duty is not UNSET:
             field_dict["Duty"] = duty
         if tier is not UNSET:
@@ -135,8 +139,6 @@ class EmployeeEnvelopeRequest:
             field_dict["MaxContextTokens"] = max_context_tokens
         if capabilities is not UNSET:
             field_dict["Capabilities"] = capabilities
-        if accept_measured is not UNSET:
-            field_dict["AcceptMeasured"] = accept_measured
         if reason is not UNSET:
             field_dict["Reason"] = reason
 
@@ -144,9 +146,10 @@ class EmployeeEnvelopeRequest:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.captain_target_input import CaptainTargetInput  # noqa: PLC0415
+        from ..models.captain_target import CaptainTarget  # noqa: PLC0415
 
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
+        accept_measured = d.pop("AcceptMeasured")
 
         def _parse_duty(data: object) -> DutyEnum | None | Unset:
             if data is None:
@@ -182,7 +185,7 @@ class EmployeeEnvelopeRequest:
 
         tier = _parse_tier(d.pop("Tier", UNSET))
 
-        def _parse_captain_target(data: object) -> CaptainTargetInput | None | Unset:
+        def _parse_captain_target(data: object) -> CaptainTarget | None | Unset:
             if data is None:
                 return data
             if isinstance(data, Unset):
@@ -190,12 +193,12 @@ class EmployeeEnvelopeRequest:
             try:
                 if not isinstance(data, dict):
                     raise TypeError()
-                captain_target_type_0 = CaptainTargetInput.from_dict(data)
+                captain_target_type_0 = CaptainTarget.from_dict(data)
 
                 return captain_target_type_0
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
-            return cast(CaptainTargetInput | None | Unset, data)
+            return cast(CaptainTarget | None | Unset, data)
 
         captain_target = _parse_captain_target(d.pop("CaptainTarget", UNSET))
 
@@ -243,8 +246,6 @@ class EmployeeEnvelopeRequest:
 
         capabilities = _parse_capabilities(d.pop("Capabilities", UNSET))
 
-        accept_measured = d.pop("AcceptMeasured", UNSET)
-
         def _parse_reason(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -255,6 +256,7 @@ class EmployeeEnvelopeRequest:
         reason = _parse_reason(d.pop("Reason", UNSET))
 
         employee_envelope_request = cls(
+            accept_measured=accept_measured,
             duty=duty,
             tier=tier,
             captain_target=captain_target,
@@ -262,7 +264,6 @@ class EmployeeEnvelopeRequest:
             max_steps=max_steps,
             max_context_tokens=max_context_tokens,
             capabilities=capabilities,
-            accept_measured=accept_measured,
             reason=reason,
         )
 

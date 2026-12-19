@@ -299,7 +299,7 @@ namespace Armada.Core.Services.Organization
             {
                 Kind = ManifestInverseKindEnum.RestoreEnvelope,
                 EmployeeId = employee.Id,
-                Envelope = before != null ? ManifestWorkPlanner.RequestOf(before) : new EmployeeEnvelopeRequest { Duty = request.Duty, Tier = request.Tier }
+                Envelope = before != null ? ManifestWorkPlanner.EntryOf(before) : new ManifestEnvelope { Duty = request.Duty, Tier = request.Tier }
             };
             return null;
         }

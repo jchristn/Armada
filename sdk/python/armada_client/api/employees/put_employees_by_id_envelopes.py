@@ -5,14 +5,14 @@ import httpx2
 
 from ...client import ArmadaClient
 from ...exceptions import UnexpectedAnswerError
-from ...models.employee_envelope_request import EmployeeEnvelopeRequest
+from ...models.employee_envelope_request_input import EmployeeEnvelopeRequestInput
 from ...models.employee_envelope_view import EmployeeEnvelopeView
 
 
 def _get_kwargs(
     id: str,
     *,
-    body: EmployeeEnvelopeRequest,
+    body: EmployeeEnvelopeRequestInput,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
 
@@ -44,7 +44,7 @@ def sync(
     id: str,
     *,
     client: ArmadaClient,
-    body: EmployeeEnvelopeRequest,
+    body: EmployeeEnvelopeRequestInput,
 ) -> EmployeeEnvelopeView:
     """Set an envelope of an employee
 
@@ -55,7 +55,7 @@ def sync(
 
     Args:
         id (str): Employee id, name or handle
-        body (EmployeeEnvelopeRequest):
+        body (EmployeeEnvelopeRequestInput):
 
     """
 
@@ -72,7 +72,7 @@ async def asyncio(
     id: str,
     *,
     client: ArmadaClient,
-    body: EmployeeEnvelopeRequest,
+    body: EmployeeEnvelopeRequestInput,
 ) -> EmployeeEnvelopeView:
     """Set an envelope of an employee
 
@@ -83,7 +83,7 @@ async def asyncio(
 
     Args:
         id (str): Employee id, name or handle
-        body (EmployeeEnvelopeRequest):
+        body (EmployeeEnvelopeRequestInput):
 
     """
 

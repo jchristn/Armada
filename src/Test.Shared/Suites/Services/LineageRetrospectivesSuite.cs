@@ -10,6 +10,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Settings;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
@@ -32,6 +33,7 @@ namespace Test.Shared.Suites.Services
                 Case("reopened_counts_again", "A lineage that opens and closes again keeps its id and gets new counts", TestTags.Positive, ReopenAsync),
                 Case("sweep_and_catch_up", "The sweep's close is counted, and one that the Admiral missed is counted at its start, once", TestTags.Positive, CatchUpAsync),
                 Case("findings_and_lessons", "Findings are counted; an upheld one teaches its addressee and a rejected one its author", TestTags.Positive, FindingsAsync),
+                Case("lesson_in_memory", "The lesson of a settled finding is written to the memory of the employee it teaches, and not when lessons are off", TestTags.Positive, LessonWrittenAsync),
                 Case("notice", "The executive gets one notice about work, and none about a lineage that only talked", TestTags.Positive, NoticeAsync),
                 Case("retune_evidence", "A retrospective is evidence about the employees who took part, and about nobody else", TestTags.Negative, EvidenceAsync),
                 Case("failing_handler", "A close handler that fails does not stop the next one or the close", TestTags.Negative, FailingAsync)
@@ -145,6 +147,25 @@ namespace Test.Shared.Suites.Services
             AssertEqual("fnd_1>" + fx.Report.Id + " fnd_2>" + fx.Other.Id + " fnd_3>" + fx.Report.Id, String.Join(" ", lessons.Written.Select(l => l.FindingId + ">" + l.EmployeeId)),
                 "a rejection that was overruled is upheld, a deferred one teaches nothing, and a finding of another lineage is taught by its own close");
             AssertEqual("lesson/finding/fnd_1", lessons.Written[0].Key);
+        }
+
+        private static async Task LessonWrittenAsync(LineageFixture fx)
+        {
+            MemorySettings settings = new MemorySettings();
+            LessonRecorder recorder = new LessonRecorder(fx.Db, settings, fx.Logging);
+            LineageRetrospectiveService service = Attach(fx);
+            service.Lessons = recorder;
+            Lineage root = await fx.OpenAsync(fx.Executive.Id);
+            FakeFeedback feedback = new FakeFeedback();
+            feedback.Answer.Findings.Add(Finding("fnd_1", root.Id, FindingOutcomeKindEnum.Fixed, true, fx));
+            service.Feedback = feedback;
+            await new LineageService(fx.Db, fx.Lineages).CloseAsync(fx.Admin, root.Id);
+            EmployeeMemoryService memory = new EmployeeMemoryService(fx.Db, settings, fx.Logging);
+            AssertEqual("lesson/finding/fnd_1", (await memory.EnumerateAsync(fx.Admin, fx.Report.Id, null, false)).Objects.Single().Key, "the lesson is in the memory of who it teaches");
+
+            settings.LessonsAtLineageClose = false;
+            await recorder.WriteAsync(root, new FindingLesson { EmployeeId = fx.Report.Id, Key = "lesson/finding/fnd_2", Summary = "s", Content = "c", FindingId = "fnd_2" });
+            AssertEqual(1L, (await memory.EnumerateAsync(fx.Admin, fx.Report.Id, null, false)).TotalRecords, "nothing when lessons are off");
         }
 
         private static async Task NoticeAsync(LineageFixture fx)
