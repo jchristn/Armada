@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { enumerateArtifacts } from 'armada-ai-client';
+import { enumerateArtifacts, isApiStatus } from 'armada-ai-client';
+import type { Artifact } from 'armada-ai-client/types/models';
 import { formatBytes } from '@dashboard/lib/format';
 import { AppText, Button, ListRow, Section } from '../../components/ui';
 import { useLocale } from '../../i18n/LocaleContext';
@@ -11,6 +12,17 @@ import { spacing } from '../../theme/typography';
 /** Artifacts listed at first, and how many more each "Show more" adds. */
 const PAGE = 10;
 
+/** Reads the artifacts of a mission; an Admiral that has none to offer (no such route) reads as an empty list. */
+async function read(missionId: string, maxResults: number): Promise<{ objects: Artifact[]; totalRecords: number }> {
+  try {
+    const page = await enumerateArtifacts({ missionId, maxResults });
+    return { objects: page.objects ?? [], totalRecords: page.totalRecords };
+  } catch (err) {
+    if (isApiStatus(err, 404)) return { objects: [], totalRecords: 0 };
+    throw err;
+  }
+}
+
 /**
  * The files a mission stored or was given, newest first, each opening in the viewer. `expected` is a mission without a
  * repository, whose answer is an artifact: there an empty list says so. Otherwise an empty list shows nothing.
@@ -18,7 +30,7 @@ const PAGE = 10;
 export function MissionArtifacts({ missionId, expected, onOpen }: { missionId: string; expected: boolean; onOpen: (path: string) => void }) {
   const { t, formatRelativeTime } = useLocale();
   const [count, setCount] = useState(PAGE);
-  const { data, loading, error, reload } = useLoad(() => enumerateArtifacts({ missionId, maxResults: count }), [missionId, count], { live: ['artifact.'], fallbackError: t('The artifacts could not be read.') });
+  const { data, loading, error, reload } = useLoad(() => read(missionId, count), [missionId, count], { live: ['artifact.'], fallbackError: t('The artifacts could not be read.') });
   const rows = data?.objects ?? [];
   if (!expected && rows.length === 0 && !error) return null;
   const total = data?.totalRecords ?? rows.length;

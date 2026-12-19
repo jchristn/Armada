@@ -93,7 +93,7 @@ describe('extension manifest and activation', () => {
     // Marketplace publisher ids keep their case (LatticeAI); extension names are lowercase.
     assert.match(EXTENSION_ID, /^[A-Za-z0-9][A-Za-z0-9-]*\.[a-z0-9-]+$/);
     assert.match(MANIFEST.version, /^\d+\.\d+\.\d+$/);
-    assert.deepStrictEqual(MANIFEST.activationEvents, ['onStartupFinished', 'onFileSystem:armada-vessel', 'onWebviewPanel:armada.dashboardPage']);
+    assert.deepStrictEqual(MANIFEST.activationEvents, ['onStartupFinished', 'onFileSystem:armada-vessel', 'onFileSystem:armada-artifact', 'onWebviewPanel:armada.dashboardPage']);
   });
 
   it('contributes the Armada container with Needs You, the executives with their conversations, reports and standing orders, the organization, missions and the Armada tree, and the Explorer Black Box behind its setting', () => {

@@ -34,6 +34,8 @@ export interface DetailField {
 export interface DetailListItem {
   label: string;
   description?: string;
+  /** A sentence that explains the item, on a line of its own. */
+  detail?: string;
   status?: { label: string; tone: Tone };
   link?: DetailLink;
 }
@@ -104,7 +106,7 @@ function renderSection(section: DetailSection): string {
       if (!section.items.length) return `<section><h2>${escapeHtml(t(section.title))}</h2><p class="muted">${escapeHtml(t(section.empty ?? 'None.'))}</p></section>`;
       const items = section.items.map((item) => {
         const label = item.link ? `<a href="#" ${linkAttrs(item.link)}>${escapeHtml(item.label)}</a>` : escapeHtml(item.label);
-        return `<li>${item.status ? `${pill(item.status)} ` : ''}${label}${item.description ? ` <span class="muted">${escapeHtml(item.description)}</span>` : ''}</li>`;
+        return `<li>${item.status ? `${pill(item.status)} ` : ''}${label}${item.description ? ` <span class="muted">${escapeHtml(item.description)}</span>` : ''}${item.detail ? `<div class="detail">${escapeHtml(item.detail)}</div>` : ''}</li>`;
       }).join('');
       return `<section><h2>${escapeHtml(t(section.title))}</h2><ul class="list">${items}</ul></section>`;
     }
@@ -174,7 +176,8 @@ table.fields td { padding: 3px 0; }
 .pre { white-space: pre; overflow: auto; max-height: 360px; background: var(--vscode-textCodeBlock-background); padding: 8px 10px; margin: 0; }
 .muted { color: var(--vscode-descriptionForeground); font-weight: normal; text-transform: none; letter-spacing: 0; }
 ul.list { list-style: none; padding: 0; margin: 0; }
-ul.list li { padding: 4px 0; border-bottom: 1px solid var(--vscode-widget-border, transparent); }
+ul.list .detail { margin-top: 2px; }
+ul.list li { overflow-wrap: anywhere; padding: 4px 0; border-bottom: 1px solid var(--vscode-widget-border, transparent); }
 .pill { font-size: 0.72rem; font-weight: 600; padding: 1px 8px; border-radius: 10px; white-space: nowrap; border: 1px solid; vertical-align: middle; }
 .pill.info { color: var(--vscode-charts-blue); border-color: var(--vscode-charts-blue); }
 .pill.ok { color: var(--vscode-testing-iconPassed); border-color: var(--vscode-testing-iconPassed); }

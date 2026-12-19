@@ -6,7 +6,7 @@
 
 import * as crypto from 'crypto';
 import * as vscode from 'vscode';
-import { enumerateArtifacts, explainAssignment, getCaptain, getCaptainLog, getCaptainSelection, getMergeEntry, getMission, getMissionLog, getPlanFit, getReport, getStandingOrder, getVoyage, getWake, listMissionSummaries } from 'armada-ai-client';
+import { ApiError, enumerateArtifacts, explainAssignment, getCaptain, getCaptainLog, getCaptainSelection, getMergeEntry, getMission, getMissionLog, getPlanFit, getReport, getStandingOrder, getVoyage, getWake, listMissionSummaries } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import type { Mission, MissionAssignmentExplanation, MissionSummary } from 'armada-ai-client/types/models';
 import { activeLocale, t } from '../../i18n';
@@ -34,6 +34,11 @@ const LOG_TAIL_LINES = 60;
 
 /** Artifacts listed on a mission's page, newest first. */
 const MISSION_ARTIFACTS = 50;
+
+/** The error as a value the page says, or undefined when there is nothing to read (no plan yet, an Admiral without the route). */
+function unlessAbsent(err: unknown): Error | undefined {
+  return err instanceof ApiError && (err.status === 404 || err.status === 409) ? undefined : new Error(describeError(err));
+}
 
 /** Domains whose changes reload each kind of page. */
 const RELOAD_ON: Record<DetailKind, OpsDomain[]> = {
@@ -173,11 +178,11 @@ export class DetailPanelManager implements vscode.Disposable {
         const selection = selectionSection(decision, (id) => this._LoginNames.get(id));
         // The plan, the assignment and the artifacts (2.0.0): each is left out when the Admiral does not answer it.
         const [plan, artifacts, assignment] = await Promise.all([
-          mission.duty === 'Plan' ? getPlanFit(page.id).catch(() => undefined) : undefined,
-          enumerateArtifacts({ missionId: page.id, maxResults: MISSION_ARTIFACTS }).catch(() => undefined),
+          mission.duty === 'Plan' ? getPlanFit(page.id).catch(unlessAbsent) : undefined,
+          enumerateArtifacts({ missionId: page.id, maxResults: MISSION_ARTIFACTS }).catch(unlessAbsent),
           this.assignmentOf(page, mission),
         ]);
-        const planLogins = (plan?.slices ?? []).map((slice) => slice.captainTarget?.loginId);
+        const planLogins = (plan instanceof Error ? [] : plan?.slices ?? []).map((slice) => slice.captainTarget?.loginId);
         await this.readLoginNames(planLogins);
         return missionPage(mission, this._Store, tail, now, history, [
           ...planSections(plan, (id) => this._Store.captainName(id) || undefined, (id) => this._LoginNames.get(id)),

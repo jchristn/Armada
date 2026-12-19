@@ -117,9 +117,10 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
   const reloadMission = missionQuery.reload;
   useLiveRefresh(['mission.'], () => { void reloadMission(); });
 
-  // The landing preview follows every change to the mission (the dashboard reloads it with the mission).
+  // The landing preview follows every change to the mission (the dashboard reloads it with the mission). It waits for the
+  // mission, because work without a repository has none.
   const previewQuery = useQuery(
-    () => (mission && !worksInRepository(mission) ? Promise.resolve(null) : getMissionLandingPreview(id).catch(() => null)),
+    () => (!mission || !worksInRepository(mission) ? Promise.resolve(null) : getMissionLandingPreview(id).catch(() => null)),
     [id, mission?.lastUpdateUtc ?? ''],
   );
   const linkedQuery = useQuery(async () => {

@@ -24,8 +24,9 @@ type NameLookup = (id: string) => string | undefined;
 const say = (text: string, params?: Record<string, string | number | null | undefined>): string => (params ? tf(text, params) : t(text));
 const count = (value: number): string => value.toLocaleString(activeLocale());
 
-/** The slices of a plan: who does each, on what, how large it is, its fit mark and, when it does not simply fit, why. */
-export function planSections(report: PlanFitReport | undefined, captainName: NameLookup, loginName: NameLookup): DetailSection[] {
+/** The slices of a plan: who does each, on what, how large it is, its fit mark and why. An Error says it could not be read. */
+export function planSections(report: PlanFitReport | Error | undefined, captainName: NameLookup, loginName: NameLookup): DetailSection[] {
+  if (report instanceof Error) return [{ kind: 'text', title: 'Who does what', tone: 'error', text: `${t('The slices of this plan could not be read.')} ${report.message}` }];
   if (!report?.slices?.length) return [];
   const summary = planFitSummary(report, say);
   const problems = otherFindings(report);
@@ -37,10 +38,8 @@ export function planSections(report: PlanFitReport | undefined, captainName: Nam
       return {
         label: `${slice.slice}. ${slice.title || t('Untitled')}`,
         status: { label: fit.text, tone: TONES[fit.tone] },
-        description: [
-          [`${slice.employeeName ?? t('No employee named')} (${dutyName(slice.duty)})`, describeTarget(slice.captainTarget, captainName, loginName), slice.tier ? t(slice.tier) : '', sizeWords(slice.estimate, say, count), slice.verifier ? tf('Checked by {{name}}', { name: slice.verifier }) : ''].filter(Boolean).join(' \u00b7 '),
-          fitSentences(slice, say, count).join(' '),
-        ].join('. '),
+        description: [`${slice.employeeName ?? t('No employee named')} (${dutyName(slice.duty)})`, describeTarget(slice.captainTarget, captainName, loginName), slice.tier ? t(slice.tier) : '', sizeWords(slice.estimate, say, count), slice.verifier ? tf('Checked by {{name}}', { name: slice.verifier }) : ''].filter(Boolean).join(' \u00b7 '),
+        detail: fitSentences(slice, say, count).join(' '),
       };
     }),
   }];
@@ -85,7 +84,8 @@ export function assignmentSections(answer: MissionAssignmentExplanation | undefi
 }
 
 /** The artifacts of a mission. A mission without a repository answers with one, so there an empty list says so. */
-export function artifactSections(page: EnumerationResult<Artifact> | undefined, expected: boolean): DetailSection[] {
+export function artifactSections(page: EnumerationResult<Artifact> | Error | undefined, expected: boolean): DetailSection[] {
+  if (page instanceof Error) return expected ? [{ kind: 'text', title: 'Artifacts', tone: 'error', text: `${t('The artifacts could not be read.')} ${page.message}` }] : [];
   const artifacts = page?.objects ?? [];
   if (!page || (!artifacts.length && !expected)) return [];
   return [{
