@@ -18,7 +18,7 @@ import WordBadge from '../components/shared/WordBadge';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
-import { CHAT_PATH, CHAT_PROVIDER_TEXT, chatAppUrl, chatNeedsPerson, chatRemedy, chatStateBadge, chatWaitsForFirstCall } from '../lib/chat';
+import { CHAT_PATH, CHAT_PROVIDER_TEXT, chatAppUrl, chatRemedy, chatStateBadge, chatWaitsForFirstCall } from '../lib/chat';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
 import '../components/artifacts/Artifacts.css';
 
@@ -26,7 +26,7 @@ const SLOW_MS = 60_000;
 
 /** One Slack workspace or Teams bot: whether it works and what to do, what is left to set up, its channels, people and messages. */
 export default function ChatConnectionDetail() {
-  const { t, formatDateTime, formatRelativeTime } = useLocale();
+  const { t, formatDate, formatDateTime, formatRelativeTime } = useLocale();
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const { isAdmin, isTenantAdmin } = useAuth();
@@ -137,11 +137,18 @@ export default function ChatConnectionDetail() {
         <div role="status">
           <p><WordBadge badge={chatStateBadge(connection)} />{works && connection.connectedUtc && !chatWaitsForFirstCall(connection) && <span className="text-dim" title={formatDateTime(connection.connectedUtc)}> {formatRelativeTime(connection.connectedUtc)}</span>}</p>
           {!connection.enabled && <p>{t('Turned off. Nothing is read or posted.')}</p>}
-          {connection.enabled && connection.state === 'Failed' && <p>{t(connection.lastError ?? '')}{!chatNeedsPerson(connection) && ` ${t('Armada tries again by itself.')}`}</p>}
+          {connection.enabled && connection.state === 'Failed' && <p>{t(connection.lastError ?? '')}</p>}
           {connecting && slow && <p>{t('This takes longer than usual. Armada keeps trying.')}</p>}
           {!setup && chatWaitsForFirstCall(connection) && <p>{t('Microsoft has not called yet. Check the messaging endpoint and the public address.')}</p>}
         </div>
         {works && <p className="text-dim">{connection.lastEventUtc ? t('Last message read {{when}}', { when: formatRelativeTime(connection.lastEventUtc) }) : t('No message read yet')}</p>}
+        {connection.secretExpiresUtc && <p className="text-dim">{t('The client secret ends on {{date}}.', { date: formatDate(connection.secretExpiresUtc) })}</p>}
+        {admin && connection.missingPermissions.length > 0 && (
+          <>
+            <p>{t('The app was not allowed everything. What does not work without it:')} <a href={chatAppUrl(connection)} target="_blank" rel="noopener noreferrer">{t('Open the app in {{service}}', { service })}</a></p>
+            <ul>{connection.missingPermissions.map((row) => <li key={row.permission}><code>{row.permission}</code>: {t(row.effect)}</li>)}</ul>
+          </>
+        )}
       </section>
       {setup && (
         <section className="card artifact-card" aria-labelledby="chat-setup">

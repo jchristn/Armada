@@ -67,7 +67,9 @@ export default function ChatConnectForm({ provider, delivery, connection, onSave
         <>
           {field('workspaceId', 'Directory (tenant) ID', 'On the Overview page of the app registration in Microsoft Entra.')}
           {field('appId', 'Application (client) ID', 'On the same page.')}
-          {field('clientSecret', 'Client secret', 'Certificates & secrets, New client secret. Copy its Value, not its ID. It stops on the date that you choose there.')}
+          {field('clientSecret', 'Client secret', 'Certificates & secrets, New client secret. Copy its Value, not its ID.')}
+          <label className="form-field"><span>{t('The secret ends on (optional)')}</span><input type="date" value={form.secretExpires} onChange={(event) => change({ secretExpires: event.target.value })} disabled={busy} /></label>
+          <p className="text-dim">{t('With the date that Microsoft shows, Armada warns you before the secret stops working.')}</p>
         </>
       )}
       <label className="form-field"><span>{t('Name in Armada')}</span><input type="text" value={form.name} onChange={(event) => change({ name: event.target.value })} disabled={busy} required maxLength={128} /></label>

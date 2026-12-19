@@ -1,6 +1,7 @@
 import type { ChatConnection, ChatConnectionRequest, ChatLink, ChatLinkKind, ChatLinkRequest, ChatListen, ChatPost, ChatPosters, ChatProvider, ChatShow } from 'armada-ai-client/types/models';
 import type { BadgeIcon, BadgeTone } from './badgeTypes';
 import type { Translate } from './deploymentApprovalLabel';
+import { dateField, endOfDay } from './secrets';
 
 // Slack and Microsoft Teams: the words for a connection and a linked channel, what is wrong and what to do, and the forms.
 // Shared by the clients. Pure; every string is an English catalog key.
@@ -22,29 +23,6 @@ export const CHAT_PROVIDER_TEXT: Record<ChatProvider, string> = { Slack: 'Slack'
 /** The id that stands for direct messages to the app. */
 export const DIRECT_CHANNEL = 'direct';
 
-// ---- Setting up Slack
-
-const SLACK_SCOPES = ['app_mentions:read', 'channels:history', 'channels:read', 'chat:write', 'chat:write.customize', 'groups:history', 'groups:read', 'im:history'];
-const SLACK_EVENTS = ['app_mention', 'message.channels', 'message.groups', 'message.im'];
-
-/** The description of the Slack app that Armada needs, which Slack creates the app from. */
-export function slackManifest(): string {
-  return JSON.stringify({
-    display_information: { name: 'Armada', description: 'Talk to your Armada executives and follow what your employees do.' },
-    features: {
-      app_home: { home_tab_enabled: false, messages_tab_enabled: true, messages_tab_read_only_enabled: false },
-      bot_user: { display_name: 'Armada', always_online: false },
-    },
-    oauth_config: { scopes: { bot: SLACK_SCOPES } },
-    settings: { event_subscriptions: { bot_events: SLACK_EVENTS }, org_deploy_enabled: false, socket_mode_enabled: true, token_rotation_enabled: false },
-  }, null, 2);
-}
-
-/** Slack's page for a new app, with the manifest filled in. */
-export function slackCreateUrl(): string {
-  return `https://api.slack.com/apps?new_app=1&manifest_json=${encodeURIComponent(JSON.stringify(JSON.parse(slackManifest())))}`;
-}
-
 // ---- The form of a connection
 
 export interface ChatConnectionForm {
@@ -56,12 +34,14 @@ export interface ChatConnectionForm {
   botToken: string;
   appToken: string;
   clientSecret: string;
+  /** Teams: the day the secret runs out, as a date field has it. */
+  secretExpires: string;
 }
 
 export function chatConnectionForm(provider: ChatProvider, connection?: ChatConnection): ChatConnectionForm {
   return {
     provider, delivery: connection?.delivery ?? (provider === 'Slack' ? 'Socket' : 'Https'), name: connection?.name ?? CHAT_PROVIDER_TEXT[provider],
-    workspaceId: provider === 'Teams' ? connection?.workspaceId ?? '' : '', appId: provider === 'Teams' ? connection?.appId ?? '' : '', botToken: '', appToken: '', clientSecret: '',
+    workspaceId: provider === 'Teams' ? connection?.workspaceId ?? '' : '', appId: provider === 'Teams' ? connection?.appId ?? '' : '', botToken: '', appToken: '', clientSecret: '', secretExpires: dateField(connection?.secretExpiresUtc),
   };
 }
 
@@ -93,7 +73,7 @@ export function chatConnectionBody(form: ChatConnectionForm, stored = false): Ch
     name: form.name.trim(), ...(stored ? {} : { provider: form.provider }),
     ...(form.provider === 'Slack'
       ? { botToken: secret(form.botToken), appToken: secret(form.appToken) }
-      : { delivery: form.delivery, workspaceId: form.workspaceId.trim(), appId: form.appId.trim(), clientSecret: secret(form.clientSecret) }),
+      : { delivery: form.delivery, workspaceId: form.workspaceId.trim(), appId: form.appId.trim(), clientSecret: secret(form.clientSecret), secretExpiresUtc: form.secretExpires ? endOfDay(form.secretExpires) : undefined }),
   };
 }
 

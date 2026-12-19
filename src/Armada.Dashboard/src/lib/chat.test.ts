@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import type { ChatConnection, ChatLink } from 'armada-ai-client/types/models';
+import { translateTemplate } from '../i18n/runtime';
+import { chatChannelId, chatChannelName, chatChannelProblem, chatConnectionBody, chatConnectionForm, chatConnectionReady, chatFieldProblem, chatLinkBody, chatLinkForm, chatLinkProblem, chatPostBadge, chatPurposeText, chatRemedy, chatSettingsText, chatSourceText, chatStateBadge } from './chat';
+
+const t = (text: string, params?: Record<string, string | number | null | undefined>) => translateTemplate('en', text, null, params);
+const connection = (over: Partial<ChatConnection> = {}) => ({ provider: 'Slack', delivery: 'Socket', enabled: true, state: 'Connected', lastErrorCode: null, lastEventUtc: null, ...over }) as ChatConnection;
+const failed = (lastErrorCode: string, over: Partial<ChatConnection> = {}) => connection({ state: 'Failed', lastErrorCode, ...over });
+
+describe('the credentials of a chat connection', () => {
+  it('catches a token in the wrong field by its start', () => {
+    expect(chatFieldProblem('appToken', 'xoxb-1')).toMatch(/This is the bot token/);
+    expect(chatFieldProblem('botToken', 'xapp-1')).toMatch(/This is the app-level token/);
+    expect(chatFieldProblem('botToken', 'xoxp-1')).toMatch(/of a person/);
+    expect(chatFieldProblem('clientSecret', '11111111-2222-3333-4444-555555555555')).toMatch(/This is the ID of the secret/);
+    expect([chatFieldProblem('botToken', ' xoxb-1 '), chatFieldProblem('appToken', ''), chatFieldProblem('appId', '11111111-2222-3333-4444-555555555555')]).toEqual([null, null, null]);
+  });
+
+  it('needs both tokens for a new connection, and keeps the stored ones on a change', () => {
+    const form = chatConnectionForm('Slack');
+    expect(chatConnectionReady(form)).toBe(false);
+    expect(chatConnectionReady({ ...form, botToken: 'xoxb-1', appToken: 'xapp-1' })).toBe(true);
+    expect(chatConnectionReady(form, true)).toBe(true);
+    expect(chatConnectionBody({ ...form, botToken: 'xoxb-2' }, true)).toEqual({ name: 'Slack', botToken: 'xoxb-2', appToken: undefined });
+  });
+});
+
+describe('the state of a chat connection', () => {
+  it('is red only when a person has to act, and names the way out', () => {
+    expect([chatStateBadge(failed('invalid_auth')).tone, chatRemedy(failed('invalid_auth'))]).toEqual(['failed', 'credentials']);
+    expect([chatStateBadge(failed('unreachable')).tone, chatRemedy(failed('unreachable'))]).toEqual(['warning', null]);
+    expect(chatRemedy(failed('missing_scope'))).toBe('app');
+    expect(chatRemedy(failed('socket_mode_disabled', { provider: 'Teams' }))).toBe('https');
+    expect(chatRemedy(failed('address_refused'))).toBe('address');
+    expect([chatStateBadge(connection({ enabled: false })).text, chatRemedy(connection({ enabled: false }))]).toEqual(['Off', 'turn-on']);
+  });
+
+  it('does not call Teams over https connected before Microsoft has called', () => {
+    const teams = connection({ provider: 'Teams', delivery: 'Https' });
+    expect(chatStateBadge(teams).text).toBe('Waiting for Microsoft');
+    expect(chatStateBadge({ ...teams, lastEventUtc: '2026-12-19T10:00:00Z' }).text).toBe('Connected');
+    expect(chatStateBadge({ ...teams, delivery: 'Socket' }).text).toBe('Connected');
+  });
+});
+
+describe('a linked channel', () => {
+  it('reads the channel from the link that people copy', () => {
+    expect(chatChannelId('Slack', 'https://acme.slack.com/archives/C0123ABCD/p1700000000')).toBe('C0123ABCD');
+    expect(chatChannelId('Slack', 'https://app.slack.com/client/T01/G0123ABCD')).toBe('G0123ABCD');
+    expect(chatChannelId('Teams', 'https://teams.microsoft.com/l/channel/19%3Aabc%40thread.tacv2/General?groupId=1')).toBe('19:abc@thread.tacv2');
+    expect(chatChannelProblem('Slack', '#builds')).toMatch(/A name is not enough/);
+    expect(chatChannelProblem('Teams', 'https://example.com/%')).toMatch(/No channel found/);
+  });
+
+  it('says what is missing, and sends only what belongs to the kind', () => {
+    const form = { ...chatLinkForm(undefined, { connectionId: 'chc_1' }), channel: 'C0123ABCD' };
+    expect(chatLinkProblem(form, 'Slack')).toBe('Choose an executive.');
+    expect(chatLinkProblem({ ...form, kind: 'Lineage' }, 'Slack')).toBe('Choose a piece of work.');
+    expect(chatLinkProblem({ ...form, employeeId: 'emp_1', posters: 'NamedPeople' }, 'Slack')).toBe('Choose who may write.');
+    expect(chatLinkProblem({ ...form, kind: 'NeedsYou' }, 'Slack')).toBeNull();
+    expect(chatLinkBody({ ...form, kind: 'NeedsYou', employeeId: 'emp_1' }, 'Slack')).toEqual({ connectionId: 'chc_1', channelId: 'C0123ABCD', kind: 'NeedsYou', listen: 'Mentions', show: 'Summaries', posters: 'LinkedPeople', hasOutsidePeople: false });
+    expect(chatLinkBody({ ...form, direct: true, employeeId: 'emp_1' }, 'Slack').channelId).toBe('direct');
+  });
+
+  it('reads as a sentence', () => {
+    const link = { channelId: 'C1', channelName: 'builds', kind: 'Office', listen: 'Mentions', show: 'Summaries', posters: 'NamedPeople', userIds: ['usr_1'] } as unknown as ChatLink;
+    expect(`${chatChannelName(link, t)}: ${chatPurposeText('Office', 'Ava', t)}`).toBe('#builds: talk to Ava');
+    expect(chatSettingsText(link, t)).toBe('Only messages that mention the app · The first lines, with a link · 1 person may write');
+    expect(chatPostBadge({ state: 'Waiting', errorCode: 'frozen' }).text).toBe('Held by a freeze');
+    expect(chatSourceText({ provider: 'Teams', channelName: null }, t)).toBe('Written in Microsoft Teams');
+  });
+});

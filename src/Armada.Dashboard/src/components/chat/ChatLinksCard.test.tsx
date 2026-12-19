@@ -1,0 +1,77 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { translateTemplate } from '../../i18n/runtime';
+
+const api = vi.hoisted(() => ({
+  enumerateChatConnections: vi.fn(), enumerateChatLinks: vi.fn(), enumerateChatPosts: vi.fn(), createChatLink: vi.fn(), checkChatChannel: vi.fn(), getEmployee: vi.fn(), getLineage: vi.fn(),
+  enumerateEmployees: vi.fn(), enumerateLineages: vi.fn(), listUsers: vi.fn(),
+}));
+const auth = vi.hoisted(() => ({ value: { isAdmin: false, isTenantAdmin: true } }));
+vi.mock('armada-ai-client', async (original) => ({ ...(await original<object>()), ...api }));
+vi.mock('../../lib/useLiveRefresh', () => ({ useLiveRefresh: () => undefined }));
+vi.mock('../../context/AuthContext', () => ({ useAuth: () => auth.value }));
+vi.mock('../../context/NotificationContext', () => ({ useNotifications: () => ({ pushToast: vi.fn() }) }));
+vi.mock('../../context/LocaleContext', () => {
+  const t = (text: string, params?: Record<string, string | number | null | undefined>) => translateTemplate('en', text, null, params);
+  return { useLocale: () => ({ t, formatDateTime: (utc: string) => utc, formatRelativeTime: (utc: string) => utc }) };
+});
+
+import ChatLinksCard from './ChatLinksCard';
+
+const page = <T,>(objects: T[]) => ({ objects, totalRecords: objects.length, totalPages: 1, pageNumber: 1, pageSize: 25 });
+const CONNECTION = { id: 'chc_1', name: 'Acme Slack', provider: 'Slack', enabled: true, state: 'Connected' };
+const LINK = { id: 'chl_1', connectionId: 'chc_1', channelId: 'C0123ABCD', channelName: 'builds', kind: 'Lineage', employeeId: null, lineageId: 'lin_1', posters: 'LinkedPeople', userIds: [], listen: 'Mentions', show: 'Summaries', hasOutsidePeople: true, enabled: true };
+const show = (card: React.ReactElement) => render(<MemoryRouter>{card}</MemoryRouter>);
+
+describe('ChatLinksCard', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    auth.value = { isAdmin: false, isTenantAdmin: true };
+    api.enumerateChatConnections.mockResolvedValue(page([CONNECTION]));
+    api.enumerateChatLinks.mockResolvedValue(page([LINK, { ...LINK, id: 'chl_2', channelName: 'other', lineageId: 'lin_2' }]));
+    api.enumerateEmployees.mockResolvedValue(page([{ id: 'emp_1', name: 'Ava', hasOffice: true, duties: ['Converse'], status: 'Active' }]));
+    api.enumerateLineages.mockResolvedValue(page([]));
+    api.listUsers.mockResolvedValue(page([]));
+    api.getLineage.mockResolvedValue({ lineage: { id: 'lin_1', rootKind: 'Conversation', title: 'Partial refunds' } });
+    api.createChatLink.mockResolvedValue({ ...LINK, id: 'chl_3' });
+  });
+
+  it('shows on a piece of work only the channels that follow it, and warns about people from outside', async () => {
+    show(<ChatLinksCard lineage={{ id: 'lin_1', name: 'Partial refunds' }} />);
+    expect(await screen.findByText('#builds')).toBeInTheDocument();
+    expect(screen.queryByText('#other')).toBeNull();
+    expect(screen.getByRole('listitem')).toHaveTextContent('follow the work "Partial refunds"');
+    expect(screen.getByRole('listitem')).toHaveTextContent('People from outside read this channel.');
+  });
+
+  it('stays away from a page of somebody who cannot link anything', async () => {
+    auth.value = { isAdmin: false, isTenantAdmin: false };
+    api.enumerateChatLinks.mockResolvedValue(page([]));
+    const { container } = show(<ChatLinksCard employee={{ id: 'emp_1', name: 'Ava', hasOffice: true }} />);
+    await waitFor(() => expect(api.enumerateChatLinks).toHaveBeenCalled());
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('links the channel of a pasted link to the executive of the page, after the service said that it can', async () => {
+    api.enumerateChatLinks.mockResolvedValue(page([]));
+    api.checkChatChannel.mockResolvedValue({ channelId: 'C0123ABCD', ready: true, name: 'builds', message: 'The app is in this channel.', linkId: null });
+    show(<ChatLinksCard employee={{ id: 'emp_1', name: 'Ava', hasOffice: true }} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Link a channel' }));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).queryByText('What is it for?')).toBeNull();
+    fireEvent.change(within(dialog).getByLabelText('Link of the channel'), { target: { value: 'https://acme.slack.com/archives/C0123ABCD' } });
+    expect(await within(dialog).findByText(/The app is in this channel/)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Link it' }));
+    await waitFor(() => expect(api.createChatLink).toHaveBeenCalledWith(expect.objectContaining({ connectionId: 'chc_1', channelId: 'C0123ABCD', kind: 'Office', employee: 'emp_1' })));
+  });
+
+  it('does not link a channel that has a link already', async () => {
+    api.checkChatChannel.mockResolvedValue({ channelId: 'C0123ABCD', ready: false, name: 'builds', message: 'This channel is linked already. Change that link, or delete it first.', linkId: 'chl_1' });
+    show(<ChatLinksCard employee={{ id: 'emp_1', name: 'Ava', hasOffice: true }} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Link a channel' }));
+    fireEvent.change(screen.getByLabelText('Link of the channel'), { target: { value: 'C0123ABCD' } });
+    expect(await screen.findByText(/This channel is linked already/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Link it' })).toBeDisabled();
+  });
+});
