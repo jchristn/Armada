@@ -17078,7 +17078,8 @@
         "Where packages are published, the key that opens each place, and when it expires.": "Dónde se publican los paquetes, la clave que abre cada lugar y cuándo caduca.",
         "{{registry}} can be used.": "{{registry}} se puede usar.",
         "{{registry}} cannot be used now.": "{{registry}} no se puede usar ahora.",
-        "What it uses": "Lo que usa"
+        "What it uses": "Lo que usa",
+        "VaultSecret": "Secreto de la bóveda"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -33603,7 +33604,8 @@
         "Where packages are published, the key that opens each place, and when it expires.": "软件包的发布位置、打开各处的密钥及其到期时间。",
         "{{registry}} can be used.": "{{registry}} 可以使用。",
         "{{registry}} cannot be used now.": "{{registry}} 目前无法使用。",
-        "What it uses": "所用软件包"
+        "What it uses": "所用软件包",
+        "VaultSecret": "保险库密钥"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -50099,7 +50101,8 @@
         "Where packages are published, the key that opens each place, and when it expires.": "套件的發布位置、開啟各處的金鑰及其到期時間。",
         "{{registry}} can be used.": "{{registry}} 可以使用。",
         "{{registry}} cannot be used now.": "{{registry}} 目前無法使用。",
-        "What it uses": "使用的套件"
+        "What it uses": "使用的套件",
+        "VaultSecret": "保險庫機密"
       },
       "sections": {}
     },
@@ -66574,7 +66577,8 @@
         "Where packages are published, the key that opens each place, and when it expires.": "套件發佈去邊、開啟每個地方嘅金鑰，同埋幾時到期。",
         "{{registry}} can be used.": "{{registry}} 用得。",
         "{{registry}} cannot be used now.": "{{registry}} 而家用唔到。",
-        "What it uses": "用緊嘅套件"
+        "What it uses": "用緊嘅套件",
+        "VaultSecret": "保險庫機密"
       },
       "sections": {}
     },
@@ -83056,7 +83060,8 @@
         "Where packages are published, the key that opens each place, and when it expires.": "パッケージの公開先、それぞれを開くキー、その有効期限。",
         "{{registry}} can be used.": "{{registry}} は使用できます。",
         "{{registry}} cannot be used now.": "{{registry}} は現在使用できません。",
-        "What it uses": "使用するもの"
+        "What it uses": "使用するもの",
+        "VaultSecret": "保管庫のシークレット"
       },
       "sections": {}
     },
@@ -99533,7 +99538,8 @@
         "Where packages are published, the key that opens each place, and when it expires.": "Wo Pakete veröffentlicht werden, welcher Schlüssel jeden Ort öffnet und wann er abläuft.",
         "{{registry}} can be used.": "{{registry}} kann verwendet werden.",
         "{{registry}} cannot be used now.": "{{registry}} kann derzeit nicht verwendet werden.",
-        "What it uses": "Was es verwendet"
+        "What it uses": "Was es verwendet",
+        "VaultSecret": "Geheimnis im Tresor"
       },
       "sections": {}
     },
@@ -116010,7 +116016,8 @@
         "Where packages are published, the key that opens each place, and when it expires.": "Où les paquets sont publiés, la clé qui ouvre chaque endroit et sa date d'expiration.",
         "{{registry}} can be used.": "{{registry}} est utilisable.",
         "{{registry}} cannot be used now.": "{{registry}} n'est pas utilisable pour l'instant.",
-        "What it uses": "Ce qu'il utilise"
+        "What it uses": "Ce qu'il utilise",
+        "VaultSecret": "Secret du coffre"
       },
       "sections": {}
     },
@@ -132487,7 +132494,8 @@
         "Where packages are published, the key that opens each place, and when it expires.": "Dove vengono pubblicati i pacchetti, la chiave che apre ogni luogo e quando scade.",
         "{{registry}} can be used.": "{{registry}} può essere usato.",
         "{{registry}} cannot be used now.": "{{registry}} non può essere usato ora.",
-        "What it uses": "Cosa usa"
+        "What it uses": "Cosa usa",
+        "VaultSecret": "Segreto della cassaforte"
       },
       "sections": {}
     }

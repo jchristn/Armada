@@ -36,6 +36,8 @@ export function formatInputProvider(provider: WorkflowInputReferenceProvider | s
       return 'HashiCorp Vault';
     case 'OnePassword':
       return '1Password';
+    case 'VaultSecret':
+      return 'Vault';
     default:
       return provider || 'Input';
   }
