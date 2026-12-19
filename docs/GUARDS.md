@@ -54,7 +54,7 @@ explain`. The limit is the setting to change.
 | `PingPong` | `pingPong` 6 | Exchanges between two employees on one subject with nothing new | Freezes the thread and escalates |
 | `ThreadSize` | `threadSize` 200 | Messages in one thread | Closes the thread and escalates |
 | `SendRate` | `sendRate` 30 a minute | Messages and consults of one employee | Refuses until the minute passes |
-| `WakeRate` | `wakeRate` 12 an hour | Wakes of one employee, over all its standing orders, triggers and one-time wakes | Skips the wake |
+| `WakeRate` | `wakeRate` 12 an hour | Wakes of one employee, over all its standing orders, triggers and one-time wakes | Skips the wake. A [listening wake](STANDING_ORDERS.md#listening-wakes) waits until the hour allows it, with its messages |
 | `EscalationServiceTime` | `escalationServiceTime` 30 minutes | Time a manager holds an escalation | Passes it one level up |
 | `ReEscalation` | `reEscalation` 2 | The same issue raised again after an answer | Skips a level |
 | `InboundPeerRate` | `inboundPeerRate` 60 an hour; `inboundPeerConcurrent` 5 at once; `inboundPeerDaily` 500 a day | Tasks from one peer | Rejects the task |

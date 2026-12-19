@@ -50,6 +50,11 @@ namespace Armada.Core.Models
         public int Triggers { get; set; } = 0;
 
         /// <summary>
+        /// How many chat channels it listens to: a message there wakes it.
+        /// </summary>
+        public int Channels { get; set; } = 0;
+
+        /// <summary>
         /// Standing orders that are still drafts and wake nobody until a person starts them.
         /// </summary>
         public int Drafts { get; set; } = 0;

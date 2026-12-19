@@ -27,6 +27,7 @@ _WIRE_NAMES = camel_names(
     "Listen",
     "Show",
     "HasOutsidePeople",
+    "OutsidersMayWake",
     "Enabled",
     "AnswerKinds",
     "CreatedUtc",
@@ -52,6 +53,7 @@ class ChatLink:
         listen (ChatListenEnum):
         show (ChatShowEnum):
         has_outside_people (bool):
+        outsiders_may_wake (bool):
         enabled (bool):
         answer_kinds (list[str]):
         created_utc (datetime.datetime):
@@ -72,6 +74,7 @@ class ChatLink:
     listen: ChatListenEnum
     show: ChatShowEnum
     has_outside_people: bool
+    outsiders_may_wake: bool
     enabled: bool
     answer_kinds: list[str]
     created_utc: datetime.datetime
@@ -102,6 +105,8 @@ class ChatLink:
         show = self.show.value
 
         has_outside_people = self.has_outside_people
+
+        outsiders_may_wake = self.outsiders_may_wake
 
         enabled = self.enabled
 
@@ -149,6 +154,7 @@ class ChatLink:
                 "Listen": listen,
                 "Show": show,
                 "HasOutsidePeople": has_outside_people,
+                "OutsidersMayWake": outsiders_may_wake,
                 "Enabled": enabled,
                 "AnswerKinds": answer_kinds,
                 "CreatedUtc": created_utc,
@@ -188,6 +194,8 @@ class ChatLink:
         show = ChatShowEnum(d.pop("Show"))
 
         has_outside_people = d.pop("HasOutsidePeople")
+
+        outsiders_may_wake = d.pop("OutsidersMayWake")
 
         enabled = d.pop("Enabled")
 
@@ -244,6 +252,7 @@ class ChatLink:
             listen=listen,
             show=show,
             has_outside_people=has_outside_people,
+            outsiders_may_wake=outsiders_may_wake,
             enabled=enabled,
             answer_kinds=answer_kinds,
             created_utc=created_utc,

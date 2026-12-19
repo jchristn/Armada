@@ -19251,6 +19251,16 @@
           "required": false
         },
         {
+          "name": "chatLinkId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "chatSender",
+          "type": "string",
+          "required": false
+        },
+        {
           "name": "employee",
           "type": "string",
           "required": true
@@ -19331,7 +19341,7 @@
           "required": false
         }
       ],
-      "description": "Create a trigger: what starts work when a webhook, an Armada event or GitHub delivers something. A person's act; your call becomes a proposal for a person to approve. The answer shows a Webhook or GitHub trigger's signing secret once.",
+      "description": "Create a trigger: what starts work when a webhook, an Armada event, GitHub or a chat channel delivers something. A person's act; your call becomes a proposal for a person to approve. The answer shows a Webhook or GitHub trigger's signing secret once.",
       "experimental": false
     },
     {
@@ -29324,6 +29334,16 @@
         {
           "name": "authorityKinds",
           "type": "array<string>",
+          "required": false
+        },
+        {
+          "name": "chatLinkId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "chatSender",
+          "type": "string",
           "required": false
         },
         {
@@ -39607,6 +39627,14 @@
         },
         {
           "kind": "option",
+          "name": "outsiders-may-wake",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean?",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "person",
           "short": null,
           "valueKind": "vector",
@@ -39966,6 +39994,14 @@
         {
           "kind": "option",
           "name": "outside-people",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "outsiders-may-wake",
           "short": null,
           "valueKind": "flag",
           "type": "Boolean?",
@@ -59263,6 +59299,14 @@
         },
         {
           "kind": "option",
+          "name": "channel",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "employee",
           "short": null,
           "valueKind": "scalar",
@@ -59347,6 +59391,14 @@
           "short": null,
           "valueKind": "scalar",
           "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "sender",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
           "required": false
         },
         {
@@ -59739,6 +59791,14 @@
         },
         {
           "kind": "option",
+          "name": "channel",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "disable",
           "short": null,
           "valueKind": "flag",
@@ -59847,6 +59907,14 @@
           "short": null,
           "valueKind": "flag",
           "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "sender",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
           "required": false
         },
         {

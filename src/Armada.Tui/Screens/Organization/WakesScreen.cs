@@ -130,7 +130,7 @@ namespace Armada.Tui.Screens.Organization
                 new ActionMenuItem("Open|verb", () => OnActivate(row), "Enter")
             };
             if (!row.IsOnce) items.Add(new ActionMenuItem("Open the standing order", () => Context.Navigate(TabLinks.StandingOrder(row.StandingOrderId))));
-            if (row.State == WakeStateEnum.Waiting) items.Add(new ActionMenuItem("Cancel the wake", () => new OneTimeWakeDialogs(Context).Cancel(row, Refresh)));
+            if (row.State == WakeStateEnum.Waiting && !row.IsListening) items.Add(new ActionMenuItem("Cancel the wake", () => new OneTimeWakeDialogs(Context).Cancel(row, Refresh)));
             items.AddRange(base.RowMenu(row));
             return items;
         }

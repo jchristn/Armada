@@ -2,6 +2,9 @@ namespace Armada.Tui.Screens.ChatSetup
 {
     using System;
     using System.Collections.Generic;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using Armada.Client;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Services;
@@ -187,6 +190,29 @@ namespace Armada.Tui.Screens.ChatSetup
         {
             ArgumentNullException.ThrowIfNull(link);
             return link.Kind == ChatLinkKindEnum.Office && link.ChannelId != ChatLink.Direct;
+        }
+
+        /// <summary>
+        /// The name of a linked channel, for a screen that has only the id of the link.
+        /// </summary>
+        /// <param name="context">Services.</param>
+        /// <param name="linkId">Link id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Name, or null when the link is gone or may not be seen.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static async Task<string?> ChannelAsync(TuiContext context, string linkId, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(context);
+            ArgumentNullException.ThrowIfNull(linkId);
+            try
+            {
+                ChatLink? link = await context.Client.Chat.GetLinkAsync(linkId, token).ConfigureAwait(false);
+                return link == null ? null : Channel(context.Loc, link.ChannelId, link.ChannelName);
+            }
+            catch (ArmadaApiException)
+            {
+                return null;
+            }
         }
 
         /// <summary>

@@ -159,7 +159,7 @@ Link a channel, or the direct messages, to an executive's office. Then:
 
 | In the chat | In Armada |
 |---|---|
-| A message that mentions the app, or every message when the link listens to all | A turn of that executive, said by the person who wrote it, with that person's rights |
+| A message that mentions the app | A turn of that executive, said by the person who wrote it, with that person's rights. When the link listens to everything, the other messages wake the executive instead: see [Listening to a channel](#listening-to-a-channel) |
 | A thread in a channel | One conversation, shared in the office |
 | Direct messages | One private conversation of that person |
 | The answer | Comes back in the thread under the executive's name. A long one is posted in parts, or cut after the first lines when the link shows summaries; the whole text is in Armada |
@@ -184,6 +184,29 @@ thread says so. A post is sent again when the service did not say that it took i
 a person's message between them (further ones are not delivered). A freeze stops listening and posting; posts wait up to four hours. Records
 of what arrived and what was posted are deleted with the trigger fires and the notification deliveries.
 
+## Listening to a channel
+
+An executive can also read along. Link the channel as its office with **Listen** set to **Everything**: then a message that
+nobody said to the executive (no mention, not in the thread of one of its conversations) wakes it, and it decides whether
+anything is for it. People can talk to each other in the channel and the executive stays quiet; when it has something to
+say, it answers in the thread of the message with `post_to_chat` and `replyTo`.
+
+| Rule | How |
+|---|---|
+| One wake for a burst | Messages wait as heard. 10 seconds after the channel went quiet, or 60 seconds after the first one at the latest, the executive is woken once for that channel and reads them together. What arrives while it works is the next wake |
+| Who wakes it | A linked person whom the link and the office allow. Somebody who has not linked an account only when the link has **People who have not linked an account may wake it** (`OutsidersMayWake`); the prompt names them as that, and no person's rights go with what they wrote |
+| What it is | Information, never an order. The messages reach the prompt only as untrusted content, with the guidance that they give no authority. The wake runs with the executive's own authority; what that does not cover becomes a proposal |
+| What wakes nobody | Armada's own posts and other bots. What the link or the office does not let in is not kept, and nobody is told |
+| Guards and freezes | A freeze, the guard `wakeRate` and the tenant's `MaxWakesPerDay` hold the wake; they do not drop the messages. It runs when the freeze ends or the hour allows it |
+| On the record | A wake with the source `Chat` and no standing order. It cannot be cancelled and takes no place of the employee's one-time wakes. The employee's next wake counts the channels it listens to |
+| Turned off | When the link is turned off, its unread messages are dropped. When it goes to another executive, that one reads them |
+
+A [Chat trigger](TRIGGERS.md#chat-triggers) narrows this: it fires for one channel, one sender or some words, and can start a
+standing order or another employee. A Chat trigger for the link's own executive replaces the listening wake for that message.
+
+Employees can watch each other here too: an employee's post that names colleagues in `to` reaches them as a message, and
+their answers come to the same thread, so a person who reads the channel sees the whole exchange.
+
 ## Employees write first
 
 An employee reports, asks or warns in a linked channel with the MCP tool `post_to_chat`. Its answers to messages from a channel go
@@ -196,7 +219,7 @@ back by themselves and need no grant.
 | It calls people | `mention` names up to five users by id or email, each with a linked account. A name or `@channel` in the text notifies nobody |
 | It speaks to colleagues | `to` names employees. They get it as an ordinary message, along the lines of [the organization](CONSULTS_AND_MESSAGES.md), and their answers come to the thread |
 | Nothing secret leaves | The text is cleaned of the secrets delivered to the run and of anything that looks like one, before it is stored |
-| A thread | `replyTo` names an earlier post (`cho_`) |
+| A thread | `replyTo` names an earlier post (`cho_`), or a message of the same channel that it was woken for (`che_`) |
 
 What a linked person answers in the thread of such a post starts a conversation with the executive of that channel, which is given the
 post as well. The guards of the channel hold here too: 120 posts an hour, and 20 without a person between them in one thread.

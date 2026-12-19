@@ -29,7 +29,7 @@ namespace Armada.Tui.Screens.Organization
                 Width = 15,
                 Style = (w, t) => w.State == WakeStateEnum.Waiting || WakeText.Status(w.Outcome).Length == 0 ? t.Muted : StatusBadge.Style(WakeText.Status(w.Outcome), t)
             });
-            grid.AddColumn(new GridColumn<Wake>("summary", "What it said", w => First(w.Summary ?? w.Condition ?? (w.IsOnce ? OneTimeWakeText.Note(context.Loc, w) : null))) { Weight = 5, MinWidth = 20, Primary = true, Style = (w, t) => WakeText.Status(w.Outcome).Length == 0 ? t.Muted : t.Text });
+            grid.AddColumn(new GridColumn<Wake>("summary", "What it said", w => First(w.Summary ?? w.Condition ?? (w.IsOnce && !w.IsListening ? OneTimeWakeText.Note(context.Loc, w) : null))) { Weight = 5, MinWidth = 20, Primary = true, Style = (w, t) => WakeText.Status(w.Outcome).Length == 0 ? t.Muted : t.Text });
             grid.AddColumn(new GridColumn<Wake>("source", "Why it woke", w => context.Loc.T(WakeText.Source(w.Source))) { Weight = 2, MinWidth = 13, Style = (w, t) => t.Muted });
             grid.AddColumn(new GridColumn<Wake>("interval", "Had waited", w => w.IntervalMinutes.HasValue ? WakeText.Length(context.Loc, w.IntervalMinutes.Value) : "-") { Width = 11, DefaultVisible = false });
         }

@@ -414,6 +414,7 @@ namespace Armada.Core.Services
         // it needs them, and also when it did not do what it was asked for.
         private async Task TellOfOnceAsync(Wake wake)
         {
+            if (wake.IsListening && wake.Outcome == WakeOutcomeEnum.Skipped) return;
             if (!WakeBackoff.Holds(wake.Outcome!.Value) && wake.Outcome != WakeOutcomeEnum.Failed && wake.Outcome != WakeOutcomeEnum.Skipped) return;
             try
             {

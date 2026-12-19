@@ -67,6 +67,29 @@ namespace Armada.Tui.Screens.Organization
         }
 
         /// <summary>
+        /// The linked chat channels where people talk to an executive, whose messages can fire a trigger; empty when the list
+        /// cannot be read.
+        /// </summary>
+        /// <param name="client">Client.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Links.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="client"/> is null.</exception>
+        public static async Task<List<ChatLink>> ChannelsAsync(ArmadaClient client, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(client);
+            try
+            {
+                List<ChatLink> links = await ArmadaPaging.ReadAllAsync(new ChatLinkEnumerateRequest(), (q, ct) => client.Chat.EnumerateLinksAsync(q, ct), 20, token).ConfigureAwait(false);
+                return links.Where(ChatSetup.ChatWords.Listens).ToList();
+            }
+            catch (ArmadaApiException)
+            {
+                // The other kinds of triggers need no channel.
+                return new List<ChatLink>();
+            }
+        }
+
+        /// <summary>
         /// What the order and trigger forms choose from: employees, vessels, pipelines and orders.
         /// </summary>
         /// <param name="client">Client.</param>
@@ -80,8 +103,9 @@ namespace Armada.Tui.Screens.Organization
             Task<List<Vessel>> vessels = EntityLookups.VesselsAsync(client, token);
             Task<List<Pipeline>> pipelines = EntityLookups.PipelinesAsync(client, token);
             Task<List<StandingOrder>> orders = OrdersAsync(client, token);
-            await Task.WhenAll(employees, vessels, pipelines, orders).ConfigureAwait(false);
-            return new WorkChoices { Employees = employees.Result, Vessels = vessels.Result, Pipelines = pipelines.Result, Orders = orders.Result };
+            Task<List<ChatLink>> channels = ChannelsAsync(client, token);
+            await Task.WhenAll(employees, vessels, pipelines, orders, channels).ConfigureAwait(false);
+            return new WorkChoices { Employees = employees.Result, Vessels = vessels.Result, Pipelines = pipelines.Result, Orders = orders.Result, Channels = channels.Result };
         }
 
         #endregion

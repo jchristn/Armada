@@ -13,7 +13,18 @@ export const TRIGGER_KIND_TEXT: Record<TriggerKind, { name: string; detail: stri
   GitHub: { name: 'GitHub', detail: 'An issue, a pull request, a comment, a release or a workflow run on GitHub.' },
   Webhook: { name: 'Webhook', detail: 'Any service that can send a signed request to an address.' },
   Event: { name: 'Event in Armada', detail: 'Something that happens here, such as a mission that fails.' },
+  Chat: { name: 'Messages in a chat channel', detail: 'What people write in a linked Slack or Teams channel.' },
 };
+
+/** The kinds that have named events to choose from. */
+export function hasEvents(kind: TriggerKind): boolean {
+  return kind === 'GitHub' || kind === 'Event';
+}
+
+/** What a trigger of a kind can start: only GitHub sends what can be filed, and a message dispatches no pipeline by itself. */
+export function targetKinds(kind: TriggerKind): TriggerTargetKind[] {
+  return (Object.keys(TRIGGER_TARGET_TEXT) as TriggerTargetKind[]).filter((target) => (target !== 'IntakeRule' || kind === 'GitHub') && (target !== 'Pipeline' || kind !== 'Chat'));
+}
 
 export const TRIGGER_TARGET_TEXT: Record<TriggerTargetKind, { name: string; detail: string }> = {
   StandingOrder: { name: 'Wake for a standing order', detail: 'Its employee wakes for the order now and reads what arrived.' },
@@ -104,6 +115,8 @@ export interface TriggerForm {
   githubEvents: string[];
   eventTypes: string;
   filter: string;
+  chatLinkId: string;
+  chatSender: string;
   ratePerMinute: string;
 }
 
@@ -113,7 +126,7 @@ export function triggerForm(trigger: Trigger | null, defaults: { employeeId?: st
     employeeId: trigger?.employeeId ?? defaults.employeeId ?? '', standingOrderId: trigger?.standingOrderId ?? defaults.standingOrderId ?? '', pipeline: trigger?.pipelineId ?? '', vesselId: trigger?.vesselId ?? '',
     intakeAction: trigger?.intakeAction ?? 'CreateObjective', authorityKinds: [...(trigger?.authorityKinds ?? [])],
     githubEvents: trigger?.kind === 'GitHub' ? [...trigger.eventTypes] : [], eventTypes: trigger?.kind === 'Event' ? trigger.eventTypes.join(', ') : '',
-    filter: trigger?.filter ?? '', ratePerMinute: String(trigger?.ratePerMinute ?? 60),
+    filter: trigger?.filter ?? '', chatLinkId: trigger?.chatLinkId ?? '', chatSender: trigger?.chatSender ?? '', ratePerMinute: String(trigger?.ratePerMinute ?? 60),
   };
 }
 
@@ -126,6 +139,7 @@ export function eventList(text: string): string[] {
 export function triggerFormError(form: TriggerForm): string | null {
   if (!form.name.trim()) return 'Enter a name for the trigger.';
   if (form.kind === 'Event' && eventList(form.eventTypes).length === 0) return 'Name at least one event, for example mission.failed.';
+  if (form.kind === 'Chat' && !form.chatLinkId) return 'Choose the channel.';
   if (form.targetKind === 'StandingOrder' && !form.standingOrderId) return 'Choose the standing order.';
   if (form.targetKind !== 'StandingOrder' && !form.employeeId) return 'Choose an employee.';
   if (form.targetKind === 'Pipeline' && (!form.pipeline || !form.vesselId)) return 'Choose the pipeline and the vessel.';
@@ -139,6 +153,7 @@ export function triggerBody(form: TriggerForm, stored: Trigger | null): TriggerW
     name: form.name.trim(), enabled: form.enabled, targetKind, filter: form.filter.trim(), ratePerMinute: Number(form.ratePerMinute), authorityKinds: form.authorityKinds,
     eventTypes: form.kind === 'GitHub' ? form.githubEvents : form.kind === 'Event' ? eventList(form.eventTypes) : [],
     ...(stored ? {} : { kind: form.kind }),
+    ...(form.kind === 'Chat' ? { chatLinkId: form.chatLinkId, chatSender: form.chatSender } : {}),
     ...(targetKind === 'StandingOrder' ? { standingOrderId: form.standingOrderId } : { employee: form.employeeId }),
     ...(targetKind === 'Pipeline' ? { pipeline: form.pipeline } : {}),
     ...(targetKind === 'Pipeline' || (targetKind === 'IntakeRule' && form.vesselId) ? { vesselId: form.vesselId } : {}),
@@ -149,6 +164,7 @@ export function triggerBody(form: TriggerForm, stored: Trigger | null): TriggerW
 /** A small payload to start a test from, for each kind. */
 export function samplePayload(trigger: Pick<Trigger, 'kind' | 'eventTypes'>): { eventName: string; payload: string } {
   if (trigger.kind === 'Event') return { eventName: (trigger.eventTypes[0] ?? 'mission.failed').replace('*', 'changed'), payload: JSON.stringify({ message: 'Sample event' }, null, 2) };
+  if (trigger.kind === 'Chat') return { eventName: '', payload: 'Sample message' };
   if (trigger.kind === 'Webhook') return { eventName: '', payload: JSON.stringify({ message: 'Sample delivery' }, null, 2) };
   const eventName = trigger.eventTypes[0] ?? 'issues';
   const repository = { full_name: 'example/storefront', html_url: 'https://github.com/example/storefront' };

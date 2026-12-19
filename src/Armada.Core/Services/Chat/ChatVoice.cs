@@ -94,10 +94,20 @@ namespace Armada.Core.Services.Chat
             };
             if (!String.IsNullOrWhiteSpace(request.ReplyTo))
             {
-                ChatPost? first = await _Database.ChatPosts.ReadAsync(tenantId, request.ReplyTo.Trim(), token).ConfigureAwait(false);
-                if (first == null || first.LinkId != link.Id) throw new ArgumentException("No post " + request.ReplyTo + " in this channel.", nameof(request));
-                post.ThreadPostId = first.Id;
-                post.ThreadId = first.ThreadId ?? first.ProviderMessageId;
+                string replyTo = request.ReplyTo.Trim();
+                if (replyTo.StartsWith(Constants.ChatEventIdPrefix, StringComparison.Ordinal))
+                {
+                    ChatEvent? message = await _Database.ChatEvents.ReadAsync(tenantId, replyTo, token).ConfigureAwait(false);
+                    if (message == null || message.ConnectionId != link.ConnectionId || message.ChannelId != link.ChannelId) throw new ArgumentException("No message " + replyTo + " in this channel.", nameof(request));
+                    post.ThreadId = message.ThreadId ?? message.MessageId;
+                }
+                else
+                {
+                    ChatPost? first = await _Database.ChatPosts.ReadAsync(tenantId, replyTo, token).ConfigureAwait(false);
+                    if (first == null || first.LinkId != link.Id) throw new ArgumentException("No post " + replyTo + " in this channel.", nameof(request));
+                    post.ThreadPostId = first.Id;
+                    post.ThreadId = first.ThreadId ?? first.ProviderMessageId;
+                }
             }
 
             // One at a time counts and takes its place, so two at once cannot both be the last one that a rate allows.

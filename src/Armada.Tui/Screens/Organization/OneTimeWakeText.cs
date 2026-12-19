@@ -49,10 +49,36 @@ namespace Armada.Tui.Screens.Organization
             ArgumentNullException.ThrowIfNull(next);
             ITextLocalizer loc = context.Loc;
             if (next.Frozen) return loc.T("A freeze holds it, so nothing wakes it.");
-            if (!next.DueUtc.HasValue) return loc.T(next.Triggers > 0 ? "It wakes only when a trigger fires." : "Nothing wakes it. It works only when somebody asks.");
+            if (!next.DueUtc.HasValue) return loc.T(Asleep(next));
             string when = WakeText.Until(context, next.DueUtc);
             if (next.Source == WakeSourceEnum.Once) return loc.T("Wakes {{when}}, for a one-time wake", LocalizationArgs.Of("when", when));
+            if (next.Source == WakeSourceEnum.Chat && String.IsNullOrEmpty(next.Title)) return loc.T("Wakes {{when}}, for messages in a chat channel", LocalizationArgs.Of("when", when));
             return String.IsNullOrEmpty(next.Title) ? loc.T("Wakes {{when}}", LocalizationArgs.Of("when", when)) : loc.T("Wakes {{when}}, for {{order}}", LocalizationArgs.Of("when", when, "order", next.Title));
+        }
+
+        /// <summary>
+        /// What wakes an employee that has no wake with a time.
+        /// </summary>
+        /// <param name="next">What the server says.</param>
+        /// <returns>English catalog text.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the argument is null.</exception>
+        public static string Asleep(NextWake next)
+        {
+            ArgumentNullException.ThrowIfNull(next);
+            if (next.Channels > 0) return next.Triggers > 0 ? "It wakes when a trigger fires or somebody writes in a channel it listens to." : "It wakes when somebody writes in a channel it listens to.";
+            return next.Triggers > 0 ? "It wakes only when a trigger fires." : "Nothing wakes it. It works only when somebody asks.";
+        }
+
+        /// <summary>
+        /// The name of a wake that belongs to no standing order.
+        /// </summary>
+        /// <param name="wake">Wake.</param>
+        /// <returns>English catalog text.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the argument is null.</exception>
+        public static string Title(Wake wake)
+        {
+            ArgumentNullException.ThrowIfNull(wake);
+            return wake.IsListening ? "Messages in a chat channel" : "One-time wake";
         }
 
         /// <summary>
