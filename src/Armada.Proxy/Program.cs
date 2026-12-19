@@ -5,6 +5,7 @@ namespace Armada.Proxy
     using System.Runtime.Loader;
     using System.Threading;
     using Armada.Core;
+    using Armada.Core.Services.Hosting;
     using Armada.Proxy.Settings;
     using SyslogLogging;
 
@@ -28,6 +29,7 @@ namespace Armada.Proxy
                 try { _Logging?.Warn(msg); } catch { }
                 Console.Error.WriteLine(msg);
                 try { File.AppendAllText(GetCrashLogPath(), DateTime.UtcNow.ToString("o") + " " + msg + Environment.NewLine); } catch { }
+                InitProcessExit.ExitIfNeeded(e.IsTerminating);
             };
 
             TaskScheduler.UnobservedTaskException += (sender, e) =>

@@ -20,6 +20,8 @@ spec:
         app.kubernetes.io/component: dashboard
     spec:
       automountServiceAccountToken: false
+      # No ARMADA_..._PORT variables for the Services: ARMADA_ONBOARDING_PORT is a setting of the onboarding service.
+      enableServiceLinks: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 101

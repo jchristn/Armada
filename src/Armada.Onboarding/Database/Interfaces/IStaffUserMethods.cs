@@ -18,6 +18,14 @@ namespace Armada.Onboarding.Database.Interfaces
         Task<StaffUser> CreateAsync(StaffUser user, CancellationToken token = default);
 
         /// <summary>
+        /// Insert a staff user unless one with the email exists, for replicas that start together.
+        /// </summary>
+        /// <param name="user">Staff user.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when this call inserted it.</returns>
+        Task<bool> CreateIfAbsentAsync(StaffUser user, CancellationToken token = default);
+
+        /// <summary>
         /// Read by id.
         /// </summary>
         /// <param name="id">Id.</param>

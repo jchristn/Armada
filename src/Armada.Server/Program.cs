@@ -10,6 +10,7 @@ namespace Armada.Server
     using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Services;
+    using Armada.Core.Services.Hosting;
     using Armada.Core.Hosting;
     using Armada.Core.Settings;
 
@@ -97,6 +98,7 @@ namespace Armada.Server
                 try { _Logging?.Warn(msg); } catch { }
                 Console.Error.WriteLine(msg);
                 try { File.AppendAllText(Path.Combine(Constants.DefaultDataDirectory, "crash.log"), DateTime.UtcNow.ToString("o") + " " + msg + Environment.NewLine); } catch { }
+                InitProcessExit.ExitIfNeeded(e.IsTerminating);
             };
 
             TaskScheduler.UnobservedTaskException += (sender, e) =>
@@ -142,7 +144,7 @@ namespace Armada.Server
             {
                 await _Server.StartAsync().ConfigureAwait(false);
             }
-            catch (Exception ex) when (ex is MigrationBackupRequiredException || ex is MigrationStoppedException || ex is SchemaVerificationException || ex is UpgradeSourceTooOldException)
+            catch (Exception ex) when (ex is MigrationBackupRequiredException || ex is MigrationStoppedException || ex is SchemaVerificationException || ex is UpgradeSourceTooOldException || ex is DatabaseUnreachableException)
             {
                 Console.Error.WriteLine();
                 Console.Error.WriteLine("Startup refused: " + ex.Message);
