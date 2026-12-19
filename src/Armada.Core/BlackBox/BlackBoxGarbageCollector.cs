@@ -54,9 +54,21 @@ namespace Armada.Core.BlackBox
         /// </summary>
         public int MaxOrphanKeysPerRun { get; set; } = 100000;
 
+        /// <summary>
+        /// Per-entry locks shared with the entry writer and the storage migrator (default <see cref="BlackBoxEntryLocks.Default"/>).
+        /// </summary>
+        /// <exception cref="ArgumentNullException">Thrown when the value is null.</exception>
+        public BlackBoxEntryLocks EntryLocks
+        {
+            get => _EntryLocks;
+            set => _EntryLocks = value ?? throw new ArgumentNullException(nameof(value));
+        }
+
         #endregion
 
         #region Private-Members
+
+        private BlackBoxEntryLocks _EntryLocks = BlackBoxEntryLocks.Default;
 
         private const string ReasonExpired = "Expired";
         private const string ReasonEvicted = "Evicted";
@@ -158,53 +170,12 @@ namespace Armada.Core.BlackBox
         public async Task<BlackBoxEntryDeleteResult> DeleteEntryAsync(BlackBoxEntry entry, string reason, CancellationToken token = default)
         {
             if (entry == null) throw new ArgumentNullException(nameof(entry));
-            BlackBoxEntryDeleteResult result = new BlackBoxEntryDeleteResult();
-            if (entry.State != BlackBoxStateEnum.Deleting)
+            // A write or a storage migration in flight finishes first; the row is read again for where its objects are now.
+            using (await _EntryLocks.AcquireAsync(entry.Id, token).ConfigureAwait(false))
             {
-                await _Database.BlackBoxEntries.UpdateStateAsync(entry.Id, BlackBoxStateEnum.Deleting, null, null, null, token).ConfigureAwait(false);
-                entry.State = BlackBoxStateEnum.Deleting;
+                BlackBoxEntry current = await _Database.BlackBoxEntries.ReadAsync(entry.Id, null, true, token).ConfigureAwait(false) ?? entry;
+                return await DeleteLockedAsync(current, reason, token).ConfigureAwait(false);
             }
-
-            List<BlackBoxObjectRef> external = new List<BlackBoxObjectRef>();
-            EnumerationQuery query = new EnumerationQuery { MaxResults = 100 };
-            while (true)
-            {
-                EnumerationResult<BlackBoxObject> objects = await _Database.BlackBoxObjects.EnumerateAsync(entry.Id, query, token).ConfigureAwait(false);
-                foreach (BlackBoxObject obj in objects.Objects.Where(o => o.StorageKey != null)) external.Add(BlackBoxObjectRepository.RefOf(entry, obj));
-                if (!query.MoveNext(objects)) break;
-            }
-            for (int start = 0; start < external.Count && !result.Pending; start += Armada.Core.Services.CollectionLimits.MaxRequestItems)
-            {
-                try
-                {
-                    IBlackBoxStore store = _Stores.Get(entry.StorageTarget);
-                    BlackBoxStoreDeleteResult deleted = await store.DeleteManyAsync(new BlackBoxObjectRefSet { References = external.Skip(start).Take(Armada.Core.Services.CollectionLimits.MaxRequestItems).ToList() }, token).ConfigureAwait(false);
-                    if (deleted.Failed > 0)
-                    {
-                        result.Pending = true;
-                        result.Error = deleted.FirstError ?? "store delete failed";
-                    }
-                }
-                catch (Exception e) when (e is not OperationCanceledException)
-                {
-                    result.Pending = true;
-                    result.Error = e.Message;
-                }
-            }
-            if (result.Pending)
-            {
-                await _Database.BlackBoxEntries.UpdateStateAsync(entry.Id, BlackBoxStateEnum.Deleting, BlackBoxLimits.Clip("Store delete failed: " + result.Error, BlackBoxLimits.MaxShortTextChars), null, null, token).ConfigureAwait(false);
-                return result;
-            }
-
-            result.Deleted = await _Database.BlackBoxEntries.DeleteCascadeAsync(entry.Id, token).ConfigureAwait(false);
-            result.BytesFreed = entry.TotalBytes;
-            if (result.Deleted)
-            {
-                await _Events.EmitAsync(BlackBoxEventTypes.Deleted, "Black box entry deleted (" + reason + "): " + entry.Id, entry.TenantId, entry.Id, entry.MissionId, entry.VoyageId, entry.VesselId,
-                    new BlackBoxDeletedPayload { EntryId = entry.Id, MissionId = entry.MissionId, VoyageId = entry.VoyageId, Reason = reason }, token).ConfigureAwait(false);
-            }
-            return result;
         }
 
         /// <summary>
@@ -372,6 +343,57 @@ namespace Armada.Core.BlackBox
         #endregion
 
         #region Private-Methods
+
+        private async Task<BlackBoxEntryDeleteResult> DeleteLockedAsync(BlackBoxEntry entry, string reason, CancellationToken token)
+        {
+            BlackBoxEntryDeleteResult result = new BlackBoxEntryDeleteResult();
+            if (entry.State != BlackBoxStateEnum.Deleting)
+            {
+                await _Database.BlackBoxEntries.UpdateStateAsync(entry.Id, BlackBoxStateEnum.Deleting, null, null, null, token).ConfigureAwait(false);
+                entry.State = BlackBoxStateEnum.Deleting;
+            }
+
+            List<BlackBoxObjectRef> external = new List<BlackBoxObjectRef>();
+            EnumerationQuery query = new EnumerationQuery { MaxResults = 100 };
+            while (true)
+            {
+                EnumerationResult<BlackBoxObject> objects = await _Database.BlackBoxObjects.EnumerateAsync(entry.Id, query, token).ConfigureAwait(false);
+                foreach (BlackBoxObject obj in objects.Objects.Where(o => o.StorageKey != null)) external.Add(BlackBoxObjectRepository.RefOf(entry, obj));
+                if (!query.MoveNext(objects)) break;
+            }
+            for (int start = 0; start < external.Count && !result.Pending; start += Armada.Core.Services.CollectionLimits.MaxRequestItems)
+            {
+                try
+                {
+                    IBlackBoxStore store = _Stores.Get(entry.StorageTarget);
+                    BlackBoxStoreDeleteResult deleted = await store.DeleteManyAsync(new BlackBoxObjectRefSet { References = external.Skip(start).Take(Armada.Core.Services.CollectionLimits.MaxRequestItems).ToList() }, token).ConfigureAwait(false);
+                    if (deleted.Failed > 0)
+                    {
+                        result.Pending = true;
+                        result.Error = deleted.FirstError ?? "store delete failed";
+                    }
+                }
+                catch (Exception e) when (e is not OperationCanceledException)
+                {
+                    result.Pending = true;
+                    result.Error = e.Message;
+                }
+            }
+            if (result.Pending)
+            {
+                await _Database.BlackBoxEntries.UpdateStateAsync(entry.Id, BlackBoxStateEnum.Deleting, BlackBoxLimits.Clip("Store delete failed: " + result.Error, BlackBoxLimits.MaxShortTextChars), null, null, token).ConfigureAwait(false);
+                return result;
+            }
+
+            result.Deleted = await _Database.BlackBoxEntries.DeleteCascadeAsync(entry.Id, token).ConfigureAwait(false);
+            result.BytesFreed = entry.TotalBytes;
+            if (result.Deleted)
+            {
+                await _Events.EmitAsync(BlackBoxEventTypes.Deleted, "Black box entry deleted (" + reason + "): " + entry.Id, entry.TenantId, entry.Id, entry.MissionId, entry.VoyageId, entry.VesselId,
+                    new BlackBoxDeletedPayload { EntryId = entry.Id, MissionId = entry.MissionId, VoyageId = entry.VoyageId, Reason = reason }, token).ConfigureAwait(false);
+            }
+            return result;
+        }
 
         private async Task RetryDeletingAsync(BlackBoxGcReport report, CancellationToken token)
         {

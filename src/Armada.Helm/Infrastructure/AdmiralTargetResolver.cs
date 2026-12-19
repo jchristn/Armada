@@ -193,7 +193,9 @@ namespace Armada.Helm.Infrastructure
         private async Task<AdmiralTarget> LocalAsync(AdmiralTargetSourceEnum source, string? flagToken, string? envToken, CancellationToken token)
         {
             string url = LocalBaseUrl(_LocalPort);
-            return await WithCredentialAsync(url, source, null, true, LocalCredentialKey(), flagToken, envToken, token).ConfigureAwait(false);
+            AdmiralTarget target = await WithCredentialAsync(url, source, null, true, LocalCredentialKey(), flagToken, envToken, token).ConfigureAwait(false);
+            target.MayStartServer = true;
+            return target;
         }
 
         private async Task<AdmiralTarget> BuildExplicitAsync(string url, AdmiralTargetSourceEnum source, ServerProfile? profile, string? flagToken, string? envToken, CancellationToken token)

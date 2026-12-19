@@ -6,6 +6,7 @@ namespace Armada.Tui.Screens.Operations
     using System.Linq;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Armada.Tui.Approvals;
     using Armada.Tui.Input;
     using Armada.Tui.Routing;
@@ -161,6 +162,11 @@ namespace Armada.Tui.Screens.Operations
             }
 
             if (FeedbackApprovals.Handles(item.Inbox)) return _Feedback.Decide(item, key);
+            foreach (KeyValuePair<char, InboxAnswerWords> answer in ApprovalKeys.OtherAnswers(item))
+            {
+                if (answer.Key == key) return Answers.Option(item, answer.Value);
+            }
+
             switch (item.Kind)
             {
                 case ApprovalKindEnum.Proposal:

@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as client from 'armada-ai-client';
 import type { ArmadaEvent } from 'armada-ai-client/types/models';
 import { EventDetail } from '../screens/operations/EventDetail';
-import { EVENTS_PAGE_SIZE, EventsList, filterEvents } from '../screens/operations/EventsList';
+import { EVENTS_PAGE_SIZE, EventsList } from '../screens/operations/EventsList';
 import { page } from '../test/operationsClient';
 import { mockRouter, setMockParams } from '../test/routerMock';
 import { renderScreen } from '../test/screen';
@@ -35,17 +35,10 @@ beforeEach(() => {
 });
 
 describe('events', () => {
-  it('filters by event type, entity type, and message', () => {
-    const rows = [event('a'), event('b', { eventType: 'captain.stalled', entityType: 'Captain', message: 'stuck' })];
-    expect(filterEvents(rows, { eventType: 'stall', entityType: '', message: '' }).map((e) => e.id)).toEqual(['b']);
-    expect(filterEvents(rows, { eventType: '', entityType: 'mission', message: '' }).map((e) => e.id)).toEqual(['a']);
-    expect(filterEvents(rows, { eventType: '', entityType: '', message: 'STUCK' }).map((e) => e.id)).toEqual(['b']);
-  });
-
   it('pages 50 at a time and bulk deletes a selection', async () => {
     await renderScreen(<EventsList onSelect={jest.fn()} />);
     await screen.findByTestId('event-row-evt_1');
-    expect(api.listEvents).toHaveBeenCalledWith({ maxResults: 50, filters: undefined });
+    expect(api.listEvents).toHaveBeenCalledWith({ maxResults: 50, filters: {} });
     await fireEvent(screen.getByTestId('event-row-evt_1'), 'longPress');
     await fireEvent.press(screen.getByTestId('event-row-evt_2'));
     await fireEvent.press(screen.getByTestId('event-selection-delete'));

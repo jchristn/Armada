@@ -284,6 +284,11 @@ namespace Armada.Tui.Screens.Configuration
             return true;
         }
 
+        private static string RuntimeName(string runtime)
+        {
+            return Enum.TryParse(runtime, out Armada.Core.Enums.AgentRuntimeEnum known) ? Armada.Tui.Screens.Build.CaptainForm.RuntimeLabel(known) : runtime;
+        }
+
         private List<HarborMetricsPanelLine> BuildLines(int width)
         {
             List<HarborMetricsPanelLine> lines = new List<HarborMetricsPanelLine>();
@@ -341,11 +346,11 @@ namespace Armada.Tui.Screens.Configuration
             }
             else
             {
-                int runtimeWidth = Math.Clamp(metrics.LaunchSpeed.Max(s => TextCells.Width(s.Runtime)), 7, 14);
+                int runtimeWidth = Math.Clamp(metrics.LaunchSpeed.Max(s => TextCells.Width(RuntimeName(s.Runtime))), 7, 14);
                 lines.Add(Line(new HarborMetricsPanelSpan(SpeedRow(runtimeWidth, T("Runtime"), T("Jobs"), T("First out"), "p95", T("Run time"), "p95"), Theme.Muted)));
                 foreach (HarborLaunchSpeed speed in metrics.LaunchSpeed)
                 {
-                    lines.Add(Line(new HarborMetricsPanelSpan(SpeedRow(runtimeWidth, speed.Runtime, Num(speed.JobCount), ChartFormat.Duration(speed.FirstOutputMedianMs),
+                    lines.Add(Line(new HarborMetricsPanelSpan(SpeedRow(runtimeWidth, RuntimeName(speed.Runtime), Num(speed.JobCount), ChartFormat.Duration(speed.FirstOutputMedianMs),
                         ChartFormat.Duration(speed.FirstOutputP95Ms), ChartFormat.Duration(speed.DurationMedianMs), ChartFormat.Duration(speed.DurationP95Ms)), Theme.Text)));
                 }
             }

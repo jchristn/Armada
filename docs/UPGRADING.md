@@ -28,7 +28,7 @@ then replace the binaries the way you installed them. The new Admiral migrates t
 |--------------|----------------|
 | Source checkout with the `armada` global tool | `git pull`, then `scripts/linux/update.sh`, `scripts/macos/update.sh`, or `scripts\windows\update.bat`. The script stops repo-backed MCP stdio hosts and the server, reinstalls the `Armada.Helm` tool, redeploys the dashboard, and starts the server again. |
 | Startup scripts ([RUN_ON_STARTUP.md](RUN_ON_STARTUP.md)) | `git pull`, then `scripts/<os>/update-startup.sh` or `scripts\windows\update-startup.bat`. These republish `~/.armada/bin` and restart the registered server. |
-| Docker ([DOCKER.md](DOCKER.md)) | `git pull`, then `docker/update.sh` (or `docker\update.bat`), optionally with the compose file, for example `docker/update.sh armada/compose.split.yaml`. The compose files name release tags (`jchristn77/armada-server:v1.0.0` and so on), so the script pulls the tags the pulled checkout names, recreates the stack, and keeps `db/`, `logs/`, and the named volumes. |
+| Docker ([DOCKER.md](DOCKER.md)) | `git pull`, then `docker/update.sh` (or `docker\update.bat`), optionally with the compose file, for example `docker/update.sh armada/compose.split.yaml`. The compose files name release tags (`jchristn77/armada-server:v2.0.0` and so on), so the script pulls the tags the pulled checkout names, recreates the stack, and keeps `db/`, `logs/`, and the named volumes. |
 | Packages (`.msi`, Inno, `.pkg`, Deb/Rpm) | Install the new package over the old one. The package re-registers the service (see "Service and startup registration" in [OPERATIONS.md](OPERATIONS.md)). |
 
 Use the update script that matches how you installed; they are not interchangeable (for example `update.bat`
@@ -41,14 +41,27 @@ let running missions finish first, and keep the backup until you are sure that y
 
 #### One machine
 
-1. Install the 2.0.0 CLI and see what the upgrade would do: `armada doctor --upgrade-check`. Fix what it calls a stop.
-2. Stop the Admiral, every `armada mcp stdio` process and the Harbor app on this machine.
-3. On PostgreSQL, take a `pg_dump` and confirm it ([how](#the-database-upgrade-to-20)). On SQLite the Admiral takes the backup.
-4. Update with the script or the package that you installed with ([which one](#upgrading-an-install)), and start the Admiral.
-5. `armada login`. Use `armada login --code` when the password was still `password`.
+1. Stop the Admiral (`armada server stop`), every `armada mcp stdio` process and the Harbor app on this machine. The update
+   replaces the files they run from.
+2. Update with the script or the package that you installed with ([which one](#upgrading-an-install)). The update scripts stop
+   the Admiral and start the new one themselves, so do step 4 before you run one.
+3. See what the upgrade would do: `armada doctor --upgrade-check`. Fix what it calls a stop.
+4. On PostgreSQL, take a `pg_dump` and confirm it ([how](#the-database-upgrade-to-20)). On SQLite the Admiral takes the backup.
+5. Start the Admiral (`armada server start`) and sign in with `armada login`. Use `armada login --code` when the password was
+   still `password`: the code is in `first-sign-in.txt` in the data directory, `~/.armada`.
 6. `armada mcp install`, and a new token for each script ([how](#scripts-that-sent-x-api-key)).
 7. `armada doctor`. It names what is left over: old keys, old copies of `settings.json`, captains that need a login.
 8. Update VS Code, the mobile app and, if you use one, the Harbor app on this machine, and pair it.
+
+Timed on 2026-12-19 with the .NET tool on a Mac: a 1.7.0 installation with one vessel, one captain, two missions and a SQLite
+database took 25 seconds for steps 1 to 7. That is the time of the commands, with a script typing the answers and the package already
+downloaded; reading the upgrade check comes on top. Where that run stumbled:
+
+- The 2.0.0 CLI could not stop the 1.7.0 Admiral, which knows no sign-in of 2.0. Stop it first, as above. When you have already
+  updated, `armada server stop` now uses the old key in `settings.json`.
+- The one-time code was not mentioned at the start. `armada server start` now names its file and the command that takes it.
+- The upgrade check listed settings that hold nothing. It now lists only the ones that were set.
+- In the first minute `armada doctor` warns that the numbers of Insights were never written. Run it again after that.
 
 #### Docker Compose
 
@@ -123,7 +136,8 @@ Because only a backup leads back, the backup rules are stricter than for any oth
 schema version 155 or lower, and to one whose upgrade has not finished. New databases and later upgrades keep the rules
 under [How an upgrade runs](#how-an-upgrade-runs).
 
-See what it would do first. Run the 2.0 CLI on the Admiral's host while 1.x is still installed there:
+See what it would do first. Run the 2.0 CLI on the Admiral's host before the new Admiral starts for the first time. The old one
+may run or be stopped:
 
 ```bash
 armada doctor --upgrade-check          # add --json for a machine-readable report
@@ -186,7 +200,7 @@ the tokens and keys of the old version in the clear, so delete it yourself once 
 
 #### Removed in 2.0.0
 
-These were already deprecated or ignored in 1.x. The upgrade moves the one value that matters, the Mux option. The two
+The upgrade moves the one value that matters, the Mux option. The two
 renames, persona to employee and escalation to tier-up, and the end of page numbers have their own sections below. The table
 explains the removals that need a decision. [REMOVED_IN_2.0.md](REMOVED_IN_2.0.md) lists every removed route, field, tool, command,
 event, setting and SDK member with its replacement: search it for the names that your scripts use.
@@ -1446,7 +1460,7 @@ After the last migration, one more transaction drops the tables and columns that
 moved rows with the old ones, and a difference stops the start before anything is dropped. Once there is nothing left to
 drop, this step does nothing.
 
-After migrating, startup seeds anything the new version ships that your database lacks: built-in prompt templates, personas, pipelines, fleet actions. Built-in records you never changed pick up the new defaults (for example the Recorder stage on the built-in `FullPipeline`, and the memory-recall section on working persona templates). Records you edited keep your version. The one exception is the built-in `FullPipeline`: its stage list is reset to the shipped definition whenever it differs, so copy it to a custom pipeline if you want different stages.
+After migrating, startup seeds anything the new version ships that your database lacks: built-in prompt templates, employees, pipelines, fleet actions. Built-in records you never changed pick up the new defaults (for example the Recorder stage on the built-in `FullPipeline`, and the memory-recall section on the templates of working employees). Records you edited keep your version. The one exception is the built-in `FullPipeline`: its stage list is reset to the shipped definition whenever it differs, so copy it to a custom pipeline if you want different stages.
 
 ### SQLite pre-migration backups
 
@@ -1520,7 +1534,7 @@ Start the Admiral once the restore finishes. If the restored schema is older tha
 ## Password hashes
 
 Starting with the 1.0 security release, user passwords are stored as salted PBKDF2-HMAC-SHA256 instead of unsalted
-SHA-256. No migration or user action is needed: every release from 1.0 to 1.8 rewrote the legacy hashes when it started (it
+SHA-256. No migration or user action is needed: every 1.x release rewrote the legacy hashes when it started (it
 stretched the stored SHA-256 value, so every password kept working), and any hash it could not rewrite is upgraded on that
 user's next successful login. Once upgraded, the database cannot be used for password login by an older Admiral; restore the
 pre-upgrade backup if you need to roll back.
@@ -1623,7 +1637,7 @@ With:
 }
 ```
 
-No other changes are required -- all other settings remain the same.
+No other changes are required. All other settings remain the same.
 
 #### Switching to PostgreSQL
 
@@ -1670,7 +1684,7 @@ migrations\migrate_v0.1.0_to_v0.2.0.bat C:\path\to\settings.json
 
 The script backs up your original file to `settings.json.v0.1.0.bak` before making changes.
 
-**Requires:** jq (Linux/macOS) -- install via `apt install jq`, `brew install jq`, etc.
+**Requires:** jq (Linux/macOS). Install it with `apt install jq`, `brew install jq`, etc.
 
 ### v0.2.0 to v0.3.0
 
@@ -1777,7 +1791,7 @@ v1.0.0 is the first stable release: security hardening, a frozen and documented 
 - **Server control:** `POST /api/v1/server/stop`, `restart`, `rebuild`, and `rollback` always require an admin; `RequireAuthForShutdown` is ignored. The `armada` CLI sends the local API key.
 - **WebSocket:** `/ws` requires authentication (non-browser clients pass `?token=<token>`), events are scoped to the tenant (and `ask.*` events to the owning user), and WebSocket commands are global-admin only.
 - **Self-registration** defaults to `false` for new settings files. **Credentials:** bearer tokens are shown once at creation and masked on reads. **Logins** are rate limited (`loginRateLimit`, 429 with `Retry-After`).
-- **Permissions:** every route and tool declares its authorization; check-run writes and Harbor probes need a tenant admin; `POST .../enumerate` routes need only authentication. See [SECURITY_REVIEW.md](SECURITY_REVIEW.md#permission-changes-in-w1).
+- **Permissions:** every route and tool declares its authorization; check-run writes and Harbor probes need a tenant admin; `POST .../enumerate` routes need only authentication. See [SECURITY_REVIEW.md](SECURITY_REVIEW.md#permission-changes-before-10).
 - **Harbor:** a Harbor connecting from another host must send an Armada credential as its access key.
 - **Proxy:** Armada.Proxy refuses to start with a blank or default password (compose requires `ARMADA_PROXY_PASSWORD`).
 - **Docker:** containers run as non-root (UID 1654 for the Admiral and proxy, 101 for the dashboard, which now listens on 8080). Make bind-mounted `db` and `logs` directories writable by UID 1654.

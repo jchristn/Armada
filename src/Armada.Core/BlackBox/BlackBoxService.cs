@@ -545,14 +545,25 @@ namespace Armada.Core.BlackBox
         {
             RequireCaller(caller);
             string? tenant = caller.IsAdmin ? null : caller.TenantId;
-            BlackBoxRetentionStatus status = new BlackBoxRetentionStatus { Policy = _Settings.BlackBox.Retention, LastRun = _Gc.LastReport, NextRunUtc = _Gc.NextRunUtc };
+            BlackBoxRetentionStatus status = new BlackBoxRetentionStatus { Policy = _Settings.BlackBox.Retention, LastRun = caller.IsAdmin ? _Gc.LastReport : OwnView(_Gc.LastReport), NextRunUtc = _Gc.NextRunUtc };
             status.TotalEntries = await _Database.BlackBoxEntries.CountAsync(new BlackBoxEnumerateRequest { TenantId = tenant }, token).ConfigureAwait(false);
             status.PinnedEntries = await _Database.BlackBoxEntries.CountAsync(new BlackBoxEnumerateRequest { TenantId = tenant, Pinned = true }, token).ConfigureAwait(false);
             status.DeletingEntries = await _Database.BlackBoxEntries.CountAsync(new BlackBoxEnumerateRequest { TenantId = tenant, State = BlackBoxStateEnum.Deleting }, token).ConfigureAwait(false);
             status.TotalBytes = await _Database.BlackBoxEntries.SumBytesAsync(tenant, null, token).ConfigureAwait(false);
-            EnumerationResult<BlackBoxEntry> expired = await _Database.BlackBoxEntries.EnumerateExpiredAsync(DateTime.UtcNow, _Settings.BlackBox.Retention.KeepLatestPerMission, new EnumerationQuery { MaxResults = 1 }, token).ConfigureAwait(false);
-            status.ExpiredEntries = expired.TotalRecords;
-            return status;
+            EnumerationQuery query = new EnumerationQuery { MaxResults = caller.IsAdmin ? 1 : 1000 };
+            DateTime now = DateTime.UtcNow;
+            while (true)
+            {
+                EnumerationResult<BlackBoxEntry> expired = await _Database.BlackBoxEntries.EnumerateExpiredAsync(now, _Settings.BlackBox.Retention.KeepLatestPerMission, query, token).ConfigureAwait(false);
+                if (caller.IsAdmin)
+                {
+                    status.ExpiredEntries = expired.TotalRecords;
+                    return status;
+                }
+
+                status.ExpiredEntries += expired.Objects.Count(e => String.Equals(e.TenantId, tenant, StringComparison.Ordinal));
+                if (!query.MoveNext(expired)) return status;
+            }
         }
 
         /// <inheritdoc />
@@ -1240,6 +1251,23 @@ namespace Armada.Core.BlackBox
             if (caller == null) throw new ArgumentNullException(nameof(caller));
             if (!caller.IsAuthenticated) throw new UnauthorizedAccessException("Authentication required.");
             if (!caller.IsAdmin && String.IsNullOrEmpty(caller.TenantId)) throw new UnauthorizedAccessException("A tenant is required.");
+        }
+
+        // The entry ids and errors of a run are of every tenant.
+        private static BlackBoxGcReport? OwnView(BlackBoxGcReport? run)
+        {
+            if (run == null) return null;
+            return new BlackBoxGcReport
+            {
+                DryRun = run.DryRun,
+                StartedUtc = run.StartedUtc,
+                FinishedUtc = run.FinishedUtc,
+                DurationMs = run.DurationMs,
+                Expired = run.Expired,
+                Evicted = run.Evicted,
+                Cascaded = run.Cascaded,
+                BytesFreed = run.BytesFreed
+            };
         }
 
         private static bool Visible(AuthContext caller, BlackBoxEntry entry)

@@ -99,7 +99,7 @@ namespace Armada.Core.Services.Releases
         }
 
         /// <summary>
-        /// Replace a registry. Its kind and its address stay while a release has a claim on a version there.
+        /// Replace a registry. Its kind and its addresses stay while a release has a claim on a version there.
         /// </summary>
         /// <param name="caller">Caller.</param>
         /// <param name="id">Registry.</param>
@@ -116,10 +116,10 @@ namespace Armada.Core.Services.Releases
             changed.Id = stored.Id;
             changed.TenantId = stored.TenantId;
             changed.CreatedUtc = stored.CreatedUtc;
-            if (changed.Kind != stored.Kind || !String.Equals(changed.Url, stored.Url, StringComparison.Ordinal))
+            if (changed.Kind != stored.Kind || !String.Equals(changed.Url, stored.Url, StringComparison.Ordinal) || !String.Equals(changed.PublishUrl?.Trim() ?? String.Empty, stored.PublishUrl?.Trim() ?? String.Empty, StringComparison.Ordinal))
             {
                 ReleaseRun? open = await OpenReleaseAsync(stored, token).ConfigureAwait(false);
-                if (open != null) throw new InvalidOperationException("Release " + open.ReleaseId + " publishes to " + stored.Name + " now, so its kind and address cannot change.");
+                if (open != null) throw new InvalidOperationException("Release " + open.ReleaseId + " publishes to " + stored.Name + " now, so its kind and its addresses cannot change.");
             }
 
             if (changed.Kind != stored.Kind) throw new ArgumentException("The kind of a registry does not change. Add another registry.", nameof(changed));

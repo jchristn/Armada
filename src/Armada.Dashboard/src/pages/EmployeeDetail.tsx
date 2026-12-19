@@ -179,7 +179,7 @@ export default function EmployeeDetail() {
         actions={(
           <>
             {!retired && isRemote(employee) && <button type="button" className="btn btn-sm" onClick={() => setSending(true)} title={t('Send the agent behind this employee a task. Its answer comes back as the result.')}>{t('Send a task')}</button>}
-            {canChange && <button type="button" className="btn btn-primary btn-sm" onClick={() => setEditing(true)} title={t('Change this employee\'s name, manager, duties, instructions and captains.')}>{t('Edit')}</button>}
+            {canChange && <button type="button" className="btn btn-sm" onClick={() => setEditing(true)} title={t('Change this employee\'s name, manager, duties, instructions and captains.')}>{t('Edit')}</button>}
             <ActionMenu id={`employee-${employee.id}`} items={[
               { label: 'View JSON', title: 'Show this employee\'s full record as JSON, as the API returns it.', onClick: () => setShowJson(true) },
               { label: 'Show in Org Chart', title: 'Open the org chart at this employee.', onClick: () => navigate(`/organization?tab=chart&employee=${encodeURIComponent(employee.id)}`) },

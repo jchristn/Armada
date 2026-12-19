@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { answerInboxItem, apiErrorMessage, dismissInboxNotices, getInbox, getMissionBlackBox, getMissionBlackBoxBrief, retryMissionLanding } from 'armada-ai-client';
+import { apiErrorMessage, dismissInboxNotices, getInbox, getMissionBlackBox, getMissionBlackBoxBrief, retryMissionLanding } from 'armada-ai-client';
 import { copyToClipboard } from '../components/shared/CopyButton';
 import { blackBoxAskHref, blackBoxAskPrompt, blackBoxAskState, blackBoxErrorStatus } from '../lib/blackbox';
 import type { InboxItem, InboxSeverity } from 'armada-ai-client/types/models';
@@ -28,6 +28,7 @@ import AnsweredItemNote from '../components/inbox/AnsweredItemNote';
 import FeedbackItemCard, { isFeedbackItem } from '../components/inbox/FeedbackItemCard';
 import AnsweredElsewhere from '../components/inbox/AnsweredElsewhere';
 import { useAnsweredElsewhere } from '../components/inbox/useAnsweredElsewhere';
+import InboxAnswers from '../components/inbox/InboxAnswers';
 import InboxGroup from '../components/inbox/InboxGroup';
 import { FEEDBACK_EVENT_PREFIXES } from '../lib/feedback';
 import { APPROVAL_KINDS, INBOX_KINDS, inboxActionLabel, groupInbox, inboxItemKey, NOTICE_KINDS, splitInboxTiers } from '../lib/inboxKinds';
@@ -38,6 +39,9 @@ function severityColor(severity: InboxSeverity): string {
   if (severity === 'Warning') return 'var(--yellow)';
   return 'var(--text-dim)';
 }
+
+/** The retry of a landing has a button of its own here, with what it does in its tip. */
+const RETRY = ['retry_landing'];
 
 /** Unread alerts previewed under Recent alerts; the rest are in the notification panel. */
 const RECENT_ALERT_LIMIT = 8;
@@ -54,9 +58,8 @@ export default function Inbox() {
   const [loadError, setLoadError] = useState('');
   // What an answer or a retry ran into. A refresh of the list leaves it: only the person closes it.
   const [error, setError] = useState('');
+
   const [retrying, setRetrying] = useState<string | null>(null);
-  // The item whose answer is on its way, so it is not sent twice.
-  const [answering, setAnswering] = useState<string | null>(null);
 
   const { elsewhere, noteList, settledHere, dismiss: dismissElsewhere } = useAnsweredElsewhere();
 
@@ -140,20 +143,6 @@ export default function Inbox() {
     }
     await load();
     setRetrying(null);
-  }
-
-  // What a wake raised holds its standing order until a person answers: resume puts it back on its schedule, pause stops it.
-  async function answerWake(item: InboxItem, option: 'resume' | 'pause') {
-    setAnswering(item.id ?? null);
-    try {
-      await answerInboxItem(item.id as string, { option });
-      settledHere([item]);
-      pushToast('success', t('Answered "{{title}}".', { title: inboxItemTitle(t, item) }));
-    } catch (err: unknown) {
-      setError(apiErrorMessage(err, t('The answer could not be sent.')));
-    }
-    setAnswering(null);
-    void load();
   }
 
   // Failed missions have a black box entry: copy its brief as Markdown for a coding agent, copy the entry as JSON, or ask Armada about it.
@@ -266,28 +255,7 @@ export default function Inbox() {
                 </button>
               </>
             )}
-            {item.kind === INBOX_KINDS.wakeAttention && item.id && (
-              <>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-primary"
-                  disabled={answering === item.id}
-                  onClick={(e) => { e.stopPropagation(); void answerWake(item, 'resume'); }}
-                  title={t('The order goes back to its schedule.')}
-                >
-                  {t('Resume the order')}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  disabled={answering === item.id}
-                  onClick={(e) => { e.stopPropagation(); void answerWake(item, 'pause'); }}
-                  title={t('The order stops waking until someone resumes it.')}
-                >
-                  {t('Pause the order')}
-                </button>
-              </>
-            )}
+            <InboxAnswers item={item} own={RETRY} onSent={(sent) => settledHere([sent])} onError={setError} onAnswered={() => { void load(); }} />
             {(item.kind === INBOX_KINDS.backgroundJobFailed || item.kind === INBOX_KINDS.keyExpiry || item.kind === INBOX_KINDS.propagationLeft) && (
               <button type="button" className="btn btn-sm" onClick={(e) => { e.stopPropagation(); navigate(item.href); }} title={t('Click to open the page where you can act on this item.')}>
                 {inboxActionLabel(t, item)}

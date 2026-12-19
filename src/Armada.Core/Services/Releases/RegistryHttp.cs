@@ -146,7 +146,9 @@ namespace Armada.Core.Services.Releases
 
                     return new RegistryResponse
                     {
-                        Status = status, Body = await ReadAsync(response, limit.Token).ConfigureAwait(false), Location = location,
+                        Status = status, Location = location,
+                        // The answer to a HEAD says how large the resource is, which may be a layer of any size, and has no body.
+                        Body = method == HttpMethod.Head ? Array.Empty<byte>() : await ReadAsync(response, limit.Token).ConfigureAwait(false),
                         Digest = response.Headers.TryGetValues("Docker-Content-Digest", out System.Collections.Generic.IEnumerable<string>? digests) ? digests.FirstOrDefault() : null,
                         BearerChallenge = response.Headers.WwwAuthenticate.FirstOrDefault(h => String.Equals(h.Scheme, "Bearer", StringComparison.OrdinalIgnoreCase))?.Parameter
                     };

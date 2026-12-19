@@ -41,7 +41,7 @@ namespace Armada.Onboarding.Payments
         public Task DetachPaymentMethodAsync(string customerId, string paymentMethodId, CancellationToken token = default) { throw new PaymentProviderException(_Message, true); }
 
         /// <inheritdoc />
-        public Task<ProviderSubscription> CreateSubscriptionAsync(string customerId, string priceId, string accountId, CancellationToken token = default) { throw new PaymentProviderException(_Message, true); }
+        public Task<ProviderSubscription> CreateSubscriptionAsync(string customerId, string priceId, string accountId, string idempotencyKey, CancellationToken token = default) { throw new PaymentProviderException(_Message, true); }
 
         /// <inheritdoc />
         public Task<ProviderSubscription> ChangePriceAsync(string subscriptionId, string priceId, CancellationToken token = default) { throw new PaymentProviderException(_Message, true); }

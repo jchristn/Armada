@@ -117,7 +117,7 @@ namespace Armada.Onboarding.Payments
         }
 
         /// <inheritdoc />
-        public async Task<ProviderSubscription> CreateSubscriptionAsync(string customerId, string priceId, string accountId, CancellationToken token = default)
+        public async Task<ProviderSubscription> CreateSubscriptionAsync(string customerId, string priceId, string accountId, string idempotencyKey, CancellationToken token = default)
         {
             SubscriptionCreateOptions options = new SubscriptionCreateOptions
             {
@@ -125,7 +125,7 @@ namespace Armada.Onboarding.Payments
                 Items = new List<SubscriptionItemOptions> { new SubscriptionItemOptions { Price = priceId } },
                 Metadata = new Dictionary<string, string> { { "account_id", accountId } }
             };
-            Subscription subscription = await CallAsync(() => new SubscriptionService(_Client).CreateAsync(options, null, token)).ConfigureAwait(false);
+            Subscription subscription = await CallAsync(() => new SubscriptionService(_Client).CreateAsync(options, new RequestOptions { IdempotencyKey = idempotencyKey }, token)).ConfigureAwait(false);
             return ToProvider(subscription);
         }
 

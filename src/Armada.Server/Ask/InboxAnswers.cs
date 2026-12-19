@@ -37,6 +37,7 @@ namespace Armada.Server.Ask
 
         private readonly DatabaseDriver _Database;
         private readonly AskActionService _Actions;
+        private readonly LoggingModule _Logging;
         private readonly AttentionService _Attention;
         private readonly ManagerLine _Line;
         private readonly GivenAnswerReader _Given;
@@ -57,6 +58,7 @@ namespace Armada.Server.Ask
         {
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _Actions = actions ?? throw new ArgumentNullException(nameof(actions));
+            _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
             _Given = new GivenAnswerReader(database);
             _Line = new ManagerLine(database);
             _Attention = new AttentionService(database, logging);
@@ -291,7 +293,7 @@ namespace Armada.Server.Ask
                     case InboxItemKinds.MergeFailed:
                         MergeEntry? entry = await _Database.MergeEntries.ReadAsync(itemId, token).ConfigureAwait(false);
                         exists = entry != null && Sees(auth, entry.TenantId, entry.UserId);
-                        kind = entry?.Status == MergeStatusEnum.Failed ? InboxItemKinds.MergeFailed : null;
+                        kind = entry?.Status == MergeStatusEnum.Failed || (exists && await new InboxService(_Database, _Logging).WaitsForRemoteAsync(itemId, token).ConfigureAwait(false)) ? InboxItemKinds.MergeFailed : null;
                         break;
                     case InboxItemKinds.StalledCaptain:
                         Captain? captain = await _Database.Captains.ReadAsync(itemId, token).ConfigureAwait(false);

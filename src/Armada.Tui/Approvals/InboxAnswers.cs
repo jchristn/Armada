@@ -154,6 +154,22 @@ namespace Armada.Tui.Approvals
         }
 
         /// <summary>
+        /// Answer with an option that has no flow of its own, after its question.
+        /// </summary>
+        /// <param name="item">Item.</param>
+        /// <param name="words">The option.</param>
+        /// <returns>True when it was asked or sent.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public bool Option(ApprovalItem item, InboxAnswerWords words)
+        {
+            ArgumentNullException.ThrowIfNull(item);
+            ArgumentNullException.ThrowIfNull(words);
+            InboxAnswerRequest request = new InboxAnswerRequest { Option = words.Option };
+            if (words.Question == null) return Send(item, request);
+            return _Context.Confirm(words.Label, _Context.Loc.T(words.Question, LocalizationArgs.Of("title", item.EntityName ?? item.Title)), () => Send(item, request), words.Label) != null;
+        }
+
+        /// <summary>
         /// Hide an item for a day, or until something changes about it.
         /// </summary>
         /// <param name="item">Item.</param>

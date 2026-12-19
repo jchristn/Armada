@@ -458,9 +458,20 @@ namespace Armada.Harbor
             LogBox.CaretIndex = text.LastIndexOf('\n') + 1;
         }
 
-        private Task RunLoopAsync(CancellationToken token)
+        private async Task RunLoopAsync(CancellationToken token)
         {
-            return _Host.RunAsync(token);
+            try
+            {
+                await _Host.RunAsync(token).ConfigureAwait(true);
+            }
+            catch (Exception ex)
+            {
+                // Nobody awaits this: unreported, the window would say Connecting for good.
+                if (token.IsCancellationRequested) return;
+                StopConnecting();
+                SetDetail("Could not start the link to the Admiral: " + ex.Message);
+                AppendInfo("The link could not start: " + ex.Message, HarborLogCategoryEnum.Link, HarborLogOutcomeEnum.Failed);
+            }
         }
 
         private void ShowRuntimes(List<HarborCapability> runtimes)
@@ -472,9 +483,10 @@ namespace Armada.Harbor
             {
                 string? command = HarborRuntimeDetector.CommandFor(Enum.Parse<Armada.Core.Enums.AgentRuntimeEnum>(runtime.Name));
                 if (command == null) continue;
-                if (runtime.Available) available.Add(runtime.Name);
-                else missing.Add(runtime.Name + " (" + command + ")");
-                details.Add(runtime.Name + ": " + (runtime.Detail ?? (runtime.Available ? "found" : "not found")));
+                string name = Armada.Runtimes.Logins.RuntimeLoginLocalInventory.RuntimeNameOf(runtime.Name);
+                if (runtime.Available) available.Add(name);
+                else missing.Add(name + " (" + command + ")");
+                details.Add(name + ": " + (runtime.Detail ?? (runtime.Available ? "found" : "not found")));
             }
 
             string summary = "Agents this computer can run: " + (available.Count > 0 ? String.Join(", ", available) : "none") + "."

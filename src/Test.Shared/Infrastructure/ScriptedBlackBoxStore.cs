@@ -24,6 +24,9 @@ namespace Test.Shared.Infrastructure
         /// <summary>When true, writes throw BlackBoxStoreUnavailableException.</summary>
         public bool FailWrites { get; set; } = false;
 
+        /// <summary>When true, reads throw BlackBoxStoreUnavailableException.</summary>
+        public bool FailReads { get; set; } = false;
+
         /// <summary>When true, deletes throw BlackBoxStoreUnavailableException.</summary>
         public bool FailDeletes { get; set; } = false;
 
@@ -55,6 +58,7 @@ namespace Test.Shared.Infrastructure
         /// <inheritdoc />
         public Task<Stream> OpenReadAsync(BlackBoxObjectRef reference, long offset, long? length, CancellationToken token = default)
         {
+            if (FailReads) throw new BlackBoxStoreUnavailableException("scripted read failure");
             if (!Objects.TryGetValue(reference.StorageKey ?? reference.ObjectId, out byte[]? data)) throw new BlackBoxObjectMissingException("missing");
             long start = Math.Min(offset, data.LongLength);
             long take = length.HasValue ? Math.Min(length.Value, data.LongLength - start) : data.LongLength - start;

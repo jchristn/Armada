@@ -6,7 +6,7 @@ import { BUTTON_MAX_FONT_SCALE, MIN_TOUCH, radius, spacing } from '../../theme/t
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
+export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'dangerQuiet' | 'ghost';
 
 export interface ButtonProps {
   label: string;
@@ -29,7 +29,7 @@ export function Button({ label, onPress, variant = 'primary', disabled, busy, ic
   const reduceMotion = useReducedMotion();
   const inactive = disabled || busy;
   const background = variant === 'primary' ? colors.primary : variant === 'danger' ? colors.danger : 'transparent';
-  const foreground = variant === 'primary' ? 'primaryText' : variant === 'danger' ? 'dangerText' : 'primary';
+  const foreground = variant === 'primary' ? 'primaryText' : variant === 'danger' ? 'dangerText' : variant === 'dangerQuiet' ? 'danger' : 'primary';
   return (
     <Pressable
       ref={ref}
@@ -44,7 +44,7 @@ export function Button({ label, onPress, variant = 'primary', disabled, busy, ic
         styles.base,
         {
           backgroundColor: background,
-          borderColor: variant === 'secondary' ? colors.primary : 'transparent',
+          borderColor: variant === 'secondary' ? colors.primary : variant === 'dangerQuiet' ? colors.danger : 'transparent',
           opacity: inactive ? 0.55 : pressed ? 0.8 : 1,
         },
         style,

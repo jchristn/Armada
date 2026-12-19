@@ -56,6 +56,8 @@ namespace Armada.Helm.Commands
                 if (result == null || !result.Success || String.IsNullOrEmpty(result.Token))
                 {
                     Console.Error.WriteLine(settings.Code ? "Error: the code is not accepted. It works once and the Admiral prints a new one at each start." : "Error: the email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.");
+                    string? notice = target.IsLocal ? FirstSignInNotice.Read(GetSettings().DataDirectory) : null;
+                    if (notice != null) Console.Error.WriteLine(notice);
                     return 1;
                 }
 

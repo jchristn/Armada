@@ -159,6 +159,27 @@ namespace Test.Shared.Suites.Services
             {
                 redirects.Close();
             }
+
+            // A HEAD of a layer larger than any answer that is read is fine: nothing is read.
+            System.Net.Sockets.TcpListener layers = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+            layers.Start();
+            try
+            {
+                Task served = Task.Run(async () =>
+                {
+                    using System.Net.Sockets.TcpClient client = await layers.AcceptTcpClientAsync().ConfigureAwait(false);
+                    System.Net.Sockets.NetworkStream stream = client.GetStream();
+                    await stream.ReadAsync(new byte[4096]).ConfigureAwait(false);
+                    await stream.WriteAsync(System.Text.Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Length: 5000000000\r\nConnection: close\r\n\r\n")).ConfigureAwait(false);
+                });
+                RegistryResponse there = await http.SendAsync(HttpMethod.Head, "http://127.0.0.1:" + ((System.Net.IPEndPoint)layers.LocalEndpoint).Port + "/blob").ConfigureAwait(false);
+                await served.ConfigureAwait(false);
+                AssertEqual(200, there.Status);
+            }
+            finally
+            {
+                layers.Stop();
+            }
         }
 
         private static async Task ProbeNpmAsync()

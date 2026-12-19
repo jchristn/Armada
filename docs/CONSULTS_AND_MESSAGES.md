@@ -97,7 +97,7 @@ A message is checked in this order, and a consult in the same order without the 
 A consult has two guards of its own. `guards.consultStack` (2) is how deep consults may nest, and it also refuses an
 employee that already asks or answers in the same chain. `guards.consultTime` (10 minutes) closes a consult as
 `Unanswered`. `GuardTripped` carries `Guard`, `Limit` and `Used`, and each trip is recorded with the lineage. The hop
-limit and the send rate do not hold a person. See [FREEZES.md](FREEZES.md) for how to change a guard.
+limit and the send rate do not hold a person. See [GUARDS.md](GUARDS.md) for how to change a guard.
 
 ## Outside text
 

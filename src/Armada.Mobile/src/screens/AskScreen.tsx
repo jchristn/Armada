@@ -4,6 +4,7 @@ import { Linking, Modal, Pressable, StyleSheet, View, type LayoutChangeEvent } f
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Conversation, TrackedWork, CaptainToolAccessResult } from 'armada-ai-client/types/models';
+import { jobTitle } from '@dashboard/lib/employees';
 import { askCaptainAccess, instructionsDocUrl } from '@dashboard/lib/askCaptain';
 import { randomGreeting } from '@dashboard/lib/askGreetings';
 import { workRoute } from '@dashboard/lib/askWork';
@@ -141,7 +142,7 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
   const me = user?.user?.id ?? null;
   const readOnly = !!thread?.userId && !!me && thread.userId !== me;
   const frozen = executive?.status === 'Frozen';
-  const executiveText = executive ? [executive.name, executive.title].filter(Boolean).join(', ') : executiveLoaded ? t('None') : t('Loading...');
+  const executiveText = executive ? [executive.name, jobTitle(executive)].filter(Boolean).join(', ') : executiveLoaded ? t('None') : t('Loading...');
   const activeCaptainId = thread ? (thread.captainId ?? '') : draftCaptainId;
   const activeCaptain = captains.find((c) => c.id === activeCaptainId) ?? null;
 
@@ -264,7 +265,7 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
       <AppText variant="title" accessibilityRole="header" style={styles.center}>{t(greeting)}</AppText>
       <AppText muted style={styles.center}>
         {activeCaptain
-          ? t('Ask {{name}} anything about your fleet, or start work with a quick action.', { name: executive?.name ?? activeCaptain.name })
+          ? t('{{name}} answers questions about your fleet. Type one, or start work with a quick action.', { name: executive?.name ?? activeCaptain.name })
           : t('Choose a captain to chat, or start work with a quick action.')}
       </AppText>
       <View style={styles.quickRow}>

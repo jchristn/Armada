@@ -1155,6 +1155,9 @@ export interface MissionAssignmentBlocker {
   advice?: AssignmentBlockerAdvice[];
   reason: MissionAssignmentBlockerReason;
   summary: string;
+  /** Catalog key and values of summary; absent when it is English only. */
+  summaryKey?: string | null;
+  summaryParams?: Record<string, string> | null;
   untilUtc: string | null;
   dependsOnMissionId: string | null;
   /** The first 25 holding missions; blockingMissionCount is the full count. */
@@ -2685,7 +2688,7 @@ export interface CheckRunImportRequest {
   completedUtc?: string | null;
 }
 
-export type ReleaseStatus = 'Draft' | 'Candidate' | 'Shipped' | 'Failed' | 'RolledBack';
+export type ReleaseStatus = 'Draft' | 'Candidate' | 'Shipped' | 'Failed' | 'RolledBack' | 'NothingToRelease';
 
 export type EnvironmentKind = 'Development' | 'Test' | 'Staging' | 'Production' | 'CustomerHosted' | 'Custom';
 

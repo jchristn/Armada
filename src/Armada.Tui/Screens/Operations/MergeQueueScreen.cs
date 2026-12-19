@@ -7,6 +7,7 @@ namespace Armada.Tui.Screens.Operations
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Client.Models;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Routing;
     using Armada.Tui.Screens.Kit;
@@ -15,7 +16,7 @@ namespace Armada.Tui.Screens.Operations
 
     /// <summary>
     /// Merge Queue (W3.10, the Merge Queue tab of <c>/missions</c>), the dashboard's MergeQueue page: server paging
-    /// with the user-scope filter, the branch, target, status, and vessel column filters, sortable branch, target,
+    /// with the user-scope filter, the search, status, and vessel filters, sortable branch, target,
     /// status, and priority, multi-select with Delete Selected, Process All (confirmed), + Enqueue, and the row menu
     /// (View Detail, Process, Cancel, Mission Diff, Mission Log, View JSON, Delete) plus the mission and vessel links
     /// and copy actions. Refreshes on <c>mission.changed</c> and auto-refresh. Not thread-safe.
@@ -36,22 +37,17 @@ namespace Armada.Tui.Screens.Operations
         public MissionOps Ops { get; }
 
         /// <summary>
-        /// Branch filter.
+        /// Search in branch, target branch and ID, over all entries.
         /// </summary>
-        public TextInput BranchFilter { get; }
-
-        /// <summary>
-        /// Target branch filter.
-        /// </summary>
-        public TextInput TargetFilter { get; }
+        public TextInput Search { get; }
 
         /// <summary>
         /// Status filter.
         /// </summary>
-        public TextInput StatusFilter { get; }
+        public SelectField<string> StatusFilter { get; }
 
         /// <summary>
-        /// Vessel filter (local).
+        /// Vessel filter.
         /// </summary>
         public SelectField<string> VesselFilter { get; }
 
@@ -76,10 +72,11 @@ namespace Armada.Tui.Screens.Operations
             Grid.EmptyText = "Merge queue is empty.";
             Reference.Ensure("vessels");
             UserScope = UserScopeFilter();
-            BranchFilter = TextFilter("Branch", 16, "Filter...");
-            TargetFilter = TextFilter("Target", 12, "Filter...");
-            StatusFilter = TextFilter("Status", 12, "Filter...");
-            VesselFilter = SelectFilter("Vessel", new List<SelectOption<string>> { new SelectOption<string>("", Tr("All Vessels")) }, 18, false);
+            Search = TextFilter("Search", 24, "Branch or ID", true);
+            List<SelectOption<string>> statuses = new List<SelectOption<string>> { new SelectOption<string>("", Tr("All Statuses")) };
+            statuses.AddRange(Enum.GetNames<MergeStatusEnum>().Select(s => new SelectOption<string>(s, Tr(s))));
+            StatusFilter = SelectFilter("Status", statuses, 16, true);
+            VesselFilter = SelectFilter("Vessel", new List<SelectOption<string>> { new SelectOption<string>("", Tr("All Vessels")) }, 18, true);
             Reference.Changed += (s, name) =>
             {
                 if (name != "vessels") return;
@@ -132,6 +129,9 @@ namespace Armada.Tui.Screens.Operations
         protected override async Task<GridPage<MergeEntry>> FetchAsync(GridQuery query, CancellationToken token)
         {
             ArmadaPageQuery q = new ArmadaPageQuery(query.Paging);
+            q.With("search", Search.Value.Trim());
+            q.With("status", StatusFilter.Value);
+            q.With("vesselId", VesselFilter.Value);
             q.With("userId", UserScope?.Value);
             EnumerationResult<MergeEntry>? result = await Context.Client.MergeQueue.ListAsync(q, token).ConfigureAwait(false);
             List<MergeEntry> rows = result?.Objects ?? new List<MergeEntry>();
@@ -139,23 +139,9 @@ namespace Armada.Tui.Screens.Operations
         }
 
         /// <inheritdoc />
-        protected override IEnumerable<MergeEntry> FilterLocal(IEnumerable<MergeEntry> rows)
-        {
-            string branch = BranchFilter.Value.Trim();
-            string target = TargetFilter.Value.Trim();
-            string status = StatusFilter.Value.Trim();
-            string vessel = VesselFilter.Value ?? "";
-            return rows.Where(e =>
-                (branch.Length == 0 || (e.BranchName ?? "").IndexOf(branch, StringComparison.OrdinalIgnoreCase) >= 0) &&
-                (target.Length == 0 || (e.TargetBranch ?? "").IndexOf(target, StringComparison.OrdinalIgnoreCase) >= 0) &&
-                (status.Length == 0 || e.Status.ToString().IndexOf(status, StringComparison.OrdinalIgnoreCase) >= 0) &&
-                (vessel.Length == 0 || e.VesselId == vessel));
-        }
-
-        /// <inheritdoc />
         protected override void OnLoaded(IReadOnlyList<MergeEntry> rows)
         {
-            Grid.EmptyText = rows.Count == 0 ? "Merge queue is empty." : "No entries match the current filters.";
+            Grid.EmptyText = String.IsNullOrWhiteSpace(Search.Value) && String.IsNullOrEmpty(StatusFilter.Value) && String.IsNullOrEmpty(VesselFilter.Value) ? "Merge queue is empty." : "No entries match the current filters.";
         }
 
         /// <inheritdoc />

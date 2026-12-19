@@ -7,6 +7,7 @@ namespace Armada.Core.Services
     using System.Linq;
     using System.Text.Json;
     using SyslogLogging;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
 
@@ -450,9 +451,9 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Check if a pull request has been merged using the gh CLI.
+        /// Read the state of a pull request using the gh CLI.
         /// </summary>
-        public async Task<bool> IsPrMergedAsync(string workingDirectory, string prUrl, CancellationToken token = default)
+        public async Task<PullRequestStateEnum> ReadPullRequestStateAsync(string workingDirectory, string prUrl, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(workingDirectory)) throw new ArgumentNullException(nameof(workingDirectory));
             if (String.IsNullOrEmpty(prUrl)) throw new ArgumentNullException(nameof(prUrl));
@@ -461,11 +462,11 @@ namespace Armada.Core.Services
             {
                 string result = await Processes.RunProcessAsync(workingDirectory, _GhExecutable, "pr", "view", prUrl, "--json", "state").ConfigureAwait(false);
                 GhPullRequestView? view = DeserializeGh(result);
-                return view != null && String.Equals(view.State, "MERGED", StringComparison.OrdinalIgnoreCase);
+                return Enum.TryParse(view?.State, true, out PullRequestStateEnum state) && Enum.IsDefined(state) ? state : PullRequestStateEnum.Unknown;
             }
             catch
             {
-                return false;
+                return PullRequestStateEnum.Unknown;
             }
         }
 

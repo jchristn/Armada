@@ -66,6 +66,23 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "every_option_has_a_key", "A failed landing offers every option it declares: x cancels the mission after a question, and an unknown option is numbered", () =>
+            {
+                using (TuiTestHost host = Host(out StubHttpHandler stub, "[{\"Id\":\"msn_l\",\"Kind\":\"landing_failed\",\"Severity\":\"Critical\",\"Title\":\"Landing failed: Ship it\",\"EntityName\":\"Ship it\",\"Detail\":\"The pull request was closed\",\"EntityType\":\"mission\",\"EntityId\":\"msn_l\",\"Href\":\"/missions/msn_l\",\"Options\":[\"retry_landing\",\"cancel\",\"hand_over\"]}]"))
+                {
+                    stub.Json("POST", "/api/v1/inbox/msn_l/answer", "{\"ItemId\":\"msn_l\",\"Kind\":\"landing_failed\",\"Option\":\"cancel\"}");
+                    host.Tui.Context.Status.PollAllAsync().GetAwaiter().GetResult();
+                    AssertTrue(host.PumpUntil(() => host.Tui.Context.Approvals.Count == 1), "the item");
+                    Select(host, ApprovalKindEnum.FailedLanding);
+                    TuiCase.Contains(host.Screen(), "[Retry Landing] l  [Cancel Mission] x  [Hand over] 2", "a button for each");
+                    host.Press("x");
+                    TuiCase.Contains(host.Screen(), "Cancel mission \"Ship it\"?", "asked first");
+                    AssertEqual(0, stub.CountFor("POST", "/api/v1/inbox/msn_l/answer"), "nothing sent yet");
+                    host.Press("y");
+                    AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/inbox/msn_l/answer") == 1), "answered");
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "wake_attention_answers", "A wake that holds a standing order says what its keys do, and u and p answer it resume and pause", () =>
             {
                 const string held = "[{\"Id\":\"wak_1\",\"Kind\":\"wake_attention\",\"Tier\":\"Decision\",\"Severity\":\"Warning\",\"Title\":\"Director needs you\",\"EntityName\":\"Keep main green\",\"Detail\":\"main is red\",\"EntityType\":\"wake\",\"EntityId\":\"wak_1\",\"Href\":\"/employees/emp_1\"}]";

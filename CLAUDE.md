@@ -4,7 +4,7 @@
 Multi-agent orchestration system for scaling human developers with AI. C#/.NET.
 
 ## Using Armada's MCP Tools
-When using Armada MCP tools, use `enumerate` with a small maxResults (10-25) to conserve context. Use filters (vesselId, status, date ranges) to narrow results. Only set include flags (includeDescription, includeContext, includeTestOutput, includePayload, includeNotes, includeOutput) to true when you specifically need that data; by default, large fields are excluded and length hints are returned instead. A tool that your list leaves out is found and called with `find_tools`.
+When using Armada MCP tools, use `enumerate` with a small maxResults (10-25) to conserve context. Use filters (vesselId, status, date ranges) to narrow results. Only set include flags (includeDescription, includeContext, includeTestOutput, includePayload, includeNotes, includeOutput) to true when you specifically need that data; by default, large fields are excluded and length hints are returned instead. Find a tool that your list leaves out with `find_tools`, then run it with `call_read_tool` or `call_acting_tool`.
 
 ## Build
 ```bash

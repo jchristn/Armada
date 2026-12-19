@@ -209,8 +209,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   const needsYouView = vscode.window.createTreeView(OPS_VIEW_IDS.needsYou, { treeDataProvider: opsTrees.needsYou });
   const missionsView = vscode.window.createTreeView(OPS_VIEW_IDS.missions, { treeDataProvider: opsTrees.missions, showCollapseAll: true });
   context.subscriptions.push(needsYouView, missionsView, ops.onDidChange(() => {
+    // The only badge of the container: VS Code adds the badges of its views up, and the number is what waits for a person.
     needsYouView.badge = opsTrees.needsYou.badge();
-    missionsView.badge = opsTrees.missions.badge();
   }));
   context.subscriptions.push(vscode.commands.registerCommand(NEEDS_YOU_MORE_COMMAND, () => opsTrees.needsYou.showMore()));
   const answerItem = async (arg: unknown, answer: ProposalAnswer): Promise<void> => {
@@ -290,8 +290,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
     if (event.type.startsWith('wake.')) ordersChanged();
   }));
   context.subscriptions.push(nav, navView, connection.onDidChange(() => nav.refresh()), ops.onDidChange(() => {
-    navView.badge = opsTrees.needsYou.badge();
-    const count = badgeCount(navView.badge) ?? 0;
+    const count = badgeCount(opsTrees.needsYou.badge()) ?? 0;
     if (count !== navCount) {
       navCount = count;
       nav.refresh();

@@ -978,7 +978,7 @@ to the section that made it large.
 
 ## Per-model timeouts and endpoint concurrency
 
-The health check takes four timeouts from the captain's model profile when it has one (RS-8.8). Each value comes from
+The health check takes four timeouts from the captain's model profile when it has one. Each value comes from
 the profile override if one is set. If not, it is scaled from the profile's measured speed, or it is the global setting.
 
 | Value | Global setting (default) | Profile override range | Effect |
@@ -995,7 +995,7 @@ to four times that measurement. No value goes above four times its global settin
 `effectiveTimeouts` with each value and its source. After an in-place stall recovery relaunch, the stall threshold
 applies from the relaunch on, not the first-output time.
 
-An endpoint's `InferenceOptions.MaxConcurrentMissions` is counted per concurrency key (RS-8.9). The key is the scope,
+An endpoint's `InferenceOptions.MaxConcurrentMissions` is counted per concurrency key. The key is the scope,
 the normalized URL and the model. The URL is normalized: scheme and host are lower case, the default port and trailing
 slashes are dropped, a trailing `/v1` is dropped, and every loopback name is read as `localhost`. A loopback URL is
 scoped to the host that calls it, which is the Harbor of the mission's dock or the Admiral. Any other URL is shared

@@ -6,7 +6,7 @@
 import { enumerateLineageTimeline, getLineage, getLineageSummary } from 'armada-ai-client';
 import type { LineageDetail, LineageSummary, LineageTimelineEntry } from 'armada-ai-client/types/models';
 import { lineageFacts, timelineWords, TIMELINE_KIND_TEXT } from '@dashboard/lib/lineageSummaryWords';
-import { ROOT_KIND_TEXT } from '@dashboard/lib/lineages';
+import { askedText, ROOT_KIND_TEXT } from '@dashboard/lib/lineages';
 import { t, tf, TemplateParams } from '../../i18n';
 import { statusTone } from '../ops/detailPages';
 import type { DetailLink, DetailPage, DetailSection } from '../ops/detailHtml';
@@ -42,7 +42,7 @@ function timelineSection(entries: readonly LineageTimelineEntry[], total: number
 /** The page of a lineage. Pure, for tests. */
 export function lineagePage(detail: LineageDetail, summary: LineageSummary, entries: readonly LineageTimelineEntry[], total: number): DetailPage {
   const { lineage, hold } = detail;
-  const root = detail.missions[0]?.title;
+  const root = askedText(detail.missions);
   return {
     title: root || t(ROOT_KIND_TEXT[lineage.rootKind] ?? lineage.rootKind),
     kicker: `${t('Lineage')} \u00b7 ${t(ROOT_KIND_TEXT[lineage.rootKind] ?? lineage.rootKind)}`,

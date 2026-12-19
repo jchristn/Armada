@@ -10,7 +10,7 @@ import { deploymentApprovalLabel } from '@dashboard/lib/deploymentApprovalLabel'
 import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';
 import { useAuth } from '../../auth/AuthContext';
 import { DecisionStatus } from '../../components/approvals/DecisionStatus';
-import { ActionBar, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet, TextBlock } from '../../components/resource/DetailParts';
+import { ActionBar, DangerActions, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet, TextBlock } from '../../components/resource/DetailParts';
 import { FormSheet } from '../../components/resource/FormSheet';
 import { ResourceRow, useConfirm } from '../../components/resource/ResourceRow';
 import { resourceStyles } from '../../components/resource/styles';
@@ -219,7 +219,6 @@ export function DeploymentDetailView({ id, embedded, onDeleted, onChanged }: Dep
         {d.vesselId ? <Button label={t('Open Workspace')} variant="secondary" style={resourceStyles.action} onPress={() => go(`/workspace/${d.vesselId}`)} /> : null}
         <Button label={t('View JSON')} variant="ghost" style={resourceStyles.action} onPress={() => setJsonOpen(true)} />
         {canManage ? <Button label={t('Edit')} variant="secondary" icon="create-outline" style={resourceStyles.action} onPress={() => setEditing(true)} testID="deployment-edit" /> : null}
-        {canManage ? <Button label={t('Delete')} variant="danger" style={resourceStyles.action} onPress={remove} testID="deployment-delete" /> : null}
       </ActionBar>
 
       <FieldCard title={t('Overview')}>
@@ -293,6 +292,7 @@ export function DeploymentDetailView({ id, embedded, onDeleted, onChanged }: Dep
           onChanged?.();
         }}
       />
+      {canManage ? <DangerActions><Button label={t('Delete')} variant="dangerQuiet" style={resourceStyles.action} onPress={remove} testID="deployment-delete" /></DangerActions> : null}
       <JsonSheet open={jsonOpen} title={d.title} data={d} onClose={() => setJsonOpen(false)} />
       {dialog}
     </DetailBody>
