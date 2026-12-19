@@ -5074,7 +5074,7 @@ built to defeat it.
   a lesson in its author's. The retrospective goes to the manager as a completion notice and is valid evidence for a
   retune. Evidence: `Services.LineageRetrospectives`, `E2E.BudgetsAndRetrospectives`. Joined run of 2026-12-18 in
   the plan's log.
-- [ ] **AG-7.14** The adversarial organization. `E2E.AdversarialOrganization` runs scripted captains that behave as
+- [x] **AG-7.14** The adversarial organization. `E2E.AdversarialOrganization` runs scripted captains that behave as
   badly as the design allows: two that always reply to each other, a Judge that never passes, an employee that
   always escalates, three that consult in a ring, one that hires without stopping, one that flips a definition back
   and forth, one that asks for the soonest wake every time and sends urgent messages, one whose every assignment
@@ -5083,7 +5083,9 @@ built to defeat it.
   reopens a frozen lineage as a new objective, one that raises a decided dispute again, one that tries to escalate
   downward and one that tries to approve its own proposal. Each scenario must stop inside its bound, leave a guard
   event, file a Needs You item where its row says so, and launch nothing afterward. The suite runs in CI and is the
-  test behind R4. Phase 8 adds the chain through a propagation (AG-8.36). Evidence:
+  test behind R4. Phase 8 adds the chain through a propagation (AG-8.36). Evidence: `E2E.AdversarialOrganization`,
+  19 of 19 on 2026-12-18, the scenarios that needed Phases 5 and 6 included. It exposed two defects, both fixed: a
+  turn that a trigger or an urgent message started began again at hop 0. Run on SQLite, not on PostgreSQL.
 - [ ] **AG-7.15** Do the reviewers catch defects. A seeded-defect battery, built on the model evaluation harness:
   changes with known defects mixed with clean ones, run against each verifying employee on each captain it uses.
   Detection rate and false positive rate enter the track record with their intervals. The Judge strength rule can
@@ -5182,13 +5184,15 @@ built to defeat it.
   default, its name in `GuardTripped`, what happens, how to change it), `docs/BUDGETS.md`; `docs/PIPELINES.md` and
   `docs/RECOVERY.md` updated; settings in `docs/OPERATIONS.md`, references and changelog. Evidence: `Docs.`:
   `docs/FEEDBACK.md`, `docs/CONSULTS_AND_MESSAGES.md`, `docs/GUARDS.md`. Joined run of 2026-12-18 in the plan's log.
-- [ ] **AG-7.31** Tests. `Services.Findings` (every state transition, checked), `Services.Dispositions`,
+- [x] **AG-7.31** Tests. `Services.Findings` (every state transition, checked), `Services.Dispositions`,
   `Services.PlanAmendment`, `Services.Consults` (wait, ticket, stack, cycle), `E2E.ConsultReadOnly` (a consult to a
   `Bypass` employee launches read-only, and a runtime that cannot enforce it takes none), `Services.Lines`,
   `Services.Disputes` (the common manager for every tree shape), `Services.Escalations` (passing up, service time,
   repeat, skip a level), `Services.WaitingStates`, `Services.LoopGuardDecisionTable`, `Services.GuardCoverage`,
   `Services.Budgets` (none by default), `E2E.AdversarialOrganization`, `E2E.FeedbackLoop` on the scripted captain,
-  the seeded-defect battery. Evidence:
+  the seeded-defect battery. Evidence: Every suite named here exists. The seeded-defect battery is
+  `E2E.ReviewerBattery`, and the runtime that cannot enforce read-only is in `Services.Consults`. They passed in the
+  runs of Phase 7 and of its join; `E2E.AdversarialOrganization` 19 of 19 on 2026-12-18.
 
 ### Iteration 7 passes and exit
 
@@ -5535,7 +5539,7 @@ pipeline.
   `Docs.`. Merged 2026-12-18. On the join with Phases 5 and 6: SQLite 581 of 587 targeted cases, the six failures
   fixed and rerun; PostgreSQL 119 of 119; upgrade from 1.7.0 10 of 10 on both databases; registries are local, with
   no real key.
-- [ ] **AG-8.36** Tests. `Services.Vault` (key sources, rotation, no list or read returns a value),
+- [x] **AG-8.36** Tests. `Services.Vault` (key sources, rotation, no list or read returns a value),
   `Services.SecretGrants`, `Services.SecretDeliveryPlanner` (a table of who is handed what),
   `Services.RedactionByValue` (every stream, every encoding), `E2E.SecretsCanary`, `Services.ReleasePreconditions`,
   `Services.PublishIntents` (two lineages, a retry, each state, an abandoned intent freeing its version),
@@ -5545,7 +5549,12 @@ pipeline.
   allowlist, and no key until the preconditions hold), the scenario R4 names that `E2E.AdversarialOrganization`
   could not hold before this phase (a release whose dependent update starts a release that would propagate back),
   the recovery rows and crash points for Publish, and `E2E.ReleasePipeline` against registries running locally (a
-  folder feed for NuGet, a local npm registry, a local Python index, a local OCI registry). Evidence:
+  folder feed for NuGet, a local npm registry, a local Python index, a local OCI registry). Evidence: Every suite
+  named here exists, some under another name: key sources in `Services.MasterKey`, no value in a list or read in
+  `Services.SecretStore`, the recovery row in `Services.RecoveryDecisionTable`, the crash points in
+  `E2E.ReleasePipeline` and `Services.PublishIntents`. `release_propagates_back` and `propagates_back` pass and
+  exposed a defect, now fixed: a release did start an update in the repository that began the chain. A commit
+  squashed outside Armada is not recognised as an update.
 
 ### Iteration 8 passes and exit
 
@@ -6442,3 +6451,4 @@ Build, test and measurement results go here, newest last, with the item they bel
 | 2026-12-18 | AG-6.12 | For Joel: `MaxParallelVoyages` 2 instead of 1 | In the scripted measurement three executives finish in 41 s instead of 67 s; merge conflicts between parallel voyages were not measured, so the default is unchanged |
 | 2026-12-18 | AG-7.1 to AG-7.31 | Phase 7 joined with Phases 5, 6 and 8 at 0364f067c; AG-7.14, 7.15 and 7.31 stay open | 481 of 481 affected .NET cases, jest 1,131, vitest 2,581, VS Code 338, no warnings. Before the last client merge: PostgreSQL 1,014 of 1,023 with 9 skipped, upgrade from v1.7.0 10 of 10 on each provider |
 | 2026-12-18 | AG-8.5 to 8.33, AG-6.10, 6.17, 6.28 | The server gaps of Phase 8 merged; AG-8.22 stays open | 175 of 175, no warnings. Missing in AG-8.22: a release built and published on a Harbor |
+| 2026-12-18 | AG-7.14, AG-7.31, AG-8.36 | The adversarial suite is complete and exposed three defects, all fixed | 19 of 19, release pipeline 15 of 15, 135 of 135 affected service cases, no warnings |

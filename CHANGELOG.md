@@ -241,6 +241,7 @@ All notable changes to Armada are documented in this file.
   options and a recommendation.
 - **Limits that stop runaway work.** Hops, review rounds, fan-out, consults, messages, wakes and repeated work each have a
   limit. Reaching one records why, freezes or stops what its row names, and asks a person where needed. See `docs/GUARDS.md`.
+  Work that a wake, a trigger or an urgent message started keeps its place in the chain.
 - **Budgets**, none by default, and a retrospective with lessons when work closes.
 - **Reviewer battery.** Changes with known defects measure how many a reviewer catches and how often it is wrong. A minimum
   rate per tier can be set by a person and is unset by default.
