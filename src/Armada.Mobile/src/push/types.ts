@@ -1,3 +1,5 @@
+import { modernCategory } from '../contract/legacy/push';
+
 /**
  * Push notification wire types (docs/REST_API.md, Push Notifications). The dashboard has no push UI, so these live
  * in the app rather than in the shared client and models.
@@ -28,13 +30,10 @@ export type PushCategory = (typeof PUSH_CATEGORIES)[number];
 
 export type PushPlatform = 'Ios' | 'Android';
 
-/** What an Admiral on 1.x calls the categories that 2.0 renamed; also in registrations stored before this app was updated. */
-export const LEGACY_CATEGORIES: Partial<Record<PushCategory, string>> = { MissionTieredUp: 'MissionEscalated', Proposal: 'AskProposal' };
-
 /** Pure: the categories a server or an older build listed, under their present names; unknown ones are dropped. */
 export function pushCategories(values: unknown): PushCategory[] {
   if (!Array.isArray(values)) return [];
-  return values.map((value) => PUSH_CATEGORIES.find((category) => LEGACY_CATEGORIES[category] === value) ?? value).filter(isPushCategory);
+  return values.map(modernCategory).filter(isPushCategory);
 }
 
 export function isPushCategory(value: unknown): value is PushCategory {

@@ -14,6 +14,7 @@ import { ActionSheet, AppText, Button, ListRow, SearchField } from '../../compon
 import { SelectField } from '../../components/ui/SelectField';
 import { useLiveRefresh } from '../../data/useLiveRefresh';
 import { usePagedList } from '../../data/usePagedList';
+import { opensHere } from '../../contract/legacy/server';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { spacing } from '../../theme/typography';
@@ -175,7 +176,7 @@ export function VoyagesList({ onSelect, selectedId }: OperationsListProps) {
             testID="voyages-sort"
           />
         </FilterButton>
-        <Button testID="voyages-create" label={`+ ${t('Voyage')}`} onPress={() => router.push('/voyages/create' as Href)} style={styles.flex} />
+        {opensHere('/voyages/create') ? <Button testID="voyages-create" label={`+ ${t('Voyage')}`} onPress={() => router.push('/voyages/create' as Href)} style={styles.flex} /> : null}
       </View>
       {selecting ? (
         <View style={styles.buttons}>

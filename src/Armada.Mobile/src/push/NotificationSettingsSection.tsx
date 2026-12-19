@@ -5,6 +5,8 @@ import { useLocale } from '../i18n/LocaleContext';
 import { useTheme } from '../theme/ThemeContext';
 import { spacing } from '../theme/typography';
 import { CATEGORY_TEXT } from './categoryLabels';
+import { isLegacyCategory } from '../contract/legacy/push';
+import { useLegacyServer } from '../contract/legacy/server';
 import { usePush } from './PushContext';
 import { PUSH_CATEGORIES, type PushCategory } from './types';
 
@@ -15,6 +17,7 @@ import { PUSH_CATEGORIES, type PushCategory } from './types';
 export function NotificationSettingsSection() {
   const { permission, registration, requestPermission, setCategoryEnabled, sendTest } = usePush();
   const { t } = useLocale();
+  const legacy = useLegacyServer();
   const { colors } = useTheme();
   const [busy, setBusy] = useState<PushCategory | 'test' | 'permission' | null>(null);
   const [testMessage, setTestMessage] = useState<string | null>(null);
@@ -82,7 +85,7 @@ export function NotificationSettingsSection() {
       </View>
       {registered ? (
         <>
-          {PUSH_CATEGORIES.map((category) => {
+          {PUSH_CATEGORIES.filter((category) => !legacy || isLegacyCategory(category)).map((category) => {
             const enabled = registered.categories.includes(category);
             const text = CATEGORY_TEXT[category];
             return (

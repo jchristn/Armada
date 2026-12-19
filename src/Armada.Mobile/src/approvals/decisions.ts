@@ -3,6 +3,8 @@ import { listAll } from 'armada-ai-client/paging';
 import type { Proposal } from 'armada-ai-client/types/models';
 import type { Translate } from '@dashboard/lib/deploymentApprovalLabel';
 import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';
+import { legacyItemWaits } from '../contract/legacy/requests';
+import { isLegacyServer } from '../contract/legacy/server';
 import { isPendingRequest } from '@dashboard/lib/cliPermissions';
 
 /**
@@ -63,6 +65,7 @@ export async function readItemState(kind: string, itemId: string): Promise<ItemS
   try {
     switch (kind) {
       case INBOX_KINDS.askProposal: {
+        if (isLegacyServer()) return { waiting: await legacyItemWaits(kind, itemId) };
         const proposal = (await getInboxItem(itemId)).proposal;
         if (!proposal) return { waiting: false };
         return {
@@ -90,7 +93,7 @@ export async function readItemState(kind: string, itemId: string): Promise<ItemS
         return { waiting: approval.state === 'Open', status: approval.state, byUserId: approval.answeredByUserId };
       }
       default:
-        return { waiting: (await getInboxItem(itemId)).kind === kind };
+        return { waiting: isLegacyServer() ? await legacyItemWaits(kind, itemId) : (await getInboxItem(itemId)).kind === kind };
     }
   } catch (err) {
     if (isApiStatus(err, 404) || isApiStatus(err, 409)) return { waiting: false };

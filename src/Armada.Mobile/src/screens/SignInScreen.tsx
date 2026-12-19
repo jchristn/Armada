@@ -4,7 +4,7 @@ import { ApiError, NetworkError, TimeoutError, authenticate, lookupTenants } fro
 import { lookupAllTenants } from '@dashboard/lib/tenantLookup';
 import type { TenantListEntry } from 'armada-ai-client/types/models';
 import { useAuth } from '../auth/AuthContext';
-import { contractMode } from '../contract/serverContract';
+import { useLegacyServer } from '../contract/legacy/server';
 import { biometricName, useBiometricSupport } from '../auth/biometrics';
 import { newElevationSecret } from '../auth/savedCredentials';
 import { accountBlockFrom, openPortalPage, usePortalInfo, type AccountBlock } from '../auth/portal';
@@ -42,11 +42,14 @@ function isPasswordRejected(err: unknown): boolean {
 export function SignInScreen() {
   const {
     activeProfile, profiles, login, saveProfile, selectProfile, proxyStage, signedOutByUser, sessionLeftOpen, readSavedPassword,
-    forgetSavedPassword, contract,
+    forgetSavedPassword,
   } = useAuth();
   const { t, locale } = useLocale();
   const support = useBiometricSupport();
-  const [mode, setMode] = useState<Mode>(activeProfile?.signInMethod === 'token' ? 'token' : 'email');
+  // A 1.x Admiral has no one-time codes, and takes no access token where this app sends it: email and password only.
+  const legacy = useLegacyServer();
+  const [chosenMode, setMode] = useState<Mode>(activeProfile?.signInMethod === 'token' ? 'token' : 'email');
+  const mode: Mode = legacy ? 'email' : chosenMode;
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState(activeProfile?.lastEmail ?? '');
   const [password, setPassword] = useState('');
@@ -68,8 +71,6 @@ export function SignInScreen() {
     : null;
   const portal = usePortalInfo(portalKey);
 
-  // A 1.x Admiral has no one-time codes.
-  const codes = contractMode(contract) !== 'legacy';
   const savedSignIn = activeProfile?.savedSignIn ?? null;
   const biometricReady = !!support?.canSavePassword && !!savedSignIn && mode === 'email'
     && (proxyStage === null || proxyStage === 'admiral');
@@ -96,7 +97,7 @@ export function SignInScreen() {
 
   /** A secret to register with the new session, so a biometric check can later stand in for the password. */
   function elevationFor() {
-    const secret = codes && support?.canSavePassword ? newElevationSecret() : null;
+    const secret = !legacy && support?.canSavePassword ? newElevationSecret() : null;
     return secret && support ? { secret, prompt: t('Confirm approvals with {{method}}', { method: biometricName(support.kind, t) }) } : null;
   }
 
@@ -288,16 +289,18 @@ export function SignInScreen() {
 
       {proxyStage === 'portal' || proxyStage === 'instance' || accountBlock ? null : (
       <View style={styles.pad}>
-        <SegmentedControl
-          label={t('Sign-in method')}
-          value={mode}
-          onChange={switchMode}
-          options={[
-            { value: 'email', label: t('Email Login'), testID: 'sign-in-mode-email' },
-            ...(codes ? [{ value: 'code' as const, label: t('One-time code'), testID: 'sign-in-mode-code' }] : []),
-            { value: 'token', label: t('Token Login'), testID: 'sign-in-mode-token' },
-          ]}
-        />
+        {legacy ? null : (
+          <SegmentedControl
+            label={t('Sign-in method')}
+            value={mode}
+            onChange={switchMode}
+            options={[
+              { value: 'email', label: t('Email Login'), testID: 'sign-in-mode-email' },
+              { value: 'code', label: t('One-time code'), testID: 'sign-in-mode-code' },
+              { value: 'token', label: t('Token Login'), testID: 'sign-in-mode-token' },
+            ]}
+          />
+        )}
 
         {error ? (
           <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={styles.error} testID="sign-in-error">
@@ -333,7 +336,7 @@ export function SignInScreen() {
           />
         ) : null}
 
-        {mode === 'code' && codes ? (
+        {mode === 'code' ? (
           <>
             <TextField
               testID="sign-in-code"

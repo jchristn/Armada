@@ -12,6 +12,7 @@ import { AttentionCard } from '../components/insights/AttentionCard';
 import { NeedsYouCard } from '../components/approvals/NeedsYouCard';
 import { AppText, Button, EmptyState, IconButton, SegmentedControl } from '../components/ui';
 import { SelectField } from '../components/ui/SelectSheet';
+import { useLegacyServer } from '../contract/legacy/server';
 import { useLocale } from '../i18n/LocaleContext';
 import { notificationHref, useNotifications } from '../notifications/NotificationContext';
 import { useApprovals } from '../notifications/ApprovalsContext';
@@ -64,6 +65,7 @@ export function NeedsYouScreen({ initialShow = 'all', initialExecutiveId = null,
   const { t, formatRelativeTime } = useLocale();
   const { colors } = useTheme();
   const router = useRouter();
+  const legacy = useLegacyServer();
   const { items, refresh, decisions, dismissDecision } = useApprovals();
   const { subscribe } = useSocket();
   const { notifications, markRead, markAllRead, pushToast } = useNotifications();
@@ -134,7 +136,7 @@ export function NeedsYouScreen({ initialShow = 'all', initialExecutiveId = null,
                 : decisions.some((decision) => decision.itemId === itemId) ? null : <AppText style={styles.subtitle} accessibilityLiveRegion="polite">{t('What the notification was about no longer waits for an answer.')}</AppText>}
             </View>
           ) : null}
-          {itemId ? null : <AttentionCard refreshToken={pulls} showEmpty={false} testID="inbox-attention" />}
+          {itemId || legacy ? null : <AttentionCard refreshToken={pulls} showEmpty={false} testID="inbox-attention" />}
           <View style={styles.filters}>
             <SegmentedControl<InboxShow>
               label={t('Show')}

@@ -2,8 +2,7 @@ import { Tabs } from 'expo-router/tabs';
 import { Sidebar } from '../../components/app/Sidebar';
 import { StyleSheet, View, type ColorValue } from 'react-native';
 import { AppText, CountBadge, Icon, type IconName } from '../../components/ui';
-import { useAuth } from '../../auth/AuthContext';
-import { contractMode } from '../../contract/serverContract';
+import { useLegacyServer } from '../../contract/legacy/server';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useOpenWhatChanged } from '../../navigation/useOpenWhatChanged';
 import { useLayout } from '../../navigation/useLayout';
@@ -50,11 +49,11 @@ export default function AppTabsLayout() {
   const { t } = useLocale();
   const { colors } = useTheme();
   const { count } = useApprovals();
-  const { contract } = useAuth();
+  const legacy = useLegacyServer();
   useOpenWhatChanged();
 
   return (
-    <FreezeProvider enabled={contractMode(contract) !== 'legacy'}>
+    <FreezeProvider enabled={!legacy}>
     <Tabs
       initialRouteName="(ask)"
       tabBar={isTablet ? () => <Sidebar /> : undefined}

@@ -17,14 +17,12 @@
  */
 import {
   answerInboxItem,
-  approveProposal,
   approveDeployment,
   approveMissionReview,
   approveRelease,
   decideCliPermissionRequest,
   denyDeployment,
   denyMissionReview,
-  rejectProposal,
   rejectRelease,
   restartMission,
   retryMissionLanding,
@@ -32,7 +30,8 @@ import {
 } from 'armada-ai-client';
 import type { Proposal, CliPermissionRequest, CliPermissionRuleScope, InboxItem } from 'armada-ai-client/types/models';
 import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';
-import { isLegacyServer } from '../contract/serverContract';
+import { answerLegacyProposal } from '../contract/legacy/requests';
+import { isLegacyServer } from '../contract/legacy/server';
 
 /** Something that waits on an approve / deny decision. */
 export type ApprovalTarget =
@@ -159,7 +158,7 @@ export async function decideApproval(target: ApprovalTarget, decision: ApprovalD
   switch (target.kind) {
     case 'proposal':
       if (isLegacyServer() && target.conversationId) {
-        result = approve ? await approveProposal(target.conversationId, target.proposalId) : await rejectProposal(target.conversationId, target.proposalId);
+        result = await answerLegacyProposal(target.conversationId, target.proposalId, approve);
       } else {
         result = (await answerInboxItem(target.proposalId, {
           option: !approve ? 'deny' : options.allow ? 'approve_and_allow' : 'approve',

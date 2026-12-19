@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { apiErrorMessage, changePassword } from 'armada-ai-client';
 import { useAuth } from '../auth/AuthContext';
-import { contractMode } from '../contract/serverContract';
+import { useLegacyServer } from '../contract/legacy/server';
 import { useSignOut } from '../components/app/useSignOut';
 import { AppText, Button, ConfirmDialog, Screen, TextField } from '../components/ui';
 import { useLocale } from '../i18n/LocaleContext';
@@ -14,8 +14,8 @@ import { spacing } from '../theme/typography';
  * after confirming the risk; the default credentials banner then stays visible.
  */
 export function PasswordChangeScreen() {
-  const { refresh, skipPasswordChange, updateSavedPassword, contract } = useAuth();
-  const legacy = contractMode(contract) === 'legacy';
+  const { refresh, skipPasswordChange, updateSavedPassword } = useAuth();
+  const legacy = useLegacyServer();
   const { signOut, signOutSheet } = useSignOut();
   const { t } = useLocale();
   const [current, setCurrent] = useState('');

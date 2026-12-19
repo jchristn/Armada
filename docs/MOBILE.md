@@ -237,8 +237,16 @@ WebSocket, and the API Explorer.
 | 1.x | Requests (approve and deny), notifications, missions, and voyages work, under a banner that names the server's version; every other screen says **This screen needs a 2.0 Admiral** and links to [UPGRADING.md](UPGRADING.md) |
 | 3.x or later | One screen that asks to update the app, with **Try again** and **Other servers** |
 
-The app reads the contract when it connects and when it returns to the foreground. The 1.x mode lasts for the 2.0
-releases, so that a phone updated before its server can still answer a request.
+On a 1.x server the app differs in a few places from what this guide describes:
+
+- The **Work** tab opens on the missions instead of Home, with the missions and voyages only.
+- You sign in with email and password. One-time codes are new in 2.0, and the token field does not take a 1.x access token.
+- Denying a proposal asks for no reason, and the notification switches are those that 1.x knows.
+- Buttons that would open a screen that needs 2.0 are left out of the request cards.
+
+The app reads the contract when it connects, when the connection comes back, and when it returns to the foreground, so
+nothing has to be done on the phone after the server is updated. The 1.x mode lasts for the 2.0.x releases and goes in
+the first 2.x minor after them: it is there so that a phone updated before its server can still answer a request.
 
 ## Face ID, Touch ID, and fingerprint
 

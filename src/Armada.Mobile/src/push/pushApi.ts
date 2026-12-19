@@ -1,6 +1,7 @@
 import { ApiError } from 'armada-ai-client';
 import { sessionRequest, type ServerSession, type SessionFetch } from '../api/serverSession';
-import { LEGACY_CATEGORIES, type PushCategory, type PushDevice, type PushDeviceRegisterRequest, type PushTestResult } from './types';
+import { legacyCategories } from '../contract/legacy/push';
+import { type PushCategory, type PushDevice, type PushDeviceRegisterRequest, type PushTestResult } from './types';
 
 /**
  * /api/v1/push/devices for one session. Bodies use the server's PascalCase names; responses are camelized. Every call
@@ -14,15 +15,17 @@ export interface PushApi {
 }
 
 /**
- * Sends a list of categories. An Admiral on 1.x refuses the 2.0 name of the tier-up category, and this call also
- * reaches servers the app is not signed in to, so it is sent again under the old name when the new one is refused.
+ * Sends a list of categories. An Admiral on 1.x refuses a list with a category it does not know, and this call also
+ * reaches servers the app is not signed in to, so a refused list is sent again as a 1.x Admiral knows it.
  */
 async function sendCategories<T>(categories: PushCategory[] | null, send: (categories: string[] | null) => Promise<T>): Promise<T> {
   try {
     return await send(categories);
   } catch (err) {
-    if (!(err instanceof ApiError) || (err.status !== 400 && err.status !== 500) || !categories?.some((category) => LEGACY_CATEGORIES[category])) throw err;
-    return send(categories.map((category) => LEGACY_CATEGORIES[category] ?? category));
+    if (!(err instanceof ApiError) || (err.status !== 400 && err.status !== 500) || !categories) throw err;
+    const old = legacyCategories(categories);
+    if (old.join() === categories.join()) throw err;
+    return send(old);
   }
 }
 
