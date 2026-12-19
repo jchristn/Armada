@@ -4,6 +4,7 @@ namespace Armada.Tui.Modals
     using System.Collections.Generic;
     using System.Linq;
     using System.Text.RegularExpressions;
+    using Armada.Client.Localization;
     using Armada.Tui.Input;
     using Armada.Tui.Routing;
     using Armada.Tui.Services;

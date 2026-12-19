@@ -2,6 +2,7 @@ namespace Armada.Tui.Widgets
 {
     using System;
     using System.Collections.Generic;
+    using Armada.Client.Localization;
     using Armada.Core.Enums;
     using Armada.Tui.Services;
     using Armada.Tui.Theming;

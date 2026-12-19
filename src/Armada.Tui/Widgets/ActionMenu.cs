@@ -3,6 +3,7 @@ namespace Armada.Tui.Widgets
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using Armada.Client.Localization;
     using Armada.Tui.Modals;
     using Armada.Tui.Services;
     using Armada.Tui.Theming;

@@ -6,6 +6,7 @@ namespace Test.Shared.Suites.Tui
     using System.Linq;
     using System.Text.Json;
     using System.Text.RegularExpressions;
+    using Armada.Client.Localization;
     using Armada.Client.Models;
     using Armada.Core.Enums;
     using Armada.Tui.Modals;

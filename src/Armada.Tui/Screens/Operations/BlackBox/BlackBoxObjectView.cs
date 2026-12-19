@@ -5,6 +5,7 @@ namespace Armada.Tui.Screens.Operations
     using System.Globalization;
     using System.Linq;
     using System.Text;
+    using Armada.Client.Localization;
     using Armada.Client.Models;
     using Armada.Client;
     using Armada.Tui.Modals;

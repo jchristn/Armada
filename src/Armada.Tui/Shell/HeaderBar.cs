@@ -3,6 +3,7 @@ namespace Armada.Tui.Shell
     using System;
     using System.Collections.Generic;
     using System.Globalization;
+    using Armada.Client.Localization;
     using Armada.Tui.Text;
     using Armada.Tui.Widgets;
     using TUIKit;
@@ -65,7 +66,7 @@ namespace Armada.Tui.Shell
             bool live = _Context.Events.IsLive;
             right.Add(Pair(live ? "* " + T("Live") : "o " + T("Offline"), live ? Theme.Success : Theme.Muted));
             int jobs = _Context.Status.ActiveJobs.Count;
-            if (jobs > 0) right.Add(Pair("(" + _Context.Loc.T("{count, plural, one {# running} other {# running}}", Services.LocalizationArgs.Of("count", jobs)) + ")", Theme.Info));
+            if (jobs > 0) right.Add(Pair("(" + _Context.Loc.T("{count, plural, one {# running} other {# running}}", LocalizationArgs.Of("count", jobs)) + ")", Theme.Info));
             int approvals = _Context.Approvals.DecisionCount;
             if (approvals > 0) right.Add(Pair("[!" + approvals.ToString(CultureInfo.InvariantCulture) + " " + T("approvals") + "]", Theme.Warning));
             int unread = _Context.Notifications.UnreadCount;

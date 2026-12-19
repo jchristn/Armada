@@ -3,6 +3,7 @@ namespace Test.Shared.Suites.Tui.Build
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using Armada.Client.Localization;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Screens;
@@ -240,7 +241,7 @@ namespace Test.Shared.Suites.Tui.Build
                 Captain busy = new Captain("busy") { Id = "cpt_b", Runtime = AgentRuntimeEnum.Codex, State = CaptainStateEnum.Working };
                 List<Captain> idle = CaptainEvaluate.IdleEvaluators(candidate, new List<Captain> { candidate, sameFamily, other, busy });
                 AssertEqual("cpt_o,cpt_s", String.Join(",", idle.Select(c => c.Id)), "idle others by name");
-                Armada.Tui.Services.LocalizationService loc = new Armada.Tui.Services.LocalizationService();
+                Armada.Client.Localization.LocalizationService loc = new Armada.Client.Localization.LocalizationService();
                 AssertEqual("qwen-big (same model family)", CaptainEvaluate.EvaluatorLabel(candidate, sameFamily, loc), "same family labeled");
                 AssertEqual("claude", CaptainEvaluate.EvaluatorLabel(candidate, other, loc), "other family plain");
                 AssertContains("same model family (qwen)", CaptainEvaluate.FamilyNote(candidate, sameFamily, loc) ?? "");

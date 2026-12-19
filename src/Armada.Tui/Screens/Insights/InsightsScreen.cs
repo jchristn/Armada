@@ -5,6 +5,7 @@ namespace Armada.Tui.Screens.Insights
     using System.Linq;
     using System.Threading.Tasks;
     using Armada.Client;
+    using Armada.Client.Localization;
     using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
