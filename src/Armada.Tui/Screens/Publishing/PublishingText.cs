@@ -365,7 +365,8 @@ namespace Armada.Tui.Screens.Publishing
         public static string Short(string? hash)
         {
             if (String.IsNullOrEmpty(hash)) return "-";
-            string plain = hash.StartsWith("sha256:", StringComparison.Ordinal) ? hash.Substring(7) : hash;
+            // A digest names its kind first, as in sha256:... and nupkg-sha256:...
+            string plain = hash.Substring(hash.IndexOf(':', StringComparison.Ordinal) + 1);
             return plain.Length > 12 ? plain.Substring(0, 12) : plain;
         }
 

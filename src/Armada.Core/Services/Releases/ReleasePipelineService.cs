@@ -253,7 +253,7 @@ namespace Armada.Core.Services.Releases
                 run.ConfirmAttempts = 0;
                 run.PublishConsent = request.Accept;
                 Conductor.Enter(run, stage);
-                await Conductor.SaveAsync(run, request.Accept ? "A person said to go on." : "A person retried " + stage + ".", token).ConfigureAwait(false);
+                await Conductor.SaveAsync(run, request.Accept ? "A person said to go on." : "A person started this stage again.", token).ConfigureAwait(false);
             }
 
             _ = Wake(releaseId);

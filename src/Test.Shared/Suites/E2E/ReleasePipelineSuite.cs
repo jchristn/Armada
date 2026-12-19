@@ -58,7 +58,10 @@ namespace Test.Shared.Suites.E2E
             AssertTrue((await rig.IntentsAsync(release).ConfigureAwait(false)).All(i => i.State == PublishIntentStateEnum.Confirmed), "all confirmed");
             Release stored = (await rig.Admin.Releases.GetAsync(release).ConfigureAwait(false))!;
             AssertEqual("Shipped 1.1.0 v1.1.0", stored.Status + " " + stored.Version + " " + stored.TagName);
-            AssertFalse(JsonHelper.Serialize((await rig.Admin.Releases.GetAuditAsync(release).ConfigureAwait(false))!).Contains(ReleaseRig.Canary, StringComparison.Ordinal), "the audit shows no key");
+            ReleaseAudit audit = (await rig.Admin.Releases.GetAuditAsync(release).ConfigureAwait(false))!;
+            AssertFalse(JsonHelper.Serialize(audit).Contains(ReleaseRig.Canary, StringComparison.Ordinal), "the audit shows no key");
+            AssertEqual("", String.Join(" ", audit.Missing), "the record of a whole release lacks nothing, the build that Armada ran itself included");
+            AssertEqual(3, audit.Acts.Count(x => x.Kind == ReleaseAuditActKindEnum.RegistryPush && x.GrantId != null && x.SecretName == "registry-key"), "each push that needed a key names its grant");
             List<ArmadaEvent> events = await rig.Server.Server.Database.Events.EnumerateRecentAsync(500).ConfigureAwait(false);
             AssertFalse(JsonHelper.Serialize(events).Contains(ReleaseRig.Canary, StringComparison.Ordinal), "and no event does");
 
