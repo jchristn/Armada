@@ -14442,7 +14442,7 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 
 <!-- BEGIN GENERATED: routes (scripts/common/generate-api-surface.sh) -->
 
-866 routes.
+867 routes.
 
 | Method | Route | What it does | Body | Auth |
 |---|---|---|---|---|
