@@ -88,7 +88,7 @@ namespace Test.Shared.Suites.Services
             await office.SayAsync(connection, ChatRig.Says("2", "Please", "U9"));
             AssertEqual(ChatEventStateEnum.Refused, stranger.State);
             AssertNull(stranger.ConversationId);
-            AssertEqual(ChatOfficeHandler.LinkFirst, await rig.PostsAsync(connection), "said once");
+            AssertEqual(ChatIntake.LinkFirst, await rig.PostsAsync(connection), "said once");
 
             rig.Fx.Vp.OwnerUserId = rig.Fx.Admin.UserId;
             await rig.Db.Employees.UpdateAsync(rig.Fx.Vp, null, null);
@@ -98,7 +98,7 @@ namespace Test.Shared.Suites.Services
             ChatEvent outside = await office.SayAsync(connection, ChatRig.Says("4", "Start", "U2"));
             AssertEqual(ChatEventStateEnum.Refused, outside.State);
             string posts = await rig.PostsAsync(connection);
-            AssertContains(ChatOfficeHandler.NotNamed, posts);
+            AssertContains(ChatIntake.NotNamed, posts);
             AssertContains("You are not a member of this office", posts);
             AssertEqual(0, office.Runner.Calls.Count);
 

@@ -113,6 +113,35 @@ namespace Armada.Core.Database.Interfaces
         Task<ChatPost?> ReadByMessageAsync(string connectionId, string channelId, string messageId, CancellationToken token = default);
 
         /// <summary>
+        /// The post with a source key.
+        /// </summary>
+        /// <param name="connectionId">Connection.</param>
+        /// <param name="sourceKey">Source key.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The post, or null.</returns>
+        /// <exception cref="System.ArgumentNullException">Thrown when an argument is null or empty.</exception>
+        Task<ChatPost?> ReadBySourceAsync(string connectionId, string sourceKey, CancellationToken token = default);
+
+        /// <summary>
+        /// The post with which an exchange between employees began in a channel.
+        /// </summary>
+        /// <param name="messageThreadId">Message thread.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The post, or null when the thread did not begin in a channel.</returns>
+        /// <exception cref="System.ArgumentNullException">Thrown when the id is null or empty.</exception>
+        Task<ChatPost?> ReadFirstOfMessageThreadAsync(string messageThreadId, CancellationToken token = default);
+
+        /// <summary>
+        /// The employees that a feed showed in one piece of work, the latest first.
+        /// </summary>
+        /// <param name="linkId">Link.</param>
+        /// <param name="lineageId">Lineage.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Employee ids.</returns>
+        /// <exception cref="System.ArgumentNullException">Thrown when an id is null or empty.</exception>
+        Task<List<string>> EnumerateSpeakersAsync(string linkId, string lineageId, CancellationToken token = default);
+
+        /// <summary>
         /// Delete the finished posts made before a time.
         /// </summary>
         /// <param name="beforeUtc">The time (UTC).</param>

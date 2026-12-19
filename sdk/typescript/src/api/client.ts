@@ -1521,45 +1521,44 @@ export const setOutboundAllowedNetworks = (networks: { network: string; reason?:
 function capitalized(change: object): Record<string, unknown> {
   return Object.fromEntries(Object.entries(change).filter(([, value]) => value !== undefined).map(([name, value]) => [name[0].toUpperCase() + name.slice(1), value]));
 }
-const chatPath = (kind: string, id: string) => `/api/v1/chat/${kind}/${encodeURIComponent(id)}`;
 /** One page of the tenant's Slack workspaces and Teams bots. */
 export const enumerateChatConnections = (params?: PageParams, query?: { provider?: ChatProvider }) =>
   post<EnumerationResult<ChatConnection>>('/api/v1/chat/connections/enumerate', { ...pageBody(params), ...capitalized(query ?? {}) });
 /** One connection by id or name. */
-export const getChatConnection = (idOrName: string) => get<ChatConnection>(chatPath('connections', idOrName));
+export const getChatConnection = (idOrName: string) => get<ChatConnection>(`/api/v1/chat/connections/${encodeURIComponent(idOrName)}`);
 /** Connect Slack or Teams. A tenant admin's act from a signed-in session. */
 export const createChatConnection = (request: ChatConnectionRequest) => post<ChatConnection>('/api/v1/chat/connections', capitalized(request));
 /** Change a connection, or replace its credentials; a field left out is kept. */
-export const updateChatConnection = (idOrName: string, change: ChatConnectionRequest) => put<ChatConnection>(chatPath('connections', idOrName), capitalized(change));
+export const updateChatConnection = (idOrName: string, change: ChatConnectionRequest) => put<ChatConnection>(`/api/v1/chat/connections/${encodeURIComponent(idOrName)}`, capitalized(change));
 /** Delete a connection with its credentials, links and linked accounts. */
-export const deleteChatConnection = (idOrName: string) => del<void>(chatPath('connections', idOrName));
+export const deleteChatConnection = (idOrName: string) => del<void>(`/api/v1/chat/connections/${encodeURIComponent(idOrName)}`);
 /** A code that links the caller's own chat account, once and within ten minutes. */
-export const createChatLinkCode = (connectionId: string) => post<ChatLinkCodeResult>(`${chatPath('connections', connectionId)}/link-code`, {});
+export const createChatLinkCode = (connectionId: string) => post<ChatLinkCodeResult>(`/api/v1/chat/connections/${encodeURIComponent(connectionId)}/link-code`, {});
 /** What the service says about a channel before it is linked, by its id or the link to it. Stores nothing. Tenant admins. */
-export const checkChatChannel = (connectionId: string, channelId: string) => post<ChatChannelCheck>(`${chatPath('connections', connectionId)}/check-channel`, { ChannelId: channelId });
+export const checkChatChannel = (connectionId: string, channelId: string) => post<ChatChannelCheck>(`/api/v1/chat/connections/${encodeURIComponent(connectionId)}/check-channel`, { ChannelId: channelId });
 /** What creates Armada's app at Slack or Teams. For Teams give a connection, or an app id before there is one. */
 export const getChatManifest = (provider: ChatProvider, options?: { name?: string; connectionId?: string; appId?: string; address?: string }) => {
   const query = new URLSearchParams(Object.entries(options ?? {}).filter((entry): entry is [string, string] => !!entry[1])).toString();
-  return get<ChatAppManifest>(chatPath('manifests', provider) + (query ? `?${query}` : ''));
+  return get<ChatAppManifest>(`/api/v1/chat/manifests/${encodeURIComponent(provider)}` + (query ? `?${query}` : ''));
 };
 /** One page of the tenant's linked channels. */
 export const enumerateChatLinks = (params?: PageParams, query?: { connectionId?: string; employeeId?: string }) =>
   post<EnumerationResult<ChatLink>>('/api/v1/chat/links/enumerate', { ...pageBody(params), ...capitalized(query ?? {}) });
 /** One linked channel. */
-export const getChatLink = (id: string) => get<ChatLink>(chatPath('links', id));
+export const getChatLink = (id: string) => get<ChatLink>(`/api/v1/chat/links/${encodeURIComponent(id)}`);
 /** Link a channel. A tenant admin's act from a signed-in session. */
 export const createChatLink = (request: ChatLinkRequest) => post<ChatLink>('/api/v1/chat/links', capitalized(request));
 /** Change a link; a field left out is kept. */
-export const updateChatLink = (id: string, change: ChatLinkRequest) => put<ChatLink>(chatPath('links', id), capitalized(change));
+export const updateChatLink = (id: string, change: ChatLinkRequest) => put<ChatLink>(`/api/v1/chat/links/${encodeURIComponent(id)}`, capitalized(change));
 /** Delete a link. Conversations in Armada stay. */
-export const deleteChatLink = (id: string) => del<void>(chatPath('links', id));
+export const deleteChatLink = (id: string) => del<void>(`/api/v1/chat/links/${encodeURIComponent(id)}`);
 /** Post a short test in the channel of a link. */
-export const testChatLink = (id: string) => post<ChatPost>(`${chatPath('links', id)}/test`, {});
+export const testChatLink = (id: string) => post<ChatPost>(`/api/v1/chat/links/${encodeURIComponent(id)}/test`, {});
 /** One page of linked accounts: the caller's own, or the tenant's for an admin. */
 export const enumerateChatPeople = (params?: PageParams, query?: { connectionId?: string; userId?: string }) =>
   post<EnumerationResult<ChatPerson>>('/api/v1/chat/people/enumerate', { ...pageBody(params), ...capitalized(query ?? {}) });
 /** Unlink a chat account. */
-export const unlinkChatPerson = (id: string) => del<void>(chatPath('people', id));
+export const unlinkChatPerson = (id: string) => del<void>(`/api/v1/chat/people/${encodeURIComponent(id)}`);
 /** One page of what Armada posted or could not deliver. Tenant admins. */
 export const enumerateChatPosts = (params?: PageParams, query?: { connectionId?: string; state?: ChatPostState }) =>
   post<EnumerationResult<ChatPost>>('/api/v1/chat/posts/enumerate', { ...pageBody(params), ...capitalized(query ?? {}) });
