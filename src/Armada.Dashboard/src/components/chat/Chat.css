@@ -29,6 +29,7 @@
 .chat-choice + .table-toolbar { margin-top: 0.6rem; }
 .chat-field-problem { color: var(--tag-failed-fg); font-size: 0.82rem; }
 .chat-links .text-dim a, .chat-posts a { text-decoration: underline; }
+#chat-state-missing { margin: 0.35rem 0 0; padding-inline-start: 1.25rem; }
 .chat-posts { list-style: none; margin: 0; padding: 0; }
 .chat-posts > li { padding: 0.5rem 0; border-top: 1px solid var(--border); }
 .chat-posts > li:first-child { border-top: none; }
