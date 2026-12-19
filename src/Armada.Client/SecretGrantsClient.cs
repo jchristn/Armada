@@ -75,7 +75,7 @@ namespace Armada.Client
         /// <param name="token">Cancellation token.</param>
         /// <returns>The grant.</returns>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
-        [DashboardExport("createSecretGrant")]
+        [DashboardExport("grantSecret")]
         public Task<SecretGrant?> GrantAsync(SecretGrantRequest request, CancellationToken token = default)
         {
             return _Transport.PostAsync<SecretGrant>("/api/v1/secret-grants", request, null, token);

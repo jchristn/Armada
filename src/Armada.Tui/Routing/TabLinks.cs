@@ -15,6 +15,16 @@ namespace Armada.Tui.Routing
         #region Public-Members
 
         /// <summary>
+        /// Settings, Vault, Who uses them.
+        /// </summary>
+        public const string SecretGrantsPath = "/server?tab=vault&section=grants";
+
+        /// <summary>
+        /// Delivery, Registries.
+        /// </summary>
+        public const string RegistriesPath = "/delivery?tab=registries";
+
+        /// <summary>
         /// The artifacts.
         /// </summary>
         public const string ArtifactsPath = "/artifacts";
@@ -137,6 +147,26 @@ namespace Armada.Tui.Routing
         #endregion
 
         #region Public-Methods
+
+        /// <summary>
+        /// One registry.
+        /// </summary>
+        /// <param name="id">Registry id.</param>
+        /// <returns>The path.</returns>
+        public static string Registry(string id)
+        {
+            return "/registries/" + Uri.EscapeDataString(id ?? "");
+        }
+
+        /// <summary>
+        /// One secret in the Vault.
+        /// </summary>
+        /// <param name="id">Secret id.</param>
+        /// <returns>The path.</returns>
+        public static string Secret(string id)
+        {
+            return "/vault?secret=" + Uri.EscapeDataString(id ?? "");
+        }
 
         /// <summary>
         /// Plan review.

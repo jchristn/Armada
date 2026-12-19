@@ -1,7 +1,9 @@
 namespace Armada.Helm.Rendering
 {
     using System;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Tui.Screens.Publishing;
     using Spectre.Console;
 
     /// <summary>
@@ -17,7 +19,7 @@ namespace Armada.Helm.Rendering
             if (!String.IsNullOrWhiteSpace(preview.PermanenceNote)) AnsiConsole.MarkupLine(Markup.Escape(preview.PermanenceNote));
             foreach (ReleaseApprovalLine line in preview.Files) AnsiConsole.MarkupLine("  file     " + Markup.Escape(line.Label));
             foreach (ReleaseApprovalLine line in preview.Packages) AnsiConsole.MarkupLine("  package  " + Markup.Escape(line.Label + (line.Detail == null ? "" : " at " + line.Detail)));
-            foreach (ReleaseCommandPreview command in preview.Commands) AnsiConsole.MarkupLine("  command  " + Markup.Escape(command.Stage + ": " + command.Command));
+            foreach (ReleaseCommandPreview command in preview.Commands) AnsiConsole.MarkupLine("  command  " + Markup.Escape(PublishingText.Stage(command.Stage) + ": " + command.Command));
             foreach (ReleaseSecretPreview secret in preview.Secrets) AnsiConsole.MarkupLine("  secret   " + Markup.Escape((secret.SecretName ?? "-") + (secret.Variable == null ? " (Armada pushes)" : " as " + secret.Variable) + (secret.Granted ? "" : ", not granted")));
             foreach (ReleaseConditionResult condition in preview.Conditions)
                 if (!condition.Holds) AnsiConsole.MarkupLine("  [red]missing[/]  " + Markup.Escape(condition.Message));
@@ -26,16 +28,16 @@ namespace Armada.Helm.Rendering
 
         internal static void Write(ReleaseRun run)
         {
-            AnsiConsole.MarkupLine("[bold]" + run.ReleaseId + "[/] " + Markup.Escape(run.ApprovedVersion ?? run.ProposedVersion ?? "-") + " " + run.Stage + ": " + run.State + (run.DryRun ? " (dry run)" : ""));
+            AnsiConsole.MarkupLine("[bold]" + run.ReleaseId + "[/] " + Markup.Escape(run.ApprovedVersion ?? run.ProposedVersion ?? "-") + " " + PublishingText.Stage(run.Stage) + ": " + PublishingText.RunState(run.State) + (run.DryRun ? " (dry run)" : ""));
             if (!String.IsNullOrWhiteSpace(run.Message)) AnsiConsole.MarkupLine(Markup.Escape(run.Message));
             foreach (ReleasePackage package in run.Packages) AnsiConsole.MarkupLine("  package  " + Markup.Escape(package.Package));
         }
 
         internal static void Write(ReleaseApproval card)
         {
-            AnsiConsole.MarkupLine("[bold]" + card.Kind + "[/] " + Markup.Escape((card.CurrentVersion ?? "-") + " -> " + (card.ProposedVersion ?? "-")));
+            AnsiConsole.MarkupLine(card.Kind == ReleaseApprovalKindEnum.Withdrawal ? "[bold]Withdraw " + Markup.Escape(card.CurrentVersion ?? "-") + "?[/]" : "[bold]Release[/] " + Markup.Escape((card.CurrentVersion ?? "first") + " -> " + (card.ProposedVersion ?? "-")));
             if (!String.IsNullOrWhiteSpace(card.Reason)) AnsiConsole.MarkupLine(Markup.Escape(card.Reason));
-            foreach (ReleaseApprovalLine line in card.Lines) AnsiConsole.MarkupLine("  " + line.Kind.ToString().PadRight(12) + Markup.Escape(line.Label + (line.Detail == null ? "" : " (" + line.Detail + ")")));
+            foreach (ReleaseApprovalLine line in card.Lines) AnsiConsole.MarkupLine("  " + PublishingText.Lines(line.Kind).PadRight(17) + Markup.Escape(line.Label + (line.Detail == null ? "" : " (" + line.Detail + ")")));
             if (!String.IsNullOrWhiteSpace(card.PermanenceNote)) AnsiConsole.MarkupLine("[gold1]" + Markup.Escape(card.PermanenceNote) + "[/]");
         }
     }

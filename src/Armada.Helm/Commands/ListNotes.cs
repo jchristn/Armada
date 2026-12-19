@@ -52,7 +52,8 @@ namespace Armada.Helm.Commands
         {
             StringBuilder folded = new StringBuilder();
             int used = 0;
-            foreach (string word in text.Split(' '))
+            // A name without spaces, such as that of a secret, is broken where the column ends.
+            foreach (string word in text.Split(' ').SelectMany(w => w.Length <= width ? new[] { w } : w.Chunk(width).Select(c => new string(c))))
             {
                 if (used > 0 && used + 1 + word.Length > width)
                 {
