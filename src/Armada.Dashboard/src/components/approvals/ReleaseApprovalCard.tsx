@@ -110,7 +110,8 @@ export default function ReleaseApprovalCard({ approvalId, vesselName, showReleas
 
   return (
     <ApprovalFrame name={summary} label={withdrawal ? t('Withdrawal to approve') : t('Release to approve')} status={open ? 'pending' : approval.state === 'Approved' ? 'executed' : approval.state === 'Rejected' ? 'rejected' : 'stale'} statusLabel={t(badge.text)} pending={open}>
-      <p id={`${id}-summary`} className="ask-confirm-summary">{summary}</p>
+      <div className="release-approval">
+      <p id={`${id}-summary`} className="ask-confirm-summary release-approval-title">{summary}</p>
       {rehearsal && <p className="alert alert-info" role="note">{t('This is a dry run. It builds and checks, publishes nothing and makes no tag.')}</p>}
       {approval.state === 'Stale' && <p className="alert alert-info" role="note">{t('More changes landed, so this question is out of date. The new one waits beside it.')}</p>}
       <ApprovalFacts facts={facts} />
@@ -155,6 +156,7 @@ export default function ReleaseApprovalCard({ approvalId, vesselName, showReleas
         {error && <div className="alert alert-error" role="alert">{error}</div>}
         <label className="form-field"><span>{t('Reason (optional)')}</span><textarea rows={3} value={comment} onChange={(event) => setComment(event.target.value)} /></label>
       </DialogShell>
+      </div>
     </ApprovalFrame>
   );
 }

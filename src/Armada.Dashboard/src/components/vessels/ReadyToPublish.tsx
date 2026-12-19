@@ -6,6 +6,8 @@ import type { HostToolchain, PackageRegistry, ReleasePreview, RemoteProtection, 
 import { useLocale } from '../../context/LocaleContext';
 import { REGISTRIES_PATH } from '../../lib/registries';
 import { PUBLISHING_HOST_ID, readyChecklist, registriesOf } from '../../lib/releases';
+import { useEmployeeNames } from '../../lib/useEmployeeNames';
+import EmployeeRef from '../employees/EmployeeRef';
 import ReleasePlan from '../releases/ReleasePlan';
 import StartReleaseDialog from '../releases/StartReleaseDialog';
 import CodeStatusBadge from '../shared/CodeStatusBadge';
@@ -25,6 +27,7 @@ export default function ReadyToPublish({ vessel }: { vessel: Vessel }) {
   const [error, setError] = useState('');
   const [protection, setProtection] = useState<RemoteProtection | null>(null);
   const [starting, setStarting] = useState(false);
+  const employeeName = useEmployeeNames([preview?.employeeId ?? null, preview?.verifierEmployeeId ?? null]);
   const publisher = vessel.releasePublisher ?? 'Agent';
 
   const check = useCallback(async () => {
@@ -32,6 +35,8 @@ export default function ReadyToPublish({ vessel }: { vessel: Vessel }) {
     setError('');
     try {
       setPreview(await previewRelease({ vesselId: vessel.id, employeeId: null, dryRun: false }));
+      // The first check reads the repository and finds where the version is written.
+      getVesselReleaseSettings(vessel.id).then((settings) => setFound((current) => (current ? { ...current, settings } : current))).catch(() => undefined);
       getVesselRemoteProtection(vessel.id).then(setProtection).catch(() => setProtection(null));
     } catch (err: unknown) {
       setError(apiErrorMessage(err, t('Armada could not check this vessel.')));
@@ -68,7 +73,7 @@ export default function ReadyToPublish({ vessel }: { vessel: Vessel }) {
       ) : null}
       {preview && (
         <>
-          <p>{missing > 0 ? t('{count, plural, one {# thing is missing.} other {# things are missing.}}', { count: missing }) : (preview.proposal?.totalChanges ?? 0) === 0 ? t('Everything is in place. Nothing changed since the last release.') : t('Everything is in place.')}</p>
+          <p>{preview.employeeId && <>{t('Who publishes')}: <EmployeeRef name={employeeName(preview.employeeId) ?? preview.employeeId} id={preview.employeeId} />{preview.verifierEmployeeId && <>. {t('Checks it')}: <EmployeeRef name={employeeName(preview.verifierEmployeeId) ?? preview.verifierEmployeeId} id={preview.verifierEmployeeId} /></>}. </>}{missing > 0 ? t('{count, plural, one {# thing is missing.} other {# things are missing.}}', { count: missing }) : (preview.proposal?.totalChanges ?? 0) === 0 ? t('Everything is in place. Nothing changed since the last release.') : t('Everything is in place.')}</p>
           <ul className="release-checklist">
             {lines.map((line) => (
               <li key={`${line.key}:${line.params?.registry ?? ''}:${String(line.met)}`}>
@@ -80,7 +85,7 @@ export default function ReadyToPublish({ vessel }: { vessel: Vessel }) {
             {protection && (
               <li>
                 <CodeStatusBadge label={protection.readyToPublish ? t('Done') : t('Note')} tone={protection.readyToPublish ? 'success' : 'warning'} icon={protection.readyToPublish ? 'check' : 'alert'} />
-                <div>{protection.readyToPublish ? t('GitHub protects the branch and the tags of releases.') : t('GitHub does not protect everything that releases rely on.')}{protection.findings.map((finding) => <div key={finding} className="text-dim">{finding}</div>)}</div>
+                <div>{protection.readyToPublish ? t('GitHub protects the branch and the tags of releases.') : protection.repository ? t('GitHub does not protect everything that releases rely on.') : t('Armada cannot see whether the remote protects its branch and tags.')}{protection.repository && protection.findings.map((finding) => <div key={finding} className="text-dim">{finding}</div>)}</div>
                 {!protection.readyToPublish && protection.repository && <a href={`https://github.com/${protection.repository}/settings/rules`} target="_blank" rel="noreferrer">{t('Open the rules at GitHub')}</a>}
               </li>
             )}

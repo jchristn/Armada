@@ -7,6 +7,7 @@ import { ECOSYSTEM_TEXT } from '../../lib/publishing';
 import { useServerTable } from '../../lib/useServerTable';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
 import { ErrorState } from '../shared/StateBlocks';
+import '../vault/Vault.css';
 
 const vesselHref = (id: string) => `/vessels/${encodeURIComponent(id)}`;
 

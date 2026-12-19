@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { HostToolchain, PackageRegistry, ReleaseApprovalLine, ReleasePreview, Secret } from 'armada-ai-client/types/models';
 import { channelScope } from './publishing';
-import { keyBadge, permanenceLines, probeText, registryBody, registryDraft, registryDraftError, withKind } from './registries';
+import { keyBadge, permanenceLines, probeText, registryBody, registryDraft, registryDraftError, withKind, withPackageName } from './registries';
 import { alternativeText, approvalParts, approvalRegistryIds, canWithdraw, commandLabel, missingTools, packagePageUrl, readyChecklist, releaseActions, stageStandings, versionError } from './releases';
 import { grantScopeText, grantWarnings, secretGrantDraft, secretGrantDraftError, secretGrantRequest, suggestedVariable, templateValues } from './secretGrants';
 import { cannotShowReason, dateField, secretChange, secretDraft, secretDraftError, secretHref, secretRequest, takesValue } from './secrets';
@@ -125,5 +125,11 @@ describe('releases', () => {
   it('names a place on GitHub, from an address too', () => {
     expect(channelScope('https://github.com/acme/widgets.git', 'issues')).toBe('github:acme/widgets/issues');
     expect(channelScope('acme', '')).toBeNull();
+  });
+
+  it('names the built files of a package after it until somebody writes them', () => {
+    expect(withPackageName('NuGet', { package: 'A', artifactPattern: 'A.*.nupkg' }, 'Acme.Core')).toEqual({ package: 'Acme.Core', artifactPattern: 'Acme.Core.*.nupkg' });
+    expect(withPackageName('Npm', { package: '', artifactPattern: '' }, '@acme/core').artifactPattern).toBe('acme-core-*.tgz');
+    expect(withPackageName('NuGet', { package: 'A', artifactPattern: 'out/*.nupkg' }, 'B').artifactPattern).toBe('out/*.nupkg');
   });
 });

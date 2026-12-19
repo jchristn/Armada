@@ -31,6 +31,22 @@ export const REGISTRY_DEFAULT_PUBLISH_URL: Partial<Record<RegistryKind, string>>
 /** What the built files of a kind are usually called. */
 export const REGISTRY_ARTIFACT_EXAMPLE: Record<RegistryKind, string> = { NuGet: 'Acme.Widgets.*.nupkg', Npm: 'acme-widgets-*.tgz', PyPi: 'acme_widgets-*', Oci: 'acme-widgets-*.tar', GitHubReleases: '*.zip', VsCodeMarketplace: '*.vsix', OpenVsx: '*.vsix' };
 
+/** The files that a package of this name is usually built into, or an empty text where the kind has no convention. */
+export function suggestedArtifact(kind: RegistryKind, name: string): string {
+  const plain = name.trim();
+  if (!plain) return '';
+  if (kind === 'NuGet') return `${plain}.*.nupkg`;
+  if (kind === 'Npm') return `${plain.replace(/^@/, '').replace('/', '-')}-*.tgz`;
+  if (kind === 'PyPi') return `${plain.replace(/[-.]+/g, '_').toLowerCase()}-*`;
+  return kind === 'VsCodeMarketplace' || kind === 'OpenVsx' ? '*.vsix' : '';
+}
+
+/** A package under a new name. Its files follow the name until somebody writes them. */
+export function withPackageName(kind: RegistryKind, entry: Pick<RegistryPackage, 'package' | 'artifactPattern'>, name: string): Pick<RegistryPackage, 'package' | 'artifactPattern'> {
+  const followed = !entry.artifactPattern || entry.artifactPattern === suggestedArtifact(kind, entry.package);
+  return { package: name, artifactPattern: followed ? suggestedArtifact(kind, name) : entry.artifactPattern };
+}
+
 /** The variable that the publish command of a kind reads its key from. */
 export const REGISTRY_KEY_VARIABLE: Record<RegistryKind, string> = {
   NuGet: 'NUGET_API_KEY', Npm: 'NPM_TOKEN', PyPi: 'TWINE_PASSWORD', Oci: 'REGISTRY_AUTH', GitHubReleases: 'GH_TOKEN', VsCodeMarketplace: 'VSCE_PAT', OpenVsx: 'OVSX_PAT',

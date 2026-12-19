@@ -6,3 +6,4 @@
 .plain-list { margin: 0; padding-left: 1.1rem; }
 .plain-list li + li { margin-top: 0.3rem; }
 @media (max-width: 600px) { .grant-protection { min-width: 0; } }
+.form-stack .form-fieldset .form-fieldset { margin-top: 0.6rem; }

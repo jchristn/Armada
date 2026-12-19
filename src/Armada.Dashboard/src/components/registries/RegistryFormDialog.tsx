@@ -3,7 +3,7 @@ import { apiErrorMessage, createRegistry, enumerateSecrets, listVessels, updateR
 import { listAll } from 'armada-ai-client/paging';
 import type { PackageRegistry, RegistryKind, RegistryPackage, Secret, Vessel } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
-import { REGISTRY_ARTIFACT_EXAMPLE, REGISTRY_KIND_TEXT, REGISTRY_KINDS, registryBody, registryDraft, registryDraftError, withKind, type RegistryDraft } from '../../lib/registries';
+import { REGISTRY_ARTIFACT_EXAMPLE, REGISTRY_KIND_TEXT, REGISTRY_KINDS, registryBody, registryDraft, registryDraftError, withKind, withPackageName, type RegistryDraft } from '../../lib/registries';
 import { isGrantable } from '../../lib/secretGrants';
 import DialogShell from '../shared/DialogShell';
 import SecretFormDialog from '../vault/SecretFormDialog';
@@ -71,9 +71,9 @@ export default function RegistryFormDialog({ registry, onClose, onSaved }: Regis
         <label className="form-field"><span>{t('Address')}</span><input type="text" className="mono" value={draft.url} onChange={(event) => change({ url: event.target.value })} disabled={busy} required spellCheck={false} /></label>
         {(draft.kind === 'PyPi' || draft.publishUrl) && <label className="form-field"><span>{t('Address for uploads, when it is another one')}</span><input type="text" className="mono" value={draft.publishUrl} onChange={(event) => change({ publishUrl: event.target.value })} disabled={busy} spellCheck={false} /></label>}
         <div className="form-field">
-          <label htmlFor="registry-key">{t('Key from the vault')}</label>
+          <span id="registry-key-label">{t('Key from the vault')}</span>
           <div className="registry-key-row">
-            <select id="registry-key" value={draft.secretId} onChange={(event) => change({ secretId: event.target.value })} disabled={busy || !secrets}>
+            <select aria-labelledby="registry-key-label" value={draft.secretId} onChange={(event) => change({ secretId: event.target.value })} disabled={busy || !secrets}>
               <option value="">{secrets ? t('None: it takes pushes without a key') : t('Loading...')}</option>
               {draft.secretId && secrets && !chosen && <option value={draft.secretId}>{draft.secretId}</option>}
               {secrets?.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
@@ -97,14 +97,14 @@ export default function RegistryFormDialog({ registry, onClose, onSaved }: Regis
         )}
         <label className="checkbox-row"><input type="checkbox" checked={draft.brokered} onChange={(event) => change({ brokered: event.target.checked })} disabled={busy} /> <span><strong>{t('Armada pushes itself')}</strong> <span className="text-dim">{t('The employee never has the key. Choose this where you can.')}</span></span></label>
         <label className="checkbox-row"><input type="checkbox" checked={draft.enabled} onChange={(event) => change({ enabled: event.target.checked })} disabled={busy} /> <span>{t('Releases may publish here')}</span></label>
-        <div className="form-field" role="group" aria-labelledby="registry-packages">
+        <div className="registry-packages" role="group" aria-labelledby="registry-packages">
           <span id="registry-packages">{t('Packages')}</span>
           {draft.packages.map((entry, index) => (
             <div key={index} className="registry-package">
               <label className="form-field"><span>{t('Vessel')}</span>
                 <select value={entry.vesselId} onChange={(event) => setPackage(index, { vesselId: event.target.value })} disabled={busy}><option value="">{t('Choose a vessel')}</option>{vessels.map((vessel) => <option key={vessel.id} value={vessel.id}>{vessel.name}</option>)}</select>
               </label>
-              <label className="form-field"><span>{t('Package')}</span><input type="text" className="mono" value={entry.package} onChange={(event) => setPackage(index, { package: event.target.value })} disabled={busy} spellCheck={false} /></label>
+              <label className="form-field"><span>{t('Package')}</span><input type="text" className="mono" value={entry.package} onChange={(event) => setPackage(index, withPackageName(draft.kind, entry, event.target.value))} disabled={busy} spellCheck={false} /></label>
               <label className="form-field"><span>{t('Its built files')}</span><input type="text" className="mono" value={entry.artifactPattern} placeholder={REGISTRY_ARTIFACT_EXAMPLE[draft.kind]} onChange={(event) => setPackage(index, { artifactPattern: event.target.value })} disabled={busy} spellCheck={false} /></label>
               {draft.kind === 'Oci' && <label className="form-field"><span>{t('Platforms (optional)')}</span><input type="text" className="mono" value={entry.platforms ?? ''} placeholder="linux/amd64,linux/arm64" onChange={(event) => setPackage(index, { platforms: event.target.value || null })} disabled={busy} spellCheck={false} /></label>}
               <button type="button" className="btn btn-sm" onClick={() => change({ packages: draft.packages.filter((_, at) => at !== index) })} disabled={busy} aria-label={t('Remove {{name}}', { name: entry.package || String(index + 1) })}>{t('Remove')}</button>

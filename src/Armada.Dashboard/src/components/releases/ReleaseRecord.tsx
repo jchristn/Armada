@@ -30,7 +30,7 @@ export default function ReleaseRecord({ releaseId }: { releaseId: string }) {
       <summary>{t('Who did what')}</summary>
       {error ? <ErrorState message={error} onRetry={() => void load()} /> : !record ? <LoadingState /> : (
         <>
-          {record.missing.length > 0 && <ul className="plain-list alert alert-info">{record.missing.map((sentence) => <li key={sentence}>{sentence}</li>)}</ul>}
+          {record.missing.length > 0 && <div className="alert alert-info">{record.missing.map((sentence) => <div key={sentence}>{sentence}</div>)}</div>}
           <div className="table-wrap"><table>
             <thead><tr><th scope="col">{t('When')}</th><th scope="col">{t('What')}</th><th scope="col">{t('Who')}</th><th scope="col">{t('With')}</th></tr></thead>
             <tbody>{record.acts.map((act, index) => (

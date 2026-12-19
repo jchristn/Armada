@@ -33,7 +33,7 @@ export function PackageTargets({ packages, registries }: { packages: readonly Re
   return (
     <ul className="plain-list">
       {packages.map((line) => (
-        <li key={`${line.reference}:${line.label}`}><code>{line.label}</code> {t('to')} {line.reference ? <Link to={registryHref(line.reference)}>{registries?.find((registry) => registry.id === line.reference)?.name ?? line.detail ?? line.reference}</Link> : line.detail}</li>
+        <li key={`${line.reference}:${line.label}`}><code>{line.label}</code> ({line.reference ? <Link to={registryHref(line.reference)}>{registries?.find((registry) => registry.id === line.reference)?.name ?? line.detail ?? line.reference}</Link> : line.detail})</li>
       ))}
     </ul>
   );

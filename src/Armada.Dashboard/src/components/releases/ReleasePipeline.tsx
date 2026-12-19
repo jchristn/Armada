@@ -60,7 +60,9 @@ export default function ReleasePipeline({ release, vesselName, approvalId, propa
   const load = useCallback(async () => {
     const orNone = <T,>(read: Promise<T>) => read.catch((err: unknown) => { if (err instanceof ApiError && err.status === 404) return null; throw err; });
     try {
-      const [found, claims, started] = await Promise.all([orNone(getReleaseRun(release.id)), listAll((page) => listPublishIntents(page, release.id)), orNone(getReleaseWorkflow(release.id))]);
+      const [found, claims] = await Promise.all([orNone(getReleaseRun(release.id)), listAll((page) => listPublishIntents(page, release.id))]);
+      // A release is published by an employee or by a workflow, never by both.
+      const started = found ? null : await orNone(getReleaseWorkflow(release.id));
       setRun(found);
       setIntents(claims.objects);
       setWorkflow(started);
@@ -99,7 +101,7 @@ export default function ReleasePipeline({ release, vesselName, approvalId, propa
   const version = releaseVersionOf(run, release);
   const facts: ApprovalFact[] = [];
   if (run) {
-    facts.push({ key: 'state', label: t('State'), value: <><WordBadge badge={RELEASE_RUN_BADGE[run.state]} /> {t(RELEASE_STAGE_TEXT[run.stage].name)}{run.dryRun && <> <span className="tag">{t('Dry run')}</span></>}</> });
+    facts.push({ key: 'state', label: t('State'), value: <><WordBadge badge={RELEASE_RUN_BADGE[run.state]} />{run.dryRun && <> <span className="tag">{t('Dry run')}</span></>}</> });
     facts.push({ key: 'version', label: t('Approved version'), value: run.approvedVersion ? <><strong>{run.approvedVersion}</strong> {run.approvedByUserId && <span className="text-dim">{t('by {{name}}', { name: userName(run.approvedByUserId) ?? run.approvedByUserId })}</span>}</> : run.proposedVersion ? t('None yet. {{version}} is proposed.', { version: run.proposedVersion }) : t('None yet.') });
     if (run.employeeId) facts.push({ key: 'employee', label: t('Prepares and publishes'), value: <EmployeeRef name={employeeName(run.employeeId) ?? run.employeeId} id={run.employeeId} /> });
     if (run.verifierEmployeeId) facts.push({ key: 'verifier', label: t('Checks it'), value: <EmployeeRef name={employeeName(run.verifierEmployeeId) ?? run.verifierEmployeeId} id={run.verifierEmployeeId} /> });

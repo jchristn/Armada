@@ -211,7 +211,7 @@ export function readyChecklist(input: ChecklistInput): ChecklistLine[] {
     const shown = condition === 'SeparateEmployees' ? open.slice(0, 1) : open;
     for (const result of shown) {
       const registry = input.registries.find((entry) => entry.id === result.registryId);
-      lines.push({ key, met: false, text: RELEASE_CONDITION_TEXT[condition].missing, params: { registry: nameOf(result.registryId) }, detail: result.message, fix: conditionFix(result, { vesselId: preview.vesselId, employeeId: preview.employeeId, secretId: registry?.secretId }) });
+      lines.push({ key, met: false, text: RELEASE_CONDITION_TEXT[condition].missing, params: { registry: nameOf(result.registryId) }, detail: condition === 'RegistryUsable' || /: /.test(result.message) ? result.message : undefined, fix: conditionFix(result, { vesselId: preview.vesselId, employeeId: preview.employeeId, secretId: registry?.secretId }) });
     }
 
     if (open.length === 0 && results.length > 0) lines.push({ key, met: true, text: RELEASE_CONDITION_TEXT[condition].holds, params: { registry: [...new Set(results.map((result) => nameOf(result.registryId)).filter(Boolean))].join(', ') }, fix: null });
