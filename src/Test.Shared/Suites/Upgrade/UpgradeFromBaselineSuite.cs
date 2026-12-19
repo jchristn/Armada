@@ -626,7 +626,7 @@ namespace Test.Shared.Suites.Upgrade
             Vessel loose = await GetAsync<Vessel>(api, "/api/v1/vessels/" + _Seed.LooseVesselId).ConfigureAwait(false);
             AssertEqual(0, loose.MaxParallelVoyages, "an unlimited vessel stays unlimited");
             Vessel token = (await _Current.Server!.Database.Vessels.ReadAsync(_Seed.LooseVesselId, ct).ConfigureAwait(false))!;
-            AssertEqual(_VesselToken, token.GitHubTokenOverride, "its GitHub token works, now from the vault");
+            AssertEqual(_VesselToken, await EntitySecrets.ReadTokenAsync(_Current.Server.Database, token, ct).ConfigureAwait(false), "its GitHub token works, now from the vault");
             AssertEqual(1, (await isolated.QueryStringsAsync("SELECT id FROM secrets WHERE encrypted_value IS NOT NULL AND encrypted_value NOT LIKE '%" + _VesselToken + "%'", ct).ConfigureAwait(false)).Count, "stored encrypted");
             AssertEqual(0, loose.MaxParallelMissionsPerVoyage, "an unlimited vessel stays unlimited");
             foreach (string missionId in _Seed.MissionStatuses.Keys)
