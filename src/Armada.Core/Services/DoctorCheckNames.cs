@@ -44,5 +44,10 @@ namespace Armada.Core.Services
         /// Scratch workspaces and tenant scratch storage near their limits (AG-6.8).
         /// </summary>
         public const string ScratchStorage = "Scratch Storage";
+
+        /// <summary>
+        /// Triggers without a signing secret, or whose last deliveries were all refused or could not start (AG-5.7).
+        /// </summary>
+        public const string Triggers = "Triggers";
     }
 }

@@ -2,6 +2,7 @@ from ..enums import OpenStrEnum
 
 
 class PushCategoryEnum(OpenStrEnum):
+    BRIEF = "Brief"
     CAPTAIN_STALLED = "CaptainStalled"
     CLI_PERMISSION = "CliPermission"
     DEPLOYMENT_APPROVAL = "DeploymentApproval"
@@ -16,3 +17,4 @@ class PushCategoryEnum(OpenStrEnum):
     RELEASE_APPROVAL = "ReleaseApproval"
     RUNTIME_LOGIN = "RuntimeLogin"
     VOYAGE_FINISHED = "VoyageFinished"
+    WAKE_ATTENTION = "WakeAttention"

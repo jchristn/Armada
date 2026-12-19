@@ -80,6 +80,37 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Refuse a wake of an employee that has woken as often as the wake rate allows in the last hour, over all of its
+        /// standing orders and triggers. Each refused wake is counted, and the first of an hour is the trip a person reads.
+        /// </summary>
+        /// <param name="tenantId">Tenant id.</param>
+        /// <param name="employeeId">The employee to wake.</param>
+        /// <param name="written">Whether the wake being started is a row already, as a standing order's is; a trigger that only tells an employee writes none.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="GuardTrippedException">The employee woke its limit in the last hour.</exception>
+        public async Task CheckWakeRateAsync(string? tenantId, string employeeId, bool written, CancellationToken token = default)
+        {
+            GuardLimitSettings guard = _Settings.Guards.WakeRate;
+            if (!guard.Enabled) return;
+            DateTime now = _UtcNow();
+            DateTime hourAgo = now.AddHours(-1);
+            // With the wake being started, whether or not it is one of the rows counted.
+            long used = await _Database.Wakes.CountStartedSinceAsync(employeeId, hourAgo, token).ConfigureAwait(false)
+                + await _Database.TriggerFires.CountToldSinceAsync(tenantId ?? Constants.DefaultTenantId, employeeId, hourAgo, token).ConfigureAwait(false) + (written ? 0 : 1);
+            if (used <= guard.Limit) return;
+            GuardEvent trip = new GuardEvent
+            {
+                TenantId = tenantId, Guard = GuardEnum.WakeRate, Action = GuardDecisionTable.For(GuardEnum.WakeRate).Action, EmployeeId = employeeId,
+                Limit = guard.Limit, Used = used - 1, CreatedUtc = now,
+                Detail = "The employee woke " + (used - 1) + " times in the last hour and its limit is " + guard.Limit + ". This wake is skipped; the next one runs when the hour allows it."
+            };
+            if (!await _Database.GuardEvents.ExistsSinceAsync(GuardEnum.WakeRate, employeeId, hourAgo, token).ConfigureAwait(false)) await WriteAsync(trip, token).ConfigureAwait(false);
+            else LineageTelemetry.Tripped(trip);
+            throw new GuardTrippedException(trip);
+        }
+
+        /// <summary>
         /// Refuse a hand from one agent to another that goes past the hop limit, counted from the root of the chain.
         /// </summary>
         /// <param name="tenantId">Tenant id.</param>

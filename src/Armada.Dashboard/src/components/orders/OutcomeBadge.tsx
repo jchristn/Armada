@@ -1,0 +1,11 @@
+import type { Wake } from 'armada-ai-client/types/models';
+import { useLocale } from '../../context/LocaleContext';
+import { WAKE_OUTCOME_TEXT, WAKE_STATE_TEXT } from '../../lib/standingOrders';
+import StatusBadge from '../shared/StatusBadge';
+
+/** How a wake ended, or where it is while it runs. */
+export default function OutcomeBadge({ wake }: { wake: Pick<Wake, 'state' | 'outcome'> }) {
+  const { t } = useLocale();
+  if (!wake.outcome) return <StatusBadge status={wake.state} title={t(WAKE_STATE_TEXT[wake.state] ?? '')} />;
+  return <StatusBadge status={wake.outcome} title={t(WAKE_OUTCOME_TEXT[wake.outcome] ?? '')} />;
+}

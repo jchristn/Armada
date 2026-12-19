@@ -356,14 +356,14 @@ namespace Armada.Core.ApiSurface
             Removed(RetiredSurfaceKindEnum.SdkMember, "ObjectivesClient.UpdateBacklogItemAsync", "ObjectivesClient.UpdateAsync", "2.0.0", "AG-3.17"),
             Removed(RetiredSurfaceKindEnum.SdkMember, "ObjectivesClient.DeleteBacklogItemAsync", "ObjectivesClient.DeleteAsync", "2.0.0", "AG-3.17"),
 
-            // Escalation rules become notification endpoints (AG-5.17).
-            Planned(RetiredSurfaceKindEnum.Setting, "escalationRules", "a notification endpoint (POST /api/v1/notification-endpoints)", "AG-5.17"),
-            Planned(RetiredSurfaceKindEnum.Setting, "escalationRules[].action", "a notification endpoint (POST /api/v1/notification-endpoints)", "AG-5.17"),
-            Planned(RetiredSurfaceKindEnum.Setting, "escalationRules[].cooldownMinutes", "a notification endpoint (POST /api/v1/notification-endpoints)", "AG-5.17"),
-            Planned(RetiredSurfaceKindEnum.Setting, "escalationRules[].enabled", "a notification endpoint (POST /api/v1/notification-endpoints)", "AG-5.17"),
-            Planned(RetiredSurfaceKindEnum.Setting, "escalationRules[].thresholdMinutes", "a notification endpoint (POST /api/v1/notification-endpoints)", "AG-5.17"),
-            Planned(RetiredSurfaceKindEnum.Setting, "escalationRules[].trigger", "a notification endpoint (POST /api/v1/notification-endpoints)", "AG-5.17"),
-            Planned(RetiredSurfaceKindEnum.Setting, "escalationRules[].webhookUrl", "a notification endpoint (POST /api/v1/notification-endpoints)", "AG-5.17"),
+            // Escalation rules become notification endpoints and Event triggers on the five events (AG-5.17).
+            Removed(RetiredSurfaceKindEnum.Setting, "escalationRules", "a notification endpoint (POST /api/v1/notification-endpoints)", "2.0.0", "AG-5.17"),
+            Removed(RetiredSurfaceKindEnum.Setting, "escalationRules[].action", "a notification endpoint (POST /api/v1/notification-endpoints)", "2.0.0", "AG-5.17"),
+            Removed(RetiredSurfaceKindEnum.Setting, "escalationRules[].cooldownMinutes", "a notification endpoint (POST /api/v1/notification-endpoints)", "2.0.0", "AG-5.17"),
+            Removed(RetiredSurfaceKindEnum.Setting, "escalationRules[].enabled", "a notification endpoint (POST /api/v1/notification-endpoints)", "2.0.0", "AG-5.17"),
+            Removed(RetiredSurfaceKindEnum.Setting, "escalationRules[].thresholdMinutes", "a notification endpoint (POST /api/v1/notification-endpoints)", "2.0.0", "AG-5.17"),
+            Removed(RetiredSurfaceKindEnum.Setting, "escalationRules[].trigger", "a notification endpoint (POST /api/v1/notification-endpoints)", "2.0.0", "AG-5.17"),
+            Removed(RetiredSurfaceKindEnum.Setting, "escalationRules[].webhookUrl", "a notification endpoint (POST /api/v1/notification-endpoints)", "2.0.0", "AG-5.17"),
 
             // Handoff schema version 2 (AG-7.1).
             Planned(RetiredSurfaceKindEnum.Field, "HandoffFinding.Resolved", "the disposition and verification of the finding", "AG-7.1"),

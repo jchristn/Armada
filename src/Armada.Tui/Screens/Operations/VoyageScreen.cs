@@ -137,7 +137,7 @@ namespace Armada.Tui.Screens.Operations
             MissionGrid.EmptyText = "No missions in this voyage.";
             MissionGrid.ModalHost = context.Modals;
             MissionGrid.AddColumn(new GridColumn<Mission>("title", "Mission", m => m.Title + "  " + m.Id) { Weight = 4 });
-            GridColumn<Mission> status = new GridColumn<Mission>("status", "Status", m => StatusBadge.Label(m.Status)) { Width = 16 };
+            GridColumn<Mission> status = new GridColumn<Mission>("status", "Status", m => StatusBadge.Label(m.Status, Context.Loc)) { Width = 16 };
             status.Style = (m, t) => StatusBadge.Style(m.Status, t);
             MissionGrid.AddColumn(status);
             MissionGrid.AddColumn(new GridColumn<Mission>("vessel", "Vessel", m => Reference.VesselName(m.VesselId)) { Weight = 2 });
@@ -167,7 +167,7 @@ namespace Armada.Tui.Screens.Operations
             Cascade.ModalHost = context.Modals;
             Cascade.EmptyText = "Open this tab to read the cascade.";
             Cascade.AddColumn(new GridColumn<BlackBoxCascadeRow>("mission", "Mission", r => new string(' ', r.Depth * 2) + (r.Depth > 0 ? "> " : "") + (r.Node.IsRoot ? "* " : "") + (String.IsNullOrEmpty(r.Node.Title) ? r.Node.MissionId : r.Node.Title + "  " + r.Node.MissionId)) { Weight = 5 });
-            GridColumn<BlackBoxCascadeRow> cascadeStatus = new GridColumn<BlackBoxCascadeRow>("status", "Status", r => StatusBadge.Label(r.Node.Status)) { Width = 16 };
+            GridColumn<BlackBoxCascadeRow> cascadeStatus = new GridColumn<BlackBoxCascadeRow>("status", "Status", r => StatusBadge.Label(r.Node.Status, Context.Loc)) { Width = 16 };
             cascadeStatus.Style = (r, t) => StatusBadge.Style(r.Node.Status, t);
             Cascade.AddColumn(cascadeStatus);
             Cascade.AddColumn(new GridColumn<BlackBoxCascadeRow>("kind", "Failure", r => r.Node.FailureKind ?? "-") { Width = 18 });
@@ -184,10 +184,10 @@ namespace Armada.Tui.Screens.Operations
             Tree.ModalHost = context.Modals;
             Tree.EmptyText = "Open this tab to read the mission tree.";
             Tree.AddColumn(new GridColumn<MissionTreeRow>("mission", "Mission", r => new string(' ', r.Depth * 2) + (r.Depth > 0 ? "> " : "") + MissionTreeText.BaseTitle(r.Mission.Title)) { Weight = 5 });
-            GridColumn<MissionTreeRow> treeStatus = new GridColumn<MissionTreeRow>("status", "Status", r => StatusBadge.Label(r.Mission.Status)) { Width = 16 };
+            GridColumn<MissionTreeRow> treeStatus = new GridColumn<MissionTreeRow>("status", "Status", r => StatusBadge.Label(r.Mission.Status, Context.Loc)) { Width = 16 };
             treeStatus.Style = (r, t) => StatusBadge.Style(r.Mission.Status, t);
             Tree.AddColumn(treeStatus);
-            Tree.AddColumn(new GridColumn<MissionTreeRow>("pipeline", "Pipeline", r => MissionTreeText.Pipeline(r)) { Weight = 4 });
+            Tree.AddColumn(new GridColumn<MissionTreeRow>("pipeline", "Pipeline", r => MissionTreeText.Pipeline(r, Context.Loc)) { Weight = 4 });
             Tree.AddColumn(new GridColumn<MissionTreeRow>("branch", "Branch", r => Tr(MissionTreeText.Branch(r.Mission))) { Width = 18 });
             Tree.Activated += (s, r) => Context.Navigate("/missions/" + Uri.EscapeDataString(r.Mission.Id));
             PanelHint("tree", "Enter", "Open mission");
@@ -384,7 +384,7 @@ namespace Armada.Tui.Screens.Operations
         {
             BlackBoxCascadeGraph? g = CascadeGraph;
             if (g == null) return "-";
-            List<string> links = g.Edges.Where(e => e.ToMissionId == row.Node.MissionId).Select(e => e.Kind + " " + e.FromMissionId).ToList();
+            List<string> links = g.Edges.Where(e => e.ToMissionId == row.Node.MissionId).Select(e => Tr(e.Kind.ToString()) + " " + e.FromMissionId).ToList();
             return links.Count == 0 ? (row.Node.IsRoot ? Tr("root cause") : "-") : String.Join(", ", links);
         }
 
@@ -525,14 +525,14 @@ namespace Armada.Tui.Screens.Operations
             if (v == null) return doc;
             DateTime now = Context.Clock.UtcNow;
             doc.Section("Status");
-            doc.Add(StyledText.From(StatusBadge.Label(v.Status), StatusBadge.Style(v.Status, doc.Theme)));
+            doc.Add(StyledText.From(StatusBadge.Label(v.Status, Context.Loc), StatusBadge.Style(v.Status, doc.Theme)));
             AddBlockers(doc, now);
             doc.Section("Details");
             doc.Field("ID", v.Id);
             doc.Field("Description", v.Description);
             doc.Section("Configuration");
             LandingModeInfo landing = LandingModeInfo.ForVoyage(v.LandingMode?.ToString());
-            doc.Field("Landing Mode", (v.LandingMode?.ToString() ?? doc.Loc.T("Default")) + " (" + doc.Loc.T(landing.Short) + ")");
+            doc.Field("Landing Mode", doc.Loc.T(v.LandingMode?.ToString() ?? "Default") + " (" + doc.Loc.T(landing.Short) + ")");
             doc.YesNo("Auto-Merge PRs", v.AutoMergePullRequests);
 
             List<CaptainAssignmentOverride> overrides = v.CaptainAssignments;

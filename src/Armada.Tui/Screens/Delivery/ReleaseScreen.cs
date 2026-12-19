@@ -171,7 +171,7 @@ namespace Armada.Tui.Screens.Delivery
             _Vessels = vessels.Result;
             _Profiles = profiles.Result;
             _Voyages = voyages.Result.ToDictionary(v => v.Id, v => String.IsNullOrEmpty(v.Title) ? v.Id : v.Title);
-            _Checks = checks.Result.ToDictionary(c => c.Id, c => String.IsNullOrEmpty(c.Label) ? c.Type.ToString() : c.Label!);
+            _Checks = checks.Result.ToDictionary(c => c.Id, c => String.IsNullOrEmpty(c.Label) ? Context.Loc.T(c.Type.ToString()) : c.Label!);
             _Deployments = deployments.Result.Where(d => d.ReleaseId == entity.Id).ToList();
             _Objectives = objectives.Result.Where(o => o.ReleaseIds.Contains(entity.Id)).ToList();
             _ReleaseId = entity.Id;
@@ -219,7 +219,7 @@ namespace Armada.Tui.Screens.Delivery
 
             Prepare(BacklogItems, "No backlog items currently reference this release.");
             BacklogItems.AddColumn(new GridColumn<Objective>("title", "Title", o => o.Title) { Weight = 3, Sortable = true });
-            BacklogItems.AddColumn(new GridColumn<Objective>("status", "Status", o => StatusBadge.Label(o.Status)) { Width = 14, Sortable = true, Style = (o, t) => StatusBadge.Style(o.Status, t) });
+            BacklogItems.AddColumn(new GridColumn<Objective>("status", "Status", o => StatusBadge.Label(o.Status, Context.Loc)) { Width = 14, Sortable = true, Style = (o, t) => StatusBadge.Style(o.Status, t) });
             BacklogItems.AddColumn(new GridColumn<Objective>("description", "Description", o => EntityUi.Dash(o.Description)) { Weight = 3 });
             BacklogItems.AddColumn(new GridColumn<Objective>("id", "ID", o => o.Id) { Width = 26 });
             BacklogItems.Activated += (s, o) => Context.Navigate("/backlog/" + o.Id);
@@ -232,8 +232,8 @@ namespace Armada.Tui.Screens.Delivery
 
             Prepare(Deployments, "No deployments are linked to this release yet.");
             Deployments.AddColumn(new GridColumn<Deployment>("title", "Deployment", d => d.Title) { Weight = 3, Sortable = true });
-            Deployments.AddColumn(new GridColumn<Deployment>("status", "Status", d => StatusBadge.Label(d.Status)) { Width = 20, Sortable = true, Style = (d, t) => StatusBadge.Style(d.Status, t) });
-            Deployments.AddColumn(new GridColumn<Deployment>("verification", "Verification", d => StatusBadge.Label(d.VerificationStatus)) { Width = 14, Style = (d, t) => StatusBadge.Style(d.VerificationStatus, t) });
+            Deployments.AddColumn(new GridColumn<Deployment>("status", "Status", d => StatusBadge.Label(d.Status, Context.Loc)) { Width = 20, Sortable = true, Style = (d, t) => StatusBadge.Style(d.Status, t) });
+            Deployments.AddColumn(new GridColumn<Deployment>("verification", "Verification", d => StatusBadge.Label(d.VerificationStatus, Context.Loc)) { Width = 14, Style = (d, t) => StatusBadge.Style(d.VerificationStatus, t) });
             Deployments.AddColumn(new GridColumn<Deployment>("environment", "Environment", d => String.IsNullOrEmpty(d.EnvironmentName) ? T("No environment") : d.EnvironmentName!) { Weight = 2 });
             Deployments.AddColumn(new GridColumn<Deployment>("checks", "Checks", d => d.CheckRunIds.Count.ToString(CultureInfo.InvariantCulture)) { Width = 7 });
             Deployments.AddColumn(new GridColumn<Deployment>("requests", "Requests", d => (d.RequestHistorySummary?.TotalCount ?? 0).ToString(CultureInfo.InvariantCulture)) { Width = 9 });
@@ -253,8 +253,8 @@ namespace Armada.Tui.Screens.Delivery
             PullRequests.Loader = LoadPullRequestsAsync;
             PullRequests.AddColumn(new GridColumn<GitHubPullRequestDetail>("title", "Title", p => p.Title) { Weight = 3 });
             PullRequests.AddColumn(new GridColumn<GitHubPullRequestDetail>("repo", "Repository", p => p.Repository + " #" + p.Number.ToString(CultureInfo.InvariantCulture)) { Weight = 2 });
-            PullRequests.AddColumn(new GridColumn<GitHubPullRequestDetail>("state", "State", p => StatusBadge.Label(p.State)) { Width = 12, Style = (p, t) => StatusBadge.Style(p.State, t) });
-            PullRequests.AddColumn(new GridColumn<GitHubPullRequestDetail>("review", "Review", p => StatusBadge.Label(p.ReviewStatus)) { Width = 18, Style = (p, t) => StatusBadge.Style(p.ReviewStatus, t) });
+            PullRequests.AddColumn(new GridColumn<GitHubPullRequestDetail>("state", "State", p => StatusBadge.Label(p.State, Context.Loc)) { Width = 12, Style = (p, t) => StatusBadge.Style(p.State, t) });
+            PullRequests.AddColumn(new GridColumn<GitHubPullRequestDetail>("review", "Review", p => StatusBadge.Label(p.ReviewStatus, Context.Loc)) { Width = 18, Style = (p, t) => StatusBadge.Style(p.ReviewStatus, t) });
             PullRequests.AddColumn(new GridColumn<GitHubPullRequestDetail>("checks", "Checks", p => p.CheckCount.ToString(CultureInfo.InvariantCulture)) { Width = 7 });
             PullRequests.AddColumn(new GridColumn<GitHubPullRequestDetail>("reviews", "Reviews", p => p.ReviewCount.ToString(CultureInfo.InvariantCulture)) { Width = 8 });
             PullRequests.AddColumn(new GridColumn<GitHubPullRequestDetail>("reviewers", "Reviewers", p => p.RequestedReviewers.Count > 0 ? String.Join(", ", p.RequestedReviewers) : "-") { Weight = 2 });

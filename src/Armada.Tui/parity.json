@@ -35,7 +35,7 @@
       "status": "extension",
       "tui": "AgentTasksScreen",
       "workstream": "AG-4.27",
-      "notes": "Opens the Tasks tab of Activity (the dashboard page comes with AG-4.28)"
+      "notes": "Opens the Tasks tab of Activity (the dashboard opens the tab itself)"
     },
     {
       "kind": "route",
@@ -60,6 +60,22 @@
       "tui": "ApiExplorerScreen",
       "workstream": "W7.6",
       "notes": "opens on the operation"
+    },
+    {
+      "kind": "route",
+      "key": "/artifacts",
+      "status": "extension",
+      "tui": "ArtifactsScreen",
+      "workstream": "AG-6.24",
+      "notes": "The files work was given or handed in, also of one mission, lineage or conversation (the dashboard shows it on the page of the mission, lineage or conversation)"
+    },
+    {
+      "kind": "route",
+      "key": "/artifacts/:id",
+      "status": "implemented",
+      "tui": "ArtifactScreen",
+      "workstream": "AG-6.24",
+      "notes": "One artifact: a text preview, its details, saving and deleting"
     },
     {
       "kind": "route",
@@ -347,7 +363,7 @@
       "status": "extension",
       "tui": "PeersScreen",
       "workstream": "AG-4.27",
-      "notes": "Opens the Peers tab of Organization (the dashboard page comes with AG-4.28)"
+      "notes": "Opens the Peers tab of Organization (the dashboard opens the tab itself)"
     },
     {
       "kind": "route",
@@ -383,6 +399,14 @@
     },
     {
       "kind": "route",
+      "key": "/pipelines/compose",
+      "status": "implemented",
+      "tui": "PipelineComposeScreen",
+      "workstream": "AG-6.24",
+      "notes": "Put a pipeline together for one piece of work"
+    },
+    {
+      "kind": "route",
       "key": "/planning",
       "status": "implemented",
       "tui": "Router",
@@ -396,6 +420,14 @@
       "tui": "Router",
       "workstream": "AG-3.17",
       "notes": "redirect to /conversations/:id (the session became an archived conversation with the same id)"
+    },
+    {
+      "kind": "route",
+      "key": "/plans/:id",
+      "status": "extension",
+      "tui": "PlanReviewScreen",
+      "workstream": "AG-6.24",
+      "notes": "Plan review: who does each slice, why it fits, and giving a slice to somebody else (the dashboard shows it on the page of the mission, lineage or conversation)"
     },
     {
       "kind": "route",
@@ -444,6 +476,22 @@
       "tui": "ReleaseScreen",
       "workstream": "W5.3",
       "notes": "create mode with prefill"
+    },
+    {
+      "kind": "route",
+      "key": "/reports",
+      "status": "extension",
+      "tui": "ReportsScreen",
+      "workstream": "AG-5.23",
+      "notes": "Opens the Reports tab of Organization (the dashboard shows it on the Executives page)"
+    },
+    {
+      "kind": "route",
+      "key": "/reports/:id",
+      "status": "extension",
+      "tui": "ReportScreen",
+      "workstream": "AG-5.23",
+      "notes": "One report or brief, with the records behind each figure (the dashboard shows it on the Executives page)"
     },
     {
       "kind": "route",
@@ -500,6 +548,54 @@
       "tui": "SkillScreen",
       "workstream": "W6.3",
       "notes": "detail"
+    },
+    {
+      "kind": "route",
+      "key": "/standing-orders",
+      "status": "extension",
+      "tui": "StandingOrdersScreen",
+      "workstream": "AG-5.23",
+      "notes": "Opens the Standing Orders tab of Organization (the dashboard opens the tab itself)"
+    },
+    {
+      "kind": "route",
+      "key": "/standing-orders/:id",
+      "status": "implemented",
+      "tui": "StandingOrderScreen",
+      "workstream": "AG-5.23",
+      "notes": "One standing order: its next look, its wakes with the interval drawn over time, and its revisions"
+    },
+    {
+      "kind": "route",
+      "key": "/tool-servers",
+      "status": "extension",
+      "tui": "ToolServersScreen",
+      "workstream": "AG-6.24",
+      "notes": "Opens the Tool Servers tab of Configuration (the dashboard opens the tab itself)"
+    },
+    {
+      "kind": "route",
+      "key": "/tool-servers/:id",
+      "status": "implemented",
+      "tui": "ToolServerScreen",
+      "workstream": "AG-6.24",
+      "notes": "One tool server: what its tools can do, its last check, and giving it to an employee"
+    },
+    {
+      "kind": "route",
+      "key": "/triggers",
+      "status": "extension",
+      "tui": "TriggersScreen",
+      "workstream": "AG-5.23",
+      "notes": "Opens the Triggers tab of Organization (the dashboard opens the tab itself)"
+    },
+    {
+      "kind": "route",
+      "key": "/triggers/:id",
+      "status": "implemented",
+      "tui": "TriggerScreen",
+      "workstream": "AG-5.23",
+      "notes": "One trigger: how the sender is set up, and the log of what arrived"
     },
     {
       "kind": "route",
@@ -567,6 +663,22 @@
     },
     {
       "kind": "route",
+      "key": "/wakes",
+      "status": "extension",
+      "tui": "WakesScreen",
+      "workstream": "AG-5.23",
+      "notes": "Opens the Wakes tab of Organization (the dashboard opens the tab itself)"
+    },
+    {
+      "kind": "route",
+      "key": "/wakes/:id",
+      "status": "implemented",
+      "tui": "WakeScreen",
+      "workstream": "AG-5.23",
+      "notes": "One wake: what it found, what it said and why it woke"
+    },
+    {
+      "kind": "route",
       "key": "/workflow-profiles/:id",
       "status": "implemented",
       "tui": "WorkflowProfileScreen",
@@ -588,6 +700,14 @@
       "tui": "WorkspaceScreen",
       "workstream": "W4.6",
       "notes": "same Workspace screen (the panel segment is accepted)"
+    },
+    {
+      "kind": "route",
+      "key": "/workspace/scratch/:id",
+      "status": "implemented",
+      "tui": "ScratchWorkspaceScreen",
+      "workstream": "AG-6.24",
+      "notes": "One scratch workspace: its files, search, editing and cleaning up"
     },
     {
       "kind": "tab",
@@ -807,6 +927,14 @@
     },
     {
       "kind": "tab",
+      "key": "Configuration:tool-servers",
+      "status": "implemented",
+      "tui": "ToolServersScreen",
+      "workstream": "AG-6.24",
+      "notes": "Tool Servers: programs that give employees more tools"
+    },
+    {
+      "kind": "tab",
       "key": "Configuration:workflow-profiles",
       "status": "implemented",
       "tui": "WorkflowProfilesScreen",
@@ -951,11 +1079,27 @@
     },
     {
       "kind": "tab",
+      "key": "OrganizationHub:orders",
+      "status": "implemented",
+      "tui": "StandingOrdersScreen",
+      "workstream": "AG-5.23",
+      "notes": "Standing Orders: what employees look after by themselves, and when they look next"
+    },
+    {
+      "kind": "tab",
       "key": "OrganizationHub:peers",
       "status": "implemented",
       "tui": "PeersScreen",
       "workstream": "AG-4.27",
       "notes": "Peers"
+    },
+    {
+      "kind": "tab",
+      "key": "OrganizationHub:reports",
+      "status": "extension",
+      "tui": "ReportsScreen",
+      "workstream": "AG-5.23",
+      "notes": "Reports and briefs (the dashboard shows it on the Executives page)"
     },
     {
       "kind": "tab",
@@ -1004,6 +1148,14 @@
       "tui": "FreezesScreen",
       "workstream": "AG-2.38",
       "notes": "Freezes"
+    },
+    {
+      "kind": "tab",
+      "key": "ServerHub:notifications",
+      "status": "implemented",
+      "tui": "NotificationsScreen",
+      "workstream": "AG-5.23",
+      "notes": "Notifications: what reaches you, webhooks and their deliveries"
     },
     {
       "kind": "tab",
@@ -1511,6 +1663,14 @@
     },
     {
       "kind": "api",
+      "key": "createEmployeeNote",
+      "status": "implemented",
+      "tui": "ArmadaClient.Memories.CreateEmployeeNoteAsync",
+      "workstream": "W0.2",
+      "notes": "Employee memory (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "createEmployeeTemplate",
       "status": "implemented",
       "tui": "ArmadaClient.EmployeeTemplates.CreateAsync",
@@ -1631,6 +1791,14 @@
     },
     {
       "kind": "api",
+      "key": "createNotificationEndpoint",
+      "status": "implemented",
+      "tui": "ArmadaClient.NotificationEndpoints.CreateAsync",
+      "workstream": "W0.2",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "createObjective",
       "status": "implemented",
       "tui": "ArmadaClient.Objectives.CreateAsync",
@@ -1735,11 +1903,27 @@
     },
     {
       "kind": "api",
+      "key": "createStandingOrder",
+      "status": "implemented",
+      "tui": "ArmadaClient.StandingOrders.CreateAsync",
+      "workstream": "W0.2",
+      "notes": "Standing orders and wakes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "createTenant",
       "status": "implemented",
       "tui": "ArmadaClient.Tenants.CreateAsync",
       "workstream": "W0.2",
       "notes": "Tenants (admin) | used by TenantsScreen"
+    },
+    {
+      "kind": "api",
+      "key": "createTrigger",
+      "status": "implemented",
+      "tui": "ArmadaClient.Triggers.CreateAsync",
+      "workstream": "W0.2",
+      "notes": "Triggers"
     },
     {
       "kind": "api",
@@ -1895,6 +2079,14 @@
     },
     {
       "kind": "api",
+      "key": "deleteEmployeeNote",
+      "status": "implemented",
+      "tui": "ArmadaClient.Memories.DeleteEmployeeNoteAsync",
+      "workstream": "W0.2",
+      "notes": "Employee memory (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "deleteEmployeeTemplate",
       "status": "implemented",
       "tui": "ArmadaClient.EmployeeTemplates.DeleteAsync",
@@ -1996,6 +2188,14 @@
       "tui": "ArmadaClient.ModelEndpoints.DeleteAsync",
       "workstream": "W0.2",
       "notes": "Model endpoints (embedding/inference)"
+    },
+    {
+      "kind": "api",
+      "key": "deleteNotificationEndpoint",
+      "status": "implemented",
+      "tui": "ArmadaClient.NotificationEndpoints.DeleteAsync",
+      "workstream": "W0.2",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
     },
     {
       "kind": "api",
@@ -2124,6 +2324,14 @@
       "tui": "ArmadaClient.Tenants.DeleteAsync",
       "workstream": "W0.2",
       "notes": "Tenants (admin) | used by TenantsScreen"
+    },
+    {
+      "kind": "api",
+      "key": "deleteTrigger",
+      "status": "implemented",
+      "tui": "ArmadaClient.Triggers.DeleteAsync",
+      "workstream": "W0.2",
+      "notes": "Triggers"
     },
     {
       "kind": "api",
@@ -2447,6 +2655,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateEmployeeInbox",
+      "status": "implemented",
+      "tui": "ArmadaClient.EmployeeInbox.EnumerateAsync",
+      "workstream": "W0.2",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateEmployeeRevisions",
       "status": "implemented",
       "tui": "ArmadaClient.Employees.EnumerateRevisionsAsync",
@@ -2631,6 +2847,22 @@
     },
     {
       "kind": "api",
+      "key": "enumerateNotificationDeliveries",
+      "status": "implemented",
+      "tui": "ArmadaClient.NotificationEndpoints.EnumerateDeliveriesAsync",
+      "workstream": "W0.2",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateNotificationEndpoints",
+      "status": "implemented",
+      "tui": "ArmadaClient.NotificationEndpoints.EnumerateAsync",
+      "workstream": "W0.2",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateObjectives",
       "status": "implemented",
       "tui": "ArmadaClient.Objectives.EnumerateAsync",
@@ -2676,6 +2908,14 @@
       "tui": "ArmadaClient.Releases.EnumerateAsync",
       "workstream": "W0.2",
       "notes": "Releases"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateReports",
+      "status": "implemented",
+      "tui": "ArmadaClient.Reports.EnumerateAsync",
+      "workstream": "W0.2",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
     },
     {
       "kind": "api",
@@ -2735,6 +2975,22 @@
     },
     {
       "kind": "api",
+      "key": "enumerateStandingOrderRevisions",
+      "status": "implemented",
+      "tui": "ArmadaClient.StandingOrders.EnumerateRevisionsAsync",
+      "workstream": "W0.2",
+      "notes": "Standing orders and wakes (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateStandingOrders",
+      "status": "implemented",
+      "tui": "ArmadaClient.StandingOrders.EnumerateAsync",
+      "workstream": "W0.2",
+      "notes": "Standing orders and wakes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateTeamConnections",
       "status": "implemented",
       "tui": "ArmadaClient.Organization.EnumerateTeamConnectionsAsync",
@@ -2783,6 +3039,22 @@
     },
     {
       "kind": "api",
+      "key": "enumerateTriggerFires",
+      "status": "implemented",
+      "tui": "ArmadaClient.Triggers.EnumerateFiresAsync",
+      "workstream": "W0.2",
+      "notes": "Triggers"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateTriggers",
+      "status": "implemented",
+      "tui": "ArmadaClient.Triggers.EnumerateAsync",
+      "workstream": "W0.2",
+      "notes": "Triggers"
+    },
+    {
+      "kind": "api",
       "key": "enumerateVesselHealth",
       "status": "implemented",
       "tui": "ArmadaClient.VesselHealth.EnumerateAsync",
@@ -2804,6 +3076,14 @@
       "tui": "ArmadaClient.Voyages.EnumerateProgressAsync",
       "workstream": "W0.2",
       "notes": "Voyages"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateWakes",
+      "status": "implemented",
+      "tui": "ArmadaClient.Wakes.EnumerateAsync",
+      "workstream": "W0.2",
+      "notes": "Standing orders and wakes (2.0.0)"
     },
     {
       "kind": "api",
@@ -3135,6 +3415,14 @@
     },
     {
       "kind": "api",
+      "key": "getDeliveryPreferences",
+      "status": "implemented",
+      "tui": "ArmadaClient.Inbox.GetPreferencesAsync",
+      "workstream": "W0.2",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getDeployment",
       "status": "implemented",
       "tui": "ArmadaClient.Deployments.GetAsync",
@@ -3175,6 +3463,14 @@
     },
     {
       "kind": "api",
+      "key": "getEmployeeDesk",
+      "status": "implemented",
+      "tui": "ArmadaClient.EmployeeInbox.GetDeskAsync",
+      "workstream": "W0.2",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getEmployeeDuties",
       "status": "implemented",
       "tui": "ArmadaClient.Employees.GetDutiesAsync",
@@ -3204,6 +3500,14 @@
       "tui": "ArmadaClient.A2AManagement.GetEmployeeMcpToolAsync",
       "workstream": "W0.2",
       "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
+      "key": "getEmployeeNote",
+      "status": "implemented",
+      "tui": "ArmadaClient.Memories.GetEmployeeNoteAsync",
+      "workstream": "W0.2",
+      "notes": "Employee memory (2.0.0)"
     },
     {
       "kind": "api",
@@ -3575,6 +3879,14 @@
     },
     {
       "kind": "api",
+      "key": "getNotificationEndpoint",
+      "status": "implemented",
+      "tui": "ArmadaClient.NotificationEndpoints.GetAsync",
+      "workstream": "W0.2",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getObjective",
       "status": "implemented",
       "tui": "ArmadaClient.Objectives.GetAsync",
@@ -3636,6 +3948,14 @@
       "tui": "ArmadaClient.Pipelines.GetAsync",
       "workstream": "W0.2",
       "notes": "Pipelines"
+    },
+    {
+      "kind": "api",
+      "key": "getPlanFit",
+      "status": "implemented",
+      "tui": "ArmadaClient.Envelopes.ReadFitAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -3764,6 +4084,14 @@
       "tui": "ArmadaClient.A2AManagement.GetRemoteEmployeeAsync",
       "workstream": "W0.2",
       "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
+      "key": "getReport",
+      "status": "implemented",
+      "tui": "ArmadaClient.Reports.GetAsync",
+      "workstream": "W0.2",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
     },
     {
       "kind": "api",
@@ -3919,6 +4247,14 @@
     },
     {
       "kind": "api",
+      "key": "getStandingOrder",
+      "status": "implemented",
+      "tui": "ArmadaClient.StandingOrders.GetAsync",
+      "workstream": "W0.2",
+      "notes": "Standing orders and wakes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getStatus",
       "status": "implemented",
       "tui": "ArmadaClient.Status.GetAsync",
@@ -3972,6 +4308,22 @@
       "tui": "ArmadaClient.Retune.GetTrialAsync",
       "workstream": "W0.2",
       "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "getTrigger",
+      "status": "implemented",
+      "tui": "ArmadaClient.Triggers.GetAsync",
+      "workstream": "W0.2",
+      "notes": "Triggers"
+    },
+    {
+      "kind": "api",
+      "key": "getTriggerFire",
+      "status": "implemented",
+      "tui": "ArmadaClient.Triggers.GetFireAsync",
+      "workstream": "W0.2",
+      "notes": "Triggers"
     },
     {
       "kind": "api",
@@ -4204,6 +4556,14 @@
       "tui": "ArmadaClient.Concurrency.GetVoyageTreeAsync",
       "workstream": "W0.2",
       "notes": "Voyages: mission tree"
+    },
+    {
+      "kind": "api",
+      "key": "getWake",
+      "status": "implemented",
+      "tui": "ArmadaClient.Wakes.GetAsync",
+      "workstream": "W0.2",
+      "notes": "Standing orders and wakes (2.0.0)"
     },
     {
       "kind": "api",
@@ -4527,6 +4887,14 @@
     },
     {
       "kind": "api",
+      "key": "listEmployeeMemory",
+      "status": "implemented",
+      "tui": "ArmadaClient.Memories.ListEmployeeAsync",
+      "workstream": "W0.2",
+      "notes": "Employee memory (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "listEmployeeToolGrants",
       "status": "implemented",
       "tui": "ArmadaClient.ToolServers.ListGrantsAsync",
@@ -4719,6 +5087,14 @@
     },
     {
       "kind": "api",
+      "key": "listNotificationEvents",
+      "status": "implemented",
+      "tui": "ArmadaClient.NotificationEndpoints.ListEventsAsync",
+      "workstream": "W0.2",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "listObjectiveVersions",
       "status": "implemented",
       "tui": "ArmadaClient.Releases.ListObjectiveVersionsAsync",
@@ -4863,6 +5239,14 @@
     },
     {
       "kind": "api",
+      "key": "listScratchDirectory",
+      "status": "implemented",
+      "tui": "ArmadaClient.ScratchWorkspaces.ListDirectoryAsync",
+      "workstream": "W0.2",
+      "notes": "Workspace"
+    },
+    {
+      "kind": "api",
       "key": "listScratchWorkspaces",
       "status": "implemented",
       "tui": "ArmadaClient.ScratchWorkspaces.ListAsync",
@@ -4948,6 +5332,14 @@
       "tui": "ArmadaClient.Harbors.ListToolchainsAsync",
       "workstream": "W0.2",
       "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "listTriggers",
+      "status": "implemented",
+      "tui": "ArmadaClient.Triggers.ListAsync",
+      "workstream": "W0.2",
+      "notes": "Triggers"
     },
     {
       "kind": "api",
@@ -5140,6 +5532,14 @@
       "tui": "ArmadaClient.Workspace.OpenTerminalAsync",
       "workstream": "W0.2",
       "notes": "Workspace"
+    },
+    {
+      "kind": "api",
+      "key": "pauseStandingOrder",
+      "status": "implemented",
+      "tui": "ArmadaClient.StandingOrders.PauseAsync",
+      "workstream": "W0.2",
+      "notes": "Standing orders and wakes (2.0.0)"
     },
     {
       "kind": "api",
@@ -5631,6 +6031,14 @@
     },
     {
       "kind": "api",
+      "key": "resumeStandingOrder",
+      "status": "implemented",
+      "tui": "ArmadaClient.StandingOrders.ResumeAsync",
+      "workstream": "W0.2",
+      "notes": "Standing orders and wakes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "retireEmployee",
       "status": "implemented",
       "tui": "ArmadaClient.Employees.RetireAsync",
@@ -5943,6 +6351,14 @@
     },
     {
       "kind": "api",
+      "key": "setDeliveryPreferences",
+      "status": "implemented",
+      "tui": "ArmadaClient.Inbox.SetPreferencesAsync",
+      "workstream": "W0.2",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "setEmployeeCliPermissionPolicy",
       "status": "implemented",
       "tui": "ArmadaClient.CliPermissions.SetEmployeePolicyAsync",
@@ -6143,6 +6559,22 @@
     },
     {
       "kind": "api",
+      "key": "testNotificationEndpoint",
+      "status": "implemented",
+      "tui": "ArmadaClient.NotificationEndpoints.TestAsync",
+      "workstream": "W0.2",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "testTrigger",
+      "status": "implemented",
+      "tui": "ArmadaClient.Triggers.TestAsync",
+      "workstream": "W0.2",
+      "notes": "Triggers"
+    },
+    {
+      "kind": "api",
       "key": "transitionMission",
       "status": "implemented",
       "tui": "ArmadaClient.Missions.TransitionAsync",
@@ -6271,6 +6703,14 @@
     },
     {
       "kind": "api",
+      "key": "updateEmployeeNote",
+      "status": "implemented",
+      "tui": "ArmadaClient.Memories.UpdateEmployeeNoteAsync",
+      "workstream": "W0.2",
+      "notes": "Employee memory (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "updateEmployeeTemplate",
       "status": "implemented",
       "tui": "ArmadaClient.EmployeeTemplates.UpdateAsync",
@@ -6364,6 +6804,14 @@
       "tui": "ArmadaClient.ModelProfiles.UpdateAsync",
       "workstream": "W0.2",
       "notes": "Model Probes"
+    },
+    {
+      "kind": "api",
+      "key": "updateNotificationEndpoint",
+      "status": "implemented",
+      "tui": "ArmadaClient.NotificationEndpoints.UpdateAsync",
+      "workstream": "W0.2",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
     },
     {
       "kind": "api",
@@ -6479,6 +6927,14 @@
     },
     {
       "kind": "api",
+      "key": "updateStandingOrder",
+      "status": "implemented",
+      "tui": "ArmadaClient.StandingOrders.UpdateAsync",
+      "workstream": "W0.2",
+      "notes": "Standing orders and wakes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "updateTenant",
       "status": "implemented",
       "tui": "ArmadaClient.Tenants.UpdateAsync",
@@ -6492,6 +6948,14 @@
       "tui": "ArmadaClient.ToolServers.UpdateAsync",
       "workstream": "W0.2",
       "notes": "Tool servers (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "updateTrigger",
+      "status": "implemented",
+      "tui": "ArmadaClient.Triggers.UpdateAsync",
+      "workstream": "W0.2",
+      "notes": "Triggers"
     },
     {
       "kind": "api",
@@ -6588,6 +7052,14 @@
       "tui": "ArmadaClient.RuntimeLogins.VerifyAsync",
       "workstream": "W0.2",
       "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
+      "key": "wakeStandingOrder",
+      "status": "implemented",
+      "tui": "ArmadaClient.StandingOrders.WakeAsync",
+      "workstream": "W0.2",
+      "notes": "Standing orders and wakes (2.0.0)"
     },
     {
       "kind": "api",
@@ -7303,10 +7775,58 @@
     },
     {
       "kind": "setting",
+      "key": "settings.retention.inboxItemRetentionDays",
+      "status": "implemented",
+      "tui": "ServerSettingsScreen",
+      "workstream": "AG-6.24",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
       "key": "settings.retention.jobRetentionDays",
       "status": "implemented",
       "tui": "ServerSettingsScreen",
       "workstream": "W7.7",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.notificationDeliveryRetentionDays",
+      "status": "implemented",
+      "tui": "ServerSettingsScreen",
+      "workstream": "AG-6.24",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.reportArchiveAfterDays",
+      "status": "implemented",
+      "tui": "ServerSettingsScreen",
+      "workstream": "AG-6.24",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.reportDeleteAfterDays",
+      "status": "implemented",
+      "tui": "ServerSettingsScreen",
+      "workstream": "AG-6.24",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.triggerFireRetentionDays",
+      "status": "implemented",
+      "tui": "ServerSettingsScreen",
+      "workstream": "AG-6.24",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.wakeRetentionDays",
+      "status": "implemented",
+      "tui": "ServerSettingsScreen",
+      "workstream": "AG-6.24",
       "notes": ""
     },
     {

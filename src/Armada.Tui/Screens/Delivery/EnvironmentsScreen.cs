@@ -97,7 +97,7 @@ namespace Armada.Tui.Screens.Delivery
         protected override void BuildColumns(ArmadaGrid<DeploymentEnvironment> grid)
         {
             grid.AddColumn(new GridColumn<DeploymentEnvironment>("name", "Environment", e => e.Name + "  (" + T(e.IsDefault ? "Default target" : "Non-default") + ", " + T(e.Active ? "Active" : "Inactive") + ")") { Weight = 3, MinWidth = 16, Sortable = true, Pinned = true });
-            grid.AddColumn(new GridColumn<DeploymentEnvironment>("kind", "Kind", e => e.Kind.ToString()) { Width = 15, Sortable = true });
+            grid.AddColumn(new GridColumn<DeploymentEnvironment>("kind", "Kind", e => Context.Loc.T(e.Kind.ToString())) { Width = 15, Sortable = true });
             grid.AddColumn(new GridColumn<DeploymentEnvironment>("vessel", "Vessel", e => EntityLookups.Name(_Vessels, e.VesselId)) { Weight = 2, Sortable = true });
             grid.AddColumn(new GridColumn<DeploymentEnvironment>("baseUrl", "Base URL", e => EntityUi.Dash(e.BaseUrl)) { Weight = 2, Sortable = true });
             grid.AddColumn(new GridColumn<DeploymentEnvironment>("health", "Health", e => EntityUi.Dash(e.HealthEndpoint)) { Weight = 2, Sortable = true });

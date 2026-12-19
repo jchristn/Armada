@@ -1,0 +1,7 @@
+/* Tool servers (AG-6.25). Everything else comes from App.css. */
+.tool-server-secret { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 0.5rem; align-items: end; }
+.tool-server-notes { margin: 0; padding-left: 1.1rem; }
+.tool-server-notes li + li { margin-top: 0.35rem; }
+.tool-server-tools { display: flex; flex-wrap: wrap; gap: 0.35rem; list-style: none; margin: 0; padding: 0; }
+.tool-server-effects { display: grid; gap: 0.35rem; }
+@media (max-width: 480px) { .tool-server-secret { grid-template-columns: minmax(0, 1fr); } }

@@ -72,6 +72,24 @@ namespace Armada.Core.Enums
         /// Package registries (MaxRegistries).
         /// </summary>
         [EnumMember(Value = "Registries")]
-        Registries
+        Registries,
+
+        /// <summary>
+        /// Triggers (AG-5.16).
+        /// </summary>
+        [EnumMember(Value = "Triggers")]
+        Triggers,
+
+        /// <summary>
+        /// Standing orders in force (AG-5.5).
+        /// </summary>
+        [EnumMember(Value = "StandingOrders")]
+        StandingOrders,
+
+        /// <summary>
+        /// Wakes in the last 24 hours (AG-5.6).
+        /// </summary>
+        [EnumMember(Value = "WakesPerDay")]
+        WakesPerDay
     }
 }

@@ -131,7 +131,7 @@ namespace Armada.Tui.Screens.Kit
                     parts.Add(loc.T("Any captain on login") + " " + Name(target.LoginId, loginName));
                     break;
                 default:
-                    parts.Add(loc.T(lowest ? "Lowest usage" : "Any") + " " + (target.Runtime.HasValue ? Armada.Tui.Screens.Build.CaptainForm.RuntimeLabel(target.Runtime.Value) : "-") + (!String.IsNullOrEmpty(target.Model) ? " (" + target.Model + ")" : ""));
+                    parts.Add(loc.T(lowest ? "Lowest usage" : "Any") + " " + (target.Runtime.HasValue ? loc.T(Armada.Tui.Screens.Build.CaptainForm.RuntimeLabel(target.Runtime.Value)) : "-") + (!String.IsNullOrEmpty(target.Model) ? " (" + target.Model + ")" : ""));
                     break;
             }
 

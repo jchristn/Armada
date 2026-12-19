@@ -1,7 +1,7 @@
 import { useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { answerInboxItem, enumerateProposals, getInboxItem, isApiStatus } from 'armada-ai-client';
+import { answerInboxItem, enumerateProposals, getInboxItem, getMission, isApiStatus } from 'armada-ai-client';
 import { readAllPages } from '@dashboard/lib/askPaging';
 import type { CliPermissionRequest, InboxItem, InboxItemDetail, InboxSeverity, ModelAlertSuggestedAction, Proposal } from 'armada-ai-client/types/models';
 import { inboxItemDetail, inboxItemTitle } from '@dashboard/lib/deploymentApprovalLabel';
@@ -25,6 +25,7 @@ import { StatusBadge } from '../ui/StatusBadge';
 import { DecisionStatus } from './DecisionStatus';
 import { ProposalCard } from './ProposalCard';
 import { ReviewSheet, type ReviewVerdict } from './ReviewSheet';
+import { PlanSlices } from '../plan/PlanSlices';
 import { SnoozeButton } from './SnoozeButton';
 
 function severityColor(severity: InboxSeverity): keyof Palette {
@@ -126,12 +127,27 @@ function ProposalApproval({ item, target, onChanged }: { item: InboxItem; target
   );
 }
 
-/** A mission review: Review opens the verdict sheet (feedback plus four verdicts). */
+/**
+ * Whether a mission under review is a Plan stage, whose slices are what the person approves. When that cannot be read the
+ * slices are asked for anyway, so a plan is never approved without a word that they are missing.
+ */
+function useIsPlan(missionId: string): boolean {
+  const [plan, setPlan] = useState(false);
+  useEffect(() => {
+    let active = true;
+    if (!isLegacyServer()) getMission(missionId).then((mission) => { if (active) setPlan(mission?.duty === 'Plan'); }).catch(() => { if (active) setPlan(true); });
+    return () => { active = false; };
+  }, [missionId]);
+  return plan;
+}
+
+/** A mission review: Review opens the verdict sheet (feedback plus four verdicts). A plan shows its slices first. */
 function ReviewApproval({ item, target, onChanged }: { item: InboxItem; target: Extract<ApprovalTarget, { kind: 'review' }>; onChanged: () => void }) {
   const { t } = useLocale();
   const { decision, busy, decide } = useItemDecision(item, target.missionId);
   const [open, setOpen] = useState(false);
   const title = item.entityName || item.title;
+  const isPlan = useIsPlan(target.missionId);
 
   async function submit(verdict: ReviewVerdict) {
     setOpen(false);
@@ -143,6 +159,7 @@ function ReviewApproval({ item, target, onChanged }: { item: InboxItem; target: 
     <View style={styles.inner}>
       <ItemHeader item={item} openLabel={t('Open')} />
       <CliPermissionCountdown expiresUtc={item.expiresUtc} active timeoutDecision={item.timeoutDecision ?? undefined} />
+      {isPlan ? <PlanSlices missionId={target.missionId} /> : null}
       <DecisionStatus decision={decision} />
       <View style={styles.actions}>
         <ItemSnooze item={item} disabled={busy} />
@@ -257,7 +274,12 @@ export function InterventionCard({ item, onChanged }: ApprovalCardProps) {
           disabledReason: action.available ? null : action.unavailableReason ?? t('Not available'),
           send: () => answerInboxItem(item.id!, { option: 'apply', choice: action.action }),
         }))
-      : [];
+      : item.kind === INBOX_KINDS.wakeAttention && item.id
+        ? [
+            { key: 'resume', action: t('Resume the order'), confirm: t('The order goes back to its schedule.'), done: t('Answered "{{title}}".', { title }), danger: false, send: () => answerInboxItem(item.id!, { option: 'resume' }) },
+            { key: 'pause', action: t('Pause the order'), confirm: t('The order stops waking until someone resumes it.'), done: t('Answered "{{title}}".', { title }), danger: false, send: () => answerInboxItem(item.id!, { option: 'pause' }) },
+          ]
+        : [];
 
   async function run(fix: ItemFix) {
     setConfirming(null);

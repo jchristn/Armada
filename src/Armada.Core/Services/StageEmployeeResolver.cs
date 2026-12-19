@@ -76,6 +76,7 @@ namespace Armada.Core.Services
         /// <exception cref="ArgumentNullException">Thrown when request is null.</exception>
         /// <exception cref="ArgumentException">Thrown when no employee has the id or name assigned, the employee assigned is retired, or
         /// it does not have the duty asked for.</exception>
+        /// <exception cref="NoEmployeeForDutyException">Thrown when the duty has no built-in employee and nobody who could be chosen has it.</exception>
         public async Task<StageEmployeeResolution> ResolveAsync(StageEmployeeRequest request, CancellationToken token = default)
         {
             if (request == null) throw new ArgumentNullException(nameof(request));
@@ -108,7 +109,19 @@ namespace Armada.Core.Services
                 await ReadOrganizationAsync(request, duty.Value, facts, token).ConfigureAwait(false);
             if (facts.Assigned == null && facts.StageEmployee == null && duty.HasValue)
                 facts.BuiltIn = await EmployeeScopeLookup.ReadBuiltInAsync(_Database, request.TenantId, duty.Value, token).ConfigureAwait(false);
-            return Decide(facts);
+            // Research and Triage have no built-in employee to fall back to, so a person's work looks for a shared one too, and
+            // work that still finds nobody is refused instead of running as no one.
+            bool ownOnly = duty.HasValue && duty.Value != DutyEnum.General && Enum.IsDefined(duty.Value) && DutyCatalog.For(duty.Value).BuiltInEmployeeName == null;
+            if (ownOnly && facts.Assigned == null && facts.StageEmployee == null && facts.Nearest == null && facts.Shared == null && String.IsNullOrEmpty(request.DispatchingEmployeeId))
+            {
+                string tenantId = String.IsNullOrEmpty(request.TenantId) ? Constants.DefaultTenantId : request.TenantId;
+                List<Employee> shared = await SharedAsync(tenantId, null, duty!.Value, request.UserId, token).ConfigureAwait(false);
+                if (shared.Count > 0) facts.Shared = (await RankAsync(tenantId, shared, duty.Value, token).ConfigureAwait(false))[0];
+            }
+
+            StageEmployeeResolution decided = Decide(facts);
+            if (ownOnly && decided.Employee == null) throw new NoEmployeeForDutyException(duty!.Value);
+            return decided;
         }
 
         /// <summary>
@@ -301,7 +314,7 @@ namespace Armada.Core.Services
             return candidates.Where(e => Levels(e, dispatcherId, byId) == nearest).ToList();
         }
 
-        private async Task<List<Employee>> SharedAsync(string tenantId, string dispatcherId, DutyEnum duty, string? userId, CancellationToken token)
+        private async Task<List<Employee>> SharedAsync(string tenantId, string? dispatcherId, DutyEnum duty, string? userId, CancellationToken token)
         {
             return (await _Database.Employees.EnumerateAsync(ScopedEnumerationFilter.ForTenant(tenantId), new EmployeeCriteria { Shared = true, Duty = duty, ExcludeRetired = true }, token).ConfigureAwait(false))
                 .Where(e => e.Id != dispatcherId && Fits(e, duty, userId)).ToList();

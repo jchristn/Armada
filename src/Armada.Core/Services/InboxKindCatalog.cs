@@ -32,6 +32,7 @@ namespace Armada.Core.Services
         private const string _Comment = "comment";
         private const string _Deployment = "deploymentId";
         private const string _Mission = "missionId";
+        private const string _Order = "standingOrderId";
         private const string _Request = "requestId";
 
         #endregion
@@ -131,6 +132,15 @@ namespace Armada.Core.Services
                 new InboxKind { Name = InboxItemKinds.KeyExpiry, Tier = InboxTierEnum.Notice, Delivery = InboxDeliveryEnum.List, IdPrefix = Constants.SecretIdPrefix },
                 // Settled on the page of the release, after the repositories were updated by hand.
                 new InboxKind { Name = InboxItemKinds.PropagationLeft, Tier = InboxTierEnum.Decision, Delivery = InboxDeliveryEnum.List, IdPrefix = Constants.PropagationIdPrefix },
+                new InboxKind
+                {
+                    Name = InboxItemKinds.WakeAttention, Tier = InboxTierEnum.Decision, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.WakeIdPrefix, AnsweredIn = everywhere,
+                    Options = new[]
+                    {
+                        new InboxOption { Name = "resume", Tool = "resume_standing_order", ItemArgument = _Order, ReasonArgument = "reason" },
+                        new InboxOption { Name = "pause", Tool = "pause_standing_order", ItemArgument = _Order, ReasonArgument = "reason" }
+                    }
+                },
                 new InboxKind
                 {
                     Name = InboxItemKinds.Failed, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.MissionIdPrefix, AnsweredIn = everywhere,

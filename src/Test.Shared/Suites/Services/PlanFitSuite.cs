@@ -180,7 +180,7 @@ namespace Test.Shared.Suites.Services
             AssertEqual(MissionStatusEnum.Failed, architect.Status, "the second failure fails the stage");
             AssertEqual(MissionFailureKindEnum.InvalidOutput, architect.FailureKind);
             AssertEqual("Escalated,SentBack", await OutcomesAsync(h));
-            EmployeeInboxItem told = (await h.Org.Db.EmployeeInbox.EnumerateOpenByEmployeeAsync(EmployeeFixture.TenantA, h.Org.Director.Id, 10)).Single(i => i.Kind == InboxItemKindEnum.Note);
+            EmployeeInboxItem told = (await h.Org.Db.EmployeeInbox.EnumerateOpenByEmployeeAsync(EmployeeFixture.TenantA, h.Org.Director.Id, 10)).Single(i => i.Kind == InboxItemKindEnum.Escalation);
             AssertContains("did not fit twice", told.Body);
         }
 

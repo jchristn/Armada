@@ -17,6 +17,8 @@ export function rootHref(lineage: Pick<Lineage, 'rootKind' | 'rootReference'>): 
   if (!reference) return null;
   if (reference.startsWith('ath_')) return `/conversations/${encodeURIComponent(reference)}`;
   if (reference.startsWith('obj_')) return `/objectives/${encodeURIComponent(reference)}`;
+  if (reference.startsWith('sor_')) return `/standing-orders/${encodeURIComponent(reference)}`;
+  if (reference.startsWith('trg_')) return `/triggers/${encodeURIComponent(reference)}`;
   return reference.startsWith('vyg_') ? `/voyages/${encodeURIComponent(reference)}` : null;
 }
 

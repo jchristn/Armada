@@ -177,9 +177,7 @@ namespace Armada.Tui.Approvals
         {
             if (resolution == null) return "";
             Dictionary<string, object?> args = LocalizationArgs.Of("policy", Policy(loc, resolution.Effective), "source", Source(loc, resolution.Source));
-            string text = loc != null
-                ? loc.T("Effective: {{policy}} (from {{source}}).", args)
-                : "Effective: " + Policy(null, resolution.Effective) + " (from " + Source(null, resolution.Source) + ").";
+            string text = (loc ?? new LocalizationService()).T("Effective: {{policy}} (from {{source}}).", args);
             if (includeFallback && resolution.FallbackReason != null) text += " " + Fallback(loc, resolution.FallbackReason.Value);
             return text;
         }

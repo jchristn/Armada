@@ -132,7 +132,7 @@ namespace Armada.Tui.Screens.Operations
                     foreach (VesselSetupChecklistItem item in readiness.SetupChecklist)
                     {
                         doc.Add(StyledText.From((item.IsSatisfied ? "[x] " : "[ ] ") + item.Title + "  ", theme.Text)
-                            .Append(StyledText.From(item.IsSatisfied ? doc.Loc.T("Done") : item.Severity.ToString(), item.IsSatisfied ? theme.Success : theme.Warning)));
+                            .Append(StyledText.From(doc.Loc.T(item.IsSatisfied ? "Done" : item.Severity.ToString()), item.IsSatisfied ? theme.Success : theme.Warning)));
                         doc.Text("    " + item.Message, theme.Muted);
                         if (!item.IsSatisfied && !String.IsNullOrEmpty(item.ActionLabel) && !String.IsNullOrEmpty(item.ActionRoute))
                             doc.Text("    " + item.ActionLabel + ": " + item.ActionRoute, theme.Info);
@@ -145,7 +145,7 @@ namespace Armada.Tui.Screens.Operations
                 foreach (VesselReadinessIssue issue in readiness.Issues)
                 {
                     CellStyle sev = issue.Severity == ReadinessSeverityEnum.Error ? theme.Error : issue.Severity == ReadinessSeverityEnum.Warning ? theme.Warning : theme.Info;
-                    doc.Add(StyledText.From("[" + issue.Severity + "] ", sev).Append(StyledText.From(issue.Title, theme.Text.WithAttribute(CellAttributes.Bold, true))));
+                    doc.Add(StyledText.From("[" + doc.Loc.T(issue.Severity.ToString()) + "] ", sev).Append(StyledText.From(issue.Title, theme.Text.WithAttribute(CellAttributes.Bold, true))));
                     doc.Text("    " + issue.Message, theme.Muted);
                     if (!String.IsNullOrEmpty(issue.RelatedValue)) doc.Text("    " + issue.RelatedValue + ProviderSuffix(issue.InputProvider), theme.Code);
                 }

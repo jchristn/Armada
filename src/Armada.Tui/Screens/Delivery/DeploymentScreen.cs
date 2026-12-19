@@ -162,9 +162,9 @@ namespace Armada.Tui.Screens.Delivery
             Executions.MultiSelect = false;
             Executions.EmptyText = "No runbook executions are linked to this deployment yet.";
             Executions.AddColumn(new GridColumn<RunbookExecution>("title", "Title", e => e.Title) { Weight = 3, Sortable = true });
-            Executions.AddColumn(new GridColumn<RunbookExecution>("status", "Status", e => StatusBadge.Label(e.Status)) { Width = 14, Sortable = true, Style = (e, t) => StatusBadge.Style(e.Status, t) });
+            Executions.AddColumn(new GridColumn<RunbookExecution>("status", "Status", e => StatusBadge.Label(e.Status, Context.Loc)) { Width = 14, Sortable = true, Style = (e, t) => StatusBadge.Style(e.Status, t) });
             Executions.AddColumn(new GridColumn<RunbookExecution>("environment", "Environment", e => String.IsNullOrEmpty(e.EnvironmentName) ? T("No environment") : e.EnvironmentName!) { Weight = 2 });
-            Executions.AddColumn(new GridColumn<RunbookExecution>("checkType", "Check Type", e => e.CheckType.HasValue ? e.CheckType.Value.ToString() : T("No check type")) { Weight = 2 });
+            Executions.AddColumn(new GridColumn<RunbookExecution>("checkType", "Check Type", e => T(e.CheckType.HasValue ? e.CheckType.Value.ToString() : "No check type")) { Weight = 2 });
             Executions.AddColumn(new GridColumn<RunbookExecution>("id", "ID", e => e.Id) { Width = 26 });
             Executions.Activated += (s, e) => Context.Navigate("/runbooks/" + e.RunbookId + "?executionId=" + Uri.EscapeDataString(e.Id));
             AddPanel("runbooks", "Runbook Executions", Executions);

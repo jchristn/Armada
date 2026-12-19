@@ -25,6 +25,11 @@ namespace Armada.Core.Services
         /// </summary>
         public Armada.Core.Services.Interfaces.IReleaseApprovalReader? Approvals { get; set; } = null;
 
+        /// <summary>
+        /// Called when a release ships for the first time. Null for none.
+        /// </summary>
+        public Action<Release>? OnPublished { get; set; } = null;
+
         private readonly string _Header = "[ReleaseService] ";
         private readonly DatabaseDriver _Database;
         private readonly WorkflowProfileService _WorkflowProfiles;
@@ -108,6 +113,7 @@ namespace Armada.Core.Services
 
             release = await _Database.Releases.CreateAsync(release, token).ConfigureAwait(false);
             _Logging.Info(_Header + "created release " + release.Id + " for vessel " + release.VesselId);
+            Published(release, false);
             return release;
         }
 
@@ -128,9 +134,11 @@ namespace Armada.Core.Services
                 ?? throw new KeyNotFoundException("Release not found.");
 
             ResolvedReleaseDraft draft = await ResolveDraftAsync(auth, existing, request, token).ConfigureAwait(false);
+            bool published = existing.PublishedUtc.HasValue;
             ApplyDraft(existing, draft, preserveExistingPublishedUtc: true);
             existing = await _Database.Releases.UpdateAsync(existing, token).ConfigureAwait(false);
             _Logging.Info(_Header + "updated release " + existing.Id);
+            Published(existing, published);
             return existing;
         }
 
@@ -164,9 +172,11 @@ namespace Armada.Core.Services
             };
 
             ResolvedReleaseDraft draft = await ResolveDraftAsync(auth, existing, request, token).ConfigureAwait(false);
+            bool published = existing.PublishedUtc.HasValue;
             ApplyDraft(existing, draft, preserveExistingPublishedUtc: true);
             existing = await _Database.Releases.UpdateAsync(existing, token).ConfigureAwait(false);
             _Logging.Info(_Header + "refreshed release " + existing.Id);
+            Published(existing, published);
             return existing;
         }
 
@@ -341,6 +351,19 @@ namespace Armada.Core.Services
             {
                 string? refusal = await DependentUpdates.ReleaseRefusalAsync(tenantId, vessel.Id, version, lineage, approval, token).ConfigureAwait(false);
                 if (refusal != null) throw new InvalidOperationException(refusal);
+            }
+        }
+
+        private void Published(Release release, bool before)
+        {
+            if (before || release.Status != ReleaseStatusEnum.Shipped || !release.PublishedUtc.HasValue) return;
+            try
+            {
+                OnPublished?.Invoke(release);
+            }
+            catch (Exception ex)
+            {
+                _Logging.Warn(_Header + "release listener failed for " + release.Id + ": " + ex.Message);
             }
         }
 

@@ -1,11 +1,13 @@
 namespace Armada.Client
 {
     using System;
+    using System.Collections.Generic;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Client.Http;
     using Armada.Core.Client;
     using Armada.Core.Models;
+    using Armada.Core.Services;
 
     /// <summary>
     /// Scratch workspaces (AG-6.8): the directories of missions that need files and no repository.
@@ -85,13 +87,42 @@ namespace Armada.Client
         /// </summary>
         /// <param name="id">Scratch workspace id (swk_ prefix).</param>
         /// <param name="path">Directory inside the workspace, or null for its root.</param>
+        /// <param name="page">Paging (page size 1 to 1000); null is the server default (first page of 10).</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The listing.</returns>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
         [DashboardExport("getScratchTree")]
-        public Task<WorkspaceTreeResult?> GetTreeAsync(string id, string? path = null, CancellationToken token = default)
+        public Task<WorkspaceTreeResult?> GetTreeAsync(string id, string? path = null, EnumerationQuery? page = null, CancellationToken token = default)
         {
-            return _Transport.GetAsync<WorkspaceTreeResult>($"/api/v1/workspace/scratch/{ArmadaQueryString.Escape(id)}/tree" + (path == null ? "" : "?path=" + ArmadaQueryString.Escape(path)), null, token);
+            List<string> parts = new List<string>();
+            if (!String.IsNullOrEmpty(path)) parts.Add("path=" + ArmadaQueryString.Escape(path));
+            parts.AddRange(PagingArguments.Parts(page));
+            return _Transport.GetAsync<WorkspaceTreeResult>($"/api/v1/workspace/scratch/{ArmadaQueryString.Escape(id)}/tree" + (parts.Count == 0 ? "" : "?" + String.Join("&", parts)), null, token);
+        }
+
+        /// <summary>
+        /// Read every entry of one directory by walking its pages (1000 per page) explicitly.
+        /// </summary>
+        /// <param name="id">Scratch workspace id (swk_ prefix).</param>
+        /// <param name="path">Directory inside the workspace, or null for its root.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Every entry, directories first, then files.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("listScratchDirectory")]
+        public async Task<List<WorkspaceTreeEntry>> ListDirectoryAsync(string id, string? path = null, CancellationToken token = default)
+        {
+            List<WorkspaceTreeEntry> entries = new List<WorkspaceTreeEntry>();
+            EnumerationQuery query = new EnumerationQuery { MaxResults = CollectionLimits.MaxPageSize };
+            while (true)
+            {
+                token.ThrowIfCancellationRequested();
+                WorkspaceTreeResult? tree = await GetTreeAsync(id, path, query, token).ConfigureAwait(false);
+                if (tree == null || tree.Entries == null) break;
+                entries.AddRange(tree.Entries);
+                if (!query.MoveNext(tree.ContinuationToken)) break;
+            }
+
+            return entries;
         }
 
         /// <summary>

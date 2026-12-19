@@ -49,6 +49,7 @@ namespace Armada.Core.Services.Publishing
         private readonly IRemoteProtectionReader _Protection;
         private readonly IDependentUpdates _Updates;
         private readonly SemaphoreSlim _Start = new SemaphoreSlim(1, 1);
+        private readonly SemaphoreSlim _Follow = new SemaphoreSlim(1, 1);
 
         #endregion
 
@@ -82,6 +83,7 @@ namespace Armada.Core.Services.Publishing
         public void Dispose()
         {
             _Start.Dispose();
+            _Follow.Dispose();
         }
 
         /// <summary>
@@ -126,22 +128,77 @@ namespace Armada.Core.Services.Publishing
         /// <returns>Task.</returns>
         public async Task FollowAsync(CancellationToken token = default)
         {
+            await FollowEachAsync(workflow => true, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Ask GitHub now about the unfinished workflows of one repository, because it sent word that a run changed (AG-5.7). What it
+        /// sent decides nothing: the state, the commit and the conclusion are read from GitHub, as on every other pass.
+        /// </summary>
+        /// <param name="tenantId">Tenant whose trigger received the word.</param>
+        /// <param name="repository">Repository, as owner/name.</param>
+        /// <param name="runId">Run that changed.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>How many workflows were asked about.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when tenantId or repository is null or empty.</exception>
+        public async Task<int> FollowRunAsync(string tenantId, string repository, long runId, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
+            if (String.IsNullOrEmpty(repository)) throw new ArgumentNullException(nameof(repository));
+            HashSet<string> vessels = new HashSet<string>(StringComparer.Ordinal);
             foreach (ReleaseWorkflow workflow in await _Database.ReleaseWorkflows.ListUnfinishedAsync(_MaxPerPass, token).ConfigureAwait(false))
             {
-                try
-                {
-                    await FollowOneAsync(workflow, token).ConfigureAwait(false);
-                }
-                catch (Exception e) when (!(e is OperationCanceledException && token.IsCancellationRequested))
-                {
-                    _Logging.Warn(_Header + "could not follow the workflow of release " + workflow.ReleaseId + ": " + e.Message);
-                }
+                if (workflow.TenantId != tenantId || workflow.RunId.HasValue && workflow.RunId != runId) continue;
+                Vessel? vessel = await _Database.Vessels.ReadAsync(tenantId, workflow.VesselId, token).ConfigureAwait(false);
+                if (vessel != null && IsRepository(vessel, repository)) vessels.Add(vessel.Id);
             }
+
+            return vessels.Count == 0 ? 0 : await FollowEachAsync(w => w.TenantId == tenantId && vessels.Contains(w.VesselId) && (!w.RunId.HasValue || w.RunId == runId), token).ConfigureAwait(false);
         }
 
         #endregion
 
         #region Private-Methods
+
+        // One pass at a time: a run that ended is taken on once, whether the timer or a delivery of GitHub noticed it.
+        private async Task<int> FollowEachAsync(Func<ReleaseWorkflow, bool> wanted, CancellationToken token)
+        {
+            int followed = 0;
+            await _Follow.WaitAsync(token).ConfigureAwait(false);
+            try
+            {
+                foreach (ReleaseWorkflow workflow in (await _Database.ReleaseWorkflows.ListUnfinishedAsync(_MaxPerPass, token).ConfigureAwait(false)).Where(wanted))
+                {
+                    followed++;
+                    try
+                    {
+                        await FollowOneAsync(workflow, token).ConfigureAwait(false);
+                    }
+                    catch (Exception e) when (!(e is OperationCanceledException && token.IsCancellationRequested))
+                    {
+                        _Logging.Warn(_Header + "could not follow the workflow of release " + workflow.ReleaseId + ": " + e.Message);
+                    }
+                }
+            }
+            finally
+            {
+                _Follow.Release();
+            }
+
+            return followed;
+        }
+
+        private bool IsRepository(Vessel vessel, string repository)
+        {
+            try
+            {
+                return String.Equals(_Api.AddressOf(vessel).FullName, repository, StringComparison.OrdinalIgnoreCase);
+            }
+            catch (Exception e) when (e is InvalidOperationException || e is ArgumentException)
+            {
+                return false;
+            }
+        }
 
         private async Task<PublishingOutcome<ReleaseWorkflow>> StartOneAsync(AuthContext caller, string tenantId, Release release, Vessel vessel, CancellationToken token)
         {

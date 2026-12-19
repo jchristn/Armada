@@ -108,9 +108,39 @@ namespace Armada.Server.Mcp
         public string? RootLineageId { get; set; }
 
         /// <summary>
+        /// Only the wakes of this standing order (wakes only).
+        /// </summary>
+        public string? StandingOrderId { get; set; }
+
+        /// <summary>
+        /// Only the wakes with this outcome (wakes only).
+        /// </summary>
+        public Armada.Core.Enums.WakeOutcomeEnum? Outcome { get; set; }
+
+        /// <summary>
+        /// Where the entity came from: a WakeSourceEnum name for wakes, an EmployeeTemplateSourceEnum name for employee templates.
+        /// </summary>
+        public string? Source { get; set; }
+
+        /// <summary>
+        /// Only the standing orders with this action (standing_orders only).
+        /// </summary>
+        public Armada.Core.Enums.StandingOrderActionEnum? Action { get; set; }
+
+        /// <summary>
+        /// Only the wakes of this lineage (wakes only).
+        /// </summary>
+        public string? LineageId { get; set; }
+
+        /// <summary>
         /// Employee whose revisions to list (employee_revisions), or whose team connections (team_connections).
         /// </summary>
         public string? EmployeeId { get; set; }
+
+        /// <summary>
+        /// The trigger whose fires to list (trigger_fires).
+        /// </summary>
+        public string? TriggerId { get; set; }
 
         /// <summary>
         /// Only the direct reports of this employee (employees only).
@@ -121,11 +151,6 @@ namespace Armada.Server.Mcp
         /// Only employees with this duty (employees only).
         /// </summary>
         public DutyEnum? Duty { get; set; }
-
-        /// <summary>
-        /// Only templates from this source (employee_templates only).
-        /// </summary>
-        public EmployeeTemplateSourceEnum? Source { get; set; }
 
         /// <summary>Explicit tenant for standalone selection inspection; global administrators only.</summary>
         public string? TenantId { get; set; }

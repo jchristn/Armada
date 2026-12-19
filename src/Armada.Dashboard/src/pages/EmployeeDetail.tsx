@@ -8,6 +8,8 @@ import AgentCardTab from '../components/employees/AgentCardTab';
 import EmployeeDefinitionTab from '../components/employees/EmployeeDefinitionTab';
 import EmployeeFormDialog from '../components/employees/EmployeeFormDialog';
 import EmployeeHistory from '../components/employees/EmployeeHistory';
+import EmployeeIncoming from '../components/employees/EmployeeIncoming';
+import EmployeeNotes from '../components/employees/EmployeeNotes';
 import EmployeeOverview from '../components/employees/EmployeeOverview';
 import RetireEmployeeDialog from '../components/employees/RetireEmployeeDialog';
 import EmployeeAuthorityTab from '../components/executives/EmployeeAuthorityTab';
@@ -157,11 +159,16 @@ export default function EmployeeDetail() {
   const canChange = !retired && canEdit(viewer, employee);
   const canExpose = !retired && (isAdmin || isTenantAdmin || (!!employee.ownerUserId && employee.ownerUserId === user?.user?.id));
   const canFreeze = employee.status === 'Active' && (isTenantAdmin || (!!employee.ownerUserId && employee.ownerUserId === user?.user?.id));
+  const activityTabs: TabDef[] = [
+    { key: 'acts', label: 'Acts', tooltip: 'What this employee did without asking, with the permission that allowed each act.', render: () => <AgentActs employeeId={employee.id} /> },
+    { key: 'incoming', label: 'Incoming', tooltip: 'Messages, assignments and finished work that others sent it.', hidden: isRemote(employee), render: () => <EmployeeIncoming employee={employee} /> },
+    { key: 'memory', label: 'Memory', tooltip: 'The notes it keeps, who wrote each and whether it is trusted.', render: () => <EmployeeNotes employee={employee} /> },
+  ];
   const tabs: TabDef[] = [
     { key: 'overview', label: 'Overview', tooltip: 'Who this employee is, whom it reports to and what each of its duties asks for.', render: () => <EmployeeOverview employee={employee} frozen={!!freeze} canSetPolicy={!retired && (isAdmin || isTenantAdmin)} onSetPolicy={(policy) => void handlePolicy(policy)} /> },
     { key: 'definition', label: 'Definition', tooltip: 'How this employee works: its instructions, duties, skills, captains and time limits.', render: () => <EmployeeDefinitionTab employee={employee} names={names} canChange={canChange} /> },
     { key: 'authority', label: 'Permissions', tooltip: 'What this employee may do without asking a person, and what it asks for first.', render: () => <EmployeeAuthorityTab employee={employee} /> },
-    { key: 'activity', label: 'Activity', tooltip: 'What this employee did without asking, with the permission that allowed each act.', render: () => <AgentActs employeeId={employee.id} /> },
+    { key: 'activity', label: 'Activity', tooltip: 'What this employee did without asking, what others sent it and what it remembers.', render: () => <Tabs param="view" ariaLabel="Activity" tabs={activityTabs} /> },
     { key: 'history', label: 'History', tooltip: 'Every revision of the definition: what changed, who changed it and why, and the trials of new ones.', render: () => <EmployeeHistory employee={employee} names={names} canChange={canChange} onChanged={() => void load()} /> },
     { key: 'agent-card', label: 'Agent Card', tooltip: 'How other agents see this employee: the card Armada generates, what was written over it, and what to improve.', render: () => (isRemote(employee) ? <RemoteAgentPanel employee={employee} canChange={canChange} onChanged={() => void load()} /> : <AgentCardTab employee={employee} canChange={canChange} canExpose={canExpose} onEmployee={setEmployee} />) },
   ];

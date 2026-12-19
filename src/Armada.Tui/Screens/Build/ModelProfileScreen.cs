@@ -114,10 +114,10 @@ namespace Armada.Tui.Screens.Build
             if (p.Capabilities.ProbedUtc.HasValue) doc.Field("Probed", Context.Loc.FormatDateTime(p.Capabilities.ProbedUtc.Value));
 
             doc.Section("Tier");
-            doc.Field("Tier", p.Tiering.Tier?.ToString() ?? Tr("None"));
+            doc.Field("Tier", Tr(p.Tiering.Tier?.ToString() ?? "None"));
             if (p.Tiering.SuggestedTier.HasValue)
             {
-                doc.Field("Suggested tier", p.Tiering.SuggestedTier.Value.ToString());
+                doc.Field("Suggested tier", Tr(p.Tiering.SuggestedTier.Value.ToString()));
                 if (!String.IsNullOrEmpty(p.Tiering.SuggestedReason)) doc.Field("Why", p.Tiering.SuggestedReason);
                 if (p.Tiering.SuggestedSamples.HasValue) doc.Field("Samples", p.Tiering.SuggestedSamples.Value.ToString(CultureInfo.InvariantCulture));
                 doc.Note("A suggestion never changes routing until an administrator applies it (Needs You, or Edit here).");

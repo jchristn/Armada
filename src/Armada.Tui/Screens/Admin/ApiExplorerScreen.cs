@@ -621,7 +621,7 @@ namespace Armada.Tui.Screens.Admin
             return null;
         }
 
-        private static async Task<ApiExplorerResponse> ReadResponseAsync(HttpResponseMessage response, ApiExplorerRequestPreview request, CancellationToken token)
+        private async Task<ApiExplorerResponse> ReadResponseAsync(HttpResponseMessage response, ApiExplorerRequestPreview request, CancellationToken token)
         {
             ApiExplorerResponse result = new ApiExplorerResponse();
             result.Request = request;
@@ -646,7 +646,7 @@ namespace Armada.Tui.Screens.Admin
                 byte[] bytes = await response.Content.ReadAsByteArrayAsync(token).ConfigureAwait(false);
                 result.SizeBytes = bytes.LongLength;
                 string type = String.IsNullOrEmpty(result.ContentType) ? "application/octet-stream" : result.ContentType;
-                result.Body = bytes.Length == 0 ? "" : "Binary response (" + type + ", " + bytes.Length + " bytes)";
+                result.Body = bytes.Length == 0 ? "" : Context.Loc.T("Binary response ({{type}}, {{count}} bytes)", LocalizationArgs.Of("type", type, "count", Context.Loc.FormatNumber(bytes.LongLength)));
             }
 
             return result;

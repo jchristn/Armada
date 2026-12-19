@@ -42,7 +42,8 @@ namespace Test.Shared.Suites.E2E
                 Case("stale", "An approval whose basis has moved runs nothing", TestTags.Negative, StaleAsync),
                 Case("runs_never_answer", "No run answers, snoozes or reads an inbox item, and another tenant does not find it", TestTags.Negative, RunsNeverAnswerAsync),
                 Case("checked_again", "The arguments are checked again when the act is approved", TestTags.Negative, CheckedAgainAsync),
-                Case("no_auto_approve", "The switch of 1.x is refused and the answer names what replaced it", TestTags.Negative, NoAutoApproveAsync)
+                Case("no_auto_approve", "The switch of 1.x is refused and the answer names what replaced it", TestTags.Negative, NoAutoApproveAsync),
+                Case("standing_order_person_behind", "A standing order's dispatch acts for the person who set it: inside the authority for one who could, refused for one who could not (AG-5.5)", TestTags.Negative, StandingOrderAsync)
             });
         }
 
@@ -324,6 +325,55 @@ namespace Test.Shared.Suites.E2E
                 AssertFalse(response.IsSuccessStatusCode, body);
                 AssertContains("/authority", body, "what replaced it");
             }
+        }
+
+        private static async Task StandingOrderAsync(E2EServerFixture fx)
+        {
+            E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "sordadmin");
+            E2ETenantUser member = await E2ETenantUser.CreateAsync(fx.AuthClient, "sordmember", false, admin.TenantId);
+            using HttpClient adminPerson = admin.CreateSessionClient(fx);
+            using HttpClient memberPerson = member.CreateSessionClient(fx);
+            Vessel vessel = await VesselAsync(adminPerson);
+            Conversation thread = await ThreadAsync(memberPerson);
+            HttpResponseMessage granted = await adminPerson.PostAsync("/api/v1/employees/" + thread.EmployeeId + "/authority", JsonHelper.ToJsonContent(new { Kind = "Dispatch", Scopes = new[] { new { Kind = "Vessel", Value = "*" } } }));
+            AssertEqual(HttpStatusCode.Created, granted.StatusCode, await granted.Content.ReadAsStringAsync());
+
+            // The member sets an order that dispatches to a vessel only the admin may dispatch to.
+            StandingOrder memberOrder = await JsonHelper.DeserializeAsync<StandingOrder>(await OkAsync(memberPerson.PostAsync("/api/v1/standing-orders", JsonHelper.ToJsonContent(new
+            {
+                EmployeeId = thread.EmployeeId, Objective = "Rebuild the cache", Action = "Dispatch", VesselId = vessel.Id, MinIntervalMinutes = 60
+            }))));
+            AssertEqual(member.UserId, memberOrder.RequestedByUserId, "it acts for the member");
+            Wake refused = await WakeAndWaitAsync(memberPerson, memberOrder.Id);
+            AssertEqual(WakeOutcomeEnum.Failed, refused.Outcome, refused.Summary);
+            AssertNull(refused.VoyageId, "nothing was dispatched for the member");
+
+            StandingOrder adminOrder = await JsonHelper.DeserializeAsync<StandingOrder>(await OkAsync(adminPerson.PostAsync("/api/v1/standing-orders", JsonHelper.ToJsonContent(new
+            {
+                EmployeeId = thread.EmployeeId, Objective = "Rebuild the cache", Action = "Dispatch", VesselId = vessel.Id, MinIntervalMinutes = 60
+            }))));
+            Wake acted = await WakeAndWaitAsync(adminPerson, adminOrder.Id);
+            AssertEqual(WakeOutcomeEnum.Acted, acted.Outcome, acted.Summary);
+            AssertNotNull(acted.VoyageId, "dispatched for the admin");
+            using DatabaseDriver db = await OpenDatabaseAsync(fx);
+            Voyage voyage = (await db.Voyages.ReadAsync(acted.VoyageId!))!;
+            Lineage lineage = (await db.Lineages.ReadAsync(voyage.LineageId!))!;
+            AssertEqual(LineageRootKindEnum.Schedule, lineage.RootKind, "the work's lineage starts at the order");
+            AssertEqual(adminOrder.Id, lineage.RootReference);
+        }
+
+        private static async Task<Wake> WakeAndWaitAsync(HttpClient person, string orderId)
+        {
+            Wake wake = await JsonHelper.DeserializeAsync<Wake>(await OkAsync(person.PostAsync("/api/v1/standing-orders/" + orderId + "/wake", JsonHelper.ToJsonContent(new { Reason = "now" }))));
+            DateTime until = DateTime.UtcNow.AddSeconds(30);
+            while (wake.State != WakeStateEnum.Ended && DateTime.UtcNow < until)
+            {
+                await Task.Delay(100);
+                wake = await JsonHelper.DeserializeAsync<Wake>(await OkAsync(person.GetAsync("/api/v1/wakes/" + wake.Id)));
+            }
+
+            AssertEqual(WakeStateEnum.Ended, wake.State, "the wake ends");
+            return wake;
         }
 
         private static async Task<Vessel> VesselAsync(HttpClient person)

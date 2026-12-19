@@ -4350,16 +4350,29 @@ rule).
 
 ### Iteration 4 passes and exit
 
-- [ ] **AG-4.35** UX and design pass. An administrator exposes one employee publicly and can state, from the screen
+- [x] **AG-4.35** UX and design pass. An administrator exposes one employee publicly and can state, from the screen
   alone, who can now reach it and what they can make it do. A day-to-day user adds a remote employee and understands
   what "this agent's Agent Card changed" is asking them. A hostile user with a peer credential tries to reach an
   employee outside the peer's list and to enumerate the directory. Check that exposure is never changed by accident,
-  and that a task waiting on a person looks like every other approval. Findings:
-- [ ] **AG-4.36** DX pass. An integrating developer goes from `docs/A2A_API.md` to a first answered message, timed
+  and that a task waiting on a person looks like every other approval. Findings: No blocker or major is open. Fixed:
+  a change of exposure, or of the allowed private networks, whose field was missing or misspelled closed the
+  employee or emptied the list, and is now a 400 that changes nothing (`E2E.A2AConformance`, `E2E.SecretReveal`);
+  the exposure screen did not say that callers can make an employee use what it may do alone; only mobile named the
+  outside agent that waits on an approval; a stranger could tell a handle that exists from one that does not.
+  Carried, minor: the exposure panels do not say when A2A is off, the task header says "A peer", the task history is
+  English only, the Agent Card tab can sit off-screen on a phone, older shared strings lack translations. Not
+  checked: a real screen reader, a live terminal session; mobile and VS Code by code and tests only.
+- [x] **AG-4.36** DX pass. An integrating developer goes from `docs/A2A_API.md` to a first answered message, timed
   for R16, using a client library that is not Voltaic's. The Postman folder runs top to bottom against a seeded
   Admiral. `armada a2a send` works against a third-party A2A agent. Every protocol error names its cause well enough
   to fix the request without reading Armada's source. A script reads a key with a token scoped to one secret, is
-  refused a second secret with a code that says why, and finds its own reveal in the record. Findings:
+  refused a second secret with a code that says why, and finds its own reveal in the record. Findings: No blocker or
+  major is open. Fixed: 28 of 44 requests of the Postman folders failed, now 54 run and none fails; `armada a2a
+  send` failed when the card names another address or HTTP+JSON only; `docs/A2A_API.md` had no token step, a route
+  that does not exist and a C# sample that did not build; protocol errors and CLI refusals lacked a cause or a code
+  (`Services.HelmA2A`, `Docs.`). Carried, minor: a 413 answers with the code `BadRequest`. R16, machine time only:
+  `@a2a-js/sdk` installs in 1.4 s and answers in 0.26 s, Python `a2a-sdk` 0.7 s and 1.4 s; no person has timed it. A
+  token scoped to one secret is refused a second with `OutsideRevealScope`, and its reveal is in the record.
 - [ ] **AG-4.37** Exit. From outside, fetch the VP of Product's card, verify its signature, send a request, follow
   the stream, hit `auth-required`, approve on a phone and receive the result by push. From inside, give a pipeline's
   review stage to a remote employee and watch its verdict come back as untrusted content. The conformance checks
@@ -4373,18 +4386,24 @@ overnight, turns three new GitHub issues into objectives, files a brief, and goe
 waking less often until something changes. It remembers what it learned last week, and all of that survives a
 restart. Before this iteration an employee exists between runs only as a definition.
 
-- [ ] **AG-5.1** Memory scopes. `memories` gains the scopes Employee, Team and Organization beside the existing
+- [x] **AG-5.1** Memory scopes. `memories` gains the scopes Employee, Team and Organization beside the existing
   tenant and vessel scopes. An employee reads and writes its own notes. A manager writes team notes that its subtree
   reads, and reads its team's notes. The root executive writes organization notes that everyone under it reads.
   People read and edit whatever they can see. Updates take an expected version. A small pinned set per employee (an
   entry count and a byte cap) fills the generated `{EmployeeNotes}` prompt section, sized by prompt variant, and
   everything else stays behind `search_memory`. Each note records who wrote it, in which lineage, and whether it
   came from untrusted content, and a note from untrusted content is never pinned without a person or a manager
-  choosing to. A note written because a member asked stores that member (AG-2.14). Evidence:
-- [ ] **AG-5.2** Lessons at lineage close. The Recorder's consolidation, which runs per voyage today, runs per
+  choosing to. A note written because a member asked stores that member (AG-2.14). Evidence: Built and merged
+  2026-12-18. `v2-land56`: SQLite `Services.` and `Database.` 6,283 of 6,298 with 14 skipped and one failure fixed
+  and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on both databases. On the join with the clients
+  1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test corrected and rerun.
+- [x] **AG-5.2** Lessons at lineage close. The Recorder's consolidation, which runs per voyage today, runs per
   closed lineage and writes lessons to the memories of the employees that took part, replacing an older lesson with
-  the same key. Evidence:
-- [ ] **AG-5.3** An inbox for every employee. `employee_inbox_items` from Phase 2 gains its full set of kinds
+  the same key. Evidence: Built and merged 2026-12-18. `v2-land56`: SQLite `Services.` and `Database.` 6,283 of
+  6,298 with 14 skipped and one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on
+  both databases. On the join with the clients 1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test
+  corrected and rerun.
+- [x] **AG-5.3** An inbox for every employee. `employee_inbox_items` from Phase 2 gains its full set of kinds
   (message, assignment, completion notice, consult ticket, finding notice, escalation, escalation answer), an
   urgency, and an expiry for the kinds that can go stale. An item is Pending until a run is handed it, Delivered
   while that run holds it and Done when the run disposes of it. A run that fails returns its items to Pending and
@@ -4392,20 +4411,29 @@ restart. Before this iteration an employee exists between runs only as a definit
   delivered three times without a disposition goes to the employee's manager, and one run at a time holds an
   employee's inbox. Apart from an arrival and a scheduled redelivery, nothing starts a turn merely because an item
   is still there. Items reach the run in a bounded Inbox section (fifty items, urgent first and then oldest first,
-  long bodies trimmed) with `read_incoming` for the rest. A frozen employee receives nothing. Evidence:
-- [ ] **AG-5.4** The desk. A stored, bounded summary per executive and manager: the objectives it owns, what each
+  long bodies trimmed) with `read_incoming` for the rest. A frozen employee receives nothing. Evidence: Built and
+  merged 2026-12-18. `v2-land56`: SQLite `Services.` and `Database.` 6,283 of 6,298 with 14 skipped and one failure
+  fixed and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on both databases. On the join with the
+  clients 1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test corrected and rerun.
+- [x] **AG-5.4** The desk. A stored, bounded summary per executive and manager: the objectives it owns, what each
   direct report is doing, open proposals and escalations, the last wake outcomes, the last brief. It is rebuilt from
   records whenever they change, never from a model's recollection, and both the prompt's organization section and
-  the office's desk panel read it. Evidence:
-- [ ] **AG-5.5** Standing orders. `standing_orders` (`sor_`) on any employee: an objective, what healthy looks like,
+  the office's desk panel read it. Evidence: `Services.DeskAndReports`. Built and merged 2026-12-18. `v2-land56`:
+  SQLite `Services.` and `Database.` 6,283 of 6,298 with 14 skipped and one failure fixed and rerun; PostgreSQL
+  1,249 of 1,259, likewise; upgrade 10 of 10 on both databases. On the join with the clients 1,981 of 1,990 with 8
+  skipped (targeted suites, SQLite) and one test corrected and rerun.
+- [x] **AG-5.5** Standing orders. `standing_orders` (`sor_`) on any employee: an objective, what healthy looks like,
   what it may do about it, where to escalate, a schedule (an interval with backoff, or a cron expression with a time
   zone), an action (a wake turn or, for work that needs no judgement, a fixed dispatch of one pipeline), a catch-up
   policy, and a state (Draft, Active, Paused, Frozen). `standing_order_revisions` record every change with its
   origin. An executive changes its own orders under `SetStandingOrders` and its team's under the StandingOrder and
   WakeTuning retune classes. An order records the person on whose request it was made, and what its wakes do is
   checked against that person's permissions (AG-2.14). An order the employee made for itself acts for the
-  executive's owner. Evidence:
-- [ ] **AG-5.6** The wake scheduler. `WakeScheduler` is a background service and the single owner of "is it time".
+  executive's owner. Evidence: Built and merged 2026-12-18. `v2-land56`: SQLite `Services.` and `Database.` 6,283 of
+  6,298 with 14 skipped and one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on
+  both databases. On the join with the clients 1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test
+  corrected and rerun.
+- [x] **AG-5.6** The wake scheduler. `WakeScheduler` is a background service and the single owner of "is it time".
   One Admiral holds its lease (`ICoordinationLeaseMethods`, which exists) and renews it. It sleeps until the next
   due instant, five seconds at most, and writes each due wake as a row in `wakes` (`wak_`) that is unique for its
   standing order and due instant, so a takeover after a crash cannot launch the same wake twice, and an outcome is
@@ -4416,8 +4444,11 @@ restart. Before this iteration an employee exists between runs only as a definit
   and the wakes that come due together start under a tenant limit on wakes running at once. A wake is admitted by
   the dispatcher like any other turn (AG-2.11). A frozen scope records `Skipped`, and the wake rate guard counts
   over all of an employee's orders and triggers. A person or the order's owner can wake an order now, which is
-  recorded as a manual wake and does not move the schedule. Evidence:
-- [ ] **AG-5.7** Triggers. `triggers` (`trg_`) of kind Webhook, Event or GitHub, aimed at a standing order, an
+  recorded as a manual wake and does not move the schedule. Evidence: `Services.WakeScheduler`. Built and merged
+  2026-12-18. `v2-land56`: SQLite `Services.` and `Database.` 6,283 of 6,298 with 14 skipped and one failure fixed
+  and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on both databases. On the join with the clients
+  1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test corrected and rerun.
+- [x] **AG-5.7** Triggers. `triggers` (`trg_`) of kind Webhook, Event or GitHub, aimed at a standing order, an
   employee, a pipeline or an intake rule. A schedule is never a trigger. It belongs to a standing order (AG-5.5), so
   "every morning at seven" lives in one place, and every wake records what fired it. A webhook trigger has an
   unauthenticated endpoint that verifies `X-Armada-Signature: t=<unix>,v1=<hex>` (HMAC-SHA256 over `<t>.<body>`)
@@ -4430,12 +4461,18 @@ restart. Before this iteration an employee exists between runs only as a definit
   asked for. A GitHub trigger verifies GitHub's own signature and understands issues, pull requests, comments,
   releases and workflow runs. Every fire is logged in `trigger_fires` with its outcome, any trigger can be tested
   with a sample payload, which reports what would start and under which authority and fires only when asked to, and
-  a payload is stored and delivered as untrusted content. Evidence:
-- [ ] **AG-5.8** Intake rules. A trigger can create or update an objective owned by an executive, deduplicated by
+  a payload is stored and delivered as untrusted content. Evidence: Built and merged 2026-12-18. `v2-land56`: SQLite
+  `Services.` and `Database.` 6,283 of 6,298 with 14 skipped and one failure fixed and rerun; PostgreSQL 1,249 of
+  1,259, likewise; upgrade 10 of 10 on both databases. On the join with the clients 1,981 of 1,990 with 8 skipped
+  (targeted suites, SQLite) and one test corrected and rerun.
+- [x] **AG-5.8** Intake rules. A trigger can create or update an objective owned by an executive, deduplicated by
   source id the way the GitHub objective import already does, file a message, or wake an employee. Mapping rules
   turn labels into kind and priority. A flood is batched: a hundred issue events in a minute become one wake with a
-  digest. Evidence:
-- [ ] **AG-5.9** Wake turns. A wake gives the employee its order, what changed since the last wake (inbox, events on
+  digest. Evidence: Built and merged 2026-12-18. `v2-land56`: SQLite `Services.` and `Database.` 6,283 of 6,298 with
+  14 skipped and one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on both
+  databases. On the join with the clients 1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test
+  corrected and rerun.
+- [x] **AG-5.9** Wake turns. A wake gives the employee its order, what changed since the last wake (inbox, events on
   what it watches, its last five wake summaries) and its pinned notes. It ends by calling
   `armada_submit_wake_outcome` once with Quiet, Acted, Attention, Escalated or Failed, a summary, and optionally the
   next wake time within the order's bounds, and a second call is refused. The server records the rest: Failed for a
@@ -4443,59 +4480,89 @@ restart. Before this iteration an employee exists between runs only as a definit
   without an outcome, which leaves the interval alone. Three Failed or Unreported outcomes in a row pause the order
   and tell its owner. An Attention or Escalated outcome names its condition and holds the order until the item it
   raised is answered. A held order looks again at its longest interval, updates the item in place with no new push,
-  and withdraws the item if the condition has cleared. Evidence:
-- [ ] **AG-5.10** Reports and briefs. `reports` (`rpt_`): kind (Status, Incident, Decision, Handoff, Brief), health,
+  and withdraws the item if the condition has cleared. Evidence: `E2E.WakeStory`. Built and merged 2026-12-18.
+  `v2-land56`: SQLite `Services.` and `Database.` 6,283 of 6,298 with 14 skipped and one failure fixed and rerun;
+  PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on both databases. On the join with the clients 1,981 of
+  1,990 with 8 skipped (targeted suites, SQLite) and one test corrected and rerun.
+- [x] **AG-5.10** Reports and briefs. `reports` (`rpt_`): kind (Status, Incident, Decision, Handoff, Brief), health,
   audience (Manager, Chain, Owner), title, body, metrics, issues, decisions. A report is immutable. A manager's next
   turn carries a digest of the newest twenty from below. A root executive files a Brief on the schedule its owner
   sets, written in its owner's language (AG-2.29), in which every number is a stored count that links to its source
   (Phase 9 moves them to the Insights API), and it is delivered into the office, as a push notification and to
   notification endpoints. Health on the Org Chart combines the latest report with measured signals. A brief opens
   with what the organization did without asking since the last one, as counts that link to the Agent Acts list, and
-  then what is waiting for its owner. Notices are delivered here by default. Evidence:
-- [ ] **AG-5.11** Notification endpoints. `notification_endpoints` (`nep_`): a URL, the events it wants, a minimum
+  then what is waiting for its owner. Notices are delivered here by default. Evidence: `Services.DeskAndReports`.
+  Built and merged 2026-12-18. `v2-land56`: SQLite `Services.` and `Database.` 6,283 of 6,298 with 14 skipped and
+  one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on both databases. On the join
+  with the clients 1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test corrected and rerun.
+- [x] **AG-5.11** Notification endpoints. `notification_endpoints` (`nep_`): a URL, the events it wants, a minimum
   severity and a signing secret. Events include a proposal waiting, an escalation raised or passed to a person, a
   freeze placed, a guard tripped, a wake needing attention, an unhealthy report, a brief filed, a hire or retune
   applied, a trial rolled back, a release published, a key near expiry and a run failed. The five conditions the
   escalation rules watch are events too: a stalled captain, a failed mission and exhausted recovery already are, and
   an overdue mission and an exhausted pool become events here. Requests are signed like trigger webhooks and sent
   under the outbound address policy (AG-4.3), with a delivery log (`notification_deliveries`), retries and a
-  cooldown per endpoint and event. Evidence:
-- [ ] **AG-5.12** Delivery preferences. Each person sets how each tier and kind of Needs You item reaches them: a
+  cooldown per endpoint and event. Evidence: `Services.Notifications`, `Client.ContractDesk`. Built and merged
+  2026-12-18. `v2-land56`: SQLite `Services.` and `Database.` 6,283 of 6,298 with 14 skipped and one failure fixed
+  and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on both databases. On the join with the clients
+  1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test corrected and rerun.
+- [x] **AG-5.12** Delivery preferences. Each person sets how each tier and kind of Needs You item reaches them: a
   push now, held for the next brief, or in the app only. They set quiet hours in their own time zone, which only the
   first tier can break and only when they allow it. Defaults follow [What reaches a person](#what-reaches-a-person).
   A push for an item answered on another device is withdrawn. `delivery_preferences` holds the choices. The
   per-device category switches the mobile app has today stay as a second filter that applies to one phone. Evidence:
+  Built and merged 2026-12-18. `v2-land56`: SQLite `Services.` and `Database.` 6,283 of 6,298 with 14 skipped and
+  one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on both databases. On the join
+  with the clients 1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test corrected and rerun.
 - [ ] **AG-5.13** Session continuity. Where AG-0.17 found that a harness can resume a session, consecutive turns of
   one conversation and consecutive wakes of one order may resume it. Off by default. Measure the tokens saved and
   the mistakes caused by stale context before proposing any other default. Evidence:
-- [ ] **AG-5.14** Restart safety. Extend the crash-point harness from 1.5.0 (`ICrashPointInjector`) with points in
+- [x] **AG-5.14** Restart safety. Extend the crash-point harness from 1.5.0 (`ICrashPointInjector`) with points in
   the wake claim, turn start, outcome submission, inbox delivery, completion notice, trigger fire and notification
   send. Every effect carries an idempotency key from the service of AG-2.27. R10 reports this item's test. Evidence:
-- [ ] **AG-5.15** Retention. Settings with defaults for inbox items, wakes, trigger fires, notification deliveries
+  Built and merged 2026-12-18. `v2-land56`: SQLite `Services.` and `Database.` 6,283 of 6,298 with 14 skipped and
+  one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on both databases. On the join
+  with the clients 1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test corrected and rerun.
+- [x] **AG-5.15** Retention. Settings with defaults for inbox items, wakes, trigger fires, notification deliveries
   and reports, in the pattern of the existing `Retention` section, with archive before delete where a person might
-  want the record. Evidence:
-- [ ] **AG-5.16** Hosted mode. Wake turns run on the tenant's Harbor, and a notification endpoint's credential is a
+  want the record. Evidence: Built and merged 2026-12-18. `v2-land56`: SQLite `Services.` and `Database.` 6,283 of
+  6,298 with 14 skipped and one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on
+  both databases. On the join with the clients 1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test
+  corrected and rerun.
+- [x] **AG-5.16** Hosted mode. Wake turns run on the tenant's Harbor, and a notification endpoint's credential is a
   secret the Admiral uses and keeps. Entitlements gain `MaxStandingOrders`, wakes per day and triggers. When many
   tenants have wakes due together the scheduler serves them in turn. Webhook endpoints are rate limited per tenant.
-  Buildable now (AG-0.20). Evidence:
-- [ ] **AG-5.17** Removals in this iteration. The `EscalationRules` settings section and the rule evaluation in
+  Buildable now (AG-0.20). Evidence: Built and merged 2026-12-18. `v2-land56`: SQLite `Services.` and `Database.`
+  6,283 of 6,298 with 14 skipped and one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of
+  10 on both databases. On the join with the clients 1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one
+  test corrected and rerun.
+- [x] **AG-5.17** Removals in this iteration. The `EscalationRules` settings section and the rule evaluation in
   `EscalationService` go. Notification endpoints deliver the same five conditions to a webhook (AG-5.11), the event
   log already records them, and the failure kinds in Needs You already put them in front of a person. Depends on
-  what AG-0.23 found. Evidence:
+  what AG-0.23 found. Evidence: Built and merged 2026-12-18. `v2-land56`: SQLite `Services.` and `Database.` 6,283
+  of 6,298 with 14 skipped and one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on
+  both databases. On the join with the clients 1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test
+  corrected and rerun.
 
 ### Iteration 5 surfaces
 
-- [ ] **AG-5.18** REST and WebSocket. `/api/v1/employees/{id}/memory` and `/inbox`; `/api/v1/standing-orders` with
+- [x] **AG-5.18** REST and WebSocket. `/api/v1/employees/{id}/memory` and `/inbox`; `/api/v1/standing-orders` with
   revisions, pause, resume and wake; `/api/v1/wakes`; `/api/v1/triggers` with test fire and fires;
   `/api/v1/triggers/{id}/webhook`; `/api/v1/reports`; `/api/v1/notification-endpoints` with deliveries and test;
   `/api/v1/inbox/preferences` for a person's delivery preferences. Events `wake.changed`, `employee.inbox.changed`
-  and `report.filed`. Evidence:
-- [ ] **AG-5.19** WebSocket commands. A command for every route of AG-5.18, by the rule of AG-1.21: employee memory
+  and `report.filed`. Evidence: `E2E.WakeStory`. Built and merged 2026-12-18. `v2-land56`: SQLite `Services.` and
+  `Database.` 6,283 of 6,298 with 14 skipped and one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise;
+  upgrade 10 of 10 on both databases. On the join with the clients 1,981 of 1,990 with 8 skipped (targeted suites,
+  SQLite) and one test corrected and rerun.
+- [x] **AG-5.19** WebSocket commands. A command for every route of AG-5.18, by the rule of AG-1.21: employee memory
   and inbox, standing orders with pause, resume and wake, wakes, triggers with test fire and fires, reports,
   notification endpoints and a person's delivery preferences. The webhook receiver of a trigger is on the exceptions
   list. `E2E.WebSocketParity` covers the iteration, and `docs/WEBSOCKET_API.md` gains its commands beside the events
-  of AG-5.18. Evidence:
-- [ ] **AG-5.20** MCP. For employees: `read_incoming`, `ack_incoming_item` (which marks an item Done), the memory
+  of AG-5.18. Evidence: Built and merged 2026-12-18. `v2-land56`: SQLite `Services.` and `Database.` 6,283 of 6,298
+  with 14 skipped and one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on both
+  databases. On the join with the clients 1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test
+  corrected and rerun.
+- [x] **AG-5.20** MCP. For employees: `read_incoming`, `ack_incoming_item` (which marks an item Done), the memory
   tools with the new scopes, `armada_submit_wake_outcome`, `file_report` and `get_report`. For a person's harness,
   and for an employee inside `SetStandingOrders`: `create_standing_order`, `update_standing_order`,
   `pause_standing_order`, `resume_standing_order` and `wake_standing_order`. The trigger tools (`create_trigger`,
@@ -4503,52 +4570,74 @@ restart. Before this iteration an employee exists between runs only as a definit
   (`create_notification_endpoint`, `update_notification_endpoint`, `delete_notification_endpoint`,
   `test_notification_endpoint`) serve a person's harness. An employee's call to create or change either one becomes
   a proposal, because no authority kind covers them. The `enumerate` types `standing_orders`, `wakes`, `triggers`,
-  `trigger_fires`, `reports` and `notification_endpoints`. Evidence:
-- [ ] **AG-5.21** SDKs, Postman, surface file. `StandingOrdersClient`, `WakesClient`, `TriggersClient`,
+  `trigger_fires`, `reports` and `notification_endpoints`. Evidence: Built and merged 2026-12-18. `v2-land56`:
+  SQLite `Services.` and `Database.` 6,283 of 6,298 with 14 skipped and one failure fixed and rerun; PostgreSQL
+  1,249 of 1,259, likewise; upgrade 10 of 10 on both databases. On the join with the clients 1,981 of 1,990 with 8
+  skipped (targeted suites, SQLite) and one test corrected and rerun.
+- [x] **AG-5.21** SDKs, Postman, surface file. `StandingOrdersClient`, `WakesClient`, `TriggersClient`,
   `ReportsClient`, `EmployeeInboxClient` and `NotificationEndpointsClient`. `InboxClient`, which is a person's
   inbox, gains delivery preferences. Postman folders for each, with a signed webhook request whose pre-request
   script computes the signature. The TypeScript package gains the same clients, and the Python package is
-  regenerated with tests for them. Evidence:
-- [ ] **AG-5.22** CLI. `armada order list|show|create|update|pause|resume|wake`, `armada wake list|show`,
-  `armada trigger list|show|create|update|delete|test|fires`, `armada report list|show`, `armada brief show`,
-  `armada notify list|add|update|remove|test`, `armada employee inbox` and `armada employee memory`. `armada doctor`
-  reports whether the wake scheduler's lease is held, the wake lag, and a trigger whose signing secret is missing or
-  whose last deliveries failed. Evidence:
-- [ ] **AG-5.23** TUI. Standing Orders and Wakes screens with the interval drawn over time, Triggers with the fire
-  log, an inbox per employee, and reports. Parity. Evidence:
-- [ ] **AG-5.24** Dashboard. Standing Orders, a tab of Organization and of each executive's office: the list, an
+  regenerated with tests for them. Evidence: Built and merged 2026-12-18. `v2-land56`: SQLite `Services.` and
+  `Database.` 6,283 of 6,298 with 14 skipped and one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise;
+  upgrade 10 of 10 on both databases. On the join with the clients 1,981 of 1,990 with 8 skipped (targeted suites,
+  SQLite) and one test corrected and rerun.
+- [x] **AG-5.22** CLI. `armada order list|show|create|update|pause|resume|wake`, `armada wake list|show`, `armada
+  trigger list|show|create|update|delete|test|fires`, `armada report list|show`, `armada brief show`, `armada notify
+  list|add|update|remove|test`, `armada employee inbox` and `armada employee memory`. `armada doctor` reports
+  whether the wake scheduler's lease is held, the wake lag, and a trigger whose signing secret is missing or whose
+  last deliveries failed. Evidence: Built and merged 2026-12-18. `v2-land56`: SQLite `Services.` and `Database.`
+  6,283 of 6,298 with 14 skipped and one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of
+  10 on both databases. On the join with the clients 1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one
+  test corrected and rerun.
+- [x] **AG-5.23** TUI. Standing Orders and Wakes screens with the interval drawn over time, Triggers with the fire
+  log, an inbox per employee, and reports. Parity. Evidence: `v2-tui5`, `v2-tui6`: parity 933 entries, none planned;
+  `Tui.` passes on the join. Not seen on a real terminal.
+- [x] **AG-5.24** Dashboard. Standing Orders, a tab of Organization and of each executive's office: the list, an
   editor with a revision diff, the next wake and what will fire it, the interval over time and a strip of recent
   outcomes. Triggers are a tab inside it, with the webhook URL, the signing secret shown once, a test-fire button
   and the fire log. Incoming and Memory sit in the Activity group of the employee page, the latter showing pinned
   notes, who wrote each and whether it is trusted. Reports and briefs in the office. Settings > Notifications holds
   the notification endpoints and each person's delivery preferences and quiet hours. Home shows each executive's
-  latest brief. Evidence:
-- [ ] **AG-5.25** Mobile. A brief opens from its push as a readable page. A wake that ended in Attention arrives as
+  latest brief. Evidence: `v2-dash5`: screens checked at 1280 and 390 px on a seeded Admiral; Vitest 2,504 on the
+  client join and 249 affected cases again on the merged tree. No screen reader was used.
+- [x] **AG-5.25** Mobile. A brief opens from its push as a readable page. A wake that ended in Attention arrives as
   a push. A standing order can be paused and resumed. Incoming counts on the employee summary. Delivery preferences
   and quiet hours can be set on the phone, in the notification settings that hold this device's category switches
   today. The screen shows both and says which is which: a preference decides whether an item is delivered to the
-  person, and a switch decides whether this phone shows it. Evidence:
-- [ ] **AG-5.26** VS Code. Briefs and reports in the executive view; the standing order list with pause and resume.
-  Parity. Evidence:
+  person, and a switch decides whether this phone shows it. Evidence: `v2-mob5`: parity 931 entries, none planned;
+  Jest 1,763 on the client join and 51 affected cases again on the merged tree. No device or real push was used.
+- [x] **AG-5.26** VS Code. Briefs and reports in the executive view; the standing order list with pause and resume.
+  Parity. Evidence: `v2-mob5`: parity 987 entries, none planned; 319 of 319 on the merged tree. No VS Code window
+  was opened.
 - [ ] **AG-5.27** Harbor, Proxy, Onboarding. Wakes that ran on a Harbor appear in its job list as their own kind.
   The Proxy relays the webhook route, which is how GitHub reaches an Admiral at home, under the proxy's rate limit.
   The onboarding portal shows the new entitlements. The Harbor app becomes where a desktop is notified (AG-0.11):
   for the person signed in to it, the tray icon shows the count of items waiting, an operating system notification
   arrives for anything in the first tier, and each opens the dashboard at the item, all under that person's delivery
   preferences. Evidence:
-- [ ] **AG-5.28** Telemetry. `armada.wakes.*`, `armada.triggers.fires.total`, `armada.inbox.depth`,
+- [x] **AG-5.28** Telemetry. `armada.wakes.*`, `armada.triggers.fires.total`, `armada.inbox.depth`,
   `armada.memory.*`, `armada.messages.*` for inbox deliveries; the Wakes and triggers Grafana dashboard, and wake
   attention panels on Attention and escalations; the wake lag alert rule. Wakes and trigger fires write the
-  attribution columns, with the trigger kind. Evidence:
-- [ ] **AG-5.29** Docs. `docs/STANDING_ORDERS.md`, `docs/TRIGGERS.md` (with signature verification in three
+  attribution columns, with the trigger kind. Evidence: Built and merged 2026-12-18. `v2-land56`: SQLite `Services.`
+  and `Database.` 6,283 of 6,298 with 14 skipped and one failure fixed and rerun; PostgreSQL 1,249 of 1,259,
+  likewise; upgrade 10 of 10 on both databases. On the join with the clients 1,981 of 1,990 with 8 skipped (targeted
+  suites, SQLite) and one test corrected and rerun.
+- [x] **AG-5.29** Docs. `docs/STANDING_ORDERS.md`, `docs/TRIGGERS.md` (with signature verification in three
   languages and a GitHub setup walk-through), `docs/EMPLOYEE_MEMORY.md`, `docs/REPORTS_AND_BRIEFS.md`,
-  `docs/NOTIFICATIONS.md`; settings in `docs/OPERATIONS.md`; changelog. Evidence:
-- [ ] **AG-5.30** Tests. `Services.WakeScheduler` (the backoff table, jitter bounds, catch-up, a held order, a lease
+  `docs/NOTIFICATIONS.md`; settings in `docs/OPERATIONS.md`; changelog. Evidence: Built and merged 2026-12-18.
+  `v2-land56`: SQLite `Services.` and `Database.` 6,283 of 6,298 with 14 skipped and one failure fixed and rerun;
+  PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on both databases. On the join with the clients 1,981 of
+  1,990 with 8 skipped (targeted suites, SQLite) and one test corrected and rerun.
+- [x] **AG-5.30** Tests. `Services.WakeScheduler` (the backoff table, jitter bounds, catch-up, a held order, a lease
   taken over in the middle of a wake) on a fake clock; `Services.Triggers` (signature, replay, size, rate, dedupe,
   and runs held to the part of the authority a person chose); `E2E.ActingFor` extended to standing orders;
   `Services.Inbox` (the three states, redelivery, the hand to the manager after three); `Services.MemoryScopes` (the
   access matrix); `Services.Reports`; `E2E.StandingOrders` on the scripted captain; the crash points of AG-5.14;
-  `Services.NotificationSender`. Evidence:
+  `Services.NotificationSender`. Evidence: Built and merged 2026-12-18. `v2-land56`: SQLite `Services.` and
+  `Database.` 6,283 of 6,298 with 14 skipped and one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise;
+  upgrade 10 of 10 on both databases. On the join with the clients 1,981 of 1,990 with 8 skipped (targeted suites,
+  SQLite) and one test corrected and rerun.
 
 ### Iteration 5 passes and exit
 
@@ -4575,14 +4664,17 @@ and the Admiral refuses the one slice that is too large for the engineer it name
 The same executive can also run work that has no repository (a research question answered in a scratch directory, a
 triage pass done entirely through tools) and can start a repository that does not exist yet.
 
-- [ ] **AG-6.1** Employee envelopes. `employee_envelopes` records, per employee, duty and tier (or a specific
+- [x] **AG-6.1** Employee envelopes. `employee_envelopes` records, per employee, duty and tier (or a specific
   captain target), the largest task that employee does reliably: files changed, steps, context it needs, and the
   capabilities it relies on. A person or the employee's manager sets it (the Envelope retune class). Beside the
   configured value the Admiral shows a measured one, taken from the employee's own track record (the largest size
   band it passed first time in at least eight of its last ten attempts), with the sample count, and it is advice
   until someone accepts it. `Vessel.WorkerEnvelope` stays as the repository's ceiling and a mission may still carry
-  a tighter one. The effective limit for a slice is the smallest of the three. Evidence:
-- [ ] **AG-6.2** Slice fields (plan contract v5). `ArchitectPlanMission` gains `Duty`, `Employee`, `CaptainTarget`,
+  a tighter one. The effective limit for a slice is the smallest of the three. Evidence: Built and merged
+  2026-12-18. `v2-land56`: SQLite `Services.` and `Database.` 6,283 of 6,298 with 14 skipped and one failure fixed
+  and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on both databases. On the join with the clients
+  1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test corrected and rerun.
+- [x] **AG-6.2** Slice fields (plan contract v5). `ArchitectPlanMission` gains `Duty`, `Employee`, `CaptainTarget`,
   `Tier`, `Estimate` (files, steps, context tokens) and `Verifier`. All are optional, and a plan that omits them
   resolves as a v4 plan does. `armada_submit_plan` accepts the new fields and the plan validator gains findings for
   an unknown employee, an employee that lacks the duty, a captain outside the dispatching executive's
@@ -4590,53 +4682,77 @@ triage pass done entirely through tools) and can start a repository that does no
   target, so the precedence in `CaptainTargetResolver` does not change. An executive that reads a plan before
   dispatch changes a slice's employee or captain with `set_slice_target`, under `ChooseCaptain`. The plan section of
   the built-in Plan prompt lists the employees available to the plan with their envelopes, sized by prompt variant.
-  Evidence:
-- [ ] **AG-6.3** Fit check. `SliceFitChecker` compares each slice's estimate with its effective limit and the
+  Evidence: Built and merged 2026-12-18. `v2-land56`: SQLite `Services.` and `Database.` 6,283 of 6,298 with 14
+  skipped and one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on both databases.
+  On the join with the clients 1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test corrected and
+  rerun.
+- [x] **AG-6.3** Fit check. `SliceFitChecker` compares each slice's estimate with its effective limit and the
   captain's model profile, and answers Fits, TooLarge, NoCandidate or Unknown (no estimate or no envelope, which is
   allowed and flagged). It extends the existing slice cap check (`SliceCapVerdict`, `SliceFootprint`) and does not
   replace it. A plan with a slice that does not fit goes back to its planner once with the findings, in the way an
   output repair goes back today. A second failure escalates to the dispatching executive, and to a person when the
-  lineage has no executive. `preview_fit` runs the check on a draft plan. Evidence:
-- [ ] **AG-6.4** Cheapest first, and the two rules. A slice that names no employee or tier is given to the lowest
+  lineage has no executive. `preview_fit` runs the check on a draft plan. Evidence: `Services.SliceFitChecker`.
+  Built and merged 2026-12-18. `v2-land56`: SQLite `Services.` and `Database.` 6,283 of 6,298 with 14 skipped and
+  one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on both databases. On the join
+  with the clients 1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test corrected and rerun.
+- [x] **AG-6.4** Cheapest first, and the two rules. A slice that names no employee or tier is given to the lowest
   tier whose envelope fits, among the employees `StageEmployeeResolver` would consider, and the ladder tiers up on
   failure as it does now. The Judge strength rule is restated for duties: a verifying employee on a weak tier is
   never the last word on work produced at the same tier. `VerifierIndependence` refuses a plan or a composed
   pipeline in which the verifying employee is the one that built, and prefers a verifier on a different login or
   model when one is free. Both rules are checked by the Admiral and hold for plans written by people, by executives
-  and by the built-in architect alike. Evidence:
-- [ ] **AG-6.5** Evidence for choices. Selection decisions record who chose (a person, an executive, the planner,
+  and by the built-in architect alike. Evidence: Built and merged 2026-12-18. `v2-land56`: SQLite `Services.` and
+  `Database.` 6,283 of 6,298 with 14 skipped and one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise;
+  upgrade 10 of 10 on both databases. On the join with the clients 1,981 of 1,990 with 8 skipped (targeted suites,
+  SQLite) and one test corrected and rerun.
+- [x] **AG-6.5** Evidence for choices. Selection decisions record who chose (a person, an executive, the planner,
   the default, the ladder), the reason code, the fit result and the candidates passed over. The track record gains
   first-pass rate by employee, captain, tier and size band, which is what the measured envelope in AG-6.1 reads.
-  `explain_assignment` answers "why this employee on this captain" for any mission. Evidence:
-- [ ] **AG-6.6** Choosing and composing pipelines. Under `ChoosePipeline` an executive picks a pipeline for each
+  `explain_assignment` answers "why this employee on this captain" for any mission. Evidence: Built and merged
+  2026-12-18. `v2-land56`: SQLite `Services.` and `Database.` 6,283 of 6,298 with 14 skipped and one failure fixed
+  and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on both databases. On the join with the clients
+  1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test corrected and rerun.
+- [x] **AG-6.6** Choosing and composing pipelines. Under `ChoosePipeline` an executive picks a pipeline for each
   dispatch from those its authority names, and `suggest_pipeline` ranks them for a piece of work from their track
   record on similar work. `compose_pipeline` builds a stage list for one voyage. It is stored with that voyage and
-  joins the catalog only if a person saves it. `PipelineCompositionPolicy` checks a composed list before it runs:
-  a verifying duty held by an independent employee comes before any Land or Release stage, the list has at most
-  twelve stages, no duty repeats without a work stage between, and every stage's duty is held by an employee the
-  executive can reach. Evidence:
-- [ ] **AG-6.7** Workspace kinds. `WorkspaceKindEnum { Dock, Scratch, None }` on missions. Admission returns
+  joins the catalog only if a person saves it. `PipelineCompositionPolicy` checks a composed list before it runs: a
+  verifying duty held by an independent employee comes before any Land or Release stage, the list has at most twelve
+  stages, no duty repeats without a work stage between, and every stage's duty is held by an employee the executive
+  can reach. Evidence: `Services.PipelineCompositionPolicy`. Built and merged 2026-12-18. `v2-land56`: SQLite
+  `Services.` and `Database.` 6,283 of 6,298 with 14 skipped and one failure fixed and rerun; PostgreSQL 1,249 of
+  1,259, likewise; upgrade 10 of 10 on both databases. On the join with the clients 1,981 of 1,990 with 8 skipped
+  (targeted suites, SQLite) and one test corrected and rerun.
+- [x] **AG-6.7** Workspace kinds. `WorkspaceKindEnum { Dock, Scratch, None }` on missions. Admission returns
   `VesselMissing` only for Dock. `MissionLauncher`, `MissionInstructionWriter`, the prompt parameters, stage checks
   (only checks that need no repository run), scorecards and `RecoveryDecisionTable` (rows for the two new kinds,
   where there is no branch to preserve and nothing to land) each learn the new kinds. A mission without a dock has
   nothing to land: it finishes when its output contract is met, with that outcome recorded, and the landing mode
   `None` keeps its meaning for docks, where finished work waits for a person to merge it. Workspace kind becomes a
   dimension of the recovery table, the scorecards and the reliability gate. A `Dispatch` authority item names the
-  workspace kinds it allows. Evidence:
-- [ ] **AG-6.8** Scratch workspaces. `scratch_workspaces`: a directory under the data directory or on a Harbor,
+  workspace kinds it allows. Evidence: `E2E.NoRepository`, `Services.ScratchWorkspaces`. Built and merged
+  2026-12-18. `v2-land56`: SQLite `Services.` and `Database.` 6,283 of 6,298 with 14 skipped and one failure fixed
+  and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on both databases. On the join with the clients
+  1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test corrected and rerun.
+- [x] **AG-6.8** Scratch workspaces. `scratch_workspaces`: a directory under the data directory or on a Harbor,
   created empty or seeded from artifacts or a template directory, with a size cap and a retention period that starts
   when its lineage closes (seven days unless set). An employee may own one persistent scratch workspace that
   survives between missions, for agents that keep working files. It has a size cap and no expiry. Cleanup follows
   the dock reclaim pattern, and a path is never accepted from an agent. A person browses a scratch workspace with
   the file browser Armada already has: the Workspace page and the `/api/v1/workspace` routes gain a scratch form
-  beside the vessel one, read-only for anyone but its owner. Evidence:
-- [ ] **AG-6.9** Artifacts. `artifacts` (`atf_`): a name, a media type, a size, a hash, the employee and run that
+  beside the vessel one, read-only for anyone but its owner. Evidence: `Services.ScratchWorkspaces`. Built and
+  merged 2026-12-18. `v2-land56`: SQLite `Services.` and `Database.` 6,283 of 6,298 with 14 skipped and one failure
+  fixed and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on both databases. On the join with the
+  clients 1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test corrected and rerun.
+- [x] **AG-6.9** Artifacts. `artifacts` (`atf_`): a name, a media type, a size, a hash, the employee and run that
   produced it, its lineage and a retention period, stored on the storage backends the black box already uses. Every
   write is scanned by the redactor and a hit is refused with the rule that matched. Size limits apply per artifact
   and per lineage. An artifact can be attached to a mission, a turn, a report, a finding and an A2A file part, and a
   later stage receives it by reference. `put_artifact` and `get_artifact` are the tools, with the `enumerate` type
   `artifacts`. A mission on a Harbor uploads over HTTPS with its run token (AG-2.1) and never over the Harbor link.
-  Evidence:
+  Evidence: `Services.Artifacts`. Built and merged 2026-12-18. `v2-land56`: SQLite `Services.` and `Database.` 6,283
+  of 6,298 with 14 skipped and one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on
+  both databases. On the join with the clients 1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test
+  corrected and rerun.
 - [ ] **AG-6.10** Tool servers. `tool_servers` (`tls_`): a name, a transport (a stdio command or a streamable HTTP
   URL, checked by the outbound address policy), environment and headers given as secret references (resolved from
   Phase 8 on, when AG-8.4 makes a tool server a grantee, so until then a server that needs a secret can be
@@ -4647,12 +4763,15 @@ triage pass done entirely through tools) and can start a repository that does no
   servers into that run's MCP configuration, for each harness AG-0.17 found able to take one per run, and removes
   them afterward. The existing probe behind `CaptainToolServerSummary` reports health. A shadow run is refused every
   server whose class is Writes or Outward. Evidence:
-- [ ] **AG-6.11** Untrusted content, the parts that arrive here. The wrapper of AG-2.28 gains this iteration's
+- [x] **AG-6.11** Untrusted content, the parts that arrive here. The wrapper of AG-2.28 gains this iteration's
   sources: a page fetched by an Armada tool, an artifact no person wrote, a Research result. A run that has been
   given wrapped content is recorded as having read untrusted input, which later rules use (AG-8.18). A mission that
   will be handed a secret is given no untrusted inbox content at all. The output of a tool server reaches the
   harness without passing through Armada and cannot be wrapped, so the prompt names each granted server as an
-  untrusted source and the docs say so. Evidence:
+  untrusted source and the docs say so. Evidence: Built and merged 2026-12-18. `v2-land56`: SQLite `Services.` and
+  `Database.` 6,283 of 6,298 with 14 skipped and one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise;
+  upgrade 10 of 10 on both databases. On the join with the clients 1,981 of 1,990 with 8 skipped (targeted suites,
+  SQLite) and one test corrected and rerun.
 - [ ] **AG-6.12** Capacity for organizations. Captains are one pool, and several executives now compete for it.
   Turns have been admitted by the dispatcher since AG-2.11, and this item adds fairness between organizations.
   Waiting work is served in turn by lineage root within a priority, so one executive's forty slices do not starve
@@ -4661,101 +4780,145 @@ triage pass done entirely through tools) and can start a repository that does no
   typed wait reason says what is ahead. Revisit the 1.8.0 defaults (`MaxParallelVoyages` 1,
   `MaxParallelMissionsPerVoyage` 4, `MaxParallelSlices` 2) against the AG-0.19 baseline with three executives
   working at once, in a short run, and put any change of a default to Joel with the numbers. Evidence:
-- [ ] **AG-6.13** Duties without code, and typed results. `DutyCatalog` gains Research (`armada_submit_report`: a
+- [x] **AG-6.13** Duties without code, and typed results. `DutyCatalog` gains Research (`armada_submit_report`: a
   summary, a body artifact, sources with links, a stated confidence) and Triage (`armada_submit_triage`: a
   classification, a priority, duplicates found, a routing decision). An employee can declare a JSON Schema for its
   input and its result. A result that fails the schema gets one repair attempt and then fails the stage, as an
   output contract does. Stage checks gain kinds that need no repository: schema valid, artifact present, links
-  resolve, length within a limit. Evidence:
-- [ ] **AG-6.14** Fan-out and join. `assign_work` accepts several direct reports in one act, up to the fan-out
+  resolve, length within a limit. Evidence: Built and merged 2026-12-18. `v2-land56`: SQLite `Services.` and
+  `Database.` 6,283 of 6,298 with 14 skipped and one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise;
+  upgrade 10 of 10 on both databases. On the join with the clients 1,981 of 1,990 with 8 skipped (targeted suites,
+  SQLite) and one test corrected and rerun.
+- [x] **AG-6.14** Fan-out and join. `assign_work` accepts several direct reports in one act, up to the fan-out
   width, with a join policy (All, Any, Quorum of n) and a time limit. The results come back as one completion
   notice. When Any or a quorum is met, the remaining assignments are cancelled. The same call serves consults ("ask
-  three reviewers"), and every branch counts toward the lineage's guards. Evidence:
-- [ ] **AG-6.15** Plans from conversations. A plan submitted in a conversation (AG-3.13) passes the same validator,
-  the same fit check and the same review screen as a plan from a pipeline's Plan stage, with the v5 fields, and
-  a person or an executive with `Dispatch` sends it. One path from a plan to a voyage remains in the product.
-  Evidence:
-- [ ] **AG-6.16** New repositories. An executive that holds `CreateVessel` can start a project as well as maintain
+  three reviewers"), and every branch counts toward the lineage's guards. Evidence: Built and merged 2026-12-18.
+  `v2-land56`: SQLite `Services.` and `Database.` 6,283 of 6,298 with 14 skipped and one failure fixed and rerun;
+  PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on both databases. On the join with the clients 1,981 of
+  1,990 with 8 skipped (targeted suites, SQLite) and one test corrected and rerun.
+- [x] **AG-6.15** Plans from conversations. A plan submitted in a conversation (AG-3.13) passes the same validator,
+  the same fit check and the same review screen as a plan from a pipeline's Plan stage, with the v5 fields, and a
+  person or an executive with `Dispatch` sends it. One path from a plan to a voyage remains in the product.
+  Evidence: Built and merged 2026-12-18. `v2-land56`: SQLite `Services.` and `Database.` 6,283 of 6,298 with 14
+  skipped and one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on both databases.
+  On the join with the clients 1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test corrected and
+  rerun.
+- [x] **AG-6.16** New repositories. An executive that holds `CreateVessel` can start a project as well as maintain
   one. A mission scaffolds the repository in a scratch workspace, from a template directory or from nothing. The
   Admiral then creates the remote under an account and with a visibility the authority item names, using its own
   GitHub credential so that no token reaches a captain, pushes the first commit and registers the result as a vessel
   in a fleet the executive may dispatch to. Without the authority the same request is a proposal that shows the
   name, the account and the visibility, and a public repository is a proposal unless the item says public. Evidence:
+  Built and merged 2026-12-18. `v2-land56`: SQLite `Services.` and `Database.` 6,283 of 6,298 with 14 skipped and
+  one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on both databases. On the join
+  with the clients 1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test corrected and rerun.
 - [ ] **AG-6.17** Hosted mode. Scratch workspaces, tool servers and the checks that follow a link run on the
   tenant's Harbor and never on the Admiral. Entitlements gain artifact storage, scratch workspace storage and
   `MaxToolServers`, null meaning unlimited, and artifact uploads count against the tenant's storage as black box
   captures do. Buildable now (AG-0.20). Evidence:
-- [ ] **AG-6.18** Removals in this iteration. The removal table assigns none: slice fields, envelopes and workspace
+- [x] **AG-6.18** Removals in this iteration. The removal table assigns none: slice fields, envelopes and workspace
   kinds are added beside what exists, and `Vessel.WorkerEnvelope` stays by the kept table. Confirm that at the end
   of the iteration, and add a row to the table and a line to the Decisions log if something turned out to be
-  superseded after all. Evidence:
+  superseded after all. Evidence: Built and merged 2026-12-18. `v2-land56`: SQLite `Services.` and `Database.` 6,283
+  of 6,298 with 14 skipped and one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on
+  both databases. On the join with the clients 1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test
+  corrected and rerun.
 
 ### Iteration 6 surfaces
 
-- [ ] **AG-6.19** REST and WebSocket. `/api/v1/employees/{id}/envelopes`; `/api/v1/plans/fit/preview` and
+- [x] **AG-6.19** REST and WebSocket. `/api/v1/employees/{id}/envelopes`; `/api/v1/plans/fit/preview` and
   `/api/v1/plans/{id}/slices/{n}/target`; `/api/v1/pipelines/compose` and `/pipelines/suggest`; `workspaceKind` and
   the slice fields on mission and voyage requests; `/api/v1/scratch-workspaces` (list, read, clean) and
   `/api/v1/workspace/scratch/{id}` with the tree, file and search routes the vessel form has; `/api/v1/artifacts`
   (upload, download, enumerate, delete); `/api/v1/tool-servers` with probe; `/api/v1/employees/{id}/tool-grants`;
   `/api/v1/missions/{id}/assignment`; `/api/v1/vessels/scaffold` and its `/preview`. Events `artifact.created` and
-  `plan.fit`. Evidence:
-- [ ] **AG-6.20** WebSocket commands. A command for every route of AG-6.19, by the rule of AG-1.21: envelopes, the
+  `plan.fit`. Evidence: Built and merged 2026-12-18. `v2-land56`: SQLite `Services.` and `Database.` 6,283 of 6,298
+  with 14 skipped and one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on both
+  databases. On the join with the clients 1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test
+  corrected and rerun.
+- [x] **AG-6.20** WebSocket commands. A command for every route of AG-6.19, by the rule of AG-1.21: envelopes, the
   fit preview and slice targets, composing and suggesting pipelines, scratch workspaces with their tree, file and
   search reads, tool servers and tool grants, mission assignment and the vessel scaffold. Artifact upload and
   download are on the exceptions list, and enumerating and deleting artifacts are commands. `E2E.WebSocketParity`
-  covers the iteration, and `docs/WEBSOCKET_API.md` gains its commands beside the events of AG-6.19. Evidence:
-- [ ] **AG-6.21** MCP. `preview_fit`, `set_slice_target`, `explain_assignment`, `suggest_pipeline`,
+  covers the iteration, and `docs/WEBSOCKET_API.md` gains its commands beside the events of AG-6.19. Evidence: Built
+  and merged 2026-12-18. `v2-land56`: SQLite `Services.` and `Database.` 6,283 of 6,298 with 14 skipped and one
+  failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on both databases. On the join with
+  the clients 1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test corrected and rerun.
+- [x] **AG-6.21** MCP. `preview_fit`, `set_slice_target`, `explain_assignment`, `suggest_pipeline`,
   `compose_pipeline`, `put_artifact`, `get_artifact`, `armada_submit_report`, `armada_submit_triage`,
   `scaffold_vessel`, and for a person's harness `register_tool_server`, `update_tool_server`, `remove_tool_server`,
   `probe_tool_server`, `grant_tool_server`, `revoke_tool_server_grant`, `set_employee_envelope` and
   `clean_scratch_workspace`. The `enumerate` types `artifacts`, `tool_servers` and `scratch_workspaces`.
-  `armada_submit_plan` documents contract v5. Evidence:
-- [ ] **AG-6.22** SDKs, Postman, surface file. `EnvelopesClient`, `ArtifactsClient`, `ToolServersClient`,
+  `armada_submit_plan` documents contract v5. Evidence: Built and merged 2026-12-18. `v2-land56`: SQLite `Services.`
+  and `Database.` 6,283 of 6,298 with 14 skipped and one failure fixed and rerun; PostgreSQL 1,249 of 1,259,
+  likewise; upgrade 10 of 10 on both databases. On the join with the clients 1,981 of 1,990 with 8 skipped (targeted
+  suites, SQLite) and one test corrected and rerun.
+- [x] **AG-6.22** SDKs, Postman, surface file. `EnvelopesClient`, `ArtifactsClient`, `ToolServersClient`,
   `ScratchWorkspacesClient`; the new request fields on the mission and voyage clients; Postman folders with a
   multipart artifact upload and an example v5 plan; surface file regenerated. The TypeScript package gains the same
   clients, and the Python package is regenerated, with the artifact upload written by hand where the generator falls
-  short. Evidence:
-- [ ] **AG-6.23** CLI. `armada employee envelope show|set`, `armada plan fit <file>`,
-  `armada pipeline compose|suggest`, `armada artifact list|get|put`,
-  `armada toolserver list|add|update|remove|probe|grant|revoke`, `armada scratch list|show|clean`,
-  `armada vessel scaffold`, and `--workspace scratch|none` on `armada go`, which is the CLI's dispatch command.
-  `armada doctor` reports a tool server that does not answer its probe and scratch storage near its limit. Evidence:
-- [ ] **AG-6.24** TUI. The plan review screen shows each slice's employee, captain, tier, estimate and fit. An
+  short. Evidence: Built and merged 2026-12-18. `v2-land56`: SQLite `Services.` and `Database.` 6,283 of 6,298 with
+  14 skipped and one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on both
+  databases. On the join with the clients 1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test
+  corrected and rerun.
+- [x] **AG-6.23** CLI. `armada employee envelope show|set`, `armada plan fit <file>`, `armada pipeline
+  compose|suggest`, `armada artifact list|get|put`, `armada toolserver list|add|update|remove|probe|grant|revoke`,
+  `armada scratch list|show|clean`, `armada vessel scaffold`, and `--workspace scratch|none` on `armada go`, which
+  is the CLI's dispatch command. `armada doctor` reports a tool server that does not answer its probe and scratch
+  storage near its limit. Evidence: Built and merged 2026-12-18. `v2-land56`: SQLite `Services.` and `Database.`
+  6,283 of 6,298 with 14 skipped and one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of
+  10 on both databases. On the join with the clients 1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one
+  test corrected and rerun.
+- [x] **AG-6.24** TUI. The plan review screen shows each slice's employee, captain, tier, estimate and fit. An
   artifacts list with a text preview. Tool servers sit under CONFIGURATION and scratch workspaces with the vessel
-  workspace, as [Where things live](#where-things-live) places them. Parity. Evidence:
-- [ ] **AG-6.25** Dashboard. Plan review becomes a table with one row per slice: who, on what, at which tier, the
+  workspace, as [Where things live](#where-things-live) places them. Parity. Evidence: `v2-tui6`: parity 933
+  entries, none planned; `Tui.` passes on the join. It also holds the pipeline composer. Wakes and triggers are
+  views of Standing Orders.
+- [x] **AG-6.25** Dashboard. Plan review becomes a table with one row per slice: who, on what, at which tier, the
   estimate, the verifier and a fit mark that explains itself on hover. A slice can be reassigned before dispatch.
   The Definition group of the employee page gains the envelope, configured against measured with the sample count. A
   pipeline composer with the policy's objections shown as they occur. Artifacts on the mission, turn and lineage
   pages with viewers for markdown, text, JSON, CSV and images. A Tool Servers tab under Configuration, and a Scratch
   list on the Workspace page that opens a scratch directory in the same file browser. Dispatch offers the workspace
-  kind and hides repository fields when it is not Dock. Evidence:
-- [ ] **AG-6.26** Mobile. A plan review card shows the slice table in a compact form with the fit marks, for
-  approval. Artifacts open in a viewer. Nothing is configured on a phone. Evidence:
-- [ ] **AG-6.27** VS Code. Artifacts open in an editor tab, and the mission tab shows its assignment and the reason.
-  Parity. Evidence:
+  kind and hides repository fields when it is not Dock. Evidence: `v2-dash6`: flows run on a demo Admiral at 1280,
+  768 and 390 px; Vitest 2,504 on the client join and 249 affected cases again on the merged tree.
+- [x] **AG-6.26** Mobile. A plan review card shows the slice table in a compact form with the fit marks, for
+  approval. Artifacts open in a viewer. Nothing is configured on a phone. Evidence: `v2-mob6`: parity 931 entries,
+  none planned; Jest 1,763 on the client join and 51 affected cases again on the merged tree. No device was used.
+- [x] **AG-6.27** VS Code. Artifacts open in an editor tab, and the mission tab shows its assignment and the reason.
+  Parity. Evidence: `v2-mob6`: parity 987 entries, none planned; 319 of 319 on the merged tree. No VS Code window
+  was opened.
 - [ ] **AG-6.28** Harbor, Proxy, Onboarding. A Harbor creates and cleans scratch workspaces under its own root,
   writes granted tool servers into a run's MCP configuration (and from Phase 8 resolves their secret references
   locally), and reports workspace disk use. The Harbor app's job list shows the workspace kind and offers "open
   folder" for a scratch workspace. The Proxy passes artifact uploads within its body limit and says so when a file
   is too large. The onboarding portal shows storage used against the tenant's entitlement. Evidence:
-- [ ] **AG-6.29** Telemetry. `armada.plans.fit.total` by result and `armada.plans.slices`,
+- [x] **AG-6.29** Telemetry. `armada.plans.fit.total` by result and `armada.plans.slices`,
   `armada.routing.choices.total` by who chose, `armada.artifacts.*`, `armada.tools.calls.total` where the harness
   reports them, `armada.workspaces.created.total`, and queue wait by lineage root. The existing Captain Selection
   Grafana dashboard gains tier mix and first-pass rate by size band. Slices and artifacts write the attribution
-  columns. Evidence:
-- [ ] **AG-6.30** Docs. `docs/WORK_BREAKDOWN.md` (slices, envelopes, the fit check, the two rules, with a worked
+  columns. Evidence: Built and merged 2026-12-18. `v2-land56`: SQLite `Services.` and `Database.` 6,283 of 6,298
+  with 14 skipped and one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on both
+  databases. On the join with the clients 1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test
+  corrected and rerun.
+- [x] **AG-6.30** Docs. `docs/WORK_BREAKDOWN.md` (slices, envelopes, the fit check, the two rules, with a worked
   example that sends small slices to a local model), `docs/WORKSPACES.md` (the three kinds, scratch retention, and
   how the word relates to the Workspace page), `docs/ARTIFACTS.md`, `docs/TOOL_SERVERS.md`, and
   `docs/UNTRUSTED_CONTENT.md` extended; `docs/MODEL_HETEROGENEITY.md`, `docs/OPEN_MODELS.md`,
   `docs/CAPTAIN_ROUTING.md` and `docs/PIPELINES.md` updated; settings in `docs/OPERATIONS.md`, references and
-  changelog. Evidence:
-- [ ] **AG-6.31** Tests. `Services.SliceFitChecker` (a table of estimates against limits),
+  changelog. Evidence: Built and merged 2026-12-18. `v2-land56`: SQLite `Services.` and `Database.` 6,283 of 6,298
+  with 14 skipped and one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on both
+  databases. On the join with the clients 1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test
+  corrected and rerun.
+- [x] **AG-6.31** Tests. `Services.SliceFitChecker` (a table of estimates against limits),
   `Services.VerifierIndependence`, `Services.PipelineCompositionPolicy`, `Services.WorkspaceKinds` (admission,
   launch, recovery rows), `Services.Artifacts` (the scan, the limits, tenancy), `Services.ToolServers` (the written
   configuration per harness, cleanup after the run), `Services.UntrustedContent` extended, `Services.FairQueue`,
   `E2E.NewRepository`, `E2E.NoRepository` (a research mission and a triage mission on the scripted captain),
-  `E2E.MixedTiers` (a v5 plan routed across two tiers). Evidence:
+  `E2E.MixedTiers` (a v5 plan routed across two tiers). Evidence: Built and merged 2026-12-18. `v2-land56`: SQLite
+  `Services.` and `Database.` 6,283 of 6,298 with 14 skipped and one failure fixed and rerun; PostgreSQL 1,249 of
+  1,259, likewise; upgrade 10 of 10 on both databases. On the join with the clients 1,981 of 1,990 with 8 skipped
+  (targeted suites, SQLite) and one test corrected and rerun.
 
 ### Iteration 6 passes and exit
 
@@ -6140,3 +6303,6 @@ Build, test and measurement results go here, newest last, with the item they bel
 | 2026-12-18 | AG-3.30, AG-4.16 to AG-4.34 | Merged `v2-land4`, then run on `317e37e25`: SQLite 1,578 of 1,587 (8 skipped), PostgreSQL 1,577 of 1,587 (9 skipped); upgrade from 1.7.0 10 of 10 on both; TypeScript 262, dashboard 2,411, mobile 1,693, VS Code 302, Python 229. One failure on each database: two collections of the proxy relay without a declared limit | Fixed in `ddaaecedb` with four null warnings that only a full build shows, one of them a crash of the CLI on an unsigned Agent Card; 49 of 49 affected cases |
 | 2026-12-18 | AG-2.27, AG-11.8 | The upgrade from `325f9caaf` failed one case on both databases: the test expected eleven dropped objects, the count for 1.7.0, and a 1.8.0 baseline also has `tenant_create_requests`, which AG-2.27 drops on purpose. The test now names the drops | Upgrade 10 of 10 from 1.7.0 and from `325f9caaf` on both databases |
 | 2026-12-18 | AG-4.8, AG-4.12 | A peer asks questions only. A request that names a vessel is refused (`Forbidden`) | For Joel: letting a peer work on a vessel needs a vessel scope |
+| 2026-12-18 | AG-4.37 | The scripted part of the exit, with a scripted captain | Interop checklist 34 of 34, CLI interop 13 steps, Postman 54 requests with none failed. Open: real captains with a remote review stage, an approval on a phone, a person timing R16, a published HTTPS address |
+| 2026-12-18 | AG-5, AG-6 | Server side and clients joined and merged | Open: AG-5.13 (tokens saved not measured), AG-5.27, AG-6.10, AG-6.17 and AG-6.28 (no tool servers on a Harbor yet), AG-6.12 (capacity with three executives not measured), the passes and the exits |
+| 2026-12-18 | AG-11 | Joel, 2026-12-18: targeted tests only | After a merge the suites of conflicting and changed areas run; no full run is repeated |

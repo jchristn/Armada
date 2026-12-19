@@ -206,8 +206,6 @@ namespace Test.Shared.Suites.Services
                 ArmadaSettings settings = new ArmadaSettings();
                 settings.MaxMissionRecoveryAttempts = 2;
                 MissionRecoveryCoordinator coordinator = new MissionRecoveryCoordinator(CreateLogging(), testDb.Driver, settings);
-                RecordingEscalationService tierUp = new RecordingEscalationService();
-                coordinator.Escalation = tierUp;
                 IncidentService incidents = new IncidentService(testDb.Driver);
 
                 Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
@@ -233,20 +231,18 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(IncidentStatusEnum.Open, incident.Status, "an exhausted incident is left open for a human");
                 AssertContains("exhausted", incident.RecoveryNotes ?? String.Empty, "the incident notes explain the exhausted budget");
 
-                // RS-5.9: RecoveryExhausted fires once, when the budget runs out, keyed by the original mission.
+                // RS-5.9, AG-5.17: mission.recovery_exhausted is written once, when the budget runs out, keyed by the original mission.
                 await coordinator.MaintainAsync().ConfigureAwait(false);
-                AssertEqual(1, tierUp.Triggers.Count, "one notification, not one per failure or per pass");
-                AssertEqual(EscalationTriggerEnum.RecoveryExhausted, tierUp.Triggers[0]);
-                AssertEqual(incident.MissionId, tierUp.EntityIds[0], "keyed by the original mission, not a captain");
-                AssertContains("2 of 2", tierUp.Messages[0]);
+                List<ArmadaEvent> exhausted = await testDb.Driver.Events.EnumerateByTypeAsync(MissionRecoveryCoordinator.RecoveryExhaustedEvent, 10).ConfigureAwait(false);
+                AssertEqual(1, exhausted.Count, "one event, not one per failure or per pass");
+                AssertEqual(incident.MissionId, exhausted[0].EntityId, "keyed by the original mission, not a captain");
+                AssertContains("2 of 2", exhausted[0].Message);
             }));
 
             cases.Add(CaseAsync("mitigation_reopens_when_rescue_regresses", "A mitigated incident closes only after verification; a landed rescue that later fails reopens it and recovery continues", TestTags.Negative, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 MissionRecoveryCoordinator coordinator = new MissionRecoveryCoordinator(CreateLogging(), testDb.Driver, new ArmadaSettings { MaxMissionRecoveryAttempts = 2 });
-                RecordingEscalationService tierUp = new RecordingEscalationService();
-                coordinator.Escalation = tierUp;
                 IncidentService incidents = new IncidentService(testDb.Driver);
 
                 Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
@@ -275,7 +271,7 @@ namespace Test.Shared.Suites.Services
                 await coordinator.MaintainAsync().ConfigureAwait(false);
                 incident = (await ReadRecoveryIncidentsAsync(incidents).ConfigureAwait(false))[0];
                 AssertEqual(2, incident.RescueMissionIds.Count, "recovery continues with another rescue under the budget");
-                AssertEqual(0, tierUp.Triggers.Count, "no RecoveryExhausted while budget remains");
+                AssertEqual(0, (await testDb.Driver.Events.EnumerateByTypeAsync(MissionRecoveryCoordinator.RecoveryExhaustedEvent, 10).ConfigureAwait(false)).Count, "no mission.recovery_exhausted while budget remains");
             }));
 
             cases.Add(CaseAsync("second_rescue_excludes_failed_captain_and_carries_memory", "From the second rescue on, the rescue goes to a stronger captain than the one whose rescue failed, and its brief carries that attempt's output tail and hint", TestTags.Positive, async () =>

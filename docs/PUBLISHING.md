@@ -28,6 +28,10 @@ A release has one workflow run. Asking again returns it. When GitHub gives no cl
 looks for the run for 30 minutes. A run on any other commit counts as failed, and its message says to stop it and to check the
 registry. Armada follows the run on its health check, so GitHub does not have to reach the Admiral.
 
+Where GitHub can reach it, a [GitHub trigger](TRIGGERS.md) that takes `workflow_run` events of the repository makes Armada look at
+once. Only the repository and the run number are taken from the delivery. The state, the commit and the conclusion are read from
+GitHub, so a delivery cannot mark a release as published. The trigger also starts its own target, as every trigger does.
+
 ### A key, or trusted publishing
 
 | | A key in the vault | Trusted publishing from a workflow |

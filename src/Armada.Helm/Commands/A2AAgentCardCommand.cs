@@ -24,7 +24,7 @@ namespace Armada.Helm.Commands
             string? agent = await AgentUrlAsync(settings.Url).ConfigureAwait(false);
             if (agent == null)
             {
-                HelmConsole.Error.MarkupLine("[red]No exposed employee has that name.[/]");
+                WriteNotReachable(settings.Url);
                 return 1;
             }
 
@@ -34,11 +34,11 @@ namespace Armada.Helm.Commands
             string body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
-                HelmConsole.Error.MarkupLine("[red]" + Markup.Escape((int)response.StatusCode + " from " + url) + "[/]");
+                HelmConsole.Error.MarkupLine("[red]" + Markup.Escape(DescribeFailure(url, response.StatusCode)) + "[/]");
                 return 1;
             }
 
-            AgentCard? card = JsonSerializer.Deserialize<AgentCard>(body);
+            AgentCard? card = JsonSerializer.Deserialize<AgentCard>(body, A2AJson.DefaultOptions);
             if (IsJsonMode(settings) || card == null)
             {
                 Console.WriteLine(body);

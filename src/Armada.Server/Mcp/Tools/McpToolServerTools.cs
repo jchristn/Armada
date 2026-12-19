@@ -56,21 +56,22 @@ namespace Armada.Server.Mcp.Tools
                     required = new[] { "name", "secret" }
                 }
             };
-            object fields = new
+            Dictionary<string, object> fields = new Dictionary<string, object>(StringComparer.Ordinal)
             {
-                toolServerId = _ToolServerId,
-                name = new { type = "string", description = "Letters, digits, '-' and '_'; not containing armada" },
-                description = new { type = "string" },
-                transport = new { type = "string", @enum = Enum.GetNames<ToolServerTransportEnum>(), description = "Stdio: a command the host starts. Http: a streamable HTTP address, checked by the outbound address policy." },
-                command = new { type = "string", description = "Stdio only: the command, without arguments" },
-                arguments = new { type = "array", items = new { type = "string" }, maxItems = ToolServer.MaxListItems, description = "Stdio only" },
-                url = new { type = "string", description = "Http only" },
-                environment = references,
-                headers = references,
-                allowedTools = new { type = "array", items = new { type = "string" }, maxItems = ToolServer.MaxListItems, description = "The tools a run may use; empty for all" },
-                hosts = new { type = "array", items = new { type = "string" }, maxItems = ToolServer.MaxListItems, description = "Where it may run: admiral and Harbor IDs (hbr_). Default admiral." },
-                effectClass = new { type = "string", @enum = Enum.GetNames<ToolServerEffectClassEnum>(), description = "What its tools can do, assigned by a person: ReadOnly, Writes or Outward. A shadow run gets ReadOnly servers only." }
+                ["name"] = new { type = "string", description = "Letters, digits, '-' and '_'; not containing armada" },
+                ["description"] = new { type = "string" },
+                ["transport"] = new { type = "string", @enum = Enum.GetNames<ToolServerTransportEnum>(), description = "Stdio: a command the host starts. Http: a streamable HTTP address, checked by the outbound address policy." },
+                ["command"] = new { type = "string", description = "Stdio only: the command, without arguments" },
+                ["arguments"] = new { type = "array", items = new { type = "string" }, maxItems = ToolServer.MaxListItems, description = "Stdio only" },
+                ["url"] = new { type = "string", description = "Http only" },
+                ["environment"] = references,
+                ["headers"] = references,
+                ["allowedTools"] = new { type = "array", items = new { type = "string" }, maxItems = ToolServer.MaxListItems, description = "The tools a run may use; empty for all" },
+                ["hosts"] = new { type = "array", items = new { type = "string" }, maxItems = ToolServer.MaxListItems, description = "Where it may run: admiral and Harbor IDs (hbr_). Default admiral." },
+                ["effectClass"] = new { type = "string", @enum = Enum.GetNames<ToolServerEffectClassEnum>(), description = "What its tools can do, assigned by a person: ReadOnly, Writes or Outward. A shadow run gets ReadOnly servers only." }
             };
+            Dictionary<string, object> changes = new Dictionary<string, object>(StringComparer.Ordinal) { ["toolServerId"] = _ToolServerId };
+            foreach (KeyValuePair<string, object> field in fields) changes.Add(field.Key, field.Value);
 
             register("register_tool_server",
                 "Register an MCP tool server for employees of this tenant. Nothing uses it until it is granted with grant_tool_server. A server that needs a vault secret (environment or headers) receives it only when a person grants the secret to it with a secret grant. An employee's call becomes a proposal.",
@@ -83,7 +84,7 @@ namespace Armada.Server.Mcp.Tools
 
             register("update_tool_server",
                 "Change a tool server; a field left out is kept. A new command, address or transport sets its health back to Unknown. An employee's call becomes a proposal.",
-                new { type = "object", properties = fields, required = new[] { "toolServerId" } },
+                new { type = "object", properties = changes, required = new[] { "toolServerId" } },
                 args => RunAsync(access, async a =>
                 {
                     ToolServerToolArgs request = Read(args);

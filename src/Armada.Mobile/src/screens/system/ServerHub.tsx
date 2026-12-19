@@ -45,6 +45,8 @@ export function ServerHub() {
     { key: 'guards', label: 'Guards', render: () => <FreezesTab /> },
     { key: 'what-changed', label: 'What Changed', hidden: !upgraded && tab !== 'what-changed', render: () => <WhatChangedTab /> },
   ];
+  // What is sent to a person stands with the switches of this phone, in its own preferences.
+  if (tab === 'notifications') return <Redirect href={'/preferences' as Href} />;
   // The Credentials tab of 1.x became Access; a bookmark to it keeps working.
   if (tab === 'credentials') return <Redirect href={'/server?tab=access' as Href} />;
   return <HubScreen title={t('Settings')} tabs={tabs} defaultKey="server" label={t('Settings sections')} testID="server" />;

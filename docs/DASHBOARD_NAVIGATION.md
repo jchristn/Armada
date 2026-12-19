@@ -17,8 +17,9 @@ For example, a captain evaluation uses `Dashboard > Captains > {captain name} > 
 
 Organization is the first entry of the BUILD section, above Vessels. It is where the employees live: who they are, whom
 they report to, and what each may be asked to do. Its tabs are Org Chart (`/organization?tab=chart`, the default),
-Employees (`/organization?tab=employees`), Directory (`/organization?tab=directory`) and Templates
-(`/organization?tab=templates`). An employee opens at `/employees/{id}` with the groups Overview, Definition, Agent
+Employees (`/organization?tab=employees`), Directory (`/organization?tab=directory`), Templates
+(`/organization?tab=templates`), Standing Orders (`/organization?tab=orders`, see below) and Peers
+(`/organization?tab=peers`). An employee opens at `/employees/{id}` with the groups Overview, Definition, Agent
 Card, Permissions, Activity and History (`?tab=overview`, `definition`, `agent-card`, `authority`, `activity`,
 `history`) and the trail `Dashboard > Organization > Employees > {name}`. The address holds the employee's ID, so it
 survives a rename. A template opens at `/employee-templates/{id}` with the trail
@@ -48,8 +49,8 @@ screen names an employee that did some work it links to this page and shows the 
 
 Executives sits where Ask Armada was, outside every section. `/executives` opens the executive the person opened last
 in this browser, or the built-in one, and keeps the query, so `/executives?prompt=...` still fills in a first message.
-An executive is `/executives/{id}` with the tabs Conversations (the default), Desk and Members (`?tab=desk`,
-`members`), a switcher for the executive, and links to its employee page and to `/executives/new`. A conversation is
+An executive is `/executives/{id}` with the tabs Conversations (the default), Desk, Standing Orders, Reports and Members
+(`?tab=desk`, `orders`, `reports`, `members`), a switcher for the executive, and links to its employee page and to `/executives/new`. A conversation is
 `/conversations/{id}`; it stays on screen while the address changes. The trail is
 `Dashboard > Executives > {name}`, followed by the tab or nothing for a conversation.
 
@@ -63,6 +64,63 @@ While anything is frozen a banner stands above every page, with the way to the F
 (`/activity?source=agent-acts`, filtered by `employee` and `lineage`) and Lineages (`/activity?source=lineages`); a
 lineage opens at `/lineages/{id}` with the trail `Dashboard > Activity > Lineages > {id}`. The Credentials tab of
 Settings is Access (`/server?tab=access`); `?tab=credentials` still opens it.
+
+## Standing orders, triggers, reports and notifications
+
+Standing Orders is a tab of Organization, for everybody's orders, and of each executive's office
+(`/executives/{id}?tab=orders`), for that executive's. Inside it are Orders and Triggers (`&view=triggers`). The list
+shows each order's schedule, its next wake and a strip of its recent outcomes, in which a quiet wake is only a dot.
+
+| Page | Address | Trail |
+|---|---|---|
+| A standing order | `/standing-orders/{id}` | `Dashboard > Organization > Standing Orders > {title}` |
+| One wake | `/wakes/{id}` | `Dashboard > Organization > Standing Orders > {title} > {time}` |
+| A trigger | `/triggers/{id}` | `Dashboard > Organization > Standing Orders > {name}` |
+
+The page of an order says when it wakes next, why then, and which triggers can wake it sooner. Below that are the recent
+outcomes, the wait between wakes over time, the order itself, every wake, and every change with what it changed. The page
+of a trigger has the webhook address, the steps to take on GitHub, Test and the log of what arrived. The signing secret is
+shown once, when the trigger is made or the secret is replaced. Test first shows what would start and what the employee
+would read, and fires only when asked.
+
+An executive's office also has Reports (`?tab=reports`): the latest brief in full and the list of its reports or its
+team's. `&report={id}` opens one. Each number in a report opens its source, and one that names no source says so. Home
+shows the latest brief of each executive. The Desk shows how the executive's work goes, why, and its recent wakes.
+
+The Activity group of an employee's page has Acts, Incoming and Memory (`?tab=activity&view=acts`, `incoming`,
+`memory`). Incoming lists what others sent the employee. Memory shows first the pinned notes that the employee has in
+front of it, with who wrote each and whether it is trusted, and then every note it can read.
+
+Settings > Notifications (`/server?tab=notifications`) holds what is pushed to the person who is signed in, their quiet
+hours and, for an administrator of the tenant, the notification endpoints with their delivery log.
+
+Two addresses take filters, so that a number in a brief or a push opens what it counted: Needs You
+(`/inbox?tier=Decision`, or `kind=`) and Agent Acts (`/activity?source=agent-acts`, with `employee`, `lineage`,
+`decision` and `createdAfter`). The page says that it is filtered and offers Show all.
+
+## Plans, artifacts, tool servers and work without a repository
+
+| Page | Address | Trail |
+|---|---|---|
+| One artifact | `/artifacts/{id}` | `Dashboard > Missions > {name}` |
+| Tool Servers | `/configuration?tab=tool-servers` | `Dashboard > Configuration > Tool Servers` |
+| One tool server | `/tool-servers/{id}` | `Dashboard > Configuration > Tool Servers > {name}` |
+| Compose a pipeline | `/pipelines/compose` | `Dashboard > Configuration > Pipelines > Compose` |
+| A scratch directory | `/workspace/scratch/{id}` | `Dashboard > Vessels > Workspace > Scratch directory` |
+
+The page of a Plan stage shows its plan as a table with one row for each slice: who does it, on what captain and at
+which lowest tier, the expected size, who checks it, and a fit mark. Hovering the mark says why it fits or not; pressing
+it keeps the explanation on the page, and a slice that stops the plan is open from the start. While the plan waits for
+review an administrator can press Change... on a row. The fit is checked again on saving.
+
+The Definition group of an employee's page says how large a task the employee may get: the limits a person set beside
+what its finished work shows, with how many pieces of work that rests on, and Use this to take the measured limit. Below
+it are its tool servers. Give a tool server says, before it is given, in which runs the server is left out.
+
+Dispatch asks first where the work runs: a repository, files without a repository, or just an answer. For the last two
+it asks for no vessel, branch, pipeline or landing, and opens the mission, whose page starts with the answer and the
+artifacts. Artifacts also appear on a conversation and a lineage. The Workspace tab lists scratch directories under the
+vessels, and one opens in the same file browser.
 
 ## The Captains hub in 1.5.0
 

@@ -63,6 +63,11 @@ called whether or not it is on the list.
 `Research` and `Triage` (2.0.0) deliver no change to a repository. No built-in employee holds them: give the duty to an
 employee of yours, with a prompt template that says what it looks into or which items it sorts.
 
+A mission or stage that asks for one of them without naming an employee goes to the nearest employee with the duty below
+the executive that dispatches, else to a shared employee with the duty. When there is none, the dispatch is refused with
+the code `NoEmployeeForDuty` (400, the duty in `Data.Duty`) and nothing is created. A pipeline may be saved with such a
+stage before you hire; `preview_stage_resolution` shows that nobody would do it.
+
 | Submit tool | Field | Rule |
 |---|---|---|
 | `armada_submit_report` | `summary` | Required |

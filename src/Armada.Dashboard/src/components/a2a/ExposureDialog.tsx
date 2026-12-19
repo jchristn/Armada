@@ -7,6 +7,7 @@ import DialogShell from '../shared/DialogShell';
 import { LoadingState } from '../shared/StateBlocks';
 import ReachText from './ReachText';
 import { useActivePeers } from './useActivePeers';
+import { useMayDoAlone } from './useMayDoAlone';
 
 const SAVE_TEXT: Record<Exposure, string> = { None: 'Stop exposing it', Tenant: 'Expose it to your tenant and its peers', Public: 'Make its card public' };
 
@@ -20,6 +21,7 @@ export default function ExposureDialog({ employee, onClose, onChanged }: { emplo
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const peers = useActivePeers();
+  const alone = useMayDoAlone(employee.id);
   const askSure = chosen === 'Public' && isWider(chosen, current);
   const ready = chosen !== current && (!askSure || sure);
 
@@ -54,7 +56,7 @@ export default function ExposureDialog({ employee, onClose, onChanged }: { emplo
           </label>
         ))}
       </fieldset>
-      <div aria-live="polite">{peers === undefined ? <LoadingState /> : <ReachText employee={employee} exposure={chosen} peers={peers} />}</div>
+      <div aria-live="polite">{peers === undefined || alone === undefined ? <LoadingState /> : <ReachText employee={employee} exposure={chosen} peers={peers} alone={alone} />}</div>
       {askSure && (
         <label className="checkbox-row">
           <input type="checkbox" checked={sure} onChange={(event) => setSure(event.target.checked)} disabled={saving} /> {t('I want anybody to be able to read this card.')}

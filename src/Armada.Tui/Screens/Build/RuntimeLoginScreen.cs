@@ -190,7 +190,7 @@ namespace Armada.Tui.Screens.Build
             Overview.Reset();
             if (!CanManage()) Overview.Row("Note", T("You can view this login; only tenant administrators can verify or change it."), t => t.Warning);
             Overview.Section("Login");
-            Overview.Row("Account", RuntimeLoginText.Account(login));
+            Overview.Row("Account", RuntimeLoginText.Account(login, Context.Loc));
             Overview.Row("Status", RuntimeLoginText.StatusLong(login, T, s => EntityUi.T(Context, "{{status}}, inactive", "status", s)), t => StatusBadge.Style(RuntimeLoginText.StatusSeverity(login), t));
             if (!String.IsNullOrEmpty(login.StatusDetail)) Overview.Row("Detail", login.StatusDetail);
             if (login.Status == RuntimeLoginStatusEnum.SignedOut || login.Status == RuntimeLoginStatusEnum.Expired || login.Status == RuntimeLoginStatusEnum.Unverified)

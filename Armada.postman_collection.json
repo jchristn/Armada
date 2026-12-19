@@ -2,7 +2,7 @@
     "info": {
         "_postman_id": "armada-api-collection",
         "name": "Armada API",
-        "description": "Complete API collection for the Armada multi-agent orchestration system.\n\nVersion: 2.0.0\n\n## Setup\n1. Set the `baseUrl` variable to your Admiral server (default: `http://localhost:7890`)\n2. For bearer token auth, set `bearerToken` to a personal token (`armada token create`). There is no default token\n3. For session token auth, use the Authenticate request and set `sessionToken` from the response\n4. Creating, rotating or revealing a token needs an elevated session: call POST /api/v1/account/elevate, then send the secret it returns as `X-Armada-Elevation`\n5. Use the Status > Health Check request to verify connectivity\n\n## Role model\n- IsAdmin=true: global system-wide admin\n- IsAdmin=false and IsTenantAdmin=true: tenant-scoped admin\n- IsAdmin=false and IsTenantAdmin=false: regular user with self-service on own account and credentials\n\n## Data scoping\nArmada scopes data per user within a tenant, in two categories.\n\n**Category A - owned operational entities** (fleets, vessels, voyages, captains, missions, docks, signals, events, merge queue, objectives/backlog): a regular user sees/manages only rows they own; a tenant admin sees the whole tenant; a global admin sees everything. Enumeration is scoped from the caller's identity. Admins may narrow the view with the `userId` query filter (and a global admin with `tenantId`) on list/enumerate requests; these filters are ignored when they would exceed a regular user's own scope.\n\n**Category B - shared configuration entities** (model endpoints, playbooks, skills, prompt templates, employees, pipelines, workflow profiles, project profiles, runbooks): each object carries an ownership scope, `TenantWide` or `UserSpecific`, in a `scope` field (workflow profiles and project profiles use `ownershipScope`, because their `scope` field means application scope - Global/Fleet/Vessel). Reads for a regular user return all tenant-wide objects plus their own user-specific objects. A regular user may create only user-specific objects (the requested scope is coerced) and may edit/delete only their own; tenant-wide objects require a tenant admin. Only admins may change an object's ownership scope. Include `\"scope\": \"UserSpecific\"` or `\"scope\": \"TenantWide\"` in create/update bodies to set it (admins only for TenantWide).\n\nNote: MCP tools run as the MCP caller (credential identity, or a mission-scoped token for mission captains; every call needs a credential), check a declared permission level per tool, and resolve entity ids in the caller's scope like REST.\n\n## Notes\n- Tenant, user, and credential protection is server-controlled through IsProtected\n- Immutable fields such as IDs, ownership columns, and creation timestamps are preserved server-side on update\n- Includes Objectives, Delivery workflow profiles, structured checks, environments, deployments, incidents, runbooks, releases, cross-entity history, Workspace, Planning Sessions, Request History, Mux runtime helpers, and OpenAPI discovery examples.",
+        "description": "Complete API collection for the Armada multi-agent orchestration system.\n\nVersion: 2.0.0\n\n## Setup\n1. Set the `baseUrl` variable to your Admiral server (default: `http://localhost:7890`)\n2. Sign in with Authentication Endpoints > Authenticate: it fills `bearerToken`, and every request uses it. Or set `bearerToken` to a personal token (`armada token create`), which cannot do what only a signed-in person may (`PersonOnly`). There is no default token\n3. Send Authentication Endpoints > Elevate before an act that asks for fresh proof (`ElevationRequired`), such as writing a secret. The collection then sends `X-Armada-Elevation` itself\n4. The folders Vault, A2A and Peers and remote employees run from top to bottom as they are, signed in and elevated\n5. Use the Status > Health Check request to verify connectivity\n\n## Role model\n- IsAdmin=true: global system-wide admin\n- IsAdmin=false and IsTenantAdmin=true: tenant-scoped admin\n- IsAdmin=false and IsTenantAdmin=false: regular user with self-service on own account and credentials\n\n## Data scoping\nArmada scopes data per user within a tenant, in two categories.\n\n**Category A - owned operational entities** (fleets, vessels, voyages, captains, missions, docks, signals, events, merge queue, objectives/backlog): a regular user sees/manages only rows they own; a tenant admin sees the whole tenant; a global admin sees everything. Enumeration is scoped from the caller's identity. Admins may narrow the view with the `userId` query filter (and a global admin with `tenantId`) on list/enumerate requests; these filters are ignored when they would exceed a regular user's own scope.\n\n**Category B - shared configuration entities** (model endpoints, playbooks, skills, prompt templates, employees, pipelines, workflow profiles, project profiles, runbooks): each object carries an ownership scope, `TenantWide` or `UserSpecific`, in a `scope` field (workflow profiles and project profiles use `ownershipScope`, because their `scope` field means application scope - Global/Fleet/Vessel). Reads for a regular user return all tenant-wide objects plus their own user-specific objects. A regular user may create only user-specific objects (the requested scope is coerced) and may edit/delete only their own; tenant-wide objects require a tenant admin. Only admins may change an object's ownership scope. Include `\"scope\": \"UserSpecific\"` or `\"scope\": \"TenantWide\"` in create/update bodies to set it (admins only for TenantWide).\n\nNote: MCP tools run as the MCP caller (credential identity, or a mission-scoped token for mission captains; every call needs a credential), check a declared permission level per tool, and resolve entity ids in the caller's scope like REST.\n\n## Notes\n- Tenant, user, and credential protection is server-controlled through IsProtected\n- Immutable fields such as IDs, ownership columns, and creation timestamps are preserved server-side on update\n- Includes Objectives, Delivery workflow profiles, structured checks, environments, deployments, incidents, runbooks, releases, cross-entity history, Workspace, Planning Sessions, Request History, Mux runtime helpers, and OpenAPI discovery examples.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
     "auth": {
@@ -583,10 +583,6 @@
             "value": ""
         },
         {
-            "key": "secretGrantId",
-            "value": ""
-        },
-        {
             "key": "hireRequestId",
             "value": ""
         },
@@ -633,26 +629,6 @@
             "value": ""
         },
         {
-            "key": "propagationId",
-            "value": ""
-        },
-        {
-            "key": "outwardPostId",
-            "value": ""
-        },
-        {
-            "key": "registryId",
-            "value": ""
-        },
-        {
-            "key": "publishIntentId",
-            "value": ""
-        },
-        {
-            "key": "releaseApprovalId",
-            "value": ""
-        },
-        {
             "key": "peerId",
             "value": ""
         },
@@ -667,6 +643,12 @@
         {
             "key": "remoteAgentUrl",
             "value": "http://127.0.0.1:4919"
+        },
+        {
+            "key": "elevation",
+            "value": "",
+            "type": "string",
+            "description": "Set by Authentication Endpoints > Elevate."
         }
     ],
     "item": [
@@ -719,13 +701,17 @@
                         {
                             "listen": "test",
                             "script": {
+                                "type": "text/javascript",
                                 "exec": [
                                     "if (pm.response.code === 200) {",
                                     "    const body = pm.response.json();",
-                                    "    if (body && body.Token) pm.collectionVariables.set('sessionToken', body.Token);",
+                                    "    if (body && body.Token) {",
+                                    "        pm.collectionVariables.set('sessionToken', body.Token);",
+                                    "        // With no token of your own, the collection goes on as the person who signed in.",
+                                    "        if (!pm.collectionVariables.get('bearerToken')) pm.collectionVariables.set('bearerToken', body.Token);",
+                                    "    }",
                                     "}"
-                                ],
-                                "type": "text/javascript"
+                                ]
                             }
                         }
                     ],
@@ -755,7 +741,7 @@
                                 "authenticate"
                             ]
                         },
-                        "description": "Authenticate with tenant ID, email, and password. Returns an encrypted session token (24-hour lifetime). The test script auto-saves the token to the sessionToken variable."
+                        "description": "Authenticate with tenant ID, email, and password. Returns an encrypted session token (24-hour lifetime). The test script saves the token as sessionToken, and as bearerToken when that is empty."
                     },
                     "response": [
                         {
@@ -889,12 +875,24 @@
                                 "elevate"
                             ]
                         },
-                        "description": "Fresh proof that the person of the session is present, for an act that asks for it (ElevationRequired). Send the returned Elevation in the X-Armada-Elevation header. Needs a session, not a token.",
+                        "description": "Fresh proof that the person of the session is present, for an act that asks for it (ElevationRequired). The test script saves the returned Elevation, and the collection sends it as X-Armada-Elevation on every later request. Needs a session, not a token.",
                         "body": {
                             "mode": "raw",
                             "raw": "{\n    \"Password\": \"your password\"\n}"
                         }
-                    }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Elevation) pm.collectionVariables.set('elevation', body.Elevation);"
+                                ]
+                            }
+                        }
+                    ]
                 },
                 {
                     "name": "Sign Out",
@@ -2136,7 +2134,7 @@
         },
         {
             "name": "Vault",
-            "description": "Secrets the Admiral keeps encrypted under its master key, the reveal of one (recorded, person or scoped token only), the reveal scopes of personal tokens, and the private networks a tenant's outbound requests may reach. See docs/VAULT.md.",
+            "description": "Secrets the Admiral keeps encrypted under its master key, the reveal of one (recorded, person or scoped token only), the reveal scopes of personal tokens, and the private networks a tenant's outbound requests may reach. See docs/VAULT.md. Run it from top to bottom, signed in and elevated.",
             "item": [
                 {
                     "name": "List Secrets",
@@ -2216,7 +2214,7 @@
                         "description": "Stores a secret, encrypted under the master key. A tenant admin's act from an elevated session; no token writes a secret. Kind: Token, Password, SigningKey, WebhookSecret, PeerCredential or Other.",
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"Name\": \"ci-registry\",\n    \"Kind\": \"Token\",\n    \"Description\": \"npm token for CI\",\n    \"Value\": \"replace-with-the-value\"\n}"
+                            "raw": "{\n    \"Name\": \"ci-registry-{{$timestamp}}\",\n    \"Kind\": \"Token\",\n    \"Description\": \"npm token for CI\",\n    \"Value\": \"replace-with-the-value\"\n}"
                         }
                     },
                     "event": [
@@ -2324,45 +2322,44 @@
                     ]
                 },
                 {
-                    "name": "Delete Secret",
+                    "name": "Create a Token to Scope",
                     "request": {
-                        "method": "DELETE",
-                        "header": [],
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/secrets/{{secretId}}",
+                            "raw": "{{baseUrl}}/api/v1/credentials",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "secrets",
-                                "{{secretId}}"
+                                "credentials"
                             ]
                         },
-                        "description": "Deletes the secret, its value and every reveal scope that names it. Tenant admins."
-                    }
-                },
-                {
-                    "name": "Get Reveal Scope",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/credentials/{{credentialId}}/reveal-scope",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "credentials",
-                                "{{credentialId}}",
-                                "reveal-scope"
-                            ]
-                        },
-                        "description": "The secrets a personal token may reveal; Suspended marks a scope whose admin lost the role."
-                    }
+                        "description": "A personal token for a script. Sets credentialId. Set Reveal Scope names the secrets it may read.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"TenantId\": \"{{tenantId}}\",\n  \"UserId\": \"{{userId}}\",\n  \"Name\": \"reveal-script\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Id) pm.collectionVariables.set('credentialId', body.Id);"
+                                ]
+                            }
+                        }
+                    ]
                 },
                 {
                     "name": "Set Reveal Scope",
@@ -2390,8 +2387,69 @@
                         "description": "Names the secrets a personal token may reveal, by id or name; an empty list takes the right away. A tenant admin's act from an elevated session.",
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"Secrets\": [\"ci-registry\"]\n}"
+                            "raw": "{\n    \"Secrets\": [\"{{secretId}}\"]\n}"
                         }
+                    }
+                },
+                {
+                    "name": "Get Reveal Scope",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/credentials/{{credentialId}}/reveal-scope",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "credentials",
+                                "{{credentialId}}",
+                                "reveal-scope"
+                            ]
+                        },
+                        "description": "The secrets a personal token may reveal; Suspended marks a scope whose admin lost the role."
+                    }
+                },
+                {
+                    "name": "Delete the Token",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/credentials/{{credentialId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "credentials",
+                                "{{credentialId}}"
+                            ]
+                        },
+                        "description": "Ends the token of Create a Token to Scope, and its reveal scope."
+                    }
+                },
+                {
+                    "name": "Delete Secret",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/secrets/{{secretId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "secrets",
+                                "{{secretId}}"
+                            ]
+                        },
+                        "description": "Deletes the secret, its value and every reveal scope that names it. Tenant admins."
                     }
                 },
                 {
@@ -2440,199 +2498,6 @@
                         "body": {
                             "mode": "raw",
                             "raw": "{\n    \"Networks\": [\n        {\n            \"Network\": \"10.20.0.0/16\",\n            \"Reason\": \"Build farm\"\n        }\n    ]\n}"
-                        }
-                    }
-                },
-                {
-                    "name": "Preview Secret Grant",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/secret-grants/preview",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "secret-grants",
-                                "preview"
-                            ]
-                        },
-                        "description": "What a grant would do: the open missions that would receive the value, and why the others would not. Stores nothing.",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n    \"Secret\": \"{{secretId}}\",\n    \"Employee\": \"{{employeeId}}\",\n    \"Scopes\": [\n        {\n            \"Kind\": \"Vessel\",\n            \"Value\": \"{{vesselId}}\"\n        }\n    ],\n    \"DeliveryMode\": \"EnvironmentVariable\",\n    \"VariableName\": \"NPM_TOKEN\"\n}"
-                        }
-                    }
-                },
-                {
-                    "name": "Grant Secret",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/secret-grants",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "secret-grants"
-                            ]
-                        },
-                        "description": "Let an employee, a tool server or a workflow profile use a secret. A tenant admin's act from an elevated session.",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n    \"Secret\": \"{{secretId}}\",\n    \"Employee\": \"{{employeeId}}\",\n    \"Scopes\": [\n        {\n            \"Kind\": \"Vessel\",\n            \"Value\": \"{{vesselId}}\"\n        }\n    ],\n    \"DeliveryMode\": \"EnvironmentVariable\",\n    \"VariableName\": \"NPM_TOKEN\"\n}"
-                        }
-                    }
-                },
-                {
-                    "name": "List Secret Grants",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/secret-grants",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "secret-grants"
-                            ]
-                        },
-                        "description": "Who may use which secret, where and how."
-                    }
-                },
-                {
-                    "name": "Enumerate Secret Grants",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/secret-grants/enumerate",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "secret-grants",
-                                "enumerate"
-                            ]
-                        },
-                        "description": "One page of secret grants.",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n    \"MaxResults\": 25,\n    \"EmployeeId\": \"{{employeeId}}\"\n}"
-                        }
-                    }
-                },
-                {
-                    "name": "Get Secret Grant",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/secret-grants/{{secretGrantId}}",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "secret-grants",
-                                "{{secretGrantId}}"
-                            ]
-                        },
-                        "description": "One grant with its state and containment."
-                    }
-                },
-                {
-                    "name": "Revoke Secret Grant",
-                    "request": {
-                        "method": "DELETE",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/secret-grants/{{secretGrantId}}",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "secret-grants",
-                                "{{secretGrantId}}"
-                            ]
-                        },
-                        "description": "Take a grant back, with the grants passed down from it."
-                    }
-                },
-                {
-                    "name": "List Secret Uses",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/secret-uses",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "secret-uses"
-                            ]
-                        },
-                        "description": "The latest runs that received a secret."
-                    }
-                },
-                {
-                    "name": "Enumerate Secret Uses",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/secret-uses/enumerate",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "secret-uses",
-                                "enumerate"
-                            ]
-                        },
-                        "description": "Which run received which secret, and when.",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n    \"MaxResults\": 25,\n    \"RunId\": \"{{missionId}}\"\n}"
                         }
                     }
                 }
@@ -2689,7 +2554,7 @@
                                 "enumerate"
                             ]
                         },
-                        "description": "The list as a POST.",
+                        "description": "The list as a POST. Filters: MissionId, Employee, LineageId, ConversationId, CreatedAfter, CreatedBefore.",
                         "body": {
                             "mode": "raw",
                             "raw": "{\n    \"MaxResults\": 25\n}"
@@ -3904,86 +3769,6 @@
                         },
                         "description": "Step 1: Create a fleet to group repositories."
                     }
-                },
-                {
-                    "name": "List Fleet Dependencies",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/fleets/{{fleetId}}/dependencies?maxResults=100",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "fleets",
-                                "{{fleetId}}",
-                                "dependencies"
-                            ],
-                            "query": [
-                                {
-                                    "key": "maxResults",
-                                    "value": "100"
-                                }
-                            ]
-                        },
-                        "description": "What the fleet's vessels use and another vessel publishes."
-                    }
-                },
-                {
-                    "name": "Enumerate Fleet Dependencies",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/fleets/{{fleetId}}/dependencies/enumerate",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "fleets",
-                                "{{fleetId}}",
-                                "dependencies",
-                                "enumerate"
-                            ]
-                        },
-                        "description": "One page of the same list.",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n    \"MaxResults\": 25\n}"
-                        }
-                    }
-                },
-                {
-                    "name": "Scan Fleet Dependencies",
-                    "request": {
-                        "method": "POST",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/fleets/{{fleetId}}/dependencies/scan",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "fleets",
-                                "{{fleetId}}",
-                                "dependencies",
-                                "scan"
-                            ]
-                        },
-                        "description": "Reads the manifests of the fleet's vessels now."
-                    }
                 }
             ]
         },
@@ -4788,27 +4573,6 @@
                             }
                         }
                     ]
-                },
-                {
-                    "name": "Get Vessel Remote Protection",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/vessels/{{vesselId}}/remote-protection",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "vessels",
-                                "{{vesselId}}",
-                                "remote-protection"
-                            ]
-                        },
-                        "description": "What GitHub protects on the release branch and tags. Reads only."
-                    }
                 }
             ]
         },
@@ -11637,80 +11401,6 @@
                         },
                         "description": "Asks a connected Harbor to stop one job (TenantAdmin). 202 when sent, 200 when it had already ended, 409 when the Harbor is not connected."
                     }
-                },
-                {
-                    "name": "List Toolchains",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/toolchains?hostId=admiral",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "toolchains"
-                            ],
-                            "query": [
-                                {
-                                    "key": "hostId",
-                                    "value": "admiral"
-                                }
-                            ]
-                        },
-                        "description": "The tools on each host and their versions."
-                    }
-                },
-                {
-                    "name": "Enumerate Toolchains",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/toolchains/enumerate",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "toolchains",
-                                "enumerate"
-                            ]
-                        },
-                        "description": "One page of the same list.",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n    \"MaxResults\": 25\n}"
-                        }
-                    }
-                },
-                {
-                    "name": "Probe Toolchains",
-                    "request": {
-                        "method": "POST",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/toolchains/probe",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "toolchains",
-                                "probe"
-                            ]
-                        },
-                        "description": "Asks every connected host now. Tenant admins."
-                    }
                 }
             ]
         },
@@ -13920,6 +13610,27 @@
                     }
                 },
                 {
+                    "name": "Get Plan Fit",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/plans/{{missionId}}/fit",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "plans",
+                                "{{missionId}}",
+                                "fit"
+                            ]
+                        },
+                        "description": "The slices of a Plan stage's plan with their fit, and the choices made for them. The plan is its Plan stage mission. It changes nothing."
+                    }
+                },
+                {
                     "name": "Set Slice Target",
                     "request": {
                         "method": "PUT",
@@ -14252,6 +13963,55 @@
             "name": "Agent Tasks",
             "item": [
                 {
+                    "name": "Choose an Employee to Ask",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "Sets employeeId, managerEmployeeId and a2aHandle for the requests below: the employee in employeeId if you set one, else the one with an office.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"MaxResults\": 100\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "const list = body.Objects || [];",
+                                    "// Keep the employee you chose. Otherwise take the one with an office: it answers questions.",
+                                    "const chosen = list.find((e) => e.Id === pm.collectionVariables.get('employeeId') && e.Status !== 'Retired') || list.find((e) => e.HasOffice);",
+                                    "pm.test('an employee that answers questions', () => pm.expect(chosen).to.be.an('object'));",
+                                    "if (chosen) {",
+                                    "    pm.collectionVariables.set('employeeId', chosen.Id);",
+                                    "    pm.collectionVariables.set('managerEmployeeId', chosen.Id);",
+                                    "    if (chosen.Handle) pm.collectionVariables.set('a2aHandle', chosen.Handle);",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
                     "name": "Enumerate Agent Tasks",
                     "request": {
                         "method": "POST",
@@ -14304,7 +14064,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"Employee\": \"Outside Reviewer\",\n  \"Text\": \"Is the retry change safe?\"\n}"
+                            "raw": "{\n  \"Employee\": \"{{employeeId}}\",\n  \"Text\": \"Is the retry change safe?\"\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/api/v1/agent-tasks",
@@ -14353,7 +14113,7 @@
                     }
                 }
             ],
-            "description": "Agent tasks (2.0.0): what a manager assigned to a direct report with assign_work, and how it went. Read only. See docs/AGENT_TASKS.md."
+            "description": "Agent tasks (2.0.0): what a manager assigned to a direct report with assign_work, what a person asked an employee, and how it went. See docs/AGENT_TASKS.md."
         },
         {
             "name": "Agent Audit",
@@ -18225,246 +17985,6 @@
             ]
         },
         {
-            "name": "Registries",
-            "item": [
-                {
-                    "name": "List Registries",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"MaxResults\": 10\n}"
-                        },
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/registries/enumerate",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "registries",
-                                "enumerate"
-                            ]
-                        },
-                        "description": "One page of the package registries, with their packages and how each key stands."
-                    }
-                },
-                {
-                    "name": "Get Registry",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/registries/{{registryId}}",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "registries",
-                                "{{registryId}}"
-                            ]
-                        },
-                        "description": "One registry."
-                    }
-                },
-                {
-                    "name": "Create Registry",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"Name\": \"Packages\",\n  \"Kind\": \"NuGet\",\n  \"Url\": \"https://registry.example/v3/index.json\",\n  \"SecretId\": \"{{secretId}}\",\n  \"Packages\": [\n    {\n      \"VesselId\": \"{{vesselId}}\",\n      \"Package\": \"Example.Library\",\n      \"ArtifactPattern\": \"*.nupkg\"\n    }\n  ]\n}"
-                        },
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/registries",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "registries"
-                            ]
-                        },
-                        "description": "Add a registry. Tenant admins. The key is named by its secret and never sent here."
-                    }
-                },
-                {
-                    "name": "Update Registry",
-                    "request": {
-                        "method": "PUT",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"Name\": \"Packages\",\n  \"Kind\": \"NuGet\",\n  \"Url\": \"https://registry.example/v3/index.json\",\n  \"SecretId\": \"{{secretId}}\",\n  \"Packages\": [\n    {\n      \"VesselId\": \"{{vesselId}}\",\n      \"Package\": \"Example.Library\",\n      \"ArtifactPattern\": \"*.nupkg\"\n    }\n  ]\n}"
-                        },
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/registries/{{registryId}}",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "registries",
-                                "{{registryId}}"
-                            ]
-                        },
-                        "description": "Replace a registry and its packages. Tenant admins."
-                    }
-                },
-                {
-                    "name": "Delete Registry",
-                    "request": {
-                        "method": "DELETE",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/registries/{{registryId}}",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "registries",
-                                "{{registryId}}"
-                            ]
-                        },
-                        "description": "Remove a registry from Armada. Tenant admins. What was published stays."
-                    }
-                },
-                {
-                    "name": "Probe Registry",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"Package\": \"Example.Library\",\n  \"Version\": \"1.4.0\"\n}"
-                        },
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/registries/{{registryId}}/probe",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "registries",
-                                "{{registryId}}",
-                                "probe"
-                            ]
-                        },
-                        "description": "Ask a registry whether it holds a version of a package. Pushes nothing."
-                    }
-                },
-                {
-                    "name": "List Publish Intents",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"MaxResults\": 10\n}"
-                        },
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/publish-intents/enumerate",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "publish-intents",
-                                "enumerate"
-                            ]
-                        },
-                        "description": "One page of publish intents: which release holds which version where."
-                    }
-                },
-                {
-                    "name": "Get Publish Intent",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/publish-intents/{{publishIntentId}}",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "publish-intents",
-                                "{{publishIntentId}}"
-                            ]
-                        },
-                        "description": "One publish intent with its parts."
-                    }
-                },
-                {
-                    "name": "Abandon Publish Intent",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"Reason\": \"The release was cancelled.\"\n}"
-                        },
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/publish-intents/{{publishIntentId}}/abandon",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "publish-intents",
-                                "{{publishIntentId}}",
-                                "abandon"
-                            ]
-                        },
-                        "description": "Free a version that a stopped release claimed and never pushed."
-                    }
-                }
-            ]
-        },
-        {
             "name": "Releases",
             "item": [
                 {
@@ -18718,741 +18238,6 @@
                             ]
                         },
                         "description": "Paginated enumeration of releases via a JSON body."
-                    }
-                },
-                {
-                    "name": "Get Release Audit",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/releases/{{releaseId}}/audit",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "releases",
-                                "{{releaseId}}",
-                                "audit"
-                            ]
-                        },
-                        "description": "Who approved, built, verified and published a release. Names and hashes, never a value."
-                    }
-                },
-                {
-                    "name": "Get Release Workflow",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/releases/{{releaseId}}/workflow",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "releases",
-                                "{{releaseId}}",
-                                "workflow"
-                            ]
-                        },
-                        "description": "The workflow that publishes a release."
-                    }
-                },
-                {
-                    "name": "Start Release Workflow",
-                    "request": {
-                        "method": "POST",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/releases/{{releaseId}}/workflow",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "releases",
-                                "{{releaseId}}",
-                                "workflow"
-                            ]
-                        },
-                        "description": "Starts it for the approved version and commit. Tenant admins."
-                    }
-                },
-                {
-                    "name": "List Propagations",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/propagations?maxResults=100",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "propagations"
-                            ],
-                            "query": [
-                                {
-                                    "key": "maxResults",
-                                    "value": "100"
-                                }
-                            ]
-                        },
-                        "description": "The updates that releases opened."
-                    }
-                },
-                {
-                    "name": "Enumerate Propagations",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/propagations/enumerate",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "propagations",
-                                "enumerate"
-                            ]
-                        },
-                        "description": "One page of propagations.",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n    \"MaxResults\": 25\n}"
-                        }
-                    }
-                },
-                {
-                    "name": "Open Dependent Updates",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/propagations",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "propagations"
-                            ]
-                        },
-                        "description": "Opens the updates of the repositories that use a shipped release. Tenant admins.",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n    \"ReleaseId\": \"{{releaseId}}\",\n    \"Packages\": []\n}"
-                        }
-                    },
-                    "event": [
-                        {
-                            "listen": "test",
-                            "script": {
-                                "type": "text/javascript",
-                                "exec": [
-                                    "const body = pm.response.json();",
-                                    "if (body.Id) pm.collectionVariables.set('propagationId', body.Id);"
-                                ]
-                            }
-                        }
-                    ]
-                },
-                {
-                    "name": "Get Propagation",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/propagations/{{propagationId}}",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "propagations",
-                                "{{propagationId}}"
-                            ]
-                        },
-                        "description": "A propagation with its targets."
-                    }
-                },
-                {
-                    "name": "Settle propagation",
-                    "request": {
-                        "method": "POST",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/propagations/{{propagationId}}/settle",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "propagations",
-                                "{{propagationId}}",
-                                "settle"
-                            ]
-                        },
-                        "description": "A person says that the repositories a propagation left for them are taken care of."
-                    }
-                },
-                {
-                    "name": "List Outward Posts",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/outward-posts?releaseId={{releaseId}}",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "outward-posts"
-                            ],
-                            "query": [
-                                {
-                                    "key": "releaseId",
-                                    "value": "{{releaseId}}"
-                                }
-                            ]
-                        },
-                        "description": "Posts made where outsiders read."
-                    }
-                },
-                {
-                    "name": "Enumerate Outward Posts",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/outward-posts/enumerate",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "outward-posts",
-                                "enumerate"
-                            ]
-                        },
-                        "description": "One page of posts.",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n    \"MaxResults\": 25,\n    \"Status\": \"Posted\"\n}"
-                        }
-                    }
-                },
-                {
-                    "name": "Post Outward",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/outward-posts",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "outward-posts"
-                            ]
-                        },
-                        "description": "Posts where outsiders read. This really posts on GitHub. Tenant admins.",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n    \"Kind\": \"IssueComment\",\n    \"VesselId\": \"{{vesselId}}\",\n    \"Target\": \"42\",\n    \"Text\": \"Fixed in 2.0.0.\"\n}"
-                        }
-                    },
-                    "event": [
-                        {
-                            "listen": "test",
-                            "script": {
-                                "type": "text/javascript",
-                                "exec": [
-                                    "const body = pm.response.json();",
-                                    "if (body.Id) pm.collectionVariables.set('outwardPostId', body.Id);"
-                                ]
-                            }
-                        }
-                    ]
-                },
-                {
-                    "name": "Get Outward Post",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/outward-posts/{{outwardPostId}}",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "outward-posts",
-                                "{{outwardPostId}}"
-                            ]
-                        },
-                        "description": "The record of one post."
-                    }
-                },
-                {
-                    "name": "Preview Release",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"VesselId\": \"{{vesselId}}\"\n}"
-                        },
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/releases/preview",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "releases",
-                                "preview"
-                            ]
-                        },
-                        "description": "What a release of a vessel would do. Starts nothing."
-                    }
-                },
-                {
-                    "name": "Start Release",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"VesselId\": \"{{vesselId}}\"\n}"
-                        },
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/releases/start",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "releases",
-                                "start"
-                            ]
-                        },
-                        "description": "Run the release pipeline for a vessel. A person's act."
-                    }
-                },
-                {
-                    "name": "Get Release Run",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/releases/{{releaseId}}/run",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "releases",
-                                "{{releaseId}}",
-                                "run"
-                            ]
-                        },
-                        "description": "How a release that runs in the pipeline stands."
-                    }
-                },
-                {
-                    "name": "Propose Release Version",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"Version\": \"1.4.0\",\n  \"Reason\": \"New options and no change to existing ones.\"\n}"
-                        },
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/releases/{{releaseId}}/version",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "releases",
-                                "{{releaseId}}",
-                                "version"
-                            ]
-                        },
-                        "description": "Propose another version while the release waits for its approval."
-                    }
-                },
-                {
-                    "name": "Retry Release",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"Accept\": false\n}"
-                        },
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/releases/{{releaseId}}/retry",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "releases",
-                                "{{releaseId}}",
-                                "retry"
-                            ]
-                        },
-                        "description": "Go on with a release that stopped."
-                    }
-                },
-                {
-                    "name": "Cancel Release",
-                    "request": {
-                        "method": "POST",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/releases/{{releaseId}}/cancel",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "releases",
-                                "{{releaseId}}",
-                                "cancel"
-                            ]
-                        },
-                        "description": "End a release. What is published stays."
-                    }
-                },
-                {
-                    "name": "Withdraw Release",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"Reason\": \"The package does not start on Windows.\"\n}"
-                        },
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/releases/{{releaseId}}/withdraw",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "releases",
-                                "{{releaseId}}",
-                                "withdraw"
-                            ]
-                        },
-                        "description": "Propose to withdraw a published release. A person decides."
-                    }
-                },
-                {
-                    "name": "Get Vessel Release Settings",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/vessels/{{vesselId}}/release-settings",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "vessels",
-                                "{{vesselId}}",
-                                "release-settings"
-                            ]
-                        },
-                        "description": "How a vessel is released."
-                    }
-                },
-                {
-                    "name": "Update Vessel Release Settings",
-                    "request": {
-                        "method": "PUT",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"TagPattern\": \"v{version}\",\n  \"GuardVersions\": true\n}"
-                        },
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/vessels/{{vesselId}}/release-settings",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "vessels",
-                                "{{vesselId}}",
-                                "release-settings"
-                            ]
-                        },
-                        "description": "Change how a vessel is released. Tenant admins."
-                    }
-                },
-                {
-                    "name": "List Objective Versions",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/objectives/{{objectiveId}}/versions",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "objectives",
-                                "{{objectiveId}}",
-                                "versions"
-                            ]
-                        },
-                        "description": "The versions an objective may write."
-                    }
-                },
-                {
-                    "name": "Approve Objective Version",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"Version\": \"1.4.0\"\n}"
-                        },
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/objectives/{{objectiveId}}/versions",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "objectives",
-                                "{{objectiveId}}",
-                                "versions"
-                            ]
-                        },
-                        "description": "Let an objective write a version. A person's act from an elevated session."
-                    }
-                },
-                {
-                    "name": "Revoke Objective Version",
-                    "request": {
-                        "method": "DELETE",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/objectives/{{objectiveId}}/versions/1.4.0",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "objectives",
-                                "{{objectiveId}}",
-                                "versions",
-                                "1.4.0"
-                            ]
-                        },
-                        "description": "Take back a version of an objective."
-                    }
-                },
-                {
-                    "name": "List Release Approvals",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"MaxResults\": 10\n}"
-                        },
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/release-approvals/enumerate",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "release-approvals",
-                                "enumerate"
-                            ]
-                        },
-                        "description": "One page of release approvals, newest first. Status filters by state."
-                    }
-                },
-                {
-                    "name": "Get Release Approval",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/release-approvals/{{releaseApprovalId}}",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "release-approvals",
-                                "{{releaseApprovalId}}"
-                            ]
-                        },
-                        "description": "One release approval."
-                    }
-                },
-                {
-                    "name": "Approve Release",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"Version\": \"1.4.0\",\n  \"Comment\": \"Looks right.\"\n}"
-                        },
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/release-approvals/{{releaseApprovalId}}/approve",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "release-approvals",
-                                "{{releaseApprovalId}}",
-                                "approve"
-                            ]
-                        },
-                        "description": "Approve a version or a withdrawal. A person's act from an elevated session; 409 when more landed since."
-                    }
-                },
-                {
-                    "name": "Reject Release",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"Version\": \"1.4.0\",\n  \"Comment\": \"Looks right.\"\n}"
-                        },
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/release-approvals/{{releaseApprovalId}}/reject",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "release-approvals",
-                                "{{releaseApprovalId}}",
-                                "reject"
-                            ]
-                        },
-                        "description": "Say no to a version or a withdrawal."
                     }
                 }
             ]
@@ -27246,8 +26031,57 @@
         },
         {
             "name": "A2A",
-            "description": "Employees as A2A agents (docs/A2A_API.md). Management routes under /api/v1, and the protocol under /a2a/{tenant}/{handle} with both bindings. Set a2aHandle with Expose an Employee first. Streaming (message:stream, tasks/{id}:subscribe) answers Server-Sent Events, which Postman shows as one response; use armada a2a send --stream or an A2A client.",
+            "description": "Employees as A2A agents (docs/A2A_API.md). Management routes under /api/v1, and the protocol under /a2a/{tenant}/{handle} with both bindings. Run it from top to bottom, signed in: the first request chooses an employee, the second exposes it to your tenant. Streaming (message:stream, tasks/{id}:subscribe) answers Server-Sent Events, which Postman shows as one response; use armada a2a send --stream or an A2A client.",
             "item": [
+                {
+                    "name": "Choose an Employee",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "Sets employeeId, managerEmployeeId and a2aHandle for the requests below: the employee in employeeId if you set one, else the one with an office.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"MaxResults\": 100\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "const list = body.Objects || [];",
+                                    "// Keep the employee you chose. Otherwise take the one with an office: it answers questions.",
+                                    "const chosen = list.find((e) => e.Id === pm.collectionVariables.get('employeeId') && e.Status !== 'Retired') || list.find((e) => e.HasOffice);",
+                                    "pm.test('an employee that answers questions', () => pm.expect(chosen).to.be.an('object'));",
+                                    "if (chosen) {",
+                                    "    pm.collectionVariables.set('employeeId', chosen.Id);",
+                                    "    pm.collectionVariables.set('managerEmployeeId', chosen.Id);",
+                                    "    if (chosen.Handle) pm.collectionVariables.set('a2aHandle', chosen.Handle);",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ]
+                },
                 {
                     "name": "Expose an Employee",
                     "request": {
@@ -27335,37 +26169,6 @@
                             ]
                         },
                         "description": "A new key signs the tenant's cards from now on; the previous one stays in the key set for a2a.previousKeyDays. Tenant administrators.",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{}"
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Cancel an Agent Task",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/agent-tasks/{{agentTaskId}}/cancel",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "agent-tasks",
-                                "{{agentTaskId}}",
-                                "cancel"
-                            ]
-                        },
-                        "description": "Cancel a task that has not ended, with the voyage it stands for. Whoever asked for it may, and so may an administrator; an ended task answers 409.",
                         "body": {
                             "mode": "raw",
                             "raw": "{}"
@@ -27614,7 +26417,7 @@
                     "response": []
                 },
                 {
-                    "name": "CancelTask",
+                    "name": "SendMessage without waiting",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -27628,7 +26431,7 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{baseUrl}}/a2a/{{tenantId}}/{{a2aHandle}}/tasks/{{a2aTaskId}}:cancel",
+                            "raw": "{{baseUrl}}/a2a/{{tenantId}}/{{a2aHandle}}/message:send",
                             "host": [
                                 "{{baseUrl}}"
                             ],
@@ -27636,17 +26439,27 @@
                                 "a2a",
                                 "{{tenantId}}",
                                 "{{a2aHandle}}",
-                                "tasks",
-                                "{{a2aTaskId}}:cancel"
+                                "message:send"
                             ]
                         },
-                        "description": "Cancel the task; the Armada task record and its voyage are canceled too. An ended task answers TaskNotCancelable.",
+                        "description": "configuration.returnImmediately answers with the task at once. The requests below follow it, register a webhook for it and cancel it.",
                         "body": {
                             "mode": "raw",
-                            "raw": "{}"
+                            "raw": "{\n  \"message\": {\n    \"role\": \"ROLE_USER\",\n    \"messageId\": \"{{$guid}}\",\n    \"parts\": [\n      {\n        \"text\": \"What changed this week?\"\n      }\n    ]\n  },\n  \"configuration\": {\n    \"returnImmediately\": true\n  }\n}"
                         }
                     },
-                    "response": []
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                                    "if (pm.response.code === 200) { const b = pm.response.json(); if (b.task) pm.collectionVariables.set('a2aTaskId', b.task.id); }"
+                                ]
+                            }
+                        }
+                    ]
                 },
                 {
                     "name": "Create Push Config",
@@ -27711,152 +26524,23 @@
                         "description": "The task's webhooks (tokens are never returned)."
                     },
                     "response": []
-                }
-            ]
-        },
-        {
-            "name": "Peers and remote employees",
-            "description": "Who may send tasks to this Admiral, which outside agents are hired, and which employees are offered as MCP tools (docs/PEERS.md, docs/REMOTE_EMPLOYEES.md). postman/mocks/a2a-peer is an agent to hire without another system.",
-            "item": [
+                },
                 {
-                    "name": "Register a Peer",
+                    "name": "CancelTask",
                     "request": {
                         "method": "POST",
                         "header": [
                             {
                                 "key": "Content-Type",
                                 "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/a2a/peers",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "a2a",
-                                "peers"
-                            ]
-                        },
-                        "description": "Let another agent system send tasks to exposed employees. A person's act. Employees and Duties are its scope; with neither it reaches no one. The credential is in this answer only.",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"Name\": \"partner\",\n  \"Description\": \"The partner team's agents\",\n  \"Duties\": [\n    \"Judge\"\n  ],\n  \"TasksPerHour\": 20\n}"
-                        }
-                    },
-                    "response": [],
-                    "event": [
-                        {
-                            "listen": "test",
-                            "script": {
-                                "type": "text/javascript",
-                                "exec": [
-                                    "const body = pm.response.json();",
-                                    "if (body.Peer && body.Peer.Id) pm.collectionVariables.set('peerId', body.Peer.Id);",
-                                    "if (body.Credential) pm.collectionVariables.set('peerCredential', body.Credential);"
-                                ]
-                            }
-                        }
-                    ]
-                },
-                {
-                    "name": "Enumerate Peers",
-                    "request": {
-                        "method": "POST",
-                        "header": [
+                            },
                             {
-                                "key": "Content-Type",
-                                "value": "application/json"
+                                "key": "A2A-Version",
+                                "value": "1.0"
                             }
                         ],
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/a2a/peers/enumerate",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "a2a",
-                                "peers",
-                                "enumerate"
-                            ]
-                        },
-                        "description": "One page of peers, without credentials.",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"MaxResults\": 25\n}"
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Get Peer",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/a2a/peers/{{peerId}}",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "a2a",
-                                "peers",
-                                "{{peerId}}"
-                            ]
-                        },
-                        "description": "One peer with its scope, its rates and when it last called."
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Update Peer",
-                    "request": {
-                        "method": "PUT",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/a2a/peers/{{peerId}}",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "a2a",
-                                "peers",
-                                "{{peerId}}"
-                            ]
-                        },
-                        "description": "Change a peer's scope, rates or state (Active or Suspended). A field left out is kept. A person's act.",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"TasksPerHour\": 10,\n  \"Reason\": \"Fewer reviews this month\"\n}"
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "SendMessage as the Peer",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/a2a/{{tenantId}}/{{a2aHandle}}/message:send",
+                            "raw": "{{baseUrl}}/a2a/{{tenantId}}/{{a2aHandle}}/tasks/{{a2aTaskId}}:cancel",
                             "host": [
                                 "{{baseUrl}}"
                             ],
@@ -27864,74 +26548,14 @@
                                 "a2a",
                                 "{{tenantId}}",
                                 "{{a2aHandle}}",
-                                "message:send"
+                                "tasks",
+                                "{{a2aTaskId}}:cancel"
                             ]
                         },
-                        "description": "A task from the peer, with the credential Register a Peer answered. The employee must be exposed and in the peer's scope.",
+                        "description": "Cancel the task; the Armada task record and its voyage are canceled too. An ended task answers TaskNotCancelable.",
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"message\": {\n    \"role\": \"ROLE_USER\",\n    \"messageId\": \"{{$guid}}\",\n    \"parts\": [\n      {\n        \"text\": \"Is the retry change safe?\"\n      }\n    ]\n  }\n}"
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{peerCredential}}",
-                                    "type": "string"
-                                }
-                            ]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Remove Peer",
-                    "request": {
-                        "method": "DELETE",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/a2a/peers/{{peerId}}",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "a2a",
-                                "peers",
-                                "{{peerId}}"
-                            ]
-                        },
-                        "description": "The peer's credential stops working at once and its secret is deleted."
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Add a Remote Employee",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/remote-employees",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "remote-employees"
-                            ]
-                        },
-                        "description": "Hire an agent outside Armada. With the mock peer of postman/mocks/a2a-peer, remoteAgentUrl is its address, and 127.0.0.1 must be in the tenant's allowed networks.",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"Name\": \"Outside Reviewer\",\n  \"Protocol\": \"A2A\",\n  \"Endpoint\": \"{{remoteAgentUrl}}\",\n  \"Duties\": [\n    \"Judge\"\n  ],\n  \"ParentEmployeeId\": \"{{managerEmployeeId}}\",\n  \"Reason\": \"Second opinions\"\n}"
+                            "raw": "{}"
                         }
                     },
                     "response": [],
@@ -27941,36 +26565,16 @@
                             "script": {
                                 "type": "text/javascript",
                                 "exec": [
-                                    "const body = pm.response.json();",
-                                    "if (body.Employee && body.Employee.Id) pm.collectionVariables.set('remoteEmployeeId', body.Employee.Id);"
+                                    "pm.test('answers 200 or 400', () => pm.expect(pm.response.code).to.be.oneOf([200, 400]));",
+                                    "// A task that has already ended answers 400 TASK_NOT_CANCELABLE.",
+                                    "if (pm.response.code === 400) pm.test('it had ended', () => pm.expect(pm.response.text()).to.include('TASK_NOT_CANCELABLE'));"
                                 ]
                             }
                         }
                     ]
                 },
                 {
-                    "name": "Get Remote Employee",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/remote-employees/{{remoteEmployeeId}}",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "remote-employees",
-                                "{{remoteEmployeeId}}"
-                            ]
-                        },
-                        "description": "The remote employee, the card Armada uses, and a changed card with what changed."
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Refresh the Card",
+                    "name": "Create an Agent Task",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -27980,202 +26584,77 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/remote-employees/{{remoteEmployeeId}}/refresh",
+                            "raw": "{{baseUrl}}/api/v1/agent-tasks",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "remote-employees",
-                                "{{remoteEmployeeId}}",
-                                "refresh"
+                                "agent-tasks"
                             ]
                         },
-                        "description": "Fetch the Agent Card now. A changed one is kept aside and the employee takes no work until it is accepted.",
+                        "description": "The same record as a message, made through the management API. Sets agentTaskId.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Employee\": \"{{employeeId}}\",\n  \"Text\": \"What is waiting for me?\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('answers 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                                    "const body = pm.response.json();",
+                                    "if (body.Id) pm.collectionVariables.set('agentTaskId', body.Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Cancel an Agent Task",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/agent-tasks/{{agentTaskId}}/cancel",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "agent-tasks",
+                                "{{agentTaskId}}",
+                                "cancel"
+                            ]
+                        },
+                        "description": "Cancel a task that has not ended, with the voyage it stands for. Whoever asked for it may, and so may an administrator; an ended task answers 409.",
                         "body": {
                             "mode": "raw",
                             "raw": "{}"
                         }
                     },
-                    "response": []
-                },
-                {
-                    "name": "Accept the Changed Card",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('answers 200 or 409', () => pm.expect(pm.response.code).to.be.oneOf([200, 409]));"
+                                ]
                             }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/remote-employees/{{remoteEmployeeId}}/accept-card",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "remote-employees",
-                                "{{remoteEmployeeId}}",
-                                "accept-card"
-                            ]
-                        },
-                        "description": "Use the changed card. A person's act; 409 when no change waits.",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{}"
                         }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Announce an Agent (as the Peer)",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/remote-employees/announcements",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "remote-employees",
-                                "announcements"
-                            ]
-                        },
-                        "description": "A peer announces one of its agents for a time. It becomes a draft that takes no work until it is hired.",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"CardUrl\": \"{{remoteAgentUrl}}\",\n  \"LifetimeSeconds\": 3600,\n  \"Duties\": [\n    \"Judge\"\n  ]\n}"
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{peerCredential}}",
-                                    "type": "string"
-                                }
-                            ]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Hire an Announced Agent",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/remote-employees/{{remoteEmployeeId}}/hire",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "remote-employees",
-                                "{{remoteEmployeeId}}",
-                                "hire"
-                            ]
-                        },
-                        "description": "Put an announced agent under a manager.",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"ParentEmployeeId\": \"{{managerEmployeeId}}\",\n  \"Duties\": [\n    \"Judge\"\n  ],\n  \"Reason\": \"The partner offers it\"\n}"
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Get Employee Tool",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/mcp-tool",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "employees",
-                                "{{employeeId}}",
-                                "mcp-tool"
-                            ]
-                        },
-                        "description": "How the employee is offered as a tool on the Admiral's MCP server; 404 when it is not."
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Offer an Employee as a Tool",
-                    "request": {
-                        "method": "PUT",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/mcp-tool",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "employees",
-                                "{{employeeId}}",
-                                "mcp-tool"
-                            ]
-                        },
-                        "description": "Offer the employee as a tool to a person's own Claude Code or Codex session.",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"ToolName\": \"ask_reviewer\",\n  \"Description\": \"Ask the reviewer about a change\"\n}"
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Stop Offering an Employee as a Tool",
-                    "request": {
-                        "method": "DELETE",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/mcp-tool",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "employees",
-                                "{{employeeId}}",
-                                "mcp-tool"
-                            ]
-                        },
-                        "description": "Take the tool away."
-                    },
-                    "response": []
+                    ]
                 }
             ]
         },
@@ -28441,6 +26920,685 @@
                     }
                 }
             ]
+        },
+        {
+            "name": "Peers and remote employees",
+            "description": "Who may send tasks to this Admiral, which outside agents are hired, and which employees are offered as MCP tools (docs/PEERS.md, docs/REMOTE_EMPLOYEES.md). postman/mocks/a2a-peer is an agent to hire without another system. Run it from top to bottom, signed in, elevated and with the mock running (PORT=4919 node postman/mocks/a2a-peer/default.js). Allow the Mock's Network replaces your list of allowed private networks: skip it when the agent in remoteAgentUrl has a public address.",
+            "item": [
+                {
+                    "name": "Choose the Employee a Peer May Ask",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "Sets employeeId, managerEmployeeId and a2aHandle for the requests below: the employee in employeeId if you set one, else the one with an office.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"MaxResults\": 100\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "const list = body.Objects || [];",
+                                    "// Keep the employee you chose. Otherwise take the one with an office: it answers questions.",
+                                    "const chosen = list.find((e) => e.Id === pm.collectionVariables.get('employeeId') && e.Status !== 'Retired') || list.find((e) => e.HasOffice);",
+                                    "pm.test('an employee that answers questions', () => pm.expect(chosen).to.be.an('object'));",
+                                    "if (chosen) {",
+                                    "    pm.collectionVariables.set('employeeId', chosen.Id);",
+                                    "    pm.collectionVariables.set('managerEmployeeId', chosen.Id);",
+                                    "    if (chosen.Handle) pm.collectionVariables.set('a2aHandle', chosen.Handle);",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Expose It to the Tenant",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/exposure",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "exposure"
+                            ]
+                        },
+                        "description": "A peer reaches only employees that are exposed.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Exposure\": \"Tenant\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Allow the Mock's Network",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/outbound/allowed-networks",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "outbound",
+                                "allowed-networks"
+                            ]
+                        },
+                        "description": "The mock listens on this machine, and Armada refuses private addresses a tenant has not allowed. This replaces the whole list.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Networks\": [\n    {\n      \"Network\": \"127.0.0.0/8\",\n      \"Reason\": \"The mock agent of this collection\"\n    }\n  ]\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Register a Peer",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/a2a/peers",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "a2a",
+                                "peers"
+                            ]
+                        },
+                        "description": "Let another agent system send tasks to exposed employees. A person's act. Employees and Duties are its scope; with neither it reaches no one. The credential is in this answer only.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Name\": \"partner {{$timestamp}}\",\n  \"Description\": \"The partner team's agents\",\n  \"Employees\": [\n    \"{{employeeId}}\"\n  ],\n  \"Duties\": [\n    \"Judge\"\n  ],\n  \"TasksPerHour\": 20\n}"
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Peer && body.Peer.Id) pm.collectionVariables.set('peerId', body.Peer.Id);",
+                                    "if (body.Credential) pm.collectionVariables.set('peerCredential', body.Credential);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Enumerate Peers",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/a2a/peers/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "a2a",
+                                "peers",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of peers, without credentials.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"MaxResults\": 25\n}"
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Get Peer",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/a2a/peers/{{peerId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "a2a",
+                                "peers",
+                                "{{peerId}}"
+                            ]
+                        },
+                        "description": "One peer with its scope, its rates and when it last called."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Update Peer",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/a2a/peers/{{peerId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "a2a",
+                                "peers",
+                                "{{peerId}}"
+                            ]
+                        },
+                        "description": "Change a peer's scope, rates or state (Active or Suspended). A field left out is kept. A person's act.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"TasksPerHour\": 10,\n  \"Reason\": \"Fewer reviews this month\"\n}"
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "SendMessage as the Peer",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "A2A-Version",
+                                "value": "1.0"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/a2a/{{tenantId}}/{{a2aHandle}}/message:send",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "a2a",
+                                "{{tenantId}}",
+                                "{{a2aHandle}}",
+                                "message:send"
+                            ]
+                        },
+                        "description": "A task from the peer, with the credential Register a Peer answered. The employee must be exposed and in the peer's scope.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"message\": {\n    \"role\": \"ROLE_USER\",\n    \"messageId\": \"{{$guid}}\",\n    \"parts\": [\n      {\n        \"text\": \"Is the retry change safe?\"\n      }\n    ]\n  }\n}"
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{peerCredential}}",
+                                    "type": "string"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Announce an Agent (as the Peer)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/remote-employees/announcements",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "remote-employees",
+                                "announcements"
+                            ]
+                        },
+                        "description": "A peer announces one of its agents for a time. It becomes a draft that takes no work until it is hired.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"CardUrl\": \"{{remoteAgentUrl}}\",\n  \"LifetimeSeconds\": 3600,\n  \"Duties\": [\n    \"Judge\"\n  ]\n}"
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{peerCredential}}",
+                                    "type": "string"
+                                }
+                            ]
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.EmployeeId) pm.collectionVariables.set('remoteEmployeeId', body.EmployeeId);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Hire an Announced Agent",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/remote-employees/{{remoteEmployeeId}}/hire",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "remote-employees",
+                                "{{remoteEmployeeId}}",
+                                "hire"
+                            ]
+                        },
+                        "description": "Put an announced agent under a manager.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"ParentEmployeeId\": \"{{managerEmployeeId}}\",\n  \"Duties\": [\n    \"Judge\"\n  ],\n  \"Reason\": \"The partner offers it\"\n}"
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('answers 200 or 409', () => pm.expect(pm.response.code).to.be.oneOf([200, 409]));",
+                                    "// The mock announces one address: after the first run it is hired already, and 409 says so."
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Remove Peer",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/a2a/peers/{{peerId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "a2a",
+                                "peers",
+                                "{{peerId}}"
+                            ]
+                        },
+                        "description": "The peer's credential stops working at once and its secret is deleted."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Add a Remote Employee",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/remote-employees",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "remote-employees"
+                            ]
+                        },
+                        "description": "Hire an agent outside Armada. With the mock peer of postman/mocks/a2a-peer, remoteAgentUrl is its address, and 127.0.0.1 must be in the tenant's allowed networks.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Name\": \"Outside Reviewer {{$timestamp}}\",\n  \"Protocol\": \"A2A\",\n  \"Endpoint\": \"{{remoteAgentUrl}}\",\n  \"Duties\": [\n    \"Judge\"\n  ],\n  \"ParentEmployeeId\": \"{{managerEmployeeId}}\",\n  \"Reason\": \"Second opinions\"\n}"
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Employee && body.Employee.Id) pm.collectionVariables.set('remoteEmployeeId', body.Employee.Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Get Remote Employee",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/remote-employees/{{remoteEmployeeId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "remote-employees",
+                                "{{remoteEmployeeId}}"
+                            ]
+                        },
+                        "description": "The remote employee, the card Armada uses, and a changed card with what changed."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Refresh the Card",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/remote-employees/{{remoteEmployeeId}}/refresh",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "remote-employees",
+                                "{{remoteEmployeeId}}",
+                                "refresh"
+                            ]
+                        },
+                        "description": "Fetch the Agent Card now. A changed one is kept aside and the employee takes no work until it is accepted.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Accept the Changed Card",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/remote-employees/{{remoteEmployeeId}}/accept-card",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "remote-employees",
+                                "{{remoteEmployeeId}}",
+                                "accept-card"
+                            ]
+                        },
+                        "description": "Use the changed card. A person's act; 409 when no change waits.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('answers 200 or 409', () => pm.expect(pm.response.code).to.be.oneOf([200, 409]));",
+                                    "// 409 when no changed card waits. Start the mock with another A2A_PEER_VERSION and refresh to see one."
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Retire the Remote Employee",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{remoteEmployeeId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{remoteEmployeeId}}"
+                            ]
+                        },
+                        "description": "Ends the employment. The record stays, and its name stays taken."
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Offer an Employee as a Tool",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/mcp-tool",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "mcp-tool"
+                            ]
+                        },
+                        "description": "Offer the employee as a tool to a person's own Claude Code or Codex session.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"ToolName\": \"ask_reviewer\",\n  \"Description\": \"Ask the reviewer about a change\"\n}"
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Get Employee Tool",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/mcp-tool",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "mcp-tool"
+                            ]
+                        },
+                        "description": "How the employee is offered as a tool on the Admiral's MCP server; 404 when it is not."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Stop Offering an Employee as a Tool",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/mcp-tool",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "mcp-tool"
+                            ]
+                        },
+                        "description": "Take the tool away."
+                    },
+                    "response": []
+                }
+            ]
+        }
+    ],
+    "event": [
+        {
+            "listen": "prerequest",
+            "script": {
+                "type": "text/javascript",
+                "exec": [
+                    "// Elevate saves its answer here. It proves that the person of the session is present.",
+                    "const elevation = pm.collectionVariables.get('elevation');",
+                    "if (elevation) pm.request.headers.upsert({ key: 'X-Armada-Elevation', value: elevation });"
+                ]
+            }
         }
     ]
 }

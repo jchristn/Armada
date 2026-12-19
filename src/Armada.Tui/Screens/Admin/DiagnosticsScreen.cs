@@ -58,7 +58,7 @@ namespace Armada.Tui.Screens.Admin
             Grid.MultiSelect = false;
             Grid.EmptyText = "No results yet. Click \"Run Checks\" to start diagnostics.";
             Grid.AddColumn(new GridColumn<DoctorCheck>("check", "Check", c => c.Name) { Width = 28 });
-            Grid.AddColumn(new GridColumn<DoctorCheck>("status", "Status", c => StatusBadge.Label(c.Status)) { Width = 10, Style = (c, t) => StatusBadge.Style(c.Status, t) });
+            Grid.AddColumn(new GridColumn<DoctorCheck>("status", "Status", c => StatusBadge.Label(c.Status, Context.Loc)) { Width = 10, Style = (c, t) => StatusBadge.Style(c.Status, t) });
             Grid.AddColumn(new GridColumn<DoctorCheck>("message", "Message", c => c.Message) { Weight = 4, Style = (c, t) => t.Muted });
             AddFill(Grid);
             Scope.Focus(Grid);
@@ -133,7 +133,7 @@ namespace Armada.Tui.Screens.Admin
         /// <inheritdoc />
         protected override void OnActivate(DoctorCheck row)
         {
-            ScreenOps.ShowText(Context, row.Name, row.Name + "\n" + StatusBadge.Label(row.Status) + "\n\n" + row.Message);
+            ScreenOps.ShowText(Context, row.Name, row.Name + "\n" + StatusBadge.Label(row.Status, Context.Loc) + "\n\n" + row.Message);
         }
 
         /// <inheritdoc />

@@ -340,10 +340,13 @@ namespace Test.Shared.Infrastructure
         public static async Task<string> ShellAsync(ScriptedCaptainRun run, string command)
         {
             ArgumentNullException.ThrowIfNull(run);
+            TestTemp.RequireInside(run.WorkingDirectory);
             ProcessStartInfo start = new ProcessStartInfo("/bin/sh") { WorkingDirectory = run.WorkingDirectory, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
             start.ArgumentList.Add("-c");
             start.ArgumentList.Add(command);
             foreach (KeyValuePair<string, string> variable in run.Environment) start.Environment[variable.Key] = variable.Value;
+            // "~" is never the home directory of whoever runs the tests.
+            start.Environment["HOME"] = run.WorkingDirectory;
             using Process process = Process.Start(start)!;
             Task<string> output = process.StandardOutput.ReadToEndAsync();
             Task<string> error = process.StandardError.ReadToEndAsync();

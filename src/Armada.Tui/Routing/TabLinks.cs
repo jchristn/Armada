@@ -15,6 +15,46 @@ namespace Armada.Tui.Routing
         #region Public-Members
 
         /// <summary>
+        /// The artifacts.
+        /// </summary>
+        public const string ArtifactsPath = "/artifacts";
+
+        /// <summary>
+        /// The tool servers.
+        /// </summary>
+        public const string ToolServersPath = "/configuration?tab=tool-servers";
+
+        /// <summary>
+        /// The scratch workspaces, beside the vessels of the Workspace tab.
+        /// </summary>
+        public const string ScratchWorkspacesPath = "/vessels?tab=workspace&section=scratch";
+
+        /// <summary>
+        /// The standing orders.
+        /// </summary>
+        public const string StandingOrdersPath = "/organization?tab=orders";
+
+        /// <summary>
+        /// The wakes.
+        /// </summary>
+        public const string WakesPath = "/organization?tab=orders&view=wakes";
+
+        /// <summary>
+        /// The triggers.
+        /// </summary>
+        public const string TriggersPath = "/organization?tab=orders&view=triggers";
+
+        /// <summary>
+        /// The reports and briefs.
+        /// </summary>
+        public const string ReportsPath = "/organization?tab=reports";
+
+        /// <summary>
+        /// What reaches a person, and the addresses Armada posts to.
+        /// </summary>
+        public const string NotificationsPath = "/server?tab=notifications";
+
+        /// <summary>
         /// The peers of the organization.
         /// </summary>
         public const string PeersPath = "/organization?tab=peers";
@@ -97,6 +137,126 @@ namespace Armada.Tui.Routing
         #endregion
 
         #region Public-Methods
+
+        /// <summary>
+        /// Plan review.
+        /// </summary>
+        /// <param name="missionId">Id of the Plan stage mission.</param>
+        /// <returns>Address.</returns>
+        public static string Plan(string missionId)
+        {
+            return "/plans/" + Uri.EscapeDataString(missionId ?? "");
+        }
+
+        /// <summary>
+        /// One artifact.
+        /// </summary>
+        /// <param name="id">Artifact id.</param>
+        /// <returns>Address.</returns>
+        public static string Artifact(string id)
+        {
+            return ArtifactsPath + "/" + Uri.EscapeDataString(id ?? "");
+        }
+
+        /// <summary>
+        /// The artifacts of a mission.
+        /// </summary>
+        /// <param name="missionId">Mission id.</param>
+        /// <returns>Address.</returns>
+        public static string MissionArtifacts(string missionId)
+        {
+            return ArtifactsPath + "?mission=" + Uri.EscapeDataString(missionId ?? "");
+        }
+
+        /// <summary>
+        /// The artifacts of a lineage.
+        /// </summary>
+        /// <param name="lineageId">Lineage id.</param>
+        /// <returns>Address.</returns>
+        public static string LineageArtifacts(string lineageId)
+        {
+            return ArtifactsPath + "?lineage=" + Uri.EscapeDataString(lineageId ?? "");
+        }
+
+        /// <summary>
+        /// The artifacts of a conversation.
+        /// </summary>
+        /// <param name="conversationId">Conversation id.</param>
+        /// <returns>Address.</returns>
+        public static string ConversationArtifacts(string conversationId)
+        {
+            return ArtifactsPath + "?conversation=" + Uri.EscapeDataString(conversationId ?? "");
+        }
+
+        /// <summary>
+        /// One tool server.
+        /// </summary>
+        /// <param name="id">Tool server id.</param>
+        /// <returns>Address.</returns>
+        public static string ToolServer(string id)
+        {
+            return "/tool-servers/" + Uri.EscapeDataString(id ?? "");
+        }
+
+        /// <summary>
+        /// One scratch workspace.
+        /// </summary>
+        /// <param name="id">Scratch workspace id.</param>
+        /// <returns>Address.</returns>
+        public static string ScratchWorkspace(string id)
+        {
+            return "/workspace/scratch/" + Uri.EscapeDataString(id ?? "");
+        }
+
+        /// <summary>
+        /// One standing order.
+        /// </summary>
+        /// <param name="id">Order id.</param>
+        /// <returns>Address.</returns>
+        public static string StandingOrder(string id)
+        {
+            return "/standing-orders/" + Uri.EscapeDataString(id ?? "");
+        }
+
+        /// <summary>
+        /// One wake.
+        /// </summary>
+        /// <param name="id">Wake id.</param>
+        /// <returns>Address.</returns>
+        public static string Wake(string id)
+        {
+            return "/wakes/" + Uri.EscapeDataString(id ?? "");
+        }
+
+        /// <summary>
+        /// The wakes of one order.
+        /// </summary>
+        /// <param name="orderId">Order id.</param>
+        /// <returns>Address.</returns>
+        public static string Wakes(string orderId)
+        {
+            return WakesPath + "&order=" + Uri.EscapeDataString(orderId ?? "");
+        }
+
+        /// <summary>
+        /// One trigger.
+        /// </summary>
+        /// <param name="id">Trigger id.</param>
+        /// <returns>Address.</returns>
+        public static string Trigger(string id)
+        {
+            return "/triggers/" + Uri.EscapeDataString(id ?? "");
+        }
+
+        /// <summary>
+        /// One report or brief.
+        /// </summary>
+        /// <param name="id">Report id.</param>
+        /// <returns>Address.</returns>
+        public static string Report(string id)
+        {
+            return "/reports/" + Uri.EscapeDataString(id ?? "");
+        }
 
         /// <summary>
         /// Link to a conversation.

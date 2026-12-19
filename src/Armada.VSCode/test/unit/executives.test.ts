@@ -38,6 +38,8 @@ describe('executive addresses', () => {
     assert.strictEqual(hostHandledRoute('/executives/emp_2?tab=members'), undefined);
     assert.strictEqual(hostHandledRoute('/executives/new'), undefined);
     assert.deepStrictEqual(hostHandledRoute('/conversations/cnv_1'), { command: 'armada.conversations.open', args: ['cnv_1'] });
+    assert.deepStrictEqual(hostHandledRoute('/artifacts/atf_1'), { command: 'armada.artifact.open', args: ['atf_1'] });
+    assert.strictEqual(hostHandledRoute('/artifacts'), undefined);
     assert.deepStrictEqual(hostHandledRoute('/ask?prompt=hello'), { command: 'armada.executive.open', args: [null, 'hello'] }, 'the retired address keeps its prompt');
     assert.deepStrictEqual(hostHandledRoute('/ask/cnv_9'), { command: 'armada.conversations.open', args: ['cnv_9'] });
     assert.strictEqual(hostHandledRoute('/inbox'), undefined);
@@ -101,12 +103,12 @@ describe('answering a request', () => {
 
   it('shows what approving and allowing permits before it confirms', async () => {
     const mock = admiral()
-      .on('GET', '/api/v1/inbox/prp_1', { json: { Id: 'prp_1', Kind: 'proposal', Options: [{ Name: 'approve' }, { Name: 'approve_and_allow' }], Proposal: { Id: 'prp_1', Status: 'Pending', StandingAllow: { EmployeeId: 'emp_1', EmployeeName: 'Ada', Kind: 'Dispatch', KindText: 'Send out work', Scopes: [], RevokeHref: '/employees/emp_1', ApprovedBefore: 3, DeniedBefore: 0 } } } })
+      .on('GET', '/api/v1/inbox/prp_1', { json: { Id: 'prp_1', Kind: 'proposal', WaitingPeerName: 'Partner Co', Options: [{ Name: 'approve' }, { Name: 'approve_and_allow' }], Proposal: { Id: 'prp_1', Status: 'Pending', StandingAllow: { EmployeeId: 'emp_1', EmployeeName: 'Ada', Kind: 'Dispatch', KindText: 'Send out work', Scopes: [], RevokeHref: '/employees/emp_1', ApprovedBefore: 3, DeniedBefore: 0 } } } })
       .on('POST', '/api/v1/inbox/prp_1/answer', { json: { ItemId: 'prp_1', Kind: 'proposal', Option: 'approve_and_allow' } });
     fake.warning.push('Approve and allow');
     assert.strictEqual((await answerProposal('prp_1', 'allow')).outcome, 'sent');
     const shown = fake.messages.find((m) => m.text === 'Approve and allow from now on');
-    assert.match(String((shown?.options as { detail?: string } | undefined)?.detail), /Send out work: Everywhere[\s\S]*3 approved, 0 denied[\s\S]*page of Ada, under Permissions/);
+    assert.match(String((shown?.options as { detail?: string } | undefined)?.detail), /Send out work: Everywhere[\s\S]*3 approved, 0 denied[\s\S]*page of Ada, under Permissions[\s\S]*Partner Co can have it do from now on too/);
     assert.deepStrictEqual(mock.calls('POST', '/api/v1/inbox/prp_1/answer')[0].body, { Option: 'approve_and_allow', Confirm: true });
   });
 

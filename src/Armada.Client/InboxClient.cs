@@ -87,6 +87,33 @@ namespace Armada.Client
             return _Transport.PostAsync<InboxSnooze>($"/api/v1/inbox/{ArmadaQueryString.Escape(id)}/snooze", new { Minutes = minutes }, null, token);
         }
 
+        /// <summary>
+        /// GET /api/v1/inbox/preferences: the caller's delivery preferences, each tier filled with its default when unset.
+        /// </summary>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The preferences.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("getDeliveryPreferences")]
+        public Task<DeliveryPreferences?> GetPreferencesAsync(CancellationToken token = default)
+        {
+            return _Transport.GetAsync<DeliveryPreferences>("/api/v1/inbox/preferences", null, token);
+        }
+
+        /// <summary>
+        /// PUT /api/v1/inbox/preferences: replace the caller's delivery preferences.
+        /// </summary>
+        /// <param name="preferences">Tiers, kinds and quiet hours.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The preferences as stored.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when preferences is null.</exception>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("setDeliveryPreferences")]
+        public Task<DeliveryPreferences?> SetPreferencesAsync(DeliveryPreferences preferences, CancellationToken token = default)
+        {
+            if (preferences == null) throw new ArgumentNullException(nameof(preferences));
+            return _Transport.PutAsync<DeliveryPreferences>("/api/v1/inbox/preferences", preferences, null, token);
+        }
+
         #endregion
     }
 }

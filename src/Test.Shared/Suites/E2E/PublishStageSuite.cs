@@ -84,15 +84,20 @@ namespace Test.Shared.Suites.E2E
         {
             await rig.RegistryAsync(RegistryKindEnum.Npm, brokered: true).ConfigureAwait(false);
             bool held = false;
+            string home = "";
             rig.BeforePublish = async run =>
             {
                 held = run.Environment.Values.Any(v => v.Contains(ReleaseRig.Canary, StringComparison.Ordinal));
-                held |= (await ReleaseRig.ShellAsync(run, "env; grep -r canary . 2>/dev/null").ConfigureAwait(false)).Contains(ReleaseRig.Canary, StringComparison.Ordinal);
+                held |= (await ReleaseRig.ShellAsync(run, "env").ConfigureAwait(false)).Contains(ReleaseRig.Canary, StringComparison.Ordinal);
+                held |= TestTemp.FilesHolding(run.WorkingDirectory, ReleaseRig.Canary).Count > 0;
+                home = (await ReleaseRig.ShellAsync(run, "cd ~ && pwd -P").ConfigureAwait(false)).Substring(2).Trim();
             };
             string release = await rig.ReleaseAsync().ConfigureAwait(false);
             ReleaseRun ended = await rig.RestAsync(release).ConfigureAwait(false);
             AssertEqual("Completed", ended.State.ToString(), ended.Stage + " " + ended.Message + " " + String.Join("; ", rig.Asked) + String.Join("; ", rig.Captains.Errors));
             AssertFalse(held, "the agent never holds the key");
+            AssertTrue(TestTemp.IsInside(home), "the shell's home is a temporary folder: " + home);
+            AssertThrows<InvalidOperationException>(() => { TestTemp.FilesHolding(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ReleaseRig.Canary); }, "a search outside the temporary folders does not start");
             AssertEqual(1, rig.Host.Count("npm release-rig"));
             AssertTrue(rig.Asked.Any(a => a.StartsWith("publish_package", StringComparison.Ordinal)), "through the tool");
         }

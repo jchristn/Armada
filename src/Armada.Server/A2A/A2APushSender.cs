@@ -1,9 +1,7 @@
 namespace Armada.Server.A2A
 {
     using System;
-    using System.Globalization;
-    using System.Security.Cryptography;
-    using System.Text;
+    using System.Diagnostics;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Database;
@@ -22,12 +20,12 @@ namespace Armada.Server.A2A
         /// The header of the signature: <c>t=</c> the Unix time, <c>v1=</c> the hex HMAC-SHA256 of <c>{t}.{body}</c> keyed with
         /// the configuration's token.
         /// </summary>
-        internal const string SignatureHeader = "X-Armada-Signature";
+        internal const string SignatureHeader = NotificationSigner.SignatureHeader;
 
         /// <summary>
         /// The header that carries the delivery id, the same on each retry of one notification.
         /// </summary>
-        internal const string DeliveryHeader = "X-Armada-Delivery";
+        internal const string DeliveryHeader = NotificationSigner.DeliveryHeader;
 
         private const string _Header = "[A2APushSender] ";
         private readonly DatabaseDriver _Database;
@@ -46,19 +44,8 @@ namespace Armada.Server.A2A
             if (trace != null) request.Headers.TryAddWithoutValidation("traceparent", trace);
             string? key = request.Configuration.PushNotificationConfig.Token;
             if (!String.IsNullOrEmpty(key))
-                request.Headers.TryAddWithoutValidation(SignatureHeader, Signature(key, DateTimeOffset.UtcNow.ToUnixTimeSeconds(), request.Body.Span));
+                request.Headers.TryAddWithoutValidation(SignatureHeader, NotificationSigner.Sign(key, DateTimeOffset.UtcNow.ToUnixTimeSeconds(), request.Body.Span));
             return Task.CompletedTask;
-        }
-
-        internal static string Signature(string key, long unixSeconds, ReadOnlySpan<byte> body)
-        {
-            string time = unixSeconds.ToString(CultureInfo.InvariantCulture);
-            byte[] prefix = Encoding.UTF8.GetBytes(time + ".");
-            byte[] signed = new byte[prefix.Length + body.Length];
-            prefix.CopyTo(signed, 0);
-            body.CopyTo(signed.AsSpan(prefix.Length));
-            byte[] mac = HMACSHA256.HashData(Encoding.UTF8.GetBytes(key), signed);
-            return "t=" + time + ",v1=" + Convert.ToHexString(mac).ToLowerInvariant();
         }
 
         internal void OnAttempted(object? sender, A2APushNotificationAttemptedEventArgs args)

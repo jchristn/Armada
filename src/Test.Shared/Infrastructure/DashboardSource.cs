@@ -171,6 +171,8 @@ namespace Test.Shared.Infrastructure
             foreach (string file in Directory.EnumerateFiles(Src(), "*.*", SearchOption.AllDirectories))
             {
                 if (!(file.EndsWith(".ts") || file.EndsWith(".tsx")) || file.Contains(".test.")) continue;
+                // Event names that a person picks in a form (notification endpoints, event triggers), not socket events handled.
+                if (Path.GetFileName(file) is "deliveryPreferences.ts" or "triggers.ts") continue;
                 foreach (Match m in re.Matches(File.ReadAllText(file)))
                 {
                     string v = m.Groups[1].Value;

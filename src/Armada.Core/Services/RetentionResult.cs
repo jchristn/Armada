@@ -45,10 +45,19 @@ namespace Armada.Core.Services
         /// </summary>
         public int AgentActsDeleted { get; set; } = 0;
 
+        /// <summary>Inbox items deleted.</summary>
+        public int InboxItemsDeleted { get; set; } = 0;
+
+        /// <summary>Wakes deleted.</summary>
+        public int WakesDeleted { get; set; } = 0;
+
+        /// <summary>Rows the rules of later items archived or deleted.</summary>
+        public int OtherDeleted { get; set; } = 0;
+
         /// <summary>Total affected records.</summary>
         public int Total
         {
-            get { return ConversationsArchived + ConversationsDeleted + JobsDeleted + ImportBatchesDeleted + CliPermissionRequestsDeleted + HarborMetricsDeleted + UsageSnapshotsDeleted + AgentActsDeleted; }
+            get { return ConversationsArchived + ConversationsDeleted + JobsDeleted + ImportBatchesDeleted + CliPermissionRequestsDeleted + HarborMetricsDeleted + UsageSnapshotsDeleted + AgentActsDeleted + InboxItemsDeleted + WakesDeleted + OtherDeleted; }
         }
     }
 }

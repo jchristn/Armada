@@ -40,6 +40,8 @@ _WIRE_NAMES = camel_names(
     "WaitingGate",
     "MaxConcurrency",
     "LoginId",
+    "LineageId",
+    "ConversationId",
     "UserId",
     "TenantId",
     "MaxResults",
@@ -75,6 +77,8 @@ class BlackBoxResilienceGapRequest:
         waiting_gate (MissionWaitGateEnum | None | Unset):
         max_concurrency (int | None | Unset):
         login_id (None | str | Unset):
+        lineage_id (None | str | Unset):
+        conversation_id (None | str | Unset):
         user_id (None | str | Unset):
         tenant_id (None | str | Unset):
         max_results (int | None | Unset):
@@ -105,6 +109,8 @@ class BlackBoxResilienceGapRequest:
     waiting_gate: MissionWaitGateEnum | None | Unset = UNSET
     max_concurrency: int | None | Unset = UNSET
     login_id: None | str | Unset = UNSET
+    lineage_id: None | str | Unset = UNSET
+    conversation_id: None | str | Unset = UNSET
     user_id: None | str | Unset = UNSET
     tenant_id: None | str | Unset = UNSET
     max_results: int | None | Unset = UNSET
@@ -263,6 +269,18 @@ class BlackBoxResilienceGapRequest:
         else:
             login_id = self.login_id
 
+        lineage_id: None | str | Unset
+        if isinstance(self.lineage_id, Unset):
+            lineage_id = UNSET
+        else:
+            lineage_id = self.lineage_id
+
+        conversation_id: None | str | Unset
+        if isinstance(self.conversation_id, Unset):
+            conversation_id = UNSET
+        else:
+            conversation_id = self.conversation_id
+
         user_id: None | str | Unset
         if isinstance(self.user_id, Unset):
             user_id = UNSET
@@ -342,6 +360,10 @@ class BlackBoxResilienceGapRequest:
             field_dict["MaxConcurrency"] = max_concurrency
         if login_id is not UNSET:
             field_dict["LoginId"] = login_id
+        if lineage_id is not UNSET:
+            field_dict["LineageId"] = lineage_id
+        if conversation_id is not UNSET:
+            field_dict["ConversationId"] = conversation_id
         if user_id is not UNSET:
             field_dict["UserId"] = user_id
         if tenant_id is not UNSET:
@@ -620,6 +642,24 @@ class BlackBoxResilienceGapRequest:
 
         login_id = _parse_login_id(d.pop("LoginId", UNSET))
 
+        def _parse_lineage_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        lineage_id = _parse_lineage_id(d.pop("LineageId", UNSET))
+
+        def _parse_conversation_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        conversation_id = _parse_conversation_id(d.pop("ConversationId", UNSET))
+
         def _parse_user_id(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -689,6 +729,8 @@ class BlackBoxResilienceGapRequest:
             waiting_gate=waiting_gate,
             max_concurrency=max_concurrency,
             login_id=login_id,
+            lineage_id=lineage_id,
+            conversation_id=conversation_id,
             user_id=user_id,
             tenant_id=tenant_id,
             max_results=max_results,

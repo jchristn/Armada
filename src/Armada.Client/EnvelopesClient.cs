@@ -8,7 +8,7 @@ namespace Armada.Client
 
     /// <summary>
     /// Employee envelopes and the fit check of plans (<c>/api/v1/employees/{id}/envelopes</c>,
-    /// <c>/api/v1/plans/fit/preview</c> and <c>/api/v1/plans/{id}/slices/{n}/target</c>).
+    /// <c>/api/v1/plans/fit/preview</c>, <c>/api/v1/plans/{id}/fit</c> and <c>/api/v1/plans/{id}/slices/{n}/target</c>).
     /// </summary>
     public sealed class EnvelopesClient
     {
@@ -61,6 +61,19 @@ namespace Armada.Client
         {
             ArgumentNullException.ThrowIfNull(request);
             return _Transport.PostAsync<PlanFitReport>("/api/v1/plans/fit/preview", request, null, token);
+        }
+
+        /// <summary>
+        /// GET /api/v1/plans/{id}/fit: the slices of a Plan stage's plan with their fit, and the choices made for them.
+        /// </summary>
+        /// <param name="planId">The plan: its Plan stage mission (msn_ prefix).</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The fit of each slice.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response (409 when the stage has no plan yet), timeout, or transport failure.</exception>
+        [DashboardExport("getPlanFit")]
+        public Task<PlanFitReport?> ReadFitAsync(string planId, CancellationToken token = default)
+        {
+            return _Transport.GetAsync<PlanFitReport>("/api/v1/plans/" + Uri.EscapeDataString(planId) + "/fit", null, token);
         }
 
         /// <summary>

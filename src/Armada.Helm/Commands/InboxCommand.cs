@@ -4,7 +4,9 @@ namespace Armada.Helm.Commands
     using System.Collections.Generic;
     using System.ComponentModel;
     using System.Linq;
+    using System.Net.Http;
     using System.Threading;
+    using System.Threading.Tasks;
     using Spectre.Console;
     using Spectre.Console.Cli;
     using Armada.Core.Enums;
@@ -61,6 +63,8 @@ namespace Armada.Helm.Commands
                 string detail = $"[dim]{Markup.Escape(item.Detail)}[/]";
                 List<string> actions = ModelAlertActionLines(item);
                 if (item.MissingKind.HasValue) detail += "\nMissing authority: " + item.MissingKind;
+                string? peer = await WaitingPeerAsync(item).ConfigureAwait(false);
+                if (peer != null) detail += "\n" + Markup.Escape("Who is waiting: " + peer + ", an agent from outside. Its task goes on once this is answered.");
                 if (actions.Count > 0) detail += "\n" + String.Join("\n", actions.Select(Markup.Escape));
                 table.AddRow(
                     $"[{color}]{item.Severity}[/]",
@@ -97,6 +101,19 @@ namespace Armada.Helm.Commands
             ModelAlertActionRecord? last = item.ModelAlert.Actions?.LastOrDefault();
             if (last != null && !String.IsNullOrEmpty(last.Result)) lines.Add("Last action: " + last.Result);
             return lines;
+        }
+
+        private async Task<string?> WaitingPeerAsync(InboxItem item)
+        {
+            if (item.Kind != InboxItemKinds.Proposal || String.IsNullOrEmpty(item.EntityId)) return null;
+            try
+            {
+                return (await GetAsync<InboxItemDetail>("/api/v1/inbox/" + Uri.EscapeDataString(item.EntityId)).ConfigureAwait(false))?.WaitingPeerName;
+            }
+            catch (Exception ex) when (ex is HttpRequestException || ex is AdmiralTargetException)
+            {
+                return null;
+            }
         }
     }
 }

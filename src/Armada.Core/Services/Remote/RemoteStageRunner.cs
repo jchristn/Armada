@@ -292,27 +292,19 @@ namespace Armada.Core.Services.Remote
 
         private async Task RecoverAsync(Mission mission, Employee employee, string error)
         {
-            int used = await _Database.RemoteAgents.CountUnreachedStageTasksAsync(mission.Id, employee.Id, CancellationToken.None).ConfigureAwait(false);
-            int limit = _Settings.RemoteEmployees.MaxRecoveries;
-            // The stage was running at its agent when the agent was lost.
-            MissionStatusEnum stopped = MissionStatusEnum.InProgress;
-            RecoveryTableRow row = RecoveryDecisionTable.Find(new RecoveryTableKey
+            // The failed task of this run is stored already; the ones before it are the recoveries this stage has spent.
+            int unreached = await _Database.RemoteAgents.CountUnreachedStageTasksAsync(mission.Id, employee.Id, CancellationToken.None).ConfigureAwait(false);
+            mission.RemoteUnavailableRecoveries = Math.Max(0, unreached - 1);
+            WorkRecoveryVerdict verdict = new UnlandedWorkRecovery(_Settings).Decide(mission, RecoveryCauseEnum.RemoteUnavailable, LandingModeEnum.None);
+            if (verdict.Action == WorkRecoveryActionEnum.Requeue)
             {
-                Status = stopped,
-                LandingMode = LandingModeEnum.None,
-                Cause = RecoveryCauseEnum.RemoteUnavailable,
-                Budget = used <= limit ? RecoveryBudgetStateEnum.Within : RecoveryBudgetStateEnum.Exhausted,
-                DutyKind = RecoveryDecisionTable.KindOf(DutyResolver.OfOrBuild(mission))
-            });
-            if (row.Action == WorkRecoveryActionEnum.Requeue)
-            {
-                _Logging.Info(_Header + "stage " + mission.Id + " requeued (" + row.Name + ", " + used + " of " + limit + "): " + error);
+                UnlandedWorkRecovery.Spend(mission, RecoveryCauseEnum.RemoteUnavailable);
+                _Logging.Info(_Header + "stage " + mission.Id + " requeued (" + verdict.Row.Name + ", " + mission.RemoteUnavailableRecoveries + " of " + verdict.Limit + "): " + error);
                 await _Missions.Transitions.TryTransitionAsync(mission, new[] { MissionStatusEnum.InProgress }, MissionStatusEnum.Pending, m => { m.StartedUtc = null; }, CancellationToken.None).ConfigureAwait(false);
                 return;
             }
 
-            string reason = RecoveryDecisionTable.RenderReason(row, RecoveryCauseEnum.RemoteUnavailable, used, limit, null) ?? ("The agent of " + employee.Name + " could not be reached.");
-            await FailAsync(mission, new[] { MissionStatusEnum.InProgress }, reason + " " + error, CancellationToken.None).ConfigureAwait(false);
+            await FailAsync(mission, new[] { MissionStatusEnum.InProgress }, (verdict.Reason ?? ("The agent of " + employee.Name + " could not be reached.")) + " " + error, CancellationToken.None).ConfigureAwait(false);
         }
 
         private async Task FailAsync(Mission mission, MissionStatusEnum[] from, string reason, CancellationToken token)

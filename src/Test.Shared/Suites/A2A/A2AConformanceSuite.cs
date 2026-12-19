@@ -64,6 +64,8 @@ namespace Test.Shared.Suites.A2A
                 Case("peer_credential", "A peer's credential reaches the employees of its scope in its own tenant only; its task is recorded as the peer's, in a lineage, and its hourly rate holds", PeerAsync),
                 Case("stream_begins_with_task", "The first item of a stream is the task, with the caller's message once", A2AWireCases.StreamBeginsWithTaskAsync),
                 Case("error_details", "An error's details are an array of google.rpc.ErrorInfo with the A2A reason and armadaCode, over both bindings", A2AWireCases.ErrorDetailsAsync),
+                Case("unreadable_requests", "A path, a verb, a body or a method that is no A2A says what would have been read, with a reason and armadaCode", A2AWireCases.UnreadableAsync),
+                Case("exposure_is_named", "A change of exposure that names none is refused and changes nothing", ExposureNamedAsync),
                 Case("freezes_reject", "A freeze of the employee or its tenant rejects a task at once, with armadaCode Frozen and without the freeze's reason", A2AWireCases.FreezesRejectAsync),
                 Case("content_types", "Data parts and text files are read; a picture or a file named by address is ContentTypeNotSupported", A2AWireCases.ContentTypesAsync),
                 Case("cancel_stops_turn", "Cancelling a task stops the turn that runs for it", A2AWireCases.CancelStopsTurnAsync)
@@ -129,6 +131,30 @@ namespace Test.Shared.Suites.A2A
             stored.Status = EmployeeStatusEnum.Retired;
             await world.Db.Employees.UpdateAsync(stored, null, null).ConfigureAwait(false);
             AssertEqual(HttpStatusCode.NotFound, (await world.Http(world.Server.AdminToken).GetAsync(cardUrl).ConfigureAwait(false)).StatusCode, "retired");
+            Task<HttpResponseMessage> AtAsync(string address) => anonymous.GetAsync(world.Server.BaseUrl + "/a2a/" + address + "/.well-known/agent-card.json");
+            string closed = await (await AtAsync(Constants.DefaultTenantId + "/" + world.Executive.Handle).ConfigureAwait(false)).Content.ReadAsStringAsync().ConfigureAwait(false);
+            foreach (string address in new[] { Constants.DefaultTenantId + "/nobody", "ten_elsewhere/nobody" })
+            {
+                HttpResponseMessage unknown = await AtAsync(address).ConfigureAwait(false);
+                AssertEqual(HttpStatusCode.Unauthorized, unknown.StatusCode, "a stranger learns nothing about " + address);
+                AssertEqual(closed, await unknown.Content.ReadAsStringAsync().ConfigureAwait(false), "in the same words");
+            }
+        }
+
+        private static async Task ExposureNamedAsync(A2AWorld world)
+        {
+            await world.ExposeAsync(world.Executive, EmployeeExposureEnum.Tenant).ConfigureAwait(false);
+            using HttpClient http = world.Http(world.Server.AdminToken);
+            foreach (string body in new[] { "{}", "{\"exposed\":\"Public\"}", "{\"exposure\":null}" })
+            {
+                HttpResponseMessage response = await http.PutAsync(world.Server.BaseUrl + "/api/v1/employees/" + world.Executive.Id + "/exposure", new StringContent(body, Encoding.UTF8, "application/json")).ConfigureAwait(false);
+                AssertEqual(HttpStatusCode.BadRequest, response.StatusCode, body);
+                AssertEqual(EmployeeExposureEnum.Tenant, (await world.Db.Employees.ReadAsync(world.Executive.Id).ConfigureAwait(false))!.Exposure, "unchanged by " + body);
+            }
+
+            string misspelled = await (await http.PutAsync(world.Server.BaseUrl + "/api/v1/employees/" + world.Executive.Id + "/exposure", new StringContent("{\"Exposure\":\"Publik\"}", Encoding.UTF8, "application/json")).ConfigureAwait(false)).Content.ReadAsStringAsync().ConfigureAwait(false);
+            AssertContains("None, Tenant or Public", misspelled, "a wrong value is told the right ones");
+            AssertContains("InvalidJsonValue", misspelled, "with a code");
         }
 
         private static async Task DirectoryAsync(A2AWorld world)

@@ -35,7 +35,7 @@ namespace Armada.Tui.Screens.Admin
         {
             string? id = RemoteInstance(context);
             if (id == null) return "";
-            return context.Loc.T("This page is connected through Armada.Proxy for {{instanceId}}. " + entity + " create, edit, and delete actions are blocked in remote mode.", LocalizationArgs.Of("instanceId", id));
+            return context.Loc.T(BlockedMessage(entity), LocalizationArgs.Of("instanceId", id));
         }
 
         /// <summary>
@@ -94,13 +94,37 @@ namespace Armada.Tui.Screens.Admin
                 int success = copy.Count - failed;
                 if (success > 0)
                 {
-                    if (failed > 0) ScreenOps.Toast(context, NotificationSeverityEnum.Warning, "Deleted {{success}} " + plural + ". {{failed}} failed.", LocalizationArgs.Of("success", success, "failed", failed));
-                    else ScreenOps.Toast(context, NotificationSeverityEnum.Success, "Deleted {{success}} " + plural + ".", LocalizationArgs.Of("success", success));
+                    if (failed > 0) ScreenOps.Toast(context, NotificationSeverityEnum.Warning, DeletedMessage(plural, true), LocalizationArgs.Of("success", success, "failed", failed));
+                    else ScreenOps.Toast(context, NotificationSeverityEnum.Success, DeletedMessage(plural, false), LocalizationArgs.Of("success", success));
                 }
 
                 if (failed > 0) ScreenOps.Toast(context, NotificationSeverityEnum.Error, "Deleted {{success}}, {{failed}} failed.", LocalizationArgs.Of("success", success, "failed", failed));
                 after?.Invoke();
             }, "Bulk delete failed.", copy.Count);
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private static string BlockedMessage(string entity)
+        {
+            return entity switch
+            {
+                "Tenant" => "This page is connected through Armada.Proxy for {{instanceId}}. Tenant create, edit, and delete actions are blocked in remote mode.",
+                "User" => "This page is connected through Armada.Proxy for {{instanceId}}. User create, edit, and delete actions are blocked in remote mode.",
+                _ => "This page is connected through Armada.Proxy for {{instanceId}}. Credential create, edit, and delete actions are blocked in remote mode."
+            };
+        }
+
+        private static string DeletedMessage(string plural, bool someFailed)
+        {
+            return plural switch
+            {
+                "tenants" => someFailed ? "Deleted {{success}} tenants. {{failed}} failed." : "Deleted {{success}} tenants.",
+                "users" => someFailed ? "Deleted {{success}} users. {{failed}} failed." : "Deleted {{success}} users.",
+                _ => someFailed ? "Deleted {{success}} credentials. {{failed}} failed." : "Deleted {{success}} credentials."
+            };
         }
 
         #endregion

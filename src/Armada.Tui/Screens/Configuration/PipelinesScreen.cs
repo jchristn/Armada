@@ -10,6 +10,7 @@ namespace Armada.Tui.Screens.Configuration
     using Armada.Client.Models;
     using Armada.Core.Models;
     using Armada.Tui.Routing;
+    using Armada.Tui.Input;
     using Armada.Tui.Screens.Entities;
     using Armada.Tui.Widgets;
 
@@ -171,6 +172,12 @@ namespace Armada.Tui.Screens.Configuration
             }
 
             return items;
+        }
+
+        /// <inheritdoc />
+        protected override IEnumerable<ArmadaCommand> ExtraCommands()
+        {
+            return new List<ArmadaCommand> { Cmd(CommandPrefix + ".compose", "Put a pipeline together", () => Context.Navigate("/pipelines/compose"), null, "o") };
         }
 
         /// <inheritdoc />

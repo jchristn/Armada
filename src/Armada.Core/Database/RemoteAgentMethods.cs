@@ -111,7 +111,7 @@ namespace Armada.Core.Database
             if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
             if (String.IsNullOrEmpty(lineageId)) throw new ArgumentNullException(nameof(lineageId));
             List<string> contexts = await _Sql.QueryAsync("SELECT context_id FROM " + _Tasks + " WHERE tenant_id = @tenant_id AND lineage_id = @lineage AND caller_kind = @peer AND context_id IS NOT NULL "
-                + "ORDER BY created_utc" + _Sql.Page(0, 1) + ";", cmd =>
+                + "ORDER BY created_utc, id" + _Sql.Page(0, 1) + ";", cmd =>
             {
                 _Sql.Add(cmd, "@tenant_id", tenantId);
                 _Sql.Add(cmd, "@lineage", lineageId);
@@ -126,7 +126,7 @@ namespace Armada.Core.Database
             if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
             if (String.IsNullOrEmpty(contextId)) return null;
             List<string> ids = await _Sql.QueryAsync("SELECT id FROM " + _Tasks + " WHERE tenant_id = @tenant_id AND (remote_context_id = @context OR (remote_task_id IS NOT NULL AND (id = @context OR lineage_id = @context))) "
-                + "ORDER BY created_utc DESC" + _Sql.Page(0, 1) + ";", cmd =>
+                + "ORDER BY created_utc DESC, id DESC" + _Sql.Page(0, 1) + ";", cmd =>
             {
                 _Sql.Add(cmd, "@tenant_id", tenantId);
                 _Sql.Add(cmd, "@context", contextId);

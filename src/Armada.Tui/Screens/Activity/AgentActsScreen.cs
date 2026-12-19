@@ -2,6 +2,7 @@ namespace Armada.Tui.Screens.Activity
 {
     using System;
     using System.Collections.Generic;
+    using System.Globalization;
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
@@ -54,6 +55,12 @@ namespace Armada.Tui.Screens.Activity
 
         #endregion
 
+        #region Private-Members
+
+        private readonly DateTime? _Since = null;
+
+        #endregion
+
         #region Constructors-and-Factories
 
         /// <summary>
@@ -70,11 +77,19 @@ namespace Armada.Tui.Screens.Activity
             if (route.Query.TryGetValue("lineage", out string? lineage)) LineageFilter.Value = lineage;
             EmployeeFilter.Placeholder = "Name or ID";
             LineageFilter.Placeholder = "lin_...";
+            // A brief's count opens the same acts it counted: one answer, from one moment on.
+            if (route.Query.TryGetValue("createdAfter", out string? after) && DateTime.TryParse(after, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out DateTime since))
+            {
+                _Since = since;
+                Banner = context.Loc.T("Only what was done since {{time}}", LocalizationArgs.Of("time", context.Loc.FormatDateTime(since)));
+                BannerStyle = t => t.Info;
+            }
+
             DecisionFilter.ModalHost = context.Modals;
             DecisionFilter.PickerTitle = "Answer";
             DecisionFilter.Options = new List<SelectOption<string>> { new SelectOption<string>("", context.Loc.T("All")) };
             DecisionFilter.Options.AddRange(Enum.GetValues<AgentActDecisionEnum>().Select(d => new SelectOption<string>(d.ToString(), context.Loc.T(DecisionText(d)))));
-            DecisionFilter.SetValue("");
+            DecisionFilter.SetValue(route.Query.TryGetValue("decision", out string? decision) && Enum.TryParse(decision, true, out AgentActDecisionEnum known) ? known.ToString() : "");
             Filters.Add("Answer", DecisionFilter, 14);
             Filters.Add("Tool", ToolFilter, 16);
             Filters.Add("Employee", EmployeeFilter, 18);
@@ -179,7 +194,8 @@ namespace Armada.Tui.Screens.Activity
                 LineageId = Blank(LineageFilter.Value),
                 Tool = Blank(ToolFilter.Value),
                 Decision = String.IsNullOrEmpty(DecisionFilter.Value) ? null : Enum.Parse<AgentActDecisionEnum>(DecisionFilter.Value),
-                IncludeReads = Reads.Value
+                IncludeReads = Reads.Value,
+                CreatedAfter = _Since
             };
             request.CopyPagingFrom(query.Paging);
             EnumerationResult<AgentAct>? page = await Context.Client.AgentAudit.EnumerateAsync(request, token).ConfigureAwait(false);

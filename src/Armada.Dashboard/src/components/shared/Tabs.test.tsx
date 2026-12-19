@@ -43,4 +43,11 @@ describe('Tabs', () => {
     expect(screen.getByText('Beta panel')).toBeInTheDocument();
     expect(onRender.b).toHaveBeenCalled();
   });
+  it('moves the focus to the tab that the arrow keys open', () => {
+    renderTabs('/x');
+    const alpha = screen.getByRole('tab', { name: 'Alpha' });
+    alpha.focus();
+    fireEvent.keyDown(alpha, { key: 'ArrowRight' });
+    expect(screen.getByRole('tab', { name: 'Beta' })).toHaveFocus();
+  });
 });

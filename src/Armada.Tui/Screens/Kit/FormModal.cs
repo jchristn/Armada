@@ -1,6 +1,7 @@
 namespace Armada.Tui.Screens.Kit
 {
     using System;
+    using System.Collections.Generic;
     using System.Linq;
     using System.Threading.Tasks;
     using Armada.Client;
@@ -192,22 +193,9 @@ namespace Armada.Tui.Screens.Kit
         /// <inheritdoc />
         protected override int MeasureContentHeight(int contentWidth)
         {
-            int rows = 0;
-            foreach (FormRow row in Form.Rows)
-            {
-                if (row.IsSection)
-                {
-                    rows += 2;
-                    continue;
-                }
-
-                rows += row.Height;
-                if (!String.IsNullOrEmpty(row.Hint)) rows++;
-                if ((row.Field as IFormField)?.FieldError != null) rows++;
-            }
-
+            int rows = Form.ContentRows(contentWidth);
             int intro = Intro.Length > 0 ? TextCells.Wrap(Intro, contentWidth).Count + 1 : 0;
-            int total = intro + rows + 2 + 2;
+            int total = intro + rows + 2 + 1 + StatusLines(contentWidth, _ScreenHeight - 6).Count;
             return Math.Max(4, Math.Min(total, Math.Max(6, _ScreenHeight - 6)));
         }
 
@@ -228,11 +216,26 @@ namespace Armada.Tui.Screens.Kit
                 y++;
             }
 
-            int formHeight = Math.Max(1, height - y - 2);
+            // A refusal says what to do instead, so it is shown whole: the fields give up the lines it needs.
+            List<string> status = StatusLines(width, height - y);
+            int formHeight = Math.Max(1, height - y - 1 - status.Count);
             Form.Render(new SurfaceView(content, new Rect(0, y, width, formHeight)));
-            int statusY = height - 1;
-            if (Busy) SurfaceText.Draw(content, 0, statusY, T("Saving..."), Dim(), width);
-            else if (Error != null) SurfaceText.Draw(content, 0, statusY, "! " + T(Error), On(Theme.Error), width);
+            if (!Busy && Error == null && Form.MoreBelow) status = new List<string> { T("More below: press Tab") };
+            CellStyle style = Busy || Error == null ? Dim() : On(Theme.Error);
+            for (int i = 0; i < status.Count; i++) SurfaceText.Draw(content, 0, height - status.Count + i, status[i], style, width);
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private List<string> StatusLines(int width, int height)
+        {
+            if (Busy) return new List<string> { T("Saving...") };
+            if (Error == null) return new List<string> { "" };
+            List<string> lines = TextCells.Wrap("! " + T(Error), Math.Max(1, width));
+            int most = Math.Max(1, height / 2);
+            return lines.Count <= most ? lines : lines.GetRange(0, most);
         }
 
         #endregion

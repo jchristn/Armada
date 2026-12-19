@@ -10,9 +10,10 @@ interface WorkspaceTreeProps {
   loadingDirectories: string[];
   onToggleDirectory: (path: string) => void;
   onOpenFile: (path: string) => void;
-  onToggleSelect: (path: string) => void;
-  onRenameEntry: (entry: WorkspaceTreeEntry) => void;
-  onDeleteEntry: (entry: WorkspaceTreeEntry) => void;
+  /** Choosing, renaming and deleting are left out where the files can only be read. */
+  onToggleSelect?: (path: string) => void;
+  onRenameEntry?: (entry: WorkspaceTreeEntry) => void;
+  onDeleteEntry?: (entry: WorkspaceTreeEntry) => void;
   onViewMetadata: (entry: WorkspaceTreeEntry) => void;
 }
 
@@ -50,17 +51,17 @@ function TreeBranch(props: WorkspaceTreeProps & { directoryPath: string; depth: 
             onClick: () => (entry.isDirectory ? onToggleDirectory(entryPath) : onOpenFile(entryPath)),
             title: 'Open the file in an editor tab, or expand the folder.',
           },
-          {
+          ...(onRenameEntry ? [{
             label: 'Rename',
             onClick: () => onRenameEntry(entry),
             title: 'Rename or move this entry in the working directory. Takes effect on disk immediately.',
-          },
-          {
+          }] : []),
+          ...(onDeleteEntry ? [{
             label: 'Delete',
             onClick: () => onDeleteEntry(entry),
             danger: true,
             title: 'Permanently delete this entry from the working directory after you confirm. Uncommitted content is lost.',
-          },
+          }] : []),
           {
             label: 'View Metadata',
             onClick: () => onViewMetadata(entry),
@@ -98,8 +99,8 @@ function TreeBranch(props: WorkspaceTreeProps & { directoryPath: string; depth: 
                   <span className="workspace-tree-toggle-spacer" aria-hidden="true" />
                 )}
 
-                {!entry.isDirectory ? (
-                  <input aria-label="Select file for Workspace actions"
+                {!entry.isDirectory && onToggleSelect ? (
+                  <input aria-label={t('Select file for Workspace actions')}
                     className="workspace-tree-checkbox"
                     type="checkbox"
                     checked={selected}

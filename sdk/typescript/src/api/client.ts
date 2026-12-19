@@ -6,6 +6,10 @@ import type { ObjectiveVersionApproval, ObjectiveVersionRequest, PackageRegistry
 import type { EmployeeToolGrant, EmployeeToolGrants, ToolServer, ToolServerProbeResult, ToolServerRequest } from '../types/models.ts';
 import type { MasterKeyChange, OutboundAllowedNetworks, RevealScope, RevealedSecret, Secret, SecretGrant, SecretGrantPreview, SecretGrantQuery, SecretGrantRequest, SecretKind, SecretUse, SecretUseQuery, SecretWriteRequest } from '../types/models.ts';
 import type { A2AMessageRequest, A2APeer, A2APeerQuery, A2APeerRegistration, A2APeerRequest, EmployeeTool, EmployeeToolRequest, EmployeeToolWithdrawal, RemoteAnnouncement, RemoteAnnouncementResult, RemoteEmployee, RemoteEmployeeRequest, RemoteHireRequest, A2AStreamUpdate } from '../types/models.ts';
+import type { EmployeeMemoryQuery, MemoryNoteRequest } from '../types/models.ts';
+import type { DeliveryPreferences, Desk, EmployeeInboxItem, EmployeeInboxQuery, NotificationDelivery, NotificationDeliveryQuery, NotificationEndpoint, NotificationEndpointRequest, NotificationEndpointWriteResult, NotificationEventDefinition, NotificationTestResult, Report, ReportQuery } from '../types/models.ts';
+import type { StandingOrder, StandingOrderDetail, StandingOrderQuery, StandingOrderRequest, StandingOrderRevision, Wake, WakeQuery } from '../types/models.ts';
+import type { Trigger, TriggerFire, TriggerQuery, TriggerTestResult, TriggerWriteRequest, TriggerWriteResult } from '../types/models.ts';
 import type { AgentCardDetail, AgentCardLint, AgentCardOverrides, DirectoryEntry, DirectorySearchQuery, EmployeeSkills, TeamConnection, TeamConnectionQuery, TeamConnectionRequest } from '../types/models.ts';
 import type { MissionAssignmentExplanation, PipelineComposeRequest, PipelineComposition, PipelineSuggestions, PipelineSuggestRequest } from '../types/models.ts';
 import type { ManifestApply, ManifestApplyQuery, ManifestApplyRequest, ManifestExport, ManifestPlan, OrganizationAdvice, OrganizationAdviceQuery, StageResolutionPreview, StageResolutionPreviewRequest } from '../types/models.ts';
@@ -1238,13 +1242,21 @@ export const updateCredentialApprovals = (id: string, approvals: LentApprovalReq
 
 // ==================== Artifacts (2.0.0) ====================
 /** Filters of the artifact lists. */
-export type ArtifactListParams = PageParams & { missionId?: string };
+export type ArtifactListParams = PageParams & { missionId?: string; lineageId?: string; /** Stored by or given to a turn of this conversation. */ conversationId?: string };
 /** One page of artifacts, newest first, without their bytes. */
 export const enumerateArtifacts = (params?: ArtifactListParams) =>
-  post<EnumerationResult<Artifact>>('/api/v1/artifacts/enumerate', { ...pageBody(params), ...(params?.missionId ? { MissionId: params.missionId } : {}) });
+  post<EnumerationResult<Artifact>>('/api/v1/artifacts/enumerate', {
+    ...pageBody(params),
+    ...(params?.missionId ? { MissionId: params.missionId } : {}),
+    ...(params?.lineageId ? { LineageId: params.lineageId } : {}),
+    ...(params?.conversationId ? { ConversationId: params.conversationId } : {}),
+  });
 /** The first page of artifacts. */
 export const listArtifacts = (params?: ArtifactListParams) =>
-  get<EnumerationResult<Artifact>>(`/api/v1/artifacts${buildQuery({ ...params, ...(params?.missionId ? { filters: { missionId: params.missionId } } : {}) })}`);
+  get<EnumerationResult<Artifact>>(`/api/v1/artifacts${buildQuery({
+    ...params,
+    filters: { missionId: params?.missionId ?? '', lineageId: params?.lineageId ?? '', conversationId: params?.conversationId ?? '' },
+  })}`);
 /** One artifact and what it is attached to, without its bytes. */
 export const getArtifact = (id: string) => get<Artifact>(`/api/v1/artifacts/${encodeURIComponent(id)}`);
 /**
@@ -1286,8 +1298,15 @@ export const attachArtifact = (id: string, kind: ArtifactAttachmentKind, targetI
 export const deleteArtifact = (id: string) => del<void>(`/api/v1/artifacts/${encodeURIComponent(id)}`);
 
 // ==================== Scratch workspaces (2.0.0) ====================
+/** Filters of the scratch workspace list. */
+export type ScratchListParams = PageParams & { status?: ScratchWorkspace['status']; missionId?: string };
 /** One page of scratch workspaces, newest first. */
-export const enumerateScratchWorkspaces = (params?: PageParams) => post<EnumerationResult<ScratchWorkspace>>('/api/v1/scratch-workspaces/enumerate', pageBody(params));
+export const enumerateScratchWorkspaces = (params?: ScratchListParams) =>
+  post<EnumerationResult<ScratchWorkspace>>('/api/v1/scratch-workspaces/enumerate', {
+    ...pageBody(params),
+    ...(params?.status ? { Status: params.status } : {}),
+    ...(params?.missionId ? { MissionId: params.missionId } : {}),
+  });
 /** The first page of scratch workspaces. */
 export const listScratchWorkspaces = (params?: PageParams) => get<EnumerationResult<ScratchWorkspace>>(`/api/v1/scratch-workspaces${buildQuery(params)}`);
 /** One scratch workspace. */
@@ -1494,6 +1513,52 @@ export const getOutboundAllowedNetworks = () => get<OutboundAllowedNetworks>('/a
 /** Replace the tenant's allowed private networks: addresses or CIDR ranges. */
 export const setOutboundAllowedNetworks = (networks: { network: string; reason?: string }[]) =>
   put<OutboundAllowedNetworks>('/api/v1/outbound/allowed-networks', { Networks: networks.map((n) => ({ Network: n.network, ...(n.reason ? { Reason: n.reason } : {}) })) });
+
+// ==================== Triggers ====================
+function triggerBody(change: TriggerWriteRequest): Record<string, unknown> {
+  const body: Record<string, unknown> = {};
+  const names: [keyof TriggerWriteRequest, string][] = [
+    ['name', 'Name'], ['kind', 'Kind'], ['enabled', 'Enabled'], ['targetKind', 'TargetKind'], ['employee', 'Employee'],
+    ['standingOrderId', 'StandingOrderId'], ['pipeline', 'Pipeline'], ['vesselId', 'VesselId'], ['intakeAction', 'IntakeAction'],
+    ['authorityKinds', 'AuthorityKinds'], ['eventTypes', 'EventTypes'], ['filter', 'Filter'], ['ratePerMinute', 'RatePerMinute'], ['rotateSecret', 'RotateSecret'],
+  ];
+  for (const [from, to] of names) if (change[from] !== undefined) body[to] = change[from];
+  if (change.labelMappings !== undefined)
+    body.LabelMappings = change.labelMappings.map((m) => ({ Label: m.label, ...(m.kind ? { Kind: m.kind } : {}), ...(m.priority ? { Priority: m.priority } : {}) }));
+  return body;
+}
+function triggerFilters(query?: TriggerQuery): Record<string, unknown> {
+  if (!query) return {};
+  return {
+    ...(query.kind ? { Kind: query.kind } : {}),
+    ...(query.employeeId ? { EmployeeId: query.employeeId } : {}),
+    ...(query.enabled !== undefined ? { Enabled: query.enabled } : {}),
+    ...(query.outcome ? { Outcome: query.outcome } : {}),
+  };
+}
+/** One page of the tenant's triggers. */
+export const enumerateTriggers = (params?: PageParams, query?: TriggerQuery) =>
+  post<EnumerationResult<Trigger>>('/api/v1/triggers/enumerate', { ...pageBody(params), ...triggerFilters(query) });
+/** The first page of triggers. */
+export const listTriggers = (params?: PageParams) => get<EnumerationResult<Trigger>>(`/api/v1/triggers${buildQuery(params)}`);
+/** One trigger by id or name. */
+export const getTrigger = (idOrName: string) => get<Trigger>(`/api/v1/triggers/${encodeURIComponent(idOrName)}`);
+/** Create a trigger. A tenant admin's act from a signed-in session; the answer shows the signing secret once. */
+export const createTrigger = (request: TriggerWriteRequest) => post<TriggerWriteResult>('/api/v1/triggers', triggerBody(request));
+/** Change a trigger, turn it on or off, or rotate its secret; a field left out is kept. */
+export const updateTrigger = (idOrName: string, change: TriggerWriteRequest) =>
+  put<TriggerWriteResult>(`/api/v1/triggers/${encodeURIComponent(idOrName)}`, triggerBody(change));
+/** Delete a trigger and its signing secret; its fires stay. */
+export const deleteTrigger = (idOrName: string) => del<void>(`/api/v1/triggers/${encodeURIComponent(idOrName)}`);
+/** Say what a sample payload would start, for whom and with which authority; fire: true fires it. */
+export const testTrigger = (idOrName: string, payload?: string, eventName?: string, fire = false) =>
+  post<TriggerTestResult>(`/api/v1/triggers/${encodeURIComponent(idOrName)}/test`, { ...(payload !== undefined ? { Payload: payload } : {}), ...(eventName ? { EventName: eventName } : {}), Fire: fire });
+/** One page of the deliveries a trigger received, without payloads. */
+export const enumerateTriggerFires = (idOrName: string, params?: PageParams, query?: TriggerQuery) =>
+  post<EnumerationResult<TriggerFire>>(`/api/v1/triggers/${encodeURIComponent(idOrName)}/fires/enumerate`, { ...pageBody(params), ...triggerFilters(query) });
+/** One fire with its payload, wrapped as outside text. */
+export const getTriggerFire = (idOrName: string, fireId: string) =>
+  get<TriggerFire>(`/api/v1/triggers/${encodeURIComponent(idOrName)}/fires/${encodeURIComponent(fireId)}`);
 
 // ==================== Fleets ====================
 export const listFleets = (params?: PageParams & { filters?: Record<string, string> }) =>
@@ -1722,6 +1787,11 @@ export const getWorkspaceTree = (vesselId: string, path?: string, page?: PagePar
 export const MAX_WORKSPACE_PAGES = 100;
 export async function listWorkspaceDirectory(vesselId: string, path?: string): Promise<WorkspaceTreeResult> {
   const pages = await readPages((page) => getWorkspaceTree(vesselId, path, page), { maxPages: MAX_WORKSPACE_PAGES });
+  return { ...pages[0], continuationToken: null, entries: pages.flatMap((page) => page.entries ?? []) };
+}
+/** Every entry of one directory of a scratch workspace, read in explicit pages like listWorkspaceDirectory. */
+export async function listScratchDirectory(id: string, path?: string): Promise<WorkspaceTreeResult> {
+  const pages = await readPages((page) => getScratchTree(id, path, page), { maxPages: MAX_WORKSPACE_PAGES });
   return { ...pages[0], continuationToken: null, entries: pages.flatMap((page) => page.entries ?? []) };
 }
 export const getWorkspaceFile = (vesselId: string, path: string) =>
@@ -2452,6 +2522,36 @@ export const updateMemory = (id: string, data: Partial<Memory>) =>
   put<Memory>(`/api/v1/memories/${encodeURIComponent(id)}`, data);
 export const deleteMemory = (id: string) => del<void>(`/api/v1/memories/${encodeURIComponent(id)}`);
 
+// ==================== Employee memory (2.0.0) ====================
+function employeeMemoryQuery(query: EmployeeMemoryQuery = {}): string {
+  const { reads, memoryScope, pinned, key, lineageId, search, type, topic, ...page } = query;
+  const filters: Record<string, string> = {};
+  if (reads !== undefined) filters.reads = String(reads);
+  if (memoryScope) filters.memoryScope = memoryScope;
+  if (pinned !== undefined) filters.pinned = String(pinned);
+  if (key) filters.key = key;
+  if (lineageId) filters.lineageId = lineageId;
+  if (search) filters.search = search;
+  if (type) filters.type = type;
+  if (topic) filters.topic = topic;
+  return buildQuery({ ...page, filters });
+}
+/** One page of an employee's notes; with reads, also the notes it reads. Ordered by salience, then newest. */
+export const listEmployeeMemory = (employeeId: string, query?: EmployeeMemoryQuery) =>
+  get<EnumerationResult<Memory>>(`/api/v1/employees/${encodeURIComponent(employeeId)}/memory${employeeMemoryQuery(query)}`);
+/** Write a note into an employee's memory. A note with a key the employee already has in that scope replaces it. */
+export const createEmployeeNote = (employeeId: string, note: MemoryNoteRequest) =>
+  post<Memory>(`/api/v1/employees/${encodeURIComponent(employeeId)}/memory`, note);
+/** One note of an employee. */
+export const getEmployeeNote = (employeeId: string, memoryId: string) =>
+  get<Memory>(`/api/v1/employees/${encodeURIComponent(employeeId)}/memory/${encodeURIComponent(memoryId)}`);
+/** Change a note; expectedVersion is the version read, and a note that moved on is refused with MemoryVersionConflict. */
+export const updateEmployeeNote = (employeeId: string, memoryId: string, changes: MemoryNoteRequest & { expectedVersion: number }) =>
+  put<Memory>(`/api/v1/employees/${encodeURIComponent(employeeId)}/memory/${encodeURIComponent(memoryId)}`, changes);
+/** Delete a note of an employee. */
+export const deleteEmployeeNote = (employeeId: string, memoryId: string) =>
+  del<void>(`/api/v1/employees/${encodeURIComponent(employeeId)}/memory/${encodeURIComponent(memoryId)}`);
+
 // Captain chat
 export const chatWithCaptain = (captainId: string, body: CaptainChatRequest, opts?: { signal?: AbortSignal }) =>
   // A chat turn launches the captain's CLI runtime headlessly, which can take minutes for slower
@@ -2661,6 +2761,8 @@ export const getEmployeeEnvelopes = (employeeId: string, opts?: RequestOptions) 
 export const setEmployeeEnvelope = (employeeId: string, body: EmployeeEnvelopeRequest) => put<EmployeeEnvelopeView>(`${employeePath(employeeId)}/envelopes`, body);
 /** Check a draft plan without dispatching it. */
 export const previewPlanFit = (body: PlanFitPreviewRequest, opts?: RequestOptions) => post<PlanFitReport>('/api/v1/plans/fit/preview', body, opts);
+/** The slices of a Plan stage's plan with their fit, and the choices made for them. 409 when the stage has no plan yet. */
+export const getPlanFit = (planId: string, opts?: RequestOptions) => get<PlanFitReport>(`/api/v1/plans/${encodeURIComponent(planId)}/fit`, opts);
 /** Change who does a slice before its plan is dispatched. The plan is its Plan stage mission; slices count from 1. */
 export const setSliceTarget = (planId: string, sliceNumber: number, body: SliceTargetRequest) =>
   put<PlanFitReport>(`/api/v1/plans/${encodeURIComponent(planId)}/slices/${sliceNumber}/target`, body);
@@ -3816,3 +3918,64 @@ export async function streamA2AMessage(tenantId: string, handle: string, message
     if (done) return;
   }
 }
+
+// ==================== Inboxes, desks, reports and notifications (2.0.0) ====================
+/** One page of an employee's inbox, newest first. */
+export const enumerateEmployeeInbox = (employeeId: string, query: EmployeeInboxQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<EmployeeInboxItem>>(`/api/v1/employees/${encodeURIComponent(employeeId)}/inbox/enumerate`, query, opts);
+/** An executive's or manager's desk, rebuilt from records when it is stale. */
+export const getEmployeeDesk = (employeeId: string, opts?: RequestOptions) => get<Desk>(`/api/v1/employees/${encodeURIComponent(employeeId)}/desk`, opts);
+/** One page of the reports and briefs the caller may read, newest first. */
+export const enumerateReports = (query: ReportQuery = {}, opts?: RequestOptions) => post<EnumerationResult<Report>>('/api/v1/reports/enumerate', query, opts);
+/** One report or brief. */
+export const getReport = (id: string, opts?: RequestOptions) => get<Report>(`/api/v1/reports/${encodeURIComponent(id)}`, opts);
+/** The events a notification endpoint subscribes to. */
+export const listNotificationEvents = () => get<NotificationEventDefinition[]>('/api/v1/notification-endpoints/events');
+/** One page of the tenant's notification endpoints, without secrets. Tenant admins. */
+export const enumerateNotificationEndpoints = (params?: PageParams) =>
+  post<EnumerationResult<NotificationEndpoint>>('/api/v1/notification-endpoints/enumerate', pageBody(params));
+/** One notification endpoint. */
+export const getNotificationEndpoint = (id: string) => get<NotificationEndpoint>(`/api/v1/notification-endpoints/${encodeURIComponent(id)}`);
+/** Create a notification endpoint. The answer carries its signing secret, once. */
+export const createNotificationEndpoint = (body: NotificationEndpointRequest) => post<NotificationEndpointWriteResult>('/api/v1/notification-endpoints', body);
+/** Change a notification endpoint; a field left out is kept. `rotateSecret` returns a new signing secret, once. */
+export const updateNotificationEndpoint = (id: string, change: NotificationEndpointRequest) =>
+  put<NotificationEndpointWriteResult>(`/api/v1/notification-endpoints/${encodeURIComponent(id)}`, change);
+/** Delete a notification endpoint, its signing secret and its delivery log. */
+export const deleteNotificationEndpoint = (id: string) => del<void>(`/api/v1/notification-endpoints/${encodeURIComponent(id)}`);
+/** Send one signed test event to a notification endpoint now. */
+export const testNotificationEndpoint = (id: string) => post<NotificationTestResult>(`/api/v1/notification-endpoints/${encodeURIComponent(id)}/test`, {});
+/** One page of an endpoint's delivery log, newest first. */
+export const enumerateNotificationDeliveries = (id: string, query: NotificationDeliveryQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<NotificationDelivery>>(`/api/v1/notification-endpoints/${encodeURIComponent(id)}/deliveries/enumerate`, query, opts);
+/** The caller's delivery preferences, each tier filled with its default when unset. */
+export const getDeliveryPreferences = () => get<DeliveryPreferences>('/api/v1/inbox/preferences');
+/** Replace the caller's delivery preferences. */
+export const setDeliveryPreferences = (preferences: DeliveryPreferences) => put<DeliveryPreferences>('/api/v1/inbox/preferences', preferences);
+// ==================== Standing orders and wakes (2.0.0) ====================
+/** Set a standing order on an employee. */
+export const createStandingOrder = (req: StandingOrderRequest) => post<StandingOrder>('/api/v1/standing-orders', req);
+/** One page of the standing orders the caller may see, newest first. */
+export const enumerateStandingOrders = (query: StandingOrderQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<StandingOrder>>('/api/v1/standing-orders/enumerate', query, opts);
+/** A standing order with its bounds, the wake that runs and its latest wakes. */
+export const getStandingOrder = (id: string, opts?: RequestOptions) => get<StandingOrderDetail>(`/api/v1/standing-orders/${encodeURIComponent(id)}`, opts);
+/** Change the fields given of a standing order; the rest stay. */
+export const updateStandingOrder = (id: string, req: StandingOrderRequest) => put<StandingOrder>(`/api/v1/standing-orders/${encodeURIComponent(id)}`, req);
+/** Pause a standing order. */
+export const pauseStandingOrder = (id: string, reason?: string | null) =>
+  post<StandingOrder>(`/api/v1/standing-orders/${encodeURIComponent(id)}/pause`, { reason: reason ?? null });
+/** Resume a paused standing order, or activate a draft. */
+export const resumeStandingOrder = (id: string, reason?: string | null) =>
+  post<StandingOrder>(`/api/v1/standing-orders/${encodeURIComponent(id)}/resume`, { reason: reason ?? null });
+/** Wake a standing order now; the wake is manual and does not move the schedule. */
+export const wakeStandingOrder = (id: string, note?: string | null) =>
+  post<Wake>(`/api/v1/standing-orders/${encodeURIComponent(id)}/wake`, { reason: note ?? null });
+/** The changes of a standing order, oldest first. */
+export const enumerateStandingOrderRevisions = (id: string, query: PageParams = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<StandingOrderRevision>>(`/api/v1/standing-orders/${encodeURIComponent(id)}/revisions/enumerate`, query, opts);
+/** One page of the wakes the caller may see, newest first. */
+export const enumerateWakes = (query: WakeQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<Wake>>('/api/v1/wakes/enumerate', query, opts);
+/** A wake. */
+export const getWake = (id: string, opts?: RequestOptions) => get<Wake>(`/api/v1/wakes/${encodeURIComponent(id)}`, opts);

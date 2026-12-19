@@ -92,6 +92,18 @@ namespace Armada.Core.Enums
         /// The key of a registry is in its last three days, expired, or was refused (2.0.0).
         /// </summary>
         [EnumMember(Value = "KeyExpiry")]
-        KeyExpiry
+        KeyExpiry,
+
+        /// <summary>
+        /// A root executive filed a brief for its owner (2.0.0, AG-5.10).
+        /// </summary>
+        [EnumMember(Value = "Brief")]
+        Brief,
+
+        /// <summary>
+        /// A wake of a standing order found something a person must look at, or Armada paused the order (2.0.0, AG-5.9).
+        /// </summary>
+        [EnumMember(Value = "WakeAttention")]
+        WakeAttention
     }
 }

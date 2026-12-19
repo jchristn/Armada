@@ -41,6 +41,12 @@ namespace Armada.Core.Services
         public Action<ArmadaEvent>? OnPlanFit { get; set; } = null;
 
         /// <summary>
+        /// The inbox a plan that did not fit twice is escalated through, which starts a turn of the executive. Null files the
+        /// escalation for the executive's next turn.
+        /// </summary>
+        public EmployeeInboxService? Inbox { get; set; } = null;
+
+        /// <summary>
         /// The envelope service the check reads employee envelopes through.
         /// </summary>
         public EmployeeEnvelopeService Envelopes { get; }
@@ -113,6 +119,28 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// The fit of a Plan stage's plan now, with the choices people and executives made for its slices. Changes nothing.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="planId">The plan: its Plan stage mission (msn_ prefix).</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The plan's fit.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when caller is null.</exception>
+        /// <exception cref="ArgumentException">Thrown when the mission is not a Plan stage.</exception>
+        /// <exception cref="KeyNotFoundException">Thrown when the plan is not one the caller may see.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when the Plan stage has no plan yet.</exception>
+        public async Task<PlanFitReport> ReadAsync(AuthContext caller, string planId, CancellationToken token = default)
+        {
+            if (caller == null) throw new ArgumentNullException(nameof(caller));
+            Mission planMission = await ReadPlanMissionAsync(caller, planId, token).ConfigureAwait(false);
+            ArchitectPlan plan = RequirePlan(planMission);
+            PlanFitScope scope = await ArchitectScopeAsync(planMission, token).ConfigureAwait(false);
+            PlanFitReport report = await CheckAsync(scope, plan, token).ConfigureAwait(false);
+            Summarize(report);
+            return report;
+        }
+
+        /// <summary>
         /// Change a slice's employee, captain or tier before its plan is dispatched. The authority gate asks an executive's run
         /// for ChooseCaptain reaching what it names before the call gets here. Returns the plan's fit with the change.
         /// </summary>
@@ -138,7 +166,7 @@ namespace Armada.Core.Services
                 throw new InvalidOperationException("Plan " + planMission.Id + " is dispatched already. Change the slice's mission instead.");
             if (planMission.Status == MissionStatusEnum.Failed || planMission.Status == MissionStatusEnum.Cancelled)
                 throw new InvalidOperationException("Plan " + planMission.Id + " is " + planMission.Status + " and will not be dispatched.");
-            ArchitectPlan plan = ReadPlan(planMission) ?? throw new InvalidOperationException("Plan " + planMission.Id + " has no plan yet. Wait for its Plan stage to submit one.");
+            ArchitectPlan plan = RequirePlan(planMission);
             if (sliceNumber < 1 || sliceNumber > plan.Missions.Count || plan.Missions[sliceNumber - 1] == null)
                 throw new ArgumentException("The plan has slices 1 to " + plan.Missions.Count + "; there is no slice " + sliceNumber + ".");
 
@@ -343,17 +371,29 @@ namespace Armada.Core.Services
             Voyage? voyage = String.IsNullOrEmpty(architect.VoyageId) ? null : await _Database.Voyages.ReadAsync(architect.VoyageId, token).ConfigureAwait(false);
             string? executiveId = voyage?.RequestedByEmployeeId ?? architect.RequestedByEmployeeId;
             if (String.IsNullOrEmpty(executiveId)) return false;
-            EmployeeInboxItem note = new EmployeeInboxItem
+            string body = "The plan of " + architect.Id + (voyage == null ? "" : " (voyage " + voyage.Title + ")") + " did not fit twice and was not dispatched. "
+                + "Dispatch the work again in smaller pieces, or raise an employee's envelope with set_employee_envelope when it does the size reliably.\n" + RepairNote(report);
+            EmployeeInboxItem item = new EmployeeInboxItem
             {
                 TenantId = architect.TenantId ?? Constants.DefaultTenantId,
                 EmployeeId = executiveId,
-                Kind = InboxItemKindEnum.Note,
+                Kind = InboxItemKindEnum.Escalation,
+                SenderEmployeeId = architect.EmployeeId,
+                SubjectId = architect.Id,
                 LineageId = architect.LineageId,
                 DedupeKey = "plan-fit:" + architect.Id,
-                Body = "The plan of " + architect.Id + (voyage == null ? "" : " (voyage " + voyage.Title + ")") + " did not fit twice and was not dispatched. "
-                    + "Dispatch the work again in smaller pieces, or raise an employee's envelope with set_employee_envelope when it does the size reliably.\n" + RepairNote(report)
+                Body = body.Length > EmployeeInboxService.MaxBodyLength ? body.Substring(0, EmployeeInboxService.MaxBodyLength) : body
             };
-            await _Database.EmployeeInbox.TryCreateAsync(note, token).ConfigureAwait(false);
+            EmployeeInboxService? inbox = Inbox;
+            Employee? executive = inbox == null ? null : await _Database.Employees.ReadAsync(executiveId, token).ConfigureAwait(false);
+            if (inbox != null && executive != null && executive.Status != EmployeeStatusEnum.Retired)
+            {
+                // Through the inbox the escalation starts a turn of the executive and raises its notification.
+                await inbox.FileAsync(executive, item, token).ConfigureAwait(false);
+                return true;
+            }
+
+            await _Database.EmployeeInbox.TryCreateAsync(item, token).ConfigureAwait(false);
             return true;
         }
 
@@ -570,7 +610,9 @@ namespace Armada.Core.Services
         {
             if (scope.StageEmployees != null) return scope.StageEmployees.TryGetValue(number, out List<Employee>? staged) ? staged.ToList() : new List<Employee>();
             if (duty == DutyEnum.Build && scope.BuildEmployees != null) return scope.BuildEmployees.ToList();
-            StageEmployeeResolution resolution = await _Resolver.ResolveAsync(new StageEmployeeRequest { TenantId = scope.TenantId, UserId = scope.OwnerUserId, Duty = duty, DispatchingEmployeeId = scope.ExecutiveId }, token).ConfigureAwait(false);
+            StageEmployeeResolution resolution;
+            try { resolution = await _Resolver.ResolveAsync(new StageEmployeeRequest { TenantId = scope.TenantId, UserId = scope.OwnerUserId, Duty = duty, DispatchingEmployeeId = scope.ExecutiveId }, token).ConfigureAwait(false); }
+            catch (NoEmployeeForDutyException) { return new List<Employee>(); }
             return resolution.Employee == null ? new List<Employee>()
                 : await _Resolver.EnumerateConsideredAsync(scope.TenantId, scope.OwnerUserId, scope.ExecutiveId, duty, resolution.Employee, token).ConfigureAwait(false);
         }
@@ -681,6 +723,11 @@ namespace Armada.Core.Services
             if (DutyResolver.Of(mission) != DutyEnum.Plan)
                 throw new ArgumentException("Mission " + mission.Id + " is not a Plan stage. A plan is named by its Plan stage mission.");
             return mission;
+        }
+
+        private ArchitectPlan RequirePlan(Mission planMission)
+        {
+            return ReadPlan(planMission) ?? throw new InvalidOperationException("Plan " + planMission.Id + " has no plan yet. Wait for its Plan stage to submit one.");
         }
 
         private ArchitectPlan? ReadPlan(Mission planMission)

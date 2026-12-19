@@ -16,4 +16,6 @@ export const CATEGORY_TEXT: Record<PushCategory, { label: string; description: s
   RuntimeLogin: { label: 'Runtime logins', description: 'A runtime login signed out, or its sign-in renewal keeps failing' },
   ReleaseApproval: { label: 'Release approvals', description: 'A release is waiting for its version number' },
   KeyExpiry: { label: 'Registry keys', description: 'The key of a registry expires soon or was refused' },
+  Brief: { label: 'Executive briefs', description: 'An executive finished its brief for you' },
+  WakeAttention: { label: 'Wakes that need a person', description: 'A standing order found something you must look at, or was paused' },
 };

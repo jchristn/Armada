@@ -272,7 +272,7 @@ namespace Armada.Server.Mcp.Tools
                     }
                     catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException || ex is PagingException))
                     {
-                        return (object)McpToolError.InvalidArgument(UserFacingExceptionMessage.For(ex));
+                        return (object)McpToolError.FromException(ex);
                     }
                 });
 

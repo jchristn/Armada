@@ -13,8 +13,5 @@ namespace Armada.Core.Models
 
         /// <summary>Start of a transient model outage for a mission, keyed by mission id.</summary>
         public const string TransientOutage = "TransientOutage";
-
-        /// <summary>Last time an escalation rule fired, keyed by trigger and entity.</summary>
-        public const string EscalationCooldown = "EscalationCooldown";
     }
 }

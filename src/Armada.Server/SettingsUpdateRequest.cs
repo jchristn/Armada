@@ -145,9 +145,10 @@ namespace Armada.Server
 
         /// <summary>
         /// Optional retention settings update (ConversationArchiveAfterDays, ConversationDeleteAfterDays, JobRetentionDays,
-        /// ImportBatchRetentionDays, CliPermissionRequestRetentionDays, AgentAuditRetentionDays). When supplied, replaces the
-        /// full retention object; omitted fields take their defaults, except that an omitted AgentAuditRetentionDays stays as
-        /// it is. Out-of-range values are clamped to 0..3650 (0 means never; AgentAuditRetentionDays is at least 1). Applied live.
+        /// ImportBatchRetentionDays, CliPermissionRequestRetentionDays, AgentAuditRetentionDays, InboxItemRetentionDays,
+        /// WakeRetentionDays, TriggerFireRetentionDays, NotificationDeliveryRetentionDays, ReportArchiveAfterDays,
+        /// ReportDeleteAfterDays). When supplied, replaces the full retention object; an omitted field of 1.x takes its default,
+        /// and an omitted field from AgentAuditRetentionDays on (added in 2.0.0) stays as it is. Out-of-range values are clamped to 0..3650 (0 means never; AgentAuditRetentionDays is at least 1). Applied live.
         /// </summary>
         public RetentionSettings? Retention { get; set; }
 

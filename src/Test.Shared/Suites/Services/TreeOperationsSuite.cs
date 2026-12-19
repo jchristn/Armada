@@ -167,7 +167,10 @@ namespace Test.Shared.Suites.Services
             Employee worker = await fx.HireAsync(fx.AdminA, "Worker A", lead);
             await fx.HireAsync(fx.AdminA, "Helper", worker);
             AssertTrue(await fx.Db.EmployeeInbox.TryCreateAsync(new EmployeeInboxItem { TenantId = EmployeeFixture.TenantA, EmployeeId = worker.Id, Body = "Open." }), "stored");
+            StandingOrder order = new StandingOrder { TenantId = EmployeeFixture.TenantA, EmployeeId = worker.Id };
+            await fx.Db.StandingOrders.CreateAsync(order, new StandingOrderRevision { StandingOrderId = order.Id, TenantId = order.TenantId });
             RetirePreview preview = await tree.PreviewRetireAsync(fx.AdminA, worker.Id, null);
+            AssertEqual(order.Id, preview.StandingOrders.Single(), "its standing order is listed");
             AssertEqual(0, preview.Refusals.Count, String.Join("; ", preview.Refusals.Select(r => r.Message)));
             AssertEqual("Lead", preview.SuccessorName, "the manager by default");
             AssertEqual("Helper", preview.DirectReports.Single().Name);

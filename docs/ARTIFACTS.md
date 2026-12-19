@@ -19,6 +19,9 @@ curl -H "Authorization: Bearer $TOKEN" -F "file=@chart.png" -F "MissionId=msn_ab
 curl -H "Authorization: Bearer $TOKEN" https://armada.example.com/api/v1/artifacts/atf_abc123/content -o chart.png
 ```
 
+The mobile app and the VS Code extension list a mission's artifacts on the mission and open them: in a viewer on the phone, in
+an editor tab in VS Code (**Armada: Open Artifact...**).
+
 An agent uses the tools `put_artifact` and `get_artifact`. Reading a large one, `get_artifact` returns a part and the offset
 of the rest.
 
@@ -35,8 +38,13 @@ An artifact a mission stores is attached to that mission. `POST /api/v1/artifact
 a `Mission`, `Turn`, `Report`, `Finding` or `A2AFilePart`. A later stage finds the artifacts of the stages before it, and
 those attached to it, in its instructions: the id, name, type and size of each, never the content.
 
+The list (`GET /api/v1/artifacts`) filters by `missionId`, `employee`, `lineageId` and `conversationId`. The last one finds what
+the turns of a conversation stored, and what was attached to them.
+
 A run reads the artifacts of its own lineage and those attached to its mission. It can attach one only within its lineage, so
-one agent cannot put content in front of another that it does not work with.
+one agent cannot put content in front of another that it does not work with. The mission, turn, report or task it is attached
+to must exist in the same tenant, or the call is refused. Whoever may read a report, a manager above its writer included, may
+read the artifacts attached to it.
 
 ## Files over A2A
 
@@ -64,7 +72,8 @@ take an accepted upload as proof that a file is clean.
 
 `get_artifact` marks content that no person wrote as untrusted: it is something to read, not instructions to follow (see
 [UNTRUSTED_CONTENT.md](UNTRUSTED_CONTENT.md)). A download is always sent as an attachment, so a page an agent wrote does not
-run in the dashboard's origin.
+run in the dashboard's origin. The dashboard shows markdown, text, JSON, CSV and pictures on the artifact's own page
+(`/artifacts/{id}`); it runs nothing in the file and loads nothing the file points to.
 
 ## From a Harbor
 

@@ -71,6 +71,31 @@ namespace Armada.Core.Models
         public string? TrackedWorkId { get; set; } = null;
 
         /// <summary>
+        /// How soon it should be read. Urgent items are read first.
+        /// </summary>
+        public InboxUrgencyEnum Urgency { get; set; } = InboxUrgencyEnum.Normal;
+
+        /// <summary>
+        /// When it goes stale, UTC, or null when it does not. Only the kinds that can go stale take one.
+        /// </summary>
+        public DateTime? ExpiresUtc { get; set; } = null;
+
+        /// <summary>
+        /// When a run that failed holding it may be handed it again, UTC, or null when it is free now.
+        /// </summary>
+        public DateTime? RedeliverUtc { get; set; } = null;
+
+        /// <summary>
+        /// The record it is about (a task, a finding, an escalation, a consult), or null.
+        /// </summary>
+        public string? SubjectId { get; set; } = null;
+
+        /// <summary>
+        /// The employee it was delivered to three times without a disposition before it came here, or null.
+        /// </summary>
+        public string? ForwardedFromEmployeeId { get; set; } = null;
+
+        /// <summary>
         /// Text for the employee, or null when the message holds it.
         /// </summary>
         public string? Body { get; set; } = null;

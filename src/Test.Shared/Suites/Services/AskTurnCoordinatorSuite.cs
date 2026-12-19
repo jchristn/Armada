@@ -241,6 +241,8 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(first.Response!.TurnId, h.Turns.ActiveTurnId(thread.Id), "active turn id");
                 AssertEqual(first.Response.TurnId, (await h.Threads.GetConversationAsync(owner, thread.Id).ConfigureAwait(false))!.ActiveTurnId, "ActiveTurnId on the conversation");
 
+                // A turn reads everything that waits when it starts, so the second message is sent once the first is with the captain.
+                AssertTrue(await AskTestHarness.WaitUntilAsync(() => Task.FromResult(h.Runner.Calls.Count == 1), 30000).ConfigureAwait(false), "the captain answers the first");
                 AskTurnStart second = await h.Turns.SendMessageAsync(owner, thread.Id, new ConversationMessageSendRequest { Content = "two" }).ConfigureAwait(false);
                 AssertEqual(202, second.StatusCode, "stored");
                 AssertNull(second.Response!.TurnId, "no turn of its own yet");
@@ -250,7 +252,6 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(2, (await h.Threads.EnumerateMessagesAsync(owner, thread.Id, null).ConfigureAwait(false))!.Messages.Count(m => m.Role == ConversationMessageRoleEnum.User), "both are in the conversation");
 
                 AssertEqual(404, await h.Turns.CancelAsync(AskTestHarness.User("usr_else"), thread.Id).ConfigureAwait(false), "another user cannot cancel");
-                AssertTrue(await AskTestHarness.WaitUntilAsync(() => Task.FromResult(h.Runner.Calls.Count == 1), 30000).ConfigureAwait(false), "the captain answers the first");
                 TaskCompletionSource<bool> held = h.Runner.Gate;
                 h.Runner.Gate = null;
                 AssertEqual(200, await h.Turns.CancelAsync(owner, thread.Id).ConfigureAwait(false), "owner cancels");

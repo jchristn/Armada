@@ -72,6 +72,12 @@ namespace Armada.Core.Services.Authority
                 return needs;
             }
 
+            if (String.Equals(requirement.ResourceType, "StandingOrder", StringComparison.Ordinal))
+            {
+                await ReadStandingOrderAsync(needs, act.Name, args, tenantId, employeeId, token).ConfigureAwait(false);
+                return needs;
+            }
+
             if (!requirement.Authority.HasValue) return needs;
             if (act.Name == SetSliceTargetTool)
             {
@@ -230,6 +236,35 @@ namespace Armada.Core.Services.Authority
             }
 
             needs.Demands.Add(demand);
+        }
+
+        // An employee sets its own standing orders under SetStandingOrders, and those of its team as a retune of the one below.
+        private async Task ReadStandingOrderAsync(AuthorityNeeds needs, string tool, AuthorityToolArguments args, string tenantId, string? selfId, CancellationToken token)
+        {
+            string? targetId = args.EmployeeId;
+            if (!String.IsNullOrEmpty(args.StandingOrderId))
+            {
+                StandingOrder? order = await _Database.StandingOrders.ReadAsync(args.StandingOrderId, token).ConfigureAwait(false);
+                targetId = order != null && String.Equals(order.TenantId, tenantId, StringComparison.Ordinal) ? order.EmployeeId : null;
+            }
+
+            Employee? target = String.IsNullOrEmpty(targetId) ? null : await _Database.Employees.ReadAsync(tenantId, targetId, token).ConfigureAwait(false);
+            if (target == null && !String.IsNullOrEmpty(targetId) && String.IsNullOrEmpty(args.StandingOrderId))
+                target = await _Database.Employees.ReadByNameAsync(tenantId, targetId, token).ConfigureAwait(false);
+            if (target != null && String.Equals(target.Id, selfId, StringComparison.Ordinal))
+            {
+                needs.Demands.Add(new AuthorityDemand(AuthorityKindEnum.SetStandingOrders).With(AuthorityScopeKindEnum.Subtree, target.Id));
+                return;
+            }
+
+            List<Employee> chain = target == null ? new List<Employee>() : await _Database.Employees.EnumerateChainAsync(tenantId, target.Id, token).ConfigureAwait(false);
+            needs.Target = await PlaceAsync(target, chain, tenantId, selfId, token).ConfigureAwait(false);
+            // Pausing, resuming or waking an order tunes its wakes; anything else changes the order.
+            bool tuning = tool == "pause_standing_order" || tool == "resume_standing_order" || tool == "wake_standing_order";
+            AuthorityDemand retune = new AuthorityDemand(AuthorityKindEnum.Retune).With(AuthorityScopeKindEnum.RetuneClass, tuning ? "WakeTuning" : "StandingOrder");
+            if (target != null) retune.With(AuthorityScopeKindEnum.Subtree, target.Id);
+            foreach (Employee above in chain) retune.With(AuthorityScopeKindEnum.Subtree, above.Id);
+            needs.Demands.Add(retune);
         }
 
         // Whom a freeze would stop. A tenant, the server and a lineage of nobody below are no place in the tree, so a person decides.

@@ -128,6 +128,22 @@ echo '[ARMADA:RESULT] COMPLETE'
                 answers.Append(remembered);
             }
 
+            // A comment that repeats the value the mission received, posted by this running Admiral to a GitHub that is not there.
+            StubHttpHandler gitHub = (StubHttpHandler)server.Server!.GitHubHttpHandler!;
+            gitHub.Json("GET", PublishingFixture.Repo + "/issues/4", "{\"number\":4}");
+            gitHub.Json("POST", PublishingFixture.Repo + "/issues/4/comments", "{\"id\":9,\"html_url\":\"https://github.example/4#c9\"}", System.Net.HttpStatusCode.Created);
+            Vessel outside = (await client.Vessels.CreateAsync(new Vessel("canary-outward", "https://github.com/Acme/Widgets.git"), token).ConfigureAwait(false))!;
+            OutwardPost post = (await client.Releases.PostOutwardAsync(new OutwardPostRequest
+            {
+                Kind = OutwardPostKindEnum.IssueComment, VesselId = outside.Id, Target = "4",
+                Text = "Plain " + canary + ", encoded " + Encode(canary) + ", in a link https://example.invalid/?k=" + Uri.EscapeDataString(canary) + ", from the file " + fileLine + "."
+            }, token).ConfigureAwait(false))!;
+            AssertEqual("Posted True", post.State + " " + post.Redacted, post.Message);
+            string posted = gitHub.Last("POST", PublishingFixture.Repo + "/issues/4/comments").Body;
+            AssertContains("Plain [", posted, "the mark is where the value was");
+            answers.Append(JsonHelper.Serialize(post));
+            foreach (StubRequest sent in gitHub.Log) answers.Append(sent.Path).Append(sent.Body);
+
             EnumerationResult<SecretUse> uses = (await client.SecretGrants.ListUsesAsync(token).ConfigureAwait(false))!;
             AssertEqual(2, uses.Objects.Count(u => u.RunId == mission.Id && u.EndedUtc.HasValue), "the mission's two, ended");
             AssertEqual(2, uses.Objects.Count(u => u.VariableName == "CHECK_KEY"), "the check and its retry");
@@ -221,7 +237,7 @@ echo '[ARMADA:RESULT] COMPLETE'
             {
                 string data = TestTemp.NewDirectory("secrets-canary");
                 DatabaseSettings database = new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(data, "armada.db") };
-                using InProcessArmadaServer server = await InProcessArmadaServer.StartAsync(data, database, settings => settings.RequestHistoryEnabled = true).ConfigureAwait(false);
+                using InProcessArmadaServer server = await InProcessArmadaServer.StartAsync(data, database, settings => { settings.RequestHistoryEnabled = true; settings.GitHubToken = PublishingFixture.Canary; }).ConfigureAwait(false);
                 using ArmadaClient client = new ArmadaClient(new ArmadaClientOptions(server.BaseUrl) { Token = server.Admin.Session, Elevation = server.Admin.Elevation });
                 await body(server, client, token).ConfigureAwait(false);
             }, tags: new List<string> { tag, TestTags.EndToEnd });

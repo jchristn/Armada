@@ -255,6 +255,13 @@ namespace Armada.Runtimes
                 args.Add(model);
             }
 
+            // Session continuity (AG-5.13): a conversation turn starts the session Armada chose, or continues it.
+            if (!String.IsNullOrEmpty(SessionId))
+            {
+                args.Add(ResumeSession ? "--resume" : "--session-id");
+                args.Add(SessionId!);
+            }
+
             if (ReadOnly)
             {
                 // A shadow run: plan mode edits no file and runs no command; only Armada's tools stay usable.

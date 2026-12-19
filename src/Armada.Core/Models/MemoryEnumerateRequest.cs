@@ -2,6 +2,7 @@ namespace Armada.Core.Models
 {
     using System;
     using System.Globalization;
+    using System.Text.Json.Serialization;
     using Armada.Core.Enums;
 
     /// <summary>
@@ -61,6 +62,33 @@ namespace Armada.Core.Models
         /// </summary>
         public MemorySortEnum? SortBy { get; set; } = null;
 
+        /// <summary>
+        /// Only memories of this scope (AG-5.1): Tenant, Employee, Team or Organization.
+        /// </summary>
+        public MemoryScopeEnum? MemoryScope { get; set; } = null;
+
+        /// <summary>
+        /// Only the notes that belong to this employee (its own, the team notes it wrote as a manager, the organization notes
+        /// it wrote as the root).
+        /// </summary>
+        public string? EmployeeId { get; set; } = null;
+
+        /// <summary>
+        /// Only pinned (true) or only unpinned (false) notes.
+        /// </summary>
+        public bool? Pinned { get; set; } = null;
+
+        /// <summary>
+        /// Only memories with this exact key.
+        /// </summary>
+        public string? Key { get; set; } = null;
+
+        /// <summary>
+        /// Which memories the read may return; set by the service, never by a caller. Null means tenant memories only.
+        /// </summary>
+        [JsonIgnore]
+        public MemoryReach? Reach { get; set; } = null;
+
         #endregion
 
         #region Constructors-and-Factories
@@ -92,6 +120,11 @@ namespace Armada.Core.Models
                 request.Scope = source.Scope;
                 request.MinSalience = source.MinSalience;
                 request.SortBy = source.SortBy;
+                request.MemoryScope = source.MemoryScope;
+                request.EmployeeId = source.EmployeeId;
+                request.Pinned = source.Pinned;
+                request.Key = source.Key;
+                request.LineageId = source.LineageId;
             }
 
             request.CopyPagingFrom(query);
@@ -157,6 +190,21 @@ namespace Armada.Core.Models
 
             val = queryGetter("minSalience");
             if (!String.IsNullOrEmpty(val) && Double.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out double minSalience)) MinSalience = minSalience;
+
+            val = queryGetter("memoryScope");
+            if (!String.IsNullOrEmpty(val) && Enum.TryParse(val, true, out MemoryScopeEnum memoryScope)) MemoryScope = memoryScope;
+
+            val = queryGetter("employeeId");
+            if (!String.IsNullOrWhiteSpace(val)) EmployeeId = val.Trim();
+
+            val = queryGetter("pinned");
+            if (!String.IsNullOrEmpty(val) && Boolean.TryParse(val, out bool pinned)) Pinned = pinned;
+
+            val = queryGetter("key");
+            if (!String.IsNullOrWhiteSpace(val)) Key = val.Trim();
+
+            val = queryGetter("lineageId");
+            if (!String.IsNullOrWhiteSpace(val)) LineageId = val.Trim();
 
             val = queryGetter("sortBy");
             if (!String.IsNullOrEmpty(val) && Enum.TryParse(val, true, out MemorySortEnum sortBy)) SortBy = sortBy;

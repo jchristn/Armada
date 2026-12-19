@@ -221,15 +221,22 @@ namespace Armada.Server.Ask
                         kind = captain?.State == CaptainStateEnum.Stalled ? InboxItemKinds.StalledCaptain : null;
                         break;
                     case InboxItemKinds.CardChanged:
-                        Employee? employee = await _Database.Employees.ReadAsync(itemId, token).ConfigureAwait(false);
-                        exists = employee != null && Sees(auth, employee.TenantId, employee.UserId);
+                        Employee? outside = await _Database.Employees.ReadAsync(itemId, token).ConfigureAwait(false);
+                        exists = outside != null && Sees(auth, outside.TenantId, outside.UserId);
                         RemoteAgent? agent = exists ? await _Database.RemoteAgents.ReadAsync(itemId, token).ConfigureAwait(false) : null;
-                        kind = agent?.PendingCardJson != null && employee!.Status != EmployeeStatusEnum.Retired ? InboxItemKinds.CardChanged : null;
+                        kind = agent?.PendingCardJson != null && outside!.Status != EmployeeStatusEnum.Retired ? InboxItemKinds.CardChanged : null;
                         break;
                     case InboxItemKinds.BackgroundJobFailed:
                         Job? job = await _Database.Jobs.ReadAsync(itemId, token).ConfigureAwait(false);
                         exists = job != null && Sees(auth, job.TenantId, job.UserId);
                         kind = job?.Status == JobStatusEnum.Failed ? InboxItemKinds.BackgroundJobFailed : null;
+                        break;
+                    case InboxItemKinds.WakeAttention:
+                        Wake? wake = await _Database.Wakes.ReadAsync(itemId, token).ConfigureAwait(false);
+                        StandingOrder? order = wake == null ? null : await _Database.StandingOrders.ReadAsync(wake.StandingOrderId, token).ConfigureAwait(false);
+                        Employee? employee = order == null ? null : await _Database.Employees.ReadAsync(order.EmployeeId, token).ConfigureAwait(false);
+                        exists = order != null && (auth.IsAdmin || String.Equals(auth.TenantId, order.TenantId, StringComparison.Ordinal)) && StandingOrderService.MayAnswer(auth, order, employee);
+                        kind = order != null && order.IsHeld && String.Equals(order.HeldItemId, itemId, StringComparison.Ordinal) ? InboxItemKinds.WakeAttention : null;
                         break;
                     default:
                         Mission? mission = await McpCallerScope.ReadMissionAsync(_Database, auth, itemId).ConfigureAwait(false);

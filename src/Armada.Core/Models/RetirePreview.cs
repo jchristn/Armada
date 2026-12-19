@@ -43,9 +43,9 @@ namespace Armada.Core.Models
         public List<OpenWorkItem> OpenWork { get; set; } = new List<OpenWorkItem>();
 
         /// <summary>
-        /// Standing orders it holds. Empty until standing orders exist (Phase 5).
+        /// Ids of the standing orders it holds (sor_ prefix), whatever their state. They stop waking it once it is retired.
         /// </summary>
-        [CollectionBound(CollectionLimits.MaxLinkedIds)]
+        [CollectionBound(CollectionLimits.MaxLinkedIds, Reason = "The first page of its orders, newest first")]
         public List<string> StandingOrders { get; set; } = new List<string>();
 
         /// <summary>

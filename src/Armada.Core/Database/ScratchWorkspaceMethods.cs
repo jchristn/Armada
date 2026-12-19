@@ -95,14 +95,14 @@ namespace Armada.Core.Database
         /// <inheritdoc />
         public Task<List<ScratchWorkspace>> EnumerateOpenAsync(int limit, CancellationToken token = default)
         {
-            return _Sql.QueryAsync("SELECT " + _Columns + " FROM " + _Table + " WHERE status <> @cleaned ORDER BY created_utc" + _Sql.Page(0, Math.Max(1, limit)) + ";",
+            return _Sql.QueryAsync("SELECT " + _Columns + " FROM " + _Table + " WHERE status <> @cleaned ORDER BY created_utc, id" + _Sql.Page(0, Math.Max(1, limit)) + ";",
                 cmd => _Sql.Add(cmd, "@cleaned", ScratchWorkspaceStatusEnum.Cleaned.ToString()), FromReader, token);
         }
 
         /// <inheritdoc />
         public Task<List<ScratchWorkspace>> EnumerateExpiredAsync(DateTime utcNow, int limit, CancellationToken token = default)
         {
-            return _Sql.QueryAsync("SELECT " + _Columns + " FROM " + _Table + " WHERE status <> @cleaned AND expires_utc IS NOT NULL AND expires_utc <= @now ORDER BY expires_utc"
+            return _Sql.QueryAsync("SELECT " + _Columns + " FROM " + _Table + " WHERE status <> @cleaned AND expires_utc IS NOT NULL AND expires_utc <= @now ORDER BY expires_utc, id"
                 + _Sql.Page(0, Math.Max(1, limit)) + ";", cmd =>
                 {
                     _Sql.Add(cmd, "@cleaned", ScratchWorkspaceStatusEnum.Cleaned.ToString());

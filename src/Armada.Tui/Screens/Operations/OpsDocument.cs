@@ -100,7 +100,9 @@ namespace Armada.Tui.Screens.Operations
         public OpsDocument Field(string label, string? value, CellStyle? style = null)
         {
             string text = String.IsNullOrEmpty(value) ? "-" : value!.Replace("\r\n", " ").Replace('\n', ' ');
-            string l = TextCells.PadRight(TextCells.Truncate(Loc.T(label), _LabelWidth - 1), _LabelWidth);
+            // A label longer than its column (a translation) moves the value of its line, so it is never cut.
+            string shown = Loc.T(label);
+            string l = TextCells.PadRight(shown, Math.Max(_LabelWidth, TextCells.Width(shown) + 1));
             StyledText line = StyledText.From(l, Theme.Muted).Append(StyledText.From(text, style ?? Theme.Text));
             Lines.Add(line);
             return this;

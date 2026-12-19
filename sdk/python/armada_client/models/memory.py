@@ -7,6 +7,7 @@ from typing import Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.memory_scope_enum import MemoryScopeEnum
 from ..models.memory_source_kind_enum import MemorySourceKindEnum
 from ..models.memory_type_enum import MemoryTypeEnum
 from ..models.scope_enum import ScopeEnum
@@ -24,6 +25,9 @@ _WIRE_NAMES = camel_names(
     "Version",
     "SourceKind",
     "Tags",
+    "MemoryScope",
+    "Pinned",
+    "FromUntrusted",
     "CreatedUtc",
     "LastUpdateUtc",
     "TenantId",
@@ -36,6 +40,11 @@ _WIRE_NAMES = camel_names(
     "SourceVesselId",
     "SourceDetail",
     "VesselId",
+    "EmployeeId",
+    "WrittenByEmployeeId",
+    "WrittenByUserId",
+    "LineageId",
+    "RequestedByUserId",
 )
 
 
@@ -51,6 +60,9 @@ class Memory:
         version (int):
         source_kind (MemorySourceKindEnum):
         tags (list[str]):
+        memory_scope (MemoryScopeEnum):
+        pinned (bool):
+        from_untrusted (bool):
         created_utc (datetime.datetime):
         last_update_utc (datetime.datetime):
         tenant_id (None | str | Unset):
@@ -63,6 +75,11 @@ class Memory:
         source_vessel_id (None | str | Unset):
         source_detail (None | str | Unset):
         vessel_id (None | str | Unset):
+        employee_id (None | str | Unset):
+        written_by_employee_id (None | str | Unset):
+        written_by_user_id (None | str | Unset):
+        lineage_id (None | str | Unset):
+        requested_by_user_id (None | str | Unset):
     """
 
     id: str
@@ -73,6 +90,9 @@ class Memory:
     version: int
     source_kind: MemorySourceKindEnum
     tags: list[str]
+    memory_scope: MemoryScopeEnum
+    pinned: bool
+    from_untrusted: bool
     created_utc: datetime.datetime
     last_update_utc: datetime.datetime
     tenant_id: None | str | Unset = UNSET
@@ -85,6 +105,11 @@ class Memory:
     source_vessel_id: None | str | Unset = UNSET
     source_detail: None | str | Unset = UNSET
     vessel_id: None | str | Unset = UNSET
+    employee_id: None | str | Unset = UNSET
+    written_by_employee_id: None | str | Unset = UNSET
+    written_by_user_id: None | str | Unset = UNSET
+    lineage_id: None | str | Unset = UNSET
+    requested_by_user_id: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -103,6 +128,12 @@ class Memory:
         source_kind = self.source_kind.value
 
         tags = self.tags
+
+        memory_scope = self.memory_scope.value
+
+        pinned = self.pinned
+
+        from_untrusted = self.from_untrusted
 
         created_utc = utc_text(self.created_utc)
 
@@ -168,6 +199,36 @@ class Memory:
         else:
             vessel_id = self.vessel_id
 
+        employee_id: None | str | Unset
+        if isinstance(self.employee_id, Unset):
+            employee_id = UNSET
+        else:
+            employee_id = self.employee_id
+
+        written_by_employee_id: None | str | Unset
+        if isinstance(self.written_by_employee_id, Unset):
+            written_by_employee_id = UNSET
+        else:
+            written_by_employee_id = self.written_by_employee_id
+
+        written_by_user_id: None | str | Unset
+        if isinstance(self.written_by_user_id, Unset):
+            written_by_user_id = UNSET
+        else:
+            written_by_user_id = self.written_by_user_id
+
+        lineage_id: None | str | Unset
+        if isinstance(self.lineage_id, Unset):
+            lineage_id = UNSET
+        else:
+            lineage_id = self.lineage_id
+
+        requested_by_user_id: None | str | Unset
+        if isinstance(self.requested_by_user_id, Unset):
+            requested_by_user_id = UNSET
+        else:
+            requested_by_user_id = self.requested_by_user_id
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -180,6 +241,9 @@ class Memory:
                 "Version": version,
                 "SourceKind": source_kind,
                 "Tags": tags,
+                "MemoryScope": memory_scope,
+                "Pinned": pinned,
+                "FromUntrusted": from_untrusted,
                 "CreatedUtc": created_utc,
                 "LastUpdateUtc": last_update_utc,
             }
@@ -204,6 +268,16 @@ class Memory:
             field_dict["SourceDetail"] = source_detail
         if vessel_id is not UNSET:
             field_dict["VesselId"] = vessel_id
+        if employee_id is not UNSET:
+            field_dict["EmployeeId"] = employee_id
+        if written_by_employee_id is not UNSET:
+            field_dict["WrittenByEmployeeId"] = written_by_employee_id
+        if written_by_user_id is not UNSET:
+            field_dict["WrittenByUserId"] = written_by_user_id
+        if lineage_id is not UNSET:
+            field_dict["LineageId"] = lineage_id
+        if requested_by_user_id is not UNSET:
+            field_dict["RequestedByUserId"] = requested_by_user_id
 
         return field_dict
 
@@ -225,6 +299,12 @@ class Memory:
         source_kind = MemorySourceKindEnum(d.pop("SourceKind"))
 
         tags = cast(list[str], d.pop("Tags"))
+
+        memory_scope = MemoryScopeEnum(d.pop("MemoryScope"))
+
+        pinned = d.pop("Pinned")
+
+        from_untrusted = d.pop("FromUntrusted")
 
         created_utc = datetime.datetime.fromisoformat(d.pop("CreatedUtc"))
 
@@ -320,6 +400,51 @@ class Memory:
 
         vessel_id = _parse_vessel_id(d.pop("VesselId", UNSET))
 
+        def _parse_employee_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        employee_id = _parse_employee_id(d.pop("EmployeeId", UNSET))
+
+        def _parse_written_by_employee_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        written_by_employee_id = _parse_written_by_employee_id(d.pop("WrittenByEmployeeId", UNSET))
+
+        def _parse_written_by_user_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        written_by_user_id = _parse_written_by_user_id(d.pop("WrittenByUserId", UNSET))
+
+        def _parse_lineage_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        lineage_id = _parse_lineage_id(d.pop("LineageId", UNSET))
+
+        def _parse_requested_by_user_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        requested_by_user_id = _parse_requested_by_user_id(d.pop("RequestedByUserId", UNSET))
+
         memory = cls(
             id=id,
             scope=scope,
@@ -329,6 +454,9 @@ class Memory:
             version=version,
             source_kind=source_kind,
             tags=tags,
+            memory_scope=memory_scope,
+            pinned=pinned,
+            from_untrusted=from_untrusted,
             created_utc=created_utc,
             last_update_utc=last_update_utc,
             tenant_id=tenant_id,
@@ -341,6 +469,11 @@ class Memory:
             source_vessel_id=source_vessel_id,
             source_detail=source_detail,
             vessel_id=vessel_id,
+            employee_id=employee_id,
+            written_by_employee_id=written_by_employee_id,
+            written_by_user_id=written_by_user_id,
+            lineage_id=lineage_id,
+            requested_by_user_id=requested_by_user_id,
         )
 
         memory.additional_properties = d

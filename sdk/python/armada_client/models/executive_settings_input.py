@@ -18,6 +18,7 @@ _WIRE_NAMES = camel_names(
     "ReportResultsOnCompletion",
     "NarrationTimeoutSeconds",
     "TurnTimeoutMinutes",
+    "ResumeSessions",
 )
 
 
@@ -31,6 +32,7 @@ class ExecutiveSettingsInput:
         report_results_on_completion (bool | Unset):
         narration_timeout_seconds (int | Unset):
         turn_timeout_minutes (int | Unset):
+        resume_sessions (bool | Unset):
     """
 
     history_turns: int | Unset = UNSET
@@ -39,6 +41,7 @@ class ExecutiveSettingsInput:
     report_results_on_completion: bool | Unset = UNSET
     narration_timeout_seconds: int | Unset = UNSET
     turn_timeout_minutes: int | Unset = UNSET
+    resume_sessions: bool | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -53,6 +56,8 @@ class ExecutiveSettingsInput:
         narration_timeout_seconds = self.narration_timeout_seconds
 
         turn_timeout_minutes = self.turn_timeout_minutes
+
+        resume_sessions = self.resume_sessions
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -69,6 +74,8 @@ class ExecutiveSettingsInput:
             field_dict["NarrationTimeoutSeconds"] = narration_timeout_seconds
         if turn_timeout_minutes is not UNSET:
             field_dict["TurnTimeoutMinutes"] = turn_timeout_minutes
+        if resume_sessions is not UNSET:
+            field_dict["ResumeSessions"] = resume_sessions
 
         return field_dict
 
@@ -87,6 +94,8 @@ class ExecutiveSettingsInput:
 
         turn_timeout_minutes = d.pop("TurnTimeoutMinutes", UNSET)
 
+        resume_sessions = d.pop("ResumeSessions", UNSET)
+
         executive_settings_input = cls(
             history_turns=history_turns,
             tracker_interval_seconds=tracker_interval_seconds,
@@ -94,6 +103,7 @@ class ExecutiveSettingsInput:
             report_results_on_completion=report_results_on_completion,
             narration_timeout_seconds=narration_timeout_seconds,
             turn_timeout_minutes=turn_timeout_minutes,
+            resume_sessions=resume_sessions,
         )
 
         executive_settings_input.additional_properties = d

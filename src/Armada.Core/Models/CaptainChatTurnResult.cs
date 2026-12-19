@@ -28,6 +28,12 @@ namespace Armada.Core.Models
             set => _ToolCalls = value ?? new List<ConversationToolCall>();
         }
 
+        /// <summary>
+        /// True when the turn asked to continue a harness session and the captain could not (its runtime cannot, or it runs on
+        /// a Harbor), so nothing was launched and the caller runs the turn fresh (AG-5.13).
+        /// </summary>
+        public bool SessionUnavailable { get; set; } = false;
+
         #endregion
 
         #region Private-Members

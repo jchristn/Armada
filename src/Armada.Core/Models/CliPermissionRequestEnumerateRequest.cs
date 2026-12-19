@@ -10,15 +10,6 @@ namespace Armada.Core.Models
     /// </summary>
     public class CliPermissionRequestEnumerateRequest : EnumerationQuery
     {
-        #region Public-Members
-
-        /// <summary>
-        /// Conversation filter (ath_ prefix).
-        /// </summary>
-        public string? ConversationId { get; set; } = null;
-
-        #endregion
-
         #region Constructors-and-Factories
 
         /// <summary>

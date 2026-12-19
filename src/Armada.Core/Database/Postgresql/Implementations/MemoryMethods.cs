@@ -39,9 +39,9 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     {
                         cmd.Transaction = tx;
                         cmd.CommandText = @"INSERT INTO memories
-                            (id, tenant_id, user_id, scope, type, topic, memory_key, summary, content, salience, version, source_kind, source_voyage_id, source_mission_id, source_vessel_id, source_detail, vessel_id, created_utc, last_update_utc)
+                            (id, tenant_id, user_id, scope, type, topic, memory_key, summary, content, salience, version, source_kind, source_voyage_id, source_mission_id, source_vessel_id, source_detail, vessel_id, created_utc, last_update_utc" + MemoryScopeColumns.Columns + @")
                             VALUES
-                            (@id, @tenant_id, @user_id, @scope, @type, @topic, @memory_key, @summary, @content, @salience, @version, @source_kind, @source_voyage_id, @source_mission_id, @source_vessel_id, @source_detail, @vessel_id, @created_utc, @last_update_utc);";
+                            (@id, @tenant_id, @user_id, @scope, @type, @topic, @memory_key, @summary, @content, @salience, @version, @source_kind, @source_voyage_id, @source_mission_id, @source_vessel_id, @source_detail, @vessel_id, @created_utc, @last_update_utc" + MemoryScopeColumns.Values + @");";
                         BindMemory(cmd, memory);
                         await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                     }
@@ -58,45 +58,15 @@ namespace Armada.Core.Database.Postgresql.Implementations
         public async Task<Memory> UpdateAsync(Memory memory, CancellationToken token = default)
         {
             if (memory == null) throw new ArgumentNullException(nameof(memory));
-
-            using (NpgsqlConnection conn = _Driver.CreateConnection())
-            {
-                await conn.OpenAsync(token).ConfigureAwait(false);
-                using (NpgsqlTransaction tx = (NpgsqlTransaction)await conn.BeginTransactionAsync(token).ConfigureAwait(false))
-                {
-                    using (NpgsqlCommand cmd = conn.CreateCommand())
-                    {
-                        cmd.Transaction = tx;
-                        cmd.CommandText = @"UPDATE memories SET
-                            tenant_id = @tenant_id,
-                            user_id = @user_id,
-                            scope = @scope,
-                            type = @type,
-                            topic = @topic,
-                            memory_key = @memory_key,
-                            summary = @summary,
-                            content = @content,
-                            salience = @salience,
-                            version = @version,
-                            source_kind = @source_kind,
-                            source_voyage_id = @source_voyage_id,
-                            source_mission_id = @source_mission_id,
-                            source_vessel_id = @source_vessel_id,
-                            source_detail = @source_detail,
-                            vessel_id = @vessel_id,
-                            created_utc = @created_utc,
-                            last_update_utc = @last_update_utc
-                            WHERE id = @id;";
-                        BindMemory(cmd, memory);
-                        await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
-                    }
-
-                    await ReplaceTagsAsync(conn, tx, memory, token).ConfigureAwait(false);
-                    await tx.CommitAsync(token).ConfigureAwait(false);
-                }
-            }
-
+            await UpdateCoreAsync(memory, null, token).ConfigureAwait(false);
             return memory;
+        }
+
+        /// <inheritdoc />
+        public async Task<bool> TryUpdateAsync(Memory memory, int expectedVersion, CancellationToken token = default)
+        {
+            if (memory == null) throw new ArgumentNullException(nameof(memory));
+            return await UpdateCoreAsync(memory, expectedVersion, token).ConfigureAwait(false);
         }
 
         /// <inheritdoc />
@@ -147,7 +117,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             if (String.IsNullOrWhiteSpace(tenantId)) throw new ArgumentNullException(nameof(tenantId));
             if (String.IsNullOrWhiteSpace(key)) throw new ArgumentNullException(nameof(key));
             return await ReadInternalAsync(
-                "SELECT * FROM memories WHERE tenant_id = @tenant_id AND memory_key = @memory_key ORDER BY created_utc DESC LIMIT 1;",
+                "SELECT * FROM memories WHERE tenant_id = @tenant_id AND memory_key = @memory_key AND memory_scope = 'Tenant' ORDER BY created_utc DESC LIMIT 1;",
                 cmd =>
                 {
                     cmd.Parameters.AddWithValue("@tenant_id", tenantId);
@@ -392,6 +362,51 @@ namespace Armada.Core.Database.Postgresql.Implementations
             return tags;
         }
 
+        private async Task<bool> UpdateCoreAsync(Memory memory, int? expectedVersion, CancellationToken token)
+        {
+            if (memory == null) throw new ArgumentNullException(nameof(memory));
+
+            using (NpgsqlConnection conn = _Driver.CreateConnection())
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                using (NpgsqlTransaction tx = (NpgsqlTransaction)await conn.BeginTransactionAsync(token).ConfigureAwait(false))
+                {
+                    using (NpgsqlCommand cmd = conn.CreateCommand())
+                    {
+                        cmd.Transaction = tx;
+                        cmd.CommandText = @"UPDATE memories SET
+                            tenant_id = @tenant_id,
+                            user_id = @user_id,
+                            scope = @scope,
+                            type = @type,
+                            topic = @topic,
+                            memory_key = @memory_key,
+                            summary = @summary,
+                            content = @content,
+                            salience = @salience,
+                            version = @version,
+                            source_kind = @source_kind,
+                            source_voyage_id = @source_voyage_id,
+                            source_mission_id = @source_mission_id,
+                            source_vessel_id = @source_vessel_id,
+                            source_detail = @source_detail,
+                            vessel_id = @vessel_id,
+                            created_utc = @created_utc,
+                            last_update_utc = @last_update_utc" + MemoryScopeColumns.Assignments + @"
+                            WHERE id = @id" + (expectedVersion.HasValue ? " AND version = @expected_version" : "") + ";";
+                        BindMemory(cmd, memory);
+                        if (expectedVersion.HasValue) cmd.Parameters.AddWithValue("@expected_version", expectedVersion.Value);
+                        if (await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false) < 1) return false;
+                    }
+
+                    await ReplaceTagsAsync(conn, tx, memory, token).ConfigureAwait(false);
+                    await tx.CommitAsync(token).ConfigureAwait(false);
+                }
+            }
+
+            return true;
+        }
+
         private static void BindMemory(NpgsqlCommand cmd, Memory memory)
         {
             cmd.Parameters.AddWithValue("@id", memory.Id);
@@ -413,6 +428,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             cmd.Parameters.AddWithValue("@vessel_id", (object?)memory.VesselId ?? DBNull.Value);
             PostgresqlCommandHelper.AddDate(cmd, "@created_utc", memory.CreatedUtc);
             PostgresqlCommandHelper.AddDate(cmd, "@last_update_utc", memory.LastUpdateUtc);
+            MemoryScopeColumns.AddParameters(cmd, memory);
         }
 
 
@@ -450,6 +466,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 LastUpdateUtc = (DateTime)reader["last_update_utc"]
             };
 
+            MemoryScopeColumns.Read(reader, memory);
             return memory;
         }
 

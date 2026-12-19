@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { CliPermissionPolicy, VesselHealthCriterion } from 'armada-ai-client/types/models';
+import type { CliPermissionPolicy, RetentionSettingsData, VesselHealthCriterion } from 'armada-ai-client/types/models';
 import { bypassWarning, policyLabel, PROMPT_TIMEOUT_RANGE } from '@dashboard/lib/cliPermissions';
 import { criterionLabel, formatCount, HEALTH_CRITERIA } from '@dashboard/lib/health/healthText';
 import {
@@ -17,6 +17,7 @@ import {
   REPOSITORY_HEALTH_THRESHOLD_FIELDS,
   repositoryHealthCrossErrors,
   RETENTION_DEFAULTS,
+  RETENTION_FIELDS,
   RETENTION_RANGE,
   validateAskDraft,
   validateRange,
@@ -126,18 +127,13 @@ export function FleetActionSettingsSection({ settings, locked, onSaved }: Sectio
   );
 }
 
-/** Data Retention (`Retention`): days to keep Ask threads, jobs, import batches, CLI permission requests. */
+/** Data Retention (`Retention`): days to keep each kind of record, the fields and words of the dashboard's section. */
 export function RetentionSettingsSection({ settings, locked, onSaved }: SectionProps) {
   const { t } = useLocale();
   const rangeText = useRangeText();
   const s = { ...RETENTION_DEFAULTS, ...(settings.retention ?? {}) };
-  const draft = useDraft<RetentionDraft>({
-    conversationArchiveAfterDays: String(s.conversationArchiveAfterDays),
-    conversationDeleteAfterDays: String(s.conversationDeleteAfterDays),
-    jobRetentionDays: String(s.jobRetentionDays),
-    importBatchRetentionDays: String(s.importBatchRetentionDays),
-    cliPermissionRequestRetentionDays: String(s.cliPermissionRequestRetentionDays),
-  });
+  // The server replaces the whole group on a save, so every field travels.
+  const draft = useDraft<RetentionDraft>(Object.fromEntries(RETENTION_FIELDS.map((key) => [key, String(s[key])])) as RetentionDraft);
   const { save, saving } = useSettingsSave(onSaved);
   const v = draft.value;
   const errors = validateRetentionDraft(v);
@@ -152,6 +148,12 @@ export function RetentionSettingsSection({ settings, locked, onSaved }: SectionP
       {field('jobRetentionDays', t('Job retention (days)'), t('Finished background jobs older than this are deleted; the latest of each kind is kept (0-3650, default 30).'))}
       {field('importBatchRetentionDays', t('Import history retention (days)'), t('Finished vessel import batches older than this are deleted; imported vessels are not affected (0-3650, default 90).'))}
       {field('cliPermissionRequestRetentionDays', t('CLI permission request retention (days)'), t('Decided, expired, and cancelled CLI tool permission requests older than this are deleted; pending ones are kept (0-3650, default 90).'))}
+      {field('wakeRetentionDays', t('Wake retention (days)'), t('Wakes of standing orders older than this are deleted (0-3650, default 90).'))}
+      {field('triggerFireRetentionDays', t('Trigger log retention (days)'), t('What arrived at a trigger longer ago than this is deleted (0-3650, default 90).'))}
+      {field('inboxItemRetentionDays', t('Incoming item retention (days)'), t('Handled items that came in for an employee are deleted after this (0-3650, default 90).'))}
+      {field('notificationDeliveryRetentionDays', t('Notification log retention (days)'), t('What was sent to a notification address longer ago than this is deleted (0-3650, default 90).'))}
+      {field('reportArchiveAfterDays', t('Archive reports after (days)'), t('Reports and briefs older than this leave the lists (0-3650, default 90).'))}
+      {field('reportDeleteAfterDays', t('Delete reports after (days)'), t('Reports and briefs older than this are deleted (0-3650, default 0).'))}
       <SaveRow
         label={t('Save Retention Settings')}
         saving={saving}
@@ -160,13 +162,7 @@ export function RetentionSettingsSection({ settings, locked, onSaved }: SectionP
         onDiscard={draft.reset}
         onSave={async () => {
           const ok = await save({
-            retention: {
-              conversationArchiveAfterDays: Number(v.conversationArchiveAfterDays),
-              conversationDeleteAfterDays: Number(v.conversationDeleteAfterDays),
-              jobRetentionDays: Number(v.jobRetentionDays),
-              importBatchRetentionDays: Number(v.importBatchRetentionDays),
-              cliPermissionRequestRetentionDays: Number(v.cliPermissionRequestRetentionDays),
-            },
+            retention: Object.fromEntries(RETENTION_FIELDS.map((key) => [key, Number(v[key])])) as unknown as RetentionSettingsData,
           }, t('Retention settings saved and applied.'));
           if (ok) draft.reset();
         }}

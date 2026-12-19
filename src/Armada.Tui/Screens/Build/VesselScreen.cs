@@ -151,7 +151,7 @@ namespace Armada.Tui.Screens.Build
             MissionGrid.EmptyText = "No missions yet";
             MissionGrid.ModalHost = context.Modals;
             MissionGrid.AddColumn(new GridColumn<MissionSummary>("title", "Mission", m => m.Title + "  " + m.Id) { Weight = 4 });
-            GridColumn<MissionSummary> status = new GridColumn<MissionSummary>("status", "Status", m => StatusBadge.Label(m.Status)) { Width = 16 };
+            GridColumn<MissionSummary> status = new GridColumn<MissionSummary>("status", "Status", m => StatusBadge.Label(m.Status, Context.Loc)) { Width = 16 };
             status.Style = (m, t) => StatusBadge.Style(m.Status, t);
             MissionGrid.AddColumn(status);
             MissionGrid.AddColumn(new GridColumn<MissionSummary>("captain", "Captain", m => String.IsNullOrEmpty(m.CaptainId) ? "-" : m.CaptainId!) { Weight = 2 });
@@ -182,7 +182,7 @@ namespace Armada.Tui.Screens.Build
             Doctor.EmptyText = "No recurring black box recommendations for this vessel in the last 30 days.";
             Doctor.AddColumn(new GridColumn<BlackBoxDoctorFinding>("count", "Times", f => f.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) + "x") { Width = 7 });
             Doctor.AddColumn(new GridColumn<BlackBoxDoctorFinding>("rule", "Rule", f => f.RuleId ?? "-") { Width = 14 });
-            Doctor.AddColumn(new GridColumn<BlackBoxDoctorFinding>("setting", "Setting", f => f.Setting + " (" + f.Scope + ")") { Weight = 3 });
+            Doctor.AddColumn(new GridColumn<BlackBoxDoctorFinding>("setting", "Setting", f => f.Setting + " (" + Tr(f.Scope.ToString()) + ")") { Weight = 3 });
             Doctor.AddColumn(new GridColumn<BlackBoxDoctorFinding>("change", "Change", f => (f.CurrentValue ?? "-") + " -> " + (f.SuggestedValue ?? "-")) { Weight = 3 });
             Doctor.AddColumn(new GridColumn<BlackBoxDoctorFinding>("apply", "Apply", f => Tr(f.Applicable && !String.IsNullOrEmpty(f.RecommendationId) ? "Yes" : "No")) { Width = 6 });
             Doctor.AddColumn(new GridColumn<BlackBoxDoctorFinding>("last", "Last seen", f => Context.Loc.FormatRelative(f.LastSeenUtc, Context.Clock.UtcNow)) { Width = 14 });
@@ -552,15 +552,15 @@ namespace Armada.Tui.Screens.Build
             doc.Field("Default Branch", String.IsNullOrEmpty(v.DefaultBranch) ? "main" : v.DefaultBranch);
             doc.Field("Local Path", String.IsNullOrEmpty(v.LocalPath) ? "-" : v.LocalPath);
             doc.Field("Working Directory", String.IsNullOrEmpty(v.WorkingDirectory) ? "-" : v.WorkingDirectory);
-            doc.Field("Landing Mode", v.LandingMode?.ToString() ?? "-");
-            doc.Field("Branch Cleanup Policy", v.BranchCleanupPolicy?.ToString() ?? "-");
+            doc.Field("Landing Mode", v.LandingMode == null ? "-" : Tr(v.LandingMode.Value.ToString()));
+            doc.Field("Branch Cleanup Policy", v.BranchCleanupPolicy == null ? "-" : Tr(v.BranchCleanupPolicy.Value.ToString()));
             doc.Field("Release Branch Prefix", String.IsNullOrEmpty(v.ReleaseBranchPrefix) ? "release/" : v.ReleaseBranchPrefix);
             doc.Field("Hotfix Branch Prefix", String.IsNullOrEmpty(v.HotfixBranchPrefix) ? "hotfix/" : v.HotfixBranchPrefix);
             doc.YesNo("Require Passing Checks To Land", v.RequirePassingChecksToLand);
             doc.YesNo("Require PR For Protected Branches", v.RequirePullRequestForProtectedBranches);
             doc.YesNo("Require Merge Queue For Release Branches", v.RequireMergeQueueForReleaseBranches);
-            doc.Field("Parallel Voyages", v.MaxParallelVoyages == 0 ? "Unlimited" : v.MaxParallelVoyages.ToString());
-            doc.Field("Parallel Missions Per Voyage", v.MaxParallelMissionsPerVoyage == 0 ? "Unlimited" : v.MaxParallelMissionsPerVoyage.ToString());
+            doc.Field("Parallel Voyages", v.MaxParallelVoyages == 0 ? Tr("Unlimited") : v.MaxParallelVoyages.ToString());
+            doc.Field("Parallel Missions Per Voyage", v.MaxParallelMissionsPerVoyage == 0 ? Tr("Unlimited") : v.MaxParallelMissionsPerVoyage.ToString());
             doc.Field("Serialize Overlapping Missions", Tr(v.SerializeOverlappingMissions ? "Yes" : "No") + "   (L)");
             doc.Field("Auto-Land Gate", Tr(v.AutoLandEnabled ? "Enabled" : "Disabled"));
             if (v.AutoLandEnabled)
@@ -579,7 +579,7 @@ namespace Armada.Tui.Screens.Build
                 doc.Field("DoD Timeout (s)", v.DefinitionOfDoneTimeoutSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture));
             }
 
-            doc.Field("GitHub Token Override", v.HasGitHubTokenOverride ? "Configured" : "Inherited / None");
+            doc.Field("GitHub Token Override", Tr(v.HasGitHubTokenOverride ? "Configured" : "Inherited / None"));
             Pipeline? pipeline = Pipelines.FirstOrDefault(p => p.Id == v.DefaultPipelineId);
             doc.Field("Default Pipeline", pipeline?.Name ?? (String.IsNullOrEmpty(v.DefaultPipelineId) ? Tr("None (WorkerOnly)") : v.DefaultPipelineId));
             doc.YesNo("Active", v.Active);
@@ -613,7 +613,7 @@ namespace Armada.Tui.Screens.Build
             List<string> row1 = new List<string>
             {
                 Tr("Branch category") + ": " + p.BranchCategory,
-                Tr("Landing mode") + ": " + (p.LandingMode?.ToString() ?? Tr("Inherited")),
+                Tr("Landing mode") + ": " + Tr(p.LandingMode?.ToString() ?? "Inherited"),
                 Tr("Cleanup") + ": " + (p.BranchCleanupPolicy?.ToString() ?? Tr("Inherited")),
             };
             if (!String.IsNullOrEmpty(p.ExpectedLandingAction)) row1.Add(Tr("Action") + ": " + p.ExpectedLandingAction);
@@ -630,7 +630,7 @@ namespace Armada.Tui.Screens.Build
                 foreach (LandingPreviewIssue issue in p.Issues)
                 {
                     CellStyle style = issue.Severity == ReadinessSeverityEnum.Error ? doc.Theme.Error : issue.Severity == ReadinessSeverityEnum.Warning ? doc.Theme.Warning : doc.Theme.Info;
-                    doc.Add(StyledText.From("[" + issue.Severity + "] ", style).Append(StyledText.From(issue.Title ?? "", doc.Theme.Text)));
+                    doc.Add(StyledText.From("[" + Tr(issue.Severity.ToString()) + "] ", style).Append(StyledText.From(issue.Title ?? "", doc.Theme.Text)));
                     doc.Text("    " + (issue.Message ?? ""), doc.Theme.Muted);
                 }
             }

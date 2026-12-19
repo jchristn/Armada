@@ -43,6 +43,15 @@ namespace Armada.Core.Services
         /// </summary>
         public Action<ArmadaEvent>? OnEvent { get; set; } = null;
 
+        /// <summary>
+        /// Who may read a report, and so the artifacts attached to it. Null makes one over the database.
+        /// </summary>
+        public ReportService Reports
+        {
+            get => _Reports ??= new ReportService(_Database, _Logging, _Time);
+            set => _Reports = value;
+        }
+
         #endregion
 
         #region Private-Members
@@ -57,6 +66,7 @@ namespace Armada.Core.Services
         private readonly BlackBoxRedactor _Redactor;
         private readonly BlackBoxStoreFactory? _Stores;
         private TimeProvider _Time = TimeProvider.System;
+        private ReportService? _Reports = null;
 
         private static readonly Dictionary<string, string> _MediaTypes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -202,10 +212,7 @@ namespace Armada.Core.Services
             else if (request.AttachTo.HasValue)
             {
                 if (String.IsNullOrWhiteSpace(request.AttachToId)) throw new ArgumentException("AttachToId is required with AttachTo.", nameof(request));
-                if (request.AttachTo.Value == ArtifactAttachmentKindEnum.Mission)
-                    await RequireMissionTargetAsync(caller, tenantId, request.AttachToId!, lineageId, token).ConfigureAwait(false);
-                else if (request.AttachTo.Value == ArtifactAttachmentKindEnum.A2AFilePart)
-                    await RequireTaskTargetAsync(caller, tenantId, request.AttachToId!.Trim(), token).ConfigureAwait(false);
+                await RequireTargetAsync(caller, tenantId, request.AttachTo.Value, request.AttachToId!.Trim(), lineageId, token).ConfigureAwait(false);
                 if (!attachments.Any(a => a.Kind == request.AttachTo.Value && a.TargetId == request.AttachToId))
                     attachments.Add(new ArtifactAttachment { ArtifactId = artifact.Id, TenantId = tenantId, Kind = request.AttachTo.Value, TargetId = request.AttachToId!.Trim(), CreatedUtc = now });
             }
@@ -247,7 +254,7 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Record on the mission whose run reads an artifact that it read untrusted input (AG-6.11). Any other reader records nothing.
+        /// Record on the mission or turn whose run reads an artifact that it read untrusted input (AG-6.11). Any other reader records nothing.
         /// </summary>
         /// <param name="caller">Who reads it.</param>
         /// <param name="artifact">Artifact read.</param>
@@ -258,7 +265,14 @@ namespace Armada.Core.Services
         {
             ArgumentNullException.ThrowIfNull(caller);
             ArgumentNullException.ThrowIfNull(artifact);
-            if (String.IsNullOrEmpty(caller.RunTokenId) || String.IsNullOrEmpty(caller.MissionId)) return;
+            if (String.IsNullOrEmpty(caller.RunTokenId)) return;
+            if (String.IsNullOrEmpty(caller.MissionId))
+            {
+                Turn? turn = String.IsNullOrEmpty(caller.TurnId) ? null : await _Database.Turns.ReadAsync(caller.TurnId, token).ConfigureAwait(false);
+                if (turn != null) await UntrustedInputRecorder.RecordAsync(_Database, _Logging, turn, "artifact", new List<string> { artifact.Id }, token).ConfigureAwait(false);
+                return;
+            }
+
             Mission? mission = await _Database.Missions.ReadAsync(caller.MissionId, token).ConfigureAwait(false);
             if (mission != null) await UntrustedInputRecorder.RecordAsync(_Database, _Logging, mission, "artifact", new List<string> { artifact.Id }, token).ConfigureAwait(false);
         }
@@ -360,15 +374,12 @@ namespace Armada.Core.Services
         /// <param name="token">Cancellation token.</param>
         /// <returns>The artifact with its attachments.</returns>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        /// <exception cref="KeyNotFoundException">Thrown when the artifact or a mission target is not found.</exception>
+        /// <exception cref="KeyNotFoundException">Thrown when the artifact or its target is not found, or the target is not the run's to attach to.</exception>
         public async Task<Artifact> AttachAsync(AuthContext caller, string id, ArtifactAttachmentKindEnum kind, string targetId, CancellationToken token = default)
         {
             if (String.IsNullOrWhiteSpace(targetId)) throw new ArgumentNullException(nameof(targetId));
             Artifact artifact = await ReadAsync(caller, id, token).ConfigureAwait(false) ?? throw new KeyNotFoundException("Artifact " + id + " not found.");
-            if (kind == ArtifactAttachmentKindEnum.Mission)
-                await RequireMissionTargetAsync(caller, artifact.TenantId, targetId, caller.LineageId, token).ConfigureAwait(false);
-            else if (kind == ArtifactAttachmentKindEnum.A2AFilePart)
-                await RequireTaskTargetAsync(caller, artifact.TenantId ?? Constants.DefaultTenantId, targetId.Trim(), token).ConfigureAwait(false);
+            await RequireTargetAsync(caller, artifact.TenantId ?? Constants.DefaultTenantId, kind, targetId.Trim(), caller.LineageId, token).ConfigureAwait(false);
             await _Database.Artifacts.AttachAsync(new ArtifactAttachment { ArtifactId = artifact.Id, TenantId = artifact.TenantId ?? Constants.DefaultTenantId, Kind = kind, TargetId = targetId.Trim(), CreatedUtc = _Time.GetUtcNow().UtcDateTime }, token).ConfigureAwait(false);
             artifact.Attachments = await _Database.Artifacts.ReadAttachmentsAsync(artifact.Id, token).ConfigureAwait(false);
             return artifact;
@@ -512,9 +523,38 @@ namespace Armada.Core.Services
             foreach (ArtifactAttachment attachment in artifact.Attachments ?? new List<ArtifactAttachment>())
             {
                 if (attachment.Kind == ArtifactAttachmentKindEnum.A2AFilePart && await DoesTaskAsync(caller, artifact.TenantId, attachment.TargetId, token).ConfigureAwait(false)) return true;
+                if (attachment.Kind != ArtifactAttachmentKindEnum.Report) continue;
+                // What a report below it refers to is for the manager that reads the report.
+                Report? report = await _Database.Reports.ReadAsync(attachment.TargetId, token).ConfigureAwait(false);
+                if (report != null && String.Equals(report.TenantId, artifact.TenantId, StringComparison.Ordinal) && await Reports.CanReadAsync(caller, report, token).ConfigureAwait(false)) return true;
             }
 
             return false;
+        }
+
+        private async Task RequireTargetAsync(AuthContext caller, string tenantId, ArtifactAttachmentKindEnum kind, string targetId, string? lineageId, CancellationToken token)
+        {
+            bool isRun = !String.IsNullOrEmpty(caller.RunTokenId);
+            switch (kind)
+            {
+                case ArtifactAttachmentKindEnum.Mission:
+                    await RequireMissionTargetAsync(caller, tenantId, targetId, lineageId, token).ConfigureAwait(false);
+                    break;
+                case ArtifactAttachmentKindEnum.A2AFilePart:
+                    await RequireTaskTargetAsync(caller, tenantId, targetId, token).ConfigureAwait(false);
+                    break;
+                case ArtifactAttachmentKindEnum.Turn:
+                    if (isRun && !String.Equals(caller.TurnId, targetId, StringComparison.Ordinal)) throw new KeyNotFoundException("Turn " + targetId + " is not the one this run is.");
+                    if (await _Database.Turns.ReadAsync(tenantId, targetId, token).ConfigureAwait(false) == null) throw new KeyNotFoundException("Turn " + targetId + " not found.");
+                    break;
+                case ArtifactAttachmentKindEnum.Report:
+                    // A manager reads what a report refers to, so an employee attaches only to what it filed itself.
+                    Report? report = await _Database.Reports.ReadAsync(targetId, token).ConfigureAwait(false);
+                    if (report == null || !String.Equals(report.TenantId, tenantId, StringComparison.Ordinal)
+                        || (isRun ? !String.Equals(report.EmployeeId, caller.EmployeeId, StringComparison.Ordinal) : !await Reports.CanReadAsync(caller, report, token).ConfigureAwait(false)))
+                        throw new KeyNotFoundException("Report " + targetId + " not found.");
+                    break;
+            }
         }
 
         // What is attached to a task goes back to whoever asked for it, so a run may attach only to the task it does.

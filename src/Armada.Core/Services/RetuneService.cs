@@ -45,6 +45,7 @@ namespace Armada.Core.Services
 
         private const int MaxInstructionsLength = 65536;
         private const int RevisionScan = 200;
+        private const string OrdersField = "StandingOrders";
         private readonly DatabaseDriver _Database;
         private readonly EmployeeService _Employees;
         private readonly ArmadaSettings _Settings;
@@ -232,6 +233,60 @@ namespace Armada.Core.Services
             return await LocksOfAsync(employee, token).ConfigureAwait(false);
         }
 
+        /// <summary>
+        /// Check that an agent may change a standing order of an employee below it, as the retune that is. An order is not a
+        /// revision of the definition, so evidence, trials and the interval guard do not apply; locks, the hard limits and the
+        /// count of the agent's authority do. A person, and an employee that sets its own order, are not retuning.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="target">The employee that follows the order.</param>
+        /// <param name="change">StandingOrder for what the order asks, WakeTuning for when it wakes.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when caller or target is null.</exception>
+        /// <exception cref="OrganizationRefusedException">Thrown when the change is refused.</exception>
+        public async Task RequireOrderChangeAsync(AuthContext caller, Employee target, RetuneClassEnum change, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(caller);
+            ArgumentNullException.ThrowIfNull(target);
+            if (!IsOrderRetune(caller, target)) return;
+            RetunePreview preview = new RetunePreview { EmployeeId = target.Id, EmployeeName = target.Name, Origin = EmployeeRevisionOriginEnum.SelfInitiated };
+            preview.Classes.Add(change);
+            preview.Changes.Add(new DefinitionChange { Field = OrdersField, Class = change });
+            await CheckReachAsync(caller, target, preview, token).ConfigureAwait(false);
+            await CheckLocksAsync(target, preview, token).ConfigureAwait(false);
+            await CheckAuthorityLimitAsync(caller, target, preview, token).ConfigureAwait(false);
+            if (preview.Refusals.Count == 0) return;
+            RetuneTelemetry.Retuned(preview.Origin, change, "refused");
+            throw OrganizationWriteResults.Refused(preview.Refusals);
+        }
+
+        /// <summary>
+        /// Record a standing order an agent changed on an employee below it as the retune it was.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="target">The employee that follows the order.</param>
+        /// <param name="change">StandingOrder or WakeTuning.</param>
+        /// <param name="order">The order as stored.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public async Task OrderChangedAsync(AuthContext caller, Employee target, RetuneClassEnum change, StandingOrder order, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(caller);
+            ArgumentNullException.ThrowIfNull(target);
+            ArgumentNullException.ThrowIfNull(order);
+            if (!IsOrderRetune(caller, target)) return;
+            RetunePlan plan = new RetunePlan { Before = target };
+            plan.Preview.EmployeeId = target.Id;
+            plan.Preview.EmployeeName = target.Name;
+            plan.Preview.Origin = EmployeeRevisionOriginEnum.SelfInitiated;
+            plan.Preview.Classes.Add(change);
+            plan.Preview.Effect = RetuneEffectEnum.Activates;
+            RetuneTelemetry.Retuned(plan.Preview.Origin, change, "activated");
+            await RaiseAsync(caller, plan, plan.Preview, null, null, token).ConfigureAwait(false);
+        }
+
         #endregion
 
         #region Private-Methods
@@ -253,7 +308,7 @@ namespace Armada.Core.Services
             preview.EmployeeId = before.Id;
             preview.EmployeeName = before.Name;
             preview.Classes = ClassesOf(request);
-            if (preview.Classes.Count == 0) throw new ArgumentException("A retune changes at least one thing: instructions, skills, duties or routing.");
+            if (preview.Classes.Count == 0) throw new ArgumentException("A retune changes at least one thing: instructions, skills, duties, routing or turn settings.");
             if (before.Status == EmployeeStatusEnum.Retired) Refuse(preview, "InvalidRequest", before.Name + " is retired. Restore it first.");
             if (before.IsBuiltIn) Refuse(preview, "InvalidRequest", "A built-in employee is not retuned. Hire one of your own and retune that.");
             if (request.SkillIds != null && Skills == null) Refuse(preview, "InvalidRequest", "Skills cannot be attached yet. Retune the other classes.");
@@ -521,7 +576,14 @@ namespace Armada.Core.Services
             }
 
             DateTime now = _UtcNow();
-            bool within = items.Any(i => written.Count(r => r.CreatedUtc >= now.AddHours(-(i.RetunePeriodHours ?? 24))) < i.RetuneLimit!.Value);
+            bool within = false;
+            foreach (AuthorityItem held in items)
+            {
+                DateTime since = now.AddHours(-(held.RetunePeriodHours ?? 24));
+                long orders = await _Database.StandingOrders.CountRetunesSinceAsync(target.TenantId!, caller.EmployeeId!, since, token).ConfigureAwait(false);
+                within = within || written.Count(r => r.CreatedUtc >= since) + orders < held.RetuneLimit!.Value;
+            }
+
             if (!within)
             {
                 AuthorityItem item = items[0];
@@ -705,7 +767,13 @@ namespace Armada.Core.Services
             if (request.SkillIds != null) classes.Add(RetuneClassEnum.Skills);
             if (request.Duties != null) classes.Add(RetuneClassEnum.Duties);
             if (request.Routing != null) classes.Add(RetuneClassEnum.Routing);
+            if (request.TurnSettings != null) classes.Add(RetuneClassEnum.WakeTuning);
             return classes;
+        }
+
+        private static bool IsOrderRetune(AuthContext caller, Employee target)
+        {
+            return !String.IsNullOrEmpty(caller.EmployeeId) && !String.Equals(caller.EmployeeId, target.Id, StringComparison.Ordinal);
         }
 
         private static EmployeeUpdateRequest UpdateOf(RetuneRequest request)
@@ -714,6 +782,7 @@ namespace Armada.Core.Services
             {
                 PromptTemplateName = request.VesselId == null && request.FleetId == null ? request.PromptTemplateName : null,
                 Duties = request.Duties?.ToList(),
+                TurnSettings = request.TurnSettings,
                 Reason = request.Reason,
                 Evidence = request.Evidence?.ToList()
             };

@@ -1,9 +1,12 @@
 import { Link } from 'react-router-dom';
 import type { Employee } from 'armada-ai-client/types/models';
+import { useAuth } from '../../context/AuthContext';
 import { useLocale } from '../../context/LocaleContext';
 import { definitionFields } from '../../lib/employees';
 import type { PrioritySummaryNames } from '../../lib/employeePriorities';
+import EmployeeToolServers from '../toolServers/EmployeeToolServers';
 import DutyBadges from './DutyBadges';
+import EmployeeEnvelopes from './EmployeeEnvelopes';
 import EmployeePromptCard from './EmployeePromptCard';
 import EmployeeSkillsPanel from './EmployeeSkillsPanel';
 
@@ -20,6 +23,9 @@ const FIELD_TIPS: Record<string, string> = {
 /** The definition that a revision keeps: duties, instructions, skills, routing and stage time. */
 export default function EmployeeDefinitionTab({ employee, names, canChange = false }: { employee: Employee; names: PrioritySummaryNames; canChange?: boolean }) {
   const { t } = useLocale();
+  // A tool server is a person's to give, and only an administrator's.
+  const { isAdmin, isTenantAdmin } = useAuth();
+  const canGrant = canChange && (isAdmin || isTenantAdmin);
   return (
     <>
       <p className="text-dim">{t('Each change to these fields is kept as a revision in the History tab.')}</p>
@@ -34,7 +40,9 @@ export default function EmployeeDefinitionTab({ employee, names, canChange = fal
         ))}
       </div>
       <EmployeePromptCard templateName={employee.promptTemplateName} />
+      <EmployeeEnvelopes employee={employee} names={names} canChange={canChange} />
       <EmployeeSkillsPanel employeeId={employee.id} canChange={canChange} />
+      <EmployeeToolServers employee={employee} canChange={canGrant} />
     </>
   );
 }

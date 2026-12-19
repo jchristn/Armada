@@ -448,7 +448,7 @@ namespace Armada.Tui.Screens.Operations
                 _Screen.Call((c, t) => c.BlackBox.ResolveAsync(entryId, request, t), e =>
                 {
                     d.Complete();
-                    _Screen.Toast(NotificationSeverityEnum.Success, _Screen.Tr("Black box entry marked {{resolution}}.", LocalizationArgs.Of("resolution", request.Resolution.ToString())));
+                    _Screen.Toast(NotificationSeverityEnum.Success, _Screen.Tr("Black box entry marked {{resolution}}.", LocalizationArgs.Of("resolution", _Screen.Tr(request.Resolution.ToString()))));
                     AfterChange();
                 }, null, ex => d.Fail(ex, _Screen.Tr("Resolve failed.")));
                 return false;
@@ -580,15 +580,15 @@ namespace Armada.Tui.Screens.Operations
             return String.Join("\n", lines);
         }
 
-        private static string ResultText(BlackBoxRecoveryRunResult result)
+        private string ResultText(BlackBoxRecoveryRunResult result)
         {
             List<string> lines = new List<string>();
-            lines.Add(result.Succeeded ? "Succeeded." : "Failed.");
+            lines.Add(_Screen.Tr(result.Succeeded ? "Succeeded." : "Failed."));
             if (!String.IsNullOrEmpty(result.Message)) lines.Add(result.Message!);
             lines.Add("");
             foreach (BlackBoxRecoveryStepResult s in result.StepResults.OrderBy(s => s.Order))
             {
-                lines.Add(s.Order.ToString(CultureInfo.InvariantCulture) + ". " + (s.Succeeded ? "ok" : "failed") + (String.IsNullOrEmpty(s.Tool) ? "" : "  [" + s.Tool + "]") + (String.IsNullOrEmpty(s.Message) ? "" : "  " + s.Message));
+                lines.Add(s.Order.ToString(CultureInfo.InvariantCulture) + ". " + _Screen.Tr(s.Succeeded ? "ok" : "failed") + (String.IsNullOrEmpty(s.Tool) ? "" : "  [" + s.Tool + "]") + (String.IsNullOrEmpty(s.Message) ? "" : "  " + s.Message));
             }
 
             return String.Join("\n", lines);
@@ -635,11 +635,11 @@ namespace Armada.Tui.Screens.Operations
                 + (BlackBoxResilienceText.TopChange(e) != null ? "   A " + _Screen.Tr("Draft Armada fix") : ""), doc.Theme.Accent);
             doc.Section("Black Box");
             doc.Field("Entry", e.Id);
-            doc.Field("Where", BlackBoxText.Where(e.Phase, e.Step));
-            doc.Field("Kind", e.FailureKind?.ToString());
+            doc.Field("Where", BlackBoxText.Where(e.Phase, e.Step, doc.Loc));
+            doc.Field("Kind", e.FailureKind == null ? null : doc.Loc.T(e.FailureKind.Value.ToString()));
             doc.Field("Status", (e.StatusBefore ?? "-") + " -> " + (e.StatusAfter ?? "-"));
-            doc.Field("Triage", e.Triage.ToString() + (BlackBoxResilienceText.IsSuspected(e) ? "  (" + _Screen.Tr("suspected Armada defect") + ")" : ""), BlackBoxResilienceText.IsSuspected(e) ? doc.Theme.Warning : null);
-            doc.Field("Resolution", e.Resolution.ToString() + (String.IsNullOrEmpty(e.ResolutionNote) ? "" : "  " + e.ResolutionNote));
+            doc.Field("Triage", _Screen.Tr(e.Triage.ToString()) + (BlackBoxResilienceText.IsSuspected(e) ? "  (" + _Screen.Tr("suspected Armada defect") + ")" : ""), BlackBoxResilienceText.IsSuspected(e) ? doc.Theme.Warning : null);
+            doc.Field("Resolution", doc.Loc.T(e.Resolution.ToString()) + (String.IsNullOrEmpty(e.ResolutionNote) ? "" : "  " + e.ResolutionNote));
             doc.Field("Pinned", _Screen.Tr(e.Pinned ? "Yes" : "No"));
             doc.Field("Attempt", e.Attempt.ToString(CultureInfo.InvariantCulture));
             doc.Field("Captured", _Screen.Context.Loc.FormatDateTime(e.CreatedUtc));

@@ -203,6 +203,17 @@ describe('approvals center', () => {
     await waitFor(() => expect(screen.getByText('You are all caught up.')).toBeTruthy());
   });
 
+  it('answers a wake that holds a standing order after saying what the answer does', async () => {
+    api.getInbox.mockResolvedValue([item({ kind: 'wake_attention', tier: 'Decision', id: 'wak_1', entityId: 'wak_1', title: 'Director needs you' })]);
+    api.answerInboxItem.mockResolvedValue({} as never);
+    await renderApprovals('/inbox');
+    await waitFor(() => expect(screen.getByTestId('intervention-pause-wak_1')).toBeTruthy());
+    await act(async () => { await fireEvent.press(screen.getByTestId('intervention-resume-wak_1')); });
+    expect(screen.getByText('The order goes back to its schedule.')).toBeTruthy();
+    await act(async () => { await fireEvent.press(screen.getByTestId('intervention-confirm-confirm')); });
+    await waitFor(() => expect(api.answerInboxItem).toHaveBeenCalledWith('wak_1', { option: 'resume' }));
+  });
+
   it('groups requests, problems and notices with counts, and filters by what an item wants', async () => {
     api.getInbox.mockResolvedValue([LANDING_ITEM, REVIEW_ITEM, DEPLOY_ITEM, STALLED_ITEM, item({ kind: 'voyage_finished', tier: 'Notice', entityId: 'vyg_1', title: 'Voyage finished' })]);
     await renderApprovals('/inbox');

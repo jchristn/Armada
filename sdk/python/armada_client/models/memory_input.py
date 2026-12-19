@@ -7,6 +7,7 @@ from typing import Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.memory_scope_enum import MemoryScopeEnum
 from ..models.memory_source_kind_enum import MemorySourceKindEnum
 from ..models.memory_type_enum import MemoryTypeEnum
 from ..models.scope_enum import ScopeEnum
@@ -34,6 +35,14 @@ _WIRE_NAMES = camel_names(
     "SourceDetail",
     "VesselId",
     "Tags",
+    "MemoryScope",
+    "EmployeeId",
+    "Pinned",
+    "FromUntrusted",
+    "WrittenByEmployeeId",
+    "WrittenByUserId",
+    "LineageId",
+    "RequestedByUserId",
     "CreatedUtc",
     "LastUpdateUtc",
 )
@@ -61,6 +70,14 @@ class MemoryInput:
         source_detail (None | str | Unset):
         vessel_id (None | str | Unset):
         tags (list[str] | Unset):
+        memory_scope (MemoryScopeEnum | Unset):
+        employee_id (None | str | Unset):
+        pinned (bool | Unset):
+        from_untrusted (bool | Unset):
+        written_by_employee_id (None | str | Unset):
+        written_by_user_id (None | str | Unset):
+        lineage_id (None | str | Unset):
+        requested_by_user_id (None | str | Unset):
         created_utc (datetime.datetime | Unset):
         last_update_utc (datetime.datetime | Unset):
     """
@@ -83,6 +100,14 @@ class MemoryInput:
     source_detail: None | str | Unset = UNSET
     vessel_id: None | str | Unset = UNSET
     tags: list[str] | Unset = UNSET
+    memory_scope: MemoryScopeEnum | Unset = UNSET
+    employee_id: None | str | Unset = UNSET
+    pinned: bool | Unset = UNSET
+    from_untrusted: bool | Unset = UNSET
+    written_by_employee_id: None | str | Unset = UNSET
+    written_by_user_id: None | str | Unset = UNSET
+    lineage_id: None | str | Unset = UNSET
+    requested_by_user_id: None | str | Unset = UNSET
     created_utc: datetime.datetime | Unset = UNSET
     last_update_utc: datetime.datetime | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -172,6 +197,44 @@ class MemoryInput:
         if not isinstance(self.tags, Unset):
             tags = self.tags
 
+        memory_scope: str | Unset = UNSET
+        if not isinstance(self.memory_scope, Unset):
+            memory_scope = self.memory_scope.value
+
+        employee_id: None | str | Unset
+        if isinstance(self.employee_id, Unset):
+            employee_id = UNSET
+        else:
+            employee_id = self.employee_id
+
+        pinned = self.pinned
+
+        from_untrusted = self.from_untrusted
+
+        written_by_employee_id: None | str | Unset
+        if isinstance(self.written_by_employee_id, Unset):
+            written_by_employee_id = UNSET
+        else:
+            written_by_employee_id = self.written_by_employee_id
+
+        written_by_user_id: None | str | Unset
+        if isinstance(self.written_by_user_id, Unset):
+            written_by_user_id = UNSET
+        else:
+            written_by_user_id = self.written_by_user_id
+
+        lineage_id: None | str | Unset
+        if isinstance(self.lineage_id, Unset):
+            lineage_id = UNSET
+        else:
+            lineage_id = self.lineage_id
+
+        requested_by_user_id: None | str | Unset
+        if isinstance(self.requested_by_user_id, Unset):
+            requested_by_user_id = UNSET
+        else:
+            requested_by_user_id = self.requested_by_user_id
+
         created_utc: str | Unset = UNSET
         if not isinstance(self.created_utc, Unset):
             created_utc = utc_text(self.created_utc)
@@ -219,6 +282,22 @@ class MemoryInput:
             field_dict["VesselId"] = vessel_id
         if tags is not UNSET:
             field_dict["Tags"] = tags
+        if memory_scope is not UNSET:
+            field_dict["MemoryScope"] = memory_scope
+        if employee_id is not UNSET:
+            field_dict["EmployeeId"] = employee_id
+        if pinned is not UNSET:
+            field_dict["Pinned"] = pinned
+        if from_untrusted is not UNSET:
+            field_dict["FromUntrusted"] = from_untrusted
+        if written_by_employee_id is not UNSET:
+            field_dict["WrittenByEmployeeId"] = written_by_employee_id
+        if written_by_user_id is not UNSET:
+            field_dict["WrittenByUserId"] = written_by_user_id
+        if lineage_id is not UNSET:
+            field_dict["LineageId"] = lineage_id
+        if requested_by_user_id is not UNSET:
+            field_dict["RequestedByUserId"] = requested_by_user_id
         if created_utc is not UNSET:
             field_dict["CreatedUtc"] = created_utc
         if last_update_utc is not UNSET:
@@ -350,6 +429,62 @@ class MemoryInput:
 
         tags = cast(list[str], d.pop("Tags", UNSET))
 
+        _memory_scope = d.pop("MemoryScope", UNSET)
+        memory_scope: MemoryScopeEnum | Unset
+        if isinstance(_memory_scope, Unset):
+            memory_scope = UNSET
+        else:
+            memory_scope = MemoryScopeEnum(_memory_scope)
+
+        def _parse_employee_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        employee_id = _parse_employee_id(d.pop("EmployeeId", UNSET))
+
+        pinned = d.pop("Pinned", UNSET)
+
+        from_untrusted = d.pop("FromUntrusted", UNSET)
+
+        def _parse_written_by_employee_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        written_by_employee_id = _parse_written_by_employee_id(d.pop("WrittenByEmployeeId", UNSET))
+
+        def _parse_written_by_user_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        written_by_user_id = _parse_written_by_user_id(d.pop("WrittenByUserId", UNSET))
+
+        def _parse_lineage_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        lineage_id = _parse_lineage_id(d.pop("LineageId", UNSET))
+
+        def _parse_requested_by_user_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        requested_by_user_id = _parse_requested_by_user_id(d.pop("RequestedByUserId", UNSET))
+
         _created_utc = d.pop("CreatedUtc", UNSET)
         created_utc: datetime.datetime | Unset
         if isinstance(_created_utc, Unset):
@@ -383,6 +518,14 @@ class MemoryInput:
             source_detail=source_detail,
             vessel_id=vessel_id,
             tags=tags,
+            memory_scope=memory_scope,
+            employee_id=employee_id,
+            pinned=pinned,
+            from_untrusted=from_untrusted,
+            written_by_employee_id=written_by_employee_id,
+            written_by_user_id=written_by_user_id,
+            lineage_id=lineage_id,
+            requested_by_user_id=requested_by_user_id,
             created_utc=created_utc,
             last_update_utc=last_update_utc,
         )

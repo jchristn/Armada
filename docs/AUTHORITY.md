@@ -124,6 +124,7 @@ that is only ever a person's has no MCP tool.
 | Authority | Grant authority. Create an executive or change who belongs to its office. Change the person an employee or executive answers to. Store a rule or a policy that lets commands run without asking, including `Bypass` on a captain or an employee and the `permissions` settings |
 | Identity | Create a user or a tenant. Set a user's password, email or role. Create, replace or reactivate a token, a Harbor or harness credential or an enrollment code. Change the remote access settings (`remoteControl`). Restore a backup or reset the server |
 | Secrets and tokens | Reveal a token. Lend a token an approval |
+| Triggers | Create, change, test or delete a trigger. The MCP tools for them exist so that an employee's call becomes a proposal; a person's token is refused ([TRIGGERS.md](TRIGGERS.md)) |
 | Guards | Release a freeze that a guard placed, even for an admin. No run of an employee releases any freeze. Changing guard or budget settings and extending a lineage past a limit are a person's too; today guard settings are set only in `settings.json`, and no route, tool or command changes them |
 
 Turning something down is not on the list. A token that may see a request may deny it, and needs no loan to do so.

@@ -202,7 +202,7 @@ namespace Armada.Tui.Screens.Operations
         {
             List<SelectOption<string>> options = new List<SelectOption<string>>();
             if (emptyLabel != null) options.Add(new SelectOption<string>("", _Context.Loc.T(emptyLabel)));
-            options.AddRange(Captains.OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).Select(c => new SelectOption<string>(c.Id, c.Name, c.Runtime + " / " + c.State)));
+            options.AddRange(Captains.OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).Select(c => new SelectOption<string>(c.Id, c.Name, c.Runtime + " / " + _Context.Loc.T(c.State.ToString()))));
             return options;
         }
 

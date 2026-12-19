@@ -29,9 +29,9 @@ namespace Test.Shared.Infrastructure
         private static readonly Regex _Delegated = new Regex(@"\b(OrderBy|OrderByClause|orderBy|orderClause|order)\b", RegexOptions.Compiled);
 
         // id, and the columns that are unique within what their query reads: a message's sequence in its thread, a revision of
-        // one employee or mission, a budget's execution key, the user of one office's members, the entity of one person's snoozes of a kind, the grouping key of a grouped query,
+        // one employee or mission, a budget's execution key, the user of one office's members, the entity of one person's snoozes of a kind, the employee or the task that is the primary key of its remote agent or A2A binding, the grouping key of a grouped query,
         // the release of a release run or workflow, a tool of one host, and the number of a change of one secret.
-        private static readonly Regex _Unique = new Regex(@"\b(id|idOrder|sequence|revision|revision_number|execution_key|user_id|conversation_id|vessel_id|fingerprint|path_id|rule_id|entity_id|directory|release_id|tool|change_number)\b", RegexOptions.Compiled);
+        private static readonly Regex _Unique = new Regex(@"\b(id|idOrder|sequence|revision|revision_number|execution_key|user_id|conversation_id|vessel_id|fingerprint|path_id|rule_id|entity_id|employee_id|task_id|directory|release_id|tool|change_number)\b", RegexOptions.Compiled);
 
         /// <summary>
         /// Find the paged queries of one file whose order is not total.

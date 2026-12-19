@@ -36,6 +36,7 @@ import LoadingValue from '../components/shared/LoadingValue';
 import ImportWizard from '../components/vessels/import/ImportWizard';
 import AskThreadList from '../components/ask/AskThreadList';
 import AskConversationHeader, { CAPTAIN_SELECT_ID } from '../components/ask/AskConversationHeader';
+import ArtifactsCard from '../components/artifacts/ArtifactsCard';
 import AskWorkStrip from '../components/ask/AskWorkStrip';
 import AskMessageList, { type AskMessageListHandle } from '../components/ask/AskMessageList';
 import AskComposer, { type AskComposerHandle } from '../components/ask/AskComposer';
@@ -945,6 +946,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive }: A
         )}
 
         <AskWorkStrip work={conv.trackedWork} onSelect={selectWork} />
+        {routeConversationId && <ArtifactsCard of={{ conversationId: routeConversationId }} strip />}
 
         {convError ? (
           <div className="ask-conv-error">

@@ -19,6 +19,8 @@ export const PUSH_CATEGORIES = [
   'RuntimeLogin',
   'ReleaseApproval',
   'KeyExpiry',
+  'Brief',
+  'WakeAttention',
 ] as const;
 
 export type PushCategory = (typeof PUSH_CATEGORIES)[number];

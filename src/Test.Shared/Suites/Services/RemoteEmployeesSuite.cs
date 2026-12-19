@@ -87,7 +87,7 @@ namespace Test.Shared.Suites.Services
         {
             using StandInRemoteAgent agent = await StandInRemoteAgent.StartAsync("Private Agent");
             await RemoteVault.AllowAsync(rig.Db, rig.Policy, EmployeeFixture.TenantA).ConfigureAwait(false);
-            await AssertThrowsAsync<ArgumentException>(() => rig.AddAsync(agent, DutyEnum.Judge), "loopback is private and not allowed");
+            await AssertThrowsAsync<OutboundUrlRefusedException>(() => rig.AddAsync(agent, DutyEnum.Judge), "a private address is refused as such, with the code OutboundUrlRefused");
             AssertEqual(0, agent.Received.Count);
         }
 
@@ -468,6 +468,7 @@ namespace Test.Shared.Suites.Services
             AssertTrue(await rig.Runner.TryTakeAsync(requeued!, default));
             Mission? failed = await rig.WaitAsync(mission.Id, m => m.Status == MissionStatusEnum.Failed);
             AssertEqual(MissionStatusEnum.Failed, failed?.Status, "failed when it is used up");
+            AssertContains("Unreachable remote employees used up (1 of 1)", failed?.FailureReason ?? "");
             AssertContains("not reached", (failed?.FailureReason ?? "").ToLowerInvariant());
         }
 

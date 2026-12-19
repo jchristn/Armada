@@ -50,6 +50,8 @@ namespace Test.Shared.Suites.Client
             await c.Artifacts.AttachAsync(stored.Id, ArtifactAttachmentKindEnum.Mission, mission.Id);
             AssertEqual(mission.Id, (await c.Artifacts.GetAsync(stored.Id))!.Attachments.Single().TargetId, "attached");
             AssertEqual(stored.Id, (await c.Artifacts.ListAsync(mission.Id))!.Objects.Single().Id, "found by its mission");
+            AssertEqual(0, (await c.Artifacts.EnumerateAsync(new EnumerationQuery { LineageId = "lin_none" }))!.Objects.Count, "no other lineage's");
+            AssertEqual(0, (await c.Artifacts.EnumerateAsync(new EnumerationQuery { ConversationId = "ath_none" }))!.Objects.Count, "no other conversation's");
 
             string secret = "ghp_" + new string('a', 18) + new string('B', 18);
             ArmadaApiException refused = await ClientContract.ExpectErrorAsync(() => c.Artifacts.UploadAsync("log.txt", Encoding.UTF8.GetBytes("token " + secret)), "a credential", 400, 400);
@@ -71,6 +73,7 @@ namespace Test.Shared.Suites.Client
             await c.ScratchWorkspaces.SaveFileAsync(made.Id, new WorkspaceSaveRequest { Path = "notes.txt", Content = "check the totals" });
             AssertEqual("check the totals", (await c.ScratchWorkspaces.GetFileAsync(made.Id, "notes.txt"))!.Content);
             AssertTrue((await c.ScratchWorkspaces.GetTreeAsync(made.Id))!.Entries.Any(e => e.Name == "notes.txt"), "in the tree");
+            AssertTrue((await c.ScratchWorkspaces.ListDirectoryAsync(made.Id)).Any(e => e.Name == "notes.txt"), "in the whole list");
             AssertEqual(1, (await c.ScratchWorkspaces.SearchAsync(made.Id, "totals"))!.Matches.Count, "found");
             await c.ScratchWorkspaces.CleanAsync(made.Id);
             AssertEqual(ScratchWorkspaceStatusEnum.Cleaned, (await c.ScratchWorkspaces.GetAsync(made.Id))!.Status);

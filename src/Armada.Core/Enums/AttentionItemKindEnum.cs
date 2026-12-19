@@ -50,6 +50,9 @@ namespace Armada.Core.Enums
         ReleaseApproval,
 
         /// <summary>The repositories a release left for a person.</summary>
-        Propagation
+        Propagation,
+
+        /// <summary>A standing order that a wake holds until a person answers, or one a person pauses or resumes.</summary>
+        StandingOrder
     }
 }

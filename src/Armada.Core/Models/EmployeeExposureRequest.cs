@@ -8,8 +8,9 @@ namespace Armada.Core.Models
     public class EmployeeExposureRequest
     {
         /// <summary>
-        /// The exposure: None, Tenant or Public.
+        /// The exposure: None, Tenant or Public. Required: a request without it, or with its name misspelled, is refused
+        /// instead of closing the employee.
         /// </summary>
-        public EmployeeExposureEnum Exposure { get; set; } = EmployeeExposureEnum.None;
+        public EmployeeExposureEnum? Exposure { get; set; } = null;
     }
 }

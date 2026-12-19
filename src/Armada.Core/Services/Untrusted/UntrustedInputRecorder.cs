@@ -18,7 +18,7 @@ namespace Armada.Core.Services.Untrusted
     public static class UntrustedInputRecorder
     {
         /// <summary>
-        /// Event type of a run that read untrusted input.
+        /// Event type of a mission run that read untrusted input.
         /// </summary>
         public const string EventType = "mission.untrusted_input";
 
@@ -31,6 +31,11 @@ namespace Armada.Core.Services.Untrusted
         /// Entity type of those events. It holds nothing else, so one read by entity answers whether a conversation has any.
         /// </summary>
         public const string ConversationEntity = "conversation_untrusted_input";
+
+        /// <summary>
+        /// Event type of a turn, of a conversation or of a wake, that read untrusted input.
+        /// </summary>
+        public const string TurnEventType = "turn.untrusted_input";
 
         private const string _Header = "[UntrustedInputRecorder] ";
         private static readonly Regex _Label = new Regex(@"\[UNTRUSTED [^|\]]+\| (?<label>[^:\]]+)", RegexOptions.Compiled);
@@ -99,24 +104,64 @@ namespace Armada.Core.Services.Untrusted
             ArgumentNullException.ThrowIfNull(logging);
             ArgumentNullException.ThrowIfNull(mission);
             if (sources == null || sources.Count == 0) return;
+            ArmadaEvent evt = new ArmadaEvent(EventType, Text(where, sources));
+            evt.TenantId = mission.TenantId;
+            evt.UserId = mission.UserId;
+            evt.EntityType = "mission";
+            evt.EntityId = mission.Id;
+            evt.CaptainId = mission.CaptainId;
+            evt.MissionId = mission.Id;
+            evt.VesselId = mission.VesselId;
+            evt.VoyageId = mission.VoyageId;
+            evt.EmployeeId = mission.EmployeeId;
+            evt.LineageId = mission.LineageId;
+            await StoreAsync(database, logging, evt, where, sources, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Record the sources a turn was given: what a trigger delivered, an untrusted note, a file. Records nothing when there
+        /// are none, and never fails the turn.
+        /// </summary>
+        /// <param name="database">Database.</param>
+        /// <param name="logging">Logging.</param>
+        /// <param name="turn">Turn.</param>
+        /// <param name="where">Where they were given: <c>prompt</c>, <c>tool_servers</c> or <c>artifact</c>.</param>
+        /// <param name="sources">What they are.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when database, logging or turn is null.</exception>
+        public static async Task RecordAsync(DatabaseDriver database, LoggingModule logging, Turn turn, string where, IReadOnlyCollection<string> sources, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(database);
+            ArgumentNullException.ThrowIfNull(logging);
+            ArgumentNullException.ThrowIfNull(turn);
+            if (sources == null || sources.Count == 0) return;
+            ArmadaEvent evt = new ArmadaEvent(TurnEventType, Text(where, sources));
+            evt.TenantId = String.IsNullOrEmpty(turn.TenantId) ? null : turn.TenantId;
+            evt.UserId = String.IsNullOrEmpty(turn.UserId) ? null : turn.UserId;
+            evt.EntityType = "turn";
+            evt.EntityId = turn.Id;
+            evt.CaptainId = turn.CaptainId;
+            evt.EmployeeId = turn.EmployeeId;
+            evt.LineageId = turn.LineageId;
+            await StoreAsync(database, logging, evt, where, sources, token).ConfigureAwait(false);
+        }
+
+        private static string Text(string where, IReadOnlyCollection<string> sources)
+        {
+            return "Read untrusted input (" + where + "): " + String.Join(", ", sources.Take(20));
+        }
+
+        private static async Task StoreAsync(DatabaseDriver database, LoggingModule logging, ArmadaEvent evt, string where, IReadOnlyCollection<string> sources, CancellationToken token)
+        {
             try
             {
-                ArmadaEvent evt = new ArmadaEvent(EventType, "Read untrusted input (" + where + "): " + String.Join(", ", sources.Take(20)));
-                evt.TenantId = mission.TenantId;
-                evt.UserId = mission.UserId;
-                evt.EntityType = "mission";
-                evt.EntityId = mission.Id;
-                evt.CaptainId = mission.CaptainId;
-                evt.MissionId = mission.Id;
-                evt.VesselId = mission.VesselId;
-                evt.VoyageId = mission.VoyageId;
-                evt.EmployeeId = mission.EmployeeId;
                 evt.Payload = JsonSerializer.Serialize(new UntrustedInputPayload { Where = where, Sources = sources.Take(100).ToList() });
                 await database.Events.CreateAsync(evt, token).ConfigureAwait(false);
             }
             catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
             {
-                logging.Warn(_Header + "could not record untrusted input of mission " + mission.Id + ": " + ex.Message);
+                logging.Warn(_Header + "could not record untrusted input of " + evt.EntityType + " " + evt.EntityId + ": " + ex.Message);
             }
         }
     }

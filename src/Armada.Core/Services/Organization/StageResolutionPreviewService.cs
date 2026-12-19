@@ -7,6 +7,7 @@ namespace Armada.Core.Services.Organization
     using System.Threading.Tasks;
     using Armada.Core.Authorization;
     using Armada.Core.Database;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
 
     /// <summary>
@@ -74,15 +75,26 @@ namespace Armada.Core.Services.Organization
             StageResolutionPreview preview = new StageResolutionPreview { PipelineId = found.Id, PipelineName = found.Name, DispatchingEmployeeId = dispatcherId };
             foreach (PipelineStage stage in found.Stages.OrderBy(s => s.Order))
             {
-                StageEmployeeResolution resolution = await resolver.ResolveAsync(new StageEmployeeRequest
+                StageEmployeeResolution resolution;
+                try
                 {
-                    TenantId = tenantId,
-                    UserId = caller.UserId,
-                    Employee = String.IsNullOrWhiteSpace(request.Employee) ? null : request.Employee.Trim(),
-                    Duty = request.Duty,
-                    Stage = stage,
-                    DispatchingEmployeeId = dispatcherId
-                }, token).ConfigureAwait(false);
+                    resolution = await resolver.ResolveAsync(new StageEmployeeRequest
+                    {
+                        TenantId = tenantId,
+                        UserId = caller.UserId,
+                        Employee = String.IsNullOrWhiteSpace(request.Employee) ? null : request.Employee.Trim(),
+                        Duty = request.Duty,
+                        Stage = stage,
+                        DispatchingEmployeeId = dispatcherId
+                    }, token).ConfigureAwait(false);
+                }
+                catch (NoEmployeeForDutyException ex)
+                {
+                    // The preview says which stage nobody would do; the dispatch is what is refused.
+                    preview.Stages.Add(new StageResolutionLine { Order = stage.Order, Duty = ex.Duty, EmployeeName = stage.EmployeeName, Source = StageEmployeeSourceEnum.None, Explanation = ex.Message });
+                    continue;
+                }
+
                 preview.Stages.Add(new StageResolutionLine
                 {
                     Order = stage.Order,

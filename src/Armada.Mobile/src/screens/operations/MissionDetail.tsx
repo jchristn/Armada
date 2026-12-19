@@ -62,6 +62,10 @@ import { ReviewSheet } from './mission/ReviewSheet';
 import { DecisionStatus } from '../../components/approvals/DecisionStatus';
 import { useApprovals } from '../../notifications/ApprovalsContext';
 import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';
+import { PlanSlices } from '../../components/plan/PlanSlices';
+import { MissionAnswer } from './mission/MissionAnswer';
+import { MissionArtifacts } from '../artifacts/MissionArtifacts';
+import { usesRepository, WORKSPACE_KIND_TEXT } from '@dashboard/lib/workspaceKinds';
 import { TransitionSheet } from './mission/TransitionSheet';
 import { externalUrl, openExternalUrl } from '../../lib/externalLinks';
 import { BlackBoxPanel } from '../blackbox/BlackBoxPanel';
@@ -114,9 +118,10 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
   const reloadMission = missionQuery.reload;
   useLiveRefresh(['mission.'], () => { void reloadMission(); });
 
-  // The landing preview follows every change to the mission (the dashboard reloads it with the mission).
+  // The landing preview follows every change to the mission (the dashboard reloads it with the mission). It waits for the
+  // mission, because work without a repository has none.
   const previewQuery = useQuery(
-    () => getMissionLandingPreview(id).catch(() => null),
+    () => (!mission || !usesRepository(mission) ? Promise.resolve(null) : getMissionLandingPreview(id).catch(() => null)),
     [id, mission?.lastUpdateUtc ?? ''],
   );
   const linkedQuery = useQuery(async () => {
@@ -162,7 +167,10 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
       />
     );
   }
-  const state = landing ?? missionLandingState(mission, null);
+  // Work without a repository has no branch, changes, checks or landing, so none of their places are shown.
+  const inRepository = usesRepository(mission);
+  const landingState = landing ?? missionLandingState(mission, null);
+  const state = inRepository ? landingState : { ...landingState, showLand: false, showManualMerge: false };
 
   const land = () => run(
     () => retryMissionLanding(mission.id),
@@ -264,7 +272,7 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
     { key: 'edit', label: t('Edit'), icon: 'create-outline', onPress: () => setEditOpen(true) },
     ...(state.canResolveReview ? [{ key: 'review', label: t('Resolve Review'), icon: 'checkmark-done-outline' as const, onPress: () => setReviewOpen(true) }] : []),
     ...(state.canMarkComplete ? [{ key: 'complete', label: t('Mark Complete'), icon: 'checkmark-circle-outline' as const, onPress: markComplete }] : []),
-    { key: 'diff', label: t('View Diff'), icon: 'git-compare-outline', onPress: () => setTab('diff') },
+    ...(inRepository ? [{ key: 'diff', label: t('View Diff'), icon: 'git-compare-outline' as const, onPress: () => setTab('diff') }] : []),
     { key: 'log', label: t('View Log'), icon: 'document-text-outline', onPress: () => setTab('log') },
     { key: 'instructions', label: t('View Instructions'), icon: 'reader-outline', onPress: () => setTab('instructions') },
     ...(mission.vesselId ? [{ key: 'check', label: t('Run Check'), icon: 'shield-checkmark-outline' as const, onPress: runCheck }] : []),
@@ -277,6 +285,7 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
     { key: 'delete', label: t('Delete'), icon: 'trash-outline', danger: true, onPress: remove },
   ];
 
+  const shownTab = tab === 'diff' && !inRepository ? 'overview' : tab;
   const linked = linkedQuery.data ?? { checks: [], deployments: [] };
   const dateRow = (label: string, utc: string | null | undefined) => (
     <KeyValueRow label={label} value={utc ? `${formatRelativeTime(utc)} (${formatDateTime(utc)})` : '-'} />
@@ -322,7 +331,10 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
       {mission.status === 'Pending' && mission.assignmentBlocker ? <AssignmentBlockerCard blocker={mission.assignmentBlocker} onOpen={open} /> : null}
 
       {state.canResolveReview ? <CliPermissionCountdown expiresUtc={mission.reviewDeadlineUtc} active /> : null}
-      <LandingPreviewCard preview={previewQuery.data ?? null} loading={previewQuery.loading} landing={state} branchName={mission.branchName} />
+      {mission.duty === 'Plan' ? <PlanSlices missionId={mission.id} style="section" /> : null}
+      {inRepository ? null : <MissionAnswer output={mission.agentOutput} />}
+      <MissionArtifacts missionId={mission.id} expected={!inRepository} onOpen={open} />
+      {inRepository ? <LandingPreviewCard preview={previewQuery.data ?? null} loading={previewQuery.loading} landing={state} branchName={mission.branchName} /> : null}
 
       {mission.prUrl ? (
         <PullRequestCard prUrl={mission.prUrl} evidence={prQuery.data ?? null} loading={prQuery.loading || prQuery.refreshing} onRefresh={() => void prQuery.refresh()} />
@@ -349,7 +361,8 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
         <KeyValueRow label={t('Reviewed By')} value={mission.reviewedByUserId} mono />
         <KeyValueRow label={t('Priority')} value={mission.priority} />
         <KeyValueRow label={t('Voyage')} value={mission.voyageId} mono onPress={mission.voyageId ? () => open(`/voyages/${mission.voyageId}`) : undefined} />
-        <KeyValueRow label={t('Vessel')} value={mission.vesselId ? names.vesselName(mission.vesselId) : null} onPress={mission.vesselId ? () => open(`/vessels/${mission.vesselId}`) : undefined} />
+        {inRepository ? null : <KeyValueRow label={t('Works on')} value={t(WORKSPACE_KIND_TEXT[mission.workspaceKind!])} testID="mission-workspace" />}
+        {inRepository || mission.vesselId ? <KeyValueRow label={t('Vessel')} value={mission.vesselId ? names.vesselName(mission.vesselId) : null} onPress={mission.vesselId ? () => open(`/vessels/${mission.vesselId}`) : undefined} /> : null}
         <KeyValueRow
           label={t('Preferred Captain')}
           value={mission.requestedCaptainId
@@ -368,18 +381,18 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
         {mission.status === 'WorkProduced' && mission.dependsOnMissionId === null && mission.employeeName && mission.employeeName !== 'Worker' ? (
           <KeyValueRow label={t('Pipeline Status')} value={t('Work complete -- handed off to the next pipeline stage')} />
         ) : null}
-        <KeyValueRow label={t('Branch Name')} value={mission.branchName} mono />
-        <KeyValueRow label={t('Dock')} value={mission.dockId} mono onPress={mission.dockId ? () => open(`/docks/${mission.dockId}`) : undefined} />
+        {inRepository ? <KeyValueRow label={t('Branch Name')} value={mission.branchName} mono /> : null}
+        {inRepository ? <KeyValueRow label={t('Dock')} value={mission.dockId} mono onPress={mission.dockId ? () => open(`/docks/${mission.dockId}`) : undefined} /> : null}
         <KeyValueRow label={t('Process ID')} value={mission.processId} />
-        <KeyValueRow label={t('PR URL')} value={mission.prUrl} onPress={externalUrl(mission.prUrl) ? () => void openExternalUrl(mission.prUrl) : undefined} />
-        <KeyValueRow label={t('Commit Hash')} value={mission.commitHash} mono />
+        {inRepository ? <KeyValueRow label={t('PR URL')} value={mission.prUrl} onPress={externalUrl(mission.prUrl) ? () => void openExternalUrl(mission.prUrl) : undefined} /> : null}
+        {inRepository ? <KeyValueRow label={t('Commit Hash')} value={mission.commitHash} mono /> : null}
         {dateRow(t('Created'), mission.createdUtc)}
         {dateRow(t('Started'), mission.startedUtc)}
         {dateRow(t('Completed'), mission.completedUtc)}
         <KeyValueRow label={t('Total Runtime')} value={formatMissionDuration(mission.totalRuntimeMs, t)} />
         {dateRow(t('Last Updated'), mission.lastUpdateUtc)}
-        <KeyValueRow label={t('Linked Checks')} value={linked.checks.length} />
-        <KeyValueRow label={t('Linked Deployments')} value={linked.deployments.length} />
+        {inRepository ? <KeyValueRow label={t('Linked Checks')} value={linked.checks.length} /> : null}
+        {inRepository ? <KeyValueRow label={t('Linked Deployments')} value={linked.deployments.length} /> : null}
       </Section>
 
       {missionMayHaveBlackBox(mission.status, mission.failureReason) ? (
@@ -449,19 +462,19 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
         </View>
         <SegmentedControl<MissionDetailTab>
           label={t('Mission sections')}
-          value={tab}
+          value={shownTab}
           onChange={setTab}
           options={[
             { value: 'overview', label: t('Overview'), testID: 'mission-tab-overview' },
-            { value: 'diff', label: t('Diff'), testID: 'mission-tab-diff' },
+            ...(inRepository ? [{ value: 'diff' as const, label: t('Diff'), testID: 'mission-tab-diff' }] : []),
             { value: 'log', label: t('Log'), testID: 'mission-tab-log' },
             { value: 'instructions', label: t('Instructions'), testID: 'mission-tab-instructions' },
           ]}
         />
       </View>
       <View style={styles.fill}>
-        {tab === 'overview' ? overview : null}
-        {tab === 'diff' ? <MissionDiffTab id={mission.id} /> : null}
+        {shownTab === 'overview' ? overview : null}
+        {shownTab === 'diff' ? <MissionDiffTab id={mission.id} /> : null}
         {tab === 'log' ? (
           <MissionLogTab id={mission.id} completed={isMissionLogCompleted(mission.status)} onMissionRefresh={() => void reloadMission()} />
         ) : null}

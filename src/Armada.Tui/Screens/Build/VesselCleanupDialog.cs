@@ -366,7 +366,7 @@ namespace Armada.Tui.Screens.Build
         private static string TitleOf(OpsScreen? screen, string vesselName)
         {
             string name = vesselName ?? "";
-            return screen != null ? screen.Tr("Cleanup: {{name}}", LocalizationArgs.Of("name", name)) : "Cleanup: " + name;
+            return (screen?.Context.Loc ?? new LocalizationService()).T("Cleanup: {{name}}", LocalizationArgs.Of("name", name));
         }
 
         private static List<VesselCleanupDispositionEnum> Groups()
@@ -529,7 +529,7 @@ namespace Armada.Tui.Screens.Build
         {
             List<string> parts = new List<string>();
             if (!String.IsNullOrEmpty(r.VoyageId)) parts.Add(T("Voyage") + " " + r.VoyageId);
-            if (!String.IsNullOrEmpty(r.MissionId)) parts.Add(T("Mission") + " " + r.MissionId + (r.MissionStatus.HasValue ? " (" + r.MissionStatus.Value + ")" : ""));
+            if (!String.IsNullOrEmpty(r.MissionId)) parts.Add(T("Mission") + " " + r.MissionId + (r.MissionStatus.HasValue ? " (" + T(r.MissionStatus.Value.ToString()) + ")" : ""));
             if (!String.IsNullOrEmpty(r.DockId) && r.ResourceType != VesselCleanupResourceTypeEnum.Dock) parts.Add(T("Dock") + " " + r.DockId);
             if (!String.IsNullOrEmpty(r.CaptainId)) parts.Add(T("Captain") + " " + r.CaptainId);
             parts.Add(!String.IsNullOrEmpty(r.HarborId) ? T("Harbor") + " " + r.HarborId : T("Admiral host"));

@@ -248,6 +248,29 @@ a run that already has the value keeps it until it ends, so also replace the val
 Captains and checks inherit no variable whose name starts with `ARMADA_`. A check that read one, such as `ARMADA_DATA_DIR`, has
 to name it as a secret or get it under another name.
 
+### Triggers
+
+A trigger's address takes posts with no credential; its signing secret is the proof, kept in the vault as
+`trigger.<id>`. Put the Admiral behind TLS before you give a sender the address. A sender's clock must be within 300
+seconds of the Admiral's. A delivery over 256 KiB is refused, each trigger takes at most its `RatePerMinute` (600 at most),
+and a hosted tenant at most 600 a minute across its triggers and at most `MaxTriggers` triggers. `armada trigger fires
+<name>` shows what each delivery was answered and what it started; `armada doctor` warns about a trigger with no secret
+or whose recent deliveries all failed. Escalation rules are gone: an Event trigger on `mission.failed`, `captain.stalled`,
+`mission.stage_over_budget`, `pool.exhausted` or `mission.recovery_exhausted` wakes an employee instead, and a
+notification endpoint ([NOTIFICATIONS.md](NOTIFICATIONS.md)) tells a person. See [TRIGGERS.md](TRIGGERS.md).
+
+### Standing orders
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `wakes.enabled` | `true` | Whether this Admiral runs the wake scheduler |
+| `wakes.minIntervalMinutes` | 15 | Shortest interval of an order that names none. No order wakes more often than every 5 minutes |
+| `wakes.maxIntervalHours` | 24 | Longest interval of an order that names none. No order waits longer than 168 hours |
+| `wakes.maxConcurrent` | 4 | Wakes of one tenant that run at once. The rest wait their turn |
+
+One Admiral holds the scheduler's lease; `armada doctor` says which and how late the oldest wake is. Tenants with wakes due
+together are served in turn. See [STANDING_ORDERS.md](STANDING_ORDERS.md).
+
 ### Access settings
 
 | Setting | Default | Meaning |
@@ -276,6 +299,11 @@ fills a disk.
 | Harbor metrics: ended Harbor job records, per-minute link samples, and link events (each Harbor's latest event is kept) | `retention.jobRetentionDays` (0 disables) | 30 days |
 | Finished vessel import batches | `retention.importBatchRetentionDays` (0 disables) | 90 days |
 | Decided, expired, or cancelled CLI permission requests (pending ones are kept; a deleted conversation takes its requests with it) | `retention.cliPermissionRequestRetentionDays` (0 disables) | 90 days |
+| Disposed items of employees' inboxes (open items are kept) | `retention.inboxItemRetentionDays` (0 disables) | 90 days |
+| Ended wakes of standing orders (the 5 latest of each order are kept) | `retention.wakeRetentionDays` (0 disables) | 90 days |
+| Fires of triggers (one that still waits is kept) | `retention.triggerFireRetentionDays` (0 disables) | 90 days |
+| Finished deliveries to notification endpoints | `retention.notificationDeliveryRetentionDays` (0 disables) | 90 days |
+| Reports and briefs: archived first, then deleted | `retention.reportArchiveAfterDays` (0 never archives), `retention.reportDeleteAfterDays` (0 keeps them) | archived at 90 days, never deleted |
 | Pre-migration database backups (the backup of the upgrade to 2.0 is not counted and never deleted) | `database.migrationBackupRetentionCount` | 5 |
 | Black box entries (pinned entries are kept; see [Black box retention and storage](#black-box-retention-and-storage)) | `blackBox.retention.*` | 180 days; 30 days after resolution; 1000 per vessel; 1 GB in total |
 
@@ -747,6 +775,37 @@ An employee with the `PostOutward` authority writes on GitHub ([PUBLISHING.md](P
 |---|---|---|
 | `Outward.MaxPostsPerHour` | `20` | The most posts an hour to one channel, from everyone together |
 | `Outward.Footer` | `true` | End an employee's post with a line that says an AI agent wrote it |
+
+## Employee memory and session continuity
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `memory.pinnedNotesPerEmployee` | 10 (1 to 50) | Pinned notes an employee may own |
+| `memory.pinnedBytesPerEmployee` | 4096 (256 to 32768) | Bytes of pinned notes an employee may own, and the size of the pinned notes section of a `Current` prompt (half for `Lean`, a quarter for `Compact`) |
+| `memory.lessonsAtLineageClose` | true | Closing a lineage writes lessons into the notes of the employees whose missions in it taught something |
+| `memory.lessonMaxBytes` | 1024 (128 to 8192) | Longest lesson |
+| `executives.resumeSessions` | false | Conversation turns of a Claude Code captain on the Admiral's host continue the session of the last turn and send only what is new |
+
+Watch `armada_memory_injected_tokens` for what pinned notes add to prompts, and `armada_sessions_prompt_chars` by `outcome`
+for what continued sessions save. Lessons are notes with `SourceKind` `Lesson`; `armada employee memory list <name> --key
+lesson/...` shows them, and `remove` deletes one. See [EMPLOYEE_MEMORY.md](EMPLOYEE_MEMORY.md).
+
+## Notifications, inboxes and reports
+
+Notification endpoints post signed JSON events to addresses a tenant admin chose (`armada notify`); each person's
+delivery preferences decide which Needs You items push. Employees' inboxes, desks, reports and briefs are records the
+Admiral keeps. See [NOTIFICATIONS.md](NOTIFICATIONS.md) and [REPORTS_AND_BRIEFS.md](REPORTS_AND_BRIEFS.md).
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `notificationEndpoints.missionOverdueMinutes` | 120 (5 to 10,080) | When a running mission counts as overdue (`mission.overdue`) |
+| `notificationEndpoints.poolExhaustedMinutes` | 10 (1 to 1,440) | How long a mission waits with no free captain before `pool.exhausted` |
+| `notificationEndpoints.maxAttempts` | 5 (1 to 10) | Attempts before a delivery fails |
+| `notificationEndpoints.requestTimeoutSeconds` | 10 (1 to 60) | How long one attempt waits for an answer |
+
+An endpoint's address passes the outbound address policy at every attempt, so a private address needs its network
+allowed (`PUT /api/v1/outbound/allowed-networks`). Deliveries that were queued when the Admiral stopped are sent after it
+starts. `POST /api/v1/notification-endpoints/{id}/deliveries/enumerate` shows each attempt's status and error.
 
 ## A2A, peers and remote employees
 

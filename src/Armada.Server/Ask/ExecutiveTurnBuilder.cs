@@ -14,6 +14,7 @@ namespace Armada.Server.Ask
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Services.Localization;
     using Armada.Core.Services.Untrusted;
+    using Armada.Core.Settings;
     using SyslogLogging;
 
     /// <summary>
@@ -41,11 +42,26 @@ namespace Armada.Server.Ask
             "Tell the user the outcome in two to four sentences: lead with the result (for example how many tests passed, what failed and why, or where the change landed). "
             + "Suggest one next step only if something failed. Do not start new work or propose actions; use a read-only tool only if you need one more detail.";
 
+        /// <summary>
+        /// Memory settings, which size the pinned notes section. Never null; setting null restores the defaults.
+        /// </summary>
+        public MemorySettings Memory
+        {
+            get => _Memory;
+            set => _Memory = value ?? new MemorySettings();
+        }
+
+        /// <summary>
+        /// The desks the organization section is written from (AG-5.4), or null to build each desk for the turn.
+        /// </summary>
+        public DeskService? Desks { get; set; } = null;
+
         #endregion
 
         #region Private-Members
 
         private readonly string _Header = "[ExecutiveTurnBuilder] ";
+        private MemorySettings _Memory = new MemorySettings();
         private readonly DatabaseDriver _Database;
         private readonly IPromptTemplateService? _Templates;
         private readonly LoggingModule _Logging;
@@ -97,11 +113,52 @@ namespace Armada.Server.Ask
             // The built-in executive's template is the system text itself; any other is what the executive adds to it.
             bool isSystem = String.Equals(templateName, EmployeeSeedService.ExecutiveTemplateName, StringComparison.OrdinalIgnoreCase);
             string? system = isSystem ? own : await TemplateAsync(EmployeeSeedService.ExecutiveTemplateName, token).ConfigureAwait(false);
+            // A wake brings the pinned notes in its own text, so they are not said twice.
+            bool notesInNote = note != null && note.Contains(EmployeeNotesSection.PromptHeading, StringComparison.Ordinal);
+            string notes = notesInNote ? "" : await NotesAsync(executive, token).ConfigureAwait(false);
             string prompt = BuildPrompt(conversation, captain, history, note, system, await BuildFocusAsync(conversation).ConfigureAwait(false),
                 await PersonLocale.PromptLineForAsync(_Database, turn.UserId, token).ConfigureAwait(false),
-                isSystem ? null : own, await OrganizationAsync(executive, token).ConfigureAwait(false), await SpeakersAsync(history, token).ConfigureAwait(false));
+                isSystem ? null : own, await OrganizationAsync(executive, token).ConfigureAwait(false) + notes, await SpeakersAsync(history, token).ConfigureAwait(false));
             await UntrustedInputRecorder.RecordConversationAsync(_Database, _Logging, turn.TenantId, conversation.Id, "prompt", UntrustedInputRecorder.SourcesOf(prompt), token).ConfigureAwait(false);
             return prompt;
+        }
+
+        /// <summary>
+        /// The prompt of a turn that continues the harness session of the last one (AG-5.13): only the messages the session has
+        /// not seen and Armada's note. The instructions, the organization, the pinned notes and the history are in the session.
+        /// </summary>
+        /// <param name="unseen">Messages the session has not seen, oldest first.</param>
+        /// <param name="note">What Armada tells the executive, or null.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The prompt.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when unseen is null.</exception>
+        public async Task<string> BuildResumeAsync(List<ConversationMessage> unseen, string? note, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(unseen);
+            return BuildResumePrompt(unseen, note, await SpeakersAsync(unseen, token).ConfigureAwait(false));
+        }
+
+        /// <summary>
+        /// Write the prompt of a turn that continues a harness session: the messages the session has not seen and Armada's note.
+        /// </summary>
+        /// <param name="unseen">Messages the session has not seen, oldest first.</param>
+        /// <param name="note">What Armada tells the executive, or null.</param>
+        /// <param name="speakers">Names of the people who speak, by user id, when there is more than one; else null.</param>
+        /// <returns>The prompt.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when unseen is null.</exception>
+        public static string BuildResumePrompt(List<ConversationMessage> unseen, string? note, IReadOnlyDictionary<string, string>? speakers = null)
+        {
+            ArgumentNullException.ThrowIfNull(unseen);
+            StringBuilder builder = new StringBuilder();
+            builder.AppendLine("The conversation continues. New since your last reply:");
+            foreach (ConversationMessage message in unseen)
+            {
+                if (String.IsNullOrWhiteSpace(message.ContentText)) continue;
+                builder.AppendLine(Speaker(message, speakers) + ": " + Clip(message.ContentText.Trim(), 8000));
+            }
+
+            if (!String.IsNullOrWhiteSpace(note)) builder.AppendLine().AppendLine("Armada: " + note!.Trim());
+            return builder.ToString().TrimEnd();
         }
 
         /// <summary>
@@ -296,12 +353,29 @@ namespace Armada.Server.Ask
             if (executive == null) return null;
             try
             {
-                return await OrganizationSection.BuildAsync(_Database, executive, token).ConfigureAwait(false);
+                return Desks != null
+                    ? await OrganizationSection.BuildAsync(Desks, executive, token).ConfigureAwait(false)
+                    : await OrganizationSection.BuildAsync(_Database, executive, token).ConfigureAwait(false);
             }
             catch (Exception ex) when (!(ex is OperationCanceledException))
             {
                 _Logging.Warn(_Header + "could not write the organization section of " + executive.Id + ": " + ex.Message);
                 return null;
+            }
+        }
+
+        private async Task<string> NotesAsync(Employee? executive, CancellationToken token)
+        {
+            if (executive == null) return "";
+            try
+            {
+                EmployeeMemoryService memory = new EmployeeMemoryService(_Database, _Memory, _Logging);
+                return await EmployeeNotesSection.BuildAsync(memory, _Memory, executive.TenantId, executive.Id, PromptVariantEnum.Current, MemoryTelemetry.OriginTurn, token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException))
+            {
+                _Logging.Warn(_Header + "could not write the pinned notes of " + executive.Id + ": " + ex.Message);
+                return "";
             }
         }
 

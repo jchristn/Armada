@@ -56,6 +56,18 @@ namespace Armada.Core.Models
         /// <summary>A test push sent from POST /api/v1/push/devices/{id}/test.</summary>
         public const string Test = "test";
 
+        /// <summary>A brief filed for its owner.</summary>
+        public const string Brief = "brief";
+
+        /// <summary>A wake needs a person (category WakeAttention); opens the standing order.</summary>
+        public const string WakeAttention = "wake_attention";
+
+        /// <summary>Armada paused a standing order whose wakes kept failing (category WakeAttention); opens the order.</summary>
+        public const string StandingOrderPaused = "standing_order_paused";
+
+        /// <summary>A data-only message that withdraws an earlier push answered on another device.</summary>
+        public const string Withdrawn = "withdrawn";
+
         /// <summary>The iOS notification category the app registers with Approve and Deny actions.</summary>
         public const string ApproveDenyCategoryId = "armada_approve_deny";
 

@@ -62,7 +62,8 @@ def sync(
      Answers an item of any kind with one of its options, through the same service as the kind's own
     route. review and deployment_approval take approve and deny; proposal takes approve,
     approve_and_allow and deny; cli_permission takes allow_once, allow_for_conversation,
-    allow_and_remember and deny; landing_failed takes retry_landing; failed takes restart; model_alert
+    allow_and_remember and deny; landing_failed takes retry_landing; failed takes restart;
+    wake_attention takes resume and pause, which answer the standing order the wake holds; model_alert
     takes apply (with Choice, the suggested action) and ignore. approve_and_allow also gives the
     employee the authority StandingAllow states: it needs an elevated session and Confirm true, and
     takes ExpiresUtc. 400 for an option the kind does not declare, 409 when the item no longer waits.
@@ -98,7 +99,8 @@ async def asyncio(
      Answers an item of any kind with one of its options, through the same service as the kind's own
     route. review and deployment_approval take approve and deny; proposal takes approve,
     approve_and_allow and deny; cli_permission takes allow_once, allow_for_conversation,
-    allow_and_remember and deny; landing_failed takes retry_landing; failed takes restart; model_alert
+    allow_and_remember and deny; landing_failed takes retry_landing; failed takes restart;
+    wake_attention takes resume and pause, which answer the standing order the wake holds; model_alert
     takes apply (with Choice, the suggested action) and ignore. approve_and_allow also gives the
     employee the authority StandingAllow states: it needs an elevated session and Confirm true, and
     takes ExpiresUtc. 400 for an option the kind does not declare, 409 when the item no longer waits.

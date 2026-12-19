@@ -33,7 +33,6 @@ namespace Armada.Core.Services
         private readonly System.Collections.Concurrent.ConcurrentDictionary<string, List<long>> _CaptainCrashTimes;
         private readonly ICaptainService _Captains;
         private readonly DatabaseDriver _Database;
-        private readonly IEscalationService? _Escalation;
         private readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> _IterationLimitExits;
         private readonly LoggingModule _Logging;
         private readonly ICaptainLoginVerifier? _LoginVerifier;
@@ -60,7 +59,6 @@ namespace Armada.Core.Services
             _CaptainCrashTimes = admiral.CaptainCrashTimes;
             _Captains = admiral.Captains;
             _Database = admiral.Database;
-            _Escalation = admiral.Escalation;
             _IterationLimitExits = admiral.IterationLimitExits;
             _Logging = admiral.Logging;
             _LoginVerifier = admiral.LoginVerifier;
@@ -497,14 +495,6 @@ namespace Armada.Core.Services
 
             await _Database.Captains.TryReleaseFromMissionAsync(captain.Id, missionId, token,
                 emptyState: captainUnavailable ? CaptainStateEnum.Stalled : null).ConfigureAwait(false);
-
-            if (_Escalation != null)
-            {
-                // Every terminal failure is MissionFailed, keyed by the mission. RecoveryExhausted fires only when the
-                // recovery coordinator uses up an incident's rescue budget (RS-5.9).
-                await _Escalation.FireAsync(EscalationTriggerEnum.MissionFailed, missionId,
-                    "Captain " + captain.Id + " failed mission " + missionId + " (" + failureReason + ")", token).ConfigureAwait(false);
-            }
 
             string signalMessage = "Mission " + missionId + " failed: " + failureReason;
             if (captainUnavailable)

@@ -749,8 +749,9 @@ namespace Armada.Tui.Widgets
                     : State == GridStateEnum.Error ? "! " + T("Failed to load") + ": " + (ErrorMessage ?? "") + "  (F5 " + T("Retry") + ")"
                     : T(EmptyText);
                 CellStyle style = State == GridStateEnum.Error ? Theme.Error : Theme.Muted;
-                int my = Math.Min(height - 1 - pagingRows, 1 + _BodyHeight / 2);
-                SurfaceText.Draw(surface, Math.Max(0, (width - TextCells.Width(message)) / 2), my, message, style, width);
+                List<string> lines = TextCells.Wrap(message, Math.Max(1, width - 2)).Take(Math.Max(1, _BodyHeight)).ToList();
+                int top = Math.Max(1, Math.Min(height - pagingRows - lines.Count, 1 + (_BodyHeight - lines.Count + 1) / 2));
+                for (int i = 0; i < lines.Count; i++) SurfaceText.Draw(surface, Math.Max(0, (width - TextCells.Width(lines[i])) / 2), top + i, lines[i], style, width);
             }
             else
             {
@@ -912,6 +913,9 @@ namespace Armada.Tui.Widgets
             List<int> flex = included.Where(i => !cols[i].Width.HasValue && !(_Compact && cols[i].CompactWidth.HasValue)).ToList();
             List<int> comfortNeed = flex.Select(i => i == primary ? 0 : Math.Max(0, Math.Min(content[i], Math.Max(cols[i].MinWidth, FlexComfortWidth)) - widths[i])).ToList();
             leftover -= Grow(widths, flex, comfortNeed, leftover);
+            // Fixed widths are chosen for English text: a column with a translated title may grow to show its words whole.
+            List<int> translated = included.Where(i => cols[i].Width.HasValue && !cols[i].IsIdentifier && !_Compact && T(cols[i].Title) != cols[i].Title).ToList();
+            leftover -= Grow(widths, translated, translated.Select(i => Math.Max(0, content[i] - widths[i])).ToList(), leftover);
             List<int> ampleNeed = flex.Select(i => Math.Max(0, Math.Min(content[i], i == primary ? PrimaryComfortWidth + FlexAmpleWidth : FlexAmpleWidth) - widths[i])).ToList();
             leftover -= Grow(widths, flex, ampleNeed, leftover);
             List<int> contentNeed = flex.Select(i => Math.Max(0, content[i] - widths[i])).ToList();

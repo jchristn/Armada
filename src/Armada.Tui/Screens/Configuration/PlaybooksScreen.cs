@@ -107,7 +107,7 @@ namespace Armada.Tui.Screens.Configuration
             grid.AddColumn(new GridColumn<Playbook>("fileName", "File", p => p.FileName) { Weight = 3, MinWidth = 14, Sortable = true, Pinned = true });
             grid.AddColumn(new GridColumn<Playbook>("description", "Description", p => EntityUi.Dash(p.Description)) { Weight = 3, Sortable = true });
             grid.AddColumn(new GridColumn<Playbook>("visibility", "Visibility", p => T(ScopeRules.Label(p.Scope))) { Width = 12, Sortable = true });
-            grid.AddColumn(new GridColumn<Playbook>("status", "Status", p => StatusBadge.Label(p.Active ? "Active" : "Inactive")) { Width = 11, Sortable = true, Style = (p, t) => StatusBadge.Style(p.Active ? "Active" : "Inactive", t) });
+            grid.AddColumn(new GridColumn<Playbook>("status", "Status", p => StatusBadge.Label(p.Active ? "Active" : "Inactive", Context.Loc)) { Width = 11, Sortable = true, Style = (p, t) => StatusBadge.Style(p.Active ? "Active" : "Inactive", t) });
             grid.AddColumn(new GridColumn<Playbook>("content", "Content", p => Localizer.FormatNumber((p.Content ?? "").Length) + " " + T("chars")) { Width = 14, Sortable = true, Align = TUIKit.Widgets.CellAlignment.Right });
             grid.AddColumn(new GridColumn<Playbook>("updated", "Last Updated", p => EntityUi.When(Context, p.LastUpdateUtc)) { Width = 13, Sortable = true });
             grid.AddColumn(new GridColumn<Playbook>("id", "ID", p => p.Id) { Width = 26, DefaultVisible = false });

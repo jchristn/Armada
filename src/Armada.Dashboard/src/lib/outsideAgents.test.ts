@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { A2APeer, AgentTask, AgentTaskEvent, Employee } from 'armada-ai-client/types/models';
 import { translateTemplate } from '../i18n/runtime';
 import { eventIsCaller, eventText, taskArtifacts } from './agentTasks';
-import { cardUrl, isWider, knownExposure, peerReaches, whatTheyCanAsk, whoCanReach } from './exposure';
+import { a2aBase, actNames, cardUrl, isWider, knownExposure, peerReaches, whatTheyCanAsk, whoCanReach } from './exposure';
 import { peerForm, peerFormError, peerScope } from './peers';
 import { cardDifferences, outsideCard, REMOTE_DUTIES, signatureState } from './remoteAgents';
 import { networkError, secretNameError } from './secrets';
@@ -38,10 +38,32 @@ describe('who can reach an employee', () => {
   });
 
   it('says what callers can have it do, from its duties and its state', () => {
-    expect(whatTheyCanAsk(t, employee({ duties: ['Test', 'Judge'] }))[0]).toContain('with these duties: Test, Judge.');
-    expect(whatTheyCanAsk(t, employee({ duties: ['Converse'], hasOffice: true }))).toEqual([expect.stringContaining('ask it questions'), expect.stringContaining('never get its permissions')]);
-    expect(whatTheyCanAsk(t, employee({ duties: [] }))).toEqual(['It has no duty, so it refuses every task.']);
-    expect(whatTheyCanAsk(t, employee({ status: 'Frozen' }))).toEqual(['It is frozen, so it refuses every task until a person releases it.']);
+    expect(whatTheyCanAsk(t, employee({ duties: ['Test', 'Judge'] }), [])[0]).toContain('with these duties: Test, Judge.');
+    expect(whatTheyCanAsk(t, employee({ duties: ['Converse'], hasOffice: true }), [])).toEqual([expect.stringContaining('ask it questions'), expect.stringContaining('may do nothing alone')]);
+    expect(whatTheyCanAsk(t, employee({ duties: [] }), [])).toEqual(['It has no duty, so it refuses every task.']);
+    expect(whatTheyCanAsk(t, employee({ status: 'Frozen' }), ['Start work'])).toEqual(['It is frozen, so it refuses every task until a person releases it.']);
+  });
+
+  it('keeps a peer, which works on no vessel, apart from the people of the tenant', () => {
+    const lines = whatTheyCanAsk(t, employee({ duties: ['Test'] }), []).join(' ');
+    expect(lines).toContain('People and tokens of your tenant can start missions');
+    expect(lines).toContain('A peer can only ask');
+  });
+
+  it('says that a caller can have it use the permissions it holds, and which', () => {
+    const item = (kind: string, state = 'Active') => ({ kind, state }) as never;
+    const acts = actNames([item('Dispatch'), item('Dispatch'), item('Hire', 'Revoked')]);
+    expect(acts).toEqual(['Start work']);
+    const lines = whatTheyCanAsk(t, employee(), acts).join(' ');
+    expect(lines).toContain('it may also do it because they ask: Start work.');
+    expect(lines).toContain('Anything else waits for a person');
+    expect(whatTheyCanAsk(t, employee(), null).join(' ')).toContain('What it may do alone, it may also do because they ask.');
+  });
+
+  it('reads where the server is published from a card', () => {
+    expect(a2aBase('https://proxy.example/instances/home/a2a/default/qa')).toBe('https://proxy.example/instances/home');
+    expect(a2aBase('https://agents.example/reviewer')).toBeNull();
+    expect(a2aBase(undefined)).toBeNull();
   });
 
   it('builds the address of the card', () => {

@@ -94,7 +94,8 @@ Anyone in the tenant can browse the files read-only, through `GET /api/v1/worksp
 The owner or an administrator can also save a file there.
 
 The same word names two things. The Workspace page of the dashboard shows a vessel's checkout, under
-`/api/v1/workspace/vessels`. A scratch workspace belongs to a mission and has no vessel.
+`/api/v1/workspace/vessels`. A scratch workspace belongs to a mission and has no vessel. The same page lists scratch
+workspaces below the vessels and opens one in the same file browser.
 
 ## On a hosted Admiral
 

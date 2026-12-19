@@ -218,8 +218,8 @@ namespace Test.Shared.Suites.Services
             {
                 Duty = DutyEnum.Plan,
                 EmployeeName = "Architect",
-                ContractSha256 = "9a5caa55188ffabd580499f008920da44713f186f6cebe852c51d3246167af8d",
-                RoleSummarySha256 = "c672fa657446f27879eb33805f37dffcda37b4ddd2639ef6bfb2c4c117325a43",
+                ContractSha256 = "156c6e0cc033a287d8f5eccca624c0c5216ebd2b7255ad4b90a11e8679253038",
+                RoleSummarySha256 = "6d0fe703c5e63e9e186e179c90fb74054d0a60c03a36675becca3c8ec5f268fd",
                 FallbackPromptSha256 = "2453bd7519485336c23540ac5518d7eba30d2e48400940ed7d8109bf32bdb12a",
                 EnvelopeSha256 = "d46b783a2df1725c127f6b1c55f23ec709488f4ad732402bab048c1bbef80cff",
                 OwnTools = "voyage_status,armada_submit_plan",

@@ -31,10 +31,11 @@ namespace Armada.Core.Services
         /// </summary>
         public IBlackBoxCapture? BlackBox { get; set; } = null;
 
+
         /// <summary>
-        /// Escalation rules to notify when an incident uses up its rescue budget (RS-5.9), or null for none.
+        /// The event written once per incident when it uses up its rescue budget (AG-5.17).
         /// </summary>
-        public IEscalationService? Escalation { get; set; } = null;
+        public const string RecoveryExhaustedEvent = "mission.recovery_exhausted";
 
         /// <summary>
         /// Called once per incident when it uses up its rescue budget, with the original mission and the incident (push
@@ -240,14 +241,15 @@ namespace Armada.Core.Services
                         + (lastRescue?.LastBlackBoxEntryId != null ? "; last rescue entry " + lastRescue.LastBlackBoxEntryId : "") + ".";
                 }, token).ConfigureAwait(false);
 
-                // The one notification that the rescue budget is used up (RS-5.9). The note above gates it, so it fires once
-                // per incident rather than on every failure.
-                if (Escalation != null)
+                // The one event that the rescue budget is used up (RS-5.9); an Event trigger on it replaces the RecoveryExhausted
+                // escalation rule (AG-5.17). The note above gates it, so it fires once per incident rather than on every failure.
+                await _Database.Events.CreateAsync(new ArmadaEvent(RecoveryExhaustedEvent,
+                    "Mission " + original.Id + " used " + incident.RecoveryAttempts + " of " + maxAttempts
+                    + " rescue attempt(s) without landing; incident " + incident.Id + " needs a human.")
                 {
-                    await Escalation.FireAsync(EscalationTriggerEnum.RecoveryExhausted, original.Id,
-                        "Mission " + original.Id + " used " + incident.RecoveryAttempts + " of " + maxAttempts
-                        + " rescue attempt(s) without landing; incident " + incident.Id + " needs a human.", token).ConfigureAwait(false);
-                }
+                    TenantId = original.TenantId, UserId = original.UserId, EntityType = "mission", EntityId = original.Id,
+                    MissionId = original.Id, VesselId = original.VesselId, VoyageId = original.VoyageId, LineageId = original.LineageId
+                }, token).ConfigureAwait(false);
 
                 try
                 {

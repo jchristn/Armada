@@ -34,6 +34,9 @@ namespace Armada.Core.Services
             Rule("POST", "/api/v1/model-alerts/{id}/apply", "id", "apply_model_alert_action", "id", AttentionItemKindEnum.ModelAlert, AttentionActEnum.Applied),
             Rule("POST", "/api/v1/model-alerts/{id}/ignore", "id", "ignore_model_alert", "id", AttentionItemKindEnum.ModelAlert, AttentionActEnum.Dismissed),
 
+            Rule("POST", "/api/v1/standing-orders/{id}/resume", "id", "resume_standing_order", "standingOrderId", AttentionItemKindEnum.StandingOrder, AttentionActEnum.Released),
+            Rule("POST", "/api/v1/standing-orders/{id}/pause", "id", "pause_standing_order", "standingOrderId", AttentionItemKindEnum.StandingOrder, AttentionActEnum.Dismissed),
+
             // Interventions in open work
             Rule("POST", "/api/v1/missions/{id}/restart", "id", "restart_mission", "missionId", AttentionItemKindEnum.Mission, AttentionActEnum.Retried),
             Rule("POST", "/api/v1/missions/{id}/retry-landing", "id", "retry_landing", "missionId", AttentionItemKindEnum.Mission, AttentionActEnum.Retried),

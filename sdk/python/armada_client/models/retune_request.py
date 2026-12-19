@@ -11,6 +11,7 @@ from ..types import UNSET, Unset
 from ..wire import camel_names
 
 if TYPE_CHECKING:
+    from ..models.executive_turn_settings_input import ExecutiveTurnSettingsInput
     from ..models.retune_routing import RetuneRouting
     from ..models.retune_trial_options import RetuneTrialOptions
 
@@ -23,6 +24,7 @@ _WIRE_NAMES = camel_names(
     "AdditionalInstructions",
     "Duties",
     "Routing",
+    "TurnSettings",
     "SkillIds",
     "VesselId",
     "FleetId",
@@ -42,6 +44,7 @@ class RetuneRequest:
         additional_instructions (None | str | Unset):
         duties (list[DutyEnum] | None | Unset):
         routing (None | RetuneRouting | Unset):
+        turn_settings (ExecutiveTurnSettingsInput | None | Unset):
         skill_ids (list[str] | None | Unset):
         vessel_id (None | str | Unset):
         fleet_id (None | str | Unset):
@@ -56,6 +59,7 @@ class RetuneRequest:
     additional_instructions: None | str | Unset = UNSET
     duties: list[DutyEnum] | None | Unset = UNSET
     routing: None | RetuneRouting | Unset = UNSET
+    turn_settings: ExecutiveTurnSettingsInput | None | Unset = UNSET
     skill_ids: list[str] | None | Unset = UNSET
     vessel_id: None | str | Unset = UNSET
     fleet_id: None | str | Unset = UNSET
@@ -66,6 +70,7 @@ class RetuneRequest:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.executive_turn_settings_input import ExecutiveTurnSettingsInput  # noqa: PLC0415
         from ..models.retune_routing import RetuneRouting  # noqa: PLC0415
         from ..models.retune_trial_options import RetuneTrialOptions  # noqa: PLC0415
 
@@ -106,6 +111,14 @@ class RetuneRequest:
             routing = self.routing.to_dict()
         else:
             routing = self.routing
+
+        turn_settings: dict[str, Any] | None | Unset
+        if isinstance(self.turn_settings, Unset):
+            turn_settings = UNSET
+        elif isinstance(self.turn_settings, ExecutiveTurnSettingsInput):
+            turn_settings = self.turn_settings.to_dict()
+        else:
+            turn_settings = self.turn_settings
 
         skill_ids: list[str] | None | Unset
         if isinstance(self.skill_ids, Unset):
@@ -170,6 +183,8 @@ class RetuneRequest:
             field_dict["Duties"] = duties
         if routing is not UNSET:
             field_dict["Routing"] = routing
+        if turn_settings is not UNSET:
+            field_dict["TurnSettings"] = turn_settings
         if skill_ids is not UNSET:
             field_dict["SkillIds"] = skill_ids
         if vessel_id is not UNSET:
@@ -189,6 +204,7 @@ class RetuneRequest:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.executive_turn_settings_input import ExecutiveTurnSettingsInput  # noqa: PLC0415
         from ..models.retune_routing import RetuneRouting  # noqa: PLC0415
         from ..models.retune_trial_options import RetuneTrialOptions  # noqa: PLC0415
 
@@ -259,6 +275,23 @@ class RetuneRequest:
             return cast(None | RetuneRouting | Unset, data)
 
         routing = _parse_routing(d.pop("Routing", UNSET))
+
+        def _parse_turn_settings(data: object) -> ExecutiveTurnSettingsInput | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                turn_settings_type_0 = ExecutiveTurnSettingsInput.from_dict(data)
+
+                return turn_settings_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(ExecutiveTurnSettingsInput | None | Unset, data)
+
+        turn_settings = _parse_turn_settings(d.pop("TurnSettings", UNSET))
 
         def _parse_skill_ids(data: object) -> list[str] | None | Unset:
             if data is None:
@@ -353,6 +386,7 @@ class RetuneRequest:
             additional_instructions=additional_instructions,
             duties=duties,
             routing=routing,
+            turn_settings=turn_settings,
             skill_ids=skill_ids,
             vessel_id=vessel_id,
             fleet_id=fleet_id,

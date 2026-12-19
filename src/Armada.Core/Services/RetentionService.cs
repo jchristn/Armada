@@ -9,6 +9,7 @@ namespace Armada.Core.Services
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
 
     /// <summary>
@@ -20,6 +21,15 @@ namespace Armada.Core.Services
     /// </summary>
     public class RetentionService
     {
+        #region Public-Members
+
+        /// <summary>
+        /// Rules for the tables of later items (trigger fires, notification deliveries, reports), run after the built-in ones.
+        /// </summary>
+        public List<IRetentionRule> Rules { get; } = new List<IRetentionRule>();
+
+        #endregion
+
         #region Private-Members
 
         private const int _BatchSize = 500;
@@ -90,6 +100,18 @@ namespace Armada.Core.Services
             try { result.AgentActsDeleted = await PruneAgentActsAsync(token).ConfigureAwait(false); }
             catch (Exception ex) when (!(ex is OperationCanceledException)) { _Logging.Warn(_Header + "agent audit pruning error: " + ex.Message); }
 
+            try { result.InboxItemsDeleted = await PruneInboxItemsAsync(token).ConfigureAwait(false); }
+            catch (Exception ex) when (!(ex is OperationCanceledException)) { _Logging.Warn(_Header + "inbox item pruning error: " + ex.Message); }
+
+            try { result.WakesDeleted = await PruneWakesAsync(token).ConfigureAwait(false); }
+            catch (Exception ex) when (!(ex is OperationCanceledException)) { _Logging.Warn(_Header + "wake pruning error: " + ex.Message); }
+
+            foreach (IRetentionRule rule in Rules.ToList())
+            {
+                try { result.OtherDeleted += await rule.PruneAsync(_Settings.Retention, _Clock(), token).ConfigureAwait(false); }
+                catch (Exception ex) when (!(ex is OperationCanceledException)) { _Logging.Warn(_Header + rule.Name + " pruning error: " + ex.Message); }
+            }
+
             try { await _Database.InboxSnoozes.DeletePastAsync(_Clock(), token).ConfigureAwait(false); }
             catch (Exception ex) when (!(ex is OperationCanceledException)) { _Logging.Warn(_Header + "inbox snooze retention failed: " + ex.Message); }
 
@@ -100,7 +122,8 @@ namespace Armada.Core.Services
             {
                 _Logging.Info(_Header + "archived " + result.ConversationsArchived + " and deleted " + result.ConversationsDeleted + " conversation(s); deleted " +
                     result.JobsDeleted + " job(s), " + result.ImportBatchesDeleted + " import batch(es), " + result.CliPermissionRequestsDeleted + " CLI permission request(s), and " +
-                    result.HarborMetricsDeleted + " Harbor metrics row(s), " + result.UsageSnapshotsDeleted + " usage snapshot(s), " + result.AgentActsDeleted + " agent act(s)");
+                    result.HarborMetricsDeleted + " Harbor metrics row(s), " + result.UsageSnapshotsDeleted + " usage snapshot(s), " + result.AgentActsDeleted + " agent act(s), " +
+                    result.InboxItemsDeleted + " inbox item(s), " + result.WakesDeleted + " wake(s) and " + result.OtherDeleted + " other row(s)");
             }
 
             return result;
@@ -296,6 +319,42 @@ namespace Armada.Core.Services
             }
 
             return deleted;
+        }
+
+        /// <summary>
+        /// Delete inbox items disposed of more than <see cref="RetentionSettings.InboxItemRetentionDays"/> days ago. Items that
+        /// wait or are being read are kept.
+        /// </summary>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Items deleted.</returns>
+        public async Task<int> PruneInboxItemsAsync(CancellationToken token = default)
+        {
+            int days = _Settings.Retention.InboxItemRetentionDays;
+            if (days <= 0) return 0;
+            return await _Database.EmployeeInbox.DeleteDoneAsync(_Clock().AddDays(-days), token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Delete wakes that ended more than <see cref="RetentionSettings.WakeRetentionDays"/> days ago, keeping the newest five of
+        /// each standing order, which its next wake turn reads.
+        /// </summary>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Wakes deleted.</returns>
+        public async Task<int> PruneWakesAsync(CancellationToken token = default)
+        {
+            int days = _Settings.Retention.WakeRetentionDays;
+            if (days <= 0) return 0;
+            DateTime cutoff = _Clock().AddDays(-days);
+            int total = 0;
+            for (int batch = 0; batch < _MaxBatchesPerPass; batch++)
+            {
+                token.ThrowIfCancellationRequested();
+                int deleted = await _Database.Wakes.DeleteEndedBeforeAsync(cutoff, 5, _BatchSize, token).ConfigureAwait(false);
+                total += deleted;
+                if (deleted == 0) break;
+            }
+
+            return total;
         }
 
         /// <summary>

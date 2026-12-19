@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { A2APeer, A2AStreamUpdate, DirectoryEntry, Employee, RemoteAgent, RemoteEmployee } from 'armada-ai-client/types/models';
 import {
-  acceptAgentCard, addRemoteEmployee, ApiError, enumerateAgentTasks, enumerateEmployees, enumeratePeers, findEmployees, getEmployeeMcpTool, getOutboundAllowedNetworks, getPeer, getRemoteEmployee, getSettings,
+  acceptAgentCard, addRemoteEmployee, ApiError, enumerateAgentTasks, enumerateAuthority, enumerateEmployees, enumeratePeers, findEmployees, getEmployeeMcpTool, getOutboundAllowedNetworks, getPeer, getRemoteEmployee, getSettings,
   listA2ASigningKeys, offerEmployeeMcpTool, refreshRemoteAgentCard, registerPeer, removePeer, rotateA2ASigningKey, setEmployeeExposure, setOutboundAllowedNetworks, streamA2AMessage, updatePeer,
 } from 'armada-ai-client';
 import EmployeeToolSection from '../components/a2a/EmployeeToolSection';
@@ -21,7 +21,7 @@ vi.mock('armada-ai-client', async (importOriginal) => {
   const none = { success: true, totalRecords: 0, totalMs: 1, objects: [] };
   return {
     ...actual,
-    acceptAgentCard: vi.fn(), addRemoteEmployee: vi.fn(), enumerateAgentTasks: vi.fn(), enumerateEmployees: vi.fn(), enumeratePeers: vi.fn(), findEmployees: vi.fn(), getEmployeeMcpTool: vi.fn(), getOutboundAllowedNetworks: vi.fn(),
+    acceptAgentCard: vi.fn(), addRemoteEmployee: vi.fn(), enumerateAgentTasks: vi.fn(), enumerateAuthority: vi.fn(async () => none), getAgentCard: vi.fn(async () => ({ card: { supportedInterfaces: [{ url: 'https://proxy.example/instances/home/a2a/default/quinn' }] } })), enumerateEmployees: vi.fn(), enumeratePeers: vi.fn(), findEmployees: vi.fn(), getEmployeeMcpTool: vi.fn(), getOutboundAllowedNetworks: vi.fn(),
     getPeer: vi.fn(), getRemoteEmployee: vi.fn(), getSettings: vi.fn(), listA2ASigningKeys: vi.fn(), offerEmployeeMcpTool: vi.fn(), refreshRemoteAgentCard: vi.fn(), registerPeer: vi.fn(), removePeer: vi.fn(),
     rotateA2ASigningKey: vi.fn(), setEmployeeExposure: vi.fn(), setOutboundAllowedNetworks: vi.fn(), streamA2AMessage: vi.fn(), updatePeer: vi.fn(),
     listVessels: vi.fn(async () => ({ ...none, totalRecords: 1, objects: [{ id: 'vsl_1', name: 'storefront' }] })), enumerateSecrets: vi.fn(async () => none), listUsers: vi.fn(async () => none),
@@ -92,7 +92,7 @@ describe('exposure', () => {
     fireEvent.click(within(dialog).getByRole('radio', { name: 'Public card' }));
     expect(await within(dialog).findByText(/Anybody who has the address can read the card of Quinn/)).toBeInTheDocument();
     expect(within(dialog).getByText('This peer can send it tasks too: Partner Admiral.')).toBeInTheDocument();
-    expect(within(dialog).getByText(/They can start missions on the vessels they may use, with these duties: Test/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/People and tokens of your tenant can start missions on the vessels they may use, with these duties: Test/)).toBeInTheDocument();
     const save = within(dialog).getByRole('button', { name: 'Make its card public' });
     expect(save).toBeDisabled();
     fireEvent.click(within(dialog).getByRole('checkbox', { name: /I want anybody/ }));
@@ -100,6 +100,13 @@ describe('exposure', () => {
     fireEvent.click(save);
     await waitFor(() => expect(setEmployeeExposure).toHaveBeenCalledWith('emp_qa', 'Public'));
     await waitFor(() => expect(changed).toHaveBeenCalled());
+  });
+
+  it('names what a caller can have it do without a person, and the address its card names', async () => {
+    vi.mocked(enumerateAuthority).mockResolvedValueOnce(page([{ kind: 'Dispatch', state: 'Active' }]));
+    render(<MemoryRouter><ExposurePanel employee={employee({ exposure: 'Tenant' })} canChange address="https://proxy.example/instances/home/a2a/default/quinn" /></MemoryRouter>);
+    expect(await screen.findByText('It may do this alone, so it may also do it because they ask: Start work.')).toBeInTheDocument();
+    expect(screen.getByText('https://proxy.example/instances/home/a2a/default/quinn/.well-known/agent-card.json')).toBeInTheDocument();
   });
 
   it('forgets the tick when another exposure is looked at in between', async () => {
@@ -177,7 +184,7 @@ describe('Directory, from outside', () => {
     const table = await screen.findByRole('table', { name: 'Directory' });
     const exposed = (await within(table).findByRole('link', { name: 'Quinn' })).closest('tr')!;
     await waitFor(() => expect(exposed).toHaveTextContent('Your tenant and its peers'));
-    expect(within(exposed).getByText('/a2a/default/quinn')).toHaveAttribute('title', `${window.location.origin}/a2a/default/quinn/.well-known/agent-card.json`);
+    await waitFor(() => expect(within(exposed).getByText('/a2a/default/quinn')).toHaveAttribute('title', 'https://proxy.example/instances/home/a2a/default/quinn/.well-known/agent-card.json'));
     const hidden = within(table).getByRole('link', { name: 'Hidden One' }).closest('tr')!;
     expect(hidden).toHaveTextContent('Not exposed');
     expect(within(hidden).queryByRole('button', { name: /Try/ })).toBeNull();

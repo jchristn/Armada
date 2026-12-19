@@ -1,7 +1,7 @@
 /** The executives' home: it opens the executive the person talked to last. */
 export const EXECUTIVES_PATH = '/executives';
 
-export type ExecutiveTab = 'conversations' | 'desk' | 'members';
+export type ExecutiveTab = 'conversations' | 'desk' | 'orders' | 'reports' | 'members';
 
 /** An executive's office, at one of its tabs. */
 export function executivePath(id: string, tab: ExecutiveTab = 'conversations'): string {

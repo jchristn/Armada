@@ -167,7 +167,7 @@ namespace Armada.Server
 
         #region Private-Methods
 
-        // A conversation is the work of its executive; a chat with one captain has no employee.
+        // A conversation is the work of its employee, started by what opened its lineage; a chat with one captain has no employee.
         private async Task<WorkAttribution> ChatAttributionAsync(CaptainChatTurnOptions options, Captain captain, CancellationToken token)
         {
             Employee? employee = String.IsNullOrEmpty(options.EmployeeId) ? null : await _Database.Employees.ReadAsync(options.EmployeeId, token).ConfigureAwait(false);
@@ -226,7 +226,9 @@ namespace Armada.Server
             Activity? turnSpan = TurnTelemetry.Find(run?.TurnId);
             if (turnSpan != null) Activity.Current = turnSpan;
 
-            string workingDirectory = Path.Combine(Path.GetTempPath(), "armada-chat-" + Guid.NewGuid().ToString("N"));
+            // A turn in a harness session keeps one scratch directory for the session: Claude Code finds a session by the
+            // directory it ran in.
+            string workingDirectory = Path.Combine(Path.GetTempPath(), "armada-chat-" + (Guid.TryParse(options.SessionId, out Guid session) ? session.ToString("N") : Guid.NewGuid().ToString("N")));
             string finalMessageFilePath = Path.Combine(workingDirectory, "reply.txt");
 
             // Where the conversation asked to run: a pinned Harbor (the turn runs there or fails) and a folder on the
@@ -659,7 +661,20 @@ namespace Armada.Server
                 // login in place. A turn with no token (captain chat) is isolated too: it has no Armada tools, and it never
                 // sees the entry the person installed in that CLI.
                 Dictionary<string, string>? environment = null;
-                if (runtime is BaseAgentRuntime localRuntime) localRuntime.McpHost = _McpHost;
+                bool sessionApplied = false;
+                if (runtime is BaseAgentRuntime localRuntime)
+                {
+                    localRuntime.McpHost = _McpHost;
+                    if (remoteRuntime == null && runtime.SupportsResume && !String.IsNullOrEmpty(options.SessionId))
+                    {
+                        localRuntime.SessionId = options.SessionId;
+                        localRuntime.ResumeSession = options.ResumeSession;
+                        sessionApplied = true;
+                    }
+                }
+
+                // A turn that only carries what is new must continue its session; one that cannot is run fresh by the caller.
+                if (options.ResumeSession && !sessionApplied) return new CaptainChatTurnResult { Response = Fail("The harness session cannot be continued here."), SessionUnavailable = true };
                 if (remoteRuntime != null)
                 {
                     // On a Harbor the captain reaches Armada's MCP server at the URL the Admiral advertised in the

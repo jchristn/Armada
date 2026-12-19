@@ -23,6 +23,8 @@ def _get_kwargs(
     created_before: datetime.datetime | Unset = UNSET,
     mission_id: str | Unset = UNSET,
     employee: str | Unset = UNSET,
+    lineage_id: str | Unset = UNSET,
+    conversation_id: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
 
@@ -53,6 +55,10 @@ def _get_kwargs(
     params["missionId"] = mission_id
 
     params["employee"] = employee
+
+    params["lineageId"] = lineage_id
+
+    params["conversationId"] = conversation_id
 
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
@@ -92,6 +98,8 @@ def sync(
     created_before: datetime.datetime | Unset = UNSET,
     mission_id: str | Unset = UNSET,
     employee: str | Unset = UNSET,
+    lineage_id: str | Unset = UNSET,
+    conversation_id: str | Unset = UNSET,
 ) -> EnumerationResultOfArtifact:
     """Enumerate artifacts
 
@@ -111,6 +119,8 @@ def sync(
             8601)
         mission_id (str | Unset): Filter: missionId
         employee (str | Unset): Filter: employee
+        lineage_id (str | Unset): Filter: lineageId
+        conversation_id (str | Unset): Filter: conversationId
         body (EnumerationQuery | Unset):
 
     """
@@ -126,6 +136,8 @@ def sync(
             created_before=created_before,
             mission_id=mission_id,
             employee=employee,
+            lineage_id=lineage_id,
+            conversation_id=conversation_id,
         ),
         _parse_response,
     )
@@ -143,6 +155,8 @@ async def asyncio(
     created_before: datetime.datetime | Unset = UNSET,
     mission_id: str | Unset = UNSET,
     employee: str | Unset = UNSET,
+    lineage_id: str | Unset = UNSET,
+    conversation_id: str | Unset = UNSET,
 ) -> EnumerationResultOfArtifact:
     """Enumerate artifacts
 
@@ -162,6 +176,8 @@ async def asyncio(
             8601)
         mission_id (str | Unset): Filter: missionId
         employee (str | Unset): Filter: employee
+        lineage_id (str | Unset): Filter: lineageId
+        conversation_id (str | Unset): Filter: conversationId
         body (EnumerationQuery | Unset):
 
     """
@@ -177,6 +193,8 @@ async def asyncio(
             created_before=created_before,
             mission_id=mission_id,
             employee=employee,
+            lineage_id=lineage_id,
+            conversation_id=conversation_id,
         ),
         _parse_response,
     )

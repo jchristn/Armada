@@ -37,6 +37,7 @@ namespace Test.Shared.Suites.Services
                 Case("tag", "A tag that publishes is pushed only to a remote that protects it", TestTags.Negative, TagAsync),
                 Case("other_commit", "A run on a commit nobody approved is a failure", TestTags.Negative, OtherCommitAsync),
                 Case("propagates_back", "Work that a release started in a dependent cannot start that dependent's workflow on the release's approval", TestTags.Negative, PropagatedAsync),
+                Case("delivery", "Word of a run makes Armada ask GitHub at once, only for that tenant, repository and run, and what GitHub answers decides", TestTags.Negative, DeliveryAsync),
                 Case("no_answer", "A start without a clear answer is followed and never sent again", TestTags.Negative, NoAnswerAsync)
             });
         }
@@ -131,6 +132,32 @@ namespace Test.Shared.Suites.Services
             AssertFalse(outcome.Value != null, "an approval from before the update");
             AssertEqual(409, outcome.Status);
             AssertEqual(0, fx.GitHub.CountFor("POST", _Dispatch));
+        }
+
+        private static async Task DeliveryAsync(CancellationToken ct)
+        {
+            using PublishingFixture fx = await PublishingFixture.CreateAsync();
+            Release release = await fx.ReleaseAsync(ReleasePublisherEnum.WorkflowDispatch);
+            fx.Remote(PublishingFixture.Commit, "[]", null);
+            fx.GitHub.Json("POST", _Dispatch, "", HttpStatusCode.NoContent);
+            await StartAsync(fx, release);
+            Run(fx, PublishingFixture.Commit, "in_progress", "null");
+            AssertEqual(0, await fx.Workflows.FollowRunAsync(EmployeeFixture.TenantB, "Acme/Widgets", 55, ct), "another tenant");
+            AssertEqual(0, await fx.Workflows.FollowRunAsync(EmployeeFixture.TenantA, "Acme/Other", 55, ct), "another repository");
+            AssertEqual(0, fx.GitHub.CountFor("GET", _Runs), "GitHub was not asked");
+            AssertEqual(1, await fx.Workflows.FollowRunAsync(EmployeeFixture.TenantA, "acme/widgets", 55, ct));
+            AssertEqual("Running 55", await StateAsync(fx, release), "the run goes on, whatever the delivery said");
+            AssertEqual(0, await fx.Workflows.FollowRunAsync(EmployeeFixture.TenantA, "Acme/Widgets", 56, ct), "another run of the repository");
+            Run(fx, PublishingFixture.Commit, "completed", "\"success\"");
+            int[] both = await Task.WhenAll(fx.Workflows.FollowRunAsync(EmployeeFixture.TenantA, "Acme/Widgets", 55, ct), fx.Workflows.FollowRunAsync(EmployeeFixture.TenantA, "Acme/Widgets", 55, ct));
+            AssertEqual("Succeeded 55", await StateAsync(fx, release));
+            AssertEqual(1, both.Sum(), "two deliveries at once end it once");
+        }
+
+        private static async Task<string> StateAsync(PublishingFixture fx, Release release)
+        {
+            ReleaseWorkflow workflow = (await fx.Db.ReleaseWorkflows.ReadAsync(EmployeeFixture.TenantA, release.Id))!;
+            return workflow.State + " " + workflow.RunId;
         }
 
         private static async Task NoAnswerAsync(CancellationToken ct)

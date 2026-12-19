@@ -14,6 +14,7 @@ import {
   getScratchTree,
   getScratchWorkspace,
   listArtifacts,
+  listScratchDirectory,
   listScratchWorkspaces,
   saveScratchFile,
   searchScratchWorkspace,
@@ -41,6 +42,8 @@ describe('artifacts and scratch workspaces', () => {
   const calls: [string, () => Promise<unknown>, string, string][] = [
     ['enumerates artifacts', () => enumerateArtifacts({ maxResults: 5 }), 'POST', '/api/v1/artifacts/enumerate'],
     ['lists the artifacts of a mission', () => listArtifacts({ missionId: 'msn_1' }), 'GET', '/api/v1/artifacts?missionId=msn_1'],
+    ['lists the artifacts of a lineage', () => listArtifacts({ lineageId: 'lin_1' }), 'GET', '/api/v1/artifacts?lineageId=lin_1'],
+    ['lists the artifacts of a conversation', () => listArtifacts({ conversationId: 'ath_1' }), 'GET', '/api/v1/artifacts?conversationId=ath_1'],
     ['reads an artifact', () => getArtifact('atf_1'), 'GET', '/api/v1/artifacts/atf_1'],
     ['attaches an artifact', () => attachArtifact('atf_1', 'Report', 'rpt_1'), 'POST', '/api/v1/artifacts/atf_1/attachments'],
     ['deletes an artifact', () => deleteArtifact('atf_1'), 'DELETE', '/api/v1/artifacts/atf_1'],
@@ -91,5 +94,24 @@ describe('artifacts and scratch workspaces', () => {
     const fetchMock = stub(201, {});
     await dispatchMission({ title: 'Summarize', workspaceKind: 'Scratch', workspace: { seedArtifactIds: ['atf_1'] } });
     expect(JSON.parse(String(onlyCallArgs(fetchMock)[1].body))).toEqual({ title: 'Summarize', workspaceKind: 'Scratch', workspace: { seedArtifactIds: ['atf_1'] } });
+  });
+
+  it('reads every page of a scratch directory', async () => {
+    const page = (name: string, continuationToken: string | null) => new Response(JSON.stringify({ currentPath: 'out', entries: [{ name }], continuationToken }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    const fetchMock = vi.fn().mockResolvedValueOnce(page('a.md', 'next')).mockResolvedValueOnce(page('b.md', null));
+    vi.stubGlobal('fetch', fetchMock);
+    const tree = await listScratchDirectory('scw_1', 'out');
+    expect(tree.entries.map((entry) => entry.name)).toEqual(['a.md', 'b.md']);
+    expect(tree.continuationToken).toBeNull();
+    expect(String(fetchMock.mock.calls[1][0])).toContain('continuationToken=next');
+  });
+
+  it('filters artifacts by lineage or conversation', async () => {
+    const fetchMock = stub(200, { success: true, totalRecords: 0, totalMs: 0, objects: [] });
+    await enumerateArtifacts({ lineageId: 'lin_1', conversationId: 'cnv_1' });
+    const call = fetchMock.mock.calls[0];
+    const sent = `${String(call[0])} ${String((call[1] as RequestInit | undefined)?.body ?? '')}`;
+    expect(sent).toContain('lin_1');
+    expect(sent).toContain('cnv_1');
   });
 });

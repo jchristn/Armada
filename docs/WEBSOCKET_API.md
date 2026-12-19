@@ -57,6 +57,8 @@ If the selected deployment disconnects or the tunnel drops, the proxy closes the
   - [task.changed](#taskchanged)
   - [plan.fit](#planfit)
   - [artifact.created](#artifactcreated)
+  - [wake.changed, trigger.fired and report.filed](#wakechanged-triggerfired-and-reportfiled)
+  - [peer.changed](#peerchanged)
   - [login.changed](#loginchanged)
   - [login.renewal_failed](#loginrenewal_failed)
   - [objective.changed](#objectivechanged)
@@ -131,7 +133,7 @@ entitled to:
 | Event family | Delivered to |
 |---|---|
 | Record events (`mission.changed`, `mission.activity`, `captain-selection.changed`, `approval-needed`, `voyage.changed`, `voyage.blockers_changed`, `captain.changed`, `employee.changed`, `login.changed`, `login.renewal_failed`, `check-run.changed`) | The owning user, a tenant administrator of the record's tenant, and a global administrator who already receives that tenant (the socket's own tenant, or every tenant after `{ "Route": "subscribe", "AllTenants": true }`). A record with no user id still reaches that tenant's tenant administrators and those global administrators. A record with no tenant id reaches global administrators only. |
-| Other entity changes (`objective.changed`, `lineage.changed`, `freeze.changed`, `deployment.*`, `incident.changed`, `runbook-execution.changed`, generic events) | Sockets of the entity's tenant. Global admins may opt in to every tenant with `{ "Route": "subscribe", "AllTenants": true }`. Events whose tenant cannot be resolved go to global admins only. |
+| Other entity changes (`objective.changed`, `lineage.changed`, `freeze.changed`, `wake.changed`, `trigger.fired`, `report.filed`, `peer.changed`, `deployment.*`, `incident.changed`, `runbook-execution.changed`, generic events) | Sockets of the entity's tenant. Global admins may opt in to every tenant with `{ "Route": "subscribe", "AllTenants": true }`. Events whose tenant cannot be resolved go to global admins only. |
 | Black box events (`blackbox.*`) | Sockets of the entry's tenant, plus global admins opted in to all tenants (not narrowed to the entry's owner). `blackbox.gc_completed` has no tenant and goes to global admins only. |
 | Ask Armada events (`conversation.*`, `turn.*` and `proposal.*`) | Only the sockets of the thread owner (same tenant and user). The all-tenants opt-in does not apply. |
 | CLI permission events (`cli_permission.*`) | The request's approvers and owner: global admins of the request's tenant or opted in to all tenants, the tenant's tenant admins, and the owner of the conversation or mission. Each copy carries that recipient's own `canDecide` and `canRemember`. |
@@ -759,6 +761,25 @@ Broadcast (2.0.0) to the tenant when the slices of a plan pass or fail the fit c
 `ArmadaEvent`; its `Payload` holds the plan id, the outcome (`Dispatched`, `SentBack` or `Escalated`), the result and the
 number of slices and findings. A preview broadcasts nothing. See [WORK_BREAKDOWN.md](WORK_BREAKDOWN.md).
 
+### wake.changed, trigger.fired and report.filed
+
+Broadcast (2.0.0) to the sockets of the tenant: `wake.changed` when a wake of a standing order is claimed, starts or ends, and
+when its order changes state with it; `trigger.fired` when a trigger receives a delivery and when what it started is known;
+`report.filed` when an employee files a report or a brief. The payloads carry ids and states only, never the text of a report or
+the payload of a delivery. See [STANDING_ORDERS.md](STANDING_ORDERS.md), [TRIGGERS.md](TRIGGERS.md) and
+[REPORTS_AND_BRIEFS.md](REPORTS_AND_BRIEFS.md).
+
+```json
+{ "type": "wake.changed", "data": { "id": "wak_abc123", "standingOrderId": "sor_abc123", "employeeId": "emp_abc123", "state": "Ended", "outcome": "Quiet", "orderState": "Active" }, "timestamp": "2026-12-18T09:00:00Z" }
+{ "type": "trigger.fired", "data": { "id": "tfr_abc123", "triggerId": "trg_abc123", "kind": "Webhook", "outcome": "Accepted", "result": "Started", "startedKind": "Wake", "startedId": "wak_abc123", "lineageId": "lin_abc123" }, "timestamp": "2026-12-18T09:00:00Z" }
+{ "type": "report.filed", "data": { "id": "rpt_abc123", "employeeId": "emp_abc123", "kind": "Status", "health": "AtRisk", "audience": "Manager" }, "timestamp": "2026-12-18T09:00:00Z" }
+```
+
+### peer.changed
+
+Broadcast (2.0.0) to the sockets of the tenant when a peer or its remote agent changes, with `id`, `change`, `peerState` and
+`agentState`. See [REMOTE_EMPLOYEES.md](REMOTE_EMPLOYEES.md).
+
 ### lineage.changed and freeze.changed
 
 Broadcast (2.0.0) to the sockets of the tenant when a lineage opens, is frozen, is released or closes, and when a freeze is
@@ -863,24 +884,6 @@ reveal scope, `tokenId` names the token and `scopedByUserId` the admin who scope
 Broadcast (2.0.0) when an [artifact](ARTIFACTS.md) was stored. It goes to the artifact's tenant, as a
 [generic event](#generic-events) with `entityType` `artifact`, `entityId` the artifact's id, and `missionId`, `employeeId`
 and `lineageId` when a run stored it. The content is never in it: read it with `get_artifact` and the content route.
-
-### peer.changed
-
-Broadcast (2.0.0) to the sockets of the tenant when a peer is registered, changed or removed ([PEERS.md](PEERS.md)), and when
-the agent of a remote employee changes ([REMOTE_EMPLOYEES.md](REMOTE_EMPLOYEES.md)). The payload carries the id and the states
-only: read the peer or the remote employee again for the rest. A credential is never in it.
-
-```json
-{ "type": "peer.changed", "data": { "id": "apr_abc123", "change": "registered", "peerState": "Active", "agentState": null }, "timestamp": "2026-12-18T09:00:00Z" }
-{ "type": "peer.changed", "data": { "id": "emp_abc123", "change": "card_changed", "peerState": null, "agentState": "CardChanged" }, "timestamp": "2026-12-18T09:00:00Z" }
-```
-
-| Field | Type | Description |
-|---|---|---|
-| `data.id` | string | The peer (`apr_`) or the remote employee (`emp_`) |
-| `data.change` | string | `registered`, `changed` or `removed` for a peer; `added`, `announced`, `accepted`, `expired`, `card_changed`, `card_accepted`, `available` or `unavailable` for a remote employee |
-| `data.peerState` | string? | The state of the peer, or null |
-| `data.agentState` | string? | The state of the remote employee's agent, or null |
 
 ---
 
@@ -1520,7 +1523,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-636 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+670 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -1631,6 +1634,19 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `list_employee_tool_grants` | `GET /api/v1/employees/{id}/tool-grants` | `id` |  | Authenticated |
 | `grant_tool_server` | `POST /api/v1/employees/{id}/tool-grants` | `id` | `ToolGrantRequest` | TenantAdmin |
 | `revoke_tool_server_grant` | `DELETE /api/v1/employees/{id}/tool-grants/{serverId}` | `id`, `path.serverId` |  | TenantAdmin |
+
+### Triggers
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `list_triggers` | `POST /api/v1/triggers/enumerate` |  | `TriggerEnumerateRequest` | Authenticated |
+| `create_trigger` | `POST /api/v1/triggers` |  | `TriggerWriteRequest` | TenantAdmin |
+| `get_trigger` | `GET /api/v1/triggers/{id}` | `id` |  | Authenticated |
+| `update_trigger` | `PUT /api/v1/triggers/{id}` | `id` | `TriggerWriteRequest` | TenantAdmin |
+| `delete_trigger` | `DELETE /api/v1/triggers/{id}` | `id` |  | TenantAdmin |
+| `test_trigger` | `POST /api/v1/triggers/{id}/test` | `id` | `TriggerTestRequest` | TenantAdmin |
+| `list_trigger_fires` | `POST /api/v1/triggers/{id}/fires/enumerate` | `id` | `TriggerEnumerateRequest` | Authenticated |
+| `get_trigger_fire` | `GET /api/v1/triggers/{id}/fires/{fireId}` | `id`, `path.fireId` |  | Authenticated |
 
 ### Fleets
 
@@ -1983,6 +1999,8 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `get_inbox_item` | `GET /api/v1/inbox/{id}` | `id` |  | Authenticated |
 | `answer_inbox_item` | `POST /api/v1/inbox/{id}/answer` | `id` | `InboxAnswerRequest` | Authenticated |
 | `snooze_inbox_item` | `POST /api/v1/inbox/{id}/snooze` | `id` | `InboxSnoozeRequest` | Authenticated |
+| `get_delivery_preferences` | `GET /api/v1/inbox/preferences` |  |  | Authenticated |
+| `set_delivery_preferences` | `PUT /api/v1/inbox/preferences` |  | `DeliveryPreferences` | Authenticated |
 
 ### Employees and the organization
 
@@ -2013,6 +2031,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `get_employee_envelopes` | `GET /api/v1/employees/{id}/envelopes` | `id` |  | Authenticated |
 | `set_employee_envelope` | `PUT /api/v1/employees/{id}/envelopes` | `id` | `EmployeeEnvelopeRequest` | Authenticated |
 | `preview_fit` | `POST /api/v1/plans/fit/preview` |  | `PlanFitPreviewRequest` | Authenticated |
+| `get_plan_fit` | `GET /api/v1/plans/{id}/fit` | `id` |  | Authenticated |
 | `set_slice_target` | `PUT /api/v1/plans/{id}/slices/{n}/target` | `id`, `path.n` | `SliceTargetRequest` | TenantAdmin |
 | `start_trial` | `POST /api/v1/employees/{id}/trials` | `id` | `TrialStartRequest` | Authenticated |
 | `get_trial` | `GET /api/v1/trials/{id}` | `id` |  | Authenticated |
@@ -2074,6 +2093,39 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `set_employee_exposure` | `PUT /api/v1/employees/{id}/exposure` | `id` | `EmployeeExposureRequest` | Authenticated |
 | `list_a2a_signing_keys` | `GET /api/v1/a2a/signing-keys` |  |  | TenantAdmin |
 | `rotate_a2a_signing_key` | `POST /api/v1/a2a/signing-keys/rotate` |  |  | TenantAdmin |
+
+### Desks and reports
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `get_employee_desk` | `GET /api/v1/employees/{id}/desk` | `id` |  | Authenticated |
+| `list_employee_inbox` | `POST /api/v1/employees/{id}/inbox/enumerate` | `id` | `EmployeeInboxEnumerateRequest` | Authenticated |
+| `get_report` | `GET /api/v1/reports/{id}` | `id` |  | Authenticated |
+
+### Notification endpoints
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `list_notification_events` | `GET /api/v1/notification-endpoints/events` |  |  | Authenticated |
+| `create_notification_endpoint` | `POST /api/v1/notification-endpoints` |  | `NotificationEndpointRequest` | TenantAdmin |
+| `get_notification_endpoint` | `GET /api/v1/notification-endpoints/{id}` | `id` |  | TenantAdmin |
+| `update_notification_endpoint` | `PUT /api/v1/notification-endpoints/{id}` | `id` | `NotificationEndpointRequest` | TenantAdmin |
+| `delete_notification_endpoint` | `DELETE /api/v1/notification-endpoints/{id}` | `id` |  | TenantAdmin |
+| `test_notification_endpoint` | `POST /api/v1/notification-endpoints/{id}/test` | `id` |  | TenantAdmin |
+| `list_notification_deliveries` | `POST /api/v1/notification-endpoints/{id}/deliveries/enumerate` | `id` | `NotificationDeliveryQuery` | TenantAdmin |
+
+### Standing orders
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `create_standing_order` | `POST /api/v1/standing-orders` |  | `StandingOrderRequest` | Authenticated |
+| `get_standing_order` | `GET /api/v1/standing-orders/{id}` | `id` |  | Authenticated |
+| `update_standing_order` | `PUT /api/v1/standing-orders/{id}` | `id` | `StandingOrderRequest` | Authenticated |
+| `pause_standing_order` | `POST /api/v1/standing-orders/{id}/pause` | `id` | `StandingOrderActRequest` | Authenticated |
+| `resume_standing_order` | `POST /api/v1/standing-orders/{id}/resume` | `id` | `StandingOrderActRequest` | Authenticated |
+| `wake_standing_order` | `POST /api/v1/standing-orders/{id}/wake` | `id` | `StandingOrderActRequest` | Authenticated |
+| `enumerate_standing_order_revisions` | `POST /api/v1/standing-orders/{id}/revisions/enumerate` | `id` | `EnumerationQuery` | Authenticated |
+| `get_wake` | `GET /api/v1/wakes/{id}` | `id` |  | Authenticated |
 
 ### Directory and cards
 
@@ -2166,6 +2218,11 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `create_memory` | `POST /api/v1/memories` |  | `Memory` | Authenticated |
 | `update_memory` | `PUT /api/v1/memories/{id}` | `id` | `Memory` | Authenticated |
 | `delete_memory` | `DELETE /api/v1/memories/{id}` | `id` |  | Authenticated |
+| `list_employee_memory` | `POST /api/v1/employees/{id}/memory/enumerate` | `id` | `EmployeeMemoryEnumerateRequest` | Authenticated |
+| `create_employee_note` | `POST /api/v1/employees/{id}/memory` | `id` | `MemoryNoteRequest` | Authenticated |
+| `get_employee_note` | `GET /api/v1/employees/{id}/memory/{memoryId}` | `id`, `path.memoryId` |  | Authenticated |
+| `update_employee_note` | `PUT /api/v1/employees/{id}/memory/{memoryId}` | `id`, `path.memoryId` | `MemoryNoteRequest` | Authenticated |
+| `delete_employee_note` | `DELETE /api/v1/employees/{id}/memory/{memoryId}` | `id`, `path.memoryId` |  | Authenticated |
 
 ### Check runs and failure causes
 
@@ -2425,6 +2482,10 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `proposals` | `proposal` | `POST /api/v1/conversations/{id}/proposals/enumerate` | `id` |
 | `lineages` | `lineage` | `POST /api/v1/lineages/enumerate` |  |
 | `agent_tasks` | `agent_task` | `POST /api/v1/agent-tasks/enumerate` |  |
+| `reports` | `report` | `POST /api/v1/reports/enumerate` |  |
+| `notification_endpoints` | `notification_endpoint` | `POST /api/v1/notification-endpoints/enumerate` |  |
+| `standing_orders` | `standing_order` | `POST /api/v1/standing-orders/enumerate` |  |
+| `wakes` | `wake` | `POST /api/v1/wakes/enumerate` |  |
 | `freezes` | `freeze` | `POST /api/v1/freezes/enumerate` |  |
 | `team_connections` | `team_connection`, `connections` | `POST /api/v1/team-connections/enumerate` |  |
 | `trials` | `trial` | `POST /api/v1/trials/enumerate` |  |
@@ -2457,6 +2518,8 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `registries` | `registry` | `POST /api/v1/registries/enumerate` |  |
 | `publish_intents` | `publish_intent` | `POST /api/v1/publish-intents/enumerate` |  |
 | `tool_servers` | `tool_server` | `POST /api/v1/tool-servers/enumerate` |  |
+| `triggers` | `trigger` | `POST /api/v1/triggers/enumerate` |  |
+| `trigger_fires` | `trigger_fire` | `POST /api/v1/triggers/{id}/fires/enumerate` | `id` |
 | `blackbox` | `black_box`, `blackbox_entries` | `POST /api/v1/blackbox/enumerate` |  |
 
 ### Routes with no command
@@ -2481,6 +2544,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `GET /api/v1/blackbox/{id}/objects/{name}` | Download: it returns the bytes of a stored object |
 | `GET /api/v1/tenants/{id}/exports/{exportId}/download` | Download: it returns an archive |
 | `GET /api/v1/audit/agents/export` | Download: it returns a CSV file. The command list_agent_acts pages through the same rows |
+| `POST /api/v1/triggers/{id}/webhook` | A sender's delivery: it takes no credential, and its signature over the exact body is the proof |
 | `GET /api/v1/status/health` | Health probe, for a caller with no credential |
 | `GET /openapi.json` | The OpenAPI document |
 | `GET /swagger` | The viewer of the OpenAPI document |

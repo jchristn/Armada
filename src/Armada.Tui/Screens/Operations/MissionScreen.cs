@@ -12,6 +12,7 @@ namespace Armada.Tui.Screens.Operations
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Tui.Routing;
+    using Armada.Tui.Screens.Workspaces;
     using Armada.Tui.Services;
     using Armada.Tui.Widgets;
     using TUIKit;
@@ -140,6 +141,11 @@ namespace Armada.Tui.Screens.Operations
         public BlackBoxFailurePanel Failure { get; }
 
         /// <summary>
+        /// The files the mission handed in, the directory it works in without a repository, and why its captain has it.
+        /// </summary>
+        public MissionWork Work { get; }
+
+        /// <summary>
         /// Captain Selection panel: selection summary, comparison, history, preview and recovery permissions.
         /// </summary>
         public MissionSelectionPanel Selection { get; }
@@ -167,12 +173,17 @@ namespace Armada.Tui.Screens.Operations
         {
             MissionId = route.Param("id") ?? "";
             Ops = new MissionOps(this);
+            Work = new MissionWork(context, MissionId, Invalidate);
             Reference.Ensure("vessels", "captains");
             Reference.Changed += (s, n) => Invalidate();
 
             Action("resolve-review", "Resolve Review", () => Ops.ResolveReview(MissionId, Mission!.Title, Mission.ReviewComment, Load), "R", () => CanResolveReview, true);
+            Action("review-plan", "Review Plan", () => Context.Navigate(TabLinks.Plan(MissionId)), "s", () => Mission != null && DutyResolver.OfOrBuild(Mission) == DutyEnum.Plan, true);
+            Action("artifacts", "Artifacts", Work.OpenArtifacts, "a", () => Work.ArtifactCount > 0, true);
+            Action("scratch", "Open Scratch Directory", Work.OpenWorkspace, "w", () => Work.Workspace != null, true);
+            Action("why", "Who Does This and Why", Work.Explain, "W", () => Mission != null);
             Action("mark-complete", "Mark Complete", () => Ops.MarkComplete(MissionId, Mission!.Title, Load), "M", () => CanMarkComplete, true);
-            Action("diff", "Diff", () => Ops.ViewDiff(MissionId, Tr("Diff: {{title}}", LocalizationArgs.Of("title", Mission?.Title ?? MissionId))), "d", () => Mission != null, true);
+            Action("diff", "Diff", () => Ops.ViewDiff(MissionId, Tr("Diff: {{title}}", LocalizationArgs.Of("title", Mission?.Title ?? MissionId))), "d", () => MissionWork.HasRepository(Mission), true);
             Action("log", "Log", ViewLog, "l", () => Mission != null, true);
             Action("instructions", "Instructions", () => Ops.ViewInstructions(MissionId), "i", () => Mission != null, true);
             Action("run-check", "Run Check", RunCheck, "k", () => Mission != null && !String.IsNullOrEmpty(Mission.VesselId), true);
@@ -260,7 +271,7 @@ namespace Armada.Tui.Screens.Operations
         {
             get
             {
-                return Mission != null && (Mission.Status == MissionStatusEnum.WorkProduced || Mission.Status == MissionStatusEnum.LandingFailed
+                return MissionWork.HasRepository(Mission) && (Mission!.Status == MissionStatusEnum.WorkProduced || Mission.Status == MissionStatusEnum.LandingFailed
                     || (Mission.Status == MissionStatusEnum.Review && !Mission.RequiresReview));
             }
         }
@@ -312,7 +323,9 @@ namespace Armada.Tui.Screens.Operations
                 SubtitleText = Tr("Missions") + " > " + m.Title + "   " + m.Id;
                 Invalidate();
                 if (!String.IsNullOrEmpty(m.LastBlackBoxEntryId) && (Failure.Entry == null || Failure.Entry.Id != m.LastBlackBoxEntryId)) Failure.Reload();
-                LoadPreview();
+                if (MissionWork.HasRepository(m)) LoadPreview();
+                else RemovePanel("linked");
+                Work.Load(m);
                 LoadPolicyNote();
                 LoadHierarchyAndWaits();
                 if (!String.IsNullOrEmpty(m.PrUrl) && _PullRequestFor != m.Id + m.PrUrl) LoadPullRequest(false);
@@ -525,15 +538,17 @@ namespace Armada.Tui.Screens.Operations
             {
                 doc.Section("Children");
                 foreach (MissionSummary child in Children)
-                    doc.Text("  " + StatusBadge.Label(child.Status) + "  " + MissionTreeText.BaseTitle(child.Title) + "  " + Tr(MissionTreeText.Branch(child)) + "  " + child.Id);
+                    doc.Text("  " + StatusBadge.Label(child.Status, Context.Loc) + "  " + MissionTreeText.BaseTitle(child.Title) + "  " + Tr(MissionTreeText.Branch(child)) + "  " + child.Id);
                 if (ChildCount > Children.Count) doc.Note(Tr("Showing the first {{shown}} of {{count}} children.", LocalizationArgs.Of("shown", Children.Count, "count", ChildCount)));
             }
-            OpsLandingPreview.Render(doc, LandingPreview, _LoadingPreview, meta, true);
+            bool repository = MissionWork.HasRepository(m);
+            Work.Build(doc, m);
+            if (repository) OpsLandingPreview.Render(doc, LandingPreview, _LoadingPreview, meta, true);
 
             if (!String.IsNullOrEmpty(m.PrUrl))
             {
                 doc.Section("GitHub Pull Request");
-                doc.Note("o Open GitHub   p " + Tr(_LoadingPullRequest ? "Refreshing..." : "Refresh"));
+                doc.Note("o " + Tr("Open GitHub") + "   p " + Tr(_LoadingPullRequest ? "Refreshing..." : "Refresh"));
                 if (_LoadingPullRequest) doc.Note("Loading GitHub pull-request evidence...");
                 else if (PullRequest == null) doc.Note("GitHub pull-request evidence is unavailable for this mission.");
                 else
@@ -556,8 +571,8 @@ namespace Armada.Tui.Screens.Operations
             doc.Section("Mission");
             doc.Field("ID", m.Id);
             doc.Field("Tenant ID", m.TenantId);
-            doc.Field("Status", StatusBadge.Label(m.Status), StatusBadge.Style(m.Status, doc.Theme));
-            doc.Field("Mode", Tr(m.Mode.ToString()));
+            doc.Field("Status", StatusBadge.Label(m.Status, Context.Loc), StatusBadge.Style(m.Status, doc.Theme));
+            if (repository) doc.Field("Mode", Tr(m.Mode.ToString()));
             doc.Field("Review Gate", m.RequiresReview ? Tr(m.Status == MissionStatusEnum.Review ? "Waiting Review" : "Required") : Tr("None"));
             doc.Field("On Deny", m.RequiresReview ? Tr(m.ReviewDenyAction == ReviewDenyActionEnum.FailPipeline ? "Fail pipeline" : "Retry stage") : "-");
             doc.Field("Review Requested", m.ReviewRequestedUtc.HasValue ? Context.Loc.FormatDateTime(m.ReviewRequestedUtc.Value) : "-");
@@ -565,7 +580,8 @@ namespace Armada.Tui.Screens.Operations
             doc.Field("Reviewed By", m.ReviewedByUserId);
             doc.Field("Priority", m.Priority.ToString(CultureInfo.InvariantCulture));
             doc.Field("Voyage", m.VoyageId);
-            doc.Field("Vessel", String.IsNullOrEmpty(m.VesselId) ? "-" : Reference.VesselName(m.VesselId));
+            if (repository) doc.Field("Vessel", String.IsNullOrEmpty(m.VesselId) ? "-" : Reference.VesselName(m.VesselId));
+            else doc.Field("Works in", Work.Place(m));
             string preferred = CaptainRef(m.RequestedCaptainId);
             if (!String.IsNullOrEmpty(m.RequestedCaptainId) && !String.IsNullOrEmpty(m.CaptainId) && m.CaptainId != m.RequestedCaptainId) preferred += "  " + Tr("(fell back to tier)");
             doc.Field("Preferred Captain", preferred);
@@ -576,18 +592,25 @@ namespace Armada.Tui.Screens.Operations
             if (!String.IsNullOrEmpty(m.DependsOnMissionId)) doc.Field("Depends On", m.DependsOnMissionId);
             if (m.Status == MissionStatusEnum.WorkProduced && m.DependsOnMissionId == null && DutyResolver.OfOrBuild(m) != DutyEnum.Build)
                 doc.Field("Pipeline Status", Tr("Work complete -- handed off to the next pipeline stage"));
-            doc.Field("Branch Name", m.BranchName);
-            doc.Field("Dock", m.DockId);
+            if (repository)
+            {
+                doc.Field("Branch Name", m.BranchName);
+                doc.Field("Dock", m.DockId);
+                doc.Field("PR URL", m.PrUrl);
+                doc.Field("Commit Hash", m.CommitHash);
+            }
+
             doc.Field("Process ID", m.ProcessId?.ToString(CultureInfo.InvariantCulture));
-            doc.Field("PR URL", m.PrUrl);
-            doc.Field("Commit Hash", m.CommitHash);
             doc.Time("Created", m.CreatedUtc, now);
             doc.Time("Started", m.StartedUtc, now);
             doc.Time("Completed", m.CompletedUtc, now);
             doc.Field("Total Runtime", FormatDuration(m.TotalRuntimeMs));
             doc.Time("Last Updated", m.LastUpdateUtc, now);
-            doc.Field("Linked Checks", LinkedChecks.Count.ToString(CultureInfo.InvariantCulture));
-            doc.Field("Linked Deployments", LinkedDeployments.Count.ToString(CultureInfo.InvariantCulture));
+            if (repository)
+            {
+                doc.Field("Linked Checks", LinkedChecks.Count.ToString(CultureInfo.InvariantCulture));
+                doc.Field("Linked Deployments", LinkedDeployments.Count.ToString(CultureInfo.InvariantCulture));
+            }
 
             if (CliPermissionNote != null)
             {
@@ -643,7 +666,7 @@ namespace Armada.Tui.Screens.Operations
             if (Mission == null) return doc;
             doc.Section("Linked Checks");
             if (LinkedChecks.Count == 0) doc.Note("No checks are linked to this mission yet.");
-            else foreach (CheckRun c in LinkedChecks) doc.Text((String.IsNullOrEmpty(c.Label) ? c.Type.ToString() : c.Label) + "  " + c.Id + "  " + c.Status);
+            else foreach (CheckRun c in LinkedChecks) doc.Text((String.IsNullOrEmpty(c.Label) ? Tr(c.Type.ToString()) : c.Label) + "  " + c.Id + "  " + c.Status);
             doc.Section("Linked Deployments");
             if (LinkedDeployments.Count == 0) doc.Note("No deployments are linked to this mission yet.");
             else

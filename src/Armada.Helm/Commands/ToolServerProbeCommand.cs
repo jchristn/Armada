@@ -23,7 +23,7 @@ namespace Armada.Helm.Commands
             ToolServerProbeResult? result = await PostAsync<ToolServerProbeResult>("/api/v1/tool-servers/" + Uri.EscapeDataString(settings.ToolServer) + "/probe", new { }).ConfigureAwait(false);
             if (result == null) return 1;
             if (IsJsonMode(settings)) WriteResponseJson(result);
-            else AnsiConsole.MarkupLine((result.Health == ToolServerHealthEnum.Healthy ? "[green]" : "[yellow]") + result.Health + "[/] " + Markup.Escape(settings.ToolServer + ": " + result.Message + (result.Tools.Count > 0 ? " - " + String.Join(", ", result.Tools) : "")));
+            else AnsiConsole.MarkupLine((result.Health == ToolServerHealthEnum.Healthy ? "[green]" : "[yellow]") + result.Health + "[/] " + Markup.Escape(settings.ToolServer + (String.IsNullOrWhiteSpace(result.Message) ? "" : ": " + result.Message) + (result.Tools.Count > 0 ? ". Tools: " + String.Join(", ", result.Tools) : "")));
             return result.Health == ToolServerHealthEnum.Unhealthy ? 1 : 0;
         }
     }

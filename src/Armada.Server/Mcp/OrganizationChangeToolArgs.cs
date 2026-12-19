@@ -45,6 +45,9 @@ namespace Armada.Server.Mcp
         /// <summary>Routing change.</summary>
         public RetuneRouting? Routing { get; set; } = null;
 
+        /// <summary>Turn settings after the change.</summary>
+        public ExecutiveTurnSettings? TurnSettings { get; set; } = null;
+
         /// <summary>Skills after the change.</summary>
         public List<string>? SkillIds { get; set; } = null;
 
@@ -88,6 +91,7 @@ namespace Armada.Server.Mcp
                 AdditionalInstructions = AdditionalInstructions,
                 Duties = Duties,
                 Routing = Routing,
+                TurnSettings = TurnSettings,
                 SkillIds = SkillIds,
                 VesselId = VesselId,
                 FleetId = FleetId,

@@ -12,6 +12,7 @@ const Playbooks = lazy(() => import('./Playbooks'));
 const Endpoints = lazy(() => import('./Endpoints'));
 const Harbors = lazy(() => import('./Harbors'));
 const Memories = lazy(() => import('./Memories'));
+const ToolServers = lazy(() => import('./ToolServers'));
 
 function panel(node: ReactNode): ReactNode {
   return <Suspense fallback={<p className="text-dim" style={{ padding: '1rem' }}>Loading...</p>}>{node}</Suspense>;
@@ -36,6 +37,7 @@ export default function Configuration() {
     { key: 'endpoints', label: 'Endpoints', tooltip: 'Model endpoints (API URL, model, and credentials) that API-based captains call.', render: () => panel(<Endpoints />) },
     { key: 'harbors', label: 'Harbors', tooltip: 'Machines running Armada Harbor, which run captains, git, and worktrees on a developer\'s computer.', render: () => panel(<Harbors />) },
     { key: 'memory', label: 'Memory', tooltip: 'Durable memories distilled from voyages (what happened, facts, and procedures) that later missions can draw on.', render: () => panel(<Memories />) },
+    { key: 'tool-servers', label: 'Tool Servers', tooltip: 'Programs that give employees more tools than Armada\'s own, over MCP. You give one to an employee on its page.', render: () => panel(<ToolServers />) },
   ];
 
   if (searchParams.get('tab') === 'personas') return <LegacyPageRedirect to="/organization?tab=employees" />;

@@ -78,5 +78,30 @@ namespace Armada.Server.Mcp
         /// UserSpecific.
         /// </summary>
         public string? Scope { get; set; }
+
+        /// <summary>
+        /// Tenant (default, a 1.x memory), or Employee, Team or Organization for an employee's notes.
+        /// </summary>
+        public string? MemoryScope { get; set; }
+
+        /// <summary>
+        /// The employee (id or name) a note belongs to. A run writes only its own and may leave it out; a person names one.
+        /// </summary>
+        public string? Employee { get; set; }
+
+        /// <summary>
+        /// Whether the note goes into its owner's pinned set.
+        /// </summary>
+        public bool? Pinned { get; set; }
+
+        /// <summary>
+        /// Whether the note came from untrusted content.
+        /// </summary>
+        public bool? FromUntrusted { get; set; }
+
+        /// <summary>
+        /// When the key names a note that exists, the version read; a note that moved on is refused.
+        /// </summary>
+        public int? ExpectedVersion { get; set; }
     }
 }

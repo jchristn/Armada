@@ -57,9 +57,10 @@ namespace Armada.Server.Routes
             if (ex is VesselCheckoutUnavailableException) return 409;
             if (ex is HostedModeRefusedException) return 409;
             if (ex is StorageLimitExceededException) return 409;
-            if (ex is OrganizationRefusedException refused && (refused.Code == "Forbidden" || refused.Code == PersonOnlyException.ErrorCode)) return 403;
+            if (ex is OrganizationRefusedException act && (act.Code == "Forbidden" || act.Code == PersonOnlyException.ErrorCode)) return 403;
             if (ex is FrozenException || ex is GuardTrippedException || ex is OrganizationRefusedException) return 409;
             if (ex is KeyNotFoundException) return 404;
+            if (ex is StandingOrderRefusedException refused && refused.IsConflict) return 409;
             if (ex is ArgumentException) return 400;
             if (ex is UnauthorizedAccessException) return 403;
             if (ex is InvalidOperationException) return invalidOperationStatusCode;
@@ -118,6 +119,11 @@ namespace Armada.Server.Routes
             {
                 req.Http.Response.StatusCode = 400;
                 return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = secret.Message, Data = SecretContentErrorDetail.FromException(secret) };
+            }
+            if (ex is NoEmployeeForDutyException nobody)
+            {
+                req.Http.Response.StatusCode = 400;
+                return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = nobody.Message, Data = NoEmployeeForDutyErrorDetail.FromException(nobody) };
             }
             if (ex is HostedModeRefusedException hosted)
             {

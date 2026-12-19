@@ -591,7 +591,7 @@ namespace Armada.Core.Services
             };
             if (!String.IsNullOrEmpty(submission.TaskId)) task.Id = submission.TaskId;
 
-            string from = submission.CallerKind == AgentTaskCallerKindEnum.Peer ? "A peer" : await CallerNameAsync(caller, token).ConfigureAwait(false);
+            string from = submission.CallerKind == AgentTaskCallerKindEnum.Peer ? (String.IsNullOrEmpty(caller.PrincipalDisplay) ? "A peer" : "The peer " + caller.PrincipalDisplay) : await CallerNameAsync(caller, token).ConfigureAwait(false);
             string? rejected = null;
             string? code = null;
             FreezeHold? hold = await new FreezeGate(_Database).FindHoldAsync(employee.TenantId ?? Constants.DefaultTenantId, employee.Id, submission.LineageId, token).ConfigureAwait(false);
@@ -905,7 +905,11 @@ namespace Armada.Core.Services
                 else
                 {
                     await _Database.AgentTasks.CreateAsync(task, manager.Name + " assigned it with " + (tasks.Count - 1) + " others (fan-out " + fanOut.Id + ").", token).ConfigureAwait(false);
-                    if (reports[i].RuntimeKind == EmployeeRuntimeKindEnum.Remote) Remote!.Start(task, reports[i]);
+                    if (reports[i].RuntimeKind == EmployeeRuntimeKindEnum.Remote)
+                    {
+                        Employee outside = reports[i];
+                        A2ATrace.Under(caller.TurnId, () => Remote!.Start(task, outside));
+                    }
                     else await FileAsync(task, reports[i], token).ConfigureAwait(false);
                 }
             }
@@ -1085,6 +1089,7 @@ namespace Armada.Core.Services
             {
                 TenantId = report.TenantId ?? Constants.DefaultTenantId,
                 EmployeeId = report.Id,
+                Kind = task.Kind == AgentTaskKindEnum.Question ? InboxItemKindEnum.ConsultTicket : InboxItemKindEnum.Assignment,
                 SenderEmployeeId = task.CallerEmployeeId,
                 SenderUserId = task.CallerUserId,
                 LineageId = task.LineageId,

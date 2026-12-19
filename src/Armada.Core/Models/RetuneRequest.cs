@@ -39,6 +39,12 @@ namespace Armada.Core.Models
         public RetuneRouting? Routing { get; set; } = null;
 
         /// <summary>
+        /// New turn settings (WakeTuning): history length and time limits of its turns and wakes. Null keeps them; values left out
+        /// follow the server's settings.
+        /// </summary>
+        public ExecutiveTurnSettings? TurnSettings { get; set; } = null;
+
+        /// <summary>
         /// Skills: the skills attached to the employee after the change.
         /// </summary>
         [CollectionBound(CollectionLimits.MaxConfigItems)]

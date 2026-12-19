@@ -377,7 +377,14 @@ namespace Armada.Server
                 _Components.VesselScaffolds,
                 _Components.SecretGrants,
                 _Components.Publishing?.Access,
-                _Components.Releases);
+                _Components.Releases,
+                _Components.EmployeeInbox,
+                _Components.Reports,
+                _Components.NotificationEndpoints,
+                _Components.Notifications,
+                _Components.StandingOrders,
+                _Components.WakeOutcomes,
+                _Components.Triggers);
         }
 
         /// <summary>

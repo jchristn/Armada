@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import Inbox from './Inbox';
-import { applyModelAlertAction, decideCliPermissionRequest, getInbox, getInboxItem, getMissionBlackBox, getMissionBlackBoxBrief, ignoreModelAlert, retryMissionLanding } from 'armada-ai-client';
+import { answerInboxItem, applyModelAlertAction, decideCliPermissionRequest, getInbox, getInboxItem, getMissionBlackBox, getMissionBlackBoxBrief, ignoreModelAlert, retryMissionLanding } from 'armada-ai-client';
 import type { CliPermissionRequest, InboxItem, ModelAlert, WebSocketMessage } from 'armada-ai-client/types/models';
 import type { BlackBoxEntry } from 'armada-ai-client/types/blackbox';
 
@@ -40,7 +40,7 @@ function Probe() {
 
 describe('Needs You approvals (F15)', () => {
   it('lists pending Ask proposals and deployment approvals under Waiting for your approval, with links', async () => {
-    vi.mocked(getInboxItem).mockResolvedValue({ item: {} as InboxItem, proposal: { id: 'proposal_1', conversationId: 'ath_1', toolName: 'dispatch', summaryText: 'Dispatch voyage Fix login to vessel gateway', status: 'Pending', source: 'Captain' } } as never);
+    vi.mocked(getInboxItem).mockResolvedValue({ item: {} as InboxItem, proposal: { id: 'proposal_1', conversationId: 'ath_1', toolName: 'dispatch', summaryText: 'Dispatch voyage Fix login to vessel gateway', status: 'Pending', source: 'Captain' }, waitingPeerName: 'Partner Co' } as never);
     vi.mocked(getInbox).mockResolvedValue([
       item('failed', 'Failed: Append line', '/missions/msn_1', 'Critical'),
       item('proposal', 'Ask approval: Dispatch voyage Fix login to vessel gateway', '/ask/ath_1'),
@@ -57,6 +57,7 @@ describe('Needs You approvals (F15)', () => {
 
     const approvals = await screen.findByRole('region', { name: 'Waiting for your approval' });
     const card = await within(approvals).findByRole('group', { name: 'Request: Dispatch voyage Fix login to vessel gateway' });
+    expect(within(card).getByText('Partner Co, an agent from outside. Its task goes on once this is answered.')).toBeInTheDocument();
     // Environment first, deployment title second: the same label as the TUI and the approval confirm dialog.
     expect(within(approvals).getByText('Deploy to Production: Release 2.3 hotfix')).toBeInTheDocument();
     expect(within(approvals).queryByText('Deployment awaiting approval: Production')).not.toBeInTheDocument();
@@ -68,6 +69,31 @@ describe('Needs You approvals (F15)', () => {
     expect(within(card).getByRole('button', { name: 'Snooze' })).toBeInTheDocument();
     fireEvent.click(within(card).getByRole('link', { name: 'Open conversation' }));
     expect(screen.getByTestId('location').textContent).toBe('/conversations/ath_1');
+  });
+});
+
+describe('Needs You opened from a number in a brief or from a push', () => {
+  const open = (address: string) => render(<MemoryRouter initialEntries={[address]}><Routes><Route path="*" element={<><Inbox /><Probe /></>} /></Routes></MemoryRouter>);
+
+  it('shows only the tier or the kind in the address, says so, and goes back to everything', async () => {
+    vi.mocked(getInbox).mockResolvedValue([
+      { ...item('failed', 'Failed: Append line', '/missions/msn_1', 'Critical'), tier: 'Problem' } as InboxItem,
+      { ...item('background_job_failed', 'Background task failed', '/activity'), tier: 'Notice' } as InboxItem,
+    ]);
+    open('/inbox?tier=Problem');
+    expect(await screen.findByText('Failed: Append line')).toBeInTheDocument();
+    expect(screen.queryByText('Background task failed')).not.toBeInTheDocument();
+    expect(screen.getByRole('note')).toHaveTextContent('Only: Problems');
+    fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+    expect(await screen.findByText('Background task failed')).toBeInTheDocument();
+    expect(screen.getByTestId('location').textContent).toBe('/inbox');
+  });
+
+  it('does not say that all is done when only the filter is empty', async () => {
+    vi.mocked(getInbox).mockResolvedValue([{ ...item('failed', 'Failed: Append line', '/missions/msn_1'), tier: 'Problem' } as InboxItem]);
+    open('/inbox?tier=Decision');
+    expect(await screen.findByText('Nothing matches this filter.')).toBeInTheDocument();
+    expect(screen.queryByText('You are all caught up.')).not.toBeInTheDocument();
   });
 });
 
@@ -83,6 +109,24 @@ describe('Needs You background failures', () => {
     expect(open).toHaveFocus();
     fireEvent.click(open);
     expect(screen.getByTestId('location')).toHaveTextContent('/activity?source=usage-overview&hostId=hbr_fixture');
+  });
+});
+
+describe('Needs You wakes that hold a standing order', () => {
+  it('answers resume and pause in place, with the keyboard, and says what each does', async () => {
+    const held = { ...item('wake_attention', 'Director needs you: Keep main green', '/standing-orders/sor_1'), id: 'wak_1', entityId: 'wak_1' };
+    vi.mocked(getInbox).mockResolvedValueOnce([held]).mockResolvedValue([]);
+    vi.mocked(answerInboxItem).mockResolvedValue({} as never);
+    render(<MemoryRouter initialEntries={['/inbox']}><Routes><Route path="*" element={<><Inbox /><Probe /></>} /></Routes></MemoryRouter>);
+    const pause = await screen.findByRole('button', { name: 'Pause the order' });
+    expect(pause).toHaveAttribute('title', 'The order stops waking until someone resumes it.');
+    const resume = screen.getByRole('button', { name: 'Resume the order' });
+    resume.focus();
+    expect(resume).toHaveFocus();
+    fireEvent.click(resume);
+    await waitFor(() => expect(answerInboxItem).toHaveBeenCalledWith('wak_1', { option: 'resume' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/inbox');
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Resume the order' })).not.toBeInTheDocument());
   });
 });
 

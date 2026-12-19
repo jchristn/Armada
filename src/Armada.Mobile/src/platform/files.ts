@@ -42,20 +42,43 @@ export function deleteQuietly(file: { exists: boolean; delete: () => void } | nu
  * database and settings, secrets included) does not stay on the device (security review F-56).
  */
 export const nativePlatform: ClientPlatformAdapter = {
-  saveFile: async (file: DownloadedFile) => {
-    const base64 = await blobToBase64(file.body);
-    const target = new File(Paths.cache, safeFileName(file.filename, 'armada-download.bin'));
-    try {
-      if (target.exists) target.delete();
-      target.create();
-      target.write(base64, { encoding: 'base64' });
-      if (!(await Sharing.isAvailableAsync())) throw new Error('Sharing is not available on this device.');
-      await Sharing.shareAsync(target.uri, { mimeType: file.contentType, UTI: 'public.zip-archive', dialogTitle: file.filename });
-    } finally {
-      deleteQuietly(target);
-    }
-  },
+  saveFile: (file: DownloadedFile) => shareBlob(file.body, safeFileName(file.filename, 'armada-download.bin'), { mimeType: file.contentType, UTI: 'public.zip-archive', dialogTitle: file.filename }),
 };
+
+/** Writes a blob to the cache, opens the share sheet on it, and deletes it when the sheet closes. */
+async function shareBlob(body: Blob, fileName: string, options: Sharing.SharingOptions): Promise<void> {
+  const base64 = await blobToBase64(body);
+  const target = new File(Paths.cache, fileName);
+  try {
+    if (target.exists) target.delete();
+    target.create();
+    target.write(base64, { encoding: 'base64' });
+    if (!(await Sharing.isAvailableAsync())) throw new Error('Sharing is not available on this device.');
+    await Sharing.shareAsync(target.uri, options);
+  } finally {
+    deleteQuietly(target);
+  }
+}
+
+/** Opens the share sheet on a file that came from the Admiral (an artifact); nothing of it stays in the app. */
+export function shareDownload(body: Blob, name: string, mediaType: string): Promise<void> {
+  return shareBlob(body, safeFileName(name, 'artifact'), { mimeType: mediaType || 'application/octet-stream', dialogTitle: name });
+}
+
+/** A blob as a data: URL of the given media type, for an image view. */
+export async function blobToDataUrl(blob: Blob, mediaType: string): Promise<string> {
+  return `data:${mediaType};base64,${await blobToBase64(blob)}`;
+}
+
+/** The text of a blob, read as UTF-8 (React Native's Blob has no text()). */
+export function blobToText(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(reader.error ?? new Error('Could not read the downloaded file.'));
+    reader.onload = () => resolve(String(reader.result ?? ''));
+    reader.readAsText(blob);
+  });
+}
 
 /**
  * Re-authenticates the device owner before a backup leaves the device (F-56): Face ID / Touch ID / fingerprint, or

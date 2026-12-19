@@ -141,7 +141,7 @@ namespace Armada.Tui.Screens.Operations
             Timeline.PageSize = 25;
             Timeline.EmptyText = "No timeline events.";
             Timeline.AddColumn(new GridColumn<BlackBoxTimelineItem>("time", "Time", i => Context.Loc.FormatDateTime(i.TimestampUtc)) { Width = 20 });
-            Timeline.AddColumn(new GridColumn<BlackBoxTimelineItem>("source", "Source", i => i.Source.ToString()) { Width = 11 });
+            Timeline.AddColumn(new GridColumn<BlackBoxTimelineItem>("source", "Source", i => Tr(i.Source.ToString())) { Width = 11 });
             Timeline.AddColumn(new GridColumn<BlackBoxTimelineItem>("kind", "Kind", i => i.Kind) { Weight = 2 });
             Timeline.AddColumn(new GridColumn<BlackBoxTimelineItem>("message", "Message", i => i.Message) { Weight = 6 });
             Timeline.AddColumn(new GridColumn<BlackBoxTimelineItem>("entity", "Entity", i => i.EntityId ?? "-") { Weight = 2 });
@@ -212,7 +212,7 @@ namespace Armada.Tui.Screens.Operations
                 LoadError = null;
                 Heading = String.IsNullOrEmpty(e.MissionTitle) ? e.Id : e.MissionTitle;
                 Status = e.Resolution.ToString();
-                SubtitleText = Tr("Black Box") + " > " + BlackBoxText.Where(e.Phase, e.Step) + "   " + e.Id;
+                SubtitleText = Tr("Black Box") + " > " + BlackBoxText.Where(e.Phase, e.Step, Context.Loc) + "   " + e.Id;
                 Brief.Reload();
                 Objects.Reload();
                 LoadNotes();
@@ -292,8 +292,8 @@ namespace Armada.Tui.Screens.Operations
                 foreach (BlackBoxEntrySummary e in OtherAttempts)
                 {
                     BlackBoxEntrySummary entry = e;
-                    string label = Tr("Attempt {{n}}", LocalizationArgs.Of("n", entry.Attempt)) + "  " + Context.Loc.FormatDateTime(entry.CreatedUtc) + "  " + BlackBoxText.Where(entry.Phase, entry.Step)
-                        + "  " + (entry.FailureKind?.ToString() ?? "-") + "  " + entry.Id;
+                    string label = Tr("Attempt {{n}}", LocalizationArgs.Of("n", entry.Attempt)) + "  " + Context.Loc.FormatDateTime(entry.CreatedUtc) + "  " + BlackBoxText.Where(entry.Phase, entry.Step, Context.Loc)
+                        + "  " + (entry.FailureKind == null ? "-" : Tr(entry.FailureKind.Value.ToString())) + "  " + entry.Id;
                     items.Add(new ActionMenuItem(label, () => CompareWith(entry.Id), ""));
                 }
 
@@ -490,7 +490,7 @@ namespace Armada.Tui.Screens.Operations
             doc.Note("n " + Tr("Add a note from the Brief tab"));
             foreach (BlackBoxNote n in NoteRows)
             {
-                doc.Section(n.AuthorKind.ToString(), "  " + Context.Loc.FormatDateTime(n.CreatedUtc));
+                doc.Section(Context.Loc.T(n.AuthorKind.ToString()), "  " + Context.Loc.FormatDateTime(n.CreatedUtc));
                 doc.Text(n.Body);
             }
 

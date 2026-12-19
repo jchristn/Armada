@@ -57,6 +57,14 @@
     },
     {
       "kind": "route",
+      "key": "/artifacts/:id",
+      "status": "implemented",
+      "surface": "command:armada.artifact.open",
+      "milestone": "",
+      "notes": ""
+    },
+    {
+      "kind": "route",
       "key": "/ask",
       "status": "implemented",
       "surface": "view:armadaAsk",
@@ -369,6 +377,14 @@
     },
     {
       "kind": "route",
+      "key": "/pipelines/compose",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": ""
+    },
+    {
+      "kind": "route",
       "key": "/planning",
       "status": "implemented",
       "surface": "command:armada.ask.open",
@@ -481,6 +497,30 @@
     },
     {
       "kind": "route",
+      "key": "/standing-orders/:id",
+      "status": "implemented",
+      "surface": "command:armada.order.open",
+      "milestone": "",
+      "notes": ""
+    },
+    {
+      "kind": "route",
+      "key": "/tool-servers/:id",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": ""
+    },
+    {
+      "kind": "route",
+      "key": "/triggers/:id",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": ""
+    },
+    {
+      "kind": "route",
       "key": "/vessels",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -545,6 +585,14 @@
     },
     {
       "kind": "route",
+      "key": "/wakes/:id",
+      "status": "implemented",
+      "surface": "command:armada.wake.open",
+      "milestone": "",
+      "notes": ""
+    },
+    {
+      "kind": "route",
       "key": "/workflow-profiles/:id",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -564,6 +612,14 @@
       "key": "/workspace/:vesselId/:panel",
       "status": "implemented",
       "surface": "command:armada.vessel.openWorkspace",
+      "milestone": "V3",
+      "notes": ""
+    },
+    {
+      "kind": "route",
+      "key": "/workspace/scratch/:id",
+      "status": "implemented",
+      "surface": "view:armadaNav",
       "milestone": "V3",
       "notes": ""
     },
@@ -785,6 +841,14 @@
     },
     {
       "kind": "tab",
+      "key": "Configuration:tool-servers",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Tool Servers"
+    },
+    {
+      "kind": "tab",
       "key": "Configuration:workflow-profiles",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -929,6 +993,14 @@
     },
     {
       "kind": "tab",
+      "key": "OrganizationHub:orders",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Standing Orders"
+    },
+    {
+      "kind": "tab",
       "key": "OrganizationHub:peers",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -982,6 +1054,14 @@
       "surface": "view:armadaNav",
       "milestone": "V6",
       "notes": "Guards"
+    },
+    {
+      "kind": "tab",
+      "key": "ServerHub:notifications",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V1",
+      "notes": "Notifications"
     },
     {
       "kind": "tab",
@@ -1210,10 +1290,10 @@
     {
       "kind": "api",
       "key": "attachArtifact",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Artifacts (2.0.0)"
+      "notes": "Puts a stored artifact on another record, for scripts and agents; files are given to work where it is dispatched (uploadArtifact)"
     },
     {
       "kind": "api",
@@ -1378,9 +1458,9 @@
     {
       "kind": "api",
       "key": "cleanScratchWorkspace",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Scratch workspaces (2.0.0)"
     },
     {
@@ -1410,9 +1490,9 @@
     {
       "kind": "api",
       "key": "composePipeline",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
@@ -1486,6 +1566,14 @@
       "surface": "command:armada.employee.create",
       "milestone": "V5",
       "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "createEmployeeNote",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Employee memory (2.0.0)"
     },
     {
       "kind": "api",
@@ -1609,6 +1697,14 @@
     },
     {
       "kind": "api",
+      "key": "createNotificationEndpoint",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "createObjective",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -1713,11 +1809,27 @@
     },
     {
       "kind": "api",
+      "key": "createStandingOrder",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Standing orders and wakes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "createTenant",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Tenants (admin)"
+    },
+    {
+      "kind": "api",
+      "key": "createTrigger",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Triggers"
     },
     {
       "kind": "api",
@@ -1770,10 +1882,10 @@
     {
       "kind": "api",
       "key": "deleteArtifact",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Artifacts (2.0.0)"
+      "notes": "An artifact opens in a read-only editor tab; the person who stored it, or an administrator, deletes it on its page in the browser"
     },
     {
       "kind": "api",
@@ -1870,6 +1982,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Docks"
+    },
+    {
+      "kind": "api",
+      "key": "deleteEmployeeNote",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Employee memory (2.0.0)"
     },
     {
       "kind": "api",
@@ -1974,6 +2094,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Model endpoints (embedding/inference)"
+    },
+    {
+      "kind": "api",
+      "key": "deleteNotificationEndpoint",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
     },
     {
       "kind": "api",
@@ -2105,6 +2233,14 @@
     },
     {
       "kind": "api",
+      "key": "deleteTrigger",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Triggers"
+    },
+    {
+      "kind": "api",
       "key": "deleteUser",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2226,9 +2362,9 @@
     {
       "kind": "api",
       "key": "downloadArtifact",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.artifact.open",
+      "milestone": "V5",
       "notes": "Artifacts (2.0.0)"
     },
     {
@@ -2322,9 +2458,9 @@
     {
       "kind": "api",
       "key": "enumerateArtifacts",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.artifact.open",
+      "milestone": "V5",
       "notes": "Artifacts (2.0.0)"
     },
     {
@@ -2422,6 +2558,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Deployments; the same records through listDeployments"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateEmployeeInbox",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
     },
     {
       "kind": "api",
@@ -2609,6 +2753,22 @@
     },
     {
       "kind": "api",
+      "key": "enumerateNotificationDeliveries",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateNotificationEndpoints",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateObjectives",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2657,6 +2817,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateReports",
+      "status": "implemented",
+      "surface": "view:armadaReports",
+      "milestone": "V5",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateRunbookExecutions",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2682,9 +2850,9 @@
     {
       "kind": "api",
       "key": "enumerateScratchWorkspaces",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Scratch workspaces (2.0.0)"
     },
     {
@@ -2713,6 +2881,22 @@
     },
     {
       "kind": "api",
+      "key": "enumerateStandingOrderRevisions",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Standing orders and wakes (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateStandingOrders",
+      "status": "implemented",
+      "surface": "view:armadaStandingOrders",
+      "milestone": "V5",
+      "notes": "Standing orders and wakes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateTeamConnections",
       "status": "not-applicable",
       "surface": "",
@@ -2722,9 +2906,9 @@
     {
       "kind": "api",
       "key": "enumerateToolServers",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Tool servers (2.0.0)"
     },
     {
@@ -2761,6 +2945,22 @@
     },
     {
       "kind": "api",
+      "key": "enumerateTriggerFires",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Triggers"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateTriggers",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Triggers"
+    },
+    {
+      "kind": "api",
       "key": "enumerateVesselHealth",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2782,6 +2982,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Voyages"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateWakes",
+      "status": "implemented",
+      "surface": "view:armadaStandingOrders",
+      "milestone": "V5",
+      "notes": "Standing orders and wakes (2.0.0)"
     },
     {
       "kind": "api",
@@ -2826,9 +3034,9 @@
     {
       "kind": "api",
       "key": "explainAssignment",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.mission.open",
+      "milestone": "V5",
       "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
@@ -2890,9 +3098,9 @@
     {
       "kind": "api",
       "key": "getArtifact",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.artifact.open",
+      "milestone": "V5",
       "notes": "Artifacts (2.0.0)"
     },
     {
@@ -3113,6 +3321,14 @@
     },
     {
       "kind": "api",
+      "key": "getDeliveryPreferences",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getDeployment",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -3153,6 +3369,14 @@
     },
     {
       "kind": "api",
+      "key": "getEmployeeDesk",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getEmployeeDuties",
       "status": "implemented",
       "surface": "command:armada.employee.actions",
@@ -3162,9 +3386,9 @@
     {
       "kind": "api",
       "key": "getEmployeeEnvelopes",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Executives"
     },
     {
@@ -3182,6 +3406,14 @@
       "surface": "",
       "milestone": "",
       "notes": "Who may reach an employee from outside is set on the dashboard, with the CLI or over MCP; the Organization view shows the result"
+    },
+    {
+      "kind": "api",
+      "key": "getEmployeeNote",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Employee memory (2.0.0)"
     },
     {
       "kind": "api",
@@ -3553,6 +3785,14 @@
     },
     {
       "kind": "api",
+      "key": "getNotificationEndpoint",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getObjective",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -3614,6 +3854,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Pipelines"
+    },
+    {
+      "kind": "api",
+      "key": "getPlanFit",
+      "status": "implemented",
+      "surface": "command:armada.mission.open",
+      "milestone": "V5",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -3745,6 +3993,14 @@
     },
     {
       "kind": "api",
+      "key": "getReport",
+      "status": "implemented",
+      "surface": "command:armada.report.open",
+      "milestone": "V5",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getRequestHistoryEntry",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -3818,25 +4074,25 @@
     {
       "kind": "api",
       "key": "getScratchFile",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Scratch workspaces (2.0.0)"
     },
     {
       "kind": "api",
       "key": "getScratchTree",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Scratch workspaces (2.0.0)"
     },
     {
       "kind": "api",
       "key": "getScratchWorkspace",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Scratch workspaces (2.0.0)"
     },
     {
@@ -3897,6 +4153,14 @@
     },
     {
       "kind": "api",
+      "key": "getStandingOrder",
+      "status": "implemented",
+      "surface": "command:armada.order.open",
+      "milestone": "V5",
+      "notes": "Standing orders and wakes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getStatus",
       "status": "implemented",
       "surface": "command:armada.home",
@@ -3930,9 +4194,9 @@
     {
       "kind": "api",
       "key": "getToolServer",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Tool servers (2.0.0)"
     },
     {
@@ -3950,6 +4214,22 @@
       "surface": "",
       "milestone": "",
       "notes": "armada.employee.trials lists the trials with their results, so no single trial is read"
+    },
+    {
+      "kind": "api",
+      "key": "getTrigger",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Triggers"
+    },
+    {
+      "kind": "api",
+      "key": "getTriggerFire",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Triggers"
     },
     {
       "kind": "api",
@@ -4185,6 +4465,14 @@
     },
     {
       "kind": "api",
+      "key": "getWake",
+      "status": "implemented",
+      "surface": "command:armada.wake.open",
+      "milestone": "V5",
+      "notes": "Standing orders and wakes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getWorkflowProfile",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4250,9 +4538,9 @@
     {
       "kind": "api",
       "key": "grantToolServer",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Tool servers (2.0.0)"
     },
     {
@@ -4394,10 +4682,10 @@
     {
       "kind": "api",
       "key": "listArtifacts",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Artifacts (2.0.0)"
+      "notes": "The paged enumerateArtifacts reads the same list"
     },
     {
       "kind": "api",
@@ -4505,10 +4793,18 @@
     },
     {
       "kind": "api",
+      "key": "listEmployeeMemory",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Employee memory (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "listEmployeeToolGrants",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Tool servers (2.0.0)"
     },
     {
@@ -4697,6 +4993,14 @@
     },
     {
       "kind": "api",
+      "key": "listNotificationEvents",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "listObjectiveVersions",
       "status": "planned",
       "surface": "",
@@ -4841,10 +5145,18 @@
     },
     {
       "kind": "api",
+      "key": "listScratchDirectory",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Workspace"
+    },
+    {
+      "kind": "api",
       "key": "listScratchWorkspaces",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Scratch workspaces (2.0.0)"
     },
     {
@@ -4914,9 +5226,9 @@
     {
       "kind": "api",
       "key": "listToolServers",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Tool servers (2.0.0)"
     },
     {
@@ -4926,6 +5238,14 @@
       "surface": "",
       "milestone": "",
       "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "listTriggers",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Triggers"
     },
     {
       "kind": "api",
@@ -5121,6 +5441,14 @@
     },
     {
       "kind": "api",
+      "key": "pauseStandingOrder",
+      "status": "implemented",
+      "surface": "command:armada.order.pause",
+      "milestone": "V5",
+      "notes": "Standing orders and wakes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "pinBlackBox",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -5226,10 +5554,10 @@
     {
       "kind": "api",
       "key": "previewPlanFit",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Executives"
+      "notes": "Checks a plan that is still being written, for scripts and agents; a submitted plan shows its fit on the mission page (getPlanFit)"
     },
     {
       "kind": "api",
@@ -5274,9 +5602,9 @@
     {
       "kind": "api",
       "key": "previewVesselScaffold",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Vessels"
     },
     {
@@ -5298,9 +5626,9 @@
     {
       "kind": "api",
       "key": "probeToolServer",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Tool servers (2.0.0)"
     },
     {
@@ -5458,9 +5786,9 @@
     {
       "kind": "api",
       "key": "registerToolServer",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Tool servers (2.0.0)"
     },
     {
@@ -5506,9 +5834,9 @@
     {
       "kind": "api",
       "key": "removeToolServer",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Tool servers (2.0.0)"
     },
     {
@@ -5606,6 +5934,14 @@
       "surface": "command:armada.employee.restore",
       "milestone": "V5",
       "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "resumeStandingOrder",
+      "status": "implemented",
+      "surface": "command:armada.order.resume",
+      "milestone": "V5",
+      "notes": "Standing orders and wakes (2.0.0)"
     },
     {
       "kind": "api",
@@ -5714,9 +6050,9 @@
     {
       "kind": "api",
       "key": "revokeToolServerGrant",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Tool servers (2.0.0)"
     },
     {
@@ -5834,9 +6170,9 @@
     {
       "kind": "api",
       "key": "saveScratchFile",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Scratch workspaces (2.0.0)"
     },
     {
@@ -5850,9 +6186,9 @@
     {
       "kind": "api",
       "key": "scaffoldVessel",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Vessels"
     },
     {
@@ -5874,9 +6210,9 @@
     {
       "kind": "api",
       "key": "searchScratchWorkspace",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Scratch workspaces (2.0.0)"
     },
     {
@@ -5921,6 +6257,14 @@
     },
     {
       "kind": "api",
+      "key": "setDeliveryPreferences",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "setEmployeeCliPermissionPolicy",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -5930,9 +6274,9 @@
     {
       "kind": "api",
       "key": "setEmployeeEnvelope",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Executives"
     },
     {
@@ -5986,9 +6330,9 @@
     {
       "kind": "api",
       "key": "setSliceTarget",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Executives"
     },
     {
@@ -6098,9 +6442,9 @@
     {
       "kind": "api",
       "key": "suggestPipelines",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
@@ -6118,6 +6462,22 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Deployments"
+    },
+    {
+      "kind": "api",
+      "key": "testNotificationEndpoint",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "testTrigger",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Triggers"
     },
     {
       "kind": "api",
@@ -6225,6 +6585,14 @@
     },
     {
       "kind": "api",
+      "key": "updateEmployeeNote",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Employee memory (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "updateEmployeeTemplate",
       "status": "not-applicable",
       "surface": "",
@@ -6318,6 +6686,14 @@
       "surface": "view:armadaNav",
       "milestone": "V1",
       "notes": "Model Probes"
+    },
+    {
+      "kind": "api",
+      "key": "updateNotificationEndpoint",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
     },
     {
       "kind": "api",
@@ -6433,6 +6809,14 @@
     },
     {
       "kind": "api",
+      "key": "updateStandingOrder",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Standing orders and wakes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "updateTenant",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -6442,10 +6826,18 @@
     {
       "kind": "api",
       "key": "updateToolServer",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Tool servers (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "updateTrigger",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Triggers"
     },
     {
       "kind": "api",
@@ -6490,9 +6882,9 @@
     {
       "kind": "api",
       "key": "uploadArtifact",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Artifacts (2.0.0)"
     },
     {
@@ -6542,6 +6934,14 @@
       "surface": "command:armada.resource.action",
       "milestone": "V1",
       "notes": "Runtime logins (1.6.0): Verify (hostClient.verifyRuntimeLogin)"
+    },
+    {
+      "kind": "api",
+      "key": "wakeStandingOrder",
+      "status": "implemented",
+      "surface": "command:armada.order.wake",
+      "milestone": "V5",
+      "notes": "Standing orders and wakes (2.0.0)"
     },
     {
       "kind": "api",
@@ -7257,7 +7657,55 @@
     },
     {
       "kind": "setting",
+      "key": "settings.retention.inboxItemRetentionDays",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V6",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
       "key": "settings.retention.jobRetentionDays",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V6",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.notificationDeliveryRetentionDays",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V6",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.reportArchiveAfterDays",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V6",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.reportDeleteAfterDays",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V6",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.triggerFireRetentionDays",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V6",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.wakeRetentionDays",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "V6",
@@ -7337,6 +7785,14 @@
     },
     {
       "kind": "tui",
+      "key": "route:/artifacts",
+      "status": "implemented",
+      "surface": "command:armada.artifact.open",
+      "milestone": "",
+      "notes": "TUI-only route: The files work was given or handed in, also of one mission, lineage or conversation (the dashboard shows it on the page of the mission, lineage or conversation)"
+    },
+    {
+      "kind": "tui",
       "key": "route:/peers",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -7345,11 +7801,75 @@
     },
     {
       "kind": "tui",
+      "key": "route:/plans/:id",
+      "status": "implemented",
+      "surface": "command:armada.mission.open",
+      "milestone": "",
+      "notes": "TUI-only route: Plan review: who does each slice, why it fits, and giving a slice to somebody else (the dashboard shows it on the page of the mission, lineage or conversation)"
+    },
+    {
+      "kind": "tui",
+      "key": "route:/reports",
+      "status": "implemented",
+      "surface": "view:armadaReports",
+      "milestone": "",
+      "notes": "TUI-only route: Opens the Reports tab of Organization (the dashboard shows it on the Executives page)"
+    },
+    {
+      "kind": "tui",
+      "key": "route:/reports/:id",
+      "status": "implemented",
+      "surface": "command:armada.report.open",
+      "milestone": "",
+      "notes": "TUI-only route: One report or brief, with the records behind each figure (the dashboard shows it on the Executives page)"
+    },
+    {
+      "kind": "tui",
       "key": "route:/setup",
       "status": "implemented",
       "surface": "command:armada.connect",
       "milestone": "V6",
       "notes": "TUI-only route: TUI-only route"
+    },
+    {
+      "kind": "tui",
+      "key": "route:/standing-orders",
+      "status": "implemented",
+      "surface": "view:armadaStandingOrders",
+      "milestone": "",
+      "notes": "TUI-only route: Opens the Standing Orders tab of Organization (the dashboard opens the tab itself)"
+    },
+    {
+      "kind": "tui",
+      "key": "route:/tool-servers",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": "TUI-only route: Opens the Tool Servers tab of Configuration (the dashboard opens the tab itself)"
+    },
+    {
+      "kind": "tui",
+      "key": "route:/triggers",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": "TUI-only route: Opens the Triggers tab of Organization (the dashboard opens the tab itself)"
+    },
+    {
+      "kind": "tui",
+      "key": "route:/wakes",
+      "status": "implemented",
+      "surface": "view:armadaStandingOrders",
+      "milestone": "",
+      "notes": "TUI-only route: Opens the Wakes tab of Organization (the dashboard opens the tab itself)"
+    },
+    {
+      "kind": "tui",
+      "key": "tab:OrganizationHub:reports",
+      "status": "implemented",
+      "surface": "view:armadaReports",
+      "milestone": "",
+      "notes": "TUI-only tab: Reports and briefs (the dashboard shows it on the Executives page)"
     },
     {
       "kind": "harbor",

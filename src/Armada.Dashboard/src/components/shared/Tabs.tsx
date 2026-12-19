@@ -1,4 +1,4 @@
-import { useCallback, useMemo, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { useDashboardBreadcrumbs } from './BreadcrumbContext';
 import { dashboardHubs } from '../../lib/dashboardNavigation';
@@ -69,6 +69,18 @@ export default function Tabs({ tabs, param = 'tab', defaultTabKey, actions, aria
     }
   }, [activeKey, selectTab, visibleTabs]);
 
+  // A strip that is wider than the screen scrolls: keep the open tab in sight, and the focus on it when the keys moved it.
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const strip = list.current;
+    const tab = strip?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!strip || !tab) return;
+    if (strip.contains(document.activeElement) && document.activeElement !== tab) tab.focus({ preventScroll: true });
+    const over = tab.offsetLeft + tab.offsetWidth - strip.offsetLeft - strip.clientWidth;
+    if (over > strip.scrollLeft) strip.scrollLeft = over;
+    else if (tab.offsetLeft - strip.offsetLeft < strip.scrollLeft) strip.scrollLeft = tab.offsetLeft - strip.offsetLeft;
+  }, [activeKey]);
+
   const activeTab = visibleTabs.find((tab) => tab.key === activeKey);
   const location = useLocation();
   const hub = dashboardHubs.find(h => h.path === (location.pathname.replace(/\/+$/, '') || '/') && h.param === param);
@@ -81,6 +93,7 @@ export default function Tabs({ tabs, param = 'tab', defaultTabKey, actions, aria
     <div className="page-tabs">
       <div className="page-tabs-bar">
         <div
+          ref={list}
           className="page-tabs-list"
           role="tablist"
           aria-label={ariaLabel ? t(ariaLabel) : undefined}

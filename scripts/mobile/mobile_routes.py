@@ -37,7 +37,9 @@ WORKSTREAMS = {
     "playbooks": "W4.2", "workflow-profiles": "W4.2", "project-profiles": "W4.2", "skills": "W4.2",
     "executives": "AG-2.40", "conversations": "AG-2.40", "lineages": "AG-2.40",
     "organization": "AG-1.30", "employees": "AG-1.30", "employee-templates": "AG-3.24", "personas": "AG-1.30",
+    "artifacts": "AG-6.26", "tool-servers": "AG-6.26",
     "peers": "AG-4.29", "agent-tasks": "AG-4.29",
+    "standing-orders": "AG-5.25", "wakes": "AG-5.25", "triggers": "AG-5.25",
     "activity": "W4.3", "requests": "W4.3",
     "api-explorer": "W4.4", "server": "W4.4",
 }
@@ -55,7 +57,7 @@ SECTION_TABS = {
 
 # Checked before the nav sections (Needs You lives in OPERATIONS on the dashboard, but has its own tab on mobile).
 # The stacks keep their first names: (ask) holds the executives, (approvals) Needs You.
-TAB_OVERRIDES = {"/battery": "work", "/model-profiles": "work", "/ask": "ask", "/executives": "ask", "/conversations": "ask", "/lineages": "work", "/inbox": "approvals", "/": "work"}
+TAB_OVERRIDES = {"/battery": "work", "/model-profiles": "work", "/ask": "ask", "/executives": "ask", "/conversations": "ask", "/lineages": "work", "/standing-orders": "work", "/wakes": "work", "/inbox": "approvals", "/": "work"}
 
 # Mobile-only routes (status "extension" in the manifest): pattern -> (tab, file, note).
 EXTENSION_ROUTES = {
@@ -119,7 +121,7 @@ TITLE_OVERRIDES = {
     "/vessels/import": "Import Vessels", "/vessels/health": "Vessel Health", "/vessels/:id/onboarding": "Vessel Onboarding",
     "/vessels/:id/history": "View History", "/merge-queue/:id": "Merge Queue Entry", "/fleet-actions/runs/:id": "Fleet Action Run",
     "/workspace/:vesselId": "Workspace", "/workspace/:vesselId/:panel": "Workspace", "/checks/:id": "Check Run",
-    "/backlog/:id": "Backlog Item", "/blackbox/:id": "Black Box Entry",
+    "/backlog/:id": "Backlog Item", "/blackbox/:id": "Black Box Entry", "/wakes/:id": "Wake",
 }
 
 
@@ -156,7 +158,11 @@ DASHBOARD_ONLY_ROUTES = {
     "/employee-templates/:id": ("AG-4.29", "A template is read and changed at a desk; the phone hires through requests in Needs You."),
     "/evaluations": ("W3.2", "Model evaluation lists remain dashboard-only; native has no evaluation screen."),
     "/evaluations/:id": ("W3.2", "Model evaluation results remain dashboard-only; native has no evaluation screen."),
+    "/pipelines/compose": ("AG-6.26", "Pipelines are put together at a desk; nothing is configured on a phone."),
+    "/tool-servers/:id": ("AG-6.26", "Tool servers are registered and granted at a desk; nothing is configured on a phone."),
+    "/workspace/scratch/:id": ("AG-6.26", "The files of work without a repository are browsed at a desk; on a phone its answer is an artifact, which opens in a viewer."),
     "/peers/:id": ("AG-4.29", "Peers and remote employees are set up at a desk."),
+    "/triggers/:id": ("AG-5.25", "A trigger holds a signing secret and is set up at a desk; the phone shows the wakes it causes."),
     "/agent-tasks/:id": ("AG-4.29", "The phone has no task screen: a task that waits for a person is a request in Needs You."),
 }
 

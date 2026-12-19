@@ -75,11 +75,11 @@ namespace Armada.Tui.Screens.Operations
             PhaseFilter = SelectFilter("Phase", Options(new[] { "Handoff", "Landing", "MergeQueue", "Recovery", "Provision", "Completion", "Review" }, "All Phases"), 14, true);
             if (route.Query.TryGetValue("vesselId", out string? vessel) && !String.IsNullOrWhiteSpace(vessel)) VesselFilter.SetValue(vessel);
 
-            Column("severity", "Severity", g => g.Severity.ToString(), 0, 10, g => (int)g.Severity, (g, theme) => g.Severity == BlackBoxSeverityEnum.Critical || g.Severity == BlackBoxSeverityEnum.High ? theme.Error : null);
+            Column("severity", "Severity", g => Tr(g.Severity.ToString()), 0, 10, g => (int)g.Severity, (g, theme) => g.Severity == BlackBoxSeverityEnum.Critical || g.Severity == BlackBoxSeverityEnum.High ? theme.Error : null);
             Column("occurrences", "Seen", g => g.Occurrences.ToString(CultureInfo.InvariantCulture) + "x", 0, 7, g => g.Occurrences);
             Column("open", "Open", g => g.OpenCount.ToString(CultureInfo.InvariantCulture), 0, 6, g => g.OpenCount);
-            Column("where", "Where", g => BlackBoxText.Where(g.Phase, g.Step) + (g.Suspected ? " ?" : ""), 2);
-            Column("selfHealable", "Self-heal", g => g.SelfHealable.ToString(), 0, 10);
+            Column("where", "Where", g => BlackBoxText.Where(g.Phase, g.Step, Context.Loc) + (g.Suspected ? " ?" : ""), 2);
+            Column("selfHealable", "Self-heal", g => Tr(g.SelfHealable.ToString()), 0, 10);
             Column("change", "Top proposed Armada change", g => g.TopProposedChange?.Title ?? "-", 4);
             Column("versions", "Versions", g => g.ArmadaVersions.Count.ToString(CultureInfo.InvariantCulture), 0, 9, g => g.ArmadaVersions.Count);
             Column("lastSeen", "Last seen", g => Context.Loc.FormatRelative(g.LastSeenUtc, Context.Clock.UtcNow), 0, 14, g => g.LastSeenUtc);
@@ -129,7 +129,7 @@ namespace Armada.Tui.Screens.Operations
         {
             if (g == null) throw new ArgumentNullException(nameof(g));
             List<string> lines = new List<string>();
-            lines.Add(Tr("Where") + ": " + BlackBoxText.Where(g.Phase, g.Step) + (g.FailureKind.HasValue ? "  (" + g.FailureKind.Value + ")" : ""));
+            lines.Add(Tr("Where") + ": " + BlackBoxText.Where(g.Phase, g.Step, Context.Loc) + (g.FailureKind.HasValue ? "  (" + Tr(g.FailureKind.Value.ToString()) + ")" : ""));
             lines.Add(Tr("Severity") + ": " + g.Severity + "  " + Tr("Seen") + " " + g.Occurrences.ToString(CultureInfo.InvariantCulture) + "x, " + g.OpenCount.ToString(CultureInfo.InvariantCulture) + " " + Tr("open"));
             if (g.ArmadaVersions.Count > 0) lines.Add(Tr("Armada versions") + ": " + String.Join(", ", g.ArmadaVersions));
             lines.Add(Tr("Self-healable") + ": " + g.SelfHealable + (g.Suspected ? "  (" + Tr("suspected Armada defect") + ")" : ""));
@@ -196,7 +196,7 @@ namespace Armada.Tui.Screens.Operations
         /// <inheritdoc />
         protected override string RowTitle(BlackBoxResilienceGap row)
         {
-            return row.TopProposedChange?.Title ?? BlackBoxText.Where(row.Phase, row.Step);
+            return row.TopProposedChange?.Title ?? BlackBoxText.Where(row.Phase, row.Step, Context.Loc);
         }
 
         #endregion

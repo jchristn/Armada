@@ -23,9 +23,18 @@ const RECENT_ALERTS = 8;
 /** Items drawn at once; the list grows as the person asks for more. */
 const PAGE_SIZE = 20;
 
-export type InboxShow = 'all' | 'decisions' | 'problems';
+export type InboxShow = 'all' | 'decisions' | 'problems' | 'notices';
 
 type Tier = 'Decision' | 'Problem' | 'Notice';
+
+/** The tier each filter shows. */
+const SHOWN_TIER: Record<Exclude<InboxShow, 'all'>, Tier> = { decisions: 'Decision', problems: 'Problem', notices: 'Notice' };
+
+/** Pure: the filter a link asks for, by `?show=` or by the tier that the figures of a brief name. */
+export function inboxShow(show: string | undefined, tier?: string): InboxShow {
+  const named = (Object.keys(SHOWN_TIER) as (keyof typeof SHOWN_TIER)[]).find((key) => key === show || SHOWN_TIER[key] === tier);
+  return named ?? 'all';
+}
 
 const TIERS: readonly { tier: Tier; title: string; testID: string }[] = [
   { tier: 'Decision', title: 'Waiting for your answer', testID: 'inbox-decisions' },
@@ -68,16 +77,16 @@ export function NeedsYouScreen({ initialShow = 'all', initialExecutiveId = null 
   const executiveIds = useMemo(() => [...new Set([...items.map((item) => item.executiveId ?? ''), executiveId].filter(Boolean))], [items, executiveId]);
   const names = useNames(executiveIds);
   const shown = useMemo(() => {
-    const matching = items.filter((item) => (show === 'all' || (show === 'decisions') === (tierOf(item) === 'Decision')) && (!executiveId || item.executiveId === executiveId));
+    const matching = items.filter((item) => (show === 'all' || tierOf(item) === SHOWN_TIER[show]) && (!executiveId || item.executiveId === executiveId));
     return TIERS.flatMap(({ tier }) => matching.filter((item) => tierOf(item) === tier));
   }, [items, show, executiveId]);
   const page = shown.slice(0, visible);
   const unreadAlerts = useMemo(() => notifications.filter((n) => !n.read).slice(0, RECENT_ALERTS), [notifications]);
 
-  // A request appears or is answered elsewhere: reload so its card appears or disappears now.
+  // A request or a held wake appears or is answered elsewhere: reload so its card appears or disappears now.
   useEffect(() => subscribe((msg: WebSocketMessage) => {
     if (typeof msg.type !== 'string') return;
-    if (msg.type.startsWith(CLI_PERMISSION_EVENT_PREFIX) || msg.type === 'proposal.changed') void refresh();
+    if (msg.type.startsWith(CLI_PERMISSION_EVENT_PREFIX) || msg.type === 'proposal.changed' || msg.type.startsWith('wake.')) void refresh();
   }), [subscribe, refresh]);
 
   const onChanged = () => { void refresh(); };
@@ -100,6 +109,7 @@ export function NeedsYouScreen({ initialShow = 'all', initialExecutiveId = null 
                 { value: 'all', label: t('All'), testID: 'inbox-show-all' },
                 { value: 'decisions', label: t('Requests'), testID: 'inbox-show-decisions' },
                 { value: 'problems', label: t('Problems'), testID: 'inbox-show-problems' },
+                { value: 'notices', label: t('Notices'), testID: 'inbox-show-notices' },
               ]}
             />
             {executiveIds.length > 0 ? (
