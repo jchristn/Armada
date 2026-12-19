@@ -203,10 +203,10 @@ describe('contract check', () => {
     assert.strictEqual(checkContract('2.7').compatible, true);
     const legacy = checkContract(undefined, '1.2.0');
     assert.deepStrictEqual([legacy.compatible, legacy.problem, legacy.summary], [false, 'serverTooOld', 'server too old']);
-    assert.match(legacy.reason, /Admiral 1\.2\.0 is too old.*reports no contract version.*install version 1\.8\.0 of this extension/);
+    assert.match(legacy.reason, /Admiral 1\.2\.0 is too old.*reports no contract version.*install version 1\.7\.0 of this extension/);
     const older = checkContract('1.0', '1.7.0');
     assert.deepStrictEqual([older.compatible, older.problem, older.summary], [false, 'serverTooOld', 'server too old']);
-    assert.match(older.reason, /Admiral 1\.7\.0 is too old.*install version 1\.8\.0 of this extension/);
+    assert.match(older.reason, /Admiral 1\.7\.0 is too old.*install version 1\.7\.0 of this extension/);
     const newer = checkContract('3.0');
     assert.deepStrictEqual([newer.compatible, newer.problem, newer.summary], [false, 'extensionTooOld', 'extension too old']);
     assert.match(newer.reason, /Update the Armada extension/);

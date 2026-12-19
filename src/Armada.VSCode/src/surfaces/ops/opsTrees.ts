@@ -7,7 +7,7 @@
 import * as vscode from 'vscode';
 import type { Captain, Fleet, InboxItem, MergeEntry, MissionSummary, Vessel, VoyageProgress } from 'armada-ai-client/types/models';
 import { keys, t, tf } from '../../i18n';
-import { formatAge } from '../../util/format';
+import { formatAge, formatExpiry } from '../../util/format';
 import { ACTIVE_MISSION_STATUSES, FINISHED_MISSION_STATUSES, OpsDomain, OpsStore, QUEUED_MISSION_STATUSES, REVIEW_MISSION_STATUSES } from './opsStore';
 import { APPROVAL_KINDS } from '@dashboard/lib/inboxKinds';
 import { runtimeLabel } from '@dashboard/lib/runtimeLogins';
@@ -505,8 +505,8 @@ function inboxItem(entry: InboxItem, index: number, idPrefix: string, now: Date)
   item.iconPath = request ? new vscode.ThemeIcon(request === 'hire' ? 'person-add' : 'edit', new vscode.ThemeColor('list.warningForeground')) : themeIcon(inboxLook(entry.severity));
   const feedback = isFeedbackKind(entry.kind) ? FEEDBACK_ICONS[entry.kind] : undefined;
   if (feedback) item.iconPath = new vscode.ThemeIcon(feedback.icon, new vscode.ThemeColor(feedback.color));
-  item.description = [isFeedbackKind(entry.kind) ? t(FEEDBACK_KIND_TEXT[entry.kind]) : undefined, request ? t(request === 'hire' ? REQUEST_TEXT.hireRequest : REQUEST_TEXT.retuneRequest) : undefined, entry.entityName ?? undefined, entry.expiresUtc ? tf('expires {{time}}', { time: formatAge(entry.expiresUtc, now) }) : undefined].filter(Boolean).join(' · ') || humanize(entry.kind);
-  item.tooltip = md([`$(${inboxLook(entry.severity).icon}) **${escapeMd(inboxTitle(entry))}**`, escapeMd(inboxDetail(entry)), entry.entityId && code(entry.entityId)]);
+  item.description = [isFeedbackKind(entry.kind) ? t(FEEDBACK_KIND_TEXT[entry.kind]) : undefined, request ? t(request === 'hire' ? REQUEST_TEXT.hireRequest : REQUEST_TEXT.retuneRequest) : undefined, entry.entityName ?? undefined, entry.expiresUtc ? formatExpiry(entry.expiresUtc, now) : undefined].filter(Boolean).join(' · ') || humanize(entry.kind);
+  item.tooltip = md([`$(${inboxLook(entry.severity).icon}) **${escapeMd(inboxTitle(entry))}**`, escapeMd(inboxDetail(entry)), entry.cliPermission?.summaryText && code(entry.cliPermission.summaryText), entry.entityId && code(entry.entityId)]);
   item.contextValue = `armadaInbox armadaInbox.${entry.kind}${entry.entityType ? ` armadaInbox.entity.${entry.entityType}` : ''}${entry.id ? ' armadaInbox.answerable' : ''}${request ? ` armadaInbox.request.${request}` : ''}`;
   item.command = { command: OPEN_INBOX_ITEM_COMMAND, title: t('Open|verb'), arguments: [entry] };
   return item;

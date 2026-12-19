@@ -53,6 +53,19 @@ describe('CLI Tool Permissions', () => {
     await waitFor(() => expect(screen.getByText('No CLI tool requests are waiting.')).toBeTruthy());
   });
 
+  it('breaks the lines of the command to decide about, so its end is never off the screen', async () => {
+    await renderW4Routes(ROUTES, '/server?tab=cli-permissions');
+    await waitFor(() => expect(screen.getByTestId('cli-permission-summary-cpr_1')).toBeTruthy());
+    let node = screen.getByText('git push').parent;
+    const sideways: unknown[] = [];
+    while (node && node.props.testID !== 'cli-permission-summary-cpr_1') {
+      sideways.push(node.props.horizontal);
+      node = node.parent;
+    }
+    expect(node).toBeTruthy();
+    expect(sideways).not.toContain(true);
+  });
+
   it('a ?request= link shows that request first even when the filter hides it', async () => {
     api.getCliPermissionRequest.mockResolvedValue(request({ id: 'cpr_9', status: 'Allowed', summaryText: 'npm test' }));
     await renderW4Routes(ROUTES, '/server?tab=cli-permissions&request=cpr_9');
