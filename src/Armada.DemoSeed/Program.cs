@@ -69,6 +69,7 @@ namespace Armada.DemoSeed
                 using (DatabaseDriver db = DatabaseDriverFactory.Create(dbSettings, logging))
                 {
                     await db.InitializeAsync().ConfigureAwait(false);
+                    await new PromptTemplateService(db, logging).SeedDefaultsAsync().ConfigureAwait(false);
                     UserMaster reviewer = await SeedUsersAsync(db, logging, options).ConfigureAwait(false);
                     // The seeded logins live on the Admiral host, so their usage is keyed by the host id the Admiral will load.
                     string admiralHostId = UsageIdentityFile.Load(options.DataDirectory, logging).HostId;

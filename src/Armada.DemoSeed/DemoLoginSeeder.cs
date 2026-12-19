@@ -268,7 +268,9 @@ namespace Armada.DemoSeed
                 new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode }
             };
             employee.Duties = new List<DutyEnum> { DutyEnum.Build };
-            return await _Db.Employees.CreateAsync(employee, new EmployeeRevision(employee, EmployeeRevisionOriginEnum.Person), null).ConfigureAwait(false);
+            // The revision holds the text of the template. Without it, the first start of the Admiral would record a change.
+            PromptTemplate? template = await _Db.PromptTemplates.ReadByNameAsync(employee.PromptTemplateName).ConfigureAwait(false);
+            return await _Db.Employees.CreateAsync(employee, new EmployeeRevision(employee, EmployeeRevisionOriginEnum.Person, template?.Content), null).ConfigureAwait(false);
         }
 
         private async Task SeedPipelineAsync(Employee worker)

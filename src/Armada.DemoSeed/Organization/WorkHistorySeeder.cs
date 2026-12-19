@@ -37,7 +37,8 @@ namespace Armada.DemoSeed.Organization
             for (int day = DemoStory.Days - 2; day > 0; day--)
             {
                 // The managers below the executive answer the questions of their own people.
-                if (day % 3 == 0) await AnswerAsync(day % 2 == 0 ? "Engineering Director" : "QA Lead", day).ConfigureAwait(false);
+                if (day % 3 == 0) await AnswerAsync(day % 2 == 0 ? "Engineering Director" : "QA Lead", DutyEnum.Manage, day).ConfigureAwait(false);
+                if (day % 4 == 0) await AnswerAsync("Triage Lead", DutyEnum.Triage, day).ConfigureAwait(false);
                 // People ask for less at the weekend, and the organization got more work as it proved itself.
                 DayOfWeek weekday = _Story.Ago(day).DayOfWeek;
                 int work = weekday is DayOfWeek.Saturday or DayOfWeek.Sunday ? _Random.Next(0, 2) : _Random.Next(1, day > 21 ? 4 : 6);
@@ -52,13 +53,13 @@ namespace Armada.DemoSeed.Organization
             }
         }
 
-        private async Task AnswerAsync(string manager, int day)
+        private async Task AnswerAsync(string who, DutyEnum duty, int day)
         {
             DateTime at = _Story.Ago(day, 2);
             await _Story.Rows.AddAsync("turns", new Row
             {
                 ["id"] = _Story.Id("trn_"), ["kind"] = TurnKindEnum.Consult, ["state"] = TurnStateEnum.Finished, ["hop"] = 2, ["captain_id"] = _Story.Captains["claude-2"].Id, ["created_utc"] = at.AddSeconds(-14), ["started_utc"] = at.AddSeconds(-12), ["ended_utc"] = at
-            }, _Story.By(manager, DutyEnum.Manage, null)).ConfigureAwait(false);
+            }, _Story.By(who, duty, null)).ConfigureAwait(false);
         }
 
         private async Task ChangeAsync(int number, int day, int index)
