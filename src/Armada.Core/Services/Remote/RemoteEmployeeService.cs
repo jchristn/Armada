@@ -5,11 +5,13 @@ namespace Armada.Core.Services.Remote
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Authorization;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Services.Peers;
+    using Armada.Core.Services.Secrets;
     using Armada.Core.Settings;
     using SyslogLogging;
 
@@ -88,6 +90,7 @@ namespace Armada.Core.Services.Remote
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
         /// <exception cref="ArgumentException">Thrown when a value is missing or wrong, the card cannot be read, or its signature fails.</exception>
         /// <exception cref="InvalidOperationException">Thrown when the employee cannot be hired.</exception>
+        /// <exception cref="UnauthorizedAccessException">Thrown when the request names a secret and the caller is not a signed-in tenant admin.</exception>
         public async Task<RemoteEmployee> AddAsync(AuthContext caller, RemoteEmployeeRequest request, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(caller);
@@ -98,7 +101,7 @@ namespace Armada.Core.Services.Remote
             if (!Enum.IsDefined(request.Protocol)) throw new ArgumentException("Protocol must be A2A or Mcp.", nameof(request));
             if (request.Protocol == RemoteProtocolEnum.Mcp && String.IsNullOrWhiteSpace(request.McpTool)) throw new ArgumentException("McpTool is required for an MCP agent.", nameof(request));
             List<DutyEnum> duties = Duties(request.Duties);
-            await CheckSecretAsync(tenantId, request.CredentialSecretId, token).ConfigureAwait(false);
+            await CheckSecretAsync(caller, tenantId, request.CredentialSecretId, token).ConfigureAwait(false);
 
             RemoteAgent agent = new RemoteAgent
             {
@@ -473,11 +476,15 @@ namespace Armada.Core.Services.Remote
             agent.CardRefreshUtc = now.AddMinutes(_Settings.RemoteEmployees.CardRefreshMinutes);
         }
 
-        private async Task CheckSecretAsync(string tenantId, string? secretId, CancellationToken token)
+        // Whoever picks the address gets the value, so this is as much as a grant: a signed-in admin's act.
+        private async Task CheckSecretAsync(AuthContext caller, string tenantId, string? secretId, CancellationToken token)
         {
             if (String.IsNullOrWhiteSpace(secretId)) return;
-            if (await _Secrets.ReadAsync(tenantId, secretId.Trim(), token).ConfigureAwait(false) == null)
-                throw new ArgumentException("Secret not found: " + secretId + ". Store the agent's credential in the vault first.", nameof(secretId));
+            PersonProof.Require(caller, "have a secret sent to a remote employee");
+            if (!caller.IsAdmin && !caller.IsTenantAdmin) throw new UnauthorizedAccessException("Only a tenant admin has a secret sent to a remote employee.");
+            Secret secret = await _Secrets.ReadAsync(tenantId, secretId.Trim(), token).ConfigureAwait(false)
+                ?? throw new ArgumentException("Secret not found: " + secretId + ". Store the agent's credential in the vault first.", nameof(secretId));
+            await SecretKinds.RequireSendableAsync(_Database, secret, token).ConfigureAwait(false);
         }
 
         private async Task<string> FreeNameAsync(string tenantId, string name, CancellationToken token)

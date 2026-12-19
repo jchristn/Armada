@@ -12,6 +12,7 @@ namespace Armada.Server.Mcp
     using Armada.Core.Services;
     using Armada.Core.Services.Authority;
     using Armada.Server.Mcp.Tools;
+    using Armada.Server.References;
 
     /// <summary>
     /// The one check in front of every MCP tool: it asks <see cref="AuthorityService"/> about the caller
@@ -23,6 +24,7 @@ namespace Armada.Server.Mcp
 
         private readonly DatabaseDriver _Database;
         private readonly AuthorityService _Authority;
+        private readonly BodyReferenceGuard _References;
         private readonly ConcurrentDictionary<string, SemaphoreSlim> _Dispatching = new ConcurrentDictionary<string, SemaphoreSlim>(StringComparer.Ordinal);
 
         #endregion
@@ -47,6 +49,7 @@ namespace Armada.Server.Mcp
         public McpAuthorityGate(DatabaseDriver database, AuthorityService authority)
         {
             _Database = database ?? throw new ArgumentNullException(nameof(database));
+            _References = new BodyReferenceGuard(database, new JsonSerializerOptions());
             _Authority = authority ?? throw new ArgumentNullException(nameof(authority));
         }
 
@@ -105,6 +108,9 @@ namespace Armada.Server.Mcp
                 AgentActScope.Refused(decision.Code);
                 return refused;
             }
+
+            NamedReference? named = await _References.FindRefusedAsync(caller, name, args?.GetRawText(), McpToolHelpers.CallToken).ConfigureAwait(false);
+            if (named != null) return McpToolError.NotFound(named.Field + ": " + named.Kind + " " + named.Id + " was not found.");
 
             if (decision.ItemIds.Count > 0) AgentActScope.Allowed(decision.ItemIds[0]);
             object result = await handler(args).ConfigureAwait(false);

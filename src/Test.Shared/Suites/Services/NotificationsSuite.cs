@@ -54,6 +54,9 @@ namespace Test.Shared.Suites.Services
             await AssertThrowsAsync<ArgumentException>(() => rig.Endpoints.CreateAsync(Tenant, Change(Valid(), r => r.Events = new List<string> { "mission.exploded" }), null), "an unknown event");
             await AssertThrowsAsync<ArgumentException>(() => rig.Endpoints.CreateAsync(Tenant, Change(Valid(), r => r.CooldownSeconds = 86401), null), "a cooldown too long");
             await AssertThrowsAsync<ArgumentException>(() => rig.Endpoints.CreateAsync(Tenant, Change(Valid(), r => r.CredentialSecret = "nothing-here"), null), "a credential that is not in the vault");
+            Secret own = await rig.Secrets.CreateAsync(Tenant, "armada-own", SecretKindEnum.SigningKey, "own-value-123456", null, null);
+            await AssertThrowsAsync<ArgumentException>(() => rig.Endpoints.CreateAsync(Tenant, Change(Valid(), r => r.CredentialSecret = own.Id), null), "a key Armada signs with is not sent anywhere");
+            await rig.Secrets.DeleteAsync(Tenant, own.Id);
             AssertEqual(0, (await rig.Secrets.EnumerateAsync(Tenant, new EnumerationQuery())).Objects.Count, "a refused endpoint leaves no secret behind");
             await rig.Endpoints.CreateAsync(Tenant, Valid(), null);
             await AssertThrowsAsync<DuplicateEntityException>(() => rig.Endpoints.CreateAsync(Tenant, Valid(), null), "a second endpoint of that name");

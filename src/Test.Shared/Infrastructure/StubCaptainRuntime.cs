@@ -9,6 +9,7 @@ namespace Test.Shared.Infrastructure
     using System.Threading.Tasks;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Secrets;
     using Armada.Runtimes;
     using Armada.Server;
     using SyslogLogging;
@@ -325,7 +326,8 @@ namespace Test.Shared.Infrastructure
             {
                 string? dir = Path.GetDirectoryName(logFilePath);
                 if (!String.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-                File.AppendAllLines(logFilePath, lines);
+                // As the runtimes write it: without the values that a run received.
+                File.AppendAllLines(logFilePath, lines.ConvertAll(line => DeliveredSecrets.Redact(line)!));
             }
             catch (IOException)
             {
