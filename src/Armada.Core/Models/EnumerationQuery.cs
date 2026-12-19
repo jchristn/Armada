@@ -108,7 +108,7 @@ namespace Armada.Core.Models
         public string? LoginId { get; set; }
 
         /// <summary>
-        /// Return only what belongs to this lineage (artifacts, agent tasks, wakes and memories). Null or empty applies no lineage filter.
+        /// Return only what belongs to this lineage (artifacts, agent tasks, wakes, memories, messages, consults, findings, disputes, escalations and guard trips). Null or empty applies no lineage filter.
         /// </summary>
         public string? LineageId { get; set; }
 

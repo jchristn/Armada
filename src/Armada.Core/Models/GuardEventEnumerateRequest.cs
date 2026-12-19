@@ -19,11 +19,6 @@ namespace Armada.Core.Models
         public string? EmployeeId { get; set; } = null;
 
         /// <summary>
-        /// Only the trips in this lineage.
-        /// </summary>
-        public string? LineageId { get; set; } = null;
-
-        /// <summary>
         /// Only the trips in the lineages under this root.
         /// </summary>
         public string? RootLineageId { get; set; } = null;

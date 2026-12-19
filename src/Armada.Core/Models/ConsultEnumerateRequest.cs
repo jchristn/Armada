@@ -16,11 +16,6 @@ namespace Armada.Core.Models
         public string? EmployeeId { get; set; } = null;
 
         /// <summary>
-        /// Lineage.
-        /// </summary>
-        public string? LineageId { get; set; } = null;
-
-        /// <summary>
         /// The consult these were asked from.
         /// </summary>
         public string? ParentConsultId { get; set; } = null;

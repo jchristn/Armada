@@ -31,11 +31,6 @@ namespace Armada.Core.Models
         public string? EmployeeId { get; set; } = null;
 
         /// <summary>
-        /// Lineage it belongs to.
-        /// </summary>
-        public string? LineageId { get; set; } = null;
-
-        /// <summary>
         /// Leave out the closed findings.
         /// </summary>
         public bool UnsettledOnly { get; set; } = false;

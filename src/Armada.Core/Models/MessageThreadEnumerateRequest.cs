@@ -15,11 +15,6 @@ namespace Armada.Core.Models
         /// </summary>
         public string? EmployeeId { get; set; } = null;
 
-        /// <summary>
-        /// Lineage.
-        /// </summary>
-        public string? LineageId { get; set; } = null;
-
         #endregion
 
         #region Public-Methods

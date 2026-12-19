@@ -25,11 +25,6 @@ namespace Armada.Core.Models
         /// </summary>
         public InboxUrgencyEnum? Urgency { get; set; } = null;
 
-        /// <summary>
-        /// Lineage.
-        /// </summary>
-        public string? LineageId { get; set; } = null;
-
         #endregion
 
         #region Public-Methods
