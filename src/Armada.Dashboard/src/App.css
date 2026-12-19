@@ -4621,6 +4621,11 @@ table.table-dense td { padding-left: 0.45rem; padding-right: 0.45rem; }
     border-color: color-mix(in srgb, var(--warning, #d98a00) 40%, transparent);
 }
 
+.voyage-tiers, .voyage-continuing { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.voyage-tiers li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.voyage-continuing li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; overflow-wrap: anywhere; }
+.voyage-tier-path { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+
 /* Per-employee captain assignment rows on the Dispatch page */
 .captain-assignment-row {
     display: grid;

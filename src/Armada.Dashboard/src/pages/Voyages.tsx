@@ -2,7 +2,7 @@ import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { listVoyages, cancelVoyage, purgeVoyage, getVoyageStatus } from 'armada-ai-client';
 import { pageAt, pageCount } from 'armada-ai-client/paging';
-import type { Voyage } from 'armada-ai-client/types/models';
+import type { Voyage, VoyageCancelResult } from 'armada-ai-client/types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
 import ActionMenu from '../components/shared/ActionMenu';
 import StatusBadge from '../components/shared/StatusBadge';
@@ -14,6 +14,7 @@ import CopyButton from '../components/shared/CopyButton';
 import UserScopeFilter from '../components/shared/UserScopeFilter';
 import { useAutoRefresh } from '../lib/useAutoRefresh';
 import PageHeader from '../components/shared/PageHeader';
+import ContinuingMissionsDialog, { cancelRemainder, type CancelRemainder } from '../components/voyages/ContinuingMissionsDialog';
 import ErrorModal from '../components/shared/ErrorModal';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
@@ -94,16 +95,18 @@ export default function Voyages() {
   const { seconds: refreshSeconds, setSeconds: setRefreshSeconds } = useAutoRefresh('voyages', load);
 
   // Actions
+  const [remainder, setRemainder] = useState<CancelRemainder | null>(null);
   function handleCancel(id: string, title: string) {
     setConfirm({
       open: true,
       title: t('Cancel Voyage'),
-      message: t('Cancel voyage "{{title}}"? All pending missions will be cancelled.', { title }),
+      message: t('Cancel voyage "{{title}}"? Missions that wait are cancelled. Missions that already run go on.', { title }),
       onConfirm: async () => {
         setConfirm(c => ({ ...c, open: false }));
         try {
-          await cancelVoyage(id);
+          const result = await cancelVoyage(id);
           pushToast('warning', t('Voyage "{{title}}" cancelled.', { title }));
+          setRemainder(cancelRemainder([result]));
           load();
         } catch { setError(t('Cancel failed.')); }
       },
@@ -136,9 +139,11 @@ export default function Voyages() {
         const ids = [...table.selected];
         table.setSelected([]);
         let failed = 0;
+        const results: VoyageCancelResult[] = [];
         for (const id of ids) {
-          try { await cancelVoyage(id); } catch { failed++; }
+          try { results.push(await cancelVoyage(id)); } catch { failed++; }
         }
+        setRemainder(cancelRemainder(results));
         const success = ids.length - failed;
         if (success > 0) {
           pushToast(failed > 0 ? 'warning' : 'success', failed > 0
@@ -282,6 +287,7 @@ export default function Voyages() {
       />
 
       <ErrorModal error={error} onClose={() => setError('')} />
+      <ContinuingMissionsDialog remainder={remainder} onClose={() => setRemainder(null)} />
 
       <JsonViewer open={jsonData.open} title={jsonData.title} data={jsonData.data} onClose={() => setJsonData({ open: false, title: '', data: null })} />
       <RecordDetailModal

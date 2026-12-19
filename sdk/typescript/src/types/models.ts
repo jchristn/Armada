@@ -1596,12 +1596,21 @@ export interface VoyageBlockersChange {
   computedUtc: string;
 }
 
-/** DELETE /api/v1/voyages/{id}: the cancelled voyage with counts. */
+/** A mission that goes on after its voyage was cancelled. */
+export interface ContinuingMission {
+  id: string;
+  title: string;
+  status: string;
+}
+
+/** DELETE /api/v1/voyages/{id}: the cancelled voyage with counts and the first 20 missions that go on. */
 export interface VoyageCancelResult {
   voyage: Voyage;
   cancelledMissions: number;
   notCancelledMissions: number;
   firstNotCancelledReason: string | null;
+  continuingMissions: number;
+  continuing: ContinuingMission[];
 }
 
 /** Capability tier used for fallback routing when a preferred captain is busy. */

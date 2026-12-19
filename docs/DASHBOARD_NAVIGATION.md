@@ -162,7 +162,7 @@ there rather than into a new top-level section. Its tabs, in order, are Captains
 Battery Packs and Battery Runs (`/captains?tab=profiles`, `tab=reliability`, `tab=battery-runs`). Model Profiles lists
 the models as served; a profile opens at `/model-profiles/{id}` with the trail
 `Dashboard > Captains > Model Profiles > {model}`.
-Reliability shows completion, failures, repairs, tier-ups and the `Unclassified` rate per model and employee, with
+Reliability shows the captain tier, completion, failures, repairs, tier-ups and the `Unclassified` rate per model and employee, with
 the latest gate report, and Battery Runs lists evaluation and gate runs with a Cancel action. The TUI has the same three
 tabs and the mobile app has Model Profiles; their parity manifests track what each surface covers.
 

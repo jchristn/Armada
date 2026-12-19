@@ -57,7 +57,7 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "get_reliability_summary",
-                "Pipeline reliability per (model, employee) over a window from stage outcomes: attempts, completed, failed, relaunched, repairs, tier-ups, unclassified, completionRate, unclassifiedRate, failureKinds, runtimeFailureKinds and medianDurationMs, plus totals. Window defaults to the last 14 days (at most 90); production attempts only unless includeEvaluation. Sorted and paged on the server.",
+                "Pipeline reliability per (model, employee) over a window from stage outcomes: attempts, completed, failed, relaunched, repairs, tier-ups, unclassified, completionRate, unclassifiedRate, failureKinds, runtimeFailureKinds, tiers (attempts per captain tier) and medianDurationMs, plus totals. Window defaults to the last 14 days (at most 90); production attempts only unless includeEvaluation. Sorted and paged on the server.",
                 new
                 {
                     type = "object",
