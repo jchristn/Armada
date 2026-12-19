@@ -61,7 +61,8 @@ export default function GrantToolServerDialog({ employee, granted, onClose, onGr
         </label>
       )}
       <div role="status">
-        {chosen && <p>{chosen.description ? `${chosen.description} ` : ''}{t(TOOL_SERVER_EFFECT_HELP_TEXT[chosen.effectClass] ?? '')}</p>}
+        {chosen?.description && <p className="text-dim">{chosen.description}</p>}
+        {chosen && <p>{t(TOOL_SERVER_EFFECT_HELP_TEXT[chosen.effectClass] ?? '')}</p>}
         {notes.length > 0 && <div className="alert alert-warning"><ul className="tool-server-notes">{notes.map((note) => <li key={note}>{t(note)}</li>)}</ul></div>}
       </div>
     </DialogShell>

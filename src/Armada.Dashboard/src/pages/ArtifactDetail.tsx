@@ -13,7 +13,7 @@ import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import { ARTIFACT_ATTACHMENT_TEXT, ARTIFACT_ORIGIN_TEXT, attachmentHref } from '../lib/artifacts';
 import { formatBytes } from '../lib/format';
-import { saveBlob } from '../lib/saveBlob';
+import { saveBlob } from '../components/shared/saveBlob';
 import { useEmployeeNames } from '../lib/useEmployeeNames';
 
 /** One artifact: what is in it, where it came from and what it belongs to. */

@@ -49,6 +49,7 @@ import AssignmentBlockerCard from '../components/missions/AssignmentBlockerCard'
 import MissionWaitsCard from '../components/missions/MissionWaitsCard';
 import MissionAttemptsCard from '../components/missions/MissionAttemptsCard';
 import MissionSubmissionsCard from '../components/missions/MissionSubmissionsCard';
+import MissionAnswerCard from '../components/missions/MissionAnswerCard';
 import MissionAssignmentCard from '../components/missions/MissionAssignmentCard';
 import PlanReviewPanel from '../components/plans/PlanReviewPanel';
 import ArtifactsCard from '../components/artifacts/ArtifactsCard';
@@ -158,7 +159,7 @@ export default function MissionDetail() {
       const m = await getMission(routeId);
       if (!current()) return;
       setMission(m);
-      getMissionLandingPreview(routeId)
+      if (usesRepository(m)) getMissionLandingPreview(routeId)
         .then((result) => { if (current()) setLandingPreview(result); })
         .catch(() => { if (current()) setLandingPreview(null); })
         .finally(() => setLandingPreviewFor(routeId));
@@ -536,7 +537,8 @@ export default function MissionDetail() {
         <AssignmentBlockerCard blocker={mission.assignmentBlocker} />
       )}
       {mission.duty === 'Plan' && <PlanReviewPanel mission={mission} captains={captains} />}
-      <ArtifactsCard of={{ missionId: mission.id }} empty={hasRepository ? undefined : mission.completedUtc ? t('It stored no artifact. Its answer is in the agent output below.') : t('Files it stores appear here.')} />
+      {!hasRepository && <MissionAnswerCard mission={mission} />}
+      <ArtifactsCard of={{ missionId: mission.id }} />
       <MissionAssignmentCard missionId={mission.id} revision={mission.lastUpdateUtc} />
       <CaptainSelectionCard missionId={mission.id} status={mission.status} revision={mission.lastUpdateUtc} />
       <MissionWaitsCard missionId={mission.id} revision={mission.lastUpdateUtc} readyUtc={mission.readyUtc} assignedUtc={mission.assignedUtc} />

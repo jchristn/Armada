@@ -75,7 +75,7 @@ export default function SliceTargetDialog({ planId, slice, employees, vesselId, 
             {TIERS.map((option) => <option key={option} value={option}>{t(option)}</option>)}
           </select>
         </label>
-        <div className="form-field"><CaptainTargetPicker idPrefix="slice-target" compact label={t('Captain')} value={target} onChange={setTarget} employee={employee?.name} vesselId={vesselId ?? undefined} disabled={busy} showValidation={tried} /></div>
+        <div className="form-group"><CaptainTargetPicker idPrefix="slice-target" compact label={t('Captain')} value={target} onChange={setTarget} employee={employee?.name} vesselId={vesselId ?? undefined} disabled={busy} showValidation={tried} /></div>
         <label className="form-field"><span>{t('Why (optional)')}</span><input type="text" value={reason} onChange={(event) => setReason(event.target.value)} disabled={busy} maxLength={500} /></label>
       </form>
     </DialogShell>
