@@ -92,7 +92,7 @@ ends it. See [CAPTAINS.md](CAPTAINS.md#when-nobody-answers) and [ESCALATIONS.md]
 
 ## Turns
 
-An Ask Armada turn is stored as `Queued`, `Running`, and then `Finished`, `Failed`, `Cancelled` or `Interrupted`. A turn is
+The turn of an executive is stored as `Queued`, `Running`, and then `Finished`, `Failed`, `Cancelled` or `Interrupted`. A turn is
 never run again after a restart, because it may already have acted. `TurnRecoveryTable` says what the Admiral does with
 each state it finds at startup:
 

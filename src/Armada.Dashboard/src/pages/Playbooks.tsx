@@ -228,9 +228,9 @@ export default function Playbooks() {
           <ActionMenu
             id={`playbook-${playbook.id}`}
             items={[
-              { label: 'Open', title: 'Open this playbook\'s page to read or edit its markdown.', onClick: () => navigate(`/playbooks/${playbook.id}`) },
+              { label: 'Open|verb', title: 'Open this playbook\'s page to read or edit its markdown.', onClick: () => navigate(`/playbooks/${playbook.id}`) },
               ...(canEditRow ? [{ label: 'Edit', title: 'Change this playbook\'s file name, description, content, visibility and active state.', onClick: () => openEdit(playbook) }] : []),
-              { label: 'Duplicate', title: 'Create a copy of this playbook under a new file name, then open it.', onClick: () => void handleDuplicate(playbook) },
+              { label: 'Duplicate|verb', title: 'Create a copy of this playbook under a new file name, then open it.', onClick: () => void handleDuplicate(playbook) },
               { label: 'View JSON', title: 'Show this playbook\'s full record as JSON, as the API returns it.', onClick: () => setJsonData({ open: true, title: playbook.fileName, data: playbook }) },
               ...(canEditRow ? [{ label: 'Delete', danger: true as const, title: 'Permanently delete this playbook. Missions that already used it keep their copy. You confirm first.', onClick: () => handleDelete(playbook) }] : []),
             ]}

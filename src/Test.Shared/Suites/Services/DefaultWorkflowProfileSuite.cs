@@ -6,9 +6,13 @@ namespace Test.Shared.Suites.Services
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
+    using Armada.Core.Authorization;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Server;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
@@ -124,6 +128,46 @@ namespace Test.Shared.Suites.Services
                 {
                     try { Directory.Delete(dir, true); } catch { }
                 }
+            }));
+
+            cases.Add(CaseAsync("one_default_per_scope", "Profiles saved at once leave one default, a person's profile saved while Armada reads the repository stays alone, and existing doubles resolve the same every time", async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                LoggingModule logging = CreateLogging();
+                WorkflowProfileService profiles = new WorkflowProfileService(db, logging);
+                WorkflowProfileAccessService access = new WorkflowProfileAccessService(db, profiles);
+                AuthContext admin = new AuthContext { IsAuthenticated = true, IsAdmin = true, TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId };
+                async Task<List<WorkflowProfile>> DefaultsAsync(Vessel vessel) => (await db.WorkflowProfiles.EnumerateAllAsync(new WorkflowProfileQuery { TenantId = vessel.TenantId, Scope = WorkflowProfileScopeEnum.Vessel, VesselId = vessel.Id }).ConfigureAwait(false)).Where(p => p.IsDefault).ToList();
+                Task<Vessel> VesselAsync(string name, string url) => db.Vessels.CreateAsync(new Vessel(name, url) { TenantId = Constants.DefaultTenantId });
+                WorkflowProfile Mine(Vessel vessel, string name) => new WorkflowProfile { Name = name, Scope = WorkflowProfileScopeEnum.Vessel, VesselId = vessel.Id, IsDefault = true, BuildCommand = "make" };
+
+                Vessel both = await VesselAsync("Both", "https://example.invalid/both.git").ConfigureAwait(false);
+                await Task.WhenAll(Enumerable.Range(0, 8).Select(i => Task.Run(() => access.CreateAsync(admin, Mine(both, "P" + i))))).ConfigureAwait(false);
+                AssertEqual(1, (await DefaultsAsync(both).ConfigureAwait(false)).Count, "eight at once");
+
+                Vessel twice = await VesselAsync("Twice", "https://example.invalid/twice.git").ConfigureAwait(false);
+                await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => Task.Run(() => new DefaultWorkflowProfileProvisioner(db, profiles, logging).EnsureAsync(twice)))).ConfigureAwait(false);
+                AssertEqual(1, (await DefaultsAsync(twice).ConfigureAwait(false)).Count, "two provisioners");
+
+                Vessel slow = await VesselAsync("Slow", "https://registry.example/slow.git").ConfigureAwait(false);
+                WorkflowProfile? mine = null;
+                HookedHostCommands reading = new HookedHostCommands(async () => mine = await access.CreateAsync(admin, Mine(slow, "Mine")).ConfigureAwait(false));
+                AssertNull(await new DefaultWorkflowProfileProvisioner(db, profiles, logging, reading).EnsureAsync(slow).ConfigureAwait(false), "a person was first");
+                AssertEqual(mine!.Id, (await DefaultsAsync(slow).ConfigureAwait(false)).Single().Id);
+
+                Vessel doubled = await VesselAsync("Doubled", "https://example.invalid/doubled.git").ConfigureAwait(false);
+                List<WorkflowProfile> old = new List<WorkflowProfile>();
+                foreach (string name in new[] { "B", "A" })
+                {
+                    WorkflowProfile profile = Mine(doubled, name);
+                    profile.TenantId = doubled.TenantId;
+                    old.Add(await db.WorkflowProfiles.CreateAsync(profile).ConfigureAwait(false));
+                }
+                string first = (await profiles.ResolveForVesselAsync(admin, doubled).ConfigureAwait(false))!.Id;
+                for (int i = 0; i < 3; i++) AssertEqual(first, (await profiles.ResolveForVesselAsync(admin, doubled).ConfigureAwait(false))!.Id, "always the same");
+                await access.UpdateAsync(admin, old[0].Id, (p, _) => p.BuildCommand = "make all").ConfigureAwait(false);
+                AssertEqual(old[0].Id, (await DefaultsAsync(doubled).ConfigureAwait(false)).Single().Id, "saving one ends the double");
             }));
 
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Default Workflow Profiles", cases: cases);

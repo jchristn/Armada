@@ -18,6 +18,7 @@ import {
   type LocaleMeta,
 } from '../i18n/runtime';
 import { installTooltipBackfill } from '../i18n/tooltipBackfill';
+import { setNumberLocale } from '../lib/numbers';
 
 interface LocaleState {
   locale: string;
@@ -35,6 +36,9 @@ const LocaleContext = createContext<LocaleState | null>(null);
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const [catalog, setCatalog] = useState<I18nCatalog | null>(null);
   const [locale, setLocaleState] = useState(() => getInitialLocale(null));
+
+  // Before the children render, so that every number they write is in this language.
+  setNumberLocale(locale);
 
   const catalogRef = useRef<I18nCatalog | null>(catalog);
   const localeRef = useRef(locale);

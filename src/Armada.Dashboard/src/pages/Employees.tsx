@@ -171,7 +171,7 @@ export default function Employees() {
           <ActionMenu id={`employee-${e.id}`} items={[
             { label: 'View Detail', title: 'Open this employee\'s page with its duties, definition and history.', onClick: () => navigate(employeeHref(e.id)) },
             ...(canChange ? [{ label: 'Edit', title: 'Change this employee\'s name, manager, duties, instructions and captains.', onClick: () => setForm({ open: true, employee: e }) }] : []),
-            { label: 'Duplicate', title: 'Create a copy of this employee under a new name, including its captain priorities, then open it.', onClick: () => void handleDuplicate(e) },
+            { label: 'Duplicate|verb', title: 'Create a copy of this employee under a new name, including its captain priorities, then open it.', onClick: () => void handleDuplicate(e) },
             { label: 'Edit Backing Prompt', title: 'Open the prompt template this employee uses. Changes there affect every employee that uses that template.', onClick: () => navigate(`/prompt-templates/${encodeURIComponent(e.promptTemplateName)}`) },
             { label: 'Show in Org Chart', title: 'Open the org chart at this employee.', onClick: () => navigate(`/organization?tab=chart&employee=${encodeURIComponent(e.id)}`) },
             { label: 'View JSON', title: 'Show this employee\'s full record as JSON, as the API returns it.', onClick: () => setJson(e) },

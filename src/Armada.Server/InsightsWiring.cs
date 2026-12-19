@@ -36,6 +36,7 @@ namespace Armada.Server
                 Backlog = (caller, token) => inbox.ReadBacklogAsync(caller, token)
             };
             components.Reports.Insights = components.Insights;
+            components.Reports.Authority = components.Authority;
             components.Retunes.Insights = components.Insights;
             InsightsDigestService digest = new InsightsDigestService(components.Database, components.Settings, components.Logging, components.Insights, components.Notifications);
             RollupRetention retention = new RollupRetention(components.Database, components.Settings);

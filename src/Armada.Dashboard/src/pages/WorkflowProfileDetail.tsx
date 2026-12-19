@@ -364,7 +364,7 @@ export default function WorkflowProfileDetail() {
             )}
             {!createMode && canManage && (
               <button className="btn btn-sm" disabled={saving} onClick={() => void handleDuplicate()} title={t('Create a copy of this profile under a new name, then open it.')}>
-                {t('Duplicate')}
+                {t('Duplicate|verb')}
               </button>
             )}
             {!createMode && canManage && (

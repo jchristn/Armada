@@ -90,7 +90,7 @@ namespace Test.Shared.Suites.Tui
             cases.Add(TuiCase.Sync(Suite, "entity_labels_compose", "\"New <kind>\" and \"Delete <kind>\" of every entity screen are in the catalog", () =>
             {
                 TuiTextRules rules = new TuiTextRules(Catalog());
-                List<string> labels = Sources().Where(l => l.Member == "EntityLabel" && l.File.StartsWith("Screens/", StringComparison.Ordinal)).Select(l => l.Text).Distinct().ToList();
+                List<string> labels = Sources().Where(l => l.Member == "EntityLabel" && l.File.StartsWith("Screens/", StringComparison.Ordinal)).Select(l => l.Text.Split('|')[0]).Distinct().ToList();
                 AssertTrue(labels.Count >= 15, "found " + labels.Count + " labels");
                 None(labels.SelectMany(l => new[] { l, "New " + l, "Delete " + l }).Where(t => rules.Missing(t).Count > 0), "Add the text to every locale");
             }));

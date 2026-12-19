@@ -180,6 +180,7 @@ namespace Armada.Tui.Screens.Operations
             Action("resolve-review", "Resolve Review", () => Ops.ResolveReview(MissionId, Mission!.Title, Mission.ReviewComment, Load), "R", () => CanResolveReview, true);
             Action("review-plan", "Review Plan", () => Context.Navigate(TabLinks.Plan(MissionId)), "s", () => Mission != null && DutyResolver.OfOrBuild(Mission) == DutyEnum.Plan, true);
             Action("artifacts", "Artifacts", Work.OpenArtifacts, "a", () => Work.ArtifactCount > 0, true);
+            Action("findings", "Findings", () => Work.OpenFindings(Mission), "F", () => Work.FindingCount > 0, true);
             Action("scratch", "Open Scratch Directory", Work.OpenWorkspace, "w", () => Work.Workspace != null, true);
             Action("why", "Who Does This and Why", Work.Explain, "W", () => Mission != null);
             Action("mark-complete", "Mark Complete", () => Ops.MarkComplete(MissionId, Mission!.Title, Load), "M", () => CanMarkComplete, true);

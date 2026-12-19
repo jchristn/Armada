@@ -3,8 +3,10 @@
  * does the mission and why, and the artifacts it stored. Pure, for tests.
  */
 
-import type { Artifact, CaptainSelectionDecisionView, EnumerationResult, MissionAssignmentExplanation, PlanFitReport } from 'armada-ai-client/types/models';
+import type { Artifact, CaptainSelectionDecisionView, EnumerationResult, Finding, MissionAssignmentExplanation, PlanFitReport } from 'armada-ai-client/types/models';
 import type { BadgeTone } from '@dashboard/lib/badgeTypes';
+import { findingPlace, findingTitle, isUnsettledFinding } from '@dashboard/lib/feedback';
+import { findingOutcome } from '@dashboard/lib/feedbackWords';
 import { formatBytes } from '@dashboard/lib/format';
 import { assignedCaptain, blocksDispatch, CHOOSER_TEXT, fitSentences, fitWord, otherFindings, planFitSummary, sizeWords } from '@dashboard/lib/sliceFitWords';
 import { answerText } from '@dashboard/lib/workspaceKinds';
@@ -16,6 +18,9 @@ import { describeTarget } from './captainTargets';
 import type { DetailField, DetailSection, Tone } from './detailHtml';
 
 const TONES: Record<BadgeTone, Tone> = { success: 'ok', info: 'info', running: 'info', warning: 'warn', failed: 'error', pending: 'info', cancelled: 'muted', skipped: 'muted' };
+
+/** Opens one finding (findingCommands.ts registers it; this module stays free of vscode). */
+const OPEN_FINDING = 'armada.findings.open';
 
 /** Captains passed over that the page names; the dashboard lists all of them. */
 const MAX_PASSED_OVER = 10;
@@ -82,6 +87,22 @@ export function assignmentSections(answer: MissionAssignmentExplanation | undefi
     });
   }
   return sections;
+}
+
+/** What reviewers found in a mission and what became of each; nothing without any. */
+export function findingSections(page: EnumerationResult<Finding> | Error | undefined): DetailSection[] {
+  if (page instanceof Error) return [{ kind: 'text', title: 'Findings', tone: 'error', text: `${t('The findings could not be read.')} ${page.message}` }];
+  if (!page?.objects?.length) return [];
+  return [{
+    kind: 'list',
+    title: tf('Findings ({{count}})', { count: count(page.totalRecords ?? page.objects.length) }),
+    items: page.objects.map((finding) => ({
+      label: findingTitle(finding),
+      status: { label: findingOutcome(say, finding), tone: isUnsettledFinding(finding) ? 'warn' : 'ok' },
+      description: [finding.authorEmployeeName, findingPlace(finding)].filter(Boolean).join(' \u00b7 '),
+      link: { command: OPEN_FINDING, args: [finding.id] },
+    })),
+  }];
 }
 
 /** What a mission without a repository answered, as a page to read; nothing until it wrote something. */

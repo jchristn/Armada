@@ -400,11 +400,16 @@ namespace Test.Shared.Suites.Services
             await fx.ActAsync(fx.Org.Report);
             LineageSummary open = await fx.Insights.ReadLineageSummaryAsync(fx.Org.Admin, root);
             AssertEqual(1L, open.Missions, "an open lineage is counted now");
+            AssertEqual(1L, open.Employees, "who did the mission");
+            for (int i = 0; i < 2; i++)
+                await fx.Db.Turns.CreateAsync(new Turn { TenantId = Constants.DefaultTenantId, UserId = fx.Org.Admin.UserId!, EmployeeId = fx.Org.Executive.Id, LineageId = root.Id, State = TurnStateEnum.Finished });
+            AssertEqual(2L, (await fx.Insights.ReadLineageSummaryAsync(fx.Org.Admin, root)).Employees, "and who only answered, counted once");
             await new LineageService(fx.Db, fx.Org.Lineages).CloseAsync(fx.Org.Admin, root.Id);
             await fx.RollAsync();
             Lineage closed = (await fx.Db.Lineages.ReadAsync(root.Id))!;
             LineageSummary stored = (await fx.Db.Insights.ReadSummaryAsync(Constants.DefaultTenantId, root.Id))!;
             AssertEqual(1L, stored.Missions);
+            AssertEqual(2L, stored.Employees, "the stored summary says the same");
             AssertEqual(fx.Org.Executive.Id, stored.ExecutiveId);
             AssertEqual(LineageOutcomeEnum.Stopped, stored.Outcome, "a person closed it");
             AssertEqual(stored.RolledUtc, (await fx.Insights.ReadLineageSummaryAsync(fx.Org.Admin, closed)).RolledUtc, "the stored one is served");

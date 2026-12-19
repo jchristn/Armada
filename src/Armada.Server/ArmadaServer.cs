@@ -6,6 +6,7 @@ namespace Armada.Server
     using Armada.Core;
     using Armada.Core.Authorization;
     using Armada.Core.Database;
+    using Armada.Core.Database.Postgresql;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -313,6 +314,11 @@ namespace Armada.Server
 
             // Initialize database
             _Components.Database = DatabaseDriverFactory.Create(_Components.Settings.Database, _Components.Logging);
+
+            // On a cluster and in Compose the database starts together with the Admiral.
+            if (_Components.Settings.Database.Type == DatabaseTypeEnum.Postgresql)
+                await PostgresqlReadiness.WaitAsync(_Components.Settings.Database.GetConnectionString(), PostgresqlReadiness.DefaultLimit,
+                    reason => _Components.Logging.Warn(_Header + "waiting for the database: " + reason)).ConfigureAwait(false);
 
             // An installation older than 1.7.0 is refused before anything is written. Throws UpgradeSourceTooOldException.
             await MinimumUpgradeSource.RequireAsync(_Components.Database, _Components.Settings.Database).ConfigureAwait(false);

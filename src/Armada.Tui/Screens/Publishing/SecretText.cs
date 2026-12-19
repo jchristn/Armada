@@ -114,7 +114,7 @@ namespace Armada.Tui.Screens.Publishing
             ArgumentNullException.ThrowIfNull(loc);
             TimeSpan left = utc - nowUtc;
             if (left.TotalHours < 48) return loc.T("in {{count}} h", LocalizationArgs.Of("count", loc.FormatNumber(Math.Max(1, (long)left.TotalHours))));
-            return loc.T("in {{count}} days", LocalizationArgs.Of("count", loc.FormatNumber((long)left.TotalDays)));
+            return loc.T("in {{count}} days", LocalizationArgs.Of("count", loc.FormatNumber((long)Math.Round(left.TotalDays))));
         }
 
         /// <summary>

@@ -49,7 +49,7 @@ export function conversationItem(thread: Conversation, openId: string | null, no
   if (thread.summaryText) tooltip.appendMarkdown(`${escapeMarkdown(thread.summaryText)}\n\n`);
   tooltip.appendMarkdown([tf('{count, plural, one {# message} other {# messages}}', { count: thread.messageCount ?? 0 }), thread.pinned ? t('pinned') : '', thread.archived ? t('archived') : ''].filter(Boolean).join(' · '));
   item.tooltip = tooltip;
-  item.command = { command: 'armada.conversations.open', title: t('Open'), arguments: [thread.id] };
+  item.command = { command: 'armada.conversations.open', title: t('Open|verb'), arguments: [thread.id] };
   item.contextValue = [
     'armadaConversation',
     thread.pinned ? 'armadaConversation.pinned' : 'armadaConversation.unpinned',

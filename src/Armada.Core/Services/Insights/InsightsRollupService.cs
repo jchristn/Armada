@@ -310,7 +310,6 @@ namespace Armada.Core.Services.Insights
                 IsRoot = lineage.Id == lineage.RootLineageId,
                 RootKind = lineage.RootKind,
                 RootEmployeeId = lineage.RootEmployeeId,
-                Employees = counted.EmployeeIds.Count,
                 HighestHop = lineage.HighestHop,
                 GreatestDepth = lineage.GreatestDepth,
                 Turns = counted.Turns,

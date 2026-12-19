@@ -462,6 +462,7 @@ namespace Armada.Core.Services
                 Dictionary<int, Mission> roots = new Dictionary<int, Mission>();
                 List<Mission> chain = new List<Mission>();
                 List<Mission> firstStages = new List<Mission>();
+                List<Mission> overlapChained = new List<Mission>();
                 MissionDispatchBatch adviceBatch = new MissionDispatchBatch();
                 List<MissionOverlapWarning> voyageWarnings = new List<MissionOverlapWarning>();
                 List<BriefLintFinding> voyageLint = new List<BriefLintFinding>();
@@ -542,6 +543,7 @@ namespace Armada.Core.Services
                         {
                             MissionDispatchAdvice? advice = await AdviseAsync(mission, vessel, firstStages, adviceBatch, token).ConfigureAwait(false);
                             ApplyAdvice(mission, advice, voyageWarnings, voyageLint);
+                            if (advice?.SerializedAfterMissionId != null) overlapChained.Add(mission);
                             roots[index] = mission;
                             firstStages.Add(mission);
                         }
@@ -553,6 +555,7 @@ namespace Armada.Core.Services
 
                 await _Database.Missions.CreateChainAsync(chain, Array.Empty<MissionDependencyUpdate>(), token).ConfigureAwait(false);
                 CrashPoints.Hit(CrashPointNames.VoyageMissionCreated);
+                foreach (Mission mission in overlapChained) await EndedDependencyRelease.RecordChainAsync(_Database, mission, token).ConfigureAwait(false);
                 foreach (Mission mission in chain)
                 {
                     if (mission.Workspace != null) await scratch.RecordRequestAsync(mission, token).ConfigureAwait(false);

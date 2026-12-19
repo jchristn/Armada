@@ -210,7 +210,7 @@ namespace Armada.Tui.Screens.Build
             }
 
             doc.Blank();
-            doc.Note("] " + Tr("Steps") + ": Enter " + Tr("Open"));
+            doc.Note("] " + Tr("Steps") + ": Enter " + Tr("Open|verb"));
             return doc;
         }
 

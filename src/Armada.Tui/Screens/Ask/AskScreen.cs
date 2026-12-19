@@ -378,12 +378,12 @@ namespace Armada.Tui.Screens.Ask
                 }
                 else if (block != null && block.WorkId != null)
                 {
-                    hints.Add("Enter", "Open").Add("o/l/d", "PR/Log/Diff");
+                    hints.Add("Enter", "Open|verb").Add("o/l/d", "PR/Log/Diff");
                 }
                 else
                 {
                     if (pending + requests > 0) hints.Add("Alt+Down", "Go to approval");
-                    hints.Add("Enter", "Open");
+                    hints.Add("Enter", "Open|verb");
                 }
 
                 // A captain reply's turn statistics (time to first token, tokens, cost, tool time) open with i.
@@ -400,7 +400,7 @@ namespace Armada.Tui.Screens.Ask
             {
                 if (ThreadList.RenamingId != null) return HintList.Of("Esc", "Cancel rename").Add("Enter", "Save");
                 if (ThreadList.SearchFocused) return HintList.Of("Esc", "Back to the list").Add("Enter", "Search");
-                return HintList.Of("Enter", "Open").Add("n", "New").Add("/", "Search").Add(".", "Actions");
+                return HintList.Of("Enter", "Open|verb").Add("n", "New").Add("/", "Search").Add(".", "Actions");
             }
 
             if (Form != null && ReferenceEquals(focused, Form))

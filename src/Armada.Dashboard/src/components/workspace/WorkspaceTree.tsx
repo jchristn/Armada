@@ -47,7 +47,7 @@ function TreeBranch(props: WorkspaceTreeProps & { directoryPath: string; depth: 
 
         const entryMenuItems = [
           {
-            label: entry.isDirectory ? (expanded ? 'Collapse' : 'Open') : 'Open',
+            label: entry.isDirectory ? (expanded ? 'Collapse' : 'Open|verb') : 'Open|verb',
             onClick: () => (entry.isDirectory ? onToggleDirectory(entryPath) : onOpenFile(entryPath)),
             title: 'Open the file in an editor tab, or expand the folder.',
           },

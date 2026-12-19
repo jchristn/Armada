@@ -3,13 +3,18 @@ import type { InboxItem, RevisionEffect } from 'armada-ai-client/types/models';
 import { translateTemplate } from '../i18n/runtime';
 import { comparison, countValue, insightRow, insightsReport, insightTableOf, rateValue, ratioValue, unavailableValue } from '../test/insightFixtures';
 import { allowanceAnswer, attentionAnswer, retuneAnswer, strugglingAnswer, waitingAnswer } from './insightAnswers';
-import { hasData, insightPart, insightShort, insightText, insightsHref, readInsightsQuery, retuneOf } from './insights';
+import { hasData, insightPart, insightRowName, insightShort, insightText, insightsHref, readInsightsQuery, retuneOf } from './insights';
 
 const t = (text: string, params?: Record<string, string | number | null | undefined>) => translateTemplate('en', text, null, params);
 const german = { defaultLocale: 'en', supportedLocales: [], locales: { de: { phrases: { '{{part}} of {{whole}} ({{rate}}%, {{low}} to {{high}})': '{{part}} von {{whole}} ({{rate}} %, {{low}} bis {{high}})', 'Unavailable: {{reason}}': 'Nicht verfügbar: {{reason}}', 'It has no history.': 'Es gibt keinen Verlauf.' } } } };
 const de = (text: string, params?: Record<string, string | number | null | undefined>) => translateTemplate('de', text, german, params);
 
 describe('values in words', () => {
+  it('names a duty by its own catalog key, so "Plan" is not read as a price plan', () => {
+    const german = (text: string): string => ({ 'Duty name: Plan': 'Planen', Plan: 'Tarif' })[text] ?? text;
+    expect(insightRowName(german, { id: 'by_duty', columns: ['firstPassRate'] }, insightRow('Plan', {}))).toBe('Planen');
+  });
+
   it('keeps the text of the API, and puts its numbers into the words of another language', () => {
     expect(insightText(t, rateValue(9, 11, 0.52, 0.95))).toBe('9 of 11 (82%, 52 to 95)');
     expect(insightText(de, rateValue(9, 11, 0.52, 0.95))).toBe('9 von 11 (82 %, 52 bis 95)');

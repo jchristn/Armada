@@ -30,7 +30,7 @@ namespace Armada.Tui.Widgets
             }
 
             if (focused is SelectField<string>) hints.Add(new KeyHint("Enter", "Choose"));
-            else if (focused is TriStateField || focused is CheckField) hints.Add(new KeyHint("Space", "Change"));
+            else if (focused is TriStateField || focused is CheckField) hints.Add(new KeyHint("Space", "Change|verb"));
             hints.Add(new KeyHint("Esc", exitLabel));
             hints.Add(new KeyHint("Tab", "Next filter"));
             return hints;

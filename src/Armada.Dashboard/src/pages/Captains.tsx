@@ -533,7 +533,7 @@ export default function Captains() {
           { label: 'View Usage', title: 'Open Activity > Captain Usage to view usage over time.', onClick: () => navigate('/activity?source=usage-overview') },
           { label: 'Evaluations', title: 'All evaluations of this captain', onClick: () => navigate(evaluationsListPath(c.id)) },
           { label: 'Edit', title: 'Change this captain\'s name, runtime, model, tier, permissions and instructions.', onClick: () => openEdit(c) },
-          { label: 'Duplicate', title: 'Create a new idle captain with a copy of this one\'s name, runtime, model, instructions, employees and runtime options, then open it.', onClick: () => void handleDuplicate(c) },
+          { label: 'Duplicate|verb', title: 'Create a new idle captain with a copy of this one\'s name, runtime, model, instructions, employees and runtime options, then open it.', onClick: () => void handleDuplicate(c) },
           { label: 'View Tools', title: 'Show the MCP servers and tools this captain\'s runtime can reach, checked live where Armada can.', onClick: () => void handleViewTools(c) },
           ...(canEvaluate ? [{ label: 'Evaluate', title: 'Start evaluation', onClick: () => setEvaluateTarget(c) }] : []),
           { label: 'View JSON', title: 'Show this captain\'s full record as JSON, as the API returns it.', onClick: () => setJsonData({ open: true, title: `${t('Captain')}: ${c.name}`, data: c }) },

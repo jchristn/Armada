@@ -122,7 +122,7 @@ export function ChangesPanel({ vesselId, onOpenDiff, onOpenFile }: { vesselId: s
           </View>
           <ActionRow>
             <Button label={t('Diff')} variant="ghost" onPress={() => onOpenDiff(c.path)} testID={`workspace-change-diff-${c.path}`} />
-            <Button label={t('Open')} variant="ghost" onPress={() => onOpenFile(c.path)} />
+            <Button label={t('Open|verb')} variant="ghost" onPress={() => onOpenFile(c.path)} />
           </ActionRow>
         </View>
       ))}

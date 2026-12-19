@@ -49,5 +49,17 @@ namespace Armada.Core.Services.Interfaces
         /// <returns>The advice, or null when there is none.</returns>
         Task<MissionDispatchAdvice?> AdviseAsync(Mission mission, Vessel vessel, IReadOnlyList<Mission> planned, MissionDispatchBatch batch, CancellationToken token = default)
             => AdviseAsync(mission, vessel, planned, token);
+
+        /// <summary>
+        /// The older active mission a waiting mission should be chained to instead of one that ended, or null when it
+        /// overlaps none or the vessel does not chain overlapping missions. The default finds none.
+        /// </summary>
+        /// <param name="mission">The stored mission that waits.</param>
+        /// <param name="vessel">Its vessel.</param>
+        /// <param name="excludedIds">Missions it must not be chained to.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Id of the mission to wait for, or null.</returns>
+        Task<string?> SuggestEarlierAsync(Mission mission, Vessel vessel, IReadOnlyCollection<string> excludedIds, CancellationToken token = default)
+            => Task.FromResult<string?>(null);
     }
 }

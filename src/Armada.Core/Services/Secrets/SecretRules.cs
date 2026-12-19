@@ -38,6 +38,17 @@ namespace Armada.Core.Services.Secrets
         }
 
         /// <summary>
+        /// Whether a name is one that Armada gives to the key of a model endpoint or the token of a vessel, so that no other
+        /// secret may take it.
+        /// </summary>
+        /// <param name="name">Name, or null.</param>
+        /// <returns>True for such a name.</returns>
+        public static bool IsRecordName(string? name)
+        {
+            return Armada.Core.Database.EntitySecrets.IsRecordName(name);
+        }
+
+        /// <summary>
         /// Check a description and trim it.
         /// </summary>
         /// <param name="description">Description, or null.</param>

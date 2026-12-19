@@ -1,13 +1,13 @@
 ---
 type: "Project"
 title: "V1 D2: MCP authenticated by default, loopback exception"
-description: "MCP requires a credential except loopback callers of a loopback-bound listener when Mcp.AllowUnauthenticatedLoopback is true (default)."
-timestamp: "2026-10-05T05:23:55.7216700Z"
+description: "Decided for 1.0.0 and replaced in 2.0.0: MCP needed a credential except from loopback. Since 2.0.0 there is no exception."
+timestamp: "2026-12-19T12:00:00.0000000Z"
 created: "2026-10-05T05:23:55.5514810Z"
 slug: "decision-v1-mcp-auth-d2"
 category: "cat_muusyaov_ZwePknFjPelXtf3jDQJ"
 links: ["open-security-followups"]
-version: "1"
+version: "2"
 salience: "0.5"
 ---
-Decided 2026-10-04: MCP is authenticated by default; unauthenticated calls are allowed only when the MCP listener is bound to loopback and Mcp.AllowUnauthenticatedLoopback is true (the default), so the local Claude Code setup works without a token. Such callers act as the default tenant's tenant admin; open finding O-20 notes any local process (including local captains) gets that access. Non-loopback bindings always require Authorization: Bearer, X-Token, or X-Api-Key.
+Decided 2026-10-04 for 1.0.0: MCP is authenticated, except for calls from loopback to a loopback-bound listener while Mcp.AllowUnauthenticatedLoopback was true, so that a local Claude Code worked without a token. Replaced in 2.0.0 (F-57): the setting and the exception are gone, and `armada mcp install` gives each harness a token instead. See [[loopback-mcp-unauthenticated]].

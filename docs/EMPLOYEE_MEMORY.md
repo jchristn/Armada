@@ -11,7 +11,9 @@ An employee remembers what it learns between runs. Since 2.0.0 its memory has th
 
 A run reads the notes of its own employee, of everyone below it, its managers' team notes and its root's organization notes,
 and nothing of another organization. It writes only its own notes (`Employee`, or `Team` and `Organization` when it is the
-manager or the root). A person who can see an employee reads and writes its notes.
+manager or the root), in a mission, a turn and a wake alike, and needs nobody's approval for it. Changing, replacing
+or deleting a note that a person wrote for it waits for a person, as a tenant memory from a turn does. A run writes notes of
+at most 32768 bytes, and adds none to an employee that owns 1000. A person who can see an employee reads and writes its notes.
 
 ## Pinned notes
 
@@ -30,13 +32,15 @@ organization's. Everything else stays behind `search_memory`, which the section 
 ## Untrusted content
 
 A note marks whether it came from untrusted content (`FromUntrusted`): when the writer says so, when its text holds an
-untrusted block, or when the mission of the run that wrote it carries untrusted text. A run never pins its own note from
+untrusted block, or when the run that wrote it has read untrusted text: in its mission, in its conversation, or because
+a trigger or a peer started its lineage. The mark stays when a run changes or replaces the note. A run never pins its own note from
 untrusted content (`MemoryNotAllowed`); a manager above it, or a person, may. A pinned untrusted note is wrapped as untrusted
 content (`memory note`) in the prompt.
 
 ## Private conversations
 
-A turn of a conversation that is not shared never writes a note (`MemoryPrivateConversation`, AG-2.12). A note written in a
+A turn of a conversation that is not shared never writes a note (`MemoryPrivateConversation`, AG-2.12). The thread in which
+an employee gets its wakes and assignments is its own work, not a private conversation, until a person writes in it. A note written in a
 shared conversation because a member asked stores that member (`RequestedByUserId`).
 
 ## Versions

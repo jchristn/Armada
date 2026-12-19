@@ -49,7 +49,7 @@ change the table, not the page. With `--check` the script fails when a file has 
 | Postman collections, mocks and simulations | `Armada.postman_collection.json`, `postman/README.md`, `postman/mocks/`, `postman/simulations/` | AG-1.23, AG-2.36 |
 | The frozen 1.x surface | `docs/API_SURFACE_1.0.md`, `docs/api-surface-1.0.json` | No change. Frozen at 1.8.0 on purpose. The removal list is checked against it. |
 | The 2.0 surface | `docs/API_SURFACE_2.0.md`, `docs/api-surface-2.0.json` | AG-12.3 |
-| API references | `docs/A2A_API.md`, `docs/MCP_API.md`, `docs/PROXY_API.md`, `docs/REST_API.md` and 1 more | AG-12.3 |
+| API references, with the error codes and the CLI reference | `docs/A2A_API.md`, `docs/CLI_REFERENCE.md`, `docs/ERRORS.md`, `docs/MCP_API.md` and 3 more | AG-12.3 |
 | Black box record schema | `docs/BLACKBOX_SCHEMA.md`, `docs/blackbox-record.schema.json` | AG-1.9, AG-12.2 |
 
 ## Docs
@@ -60,7 +60,7 @@ change the table, not the page. With `--check` the script fails when a file has 
 | The organization on one page, the glossary, and the page for people who know Garrison | `docs/GARRISON_PARITY.md`, `docs/GLOSSARY.md`, `docs/ORGANIZATIONS.md` | AG-12.1, AG-12.6 |
 | Findings and feedback | `docs/FEEDBACK.md` | AG-7.30 |
 | Budgets | `docs/BUDGETS.md` | AG-7.30 |
-| Executives, authority, freezes, guards and lineages, and the Ask Armada page that points to them | `docs/ASK_ARMADA_HOME_BASE.md`, `docs/AUTHORITY.md`, `docs/EXECUTIVES.md`, `docs/FREEZES.md` and 2 more | AG-2.44 |
+| Executives, authority, freezes, guards and lineages | `docs/AUTHORITY.md`, `docs/EXECUTIVES.md`, `docs/FREEZES.md`, `docs/GUARDS.md` and 1 more | AG-2.44 |
 | The vault: secrets, reveals and the outbound address policy | `docs/VAULT.md` | AG-4.33 |
 | Publishing: registries, the release pipeline, dependent updates and outward posts | `docs/PUBLISHING.md`, `docs/REGISTRIES.md` | AG-8.35 |
 | Workspaces and artifacts | `docs/ARTIFACTS.md`, `docs/WORKSPACES.md` | AG-6.30 |
@@ -78,7 +78,7 @@ change the table, not the page. With `--check` the script fails when a file has 
 | Standing orders and wakes | `docs/STANDING_ORDERS.md` | AG-5.29 |
 | Triggers | `docs/TRIGGERS.md` | AG-5.29 |
 | Harness guides | `docs/ANTIGRAVITY_AS_ORCHESTRATOR.md`, `docs/CLAUDE_CODE_AS_ORCHESTRATOR.md`, `docs/CODEX_AS_ORCHESTRATOR.md`, `docs/CURSOR_AS_ORCHESTRATOR.md` and 12 more | AG-2.9, AG-12.7 |
-| Upgrading and compatibility | `docs/COMPATIBILITY.md`, `docs/UPGRADING.md` | AG-12.5 |
+| Upgrading and compatibility | `docs/COMPATIBILITY.md`, `docs/REMOVED_IN_2.0.md`, `docs/SDKS.md`, `docs/UPGRADING.md` | AG-12.5 |
 | Routing, pipelines, recovery and captains | `docs/CAPTAINS.md`, `docs/CAPTAIN_ROUTING.md`, `docs/MODEL_HETEROGENEITY.md`, `docs/OPEN_MODELS.md` and 2 more | AG-2.1, AG-6.30, AG-7.30 |
 | Releases and delivery | `docs/DELIVERY_OPERATIONS.md`, `docs/RELEASING.md` | AG-8.35 |
 | Harbor, its protocol and runtime logins | `docs/HARBOR.md`, `docs/HARBOR_PROTOCOL.md`, `docs/RUNTIME_LOGINS.md` | AG-1.32, AG-8.35 |
@@ -94,6 +94,7 @@ change the table, not the page. With `--check` the script fails when a file has 
 | Migration guides of earlier releases | `docs/SDK_MIGRATION_1.5.md`, `docs/SDK_MIGRATION_1.6.md` | No change. History: a record of work already done. It keeps the words of its time. |
 | Migration guide of this release | `docs/SDK_MIGRATION_2.0.md` | AG-1.23 |
 | Results and validation records | `docs/HYBRID_DEVELOPMENT_RESULTS.md`, `docs/SIMULATED_USER_TESTING_RESULTS_1.0.md`, `docs/captain-usage-plan/`, `docs/concurrency/` and 3 more | No change. History: a record of work already done. It keeps the words of its time. |
+| Walkthroughs, one for each reference organization | `docs/walkthroughs/` | AG-10.7 |
 | TUI screens shown in the docs | `docs/tui-screens/` | AG-12.9 |
 | This inventory | `docs/RELEASE_INVENTORY_2.0.md` | No change. Generated. |
 

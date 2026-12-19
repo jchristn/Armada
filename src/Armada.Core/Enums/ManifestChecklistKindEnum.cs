@@ -34,7 +34,7 @@ namespace Armada.Core.Enums
         Executive,
 
         /// <summary>
-        /// Skills, which this Admiral does not apply from a manifest yet.
+        /// Create a skill the manifest names, then apply again.
         /// </summary>
         Skill,
 

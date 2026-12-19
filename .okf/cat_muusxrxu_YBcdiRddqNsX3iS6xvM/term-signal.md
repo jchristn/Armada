@@ -1,15 +1,15 @@
 ---
 type: "Reference"
-title: "Signal: message between Admiral and captains (sig_)"
-description: "Signal (sig_) = message with Type Assignment, Progress, Completion, Error, Heartbeat, Nudge, or Mail; FromCaptainId/ToCaptainId, Payload, Read flag."
-timestamp: "2026-10-05T05:29:30.1266780Z"
+title: "Signal (1.x) is an event, a finding or a message since 2.0.0"
+description: "2.0.0 removed signals (sig_). What Armada wrote is an event (evt_), a defect found in work is a finding, and telling an employee something is a message (send_message). Read docs/UPGRADING.md."
+timestamp: "2026-12-19T12:00:00.0000000Z"
 created: "2026-10-05T05:29:29.7982870Z"
 slug: "term-signal"
 category: "cat_muusxrxu_YBcdiRddqNsX3iS6xvM"
 links: ["rt-armada-protocol-lines", "term-armada-event"]
-version: "1"
+version: "2"
 salience: "0.5"
 ---
-Term: Signal (src/Armada.Core/Models/Signal.cs, prefix sig_). A message between the admiral and captains or between captains. Fields: TenantId, UserId, FromCaptainId, ToCaptainId, Type (SignalTypeEnum: Assignment, Progress, Completion, Error, Heartbeat, Nudge, Mail), Payload, Read, CreatedUtc.
+Removed in 2.0.0: the Signal model, sig_ ids, /api/v1/signals, the MCP tools send_signal and delete_signals, the WebSocket commands list_signals and send_signal, and the Activity source "signals". The removed names answer with a notice that names the replacement (docs/REMOVED_IN_2.0.md).
 
-MissionService.TryAssignAsync creates an Assignment signal when it assigns a mission. Operators/orchestrators send signals with MCP send_signal or REST POST /api/v1/signals; read state via PUT /api/v1/signals/{id}/read; GET /api/v1/signals/recent and /signals/recipient/{captainId} return plain arrays. Enumerate filters: signalType, toCaptainId, unreadOnly; MCP enumerate hides Message unless includeMessage=true (messageLength hint). Signals are an owned (Category A) entity, scoped per user/tenant. Old signals are pruned by dataRetentionDays (SQLite only). Note: agent progress is mostly carried by [ARMADA:*] output lines, not signals ([[rt-armada-protocol-lines]]).
+Instead: events (/api/v1/events, MCP enumerate events with eventType, for example mission.assigned and captain.progress), findings (/api/v1/findings, MCP file_finding), and messages to an employee (POST /api/v1/messages, MCP send_message). Migration 255 carried the stored signals over as events with the id evt_ followed by the signal's id. Agent progress is still carried by [ARMADA:*] output lines ([[rt-armada-protocol-lines]]).

@@ -50,8 +50,8 @@ gemini --approval-mode yolo -p "Check Armada status and dispatch a test voyage"
 Every MCP call needs a token. `armada mcp install` makes a **harness token** for the person who is signed in, asks for the
 password once, and writes it into the entry in `~/.gemini/settings.json`. The token acts with your
 permissions on the MCP endpoint and nowhere else: REST and the WebSocket refuse it. It is also refused the acts that only a
-person may do, such as approving a deployment (`PersonOnly`), unless you lend it that kind of approval with
-`PUT /api/v1/credentials/{id}/approvals`. `armada token list` shows it. `armada mcp remove` takes the entries out and revokes
+person may do, such as approving a deployment (`PersonOnly`), unless you lend it that kind of approval
+([below](#let-it-approve-for-you)). `armada token list` shows it. `armada mcp remove` takes the entries out and revokes
 it; `armada token revoke <id>` revokes it alone. An entry that a 1.x version installed has no harness token and stops
 working with 2.0.0: run `armada mcp install` again.
 
@@ -60,6 +60,42 @@ For an entry that you write yourself, make a token with `armada token create --k
 stored one.
 
 `armada mcp install` writes the MCP URL with the host the listener is bound with (for example `http://127.0.0.1:7891/mcp` when `rest.hostname` is `127.0.0.1`), because the listener answers only that host; the examples below use the default `localhost`.
+
+## Let it approve for you
+
+Gemini CLI cannot approve anything for you until you lend its token that right. It can always deny. Lend it when you want to answer from
+your agent session, and name only the kinds you need:
+
+```bash
+armada token create --kind harness --name "Gemini CLI on this computer" --approve Proposal,MissionReview
+armada mcp install --token <token>     # puts that token in the entries
+```
+
+The first command asks for your password. The kinds are `Proposal`, `Deployment`, `MissionReview` and `CommandRequest`. A lent
+approval counts as yours and covers one act at a time: granting authority, hiring and "allow from now on" stay with you in
+Armada. Take it back with `armada token revoke <id>`. See
+[AUTHORITY.md](AUTHORITY.md#lending-an-approval-to-a-harness-token).
+
+## Where the token is kept
+
+The token acts as you, so whoever can read it can do what you lent it. On most computers the Admiral, the captains and your own
+agents run under one account. That is the **Shared account** level: a captain that runs any command can read the token too.
+Do not lend approvals there unless you accept that. To keep captains away from the token, run them on a Harbor under another
+account. `armada doctor` states your level, and **Tokens That Approve** names each token that was lent an approval. See
+[CONTAINMENT.md](CONTAINMENT.md).
+
+## Employees and executives
+
+Gemini CLI can also work with your organization, not only dispatch to it:
+
+- **Talk to an executive** when you know the goal but not the missions: what to do next, work across several repositories, or
+  anything its organization already looks after. It plans, dispatches what its authority covers and asks you for the rest. Say
+  "Ask the Product executive what is left for the release."
+- **Dispatch by hand** when you know which files change and what the result must be. It is shorter and needs no executive.
+- **Ask an employee as a tool.** On the page of an executive, a manager or a remote employee in the dashboard, you can offer it as an
+  MCP tool. It then shows up in Gemini CLI's tool list, as `employee_` and its handle unless you name it. Restart Gemini CLI to see it. An
+  employee that only builds or judges takes no questions this way: start a conversation with it or dispatch to it. See
+  [REMOTE_EMPLOYEES.md](REMOTE_EMPLOYEES.md#employees-as-mcp-tools).
 
 ## Verify It Works
 

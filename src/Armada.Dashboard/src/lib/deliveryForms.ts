@@ -12,6 +12,7 @@ import type {
   RunbookStep,
   WorkflowProfile,
 } from 'armada-ai-client/types/models';
+import { fixed } from './numbers';
 
 /** Deployment statuses in the order the Deployments page filters by them. */
 export const DEPLOYMENT_STATUSES: DeploymentStatus[] = [
@@ -175,7 +176,7 @@ export function summarizeRunParsing(run: CheckRun): string {
   const lineCoverage = run.coverageSummary?.lines?.percentage;
   const statementCoverage = run.coverageSummary?.statements?.percentage;
   const coverage = lineCoverage ?? statementCoverage ?? null;
-  if (coverage != null) parts.push(`${coverage.toFixed(coverage % 1 === 0 ? 0 : 2)}% coverage`);
+  if (coverage != null) parts.push(`${fixed(coverage, coverage % 1 === 0 ? 0 : 2)}% coverage`);
   return parts.join(' | ');
 }
 
@@ -183,14 +184,14 @@ export function summarizeRunParsing(run: CheckRun): string {
 export function formatCheckDuration(durationMs: number | null | undefined): string {
   if (durationMs == null) return '-';
   if (durationMs < 1000) return `${Math.round(durationMs)} ms`;
-  if (durationMs >= 60_000) return `${(durationMs / 60_000).toFixed(durationMs % 60_000 === 0 ? 0 : 2)} min`;
-  return `${(durationMs / 1000).toFixed(durationMs % 1000 === 0 ? 0 : 2)} s`;
+  if (durationMs >= 60_000) return `${fixed(durationMs / 60_000, durationMs % 60_000 === 0 ? 0 : 2)} min`;
+  return `${fixed(durationMs / 1000, durationMs % 1000 === 0 ? 0 : 2)} s`;
 }
 
 /** A coverage metric: "84% (840/1000)", either part alone, or null when neither is known. */
 export function formatCoverageMetric(metric: { covered: number | null; total: number | null; percentage: number | null } | null | undefined): string | null {
   if (!metric) return null;
-  const percentage = metric.percentage != null ? `${metric.percentage.toFixed(metric.percentage % 1 === 0 ? 0 : 2)}%` : null;
+  const percentage = metric.percentage != null ? `${fixed(metric.percentage, metric.percentage % 1 === 0 ? 0 : 2)}%` : null;
   const counts = metric.covered != null && metric.total != null ? `${metric.covered}/${metric.total}` : null;
   if (!percentage && !counts) return null;
   return `${percentage || counts}${percentage && counts ? ` (${counts})` : ''}`;

@@ -87,7 +87,7 @@ Key design decisions:
 | `Order` | int | Execution order (1-based) |
 | `EmployeeName` | string | Employee name for this stage (e.g. "Worker", "Judge") |
 | `EmployeeId` | string? | That employee's id, when one has the name |
-| `Duty` | `DutyEnum?` | The duty of the stage. Null means the duty the name stands for. See [DUTIES.md](DUTIES.md) |
+| `Duty` | `DutyEnum?` | The duty of the stage. Null takes the duty of the employee it names. See [DUTIES.md](DUTIES.md) |
 | `IsOptional` | bool | Reserved: stored and shown in the UI; dispatch currently runs every stage regardless |
 | `Description` | string? | What this stage does |
 | `RequiresReview` | bool | When true, the stage's mission stops in `Review` and waits for an explicit approve/deny before the pipeline continues (default false) |

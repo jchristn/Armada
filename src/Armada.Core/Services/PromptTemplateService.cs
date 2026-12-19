@@ -874,13 +874,16 @@ namespace Armada.Core.Services
                 Content = ExecutiveSystemDefault
             };
 
-            defaults[ExecutiveTemplateCatalog.VpOfProductPrompt] = new EmbeddedTemplate
+            foreach (ExecutiveTemplate template in ExecutiveTemplateCatalog.All())
             {
-                Name = ExecutiveTemplateCatalog.VpOfProductPrompt,
-                Description = "Instructions of an executive created from the VP of Product template.",
-                Category = "executive",
-                Content = ExecutivePrompts.VpOfProduct
-            };
+                defaults[template.PromptTemplateName] = new EmbeddedTemplate
+                {
+                    Name = template.PromptTemplateName,
+                    Description = "Instructions of an executive created from the " + template.Title + " template.",
+                    Category = "executive",
+                    Content = ExecutiveTemplateCatalog.Prompts[template.PromptTemplateName]
+                };
+            }
 
             defaults["vessel.build_context"] = new EmbeddedTemplate
             {

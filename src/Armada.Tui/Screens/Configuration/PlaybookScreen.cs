@@ -103,7 +103,7 @@ namespace Armada.Tui.Screens.Configuration
             AddAction("create", "Create Playbook", () => PlaybookForms.Open(Context, null, Created), () => IsCreateMode);
             AddAction("edit", "Edit", () => { if (Entity != null && CanManage()) PlaybookForms.Open(Context, Entity, p => Reload()); }, () => Entity != null && CanManage(), "e");
             AddJsonAction();
-            AddAction("duplicate", "Duplicate", () => { if (Entity != null) PlaybookForms.Duplicate(Context, Entity, false); }, () => Entity != null && CanManage());
+            AddAction("duplicate", "Duplicate|verb", () => { if (Entity != null) PlaybookForms.Duplicate(Context, Entity, false); }, () => Entity != null && CanManage());
             AddAction("delete", "Delete", RequestDelete, () => Entity != null && CanManage(), "delete");
         }
 

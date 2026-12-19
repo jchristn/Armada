@@ -192,7 +192,7 @@ namespace Armada.Tui.Screens.Configuration
         {
             AddAction("save", "Save", Save, () => (IsCreateMode || Entity != null) && CanEditTemplate() && Form != null && (IsCreateMode || Form.View.IsDirty), "ctrl+s");
             AddAction("insert-parameter", "Insert Parameter", OpenParameterPicker, () => (IsCreateMode || Entity != null) && CanEditTemplate(), "ctrl+p");
-            AddAction("duplicate", "Duplicate", () => { if (Entity != null) PromptTemplateActions.Duplicate(Context, Entity); }, () => Entity != null);
+            AddAction("duplicate", "Duplicate|verb", () => { if (Entity != null) PromptTemplateActions.Duplicate(Context, Entity); }, () => Entity != null);
             AddJsonAction();
             AddAction("reset", "Reset to Default", () =>
             {

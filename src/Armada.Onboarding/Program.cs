@@ -8,6 +8,9 @@ namespace Armada.Onboarding
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core;
+    using Armada.Core.Database;
+    using Armada.Core.Database.Postgresql;
+    using Armada.Core.Services.Hosting;
     using Armada.Onboarding.Admiral;
     using Armada.Onboarding.Database;
     using Armada.Onboarding.Email;
@@ -31,6 +34,7 @@ namespace Armada.Onboarding
                 string msg = "[Program] FATAL unhandled exception: " + (ex?.ToString() ?? "unknown");
                 try { _Logging?.Warn(msg); } catch { }
                 Console.Error.WriteLine(msg);
+                InitProcessExit.ExitIfNeeded(e.IsTerminating);
             };
 
             TaskScheduler.UnobservedTaskException += (sender, e) =>
@@ -62,6 +66,16 @@ namespace Armada.Onboarding
             _Logging.Settings.LogFilename = Path.Combine(settings.LogDirectory, "onboarding.log");
 
             OnboardingDatabase database = new OnboardingDatabase(settings.Database.Type, settings.Database.ConnectionString);
+            try
+            {
+                await database.WaitUntilReachableAsync(PostgresqlReadiness.DefaultLimit, reason => _Logging.Warn("[Program] waiting for the database: " + reason)).ConfigureAwait(false);
+            }
+            catch (DatabaseUnreachableException e)
+            {
+                Console.Error.WriteLine(e.Message);
+                return 1;
+            }
+
             await database.InitializeAsync().ConfigureAwait(false);
             SecretProtector protector = await SecretProtector.CreateAsync(settings.EncryptionKey, database, DateTime.UtcNow).ConfigureAwait(false);
 

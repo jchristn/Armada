@@ -11,6 +11,9 @@ namespace Armada.Onboarding.Database
     /// </summary>
     public static class OnboardingSchema
     {
+        // Any number that nothing else in the database locks.
+        private const string _MigrationLock = "7895202000";
+
         #region Public-Methods
 
         /// <summary>
@@ -103,8 +106,38 @@ namespace Armada.Onboarding.Database
             if (runner.Type == Enums.DatabaseTypeEnum.Sqlite)
             {
                 await runner.ExecuteAsync("PRAGMA journal_mode = WAL", null, token).ConfigureAwait(false);
+                return await ApplyAsync(runner, token).ConfigureAwait(false);
             }
 
+            // Two replicas start together: the second waits for the first and then finds nothing left to do.
+            using (DbConnection gate = await runner.OpenAsync(token).ConfigureAwait(false))
+            {
+                await RunOnAsync(runner, gate, "SELECT pg_advisory_lock(" + _MigrationLock + ")", token).ConfigureAwait(false);
+                try
+                {
+                    return await ApplyAsync(runner, token).ConfigureAwait(false);
+                }
+                finally
+                {
+                    await RunOnAsync(runner, gate, "SELECT pg_advisory_unlock(" + _MigrationLock + ")", CancellationToken.None).ConfigureAwait(false);
+                }
+            }
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private static async Task RunOnAsync(SqlRunner runner, DbConnection connection, string sql, CancellationToken token)
+        {
+            using (DbCommand command = runner.CreateCommand(connection, sql, null))
+            {
+                await command.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+            }
+        }
+
+        private static async Task<List<int>> ApplyAsync(SqlRunner runner, CancellationToken token)
+        {
             await runner.ExecuteAsync("CREATE TABLE IF NOT EXISTS schema_versions (version BIGINT PRIMARY KEY, description TEXT NOT NULL, applied_utc TEXT NOT NULL)", null, token).ConfigureAwait(false);
             HashSet<long> applied = new HashSet<long>(await runner.QueryAsync("SELECT version FROM schema_versions", null, r => Row.Long(r, "version"), token).ConfigureAwait(false));
             List<int> done = new List<int>();

@@ -6,6 +6,7 @@
 
 import offlineWords from './offlineWords.json';
 import { CATALOG_PATH, fetchCatalog, formatIcuPlurals, I18nCatalog, interpolate, normalizeLocale, translateText } from '@dashboard/i18n/catalog';
+import { setNumberLocale } from '@dashboard/lib/numbers';
 
 /** Values a template's {{placeholders}} and ICU plurals take. */
 export type TemplateParams = Record<string, string | number | null | undefined>;
@@ -26,7 +27,7 @@ export function activeLocale(): string {
  */
 export function t(text: string): string {
   if (!text) return text;
-  if (!_Catalog || _Locale === 'en') return /^(usageSelection|storage)\./.test(text) ? translateText('en', text, null) : text;
+  if (!_Catalog || _Locale === 'en') return translateText('en', text, null);
   return translateText(_Locale, text, _Catalog);
 }
 
@@ -52,6 +53,7 @@ export function keys<T extends Record<string, string>>(words: T): T {
 export function useCatalog(catalog: I18nCatalog | null, language: string): void {
   _Catalog = catalog;
   _Locale = catalog ? normalizeLocale(language, catalog) : 'en';
+  setNumberLocale(_Locale);
 }
 
 /**

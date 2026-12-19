@@ -41,7 +41,7 @@ namespace Armada.Tui.Screens.Publishing
             _Start = start ?? throw new ArgumentNullException(nameof(start));
             Fill((LinkDetailView)Viewer, preview);
             CopyRequested += (s, e) => context.Clipboard.Copy(((LinkDetailView)Viewer).CurrentValue() ?? "", "Value");
-            FooterHint = " s " + T("Start a release") + "  Enter " + T("Open") + "  Esc " + T("Close") + " ";
+            FooterHint = " s " + T("Start a release") + "  Enter " + T("Open|verb") + "  Esc " + T("Close") + " ";
         }
 
         #endregion

@@ -180,6 +180,9 @@ namespace Test.Shared.Suites.Services
             AssertNull(AuthorityAct.ForRoute("PUT", "/api/v1/settings", "{\"MaxCaptains\":2}").PersonOnly);
             AssertEqual("ChangeSignIn", AuthorityAct.ForRoute("PUT", "/api/v1/settings", "{\"remoteControl\":{}}").PersonOnly?.Name);
             AssertNull(AuthorityAct.ForRoute("PUT", "/api/v1/captains/{id}/cli-permission-policy", "{\"Policy\":\"Refuse\"}").PersonOnly);
+            AssertEqual("StandingCommandRule", AuthorityAct.ForRoute("POST", "/api/v1/captains", "{\"Name\":\"x\",\"CliPermissionPolicy\":\"Bypass\"}").PersonOnly?.Name, "a captain is not created past the rule for changing one");
+            AssertEqual("StandingCommandRule", AuthorityAct.ForRoute("POST", "/api/v1/captains", "{\"Name\":\"x\",\"cliPermissionPolicy\":2}").PersonOnly?.Name, "nor with the policy as a number");
+            AssertNull(AuthorityAct.ForRoute("POST", "/api/v1/captains", "{\"Name\":\"x\"}").PersonOnly);
             AssertNull(AuthorityAct.ForTool("create_cli_permission_rule", "{\"action\":\"Deny\"}").PersonOnly);
             AssertEqual("StandingCommandRule", AuthorityAct.ForTool("create_cli_permission_rule", "{}").PersonOnly?.Name, "a rule allows unless it says otherwise");
 

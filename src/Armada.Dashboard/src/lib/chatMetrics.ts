@@ -1,6 +1,7 @@
 import type { ConversationMessage, CaptainChatMetrics } from 'armada-ai-client/types/models';
 import { toolCallsToEvents } from './askFormat';
 import type { ToolEvent } from './toolEvents';
+import { fixed } from './numbers';
 
 // Per-turn statistics of a captain reply ("Turn statistics"), shared by the dashboard's ChatMetricsInfo / ChatMetricsBar
 // and the mobile app, so both show the same rows, labels, and number formats.
@@ -30,14 +31,14 @@ export interface TurnStatistic {
 /** Milliseconds as the statistics show them: '-' when unknown, whole ms below a second, then seconds with two decimals. */
 export function formatMetricMs(ms: number | null | undefined): string {
   if (ms == null) return '-';
-  if (ms >= 1000) return (ms / 1000).toFixed(2) + 's';
+  if (ms >= 1000) return fixed(ms / 1000, 2) + 's';
   return Math.round(ms) + 'ms';
 }
 
 /** A cost in US dollars: '-' when unknown, four decimals below a dollar (turns usually cost cents), else two. */
 export function formatCostUsd(usd: number | null | undefined): string {
   if (usd == null) return '-';
-  return '$' + (usd >= 1 ? usd.toFixed(2) : usd.toFixed(4));
+  return '$' + (usd >= 1 ? fixed(usd, 2) : fixed(usd, 4));
 }
 
 /**
@@ -92,7 +93,7 @@ export function chatTurnStatistics(
   }
   rows.push(
     { key: 'streaming', label: t('streaming'), value: formatMetricMs(metrics.streamingMs) },
-    { key: 'tokensPerSecond', label: t('tokens/sec'), value: metrics.tokensPerSecond != null ? (estimated ? '~' : '') + metrics.tokensPerSecond.toFixed(1) : '-' },
+    { key: 'tokensPerSecond', label: t('tokens/sec'), value: metrics.tokensPerSecond != null ? (estimated ? '~' : '') + fixed(metrics.tokensPerSecond, 1) : '-' },
     {
       key: 'tokens',
       label: hasInput && metrics.completionTokens != null ? t('output tokens') : t('tokens'),

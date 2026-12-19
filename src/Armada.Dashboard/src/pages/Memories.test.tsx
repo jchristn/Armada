@@ -168,7 +168,7 @@ it('duplicates an editable memory draft without reusing its upsert key or identi
   render(<Memories />);
   await screen.findByText(CONTENT);
   fireEvent.click(screen.getByRole('button', { name: 'Actions' }));
-  fireEvent.click(screen.getByRole('menuitem', { name: 'Duplicate' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Duplicate|verb' }));
   const dialog = screen.getByRole('dialog', { name: 'Duplicate Memory' });
   expect(createMemory).not.toHaveBeenCalled();
   fireEvent.change(within(dialog).getByLabelText('Content'), { target: { value: 'A new fact' } });

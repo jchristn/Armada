@@ -113,6 +113,7 @@ namespace Test.Shared.Infrastructure
 
         private string _Directory = "";
         private bool _OnHarbor = false;
+        private bool _Borrowed = false;
         private TaskCompletionSource _Ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         private string? _SecretId = null;
 
@@ -146,19 +147,51 @@ namespace Test.Shared.Infrastructure
             rig.Publisher = (await rig.Admin.Employees.CreateAsync(new EmployeeCreateRequest { Name = "Release manager", Duties = new List<DutyEnum> { DutyEnum.Release }, DefaultCaptainId = publisher.Id }).ConfigureAwait(false))!;
             rig.Judge = (await rig.Admin.Employees.CreateAsync(new EmployeeCreateRequest { Name = "Release judge", Duties = new List<DutyEnum> { DutyEnum.Judge }, DefaultCaptainId = judge.Id }).ConfigureAwait(false))!;
             rig.Repository = await LiveServerSetup.CreateVesselAsync(rig.Admin, "release").ConfigureAwait(false);
-            rig.Commit(new Dictionary<string, string>
+            await rig.PrepareRepositoryAsync().ConfigureAwait(false);
+            return rig;
+        }
+
+        /// <summary>
+        /// Use a repository and an employee of an Admiral that already runs. The caller plays the missions with <see cref="PlayAsync"/>.
+        /// </summary>
+        /// <param name="admiral">The Admiral.</param>
+        /// <param name="repository">The repository, which becomes the one that is released.</param>
+        /// <param name="publisher">The employee with the Release duty.</param>
+        /// <returns>The rig. It does not own the Admiral: dispose the Admiral first, which may still ask the registries.</returns>
+        public static async Task<ReleaseRig> OnAsync(ScriptedAdmiral admiral, VesselSetup repository, Employee publisher)
+        {
+            ArgumentNullException.ThrowIfNull(admiral);
+            ReleaseRig rig = new ReleaseRig { _Directory = admiral.DataDirectory, Server = admiral.Server, Admin = admiral.Person, Repository = repository, Publisher = publisher, _Borrowed = true };
+            rig._Ready.TrySetResult();
+            await rig.PrepareRepositoryAsync().ConfigureAwait(false);
+            return rig;
+        }
+
+        /// <summary>
+        /// Play a mission of a release: prepare and publish for the Release duty, verify for the Judge duty.
+        /// </summary>
+        /// <param name="run">The run.</param>
+        /// <param name="duty">Duty of its mission.</param>
+        /// <returns>Task.</returns>
+        public Task PlayAsync(ScriptedCaptainRun run, DutyEnum duty)
+        {
+            return duty == DutyEnum.Release ? PublisherAsync(run) : JudgeAsync(run);
+        }
+
+        private async Task PrepareRepositoryAsync()
+        {
+            Commit(new Dictionary<string, string>
             {
                 ["package.json"] = "{\n  \"name\": \"release-rig\",\n  \"version\": \"1.0.0\"\n}\n", ["build.py"] = BuildScript, [".gitignore"] = "dist/\n"
             }, "Start");
-            rig.GitInCheckout("tag", "v1.0.0");
-            rig.GitInCheckout("push", "origin", "v1.0.0");
-            rig.Commit(new Dictionary<string, string> { ["feature.txt"] = "new" }, "feat: add a feature");
-            await rig.Admin.WorkflowProfiles.CreateAsync(new WorkflowProfile { Name = "release-rig", Scope = WorkflowProfileScopeEnum.Vessel, VesselId = rig.Repository.Vessel.Id, IsDefault = true, PackageCommand = "python3 build.py" }).ConfigureAwait(false);
-            await rig.Admin.Releases.UpdateVesselSettingsAsync(rig.Repository.Vessel.Id, new VesselReleaseSettings
+            GitInCheckout("tag", "v1.0.0");
+            GitInCheckout("push", "origin", "v1.0.0");
+            Commit(new Dictionary<string, string> { ["feature.txt"] = "new" }, "feat: add a feature");
+            await Admin.WorkflowProfiles.CreateAsync(new WorkflowProfile { Name = "release-rig", Scope = WorkflowProfileScopeEnum.Vessel, VesselId = Repository.Vessel.Id, IsDefault = true, PackageCommand = "python3 build.py" }).ConfigureAwait(false);
+            await Admin.Releases.UpdateVesselSettingsAsync(Repository.Vessel.Id, new VesselReleaseSettings
             {
                 Locations = new List<VersionLocation> { new VersionLocation { Path = "package.json", Pattern = "\"version\":\\s*\"([^\"]+)\"" } }
             }).ConfigureAwait(false);
-            return rig;
         }
 
         /// <summary>
@@ -397,15 +430,19 @@ namespace Test.Shared.Infrastructure
         /// <inheritdoc />
         public void Dispose()
         {
-            Admin?.Dispose();
-            Server?.Dispose();
+            if (!_Borrowed)
+            {
+                Admin?.Dispose();
+                Server?.Dispose();
+            }
+
             Host.Dispose();
         }
 
         private async Task<string?> MissionOfAsync(string captainId)
         {
             List<Mission> missions = await Server.Server!.Database.Missions.EnumerateByCaptainAsync(captainId).ConfigureAwait(false);
-            return missions.FirstOrDefault(m => !MissionStateMachine.IsTerminal(m.Status))?.Id;
+            return missions.Where(m => !MissionStateMachine.IsTerminal(m.Status)).OrderByDescending(m => m.Status == MissionStatusEnum.InProgress || m.Status == MissionStatusEnum.Assigned).FirstOrDefault()?.Id;
         }
 
         private static string RegistryVariable(RegistryKindEnum kind)

@@ -177,7 +177,7 @@ namespace Armada.Tui.Screens.Delivery
             if (CanEdit(row))
             {
                 int idx = Math.Max(0, items.FindIndex(i => i.Key == ActionMenuItem.JsonKey));
-                items.Insert(idx, new ActionMenuItem("Duplicate", () => EnvironmentForms.Duplicate(Context, row)));
+                items.Insert(idx, new ActionMenuItem("Duplicate|verb", () => EnvironmentForms.Duplicate(Context, row)));
             }
 
             return items;

@@ -140,7 +140,7 @@ namespace Armada.Tui.Screens.Organization
         {
             List<ActionMenuItem> items = new List<ActionMenuItem>
             {
-                new ActionMenuItem("Open", () => OnActivate(row), "Enter"),
+                new ActionMenuItem("Open|verb", () => OnActivate(row), "Enter"),
                 new ActionMenuItem("Open Employee", () => Context.Navigate("/employees/" + Uri.EscapeDataString(row.EmployeeId)))
             };
             items.AddRange(base.RowMenu(row));

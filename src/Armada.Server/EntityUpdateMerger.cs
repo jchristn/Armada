@@ -1,6 +1,7 @@
 namespace Armada.Server
 {
     using System;
+    using System.Collections.Generic;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -15,7 +16,7 @@ namespace Armada.Server
     {
         #region Public-Methods
 
-        /// <summary>Clear server-derived metadata supplied by an external mission creator: concurrency, employee and revision.</summary>
+        /// <summary>Clear server-derived metadata supplied by an external mission creator: concurrency, employee, revision, and the state and history of a run.</summary>
         public static void ResetMissionConcurrencyMetadata(Mission mission)
         {
             mission.RescueOfMissionId = null;
@@ -31,6 +32,49 @@ namespace Armada.Server
             mission.Hop = 0;
             mission.LineageDepth = 0;
             new DispatchTerms().ApplyTo(mission);
+
+            // What a run writes while it works. A client that could send a process id here could have the Admiral stop
+            // any process of its account by cancelling the mission.
+            mission.Status = MissionStatusEnum.Pending;
+            mission.ProcessId = null;
+            mission.ProcessStartedPid = null;
+            mission.ProcessStartedUtc = null;
+            mission.LaunchIntentUtc = null;
+            mission.LaunchJobId = null;
+            mission.LastHeartbeatUtc = null;
+            mission.AssignedHarborId = null;
+            mission.DockId = null;
+            mission.StartedUtc = null;
+            mission.CompletedUtc = null;
+            mission.TotalRuntimeMs = null;
+            mission.FirstOutputUtc = null;
+            mission.StageSegmentStartedUtc = null;
+            mission.StageElapsedMs = 0;
+            mission.StartCommit = null;
+            mission.CommitHash = null;
+            mission.DiffSnapshot = null;
+            mission.AgentOutput = null;
+            mission.FailureReason = null;
+            mission.FailureKind = null;
+            mission.LastBlackBoxEntryId = null;
+            mission.IsRescue = false;
+            mission.TierUpCount = 0;
+            mission.TieredUpFromCaptainId = null;
+            mission.TieredUpFromLoginId = null;
+            mission.TieredUpFromModel = null;
+            mission.ArchitectSourceMissionId = null;
+            mission.ArchitectPlanIndex = null;
+            mission.FanOutCompletedUtc = null;
+            mission.ReviewComment = null;
+            mission.ReviewedByUserId = null;
+            mission.ReviewRequestedUtc = null;
+            mission.ReviewDeadlineUtc = null;
+            mission.ReviewedUtc = null;
+            mission.PlaybookSnapshots = new List<MissionPlaybookSnapshot>();
+            mission.AssignmentBlocker = null;
+            mission.Activity = null;
+            mission.Waits = null;
+            mission.RestoredMissionIds = null;
         }
 
         /// <summary>
@@ -144,6 +188,7 @@ namespace Armada.Server
             incoming.ActiveMissionCount = existing.ActiveMissionCount;
             incoming.ActiveMissionIds = existing.ActiveMissionIds;
             incoming.CurrentSessionId = existing.CurrentSessionId;
+            incoming.Login = existing.Login;
             if (!presence.Has(nameof(Captain.Runtime))) incoming.Runtime = existing.Runtime;
             if (!presence.Has(nameof(Captain.Model))) incoming.Model = existing.Model;
             if (!presence.Has(nameof(Captain.ModelEndpointId))) incoming.ModelEndpointId = existing.ModelEndpointId;
@@ -209,6 +254,7 @@ namespace Armada.Server
             captain.ActiveMissionIds.Clear();
             captain.CurrentSessionId = null;
             captain.Assignment = null;
+            captain.Login = null;
             captain.ProcessId = null;
             captain.RecoveryAttempts = 0;
             captain.QuarantineUntilUtc = null;

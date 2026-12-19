@@ -34,7 +34,7 @@ namespace Test.Shared.Suites.Client
 
         private static async Task CreateAsync(ArmadaClient c, E2EServerFixture fx)
         {
-            AssertEqual("VpOfProduct", (await c.Executives.GetTemplatesAsync())!.Templates.Single().Id);
+            AssertEqual("VpOfProduct", (await c.Executives.GetTemplatesAsync())!.Templates.First().Id);
             ExecutiveCreateRequest request = new ExecutiveCreateRequest { Name = "Made " + ClientContract.Suffix(), StartingPoint = ExecutiveStartingPointEnum.Dispatch };
             request.Reach.Add(new AuthorityScope(AuthorityScopeKindEnum.Vessel, AuthorityScope.Any));
             ExecutivePreview preview = (await c.Executives.PreviewAsync(request))!;

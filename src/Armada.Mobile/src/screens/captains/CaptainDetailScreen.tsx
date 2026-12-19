@@ -150,7 +150,7 @@ export function CaptainDetailScreen({ id, embedded, onRemoved }: CaptainDetailSc
           ) : null}
           <ActionRow>
             <Button label={t('Edit')} icon="create-outline" variant="secondary" onPress={() => setEditing(true)} testID="captain-edit" />
-            <Button label={t('Duplicate')} icon="copy-outline" variant="secondary" onPress={() => void duplicate()} testID="captain-duplicate" />
+            <Button label={t('Duplicate|verb')} icon="copy-outline" variant="secondary" onPress={() => void duplicate()} testID="captain-duplicate" />
             {lifecycle.recall ? <Button label={t('Recall Captain')} variant="secondary" onPress={() => actions.request('recall', captain)} testID="captain-recall" /> : null}
             {lifecycle.stop ? <Button label={t('Stop Captain')} variant="danger" onPress={() => actions.request('stop', captain)} testID="captain-stop" /> : null}
             <Button label={t('Remove')} icon="trash-outline" variant="danger" onPress={() => actions.request('delete', captain)} testID="captain-remove" />

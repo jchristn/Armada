@@ -108,7 +108,8 @@ namespace Armada.Core.Services
             ArgumentNullException.ThrowIfNull(request);
             try
             {
-                return await SendCoreAsync(caller, request, token).ConfigureAwait(false);
+                using (await _Lineages.Guard.Acts.AcquireAsync("send:" + caller.TenantId, token).ConfigureAwait(false))
+                    return await SendCoreAsync(caller, request, token).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is FrozenException || ex is OrganizationRefusedException || ex is GuardTrippedException)
             {

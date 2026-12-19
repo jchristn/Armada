@@ -180,6 +180,9 @@ namespace Test.Shared.Suites.Onboarding
                 AssertFalse(await h.Services.Staff.SeedAsync("staff@x.test", "short").ConfigureAwait(false), "weak password refused");
                 AssertTrue(await h.Services.Staff.SeedAsync("staff@x.test", "staff-password-123").ConfigureAwait(false), "seeded");
                 AssertFalse(await h.Services.Staff.SeedAsync("second@x.test", "staff-password-456").ConfigureAwait(false), "only on an empty table");
+                StaffUser again = (await h.Database.StaffUsers.ReadByEmailAsync("staff@x.test").ConfigureAwait(false))!;
+                again.Id = "another";
+                AssertFalse(await h.Database.StaffUsers.CreateIfAbsentAsync(again).ConfigureAwait(false), "a replica that starts at the same time adds no second one");
                 StaffUser stored = (await h.Database.StaffUsers.ReadByEmailAsync("staff@x.test").ConfigureAwait(false))!;
                 AssertStartsWith("pbkdf2$", stored.PasswordHash, "PBKDF2 hash");
                 await OnboardingCases.ExpectStatusAsync(401, () => h.Services.SignIn.StaffLoginAsync(new StaffLoginRequest { Email = "staff@x.test", Password = "wrong-password" }, "10.0.0.1"), "wrong password").ConfigureAwait(false);

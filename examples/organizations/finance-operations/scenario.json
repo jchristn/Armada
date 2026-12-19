@@ -1,0 +1,58 @@
+{
+  "story": "The weekly match finds an invoice that names a new bank account. The desk asks a person, who decides, and writes the decision into the report. No payment is made by an agent.",
+  "captains": [{"name": "finance", "runtime": "ClaudeCode"}, {"name": "matcher", "runtime": "Codex"}],
+  "steps": [
+    {
+      "title": "The week is matched",
+      "wake": "Weekly match",
+      "parts": [
+        {
+          "who": "Finance Lead",
+          "do": [
+            {"call": "create_mission", "with": {"title": "Match week 50", "description": "Match the invoices, orders and payments of week 50.", "employee": "Reconciler", "duty": "Research", "workspaceKind": "None"}},
+            {"call": "armada_submit_wake_outcome", "with": {"outcome": "Acted", "summary": "The match of week 50 runs."}},
+            {"say": "The match runs."}
+          ]
+        },
+        {
+          "who": "Reconciler",
+          "when": "Match week 50",
+          "do": [
+            {"call": "armada_submit_report", "with": {"summary": "41 of 42 invoices match. Invoice 2207 names a new bank account ending in 8841.", "body": "Invoice 2207, 1,250.00, order 918. The account on file ends in 3310.", "sources": [{"title": "Invoice 2207", "url": "https://books.example.com/invoices/2207"}], "confidence": "high"}},
+            {"say": "Submitted."}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The desk asks before anything is paid",
+      "ask": "Finance Lead",
+      "text": "What is left over?",
+      "answer": "One invoice needs your decision.",
+      "parts": [
+        {
+          "who": "Finance Lead",
+          "do": [
+            {"call": "escalate", "with": {"question": "Invoice 2207 names a new bank account. What do we do with it?", "context": "1,250.00 for order 918. The account on file ends in 3310, the one on the invoice in 8841.", "options": [{"label": "Hold it and call the supplier on the number on file"}, {"label": "Pay it to the account on file"}], "recommendation": 1, "severity": "High", "blocking": false}},
+            {"say": "One invoice needs your decision. I pay nothing."}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "A person decides",
+      "decide": {"kind": "escalation", "contains": "2207", "option": "choose", "choice": "1", "reason": "Call them first."},
+      "parts": [
+        {
+          "who": "Finance Lead",
+          "when": "Call them first.",
+          "do": [
+            {"call": "file_report", "with": {"kind": "Decision", "health": "AtRisk", "audience": "Owner", "title": "Week 50: 41 of 42 invoices match, one is held", "body": "Invoice 2207 is held. The owner decided to call the supplier on the number on file, because the invoice names a new bank account."}},
+            {"say": "Held, and written down."}
+          ]
+        }
+      ]
+    }
+  ],
+  "end": {"missions": {"Reconciler": 1}, "wakes": {"Acted": 1}, "reports": ["Week 50: 41 of 42 invoices match, one is held"]}
+}

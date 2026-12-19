@@ -163,7 +163,7 @@ namespace Armada.Tui.Screens.Configuration
         {
             List<ActionMenuItem> items = base.RowActions(row);
             int json = items.FindIndex(i => i.Key == ActionMenuItem.JsonKey);
-            items.Insert(json < 0 ? items.Count : json, new ActionMenuItem("Duplicate", () => PlaybookForms.Duplicate(Context, row, true)));
+            items.Insert(json < 0 ? items.Count : json, new ActionMenuItem("Duplicate|verb", () => PlaybookForms.Duplicate(Context, row, true)));
             return items;
         }
 

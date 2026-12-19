@@ -184,7 +184,7 @@ export default function EmployeeDetail() {
               { label: 'View JSON', title: 'Show this employee\'s full record as JSON, as the API returns it.', onClick: () => setShowJson(true) },
               { label: 'Show in Org Chart', title: 'Open the org chart at this employee.', onClick: () => navigate(`/organization?tab=chart&employee=${encodeURIComponent(employee.id)}`) },
               ...(canChange ? [{ label: 'Move to...', title: 'Choose a new manager. You see the authority it would lose before it moves.', onClick: () => setMoving(true) }] : []),
-              { label: 'Duplicate', title: 'Create a copy of this employee under a new name, including its captain priorities, then open it.', onClick: () => void handleDuplicate() },
+              { label: 'Duplicate|verb', title: 'Create a copy of this employee under a new name, including its captain priorities, then open it.', onClick: () => void handleDuplicate() },
               ...(retired && canEdit(viewer, employee) ? [{ label: 'Bring back', title: 'Let this employee take work again, under the manager it had. You confirm first.', onClick: () => setRestoring(true) }] : []),
               ...(canFreeze ? [{ label: 'Freeze', danger: true as const, title: 'Hold its work back until a person releases it. You see first what stops.', onClick: () => setFreezing(true) }] : []),
               ...(canChange && !employee.isBuiltIn ? [{ label: 'Retire', danger: true as const, title: 'Stop giving this employee work. Its record and history stay. You confirm first.', onClick: () => setRetiring(true) }] : []),

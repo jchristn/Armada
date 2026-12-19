@@ -56,6 +56,7 @@ import {
 } from '../lib/endpointAuth';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
 import TruncationNote from '../components/shared/TruncationNote';
+import { fixed } from '../lib/numbers';
 
 const PROVIDERS = MODEL_PROVIDERS;
 const KINDS = MODEL_ENDPOINT_KINDS;
@@ -466,7 +467,7 @@ export default function Endpoints() {
               { label: 'Health', title: 'Show this endpoint\'s uptime, recent check history, latency and last error.', onClick: () => setHealth({ open: true, endpoint }) },
               ...(canEditRow && endpoint.kind === 'Inference' ? [{ label: 'Evaluate', title: 'Open this endpoint\'s details to run the Quick probes against it as an evaluation.', onClick: () => setHealth({ open: true, endpoint }) }] : []),
               ...(canEditRow ? [{ label: 'Validate', disabled: validating !== null, title: 'Send a real request to the configured model with the stored credentials. The provider may bill for it.', onClick: () => handleValidate(endpoint) }] : []),
-              ...(canEditRow ? [{ label: 'Duplicate', title: 'Edit a new copy before saving. Stored credentials are copied securely on save.', onClick: () => openDuplicate(endpoint) }] : []),
+              ...(canEditRow ? [{ label: 'Duplicate|verb', title: 'Edit a new copy before saving. Stored credentials are copied securely on save.', onClick: () => openDuplicate(endpoint) }] : []),
               ...(canEditRow ? [{ label: 'Edit', title: 'Change this endpoint\'s address, model, credentials, headers and limits.', onClick: () => openEdit(endpoint) }] : []),
               { label: 'View JSON', title: 'Show this endpoint\'s record as JSON. Stored secrets are never included.', onClick: () => setJsonData({ open: true, title: endpoint.name, data: endpoint }) },
               ...(canEditRow ? [{ label: 'Delete', danger: true as const, title: 'Permanently delete this endpoint, its stored secrets and its health history. Anything configured to use it needs another endpoint.', onClick: () => handleDelete(endpoint) }] : []),
@@ -779,7 +780,7 @@ export default function Endpoints() {
                 </div>
                 <div className="health-stat-card" title={t('Share of the retained health checks that passed.')}>
                   <div className="health-stat-label">{t('Uptime')}</div>
-                  <div className="health-stat-value">{health.endpoint.healthHistory.length > 0 ? `${health.endpoint.uptimePercentage.toFixed(2)}%` : '-'}</div>
+                  <div className="health-stat-value">{health.endpoint.healthHistory.length > 0 ? `${fixed(health.endpoint.uptimePercentage, 2)}%` : '-'}</div>
                 </div>
                 <div className="health-stat-card" title={t('How far back the retained health check history goes.')}>
                   <div className="health-stat-label">{t('History Span')}</div>

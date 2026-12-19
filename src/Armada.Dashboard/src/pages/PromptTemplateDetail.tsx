@@ -251,7 +251,7 @@ export default function PromptTemplateDetail() {
                 <span className={`tag ${template!.category.toLowerCase()}`} title={t('Template category: the part of Armada that uses this template, such as employee, mission, commit or landing.')}>{t(template!.category)}</span>
                 {template!.isBuiltIn && <span className="tag built-in" title={t('Ships with Armada. It cannot be deleted, and Reset to Default restores its original text.')}>{t('Built-in')}</span>}
                 <ActionMenu id={`template-${template!.name}`} items={[
-                  { label: 'Duplicate', title: 'Create a copy of this template under a new name, then open it. Armada only uses the copy where something refers to that new name.', onClick: () => void handleDuplicate() },
+                  { label: 'Duplicate|verb', title: 'Create a copy of this template under a new name, then open it. Armada only uses the copy where something refers to that new name.', onClick: () => void handleDuplicate() },
                   { label: 'View JSON', title: 'Show this template\'s full record as JSON, as the API returns it.', onClick: () => setJsonData({ open: true, title: t('Template: {{name}}', { name: template!.name }), data: template }) },
                   ...(template!.isBuiltIn && canEditThis ? [{ label: 'Reset to Default', danger: true as const, title: 'Replace this built-in template\'s text with the version that ships with Armada. Your edits are lost. You confirm first.', onClick: handleReset }] : []),
                 ]} />

@@ -1,6 +1,6 @@
 import { cancelVoyage, getVoyageStatus, listVoyages, purgeVoyage } from 'armada-ai-client';
 import { findLandingMode, getVoyageLandingModes } from '@dashboard/lib/vesselForm';
-import type { Voyage } from 'armada-ai-client/types/models';
+import type { Voyage, VoyageCancelResult } from 'armada-ai-client/types/models';
 import { useRouter, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -16,7 +16,7 @@ import { useLiveRefresh } from '../../data/useLiveRefresh';
 import { usePagedList } from '../../data/usePagedList';
 import { opensHere } from '../../contract/legacy/server';
 import { useLocale } from '../../i18n/LocaleContext';
-import { voyageRemainder } from './voyageRemainder';
+import { tellRemainder } from './voyageRemainder';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { spacing } from '../../theme/typography';
 import type { OperationsListProps } from './listTypes';
@@ -74,8 +74,9 @@ export function VoyagesList({ onSelect, selectedId }: OperationsListProps) {
     danger: true,
     onConfirm: async () => {
       try {
-        const left = voyageRemainder(t, await cancelVoyage(v.id));
-        pushToast('warning', [t('Voyage "{{title}}" cancelled.', { title: v.title }), left].filter(Boolean).join('\n'));
+        const result = await cancelVoyage(v.id);
+        pushToast('warning', t('Voyage "{{title}}" cancelled.', { title: v.title }));
+        tellRemainder(t, confirm, result);
         void list.reload();
       } catch { setError(t('Cancel failed.')); }
     },
@@ -97,21 +98,23 @@ export function VoyagesList({ onSelect, selectedId }: OperationsListProps) {
 
   const handleBulkCancel = () => confirm({
     title: t('Cancel Selected Voyages'),
-    message: t('Cancel {{count}} selected voyage(s)?', { count: selected.length }),
+    message: `${t('Cancel {{count}} selected voyage(s)?', { count: selected.length })} ${t('Missions that wait are cancelled. Missions that already run go on.')}`,
     confirmLabel: t('Cancel Selected'),
     danger: true,
     onConfirm: async () => {
       const ids = [...selected];
       setSelected([]);
       let failed = 0;
+      const results: VoyageCancelResult[] = [];
       for (const id of ids) {
-        try { await cancelVoyage(id); } catch { failed++; }
+        try { results.push(await cancelVoyage(id)); } catch { failed++; }
       }
       const success = ids.length - failed;
       if (success > 0) {
         pushToast(failed > 0 ? 'warning' : 'success', failed > 0
           ? t('Cancelled {{success}} voyages. {{failed}} failed.', { success, failed })
           : t('Cancelled {{success}} voyages.', { success }));
+        tellRemainder(t, confirm, ...results);
       }
       if (failed > 0) setError(t('Cancelled {{success}} voyages, {{failed}} failed.', { success, failed }));
       void list.reload();

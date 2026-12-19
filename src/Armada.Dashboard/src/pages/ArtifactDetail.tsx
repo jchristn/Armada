@@ -91,7 +91,7 @@ export default function ArtifactDetail() {
       <div className="card artifact-card"><ArtifactViewer artifact={artifact} /></div>
       <div className="card artifact-card">
         <dl className="approval-facts">
-          <div><dt>{t('From')}</dt><dd>{t(ARTIFACT_ORIGIN_TEXT[artifact.origin] ?? artifact.origin)}{artifact.missionId && <> (<Link to={`/missions/${encodeURIComponent(artifact.missionId)}`}>{t('Open')}</Link>)</>}</dd></div>
+          <div><dt>{t('From')}</dt><dd>{t(ARTIFACT_ORIGIN_TEXT[artifact.origin] ?? artifact.origin)}{artifact.missionId && <> (<Link to={`/missions/${encodeURIComponent(artifact.missionId)}`}>{t('Open|verb')}</Link>)</>}</dd></div>
           {artifact.employeeId && <div><dt>{t('Employee')}</dt><dd><EmployeeRef name={employeeName(artifact.employeeId) ?? artifact.employeeId} id={artifact.employeeId} /></dd></div>}
           <div><dt>{t('Size')}</dt><dd>{formatBytes(artifact.sizeBytes)}, {artifact.mediaType}</dd></div>
           <div><dt>{t('Created')}</dt><dd>{formatDateTime(artifact.createdUtc)}</dd></div>

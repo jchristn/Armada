@@ -216,7 +216,7 @@ export function ObjectiveDetailScreen({ id, embedded = false, prefillVesselId, o
                   <Button label={t('Draft Release')} variant="secondary" disabled={!primaryVesselId} onPress={() => router.push(releaseHref(objective, primaryVesselId) as Href)} accessibilityHint={t('Draft release notes and release metadata from this backlog item.')} testID="objective-draft-release" />
                   {canManage ? (
                     <Button
-                      label={t('Duplicate')}
+                      label={t('Duplicate|verb')}
                       variant="secondary"
                       busy={busy === 'duplicate'}
                       onPress={() => void run('duplicate', async () => {

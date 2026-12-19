@@ -319,9 +319,9 @@ export default function WorkflowProfiles() {
           <ActionMenu
             id={`workflow-profile-${profile.id}`}
             items={[
-              { label: 'Open', title: 'Open the full editor with every command, environment, required input and readiness check.', onClick: () => navigate(`/workflow-profiles/${profile.id}`) },
+              { label: 'Open|verb', title: 'Open the full editor with every command, environment, required input and readiness check.', onClick: () => navigate(`/workflow-profiles/${profile.id}`) },
               ...(canEditRow ? [{ label: 'Edit', title: 'Quick edit of the name, scope and main commands. Use Open for environments and the remaining commands.', onClick: () => openEdit(profile) }] : []),
-              { label: 'Duplicate', title: 'Create a copy of this profile under a new name, then open it.', onClick: () => void handleDuplicate(profile) },
+              { label: 'Duplicate|verb', title: 'Create a copy of this profile under a new name, then open it.', onClick: () => void handleDuplicate(profile) },
               { label: 'View JSON', title: 'Show this profile\'s full record as JSON, as the API returns it.', onClick: () => setJsonData({ open: true, title: profile.name, data: profile }) },
               ...(canEditRow ? [{ label: 'Delete', danger: true as const, title: 'Permanently delete this profile. Past check runs are kept; vessels fall back to the next matching profile. You confirm first.', onClick: () => handleDelete(profile) }] : []),
             ]}

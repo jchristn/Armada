@@ -77,7 +77,7 @@ it('opens the editor in a dialog from a row click and reads a file from the file
   fireEvent.click(await screen.findByText('Demo'));
   const dialog = await screen.findByRole('dialog');
   expect(within(dialog).getByRole('textbox', { name: 'Manifest JSON' })).toHaveClass('mono');
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Open' }));
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Open|verb' }));
   await waitFor(() => expect(api.readBatteryPackFile).toHaveBeenCalledWith('demo', 'fixture/a.txt'));
   expect(await within(dialog).findByRole('textbox', { name: 'File content' })).toHaveValue('abc');
 });

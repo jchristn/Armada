@@ -122,6 +122,7 @@ namespace Armada.Core.Services
         /// <exception cref="GuardTrippedException">Thrown when a retune guard refuses it.</exception>
         public async Task<RetuneResult> RetuneAsync(AuthContext caller, string id, RetuneRequest request, CancellationToken token = default)
         {
+            using IDisposable held = await Guard.Acts.AcquireAsync("retune:" + id, token).ConfigureAwait(false);
             RetunePlan plan = await PlanAsync(caller, id, request, token).ConfigureAwait(false);
             RetunePreview preview = plan.Preview;
             RetuneClassEnum first = preview.Classes.Count == 0 ? RetuneClassEnum.Instructions : preview.Classes[0];
@@ -144,6 +145,8 @@ namespace Armada.Core.Services
             if (preview.Refusals.Count > 0)
             {
                 RetuneTelemetry.Retuned(preview.Origin, first, "refused");
+                // Only a shadow run that is too long is left here: it leaves its trip as every guard does.
+                if (Trials != null && request.Trial != null) await Trials.RefuseAsync(plan.Before, request.Trial, preview.Refusals, token).ConfigureAwait(false);
                 throw OrganizationWriteResults.Refused(preview.Refusals);
             }
 

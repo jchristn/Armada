@@ -50,7 +50,7 @@ AREA_WORKSTREAMS = {
     "Standing orders and wakes (2.0.0)": "AG-5.25",
     "Triggers": "AG-5.25",
     "Battery packs": "W3.2", "Usage": "W3.2",
-    "Conversations (docs/ASK_ARMADA_HOME_BASE.md)": "W1.1", "Captain chat": "W1.1", "Executives": "AG-2.40",
+    "Conversations (docs/EXECUTIVES.md)": "W1.1", "Captain chat": "W1.1", "Executives": "AG-2.40",
     "CLI tool permissions": "W1.2", "Needs-you inbox": "W1.3",
     "Status / Health": "W2.1", "Missions": "W2.2", "Generic entity lookup": "W2.2", "Voyages": "W2.3",
     "Merge Queue": "W2.4", "Docks": "W2.4", "Events": "W2.4",

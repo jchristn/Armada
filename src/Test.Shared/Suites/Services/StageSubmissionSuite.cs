@@ -229,6 +229,25 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(CompletionLine.HasCompletionLine(StageSubmissionText.EffectiveOutput(worker)), "the submitted result completes the stage");
             }));
 
+            cases.Add(CaseAsync("submit_before_the_launch_is_recorded", "A captain that submits before its launch is recorded submits for that launch, and the completion finds it", TestTags.Positive, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                StageSubmissionService service = new StageSubmissionService(db, Silent());
+                Mission judge = await db.Missions.CreateAsync(new Mission("[Judge] Review", "Review it") { EmployeeName = LegacyPersonaDuties.Judge, Status = MissionStatusEnum.Assigned, TenantId = Constants.DefaultTenantId }).ConfigureAwait(false);
+                Task<StageSubmitResult> early = service.SubmitAsync(judge, StageSubmissionKindEnum.Verdict, PassJson(), StageSubmissionSourceEnum.Mcp);
+                await Task.Delay(150).ConfigureAwait(false);
+                Mission launched = (await db.Missions.ReadAsync(judge.Id).ConfigureAwait(false))!;
+                launched.Status = MissionStatusEnum.InProgress;
+                launched.StartedUtc = DateTime.UtcNow;
+                await db.Missions.UpdateAsync(launched).ConfigureAwait(false);
+                StageSubmitResult accepted = await early.ConfigureAwait(false);
+                AssertTrue(accepted.Accepted, String.Join("; ", accepted.Errors));
+                launched.AgentOutput = "Reviewed.";
+                AssertTrue(await service.ApplyToOutputAsync(launched).ConfigureAwait(false), "the completion finds it");
+                AssertEqual(JudgeVerdictEnum.Pass, JudgeVerdictParser.Parse(StageSubmissionText.EffectiveOutput(launched)));
+            }));
+
             return new TestSuiteDescriptor(
                 suiteId: SuiteId,
                 displayName: "Stage Submission",

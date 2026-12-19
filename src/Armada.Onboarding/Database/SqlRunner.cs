@@ -6,6 +6,7 @@ namespace Armada.Onboarding.Database
     using System.Globalization;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Database.Postgresql;
     using Armada.Onboarding.Enums;
     using Microsoft.Data.Sqlite;
     using Npgsql;
@@ -63,6 +64,20 @@ namespace Armada.Onboarding.Database
         #endregion
 
         #region Public-Methods
+
+        /// <summary>
+        /// Wait until PostgreSQL answers. SQLite needs no wait.
+        /// </summary>
+        /// <param name="limit">How long to try.</param>
+        /// <param name="waiting">Called once, with the reason, when the first attempt fails. Null for none.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="Armada.Core.Database.DatabaseUnreachableException">The database did not answer in time, or refused for good.</exception>
+        public Task WaitUntilReachableAsync(TimeSpan limit, Action<string>? waiting = null, CancellationToken token = default)
+        {
+            if (Type != DatabaseTypeEnum.Postgresql) return Task.CompletedTask;
+            return PostgresqlReadiness.WaitAsync(_ConnectionString, limit, waiting, token);
+        }
 
         /// <summary>
         /// Open a connection.

@@ -366,7 +366,7 @@ export default function EnvironmentDetail() {
             )}
             {!createMode && canManage && (
               <button className="btn btn-sm" disabled={saving} onClick={() => void handleDuplicate()} title={t('Create a copy with the same settings and verification checks, not set as default, and open it.')}>
-                {t('Duplicate')}
+                {t('Duplicate|verb')}
               </button>
             )}
             {!createMode && canManage && (

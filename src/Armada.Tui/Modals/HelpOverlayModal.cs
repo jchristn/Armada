@@ -63,7 +63,7 @@ namespace Armada.Tui.Modals
 
             Heading(T("Lists"));
             Row("Up/Down PgUp/PgDn Home/End", T("Move"));
-            Row("Enter", T("Open"));
+            Row("Enter", T("Open|verb"));
             Row(". / Shift+F10", T("Row actions"));
             Row("Space, Shift+Up/Down, Ctrl+A, Esc", T("Select, extend, select page, clear"));
             Row("Left/Right, s, S", T("Focus column, sort, reverse sort"));

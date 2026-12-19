@@ -50,6 +50,14 @@ function translateContribution(locale, text) {
   }).join('\n');
 }
 
+/** A command's title names an action, so a word that is also a state takes its action key ("Open|verb"). */
+function translateNamed(locale, key, text) {
+  const verb = `${text}|verb`;
+  const pack = catalog.locales[locale] ?? {};
+  const action = key.startsWith('command.') ? pack.phrases?.[verb] ?? pack.terms?.[verb] : undefined;
+  return action ?? translateContribution(locale, text);
+}
+
 /** The strings an expression can be: a literal, or a choice between literals. */
 function literals(node) {
   if (!node) return [];
@@ -110,7 +118,7 @@ readContributions(manifest.contributes, 'contributes');
 for (const key of Object.keys(english)) if (!used.has(key)) problems.push(`package.nls.json "${key}" is not used in package.json`);
 
 for (const locale of locales) {
-  write(`package.nls.${VSCODE_LOCALES[locale] ?? locale}.json`, Object.fromEntries(Object.entries(english).map(([key, text]) => [key, translateContribution(locale, text)])));
+  write(`package.nls.${VSCODE_LOCALES[locale] ?? locale}.json`, Object.fromEntries(Object.entries(english).map(([key, text]) => [key, translateNamed(locale, key, text)])));
 }
 
 const offline = [...new Set(OFFLINE_SOURCES.flatMap(translatedStrings))].filter((text) => /[A-Za-z]/.test(text)).sort();

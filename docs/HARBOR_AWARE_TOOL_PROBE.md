@@ -1,6 +1,6 @@
 # Harbor-Aware Runtime Tool Probe
 
-The dashboard's "Ask Armada" page shows a warning when the selected captain is "not connected to Armada
+The dashboard's conversation page shows a warning when the selected captain is "not connected to Armada
 over MCP" -- computed from `CaptainToolAccessResult.ArmadaToolCount <= 0`. The probe that produces that
 number (`CaptainRuntimeToolCatalogService`) runs entirely on the **Admiral** host: it reads the runtime's
 config files from the Admiral filesystem and runs the runtime CLI (e.g. `mux probe`) as a local process.
@@ -14,7 +14,7 @@ connected" regardless of its real configuration.
 This document describes the fix: route the probe through the existing host-command seam so it runs where
 the captain actually runs.
 
-> **Current state (1.0.0).** The probe no longer decides the Ask Armada banner for most captains. Ask turns
+> **Current state (1.0.0).** The probe no longer decides the conversation banner for most captains. Conversation turns
 > connect every Claude Code, Codex, Gemini, Cursor, Mux, OpenCode, pi, and ApiEndpoint captain to Armada's MCP
 > server with a per-turn, thread-scoped configuration (`CaptainThreadMcpPlanner`), and
 > `GET /api/v1/captains/{id}/tools` reports `askApprovalGated: true` for those runtimes. The dashboard shows
@@ -89,7 +89,7 @@ so standalone mode is unaffected.
 Known limitation (see below): in split mode the probe reports *whether* MCP is configured on the Harbor and
 *how many* servers there are, but it does **not** enumerate individual MCP tools, so it cannot confirm the
 Armada MCP server specifically. `ArmadaToolCount` is therefore left at `0` (unknown) for remote Mux rather
-than inferred from the raw server count, and the "Ask Armada" banner is not yet suppressed on that basis.
+than inferred from the raw server count, and the conversation banner is not yet suppressed on that basis.
 
 ### Not yet done: OpenCode
 
@@ -97,12 +97,12 @@ OpenCode has no probe branch in `CaptainRuntimeToolCatalogService` (it falls thr
 `unsupported-runtime`). Adding one needs one piece of verification this document cannot settle from the
 Admiral: whether the `opencode` CLI has a subcommand that dumps its MCP servers/tools (e.g. `opencode mcp
 ...`). If it does, run it over the seam; if not, the fallback is to read OpenCode's config over the seam.
-How an OpenCode captain reaches Armada is settled: for Ask turns `OpenCodeRuntime` passes
-`OPENCODE_CONFIG_CONTENT` with a thread-scoped Armada entry (`CaptainThreadMcpPlanner`), so Ask approvals
+How an OpenCode captain reaches Armada is settled: for conversation turns `OpenCodeRuntime` passes
+`OPENCODE_CONFIG_CONTENT` with a thread-scoped Armada entry (`CaptainThreadMcpPlanner`), so approvals in a conversation
 work for OpenCode captains without this probe.
 
-pi is in the same position: it has no probe branch, and for Ask turns `PiRuntime` writes a thread-scoped
-`.pi/mcp.json` in the turn's working directory (`CaptainThreadMcpPlanner`), so Ask approvals work for pi captains
+pi is in the same position: it has no probe branch, and for conversation turns `PiRuntime` writes a thread-scoped
+`.pi/mcp.json` in the turn's working directory (`CaptainThreadMcpPlanner`), so approvals in a conversation work for pi captains
 without a probe. A future probe could run `pi mcp list --json` over the seam.
 
 ## The remaining gap: per-server tool enumeration over the link
@@ -133,12 +133,12 @@ an honest summary noting that per-server tool visibility is not yet available ov
 
 ## Related dashboard change
 
-Independently, the "Ask Armada" banner was made correct for `ApiEndpoint` captains. The probe now
+Independently, the conversation banner was made correct for `ApiEndpoint` captains. The probe now
 classifies `ApiEndpoint` intentionally instead of falling through to `unsupported-runtime`, and the
 dashboard shows an accurate note for it rather than the inapplicable "add the Armada MCP server to this
 captain's runtime config" warning.
 
-Update: `ApiEndpoint` captains run Armada's built-in coding tools in-process, and, in an Ask Armada chat,
+Update: `ApiEndpoint` captains run Armada's built-in coding tools in-process, and, in a conversation,
 they also act as an MCP client against Armada's own `/mcp` endpoint -- the runtime is handed the local
 MCP URL plus a short-lived per-caller session token and merges the discovered Armada tools into its
 tool-calling loop, scoped to the asking user. The dashboard note reflects this (it no longer states that

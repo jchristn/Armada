@@ -104,7 +104,7 @@ export default function TriggerDetail() {
       <PageHeader breadcrumb={breadcrumb} title={trigger.name} subtitle={t(TRIGGER_KIND_TEXT[trigger.kind]?.detail ?? '')}
         actions={admin && (
           <>
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => setTesting(true)}>{t('Test')}</button>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => setTesting(true)}>{t('Test|verb')}</button>
             <button type="button" className="btn btn-sm" onClick={() => setEditing(true)}>{t('Edit')}</button>
             <button type="button" className="btn btn-sm" onClick={() => void change({ enabled: !trigger.enabled }, trigger.enabled ? t('{{name}} is off.', { name: trigger.name }) : t('{{name}} is on.', { name: trigger.name }))}>{trigger.enabled ? t('Turn off') : t('Turn on')}</button>
             <button type="button" className="btn btn-sm btn-danger" onClick={() => setAsking('delete')}>{t('Delete')}</button>

@@ -99,7 +99,7 @@ namespace Armada.Tui.Screens.Build
             MissionGrid.Activated += (s, m) => Context.Navigate("/missions/" + Uri.EscapeDataString(m.Id));
 
             Action("edit", "Edit", () => CaptainForm.Open(this, Captain!, true, c => Load()), "e", () => Captain != null, true);
-            Action("duplicate", "Duplicate", Duplicate, "u", () => Captain != null);
+            Action("duplicate", "Duplicate|verb", Duplicate, "u", () => Captain != null);
             Action("tools", "View Tools", () => CaptainTools.Show(this, CaptainId, Captain!.Name), "t", () => Captain != null, true);
             Action("evaluate", "Evaluate", () => CaptainEvaluate.Open(this, Captain!), "v", () => Captain != null, true);
             Action("log", "View Log", () => ViewLog(), "l", () => Captain != null, true);
@@ -377,7 +377,7 @@ namespace Armada.Tui.Screens.Build
             }
 
             doc.Section("Recent Missions", " (" + Missions.Count + ")");
-            doc.Note(Missions.Count == 0 ? "No missions yet" : "] " + Tr("Recent Missions") + ": Enter " + Tr("Open"));
+            doc.Note(Missions.Count == 0 ? "No missions yet" : "] " + Tr("Recent Missions") + ": Enter " + Tr("Open|verb"));
             return doc;
         }
 

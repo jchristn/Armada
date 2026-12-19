@@ -40,7 +40,7 @@ namespace Armada.Tui.Screens.Kit
             get
             {
                 List<KeyValuePair<string, string>> hints = new List<KeyValuePair<string, string>>();
-                hints.Add(new KeyValuePair<string, string>("Enter", "Open"));
+                hints.Add(new KeyValuePair<string, string>("Enter", "Open|verb"));
                 hints.Add(new KeyValuePair<string, string>(".", "Actions"));
                 if (Grid.MultiSelect) hints.Add(new KeyValuePair<string, string>("Space", "Select"));
                 hints.Add(new KeyValuePair<string, string>("j", "JSON"));

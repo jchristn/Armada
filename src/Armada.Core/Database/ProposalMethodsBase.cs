@@ -10,6 +10,7 @@ namespace Armada.Core.Database
     using Armada.Core.Database.Interfaces;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Secrets;
 
     /// <summary>
     /// Proposal database operations shared by both providers. A list never reads the diffs; only a read of one proposal does.
@@ -49,12 +50,12 @@ namespace Armada.Core.Database
                     _Sql.Add(cmd, "@lineage_id", proposal.LineageId);
                     _Sql.Add(cmd, "@message_id", proposal.MessageId);
                     _Sql.Add(cmd, "@tool_name", proposal.ToolName);
-                    _Sql.Add(cmd, "@arguments_text", proposal.ArgumentsText);
-                    _Sql.Add(cmd, "@summary_text", proposal.SummaryText);
+                    _Sql.Add(cmd, "@arguments_text", DeliveredSecrets.Redact(proposal.ArgumentsText, RedactionStreamEnum.Message));
+                    _Sql.Add(cmd, "@summary_text", DeliveredSecrets.Redact(proposal.SummaryText, RedactionStreamEnum.Message));
                     _Sql.Add(cmd, "@source", proposal.Source.ToString());
                     _Sql.Add(cmd, "@status", proposal.Status.ToString());
-                    _Sql.Add(cmd, "@result_text", proposal.ResultText);
-                    _Sql.Add(cmd, "@error_text", proposal.ErrorText);
+                    _Sql.Add(cmd, "@result_text", DeliveredSecrets.Redact(proposal.ResultText, RedactionStreamEnum.Message));
+                    _Sql.Add(cmd, "@error_text", DeliveredSecrets.Redact(proposal.ErrorText, RedactionStreamEnum.Message));
                     _Sql.Add(cmd, "@decided_by_user_id", proposal.DecidedByUserId);
                     _Sql.AddDate(cmd, "@decided_utc", proposal.DecidedUtc);
                     _Sql.AddDate(cmd, "@executed_utc", proposal.ExecutedUtc);
@@ -64,21 +65,21 @@ namespace Armada.Core.Database
                     _Sql.Add(cmd, "@mission_id", proposal.MissionId);
                     _Sql.Add(cmd, "@authority_reason", proposal.Reason?.ToString());
                     _Sql.Add(cmd, "@missing_kind", proposal.MissingKind?.ToString());
-                    _Sql.Add(cmd, "@reason_text", proposal.ReasonText);
+                    _Sql.Add(cmd, "@reason_text", DeliveredSecrets.Redact(proposal.ReasonText, RedactionStreamEnum.Message));
                     _Sql.Add(cmd, "@basis_kind", proposal.BasisKind?.ToString());
                     _Sql.Add(cmd, "@basis_reference", proposal.BasisReference);
                     _Sql.Add(cmd, "@basis_value", proposal.BasisValue);
                     _Sql.AddDate(cmd, "@expires_utc", proposal.ExpiresUtc);
                     _Sql.Add(cmd, "@decided_client", proposal.DecidedClient?.ToString());
                     _Sql.Add(cmd, "@decided_credential_id", proposal.DecidedCredentialId);
-                    _Sql.Add(cmd, "@decision_reason", proposal.DecisionReason);
+                    _Sql.Add(cmd, "@decision_reason", DeliveredSecrets.Redact(proposal.DecisionReason, RedactionStreamEnum.Message));
                     _Sql.Add(cmd, "@granted_item_id", proposal.GrantedItemId);
                     _Sql.Add(cmd, "@origin_key", proposal.OriginKey);
                     _Sql.Add(cmd, "@files_changed", proposal.FilesChanged);
                     _Sql.Add(cmd, "@lines_added", proposal.LinesAdded);
                     _Sql.Add(cmd, "@lines_removed", proposal.LinesRemoved);
                     _Sql.Add(cmd, "@decided_by_employee_id", proposal.DecidedByEmployeeId);
-                    _Sql.Add(cmd, "@diff_text", proposal.DiffText);
+                    _Sql.Add(cmd, "@diff_text", DeliveredSecrets.Redact(proposal.DiffText, RedactionStreamEnum.Message));
                 }, token).ConfigureAwait(false);
             if (created == 1) return proposal;
             return (await _Sql.QueryAsync("SELECT * FROM proposals WHERE origin_key = @origin_key;", cmd => _Sql.Add(cmd, "@origin_key", proposal.OriginKey), reader => FromReader(reader, true), token).ConfigureAwait(false)).Single();
@@ -105,19 +106,19 @@ namespace Armada.Core.Database
             await ExecuteAsync("UPDATE proposals SET message_id = @message_id, summary_text = @summary_text, status = @status, result_text = @result_text, error_text = @error_text, decided_by_user_id = @decided_by_user_id, decided_utc = @decided_utc, executed_utc = @executed_utc, last_update_utc = @last_update_utc, reason_text = @reason_text, expires_utc = @expires_utc, decided_client = @decided_client, decided_credential_id = @decided_credential_id, decision_reason = @decision_reason, granted_item_id = @granted_item_id, basis_kind = @basis_kind, basis_reference = @basis_reference, basis_value = @basis_value, conversation_id = @conversation_id WHERE tenant_id = @tenant_id AND id = @id;", cmd =>
                 {
                     _Sql.Add(cmd, "@message_id", proposal.MessageId);
-                    _Sql.Add(cmd, "@summary_text", proposal.SummaryText);
+                    _Sql.Add(cmd, "@summary_text", DeliveredSecrets.Redact(proposal.SummaryText, RedactionStreamEnum.Message));
                     _Sql.Add(cmd, "@status", proposal.Status.ToString());
-                    _Sql.Add(cmd, "@result_text", proposal.ResultText);
-                    _Sql.Add(cmd, "@error_text", proposal.ErrorText);
+                    _Sql.Add(cmd, "@result_text", DeliveredSecrets.Redact(proposal.ResultText, RedactionStreamEnum.Message));
+                    _Sql.Add(cmd, "@error_text", DeliveredSecrets.Redact(proposal.ErrorText, RedactionStreamEnum.Message));
                     _Sql.Add(cmd, "@decided_by_user_id", proposal.DecidedByUserId);
                     _Sql.AddDate(cmd, "@decided_utc", proposal.DecidedUtc);
                     _Sql.AddDate(cmd, "@executed_utc", proposal.ExecutedUtc);
                     _Sql.AddDate(cmd, "@last_update_utc", proposal.LastUpdateUtc);
-                    _Sql.Add(cmd, "@reason_text", proposal.ReasonText);
+                    _Sql.Add(cmd, "@reason_text", DeliveredSecrets.Redact(proposal.ReasonText, RedactionStreamEnum.Message));
                     _Sql.AddDate(cmd, "@expires_utc", proposal.ExpiresUtc);
                     _Sql.Add(cmd, "@decided_client", proposal.DecidedClient?.ToString());
                     _Sql.Add(cmd, "@decided_credential_id", proposal.DecidedCredentialId);
-                    _Sql.Add(cmd, "@decision_reason", proposal.DecisionReason);
+                    _Sql.Add(cmd, "@decision_reason", DeliveredSecrets.Redact(proposal.DecisionReason, RedactionStreamEnum.Message));
                     _Sql.Add(cmd, "@granted_item_id", proposal.GrantedItemId);
                     _Sql.Add(cmd, "@basis_kind", proposal.BasisKind?.ToString());
                     _Sql.Add(cmd, "@basis_reference", proposal.BasisReference);
@@ -168,8 +169,8 @@ namespace Armada.Core.Database
             ArgumentNullException.ThrowIfNull(summaryText);
             return await ExecuteAsync("UPDATE proposals SET arguments_text = @arguments, summary_text = @summary, last_update_utc = @now WHERE tenant_id = @tenant_id AND id = @id AND status = @pending;", cmd =>
             {
-                _Sql.Add(cmd, "@arguments", argumentsText);
-                _Sql.Add(cmd, "@summary", summaryText);
+                _Sql.Add(cmd, "@arguments", DeliveredSecrets.Redact(argumentsText, RedactionStreamEnum.Message));
+                _Sql.Add(cmd, "@summary", DeliveredSecrets.Redact(summaryText, RedactionStreamEnum.Message));
                 _Sql.AddDate(cmd, "@now", DateTime.UtcNow);
                 _Sql.Add(cmd, "@tenant_id", tenantId);
                 _Sql.Add(cmd, "@id", id);

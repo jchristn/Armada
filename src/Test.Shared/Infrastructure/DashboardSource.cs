@@ -123,14 +123,24 @@ namespace Test.Shared.Infrastructure
         /// <returns>Requests, in source order.</returns>
         public static List<DashboardApiCall> ApiCalls()
         {
-            string src = File.ReadAllText(ClientPath());
+            return ApiCalls(ClientPath());
+        }
+
+        /// <summary>
+        /// The requests of one file of the TypeScript client, read as <see cref="ApiCalls()"/> reads its api/client.ts.
+        /// </summary>
+        /// <param name="path">Path of the file.</param>
+        /// <returns>Requests, in source order.</returns>
+        public static List<DashboardApiCall> ApiCalls(string path)
+        {
+            string src = File.ReadAllText(path);
             Dictionary<string, string> constants = Regex.Matches(src, "^const (\\w+) = '([^']*)';", RegexOptions.Multiline)
                 .ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value, StringComparer.Ordinal);
             Dictionary<string, string> helpers = Regex.Matches(src, "^const (\\w+) = \\([^)]*\\) => `([^`]*)`;", RegexOptions.Multiline)
                 .ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value, StringComparer.Ordinal);
 
             List<Match> exports = Regex.Matches(src, "^export (?:const|async function|function) (\\w+)", RegexOptions.Multiline).ToList();
-            Regex verbCall = new Regex("\\b(get|post|put|del|patch|enumerateEvery|enumeratePage)\\s*(?:<[^()]*?>)?\\s*\\(\\s*(?:([`'\"])((?:\\\\.|(?!\\2).)*)\\2|(\\w+)\\()", RegexOptions.Singleline);
+            Regex verbCall = new Regex("\\b(get|post|put|del|patch|enumerateEvery|enumeratePage|downloadFile|saveFromAdmiral)\\s*(?:<[^()]*?>)?\\s*\\(\\s*(?:([`'\"])((?:\\\\.|(?!\\2).)*)\\2|(\\w+)\\()", RegexOptions.Singleline);
             Regex proxyCall = new Regex("(?:proxyRequest|\\brequest)(?:<[^()]*?>)?\\(\\s*'(\\w+)'\\s*,\\s*'([^']*)'");
             Regex fetchCall = new Regex("fetch\\w*\\(\\s*`\\$\\{BASE_URL\\}([^`]*)`\\s*,\\s*\\{\\s*method:\\s*'(\\w+)'");
 
@@ -148,10 +158,10 @@ namespace Test.Shared.Infrastructure
                         : helpers.TryGetValue(m.Groups[4].Value, out string? helper) ? helper : "";
                     // Only a path is a request: res.headers.get('Content-Type') and similar are not.
                     if (url.Length == 0 || !(url.StartsWith("/", StringComparison.Ordinal) || url.StartsWith("${", StringComparison.Ordinal))) continue;
-                    string verb = m.Groups[1].Value == "del" ? "DELETE" : (m.Groups[1].Value == "enumerateEvery" || m.Groups[1].Value == "enumeratePage") ? "POST" : m.Groups[1].Value.ToUpperInvariant();
-                    string path = NormalizePath(url, constants, helpers);
+                    string verb = m.Groups[1].Value == "del" ? "DELETE" : (m.Groups[1].Value == "downloadFile" || m.Groups[1].Value == "saveFromAdmiral") ? "GET" : (m.Groups[1].Value == "enumerateEvery" || m.Groups[1].Value == "enumeratePage") ? "POST" : m.Groups[1].Value.ToUpperInvariant();
+                    string requestPath = NormalizePath(url, constants, helpers);
                     bool hasQuery = url.Contains('?') || System.Text.RegularExpressions.Regex.IsMatch(url, "[^/]\\$\\{[^}]*(?:Query|query)");
-                    calls.Add(new DashboardApiCall { Export = name, Method = verb, Path = path, HasQuery = hasQuery });
+                    calls.Add(new DashboardApiCall { Export = name, Method = verb, Path = requestPath, HasQuery = hasQuery });
                 }
 
                 foreach (Match m in proxyCall.Matches(body))

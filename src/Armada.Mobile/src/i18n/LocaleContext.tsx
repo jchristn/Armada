@@ -14,6 +14,7 @@ import {
   type I18nCatalog,
   type LocaleMeta,
 } from '@dashboard/i18n/catalog';
+import { setNumberLocale } from '@dashboard/lib/numbers';
 import { PREF_KEYS, readPref, writePref } from '../storage/prefs';
 
 /**
@@ -86,6 +87,9 @@ export function LocaleProvider({ children, serverUrl, requestHeaders = null, bun
   const [catalog, setCatalog] = useState<I18nCatalog | null>(null);
   const [catalogSource, setCatalogSource] = useState<LocaleState['catalogSource']>('none');
   const catalogRef = useRef<I18nCatalog | null>(null);
+
+  // Before the children render, so that every number they write is in this language.
+  setNumberLocale(locale);
 
   useEffect(() => { catalogRef.current = catalog; }, [catalog]);
 

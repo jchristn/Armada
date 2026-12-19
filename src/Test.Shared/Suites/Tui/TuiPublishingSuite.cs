@@ -34,7 +34,7 @@ namespace Test.Shared.Suites.Tui
                 using TuiTestHost host = TuiEntityFixtures.Open(stub, "/server?tab=vault");
                 AssertTrue(host.WaitForText("nuget-push-key"), "listed\n" + host.Screen());
                 host.SettleRequests();
-                foreach (string text in new[] { "HashiCorp", "in 5 days", "Who uses them", "Uses" }) TuiCase.Contains(host.Screen(), text, "the list");
+                foreach (string text in new[] { "HashiCorp", "in 6 days", "Who uses them", "Uses" }) TuiCase.Contains(host.Screen(), text, "the list");
                 host.Press("down");
                 host.Press("v");
                 host.Press("e");

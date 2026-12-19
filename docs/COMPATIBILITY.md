@@ -1,22 +1,18 @@
 # Compatibility Policy
 
-> **Type:** policy and reference. Applies from Armada 1.0.0 onward. Keep it in sync with
+> **Type:** policy and reference for the 2.x releases. Keep it in sync with
 > `src/Armada.Core/ApiSurface/ExperimentalSurface.cs`, `src/Armada.Core/ApiSurface/RetiredSurface.cs`,
 > `docs/api-surface-2.0.json`, and the `E2E.ApiContract` test.
 
-Armada follows [Semantic Versioning 2.0.0](https://semver.org). From 1.0.0 on, a minor or patch release does not break
-a client, script, or settings file that works against an earlier release with the same major version. This document
-says exactly what that promise covers, what it does not, how a covered item is deprecated and removed, and how
-experimental items are marked and graduated.
+Armada follows [Semantic Versioning 2.0.0](https://semver.org). A 2.x release does not break a client, script, or settings file
+that works against an earlier 2.x release. This document says exactly what that promise covers, what it does not, what a
+removed 1.x name answers, how a covered item is deprecated and removed, and how experimental items are marked and graduated.
 
-## v1.3.0 concurrency exception
-
-The project owner explicitly approved removal of the singular captain mission/dock fields and the vessel concurrency boolean in [the v1.3.0 plan, decisions D3 and D7](../archive/CONCURRENCY_IMPROVEMENTS.md). This is a breaking exception to the usual same-major promise above. Update integrations together with the server: use captain `ActiveMissionIds` and each mission’s `DockId`/`ProcessId`, and replace vessel `AllowConcurrentMissions` / Helm `--allow-concurrent` with the two numeric limits. The removed CLI flag produces migration guidance. Since 2.0.0 the removed vessel field is ignored in a REST body, like any unknown member, and an MCP call that sends it is answered with the removal notice. No compatibility aliases or legacy columns remain after migration 121.
-
-The API surface baseline is regenerated for this explicitly approved boundary. Database upgrades preserve active assignments, process IDs and exclusive session ownership; downgrades require restoring the pre-upgrade backup. Hierarchy and wait-reporting APIs are still tracked separately.
+2.0.0 itself breaks programs written for 1.x. If you have one, start with [Names of 1.x](#names-of-1x).
 
 ## Contents
 
+- [Names of 1.x](#names-of-1x)
 - [What the promise covers](#what-the-promise-covers)
 - [What is not covered](#what-is-not-covered)
 - [Compatible and breaking changes](#compatible-and-breaking-changes)
@@ -24,28 +20,49 @@ The API surface baseline is regenerated for this explicitly approved boundary. D
 - [Experimental surfaces](#experimental-surfaces)
 - [The contract version](#the-contract-version)
 - [The surface file and the contract test](#the-surface-file-and-the-contract-test)
+- [History](#history)
+
+## Names of 1.x
+
+No 1.x name was kept as an alias. Every name that was removed is in [REMOVED_IN_2.0.md](REMOVED_IN_2.0.md) with what to use
+instead, and [UPGRADING.md](UPGRADING.md) and [SDK_MIGRATION_2.0.md](SDK_MIGRATION_2.0.md) say how to convert a script or a program.
+A program that still uses one gets an answer that names the replacement, so you can find what to change:
+
+| What it uses | What it gets |
+|---|---|
+| A removed route | `410` with the error code `Removed`. The message and `Data` name the replacement and link the upgrade guide |
+| A removed MCP tool | The tool is not in the list. A call to it answers with the error code `Removed` |
+| A removed WebSocket command | `command.error` with the code `Removed` |
+| A removed CLI command or option | The replacement on standard error, and a non-zero exit |
+| A removed setting | The Admiral starts and ignores the key, except that it moves a secret from the file into the vault. `armada doctor` names each one |
+| `X-Api-Key`, or no credential | `401`, whose message says to send a token as `Authorization: Bearer <token>` |
+| A client that states contract 1.x | `422` with `ContractMismatch`, which names the side to update |
+
+These answers stay for all of 2.x. A 3.0 release may take them away, and the name then answers like any unknown one.
+
+2.0.0 removed names without the deprecated minor release that [Deprecation](#deprecation) asks for. That was an exception, made once
+to rename personas, the Ask Armada chat and their neighbors together. It does not apply to 2.x.
 
 ## What the promise covers
 
 The 2.0 surface is listed item by item in [API_SURFACE_2.0.md](API_SURFACE_2.0.md) (generated from the running code;
-machine-readable copy: `docs/api-surface-2.0.json`). It follows the development branch until 2.0.0 is released and is
-frozen then. The 1.0 surface stays as history in [API_SURFACE_1.0.md](API_SURFACE_1.0.md). The promise covers five surfaces:
+machine-readable copy: `docs/api-surface-2.0.json`). It is frozen when 2.0.0 is released. The 1.0 surface stays as history in [API_SURFACE_1.0.md](API_SURFACE_1.0.md). The promise covers five surfaces:
 
 | Surface | Covered | Reference |
 |---|---|---|
-| REST API (`/api/v1`) | Methods and route templates; the authorization level each route requires (not tightened); request body fields and whether the body is required; response body fields and their types; error bodies (`ApiErrorResponse`) and the stable `Error` codes; status codes, including `404` for cross-tenant access; pagination parameters and the `EnumerationResult<T>` shape; PascalCase JSON | [REST_API.md](REST_API.md) |
+| REST API (`/api/v1`) | Methods and route templates; the authorization level each route requires (not tightened); request body fields and whether the body is required; response body fields and their types; error bodies (`ApiErrorResponse`) and the stable [error codes](ERRORS.md); status codes, including `404` for cross-tenant access; pagination parameters and the `EnumerationResult<T>` shape; PascalCase JSON | [REST_API.md](REST_API.md) |
 | MCP tools | Tool names; argument names, types, and which arguments are required; the authorization level each tool requires; result fields; the `{ "Error": ... }` failure convention | [MCP_API.md](MCP_API.md) |
 | WebSocket | The `/ws` endpoint and its authentication; client routes (`subscribe`, `command`) and message fields; command actions and their reply envelope; event types, their recipients, and payload field names; camelCase JSON | [WEBSOCKET_API.md](WEBSOCKET_API.md) |
-| CLI (`armada`) | Command names; positional arguments; option long names and short aliases; which arguments and options are required; exit status (0 on success, non-zero on failure); field names of `--json` output | `armada help` |
+| CLI (`armada`) | Command names; positional arguments; option long names and short aliases; which arguments and options are required; exit status (0 on success, non-zero on failure); field names of `--json` output | [CLI_REFERENCE.md](CLI_REFERENCE.md), `armada help` |
 | Settings | `settings.json` keys (camelCase dotted paths), their types, and their meaning; enum values accepted by a key | [API_SURFACE_2.0.md](API_SURFACE_2.0.md#settings) |
 
-Data is covered by the upgrade promise rather than this document: a 1.x Admiral upgrades the database of any earlier 1.x
-(and 0.9.x) release in place on every supported provider, and backs it up first ([UPGRADING.md](UPGRADING.md)). A 2.0.0 Admiral upgrades 1.7.0 and
-later, and refuses to start on an older database, with a message that says to install 1.7.0 first.
+Data is covered by the upgrade promise rather than this document: a 2.x Admiral upgrades the database of
+1.7.0 and later in place, on SQLite and PostgreSQL. It backs a SQLite database up first, and asks you to back up PostgreSQL
+yourself ([UPGRADING.md](UPGRADING.md)). It refuses to start on an older database, with a message that says to install 1.7.0 first.
 
 ## What is not covered
 
-- **Experimental items** (see [Experimental surfaces](#experimental-surfaces)). At 1.0 these are Harbor split mode (the
+- **Experimental items** (see [Experimental surfaces](#experimental-surfaces)). These are Harbor split mode (the
   Harbor link WebSocket and its protocol, the `/api/v1/harbors` routes, the `get_harbor`, `create_harbor`, `update_harbor`,
   `delete_harbor`, and `set_harbor_enabled` MCP tools, and the `harbor.*`, `deploymentMode`, and `requireHarborForLaunch`
   settings) and self-rebuild (`/api/v1/server/rebuild`,
@@ -65,8 +82,7 @@ later, and refuses to start on an older database, with a message that says to in
   the data directory other than `settings.json`.
 - **Not yet in the surface file**: the proxy API (`/proxy-api/v1`, [PROXY_API.md](PROXY_API.md)) and the remote-control
   tunnel protocol ([TUNNEL_PROTOCOL.md](TUNNEL_PROTOCOL.md)) are documented and versioned with their own protocol
-  version but are not checked by the contract test at 1.0; the TUI is decided at the first release candidate (decision
-  D5 in archive/V1_READINESS.md).
+  version but are not checked by the contract test. Neither are the screens and keys of the TUI.
 - **Security fixes** may tighten behavior in a minor or patch release (for example requiring a stronger role for a
   route, or rejecting input that was accepted by mistake). Such changes are called out under a Security heading in the
   CHANGELOG.
@@ -149,3 +165,11 @@ compatible additions. The major part changes only with a breaking change in a ma
   change in the next major release. A major release starts a new surface file, as 2.0.0 did, and leaves the one before
   it as history.
 - Only a deliberate, reviewed change edits the surface files; review their diff like code.
+
+## History
+
+1.3.0 removed the singular mission and dock fields of a captain and the vessel field `AllowConcurrentMissions` within the 1.x major
+version. That was an exception to the promise, approved by the project owner
+([decisions D3 and D7](../archive/CONCURRENCY_IMPROVEMENTS.md)). Use a captain's `ActiveMissionIds`, each mission's `DockId` and
+`ProcessId`, and the two numeric concurrency limits of a vessel. A REST body that still sends the vessel field is accepted and the
+field ignored, like any unknown member. An MCP call that sends it gets the removal notice.

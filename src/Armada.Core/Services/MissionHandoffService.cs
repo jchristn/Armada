@@ -86,6 +86,8 @@ namespace Armada.Core.Services
                 if (settled.Contains(stage.DependsOnMissionId!)) continue;
                 Mission? dependency = await _Database.Missions.ReadAsync(stage.DependsOnMissionId!, token).ConfigureAwait(false);
                 if (dependency == null) continue;
+                // Work of another voyage is not a stage of this pipeline; EndedDependencyRelease settles it.
+                if (!String.Equals(dependency.VoyageId, stage.VoyageId, StringComparison.Ordinal)) continue;
                 if (dependency.Status != MissionStatusEnum.Failed && dependency.Status != MissionStatusEnum.LandingFailed && dependency.Status != MissionStatusEnum.Cancelled) continue;
                 settled.Add(dependency.Id);
                 _Logging.Warn(_Header + "mission " + dependency.Id + " ended " + dependency.Status + " without settling the stages after it; settling them now");

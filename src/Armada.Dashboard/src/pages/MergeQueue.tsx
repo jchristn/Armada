@@ -383,7 +383,7 @@ export default function MergeQueue() {
       render: (entry) => (
         <ActionMenu id={`merge-${entry.id}`} items={[
           { label: 'View Detail', title: 'Open the merge entry page with its status, test output and linked mission.', onClick: () => navigate(`/merge-queue/${entry.id}`) },
-          { label: 'Process', title: 'Merge, test and land this entry now instead of waiting for the next automatic pass.', onClick: () => handleProcess(entry.id) },
+          { label: 'Process|verb', title: 'Merge, test and land this entry now instead of waiting for the next automatic pass.', onClick: () => handleProcess(entry.id) },
           { label: 'Cancel', title: 'Take this entry out of the queue without merging it. The record is kept.', onClick: () => handleCancel(entry.id) },
           ...(entry.missionId ? [
             { label: 'Mission Diff', title: 'Show the code changes made by the mission this entry merges.', onClick: () => handleMissionDiff(entry.missionId!) },

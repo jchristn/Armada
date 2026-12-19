@@ -300,9 +300,9 @@ export default function Environments() {
         <ActionMenu
           id={`environment-${environment.id}`}
           items={[
-            { label: 'Open', title: 'Open the environment detail page with its verification checks, monitoring settings, deployments, and incidents.', onClick: () => navigate(`/environments/${environment.id}`) },
+            { label: 'Open|verb', title: 'Open the environment detail page with its verification checks, monitoring settings, deployments, and incidents.', onClick: () => navigate(`/environments/${environment.id}`) },
             ...(canManage ? [{ label: 'Edit', title: 'Change this environment\'s URLs, notes, approval rule, and default or active state.', onClick: () => openEdit(environment) }] : []),
-            ...(canManage ? [{ label: 'Duplicate', title: 'Create a copy with the same settings and verification checks, not set as default, and open it.', onClick: () => void handleDuplicate(environment) }] : []),
+            ...(canManage ? [{ label: 'Duplicate|verb', title: 'Create a copy with the same settings and verification checks, not set as default, and open it.', onClick: () => void handleDuplicate(environment) }] : []),
             { label: 'View JSON', title: 'Show the raw environment record as returned by the API.', onClick: () => setJsonData({ open: true, title: environment.name, data: environment }) },
             ...(canManage ? [{ label: 'Delete', title: 'Delete this environment record. Existing deployments keep their environment name. Cannot be undone.', danger: true as const, onClick: () => handleDelete(environment) }] : []),
           ]}

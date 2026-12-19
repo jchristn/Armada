@@ -101,7 +101,7 @@ namespace Armada.Tui.Screens.Build
 
             RowActions.Add(new OpsAction<Captain>("view", "View Detail", c => OpenRow(c), "o"));
             RowActions.Add(new OpsAction<Captain>("edit", "Edit", c => CaptainForm.Open(this, c, false, x => Refresh()), "e"));
-            RowActions.Add(new OpsAction<Captain>("duplicate", "Duplicate", Duplicate, "u"));
+            RowActions.Add(new OpsAction<Captain>("duplicate", "Duplicate|verb", Duplicate, "u"));
             RowActions.Add(new OpsAction<Captain>("tools", "View Tools", c => CaptainTools.Show(this, c.Id, c.Name), "t"));
             RowActions.Add(new OpsAction<Captain>("json", "View JSON", c => ShowJson(Tr("Captain") + ": " + c.Name, c), "j"));
             RowActions.Add(new OpsAction<Captain>("notifications", "View Notifications", c => Context.Navigate("/inbox"), "i"));

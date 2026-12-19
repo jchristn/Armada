@@ -1579,7 +1579,7 @@
       "status": "implemented",
       "tui": "ArmadaClient.Conversations.ApproveProposalAsync",
       "workstream": "W0.2",
-      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -1707,7 +1707,7 @@
       "status": "implemented",
       "tui": "ArmadaClient.Conversations.CancelTurnAsync",
       "workstream": "W0.2",
-      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -1859,7 +1859,7 @@
       "status": "implemented",
       "tui": "ArmadaClient.Conversations.CreateAsync",
       "workstream": "W0.2",
-      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -2275,7 +2275,7 @@
       "status": "implemented",
       "tui": "ArmadaClient.Conversations.DeleteAsync",
       "workstream": "W0.2",
-      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -2283,7 +2283,7 @@
       "status": "implemented",
       "tui": "ArmadaClient.Conversations.DeleteMultipleAsync",
       "workstream": "W0.2",
-      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -2883,7 +2883,7 @@
       "status": "implemented",
       "tui": "ArmadaClient.Conversations.EnumerateMessagesAsync",
       "workstream": "W0.2",
-      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -2891,7 +2891,7 @@
       "status": "implemented",
       "tui": "ArmadaClient.Conversations.EnumerateToolCallsAsync",
       "workstream": "W0.2",
-      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -2899,7 +2899,7 @@
       "status": "implemented",
       "tui": "ArmadaClient.Conversations.EnumerateAsync",
       "workstream": "W0.2",
-      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -3211,7 +3211,7 @@
       "status": "implemented",
       "tui": "ArmadaClient.Conversations.EnumerateProposalsAsync",
       "workstream": "W0.2",
-      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -3323,7 +3323,7 @@
       "status": "implemented",
       "tui": "ArmadaClient.Conversations.EnumerateWorkAsync",
       "workstream": "W0.2",
-      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -3331,7 +3331,7 @@
       "status": "implemented",
       "tui": "ArmadaClient.Conversations.EnumerateWorkMissionsAsync",
       "workstream": "W0.2",
-      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -3339,7 +3339,7 @@
       "status": "implemented",
       "tui": "ArmadaClient.Conversations.EnumerateWorkTargetsAsync",
       "workstream": "W0.2",
-      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -3739,7 +3739,7 @@
       "status": "implemented",
       "tui": "ArmadaClient.Conversations.GetAsync",
       "workstream": "W0.2",
-      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -3747,7 +3747,7 @@
       "status": "implemented",
       "tui": "ArmadaClient.Conversations.ListActionsAsync",
       "workstream": "W0.2",
-      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -4827,7 +4827,7 @@
       "status": "implemented",
       "tui": "ArmadaClient.Conversations.GetWorkSnapshotAsync",
       "workstream": "W0.2",
-      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -5971,7 +5971,7 @@
       "status": "implemented",
       "tui": "ArmadaClient.Conversations.MarkReadAsync",
       "workstream": "W0.2",
-      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -5979,7 +5979,7 @@
       "status": "implemented",
       "tui": "ArmadaClient.Conversations.MarkUnreadAsync",
       "workstream": "W0.2",
-      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -6411,7 +6411,7 @@
       "status": "implemented",
       "tui": "ArmadaClient.Conversations.RejectProposalAsync",
       "workstream": "W0.2",
-      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -6779,7 +6779,7 @@
       "status": "implemented",
       "tui": "ArmadaClient.Conversations.RunActionAsync",
       "workstream": "W0.2",
-      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -6867,7 +6867,7 @@
       "status": "implemented",
       "tui": "ArmadaClient.Conversations.SendMessageAsync",
       "workstream": "W0.2",
-      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -7123,7 +7123,7 @@
       "status": "implemented",
       "tui": "ArmadaClient.Conversations.SummarizeAsync",
       "workstream": "W0.2",
-      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -7243,7 +7243,7 @@
       "status": "implemented",
       "tui": "ArmadaClient.Conversations.UpdateAsync",
       "workstream": "W0.2",
-      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",

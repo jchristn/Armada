@@ -311,8 +311,8 @@ export default function Runbooks() {
           <ActionMenu
             id={`runbook-${runbook.id}`}
             items={[
-              { label: 'Open', title: 'Open the runbook to edit its steps or start and track an execution.', onClick: () => navigate(`/runbooks/${runbook.id}`, { state: carryState }) },
-              { label: 'Duplicate', title: 'Create a copy of this runbook under a new file name and open it.', onClick: () => void handleDuplicate(runbook) },
+              { label: 'Open|verb', title: 'Open the runbook to edit its steps or start and track an execution.', onClick: () => navigate(`/runbooks/${runbook.id}`, { state: carryState }) },
+              { label: 'Duplicate|verb', title: 'Create a copy of this runbook under a new file name and open it.', onClick: () => void handleDuplicate(runbook) },
               { label: 'View JSON', title: 'Show the raw runbook record as returned by the API.', onClick: () => setJsonData({ open: true, title: runbook.title, data: runbook }) },
               ...(counts.running > 0 ? [{ label: `Running: ${counts.running}`, title: 'Open the runbook to see its executions that are still running.', onClick: () => navigate(`/runbooks/${runbook.id}`, { state: carryState }) }] : []),
               ...(canEditScoped(viewer, runbook) ? [{ label: 'Delete', title: 'Delete this runbook and its backing playbook. Past executions, deployments, and incidents are kept. Cannot be undone.', danger: true as const, onClick: () => handleDelete(runbook) }] : []),

@@ -90,9 +90,10 @@ namespace Test.Shared.Infrastructure
         /// Install on a server. A restarted <see cref="InProcessArmadaServer"/> keeps it, from before its first dispatch.
         /// </summary>
         /// <param name="server">In-process server.</param>
-        public void Install(ArmadaServer server)
+        /// <param name="runtimes">Runtimes whose captains are scripted: Claude Code when none is named.</param>
+        public void Install(ArmadaServer server, params AgentRuntimeEnum[] runtimes)
         {
-            StubCaptainRuntime.Install(server, _Behavior);
+            StubCaptainRuntime.Install(server, _Behavior, runtimes);
         }
 
         /// <summary>

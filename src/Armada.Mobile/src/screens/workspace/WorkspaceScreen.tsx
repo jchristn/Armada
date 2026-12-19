@@ -441,7 +441,7 @@ export function WorkspaceScreen({ vesselId, initialPanel = 'files' }: { vesselId
         <ActionRow>
           <Button label={t('Refresh')} variant="ghost" icon="refresh" onPress={() => void refresh([currentDir])} />
           <Button label={t('Context')} variant="secondary" disabled={!vessel} onPress={() => setContextOpen(true)} testID="workspace-context-open" />
-          <Button label={t('Plan')} variant="secondary" disabled={actionable.length === 0} onPress={() => void plan()} />
+          <Button label={t('Plan|verb')} variant="secondary" disabled={actionable.length === 0} onPress={() => void plan()} />
           <Button label={t('Dispatch')} variant="secondary" disabled={actionable.length === 0} onPress={dispatch} />
           <Button label={t('Run Check')} variant="secondary" onPress={runCheck} />
         </ActionRow>

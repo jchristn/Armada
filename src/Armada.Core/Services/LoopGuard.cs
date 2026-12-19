@@ -5,6 +5,7 @@ namespace Armada.Core.Services
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.BlackBox;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -42,6 +43,9 @@ namespace Armada.Core.Services
         /// Who holds a thread that a guard stopped, or null until the message service is there.
         /// </summary>
         public IGuardThreads? Threads { get; set; } = null;
+
+        // A count and the act that it allows are one step: two acts at once would otherwise both see room for the last one.
+        internal BlackBoxEntryLocks Acts { get; } = new BlackBoxEntryLocks();
 
         // Counters that nothing touched for this long belong to work that is over.
         private static readonly TimeSpan _CounterAge = TimeSpan.FromDays(60);

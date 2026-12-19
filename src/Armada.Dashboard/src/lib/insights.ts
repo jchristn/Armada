@@ -1,8 +1,10 @@
 import type { InsightComparison, InsightRow, InsightsQuery, InsightsReport, InsightTable, InsightValue, InsightVerdict, InsightView } from 'armada-ai-client/types/models';
 import { AGENT_TASK_STATE_TEXT } from './agentTasks';
 import type { Translate } from './deploymentApprovalLabel';
+import { dutyName, isDuty } from './duties';
 import { FINDING_DISPOSITION_TEXT } from './feedback';
 import { GUARD_TEXT } from './freezes';
+import { fixed, localizeNumbers } from './numbers';
 
 /*
  * Insights as every client shows it: tabs, ranges, chart ids, the names of parts, and the API's English words in the reader's
@@ -172,17 +174,17 @@ const VALUE_PATTERNS: readonly [RegExp, string][] = [
 export function insightText(t: Translate, value: InsightValue | null | undefined): string {
   if (!value) return t('Unavailable');
   if (value.unavailable) return t('Unavailable: {{reason}}', { reason: insightSentence(t, value.unavailableReason ?? '') });
-  const text = translated(t, value.text, VALUE_PATTERNS) ?? value.text;
+  const text = localizeNumbers(translated(t, value.text, VALUE_PATTERNS) ?? value.text);
   return value.estimated ? t('{{value}} (estimate)', { value: text }) : text;
 }
 
 /** The short form for a tile or a label beside a mark: "82%", "2.40", "3 of 4", "12 min 3 s", or null when there is no number. */
 export function insightShort(t: Translate, value: InsightValue | null | undefined): string | null {
   if (!value || value.unavailable) return null;
-  if (value.withheld) return t(value.unit === 'Rate' ? '{{part}} of {{whole}}' : '{{part}} for {{whole}}', { part: (value.numerator ?? 0).toLocaleString(), whole: (value.denominator ?? 0).toLocaleString() });
+  if (value.withheld) return t(value.unit === 'Rate' ? '{{part}} of {{whole}}' : '{{part}} for {{whole}}', { part: fixed(value.numerator ?? 0, 0), whole: fixed(value.denominator ?? 0, 0) });
   // The number in the API's own text: its rounding, not another one.
   const inside = /\(([\d.,]+%?)[,)]/.exec(value.text)?.[1];
-  return inside ?? value.text.replace(/ \(.*$/, '');
+  return localizeNumbers(inside ?? value.text.replace(/ \(.*$/, ''));
 }
 
 /** What a comparison came to. Only better and worse say that something changed. */
@@ -249,6 +251,7 @@ export const DIRECT_HELP = 'Work that a person sent with no executive involved.'
 /** The name of a row: an employee, a captain, a part of a measure, or a day. */
 export function insightRowName(t: Translate, table: Pick<InsightTable, 'id' | 'columns'>, row: InsightRow): string {
   if (row.name) return ROW_NAME_KEYS.has(row.name) ? t(row.name) : row.name;
+  if (table.id === 'by_duty' && isDuty(row.key)) return dutyName(row.key, t);
   return insightPart(t, table.columns[0] ?? '', row.key);
 }
 

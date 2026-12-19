@@ -1,0 +1,52 @@
+{
+  "story": "The desk says what waits to ship. A person starts the release and approves the number, the publisher pushes it once to two registries, and the repository that uses the package gets its update.",
+  "fleets": ["Product"],
+  "vessels": [
+    {"name": "library", "fleet": "Product"},
+    {
+      "name": "app",
+      "fleet": "Product",
+      "files": {"web/package.json": "{\n  \"name\": \"app\",\n  \"version\": \"1.0.0\",\n  \"dependencies\": { \"release-rig\": \"^1.0.0\" }\n}\n"}
+    }
+  ],
+  "captains": [{"name": "desk", "runtime": "ClaudeCode"}, {"name": "publisher", "runtime": "ClaudeCode"}, {"name": "checker", "runtime": "ClaudeCode"}],
+  "steps": [
+    {
+      "title": "The desk says what waits",
+      "wake": "What waits to ship",
+      "parts": [
+        {
+          "who": "Release Desk",
+          "do": [
+            {"call": "file_report", "with": {"kind": "Status", "health": "AtRisk", "audience": "Owner", "title": "library has a feature that was not released", "body": "The last version is 1.0.0. One feature landed since. I would choose 1.1.0. Start it with: armada release start library"}},
+            {"call": "armada_submit_wake_outcome", "with": {"outcome": "Acted", "summary": "library has one feature to release."}},
+            {"say": "library is ready."}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "A person releases it",
+      "release": {"vessel": "library", "employee": "Publisher", "registries": ["NuGet", "Npm"]},
+      "parts": [
+        {
+          "who": "Armada",
+          "do": [
+            {
+              "commit": "web/package.json",
+              "content": "{\n  \"name\": \"app\",\n  \"version\": \"1.0.0\",\n  \"dependencies\": { \"release-rig\": \"^1.1.0\" }\n}\n"
+            },
+            {"call": "armada_submit_result", "with": {"status": "complete", "summary": "app uses release-rig 1.1.0."}},
+            {"say": "Done."}
+          ]
+        }
+      ]
+    }
+  ],
+  "end": {
+    "missions": {"Publisher": 3, "Judge": 1, "Armada": 1},
+    "wakes": {"Acted": 1},
+    "reports": ["library has a feature that was not released"],
+    "published": ["release.rig 1.1.0", "release-rig 1.1.0"]
+  }
+}

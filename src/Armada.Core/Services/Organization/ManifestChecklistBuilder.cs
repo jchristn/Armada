@@ -54,6 +54,11 @@ namespace Armada.Core.Services.Organization
             Add(ManifestChecklistKindEnum.Login, "Sign in a runtime login named " + name.Trim() + ", or change the routing that names it.", new[] { employee }, "armada runtime-login add " + Quote(name.Trim()));
         }
 
+        internal void Skill(string name, string employee)
+        {
+            Add(ManifestChecklistKindEnum.Skill, "Create a skill named " + name.Trim() + ", then apply the manifest again to attach it. Until then the employees below work without it.", new[] { employee });
+        }
+
         internal List<ManifestChecklistItem> Build()
         {
             List<ManifestChecklistItem> ordered = _Items.OrderBy(i => Array.IndexOf(_Order, i.Kind)).ToList();

@@ -164,7 +164,7 @@ namespace Armada.Core.Services
         {
             if (revision == null) throw new ArgumentNullException(nameof(revision));
             List<OrganizationRefusal> refusals = await CheckAsync(caller, employee, options, token).ConfigureAwait(false);
-            await ThrowAsync(employee, options, refusals, token).ConfigureAwait(false);
+            await RefuseAsync(employee, options, refusals, token).ConfigureAwait(false);
             DateTime now = _UtcNow();
             RetuneTrial trial = new RetuneTrial
             {
@@ -632,7 +632,7 @@ namespace Armada.Core.Services
             if (used + replays > limit.Value) throw new TenantLimitExceededException(tenantId, TenantLimitKindEnum.ShadowReplays, limit.Value);
         }
 
-        private async Task ThrowAsync(Employee employee, RetuneTrialOptions options, List<OrganizationRefusal> refusals, CancellationToken token)
+        internal async Task RefuseAsync(Employee employee, RetuneTrialOptions options, List<OrganizationRefusal> refusals, CancellationToken token)
         {
             OrganizationRefusal? guard = refusals.FirstOrDefault(r => r.Code == GuardTrippedException.ErrorCode);
             if (guard != null)

@@ -582,7 +582,21 @@ namespace Armada.Server
                 return;
             }
 
-            await RefuseRemovedPagingAsync(ctx, method, template).ConfigureAwait(false);
+            if (await RefuseRemovedPagingAsync(ctx, method, template).ConfigureAwait(false)) return;
+            await RefuseForeignRecordAsync(ctx, auth, method, template).ConfigureAwait(false);
+        }
+
+        // A write names only records the caller may see. Another tenant's record gets the answer of one that does not exist.
+        private async Task RefuseForeignRecordAsync(HttpContextBase ctx, AuthContext auth, string method, string template)
+        {
+            References.NamedReference? named = await new References.BodyReferenceGuard(_Components.Database, ArmadaServer.JsonOptions)
+                .FindRefusedAsync(auth, method, template, ctx.Request.Url.RawWithoutQuery, () => ctx.Request.DataAsString, ctx.Token).ConfigureAwait(false);
+            if (named == null) return;
+            ApplyCorsHeaders(ctx);
+            ctx.Response.StatusCode = 404;
+            ctx.Response.ContentType = "application/json";
+            ApiErrorResponse refused = new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = named.Field + ": " + named.Kind + " " + named.Id + " was not found." };
+            await ctx.Response.Send(_Components.App.Serializer.SerializeJson(refused, false)).ConfigureAwait(false);
         }
 
         // The acts that stay with a person, and every call of an employee's run: it has no business on REST beyond the
@@ -610,23 +624,24 @@ namespace Armada.Server
             return true;
         }
 
-        private async Task RefuseRemovedPagingAsync(HttpContextBase ctx, string method, string template)
+        private async Task<bool> RefuseRemovedPagingAsync(HttpContextBase ctx, string method, string template)
         {
             Armada.Core.ApiSurface.RetiredSurfaceEntry? entry = RemovedRequestNames.FindInBody(ctx.Request);
             if (entry != null)
             {
                 await SendRemovedAsync(ctx, entry, 400).ConfigureAwait(false);
-                return;
+                return true;
             }
 
             // A list refuses a filter it does not declare (AG-2.33), on REST and on every WebSocket command.
             Armada.Core.ApiSurface.UnknownFilterNotice? unknown = ListFilterGuard.Check(method, template, ctx.Request.Url.RawWithQuery, () => ctx.Request.DataAsString, ArmadaServer.JsonOptions);
-            if (unknown == null) return;
+            if (unknown == null) return false;
             ApplyCorsHeaders(ctx);
             ctx.Response.StatusCode = 400;
             ctx.Response.ContentType = "application/json";
             ApiErrorResponse refused = new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = unknown.ToMessage(), Data = unknown };
             await ctx.Response.Send(_Components.App.Serializer.SerializeJson(refused, false)).ConfigureAwait(false);
+            return true;
         }
 
         private async Task SendRemovedAsync(HttpContextBase ctx, Armada.Core.ApiSurface.RetiredSurfaceEntry entry, int statusCode)

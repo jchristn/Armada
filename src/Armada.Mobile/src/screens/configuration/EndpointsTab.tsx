@@ -23,6 +23,7 @@ import type { StatusTone } from '../../components/ui/StatusBadge';
 import { errorText, useLoad, useReloadOnFocus } from '../../resource/useLoad';
 import { LocalBody, LocalMasterDetail, scopeBadge, useLocalSelection, useViewer } from './common';
 import { authTypeLabel, endpointFields, endpointPayload, endpointSecretLabel, endpointValidate, endpointValues, type AuthModelEndpoint } from './endpointForm';
+import { fixed } from '@dashboard/lib/numbers';
 
 function healthTone(e: ModelEndpoint): StatusTone {
   return e.healthStatus === 'Healthy' ? 'success' : e.healthStatus === 'Unhealthy' ? 'failed' : 'cancelled';
@@ -94,7 +95,7 @@ function EndpointDetail({ id, inSheet, onEdit, onDuplicate, onDelete, onChanged 
       <ActionBar>
         {canManage || editable ? <Button label={t('Validate Now')} busy={validating} style={resourceStyles.action} onPress={() => void validate()} testID="endpoint-validate" /> : null}
         {editable ? <Button label={t('Edit')} variant="secondary" style={resourceStyles.action} onPress={() => onEdit(e)} /> : null}
-        {editable ? <Button label={t('Duplicate')} variant="secondary" style={resourceStyles.action} onPress={() => onDuplicate(e)} /> : null}
+        {editable ? <Button label={t('Duplicate|verb')} variant="secondary" style={resourceStyles.action} onPress={() => onDuplicate(e)} /> : null}
         <Button label={t('View JSON')} variant="ghost" style={resourceStyles.action} onPress={() => setJsonOpen(true)} />
         {editable ? <Button label={t('Delete')} variant="danger" style={resourceStyles.action} onPress={() => onDelete(e)} /> : null}
       </ActionBar>
@@ -134,7 +135,7 @@ function EndpointDetail({ id, inSheet, onEdit, onDuplicate, onDelete, onChanged 
       </FieldCard>
       <FieldCard title={t('Health')} testID="endpoint-health">
         <Field label={t('Status')} value={t(e.healthStatus)} />
-        <Field label={t('Uptime')} value={`${e.uptimePercentage.toFixed(1)}%`} />
+        <Field label={t('Uptime')} value={`${fixed(e.uptimePercentage, 1)}%`} />
         <Field label={t('History Span')} value={formatHealthSpan(e.firstHealthCheckUtc)} />
         <Field label={t('Consecutive OK')} value={e.consecutiveSuccesses} />
         <Field label={t('Consecutive Fail')} value={e.consecutiveFailures} />
@@ -266,7 +267,7 @@ export function EndpointsTab() {
             onPress={() => selection.open(e.id)}
             actions={editable ? [
               { key: 'edit', label: t('Edit'), icon: 'create-outline', onPress: () => { setDuplicateSource(null); setEditing(e); } },
-              { key: 'duplicate', label: t('Duplicate'), icon: 'copy-outline', onPress: () => duplicate(e) },
+              { key: 'duplicate', label: t('Duplicate|verb'), icon: 'copy-outline', onPress: () => duplicate(e) },
               { key: 'delete', label: t('Delete'), icon: 'trash-outline', tone: 'danger', onPress: () => remove(e) },
             ] : []}
           />

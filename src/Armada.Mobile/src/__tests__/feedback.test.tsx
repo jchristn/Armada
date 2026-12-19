@@ -16,6 +16,7 @@ import { ApprovalsProvider } from '../notifications/ApprovalsContext';
 import { NotificationProvider } from '../notifications/NotificationContext';
 import { canAct, parsePushData } from '../push/payload';
 import { LineageDetail } from '../screens/operations/LineageDetail';
+import { MissionFindings } from '../screens/operations/LineageFeedback';
 import { EmployeeSummary } from '../screens/organization/EmployeeSummary';
 import { SocketProvider } from '../socket/SocketContext';
 import { socketFactory, type FakeSocket } from '../test/fakeSocket';
@@ -76,6 +77,7 @@ async function show(url: string, employee: Record<string, unknown> = EMPLOYEE) {
     '(approvals)/_layout': ApprovalsLayout,
     '(approvals)/inbox': InboxRoute,
     '(work)/lineages/[id]': () => <LineageDetail id="lin_1" />,
+    findings: () => <MissionFindings missionId="msn_1" />,
     employee: () => <EmployeeSummary employee={employee as never} employees={[]} />,
     '(work)/missions/[id]': () => <Text>Mission screen</Text>,
   }, { initialUrl: url });
@@ -215,6 +217,25 @@ describe('a lineage tells its feedback (AG-7.32)', () => {
     expect(screen.getByText(/back and forth with nothing new/)).toBeTruthy();
     await press('lineage-finding-fnd_1');
     await waitFor(() => expect(screen.getByTestId('finding-decision')).toHaveTextContent(/Decided by Director.*The finding is dropped. It has a default/));
+  });
+});
+
+describe('a mission names what reviewers found in it', () => {
+  const FINDING = { id: 'fnd_1', state: 'Open', subjectKind: 'Change', severity: 'Blocking', scenario: 'The call can hang.', file: 'http.cs', line: 12, authorEmployeeName: 'Judge', disposition: null, disputeUpheld: null, createdUtc: '2026-12-01T00:00:00Z' };
+
+  it('lists the findings', async () => {
+    api.enumerateFindings.mockResolvedValue(page([FINDING]));
+    await show('/findings');
+    await waitFor(() => expect(screen.getByTestId('mission-finding-fnd_1')).toHaveTextContent(/The call can hang/));
+    expect(api.enumerateFindings).toHaveBeenCalledWith(expect.objectContaining({ missionId: 'msn_1' }));
+    expect(screen.getByTestId('mission-findings')).toHaveTextContent(/1 in all, 1 not settled yet/);
+  });
+
+  it('takes no room without any', async () => {
+    api.enumerateFindings.mockResolvedValue(page([]));
+    await show('/findings');
+    await waitFor(() => expect(api.enumerateFindings).toHaveBeenCalled());
+    expect(screen.queryByTestId('mission-findings')).toBeNull();
   });
 });
 

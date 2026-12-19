@@ -20,7 +20,8 @@ armada remote accept "Outside Reviewer"
 ```
 
 A remote employee is an employee with runtime kind `Remote`, a protocol (`A2A` or `Mcp`), an endpoint, the Agent Card
-Armada uses, and a credential: the ID of a secret in the vault that Armada sends to that agent as its bearer token.
+Armada uses, and a credential: the ID of a secret in the vault that Armada sends to that agent as its bearer token. Whoever names a secret here decides where
+its value goes, so only a signed-in tenant admin may, and never a secret that Armada holds for itself.
 
 - **The card** is fetched from `/.well-known/agent-card.json` under the tenant's outbound address policy (see
   docs/VAULT.md): public addresses, and the private networks a tenant admin allowed with `PUT /api/v1/outbound/allowed-networks`. A signed card is checked; a signature that does not
@@ -94,8 +95,8 @@ PUT /api/v1/employees/{id}/mcp-tool   { "ToolName": "ask_reviewer", "Description
 The owner of an employee, or an admin, offers it on the Admiral's MCP server. Its tool is named `employee_` and its
 handle unless renamed, never begins `armada_`, and never takes the name of one of the Admiral's tools. A person's own
 session sees the employees it may see that are offered, at most 20; a run sees none. Calling one takes `text` and
-creates the same task as any other question: an employee that runs turns answers it in its next turn, and a remote
-employee's agent answers it. The call waits up to `RemoteEmployees.ToolCallWaitSeconds` for the answer and otherwise
+creates the same task as any other question: an employee that runs turns (an executive, or one with the duty Manage) answers it in
+its next turn, and a remote employee's agent answers it. Another employee takes no questions, and the call says so. The call waits up to `RemoteEmployees.ToolCallWaitSeconds` for the answer and otherwise
 returns the task, to follow with `get_agent_task`.
 
 ## Hosted mode

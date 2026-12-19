@@ -74,7 +74,7 @@ export async function fetchAllReportEntries(runId: string, targetCount: number, 
 /** One Markdown document holding every vessel's report, with vessel name and status headings. */
 export function buildRunReportMarkdown(t: Translate, run: Pick<FleetActionRun, 'id' | 'actionName' | 'kind' | 'missionMode' | 'targetCount' | 'createdUtc'>, entries: ReportEntry[]): string {
   const lines: string[] = [`# ${run.actionName}`, ''];
-  lines.push(`- ${t('Run')}: ${run.id}`);
+  lines.push(`- ${t('Run|noun')}: ${run.id}`);
   if (run.kind === 'Mission' && run.missionMode) lines.push(`- ${t('Mission mode')}: ${t(MISSION_MODE_LABELS[run.missionMode])}`);
   lines.push(`- ${t('Targets')}: ${run.targetCount}`);
   lines.push(`- ${t('Created')}: ${run.createdUtc}`);

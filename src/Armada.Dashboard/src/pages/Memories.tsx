@@ -20,6 +20,7 @@ import { MEMORY_TYPES } from '../lib/configuration';
 import { reconcileServerPage, useListRequestGuard } from '../lib/serverPage';
 import { usePersistedPageSize } from '../lib/usePersistedPageSize';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
+import { fixed } from '../lib/numbers';
 
 const TYPES = MEMORY_TYPES;
 
@@ -209,7 +210,7 @@ export default function Memories() {
       key: 'salience', label: t('Salience'), sortKey: 'salience', headerTitle: t('Importance from 0.00 to 1.00 (default 0.50). Higher memories are recalled first when agents search memory.'), cellClassName: 'text-dim',
       clearFilter: () => setColFilter('salience', ''),
       filter: <input type="number" min={0} max={1} step={0.05} className="col-filter" aria-label={t('Minimum salience')} title={t('Show only memories with at least this salience.')} value={colFilters.salience} onChange={e => setColFilter('salience', e.target.value)} placeholder={t('Min')} />,
-      render: (m) => m.salience.toFixed(2),
+      render: (m) => fixed(m.salience, 2),
     },
     {
       key: 'visibility', label: t('Visibility'), sortKey: 'visibility', headerTitle: t('Tenant-wide memories are recalled for everyone in the tenant; personal ones only for their owner.'),
@@ -231,7 +232,7 @@ export default function Memories() {
       key: 'actions', label: t('Actions'), headerTitle: t('Copy the memory ID, or delete the memory.'), fixed: true, interactive: true, className: 'text-right',
       render: (m) => (
         <ActionMenu id={`memory-${m.id}`} items={[
-          { label: 'Duplicate', title: 'Edit a new memory before saving. Its ID, key and agent history are not reused.', onClick: () => openDuplicate(m) },
+          { label: 'Duplicate|verb', title: 'Edit a new memory before saving. Its ID, key and agent history are not reused.', onClick: () => openDuplicate(m) },
           { label: 'View JSON', onClick: () => setJsonData({ open: true, title: `${t('Memory')}: ${m.id}`, data: m }) },
           { label: 'Delete', danger: true, onClick: () => setConfirm({ open: true, id: m.id }) },
         ]} />

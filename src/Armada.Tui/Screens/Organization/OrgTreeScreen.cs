@@ -64,7 +64,7 @@ namespace Armada.Tui.Screens.Organization
                 List<KeyValuePair<string, string>> hints = new List<KeyValuePair<string, string>>();
                 if (Tree.Current != null)
                 {
-                    hints.Add(new KeyValuePair<string, string>("Enter", "Open"));
+                    hints.Add(new KeyValuePair<string, string>("Enter", "Open|verb"));
                     hints.Add(new KeyValuePair<string, string>("Left/Right", "Collapse or expand"));
                     hints.Add(new KeyValuePair<string, string>("+ -", "Expand or collapse all"));
                     if (Active()) hints.Add(new KeyValuePair<string, string>("n m f Del", "Hire, move, freeze, retire"));
@@ -99,7 +99,7 @@ namespace Armada.Tui.Screens.Organization
         {
             Func<bool> any = () => Tree.Current != null;
             Func<bool> signedIn = () => Context.Session.IsSignedIn;
-            Actions.Add(new OpsScreenAction("open", "Open", () => { if (Tree.Current != null) Open(Tree.Current.Employee); }, "enter", any));
+            Actions.Add(new OpsScreenAction("open", "Open|verb", () => { if (Tree.Current != null) Open(Tree.Current.Employee); }, "enter", any));
             Actions.Add(new OpsScreenAction("hire", "Hire", Hire, "n", () => signedIn() && (Tree.Current == null || Active())));
             Actions.Add(new OpsScreenAction("move", "Move To", Move, "m", () => signedIn() && Active()));
             Actions.Add(new OpsScreenAction("freeze", "Freeze", Freeze, "f", () => signedIn() && Active()));

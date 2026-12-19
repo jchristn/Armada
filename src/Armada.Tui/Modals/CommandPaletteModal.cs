@@ -193,7 +193,7 @@ namespace Armada.Tui.Modals
             Match m = _Id.Match(q);
             if (!m.Success || !EntityRoutes.TryGetValue(m.Groups[1].Value, out string? prefix)) return Enumerable.Empty<SelectOption<PaletteEntry>>();
             string target = prefix + q;
-            PaletteEntry entry = new PaletteEntry("entity", T("Open") + " " + q, target, () => navigate(target));
+            PaletteEntry entry = new PaletteEntry("entity", T("Open|verb") + " " + q, target, () => navigate(target));
             return new List<SelectOption<PaletteEntry>> { new SelectOption<PaletteEntry>(entry, entry.Title, target) };
         }
 

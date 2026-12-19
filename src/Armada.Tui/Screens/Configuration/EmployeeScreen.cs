@@ -273,7 +273,7 @@ namespace Armada.Tui.Screens.Configuration
             AddAction("freeze", "Freeze", () => { if (Entity != null) new FreezeDialogs(Context).Ask(FreezeDialogs.ForEmployee(Entity.Id, Entity.Name)); }, () => Entity != null && Entity.Status != EmployeeStatusEnum.Retired);
             AddAction("retire", "Retire", RequestRetire, () => Entity != null && !Entity.IsBuiltIn && CanEditEmployee(), "delete");
             AddAction("restore", "Bring back", () => new OrgTreeDialogs(Context).Restore(Entity!, Reload), () => Entity != null && OrgTreeDialogs.CanRestore(Context.Session, Entity), "u");
-            AddAction("duplicate", "Duplicate", () => { if (Entity != null) EmployeeForms.Duplicate(Context, Entity); }, () => Entity != null);
+            AddAction("duplicate", "Duplicate|verb", () => { if (Entity != null) EmployeeForms.Duplicate(Context, Entity); }, () => Entity != null);
             AddAction("open-prompt", "Open Backing Prompt", OpenTemplate, () => ActivePanel != "definition" && !String.IsNullOrEmpty(Entity?.PromptTemplateName));
             AddAction("open-template", "Open Full Template", OpenTemplate, () => ActivePanel == "definition" && Template != null);
             AddJsonAction();

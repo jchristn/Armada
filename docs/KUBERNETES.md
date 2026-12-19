@@ -31,6 +31,7 @@ does) and answers health checks at `GET /proxy-api/v1/status/health`.
 - [Settings](#settings)
 - [Upgrades](#upgrades)
 - [Backups](#backups)
+- [Check a deployment](#check-a-deployment)
 - [Validation](#validation)
 
 ## Architecture on a cluster
@@ -302,6 +303,30 @@ To restore the Admiral from a backup ZIP, `POST /api/v1/restore` it and restart 
 (`kubectl -n armada delete pod armada-admiral-0`). To restore PostgreSQL, `pg_restore --clean` into the database pod
 while the service that uses it is scaled to 0. Volume snapshots (CSI `VolumeSnapshot`) are a good addition where the
 storage class supports them; take them with the Admiral scaled to 0 or rely on the SQLite backup above.
+
+## Check a deployment
+
+`scripts/common/smoke-deployment.sh` asks a running deployment what its clients ask: health, the dashboard, sign-in, the
+WebSocket, the Harbor link, MCP with and without a token, A2A, the standalone dashboard, the proxy and the portal. It needs
+`curl` and `python3`, and its exit status is the number of checks that failed.
+
+```bash
+ARMADA_SMOKE_PASSWORD='<admin password>' scripts/common/smoke-deployment.sh \
+  --admiral https://admiral.armada.example.com --mcp https://mcp.armada.example.com \
+  --dashboard https://dashboard.armada.example.com --proxy https://proxy.armada.example.com \
+  --portal https://portal.armada.example.com
+```
+
+Before the names have DNS, add `--connect <address of the ingress>:443`, and `--insecure` while the certificate is your own.
+Set `ARMADA_SMOKE_ENROLLMENT_CODE` to redeem the code of the Secret too: that uses it up.
+
+When something is missing:
+
+| You see | Why | What to do |
+|---|---|---|
+| The Admiral or onboarding waits, then ends with `The database cannot be used: ...` | PostgreSQL did not answer within two minutes, or refused the password | Look at the database pod and at its Secret. Kubernetes starts the pod again |
+| `Settings are not valid: ARMADA_ONBOARDING_PORT must be a number` | Your own manifest lets Kubernetes add variables for each Service | Set `enableServiceLinks: false` on the pod, as these manifests do |
+| `ContainerCreating` for long | A Secret is missing, often `armada-admiral-master-key` | `kubectl -n armada describe pod <name>` names it |
 
 ## Validation
 

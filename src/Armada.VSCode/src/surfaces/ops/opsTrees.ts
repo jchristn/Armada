@@ -508,7 +508,7 @@ function inboxItem(entry: InboxItem, index: number, idPrefix: string, now: Date)
   item.description = [isFeedbackKind(entry.kind) ? t(FEEDBACK_KIND_TEXT[entry.kind]) : undefined, request ? t(request === 'hire' ? REQUEST_TEXT.hireRequest : REQUEST_TEXT.retuneRequest) : undefined, entry.entityName ?? undefined, entry.expiresUtc ? tf('expires {{time}}', { time: formatAge(entry.expiresUtc, now) }) : undefined].filter(Boolean).join(' · ') || humanize(entry.kind);
   item.tooltip = md([`$(${inboxLook(entry.severity).icon}) **${escapeMd(inboxTitle(entry))}**`, escapeMd(inboxDetail(entry)), entry.entityId && code(entry.entityId)]);
   item.contextValue = `armadaInbox armadaInbox.${entry.kind}${entry.entityType ? ` armadaInbox.entity.${entry.entityType}` : ''}${entry.id ? ' armadaInbox.answerable' : ''}${request ? ` armadaInbox.request.${request}` : ''}`;
-  item.command = { command: OPEN_INBOX_ITEM_COMMAND, title: t('Open'), arguments: [entry] };
+  item.command = { command: OPEN_INBOX_ITEM_COMMAND, title: t('Open|verb'), arguments: [entry] };
   return item;
 }
 

@@ -87,7 +87,7 @@ namespace Armada.Tui.Screens.Kit
             FormView form = new FormView();
             InputField path = form.AddField("File path", new InputField(), hint);
             path.Validator = v => String.IsNullOrWhiteSpace(v) ? "A path is required." : null;
-            FormModal modal = new FormModal(title, form, context, "Open");
+            FormModal modal = new FormModal(title, form, context, "Open|verb");
             string? resolved = null;
             modal.Submit = () =>
             {

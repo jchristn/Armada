@@ -372,7 +372,7 @@ namespace Armada.Tui.Screens.Configuration
             AddAction("save", IsCreateMode ? "Create Workflow Profile" : "Save Changes", Save, () => CanManage);
             AddAction("preview", "Preview for Vessel", PreviewForVessel, () => Entity != null);
             AddJsonAction();
-            AddAction("duplicate", "Duplicate", () => { if (Entity != null) WorkflowProfileForms.Duplicate(Context, Entity); }, () => Entity != null && CanManage);
+            AddAction("duplicate", "Duplicate|verb", () => { if (Entity != null) WorkflowProfileForms.Duplicate(Context, Entity); }, () => Entity != null && CanManage);
             AddAction("delete", "Delete", RequestDelete, () => Entity != null && CanManage, "delete");
             AddAction("back", "Back", () => Context.Navigate("/configuration?tab=workflow-profiles"));
         }

@@ -81,7 +81,7 @@ namespace Armada.Tui.Approvals
         /// <returns>English label.</returns>
         public static string OpenLabel(InboxItem? inbox)
         {
-            return inbox?.Kind == InboxItemKinds.Escalation ? "Open the question" : "Open";
+            return inbox?.Kind == InboxItemKinds.Escalation ? "Open the question" : "Open|verb";
         }
 
         /// <summary>

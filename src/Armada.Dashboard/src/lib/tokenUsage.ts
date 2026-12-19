@@ -1,3 +1,5 @@
+import { atMost } from './numbers';
+
 /**
  * Token usage ranges. Bucket counts per range: hour = 2/min (120), day = 4/hour (96), week = 12/day (84),
  * month = 4/day (120), 3 months = 1/day (90), 12 months = 1/week (53).
@@ -39,16 +41,11 @@ export function computeYTicks(max: number): number[] {
   return ticks;
 }
 
-function trimZero(value: number): string {
-  const fixed = value.toFixed(1);
-  return fixed.endsWith('.0') ? fixed.slice(0, -2) : fixed;
-}
-
 /** Compact token count: 1.2K, 3M, 4.5B. */
 export function formatTokens(value: number): string {
   const abs = Math.abs(value);
-  if (abs >= 1e9) return trimZero(value / 1e9) + 'B';
-  if (abs >= 1e6) return trimZero(value / 1e6) + 'M';
-  if (abs >= 1e3) return trimZero(value / 1e3) + 'K';
+  if (abs >= 1e9) return atMost(value / 1e9, 1) + 'B';
+  if (abs >= 1e6) return atMost(value / 1e6, 1) + 'M';
+  if (abs >= 1e3) return atMost(value / 1e3, 1) + 'K';
   return String(Math.round(value));
 }

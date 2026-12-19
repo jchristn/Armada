@@ -56,7 +56,7 @@ namespace Armada.Tui.Modals
         {
             _Service = service ?? throw new ArgumentNullException(nameof(service));
             _Clock = clock ?? throw new ArgumentNullException(nameof(clock));
-            FooterHint = " Enter " + T("Open") + "  m " + T("Mark all read") + "  x " + T("Clear") + "  Esc " + T("Close") + " ";
+            FooterHint = " Enter " + T("Open|verb") + "  m " + T("Mark all read") + "  x " + T("Clear") + "  Esc " + T("Close") + " ";
             MinContentWidth = 50;
             MaxContentWidth = 100;
         }

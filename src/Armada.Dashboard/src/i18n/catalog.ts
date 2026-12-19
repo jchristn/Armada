@@ -59,6 +59,17 @@ function getCatalogOrFallback(catalog: I18nCatalog | null | undefined): I18nCata
   return catalog ?? getFallbackCatalog();
 }
 
+/**
+ * One English word can need two translations: "Open" is an action on a button and a state in a table. The second use has
+ * its own catalog key, the word and what it is there ("Open|verb", "Review|noun"). English shows the word alone, and so
+ * does a locale without the key.
+ */
+const WORD_WITH_USE = /^(\s*[A-Z][a-z]+)\|(?:verb|noun|work)(\s*)$/;
+
+function withoutUse(text: string): string {
+  return text.replace(WORD_WITH_USE, '$1$2');
+}
+
 function getPack(locale: string, catalog: I18nCatalog | null | undefined): LocalePack {
   return getCatalogOrFallback(catalog).locales[locale] ?? {};
 }
@@ -97,7 +108,7 @@ function translateExactPhrase(locale: string, value: string, catalog: I18nCatalo
   if (locale === PSEUDO_LOCALE) {
     const source = usageSelectionMessages[value] ?? storageMessages[value];
     if (source) return pseudoLocalize(source);
-    return isCatalogMessage(value, catalog) ? pseudoLocalize(value) : null;
+    return isCatalogMessage(value, catalog) ? pseudoLocalize(withoutUse(value)) : null;
   }
   const pack = getPack(locale, catalog);
   return pack.phrases?.[value] ?? pack.sections?.[value] ?? null;
@@ -473,7 +484,7 @@ function applyDynamicPatterns(locale: string, text: string, catalog: I18nCatalog
 export function translateText(locale: string, text: string, catalog: I18nCatalog | null | undefined): string {
   if (text.startsWith('usageSelection.')) return translateExactPhrase(locale, text, catalog) ?? translateText(locale, usageSelectionMessages[text] ?? text, catalog);
   if (text.startsWith('storage.')) return translateExactPhrase(locale, text, catalog) ?? translateText(locale, storageMessages[text] ?? storageMessages['storage.unavailable'], catalog);
-  if (!text || locale === 'en') return text;
+  if (!text || locale === 'en') return withoutUse(text);
   const trimmed = text.trim();
   if (!trimmed) return text;
 
@@ -488,7 +499,7 @@ export function translateText(locale: string, text: string, catalog: I18nCatalog
     if (exactToken) return preserveWhitespace(text, exactToken);
   }
 
-  return text;
+  return withoutUse(text);
 }
 
 export function interpolate(template: string, params?: Record<string, string | number | null | undefined>): string {

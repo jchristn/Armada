@@ -5,6 +5,7 @@ import type {
   HarborMetricsRange,
   HarborTokenBucket,
 } from 'armada-ai-client/types/models';
+import { fixed } from './numbers';
 
 /**
  * Pure helpers for the per-Harbor charts (GET /api/v1/harbors/{id}/metrics). The Admiral computes every number; these
@@ -108,7 +109,7 @@ export function formatDurationMs(value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return '-';
   if (value < 1000) return `${Math.round(value)}ms`;
   const seconds = value / 1000;
-  if (seconds < 60) return `${seconds.toFixed(1)}s`;
+  if (seconds < 60) return `${fixed(seconds, 1)}s`;
   const totalSeconds = Math.round(seconds);
   const minutes = Math.floor(totalSeconds / 60);
   if (minutes < 60) return `${minutes}m ${totalSeconds % 60}s`;

@@ -15,6 +15,7 @@ import {
   PROMPT_VARIANTS, RECOVERY_FIELDS, TIERS, TIMEOUT_FIELDS, capabilityLabel, formToUpdate, profileToForm, servedContextLabel, validateProfileForm,
   type ModelProfileForm, type TriState,
 } from '../lib/modelProfiles';
+import { fixed } from '../lib/numbers';
 
 const TIER_TIP = 'Tier routing uses for captains on this profile when the captain has no explicit tier. Blank classifies them from the model name. A suggested tier never changes routing until applied here or from its Needs You alert.';
 const TEMPLATE_TIP = 'Employee prompt variant the profile renders. Blank picks one from the served context: Compact below 32K tokens, Lean below 64K, else Current.';
@@ -150,7 +151,7 @@ export default function ModelProfileDetail() {
         <div className="detail-field"><span className="detail-label">{t('Last probed')}</span><span>{profile.capabilities.probedUtc ? formatDateTime(profile.capabilities.probedUtc) : '-'}</span></div>
         <div className="detail-field">
           <span className="detail-label" title={t('Output speed from the newest probe run. Slow models get longer timeouts by default.')}>{t('Speed')}</span>
-          <span>{profile.speed.tokensPerSecond != null ? t('{{rate}} tokens/s', { rate: profile.speed.tokensPerSecond.toFixed(1) }) : '-'}
+          <span>{profile.speed.tokensPerSecond != null ? t('{{rate}} tokens/s', { rate: fixed(profile.speed.tokensPerSecond, 1) }) : '-'}
             {profile.speed.firstOutputMs != null && <span className="text-dim"> {t('(first output {{ms}} ms)', { ms: profile.speed.firstOutputMs })}</span>}
           </span>
         </div>
@@ -178,7 +179,7 @@ export default function ModelProfileDetail() {
       </table>
 
       <h3 title={t('Timeouts for missions on this model. A slow model gets longer timeouts from its measured speed unless an override is set.')}>{t('Timeouts')}</h3>
-      {timeouts && timeouts.speedScale !== 1 && <p className="text-dim">{t('Measured speed scales the global timeouts by {{scale}}.', { scale: timeouts.speedScale.toFixed(2) })}</p>}
+      {timeouts && timeouts.speedScale !== 1 && <p className="text-dim">{t('Measured speed scales the global timeouts by {{scale}}.', { scale: fixed(timeouts.speedScale, 2) })}</p>}
       <table className="table compact-table">
         <thead><tr><th>{t('Setting')}</th><th>{t('Override')}</th><th>{t('In effect')}</th><th>{t('Source')}</th></tr></thead>
         <tbody>

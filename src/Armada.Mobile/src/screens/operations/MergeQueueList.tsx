@@ -89,7 +89,7 @@ export function MergeQueueList({ onSelect, selectedId }: OperationsListProps) {
   const processOne = (id: string) => ask({
     title: t('Process Entry'),
     message: t('Process merge entry {{id}} now?', { id }),
-    confirmLabel: t('Process'),
+    confirmLabel: t('Process|verb'),
     onConfirm: () => run(() => processMergeEntry(id), t('Merge entry {{id}} processing started.', { id }), 'success', t('Process failed.')),
   });
   const cancelOne = (id: string) => ask({
@@ -200,7 +200,7 @@ export function MergeQueueList({ onSelect, selectedId }: OperationsListProps) {
             onToggle={selection.toggle}
             onStartSelect={selection.start}
             actions={[
-              { key: 'process', label: t('Process'), icon: 'play-outline', onPress: () => processOne(item.id) },
+              { key: 'process', label: t('Process|verb'), icon: 'play-outline', onPress: () => processOne(item.id) },
               { key: 'cancel', label: t('Cancel'), icon: 'stop-circle-outline', onPress: () => cancelOne(item.id) },
               ...(item.missionId ? [
                 { key: 'diff', label: t('Diff'), icon: 'git-compare-outline' as const, onPress: () => setView({ kind: 'diff', missionId: item.missionId!, title: t('Mission {{id}}...', { id: item.missionId!.substring(0, 8) }) }) },

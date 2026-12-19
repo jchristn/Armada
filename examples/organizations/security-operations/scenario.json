@@ -1,0 +1,128 @@
+{
+  "story": "An advisory arrives. The analyst finds two of three repositories affected, the same fix goes to both with a review, and a person lands each.",
+  "fleets": ["Product"],
+  "vessels": [
+    {"name": "api", "fleet": "Product", "files": {"deps.txt": "parser 4.1.0\n"}},
+    {"name": "web", "fleet": "Product", "files": {"deps.txt": "parser 4.1.0\n"}},
+    {"name": "site", "fleet": "Product", "files": {"deps.txt": "markdown 2.0.0\n"}}
+  ],
+  "captains": [
+    {"name": "security", "runtime": "ClaudeCode"},
+    {"name": "analyst", "runtime": "Codex"},
+    {"name": "patch-1", "runtime": "ClaudeCode"},
+    {"name": "patch-2", "runtime": "ClaudeCode"},
+    {"name": "review-1", "runtime": "ClaudeCode"},
+    {"name": "review-2", "runtime": "ClaudeCode"}
+  ],
+  "steps": [
+    {
+      "title": "An advisory arrives",
+      "delivery": {
+        "authority": ["Dispatch"],
+        "trigger": "advisories",
+        "kind": "Webhook",
+        "target": "StandingOrder",
+        "order": "Advisories",
+        "payload": {"advisory": "EX-2026-0007", "package": "parser", "fixed": "4.2.1"}
+      },
+      "parts": [
+        {
+          "who": "Security Lead",
+          "when": "EX-2026-0007",
+          "do": [
+            {"call": "create_mission", "with": {"title": "Does EX-2026-0007 touch us", "description": "Which repositories of the fleet Product use parser below 4.2.1: api, web, site?", "employee": "Advisory Analyst", "duty": "Research", "workspaceKind": "Scratch", "vesselId": "{{vessel:api}}"}},
+            {"call": "armada_submit_wake_outcome", "with": {"outcome": "Acted", "summary": "An analysis of EX-2026-0007 runs."}},
+            {"say": "The analysis runs."}
+          ]
+        },
+        {
+          "who": "Advisory Analyst",
+          "do": [
+            {"call": "armada_submit_report", "with": {"summary": "api and web use parser 4.1.0 and are affected. site does not use it.", "body": "deps.txt names 4.1.0 in api and web. The smallest fixed version is 4.2.1.", "sources": [{"title": "The maker's advisory", "url": "https://example.com/advisories/EX-2026-0007"}], "confidence": "high"}},
+            {"say": "Submitted."}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The same fix in both",
+      "ask": "Security Lead",
+      "text": "The analysis is done. Go on.",
+      "answer": "The fix runs in api and web.",
+      "parts": [
+        {
+          "who": "Security Lead",
+          "do": [
+            {"call": "dispatch", "with": {"title": "Move parser to 4.2.1 in api", "vesselId": "{{vessel:api}}", "pipeline": "Reviewed", "missions": [{"title": "Move parser to 4.2.1 in api", "description": "Change parser from 4.1.0 to 4.2.1 in deps.txt, build and run the tests."}]}},
+            {"call": "dispatch", "with": {"title": "Move parser to 4.2.1 in web", "vesselId": "{{vessel:web}}", "pipeline": "Reviewed", "missions": [{"title": "Move parser to 4.2.1 in web", "description": "Change parser from 4.1.0 to 4.2.1 in deps.txt, build and run the tests."}]}},
+            {"call": "create_memory", "with": {"memoryScope": "Employee", "key": "EX-2026-0007", "summary": "api and web affected, site not", "content": "EX-2026-0007: api and web are being moved to parser 4.2.1. site does not use parser."}},
+            {"say": "The fix runs in api and web. site is not affected."}
+          ]
+        },
+        {
+          "who": "Patch Engineer",
+          "when": "4.2.1 in api",
+          "do": [
+            {"commit": "deps.txt", "content": "parser 4.2.1\n"},
+            {"call": "armada_submit_result", "with": {"status": "complete", "summary": "Moved parser to 4.2.1."}},
+            {"say": "Done."}
+          ]
+        },
+        {
+          "who": "Patch Engineer",
+          "when": "4.2.1 in web",
+          "do": [
+            {"commit": "deps.txt", "content": "parser 4.2.1\n"},
+            {"call": "armada_submit_result", "with": {"status": "complete", "summary": "Moved parser to 4.2.1."}},
+            {"say": "Done."}
+          ]
+        },
+        {
+          "who": "Security Reviewer",
+          "when": "4.2.1 in api",
+          "do": [
+            {"call": "armada_submit_verdict", "with": {"verdict": "PASS", "correctness": "Read deps.txt and compared it with the request: parser is 4.2.1.", "blastRadius": "The change touches deps.txt and nothing that reads it behaves differently.", "sourceFidelity": "The request asks for this one change. The diff holds it and nothing that was not asked for.", "evidence": {"checksRun": ["git show --stat"], "inspectedFiles": ["deps.txt"]}}},
+            {"say": "Passed."}
+          ]
+        },
+        {
+          "who": "Security Reviewer",
+          "when": "4.2.1 in web",
+          "do": [
+            {"call": "armada_submit_verdict", "with": {"verdict": "PASS", "correctness": "Read deps.txt and compared it with the request: parser is 4.2.1.", "blastRadius": "The change touches deps.txt and nothing that reads it behaves differently.", "sourceFidelity": "The request asks for this one change. The diff holds it and nothing that was not asked for.", "evidence": {"checksRun": ["git show --stat"], "inspectedFiles": ["deps.txt"]}}},
+            {"say": "Passed."}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "A person lands one",
+      "decide": {"kind": "proposal", "contains": null, "option": "approve"},
+      "parts": []
+    },
+    {
+      "title": "And the other",
+      "decide": {"kind": "proposal", "contains": null, "option": "approve"},
+      "parts": []
+    },
+    {
+      "title": "The scan finds nothing new",
+      "wake": "Weekly scan",
+      "parts": [
+        {
+          "who": "Security Lead",
+          "do": [
+            {"call": "file_report", "with": {"kind": "Status", "health": "Healthy", "audience": "Owner", "title": "EX-2026-0007 is fixed in api and web", "body": "Both repositories use parser 4.2.1. site does not use it."}},
+            {"call": "armada_submit_wake_outcome", "with": {"outcome": "Quiet", "summary": "No other dependency has a known problem."}},
+            {"say": "Nothing new."}
+          ]
+        }
+      ]
+    }
+  ],
+  "end": {
+    "missions": {"Advisory Analyst": 1, "Patch Engineer": 2, "Security Reviewer": 2},
+    "wakes": {"Acted": 1, "Quiet": 1},
+    "reports": ["EX-2026-0007 is fixed in api and web"]
+  }
+}

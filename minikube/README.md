@@ -25,7 +25,8 @@ On Windows run `start.bat`, `stop.bat`, `reset.bat` and `urls.bat` the same way.
 start.sh uses the minikube profile `armada` (`MINIKUBE_PROFILE`), enables the `ingress` addon, and starts the node
 with the Calico CNI so the NetworkPolicies are enforced (`MINIKUBE_CNI` changes it). It builds the four images with
 `minikube image build`, tagged with the release tag of the base manifests. `--load` loads images you already built in
-Docker instead, and `--skip-images` uses what is in minikube.
+Docker instead, and `--skip-images` uses what is in minikube. With less than 6 GB for the node, build the images in
+Docker and use `--load`: a build inside a 4 GB node filled its memory and did not finish in our run.
 
 | Script | Does |
 |---|---|
@@ -54,6 +55,9 @@ in another terminal (it asks for your password to bind port 80) and use `127.0.0
 | Proxy | `http://proxy.armada.test/` |
 
 Sign in to the Admiral as `admin@armada` with the password from `secrets.yaml`.
+
+To check all of it at once, run `scripts/common/smoke-deployment.sh`
+([how](../docs/KUBERNETES.md#check-a-deployment)).
 
 ## Connect the onboarding service
 

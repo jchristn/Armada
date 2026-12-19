@@ -9,6 +9,7 @@ namespace Test.Shared.Infrastructure
     using System.Threading.Tasks;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Secrets;
     using Armada.Runtimes;
     using Armada.Server;
     using SyslogLogging;
@@ -61,17 +62,19 @@ namespace Test.Shared.Infrastructure
         }
 
         /// <summary>
-        /// Replace the server's Claude Code runtime with this stub for the life of the server.
+        /// Replace runtimes of the server with this stub for the life of the server.
         /// </summary>
         /// <param name="server">In-process server.</param>
         /// <param name="behavior">Script.</param>
-        public static void Install(ArmadaServer server, StubCaptainBehavior behavior)
+        /// <param name="runtimes">The runtimes: Claude Code when none is named.</param>
+        public static void Install(ArmadaServer server, StubCaptainBehavior behavior, params AgentRuntimeEnum[] runtimes)
         {
             if (server == null) throw new ArgumentNullException(nameof(server));
             if (behavior == null) throw new ArgumentNullException(nameof(behavior));
             LoggingModule logging = new LoggingModule();
             logging.Settings.EnableConsole = false;
-            server.RuntimeFactory.Override(AgentRuntimeEnum.ClaudeCode, () => new StubCaptainRuntime(logging, behavior));
+            foreach (AgentRuntimeEnum runtime in runtimes.Length == 0 ? new[] { AgentRuntimeEnum.ClaudeCode } : runtimes)
+                server.RuntimeFactory.Override(runtime, () => new StubCaptainRuntime(logging, behavior));
         }
 
         #endregion
@@ -323,7 +326,8 @@ namespace Test.Shared.Infrastructure
             {
                 string? dir = Path.GetDirectoryName(logFilePath);
                 if (!String.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-                File.AppendAllLines(logFilePath, lines);
+                // As the runtimes write it: without the values that a run received.
+                File.AppendAllLines(logFilePath, lines.ConvertAll(line => DeliveredSecrets.Redact(line)!));
             }
             catch (IOException)
             {

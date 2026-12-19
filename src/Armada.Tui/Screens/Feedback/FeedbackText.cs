@@ -67,6 +67,19 @@ namespace Armada.Tui.Screens.Feedback
         }
 
         /// <summary>
+        /// What a finding came to, in English: who won when it was argued, else its answer, else its state.
+        /// </summary>
+        /// <param name="finding">Finding.</param>
+        /// <returns>Text for the catalog.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="finding"/> is null.</exception>
+        public static string Outcome(Finding finding)
+        {
+            ArgumentNullException.ThrowIfNull(finding);
+            if (finding.DisputeUpheld.HasValue) return finding.DisputeUpheld.Value ? "The finding stands" : "The finding is dropped";
+            return finding.Disposition == null || finding.State == FindingStateEnum.Disputed ? State(finding.State) : Disposition(finding.Disposition);
+        }
+
+        /// <summary>
         /// What became of a finding, in English.
         /// </summary>
         /// <param name="disposition">Disposition, or null.</param>

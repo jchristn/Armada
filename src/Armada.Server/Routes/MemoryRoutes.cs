@@ -108,6 +108,8 @@ namespace Armada.Server.Routes
 
                 try
                 {
+                    // Who asked for a note is what Armada saw, not what the request says.
+                    request.RequestedByUserId = null;
                     Memory saved = await _Memories.UpsertAsync(ctx, request).ConfigureAwait(false);
                     req.Http.Response.StatusCode = 201;
                     return saved;

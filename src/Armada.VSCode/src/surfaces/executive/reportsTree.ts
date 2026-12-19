@@ -40,7 +40,7 @@ export function reportItem(report: Report): vscode.TreeItem {
     escapeMarkdown(`${kind}, ${author}. ${t(health.text)}.`),
     report.issues?.length ? `${t('Open problems')}:\n${report.issues.slice(0, 5).map((line) => `- ${escapeMarkdown(line)}`).join('\n')}` : '',
   ].filter(Boolean).join('\n\n'));
-  item.command = { command: 'armada.report.open', title: t('Open'), arguments: [report.id] };
+  item.command = { command: 'armada.report.open', title: t('Open|verb'), arguments: [report.id] };
   item.contextValue = 'armadaReport';
   return item;
 }

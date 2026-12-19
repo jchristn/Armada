@@ -106,7 +106,7 @@ namespace Armada.Tui.Screens.Operations
             get
             {
                 List<KeyValuePair<string, string>> hints = new List<KeyValuePair<string, string>>();
-                hints.Add(new KeyValuePair<string, string>("Enter", "Open"));
+                hints.Add(new KeyValuePair<string, string>("Enter", "Open|verb"));
                 hints.Add(new KeyValuePair<string, string>(".", "Actions"));
                 if (!Filters.IsEmpty) hints.Add(new KeyValuePair<string, string>("/", "Filter"));
                 foreach (OpsScreenAction a in ScreenActions.Where(a => a.Key != null && a.Available).Take(3))

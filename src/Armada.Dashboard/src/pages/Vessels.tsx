@@ -327,7 +327,7 @@ export default function Vessels() {
           { label: 'View Detail', title: 'Open the vessel page with its settings, readiness, missions and docks.', onClick: () => navigate(`/vessels/${v.id}`) },
           { label: v.modelContext && v.modelContext.trim().length > 0 ? 'Refine Context' : 'Build Context', title: 'Launch a captain to study the repository and write or refine its Model Context. Takes a few minutes and uses model tokens.', onClick: () => setBuildContextVessel(v) },
           { label: 'Edit', title: 'Open the Edit Vessel form for this vessel.', onClick: () => openEdit(v) },
-          { label: 'Duplicate', title: 'Create a copy of this vessel with the same settings and paths, then open it for editing. Change the name and paths before using both.', onClick: () => void handleDuplicate(v) },
+          { label: 'Duplicate|verb', title: 'Create a copy of this vessel with the same settings and paths, then open it for editing. Change the name and paths before using both.', onClick: () => void handleDuplicate(v) },
           { label: 'View JSON', title: 'Show the raw vessel record as JSON.', onClick: () => setJsonData({ open: true, title: `${t('Vessel')}: ${v.name}`, data: v }) },
           { label: 'Delete', title: 'Delete this vessel after you confirm, with its missions, docks and Armada-managed bare clone. Your working directory is never touched.', danger: true, onClick: () => handleDelete(v.id, v.name) },
         ]} />

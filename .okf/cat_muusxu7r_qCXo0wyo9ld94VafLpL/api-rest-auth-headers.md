@@ -1,17 +1,19 @@
 ---
 type: "Reference"
 title: "REST authentication headers and authorization tiers (client view)"
-description: "Send Authorization: Bearer <credential token> (recommended), X-Token: <session token from POST /api/v1/authenticate, 24h>, or X-Api-Key: <local API key, deprecated>; tiers NoAuthRequired, Authenticated, TenantAdmin, AdminOnly; 401 unauthenticated, 403 role, 404 cross-tenant, 429 locked out."
-timestamp: "2026-10-05T05:48:20.5070870Z"
+description: "Send Authorization: Bearer <personal token> (scripts) or X-Token: <session from POST /api/v1/authenticate>; X-Api-Key is gone since 2.0.0. Some acts also need X-Armada-Elevation. 401 unauthenticated, 403 role or person, 404 cross-tenant, 429 locked out."
+timestamp: "2026-12-19T12:00:00.0000000Z"
 created: "2026-10-05T05:48:19.9752220Z"
 slug: "api-rest-auth-headers"
 category: "cat_muusxu7r_qCXo0wyo9ld94VafLpL"
 links: ["security-identities", "route-authorization-registry", "login-rate-limiting", "api-rest-error-response"]
-version: "1"
+version: "2"
 salience: "0.5"
 ---
-Client contract (docs/REST_API.md Authentication; enforcement and identity details are in the security category: [[security-identities]], [[route-authorization-registry]], [[login-rate-limiting]]).
-- Authorization: Bearer <token>: 64-char credential token tied to tenant+user; returned in full only by POST /api/v1/credentials, masked (****last4) on reads; seeded "default" works until the admin password changes.
-- X-Token: <session token>: AES-256-CBC self-contained token (tenant, user, expiry) from POST /api/v1/authenticate {Email, Password, TenantId}; 24-hour lifetime; used by the dashboard and TUI.
-- X-Api-Key: <key>: deprecated; the local "ak_..." key in settings.json maps to the synthetic global admin (used by the CLI).
-NoAuthRequired routes: GET /api/v1/status/health, POST /api/v1/authenticate, POST /api/v1/tenants/lookup, POST /api/v1/onboarding (self-registration, off by default). Other tiers: Authenticated (reads and own-resource writes; POST .../enumerate routes need only auth), TenantAdmin (operational writes: dispatch, captains, check runs, fleet actions, import...), AdminOnly (tenants, server stop/restart/rebuild/rollback/reset, backup/restore). Failures: 401 NotAuthorized, 403 Forbidden (includes the forced password change state), 404 for objects in another tenant, 429 SlowDown with Retry-After when the account/address is locked. GET /api/v1/whoami returns the caller identity; PUT /api/v1/account/password changes it. Thread-scoped Ask tokens are refused on REST.
+Client contract (docs/REST_API.md#authentication; identities in [[security-identities]], enforcement in [[route-authorization-registry]], lockout in [[login-rate-limiting]]).
+- Authorization: Bearer <token>: a personal token (`armada token create`, POST /api/v1/credentials). Shown once.
+- X-Token: <session>: from POST /api/v1/authenticate {Email, Password, TenantId}; 24 hours, or 30 days for the CLI and TUI. DELETE /api/v1/account/session ends it.
+- X-Armada-Elevation: beside a session, for acts that need the person: POST /api/v1/account/elevate with the password. It ends access.elevationMinutes (15) after its last use. Without it: 403 with Data.Code ElevationRequired; a token gets PersonOnly.
+- X-Api-Key was removed in 2.0.0 and answers 401 with the replacement.
+
+Harness tokens and run tokens are for MCP only; REST answers 401. Tiers: NoAuthRequired, Authenticated, TenantAdmin, AdminOnly; docs/api-surface-2.0.json gives the tier of every route. Failures: 401, 403, 404 for a record of another tenant, 429 with Retry-After while an account or address is locked.

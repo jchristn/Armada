@@ -12,3 +12,10 @@ it('names the missions that go on after a cancel, and is silent when everything 
   expect(said).toContain('\n- Wire the gate\nAnd one more.');
   expect(said).toContain('One waiting mission could not be cancelled. Try again. It is landing.');
 });
+
+it('adds up several cancels', () => {
+  const one = result({ continuingMissions: 1, continuing: [{ id: 'msn_1', title: 'Wire the gate', status: 'InProgress' }] as never });
+  const two = result({ continuingMissions: 2, continuing: [{ id: 'msn_2', title: '', status: 'Review' }] as never });
+  expect(voyageRemainder(t, one, null, two)).toMatch(/^3 missions go on[\s\S]*\n- Wire the gate\n- msn_2\nAnd one more\.$/);
+  expect(voyageRemainder(t, result({}), null)).toBeNull();
+});

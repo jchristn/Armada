@@ -133,7 +133,7 @@ export default function Voyages() {
     setConfirm({
       open: true,
       title: t('Cancel Selected Voyages'),
-      message: t('Cancel {{count}} selected voyage(s)?', { count: table.selected.length }),
+      message: `${t('Cancel {{count}} selected voyage(s)?', { count: table.selected.length })} ${t('Missions that wait are cancelled. Missions that already run go on.')}`,
       onConfirm: async () => {
         setConfirm(c => ({ ...c, open: false }));
         const ids = [...table.selected];

@@ -55,7 +55,7 @@ export async function treePage<T>(view: TabbableView<T>): Promise<DetailPage> {
     }
     const heading = [labelOf(item), descriptionOf(item)].filter(Boolean).join(' · ');
     const link = linkOf(item);
-    if (link) items.unshift({ label: t('Open'), description: labelOf(item), link });
+    if (link) items.unshift({ label: t('Open|verb'), description: labelOf(item), link });
     sections.push({ kind: 'list', title: heading, items, empty: t('Nothing here.') });
   }
   if (loose.length) sections.unshift({ kind: 'list', title: view.title, items: loose });

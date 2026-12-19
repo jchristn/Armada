@@ -749,7 +749,7 @@ namespace Test.Shared.Suites.Tui
                     AssertTrue(host.PumpUntil(() => TuiToasts.Has(host, NotificationSeverityEnum.Warning, "Permission needed: Bash: git push origin main")), "toast\n" + host.Screen());
                     AssertEqual(1, arrived, "attention (bell and OS notification)");
                     ToastEntry toast = host.Tui.Context.Notifications.ActiveToasts().First(t => t.Text.Contains("Permission needed", StringComparison.Ordinal));
-                    AssertEqual("Open", toast.ActionLabel, "Open action");
+                    AssertEqual("Open|verb", toast.ActionLabel, "Open action");
                 }
 
                 AskFixtures fx = CliThread(out CliPermissionRequest pending);

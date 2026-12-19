@@ -45,9 +45,11 @@ namespace Test.Shared.Suites.Services
                 new TestCaseDescriptor(_Suite, "errors_name_the_line", "A broken manifest is refused with the line of each error and what to do", ct => ErrorsAsync(), tags: negative),
                 new TestCaseDescriptor(_Suite, "writes_and_reads_back", "A manifest written out reads back the same, instructions and odd text included, and starts with the schema comment", ct => RoundTripAsync(), tags: unit),
                 new TestCaseDescriptor(_Suite, "schema_matches_the_reader", "The JSON Schema names the fields and values the reader takes, at every level", ct => SchemaAsync(), tags: unit),
-                new TestCaseDescriptor(_Suite, "hand_written_examples_validate", "AG-3.32: every manifest in docs/ORG_MANIFESTS.md and examples/organizations validates", ct => ExamplesAsync(), tags: unit),
+                new TestCaseDescriptor(_Suite, "hand_written_examples_validate", "AG-3.32: every manifest in docs/ORG_MANIFESTS.md, GETTING_STARTED.md and examples/organizations validates", ct => ExamplesAsync(), tags: unit),
                 new TestCaseDescriptor(_Suite, "person_applies_and_reverts", "A person's apply hires, changes and moves with revisions of origin Manifest, lists asks for authority on the checklist, applies twice as once, and reverts", PersonAsync, tags: stored),
+                new TestCaseDescriptor(_Suite, "missing_skill_and_no_instructions", "A skill the Admiral lacks goes on the checklist and is attached by the next apply; an entry without instructions is hired for a duty that has no template of its own", SkillAsync, tags: stored),
                 new TestCaseDescriptor(_Suite, "run_files_what_it_may_not_do", "A run of an employee without Hire and Retune files every step as one request, and never creates an executive", RunAsync, tags: stored),
+                new TestCaseDescriptor(_Suite, "executive_asks_first", "AG-12.4: a person whose client needs an elevation is asked before anything is written, and the apply then creates the executive and its team", ExecutiveAsksFirstAsync, tags: stored),
                 new TestCaseDescriptor(_Suite, "standing_orders_and_envelopes", "Standing orders and envelopes are set, exported, applied twice as once, changed and reverted, and a run without authority asks for them", WorkAsync, tags: stored),
                 new TestCaseDescriptor(_Suite, "template_fills_the_entry", "An entry that names an employee template gets its title, duties and instructions, and an unknown template is an error on its line", TemplateAsync, tags: stored),
                 new TestCaseDescriptor(_Suite, "export_leaves_remote_out", "AG-3.33: a remote employee is not exported as a local one, and the notes name it", RemoteLeftOutAsync, tags: stored),
@@ -181,10 +183,10 @@ namespace Test.Shared.Suites.Services
         private static Task ExamplesAsync()
         {
             string root = ApiSurfaceFiles.FindRepositoryRoot();
-            string guide = File.ReadAllText(Path.Combine(root, "docs", "ORG_MANIFESTS.md")).Replace("\r\n", "\n");
+            string guide = (File.ReadAllText(Path.Combine(root, "docs", "ORG_MANIFESTS.md")) + File.ReadAllText(Path.Combine(root, "GETTING_STARTED.md"))).Replace("\r\n", "\n");
             List<string> texts = Regex.Matches(guide, "```yaml\n(.*?)```", RegexOptions.Singleline).Select(m => m.Groups[1].Value).ToList();
             AssertTrue(texts.Count >= 1, "the guide holds a manifest");
-            texts.AddRange(Directory.GetFiles(Path.Combine(root, "examples", "organizations"), "*.yaml").Select(File.ReadAllText));
+            texts.AddRange(Directory.GetFiles(Path.Combine(root, "examples", "organizations"), "*.yaml", SearchOption.AllDirectories).Select(File.ReadAllText));
             AssertTrue(texts.Count >= 2, "and the examples folder one");
             foreach (string text in texts)
             {
@@ -270,6 +272,25 @@ namespace Test.Shared.Suites.Services
             AssertContains("Outside Judge is a remote employee", String.Join("|", export.Notes));
         }
 
+        private static async Task SkillAsync(CancellationToken ct)
+        {
+            using IsolatedTestDatabase isolated = await IsolatedTestDatabase.CreateAsync("manifestskill", token: ct);
+            using DatabaseDriver db = await OpenAsync(isolated, ct);
+            AuthContext person = Person();
+            Services services = new Services(db);
+            ManifestApplyRequest request = new ManifestApplyRequest { Manifest = _Head + "employees:\n  - name: Publisher\n    duties: [Release]\n    skills: [House style]\n" };
+            ManifestApply first = await services.Manifests.ApplyAsync(person, request, ct);
+            AssertEqual(ManifestApplyStatusEnum.Applied, first.Status, String.Join(" | ", first.Steps.Select(s => s.Kind + " " + s.Outcome + " " + s.Message)));
+            AssertTrue(first.Checklist.Any(c => c.Kind == ManifestChecklistKindEnum.Skill && c.Text.Contains("House style", StringComparison.Ordinal)), "the checklist names the skill");
+            Employee hired = (await db.Employees.ReadByNameAsync(Constants.DefaultTenantId, "Publisher", ct))!;
+            AssertFalse(String.IsNullOrEmpty(hired.PromptTemplateName), "it has a template");
+
+            await db.Skills.CreateAsync(new Skill { TenantId = Constants.DefaultTenantId, Name = "House style", Description = "How we write.", Content = "Short sentences." }, ct);
+            ManifestPlan second = await services.Manifests.PreviewAsync(person, request, ct);
+            AssertEqual("SetSkills", String.Join(",", second.Steps.Select(s => s.Kind)), "the next apply attaches it");
+            AssertFalse(second.Checklist.Any(c => c.Kind == ManifestChecklistKindEnum.Skill));
+        }
+
         private static async Task RunAsync(CancellationToken ct)
         {
             using IsolatedTestDatabase isolated = await IsolatedTestDatabase.CreateAsync("manifestrun", token: ct);
@@ -292,6 +313,26 @@ namespace Test.Shared.Suites.Services
             AssertEqual(ManifestChecklistKindEnum.Approval, apply.Checklist.Last().Kind);
             AssertNull(await db.Employees.ReadByNameAsync(Constants.DefaultTenantId, "Helper", ct), "nothing was hired");
             await ThrowsAsync<UnauthorizedAccessException>(() => services.Manifests.ApplyAsync(new AuthContext { IsAuthenticated = true, TenantId = Constants.DefaultTenantId, MissionId = "msn_x", EmployeeId = executive.Id }, new ManifestApplyRequest { Manifest = text }, ct), "a mission applies nothing");
+        }
+
+        private static async Task ExecutiveAsksFirstAsync(CancellationToken ct)
+        {
+            using IsolatedTestDatabase isolated = await IsolatedTestDatabase.CreateAsync("manifestexecutive", token: ct);
+            using DatabaseDriver db = await OpenAsync(isolated, ct);
+            Services services = new Services(db);
+            AuthContext caller = Person();
+            caller.CredentialClient = CredentialClientEnum.Cli;
+            ManifestApplyRequest request = new ManifestApplyRequest { Manifest = _Head + "employees:\n  - name: Product\n    executive: true\n    instructions: Lead.\n  - name: Builder\n    manager: Product\n    instructions: Build.\n" };
+
+            await ThrowsAsync<PersonOnlyException>(() => services.Manifests.ApplyAsync(caller, request, ct), "no elevation");
+            AssertEqual(0L, (await services.Manifests.EnumerateAsync(caller, new EnumerationQuery(), ct)).TotalRecords, "nothing was recorded");
+            AssertNull(await db.PromptTemplates.ReadByNameAsync(Constants.DefaultTenantId, "custom.product", ct), "no template was written");
+
+            caller.ElevatedUntilUtc = DateTime.UtcNow.AddMinutes(5);
+            ManifestApply apply = await services.Manifests.ApplyAsync(caller, request, ct);
+            AssertEqual(ManifestApplyStatusEnum.Applied, apply.Status, String.Join(" | ", apply.Steps.Select(s => s.Kind + " " + s.Outcome + " " + s.Message)));
+            Employee builder = (await db.Employees.ReadByNameAsync(Constants.DefaultTenantId, "Builder", ct))!;
+            AssertEqual((await db.Employees.ReadByNameAsync(Constants.DefaultTenantId, "Product", ct))!.Id, builder.ParentEmployeeId);
         }
 
         private static async Task WorkAsync(CancellationToken ct)

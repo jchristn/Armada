@@ -106,7 +106,7 @@ namespace Armada.Tui.Screens.Operations
             ScreenActions.Add(new OpsScreenAction("enqueue", "+ Enqueue", OpenEnqueue, "n"));
 
             RowActions.Add(new OpsAction<MergeEntry>("view", "View Detail", e => OpenRow(e), "o"));
-            RowActions.Add(new OpsAction<MergeEntry>("process", "Process", Process, "p"));
+            RowActions.Add(new OpsAction<MergeEntry>("process", "Process|verb", Process, "p"));
             RowActions.Add(new OpsAction<MergeEntry>("cancel", "Cancel", Cancel, "x"));
             RowActions.Add(new OpsAction<MergeEntry>("mission-diff", "Mission Diff", e => Ops.ViewDiff(e.MissionId!, Tr("Diff") + ": " + Tr("Mission") + " " + Short(e.MissionId!) + "..."), "d", e => !String.IsNullOrEmpty(e.MissionId)));
             RowActions.Add(new OpsAction<MergeEntry>("mission-log", "Mission Log", e => Ops.ViewLog(e.MissionId!, Tr("Log") + ": " + Tr("Mission") + " " + Short(e.MissionId!) + "..."), "l", e => !String.IsNullOrEmpty(e.MissionId)));
@@ -241,7 +241,7 @@ namespace Armada.Tui.Screens.Operations
                     Toast(NotificationSeverityEnum.Success, Tr("Merge entry {{id}} processing started.", LocalizationArgs.Of("id", e.Id)));
                     Refresh();
                 }, null, ex => ShowMessage(FailureText.Of(Context.Loc, "Process failed.", ex)));
-            }, "Process");
+            }, "Process|verb");
         }
 
         private void Cancel(MergeEntry e)

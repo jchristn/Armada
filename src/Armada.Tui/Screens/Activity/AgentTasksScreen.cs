@@ -146,7 +146,7 @@ namespace Armada.Tui.Screens.Activity
         /// <inheritdoc />
         protected override IEnumerable<ActionMenuItem> RowMenu(AgentTask row)
         {
-            List<ActionMenuItem> items = new List<ActionMenuItem> { new ActionMenuItem("Open", () => OnActivate(row), "Enter") };
+            List<ActionMenuItem> items = new List<ActionMenuItem> { new ActionMenuItem("Open|verb", () => OnActivate(row), "Enter") };
             if (!String.IsNullOrEmpty(row.EmployeeId)) items.Add(new ActionMenuItem("Open Employee", () => Context.Navigate("/employees/" + Uri.EscapeDataString(row.EmployeeId))));
             if (!String.IsNullOrEmpty(row.LineageId)) items.Add(new ActionMenuItem("Open Lineage", () => Context.Navigate("/lineages/" + Uri.EscapeDataString(row.LineageId))));
             if (!AgentTaskStates.IsFinal(row.State)) items.Add(new ActionMenuItem("Cancel Task", () => Cancel(Context, row, Refresh), "X") { Destructive = true });

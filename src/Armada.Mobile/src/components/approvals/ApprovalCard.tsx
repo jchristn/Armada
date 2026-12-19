@@ -109,7 +109,7 @@ function ProposalApproval({ item, target, onChanged }: { item: InboxItem; target
 
   return (
     <View style={styles.inner}>
-      <ItemHeader item={item} openLabel={target.conversationId ? inboxActionLabel(t, item) : t('Open')} />
+      <ItemHeader item={item} openLabel={target.conversationId ? inboxActionLabel(t, item) : t('Open|verb')} />
       {proposal ? (
         <ProposalCard proposal={proposal} detail={detail} onDecided={(next) => { setProposal(next); onChanged(); }} argumentsOpen />
       ) : state === 'loading' ? (
@@ -156,7 +156,7 @@ function ReviewApproval({ item, target, onChanged }: { item: InboxItem; target: 
 
   return (
     <View style={styles.inner}>
-      <ItemHeader item={item} openLabel={t('Open')} />
+      <ItemHeader item={item} openLabel={t('Open|verb')} />
       <CliPermissionCountdown expiresUtc={item.expiresUtc} active timeoutDecision={item.timeoutDecision ?? undefined} />
       {isPlan ? <PlanSlices missionId={target.missionId} /> : null}
       <DecisionStatus decision={decision} />
@@ -304,7 +304,7 @@ export function InterventionCard({ item, onChanged }: ApprovalCardProps) {
   return (
     <View testID={`intervention-${item.kind}-${item.entityId ?? ''}`} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, borderLeftColor: colors[severityColor(item.severity)] }]}>
       <View style={styles.inner}>
-        <ItemHeader item={item} openLabel={t('Open')} />
+        <ItemHeader item={item} openLabel={t('Open|verb')} />
         {item.kind === INBOX_KINDS.keyExpiry ? <AppText variant="caption">{t('Replace the key on a computer. A key is never typed or shown on a phone.')}</AppText> : null}
         <DecisionStatus decision={decision} />
         <View style={styles.actions}>

@@ -30,6 +30,7 @@ import { spacing } from '../../theme/typography';
 import { RequestActivityChart } from './RequestActivityChart';
 import { RequestDetailView, replayHref } from './RequestDetail';
 import { usePagedLoad } from './usePagedLoad';
+import { fixed } from '@dashboard/lib/numbers';
 
 const PAGE_SIZE = 50;
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
@@ -157,9 +158,9 @@ export function RequestsTab() {
     <>
       <StatRow stats={[
         { label: t('Total Requests'), value: s ? s.totalCount.toLocaleString() : '...' },
-        { label: t('Success Rate'), value: s ? `${s.successRate.toFixed(1)}%` : '...' },
+        { label: t('Success Rate'), value: s ? `${fixed(s.successRate, 1)}%` : '...' },
         { label: t('Failures'), value: s ? s.failureCount.toLocaleString() : '...', tone: s && s.failureCount > 0 ? 'danger' : undefined },
-        { label: t('Average Duration'), value: s ? `${s.averageDurationMs.toFixed(2)} ms` : '...' },
+        { label: t('Average Duration'), value: s ? `${fixed(s.averageDurationMs, 2)} ms` : '...' },
       ]} />
       <FieldCard title={t('Activity')} testID="request-activity">
         <View style={styles.chart}>
@@ -212,7 +213,7 @@ export function RequestsTab() {
               testID={`request-row-${entry.id}`}
               icon={selecting ? (isSelected ? 'checkbox' : 'square-outline') : undefined}
               title={`${entry.method} ${entry.route}`}
-              subtitle={[entry.principalDisplay || t('Anonymous'), `${entry.durationMs.toFixed(2)} ms`, `${formatBytes(entry.requestSizeBytes)} / ${formatBytes(entry.responseSizeBytes)}`].join(' \u2022 ')}
+              subtitle={[entry.principalDisplay || t('Anonymous'), `${fixed(entry.durationMs, 2)} ms`, `${formatBytes(entry.requestSizeBytes)} / ${formatBytes(entry.responseSizeBytes)}`].join(' \u2022 ')}
               accessory={(
                 <View style={styles.accessory}>
                   <StatusBadge label={String(entry.statusCode)} tone={entry.isSuccess ? 'success' : 'failed'} />

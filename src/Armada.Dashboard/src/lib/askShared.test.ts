@@ -81,6 +81,6 @@ describe('inboxKinds', () => {
 
   it('labels the open action per kind', () => {
     expect(inboxActionLabel(t, { kind: 'proposal' })).toBe('Open conversation');
-    expect(inboxActionLabel(t, { kind: 'failed' })).toBe('Open');
+    expect(inboxActionLabel(t, { kind: 'failed' })).toBe('Open|verb');
   });
 });

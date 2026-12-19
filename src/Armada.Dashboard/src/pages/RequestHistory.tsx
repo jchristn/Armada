@@ -44,6 +44,7 @@ import {
 import { reconcileServerPage, useListRequestGuard } from '../lib/serverPage';
 import { usePersistedPageSize } from '../lib/usePersistedPageSize';
 import RequestHistoryChart from '../components/activity/RequestHistoryChart';
+import { fixed } from '../lib/numbers';
 
 type FiltersState = RequestHistoryFilters;
 
@@ -290,7 +291,7 @@ export default function RequestHistory() {
       key: 'status', label: t('Status'), headerTitle: t('HTTP status code returned. Green is success, red is a failure.'),
       render: (entry) => <span className={`request-status-pill ${entry.isSuccess ? 'success' : 'error'}`}>{entry.statusCode}</span>,
     },
-    { key: 'duration', label: t('Duration'), headerTitle: t('Time the Admiral took to handle the request, in milliseconds.'), cellClassName: 'cell-nowrap', render: (entry) => `${entry.durationMs.toFixed(2)} ms` },
+    { key: 'duration', label: t('Duration'), headerTitle: t('Time the Admiral took to handle the request, in milliseconds.'), cellClassName: 'cell-nowrap', render: (entry) => `${fixed(entry.durationMs, 2)} ms` },
     {
       key: 'payloads', label: t('Payloads'), headerTitle: t('Request body size / response body size.'), cellClassName: 'cell-nowrap',
       render: (entry) => `${formatBytes(entry.requestSizeBytes)} / ${formatBytes(entry.responseSizeBytes)}`,
@@ -341,7 +342,7 @@ export default function RequestHistory() {
         </div>
         <div className="card request-summary-card" title={t('Share of those requests that returned a success status.')}>
           <div className="card-label">{t('Success Rate')}</div>
-          <div className="card-value"><LoadingValue loading={summaryFirstLoad}>{`${(summary?.successRate || 0).toFixed(1)}%`}</LoadingValue></div>
+          <div className="card-value"><LoadingValue loading={summaryFirstLoad}>{`${fixed(summary?.successRate || 0, 1)}%`}</LoadingValue></div>
           <div className="card-detail text-dim">{t('Based on visible summary range')}</div>
         </div>
         <div className="card request-summary-card" title={t('Requests in the activity range that returned an error status, 4xx or 5xx.')}>
@@ -351,7 +352,7 @@ export default function RequestHistory() {
         </div>
         <div className="card request-summary-card" title={t('Mean time the Admiral took per request in the activity range, in milliseconds.')}>
           <div className="card-label">{t('Average Duration')}</div>
-          <div className="card-value"><LoadingValue loading={summaryFirstLoad}>{`${(summary?.averageDurationMs || 0).toFixed(2)} ms`}</LoadingValue></div>
+          <div className="card-value"><LoadingValue loading={summaryFirstLoad}>{`${fixed(summary?.averageDurationMs || 0, 2)} ms`}</LoadingValue></div>
           <div className="card-detail text-dim">{t('Across summary buckets')}</div>
         </div>
       </div>
@@ -558,7 +559,7 @@ export default function RequestHistory() {
                   </div>
                   <div className="request-detail-summary-item" title={t('Time the Admiral took to handle the request, in milliseconds.')}>
                     <span>{t('Duration')}</span>
-                    <strong>{detailRecord.entry.durationMs.toFixed(2)} ms</strong>
+                    <strong>{fixed(detailRecord.entry.durationMs, 2)} ms</strong>
                   </div>
                   <div className="request-detail-summary-item" title={t('When the Admiral received the request.')}>
                     <span>{t('Captured')}</span>

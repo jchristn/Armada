@@ -211,7 +211,7 @@ namespace Armada.Tui.Widgets
             if (!(focused is ITextEntry entry && entry.AcceptsText))
             {
                 if (focused is SelectField<string>) hints.Add(new KeyHint("Enter", "Choose"));
-                else if (focused is TriStateField || focused is CheckField) hints.Add(new KeyHint("Space", "Change"));
+                else if (focused is TriStateField || focused is CheckField) hints.Add(new KeyHint("Space", "Change|verb"));
                 else if (focused is ButtonRow || focused is Button) hints.Add(new KeyHint("Enter", "Press"));
             }
 

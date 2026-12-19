@@ -129,7 +129,7 @@ export function FleetsTab() {
               testID={`fleet-swipe-${item.name}`}
               actions={[
                 { key: 'edit', label: t('Edit'), icon: 'create-outline', onPress: () => setForm({ open: true, fleet: item }) },
-                { key: 'duplicate', label: t('Duplicate'), icon: 'copy-outline', onPress: () => void duplicate(item) },
+                { key: 'duplicate', label: t('Duplicate|verb'), icon: 'copy-outline', onPress: () => void duplicate(item) },
                 { key: 'json', label: t('View JSON'), icon: 'code-slash-outline', onPress: () => setJson(item) },
                 { key: 'delete', label: t('Delete'), icon: 'trash-outline', tone: 'danger', onPress: () => setConfirm({ kind: 'one', fleet: item }) },
               ]}

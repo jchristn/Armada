@@ -152,7 +152,7 @@ export function ProjectProfilesTab() {
         title={t('Resolve for vessel')}
         initial={{ vesselId: '' }}
         fields={() => [{ kind: 'select', key: 'vesselId', label: t('Vessel'), required: true, placeholder: t('Select a vessel...'), options: refs.vessels.map((x) => ({ value: x.id, label: x.name })) }]}
-        submitLabel={t('Open')}
+        submitLabel={t('Open|verb')}
         onClose={() => setResolving(false)}
         onSubmit={async (v) => {
           const resolved = await resolveProjectProfileForVessel(str(v, 'vesselId'));

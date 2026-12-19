@@ -20,7 +20,7 @@ namespace Armada.Core.Services
     /// it reaches a person. A manager that does not answer within the service time loses it to the next level. A person is never
     /// timed out and never answered for. Thread safe.
     /// </summary>
-    public sealed class ManagerEscalationService : IGuardEscalations
+    public sealed class ManagerEscalationService : IGuardEscalations, IDependencyQuestions
     {
         #region Public-Members
 
@@ -71,6 +71,8 @@ namespace Armada.Core.Services
 
         private const string _Header = "[ManagerEscalationService] ";
         private const string _FindingKey = "finding:";
+        private const string _DependencyKey = "dependency:";
+        internal const string StartWithout = "Start it without the change";
         internal const string AmendOnceMore = "Amend the plan once more";
         internal const string KeepPlan = "Keep the plan";
         private const int _MaxSweep = 500;
@@ -452,6 +454,37 @@ namespace Armada.Core.Services
             }, planner, finding.AuthorEmployeeId, token).ConfigureAwait(false);
         }
 
+        /// <inheritdoc />
+        /// <exception cref="ArgumentNullException">waiting is null.</exception>
+        public async Task<bool> MayStartWithoutAsync(Mission waiting, string reason, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(waiting);
+            string key = _DependencyKey + waiting.DependsOnMissionId;
+            Escalation? asked = (await _Database.Escalations.EnumerateByMissionAsync(waiting.Id, token).ConfigureAwait(false))
+                .FirstOrDefault(e => e.QuestionKey == key && e.State != EscalationStateEnum.Cancelled);
+            if (asked != null)
+                return asked.State == EscalationStateEnum.Answered && asked.AnswerOption is int number && number >= 1 && number <= asked.Options.Count && asked.Options[number - 1].Label == StartWithout;
+
+            // No employee asks and none holds it: whether the work makes sense without the change is for a person to say.
+            await RaiseOwnAsync(new Escalation
+            {
+                TenantId = waiting.TenantId,
+                Question = Clip("Mission '" + waiting.Title + "' waits for a change that will not land. " + reason + " May it start without that change?", MaxTextLength),
+                Context = "To get the change after all, restart the mission it waits for. To give this one up, cancel it.",
+                Options = new List<EscalationOption>
+                {
+                    new EscalationOption { Label = StartWithout, Detail = "It no longer depends on the other mission and starts from the current target branch." },
+                    new EscalationOption { Label = "Keep it waiting", Detail = "It stays pending until the other mission lands." }
+                },
+                QuestionKey = key,
+                LineageId = waiting.LineageId,
+                MissionId = waiting.Id,
+                VoyageId = waiting.VoyageId,
+                UserId = waiting.UserId
+            }, null, null, token).ConfigureAwait(false);
+            return false;
+        }
+
         #endregion
 
         #region Internal-Methods
@@ -488,7 +521,7 @@ namespace Armada.Core.Services
             List<Escalation> raised = await _Database.Escalations.EnumerateByMissionAsync(missionId, token).ConfigureAwait(false);
             if (raised.Any(e => e.State == EscalationStateEnum.Open && e.Blocking)) return false;
             string note = "Your previous run ended while it waited for an answer. Its committed work is on this branch; continue from it rather than starting over.";
-            foreach (Escalation escalation in raised.Where(e => e.State == EscalationStateEnum.Answered).OrderBy(e => e.CreatedUtc))
+            foreach (Escalation escalation in raised.Where(e => e.State == EscalationStateEnum.Answered && !IsDependencyQuestion(e)).OrderBy(e => e.CreatedUtc))
                 note += "\n- You asked (" + escalation.Id + "): " + escalation.Question + "\n  " + await AnsweredByAsync(escalation, token).ConfigureAwait(false) + " answered: " + AnswerOf(escalation);
             return await _Waiting.ResumeAsync(missionId, MissionStatusEnum.AwaitingAnswer, note, token).ConfigureAwait(false);
         }
@@ -633,6 +666,7 @@ namespace Armada.Core.Services
             if (escalation.MissionId == null) return false;
             Mission? mission = await _Database.Missions.ReadAsync(escalation.MissionId, token).ConfigureAwait(false);
             if (mission == null || mission.Status == MissionStatusEnum.Cancelled) return true;
+            if (IsDependencyQuestion(escalation)) return mission.Status != MissionStatusEnum.Pending || escalation.QuestionKey != _DependencyKey + mission.DependsOnMissionId;
             return escalation.Blocking && MissionStateMachine.IsTerminal(mission.Status);
         }
 
@@ -640,12 +674,17 @@ namespace Armada.Core.Services
         {
             escalation.State = EscalationStateEnum.Cancelled;
             escalation.AnsweredUtc = _UtcNow();
-            EscalationStep step = new EscalationStep { Step = EscalationStepEnum.Cancelled, Text = "The mission that asked has ended.", CreatedUtc = escalation.AnsweredUtc.Value };
+            EscalationStep step = new EscalationStep { Step = EscalationStepEnum.Cancelled, Text = IsDependencyQuestion(escalation) ? "The mission no longer waits." : "The mission that asked has ended.", CreatedUtc = escalation.AnsweredUtc.Value };
             if (!await _Database.Escalations.TryUpdateAsync(escalation, escalation.HolderEmployeeId, step, token).ConfigureAwait(false)) return false;
             EscalationTelemetry.Count(escalation.Blocking, escalation.Level, EscalationStepEnum.Cancelled);
             await TraceAsync(escalation, token).ConfigureAwait(false);
             Changed(escalation);
             return true;
+        }
+
+        private static bool IsDependencyQuestion(Escalation escalation)
+        {
+            return escalation.QuestionKey != null && escalation.QuestionKey.StartsWith(_DependencyKey, StringComparison.Ordinal);
         }
 
         // Written when the wait is over, because an answer can take days.

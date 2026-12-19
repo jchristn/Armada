@@ -57,7 +57,7 @@ namespace Armada.Core.Services.Releases
                 Kind = RegistryKindEnum.GitHubReleases, Name = "GitHub Releases", KeyVariable = "GH_TOKEN", DeletedVersionReturns = true, ManyFiles = true,
                 KeyPageUrl = "https://github.com/settings/personal-access-tokens",
                 WithdrawalAct = "delete the release", Permanence = "A release can be deleted, but whoever downloaded a file keeps it.",
-                PublishCommand = "gh release view \"{tag}\" --repo \"{package}\" >/dev/null 2>&1 || gh release create \"{tag}\" --repo \"{package}\" --verify-tag --title \"{tag}\" --notes \"\"; gh release upload \"{tag}\" \"{artifact}\" --repo \"{package}\""
+                PublishCommand = "gh release view \"{tag}\" --repo \"{package}\" >/dev/null 2>&1 || gh release create \"{tag}\" --repo \"{package}\" --verify-tag{ghprerelease} --title \"{tag}\" --notes \"\"; gh release upload \"{tag}\" \"{artifact}\" --repo \"{package}\""
             },
             new RegistryKindRule
             {
@@ -220,9 +220,10 @@ namespace Armada.Core.Services.Releases
             ArgumentNullException.ThrowIfNull(registry);
             string url = push && !String.IsNullOrWhiteSpace(registry.PublishUrl) ? registry.PublishUrl! : registry.Url;
             if (registry.Kind == RegistryKindEnum.Oci && Uri.TryCreate(url, UriKind.Absolute, out Uri? address) && !address.IsFile) url = address.Authority + address.AbsolutePath.TrimEnd('/');
-            // npm refuses a prerelease without a tag, and under "latest" everyone who names no version would get it.
-            string npmTag = version.Split('+')[0].Contains('-', StringComparison.Ordinal) ? " --tag next" : "";
-            return template.Replace("{npmtag}", npmTag, StringComparison.Ordinal).Replace("{version}", Plain(version, "version"), StringComparison.Ordinal).Replace("{package}", Plain(package, "package"), StringComparison.Ordinal)
+            // npm refuses a prerelease without a tag, and under "latest" everyone who names no version would get it. GitHub shows
+            // the newest release that is not marked as a prerelease as the latest one.
+            bool prerelease = version.Split('+')[0].Contains('-', StringComparison.Ordinal);
+            return template.Replace("{npmtag}", prerelease ? " --tag next" : "", StringComparison.Ordinal).Replace("{ghprerelease}", prerelease ? " --prerelease" : "", StringComparison.Ordinal).Replace("{version}", Plain(version, "version"), StringComparison.Ordinal).Replace("{package}", Plain(package, "package"), StringComparison.Ordinal)
                 .Replace("{artifact}", Plain(artifact ?? "", "artifact"), StringComparison.Ordinal).Replace("{url}", Plain(url, "url"), StringComparison.Ordinal);
         }
 

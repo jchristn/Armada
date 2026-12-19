@@ -1,0 +1,271 @@
+{
+  "story": "A stranger's issue is sorted, specified, planned, built, reviewed for usability, tested, linted, judged and recorded, and a person lands it. The director gives three smaller tasks to the engineers on Codex, on a local model and to the writer. QA reports, and the VP files its weekly brief.",
+  "fleets": ["Product"],
+  "vessels": [{"name": "storefront", "fleet": "Product"}],
+  "logins": ["reviews"],
+  "captains": [
+    {"name": "claude-1", "runtime": "ClaudeCode"},
+    {"name": "claude-2", "runtime": "ClaudeCode"},
+    {"name": "codex-1", "runtime": "Codex"},
+    {"name": "local-1", "runtime": "Mux"},
+    {"name": "agy-1", "runtime": "Antigravity"},
+    {"name": "judge-1", "runtime": "ClaudeCode", "login": "reviews"}
+  ],
+  "skills": ["Code style", "Testing standard", "Documentation standard"],
+  "steps": [
+    {
+      "title": "An issue arrives",
+      "delivery": {
+        "authority": ["Dispatch"],
+        "trigger": "issues",
+        "kind": "GitHub",
+        "target": "StandingOrder",
+        "order": "Issues and pull requests",
+        "filter": "acme/storefront",
+        "event": "issues",
+        "payload": {
+          "action": "opened",
+          "repository": {"full_name": "acme/storefront"},
+          "issue": {
+            "number": 7,
+            "title": "The app closes when my cart is empty",
+            "body": "I open the checkout with an empty cart and the app closes.",
+            "html_url": "https://github.com/acme/storefront/issues/7",
+            "state": "open",
+            "labels": [{"name": "bug"}]
+          }
+        }
+      },
+      "parts": [
+        {
+          "who": "VP of Product",
+          "when": "acme/storefront",
+          "do": [
+            {"call": "create_mission", "with": {"title": "Sort issue 7", "description": "Sort this: the app closes when the cart is empty. https://github.com/acme/storefront/issues/7", "employee": "Triage Lead", "duty": "Triage", "workspaceKind": "None", "vesselId": "{{vessel:storefront}}"}},
+            {"call": "armada_submit_wake_outcome", "with": {"outcome": "Acted", "summary": "Issue 7 is being sorted."}},
+            {"say": "Issue 7 is being sorted."}
+          ]
+        },
+        {
+          "who": "Triage Lead",
+          "when": "Sort issue 7",
+          "do": [
+            {"call": "armada_submit_triage", "with": {"summary": "The app closes when the checkout opens with an empty cart.", "classification": "bug", "priority": "high", "duplicates": [], "routing": {"decision": "route", "target": "Engineering Director", "reason": "It stops people from buying."}}},
+            {"say": "Sorted."}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The whole pipeline works on it",
+      "ask": "VP of Product",
+      "text": "Fix issue 7 properly.",
+      "answer": "The team is on it.",
+      "parts": [
+        {
+          "who": "VP of Product",
+          "do": [
+            {"call": "dispatch", "with": {"title": "Empty cart", "vesselId": "{{vessel:storefront}}", "pipeline": "FullPipeline", "missions": [{"title": "The app closes when the cart is empty", "description": "Opening the checkout with an empty cart closes the app. It should say that the cart is empty."}]}},
+            {"say": "The team is on it. You land the change when it passed."}
+          ]
+        },
+        {
+          "who": "Product Lead",
+          "do": [
+            {"call": "armada_submit_result", "with": {"status": "complete", "summary": "REQ-1: opening the checkout with an empty cart shows a message. Check: the checkout stays closed.", "sections": [{"heading": "Product Vision", "body": "A person always learns what to do next, also with an empty cart."}, {"heading": "Use Cases", "body": "Somebody opens the checkout before they chose anything."}, {"heading": "Experience Requirements", "body": "REQ-1: the message says that the cart is empty, and the checkout stays closed."}, {"heading": "Validation", "body": "Open the checkout with an empty cart and with one item."}, {"heading": "Future Readiness", "body": "The same check suits a cart that becomes empty later. Not in this change."}]}},
+            {"say": "Done."}
+          ]
+        },
+        {
+          "who": "Software Architect",
+          "do": [
+            {"call": "armada_submit_plan", "with": {"contractVersion": 5, "requirements": ["REQ-1"], "decisions": ["An empty cart shows a message and does not open the checkout."], "missions": [{"title": "Refuse an empty cart", "description": "Outcome: opening the checkout with an empty cart shows a message. Components: src/checkout.txt (new). Approach: check before opening. Scope exclusions: the cart page. Invariants: a cart with items still opens. Uncertainties: none.", "kind": "implementation", "parent": null, "ownedPaths": ["src/checkout.txt"], "readsPaths": [], "waitForOtherMissions": false, "employee": "Senior Engineer", "decisionIndexes": [1], "validationCommands": ["sh check.sh"], "acceptanceCriteria": [{"id": "AC-1", "requirementIds": ["REQ-1"], "decisionIndexes": [1], "scenario": "Open the checkout with an empty cart", "expected": "A message, and the checkout stays closed", "verification": "tests/checkout.txt", "negativeCases": ["a cart with one item opens the checkout"]}]}]}},
+            {"say": "Planned."}
+          ]
+        },
+        {
+          "who": "Senior Engineer",
+          "do": [
+            {"commit": "src/checkout.txt", "content": "if empty: say 'Your cart is empty.'\n"},
+            {"call": "armada_submit_result", "with": {"status": "complete", "summary": "An empty cart shows a message."}},
+            {"say": "Done."}
+          ]
+        },
+        {
+          "who": "Usability Reviewer",
+          "do": [
+            {"say": "## Usability\nThe message says what happened and what to do next."},
+            {"say": "## Consistency\nIt reads like the other messages."},
+            {"say": "## Edge Cases\nA cart that becomes empty in another window shows the same message."},
+            {"say": "## Residual Risks\nNone."},
+            {"say": "[ARMADA:RESULT] COMPLETE"}
+          ]
+        },
+        {
+          "who": "QA Engineer",
+          "do": [
+            {"commit": "tests/checkout.txt", "content": "empty: refused\none item: opens\n"},
+            {"call": "armada_submit_result", "with": {"status": "complete", "summary": "An empty cart is refused, a cart with one item opens.", "sections": [{"heading": "Coverage Added", "body": "An empty cart and a cart with one item."}, {"heading": "Negative Paths", "body": "The empty cart does not open the checkout."}, {"heading": "Residual Risks", "body": "None."}]}},
+            {"say": "Done."}
+          ]
+        },
+        {
+          "who": "Lint Engineer",
+          "do": [
+            {"call": "armada_submit_result", "with": {"status": "complete", "summary": "No findings.", "sections": [{"heading": "Code Style", "body": "As the style guide says."}, {"heading": "Code Correctness", "body": "The check reads the cart once."}, {"heading": "Documentation", "body": "Nothing to add."}, {"heading": "Fixes Applied", "body": "None."}, {"heading": "Residual Issues", "body": "None."}]}},
+            {"say": "Done."}
+          ]
+        },
+        {
+          "who": "Quality Judge",
+          "do": [
+            {"call": "armada_submit_verdict", "with": {"verdict": "PASS", "correctness": "Read src/checkout.txt and compared it with the request: an empty cart shows a message.", "blastRadius": "The change touches src/checkout.txt and nothing that reads it behaves differently.", "sourceFidelity": "The request asks for this one change. The diff holds it and nothing that was not asked for.", "evidence": {"checksRun": ["git show --stat"], "inspectedFiles": ["src/checkout.txt"]}}},
+            {"say": "Passed."}
+          ]
+        },
+        {"who": "Recorder", "do": [{"say": "Nothing new to remember."}, {"say": "[ARMADA:RESULT] COMPLETE"}]}
+      ]
+    },
+    {
+      "title": "A person lands it",
+      "decide": {"kind": "proposal", "contains": null, "option": "approve"},
+      "parts": []
+    },
+    {
+      "title": "The director gives out smaller work",
+      "ask": "VP of Product",
+      "text": "Have the small things done as well.",
+      "answer": "The director has them.",
+      "parts": [
+        {
+          "who": "VP of Product",
+          "do": [
+            {"call": "assign_work", "with": {"employee": "Engineering Director", "kind": "Question", "title": "Three small things", "instructions": "Have these done: a limit on the size of a cart, a shorter title, and the help page for the empty cart. Tell me who does what."}},
+            {"say": "The director has them."}
+          ]
+        },
+        {
+          "who": "Engineering Director",
+          "when": "a limit on the size of a cart",
+          "do": [
+            {"call": "assign_work", "with": {"employee": "Engineer", "kind": "Mission", "title": "Limit the size of a cart", "vesselId": "{{vessel:storefront}}", "instructions": "A cart holds at most 100 items. Change src/limit.txt only."}},
+            {"call": "assign_work", "with": {"employee": "Local Engineer", "kind": "Mission", "title": "Shorten the title", "vesselId": "{{vessel:storefront}}", "instructions": "The title of the page is Shop. Change src/title.txt only."}},
+            {"call": "assign_work", "with": {"employee": "Technical Writer", "kind": "Mission", "title": "Help page for the empty cart", "vesselId": "{{vessel:storefront}}", "instructions": "Say in docs/checkout.txt what an empty cart does."}},
+            {"say": "The Engineer limits the cart, the Local Engineer shortens the title, the Technical Writer does the page."}
+          ]
+        },
+        {
+          "who": "Engineer",
+          "do": [
+            {"commit": "src/limit.txt", "content": "100\n"},
+            {"call": "armada_submit_result", "with": {"status": "complete", "summary": "A cart holds at most 100 items."}},
+            {"say": "Done."}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "A person lands the first, and the next one starts",
+      "decide": {"kind": "proposal", "contains": null, "option": "approve"},
+      "parts": [
+        {
+          "who": "Local Engineer",
+          "do": [
+            {"commit": "src/title.txt", "content": "Shop\n"},
+            {"call": "armada_submit_result", "with": {"status": "complete", "summary": "The title is Shop."}},
+            {"say": "Done."}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The second",
+      "decide": {"kind": "proposal", "contains": null, "option": "approve"},
+      "parts": [
+        {
+          "who": "Technical Writer",
+          "do": [
+            {"commit": "docs/checkout.txt", "content": "An empty cart does not open the checkout.\n"},
+            {"call": "armada_submit_result", "with": {"status": "complete", "summary": "The page says what an empty cart does."}},
+            {"say": "Done."}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "And the third",
+      "decide": {"kind": "proposal", "contains": null, "option": "approve"},
+      "parts": []
+    },
+    {
+      "title": "Quality reports",
+      "ask": "VP of Product",
+      "text": "Is the quality where it should be?",
+      "answer": "I asked the QA Lead.",
+      "parts": [
+        {
+          "who": "VP of Product",
+          "do": [
+            {"call": "assign_work", "with": {"employee": "QA Lead", "kind": "Question", "title": "Quality this week", "instructions": "What did the Judge send back this week, and what comes back twice?"}},
+            {"say": "I asked the QA Lead."}
+          ]
+        },
+        {
+          "who": "QA Lead",
+          "when": "send back this week",
+          "do": [
+            {"call": "file_report", "with": {"kind": "Status", "health": "Healthy", "audience": "Manager", "title": "Nothing came back this week", "body": "The Judge passed every change the first time."}},
+            {"say": "The Judge sent nothing back."}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The weekly brief",
+      "wake": "Weekly brief",
+      "parts": [
+        {
+          "who": "VP of Product",
+          "do": [
+            {"call": "file_report", "with": {"kind": "Brief", "health": "Healthy", "audience": "Owner", "title": "This week: the empty cart is fixed", "body": "Issue 7 is fixed and landed. Three small changes landed as well. Next: the dependency check on Monday."}},
+            {"call": "armada_submit_wake_outcome", "with": {"outcome": "Acted", "summary": "Filed the weekly brief."}},
+            {"say": "The brief is filed."}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The dependencies are fine",
+      "wake": "Weekly dependency check",
+      "parts": [
+        {
+          "who": "VP of Product",
+          "do": [
+            {"call": "armada_submit_wake_outcome", "with": {"outcome": "Quiet", "summary": "Every dependency is supported, and none has a known problem."}},
+            {"say": "Nothing to do."}
+          ]
+        }
+      ]
+    }
+  ],
+  "end": {
+    "idle": ["Release Engineer"],
+    "missions": {
+      "Triage Lead": 1,
+      "Product Lead": 1,
+      "Software Architect": 1,
+      "Senior Engineer": 1,
+      "Usability Reviewer": 1,
+      "QA Engineer": 1,
+      "Lint Engineer": 1,
+      "Quality Judge": 1,
+      "Recorder": 1,
+      "Engineer": 1,
+      "Local Engineer": 1,
+      "Technical Writer": 1
+    },
+    "wakes": {"Acted": 2, "Quiet": 1},
+    "runtimes": ["ClaudeCode", "Codex", "Mux", "Antigravity"],
+    "reports": ["Nothing came back this week", "This week: the empty cart is fixed"]
+  }
+}

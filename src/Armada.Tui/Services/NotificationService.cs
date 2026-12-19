@@ -274,7 +274,7 @@ namespace Armada.Tui.Services
                 string? route = entry.Route;
                 Action<string>? opener = RouteOpener;
                 bool actionable = route != null && opener != null;
-                Toast(entry.Severity, Render(entry), actionable ? "Open" : null, actionable ? () => opener!(route!) : null, route);
+                Toast(entry.Severity, Render(entry), actionable ? "Open|verb" : null, actionable ? () => opener!(route!) : null, route);
             }
 
             if (entry.Severity == NotificationSeverityEnum.Error) Attention(Render(entry));

@@ -155,7 +155,7 @@ namespace Armada.Tui.Screens.Operations
             Action("output", "View output", () => { FleetActionRunTargetSummary? t = Body.Grid.Current; if (t != null) OpenDrawer(t.Id); }, null, () => CurrentRun != null && CurrentRun.Kind == FleetActionKindEnum.Command && Body.Grid.Current != null, false);
             Action("copy-id", "Copy ID", () => Copy(RunId, "Run ID"), "y", null, false);
             Action("runs", "Runs", () => Context.Navigate("/fleet-actions?tab=runs"), null, null, false);
-            AddPanel("run", "Run", Body);
+            AddPanel("run", "Run|noun", Body);
             SubscribeCoalesced("voyage.changed", () => { if (CurrentRun != null && FleetActionLabels.IsRunActive(CurrentRun.Status) && !TargetDrawer.IsOpen) Load(); });
             Load();
         }

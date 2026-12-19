@@ -314,6 +314,7 @@ namespace Armada.Core.Services.Hiring
         // The hire itself. A manifest passes its note, so revision 1 says which apply it came from.
         internal async Task<AuthorityResult<HireResult>> HireAsync(AuthContext caller, HireRequest request, EmployeeChangeNote? manifest, CancellationToken token)
         {
+            using IDisposable held = await _Guard.Acts.AcquireAsync("hire:" + TenantOf(caller), token).ConfigureAwait(false);
             HirePlan plan = await PlanAsync(caller, request, token).ConfigureAwait(false);
             if (manifest != null && plan.Note != null)
             {

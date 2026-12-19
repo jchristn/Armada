@@ -89,7 +89,7 @@ export function PlaybookDetailView({ id, embedded, onDeleted, onChanged }: Playb
       {!canManage ? <Banner tone="info" title={t('You can view this playbook, but only tenant administrators can change it.')} /> : null}
       <ActionBar>
         {canManage ? <Button label={t('Edit')} icon="create-outline" style={resourceStyles.action} onPress={() => setEditing(true)} testID="playbook-edit" /> : null}
-        {canManage ? <Button label={t('Duplicate')} variant="secondary" style={resourceStyles.action} onPress={() => void duplicate()} /> : null}
+        {canManage ? <Button label={t('Duplicate|verb')} variant="secondary" style={resourceStyles.action} onPress={() => void duplicate()} /> : null}
         <Button label={t('View JSON')} variant="ghost" style={resourceStyles.action} onPress={() => setJsonOpen(true)} />
         {canManage ? <Button label={t('Delete')} variant="danger" style={resourceStyles.action} onPress={remove} /> : null}
       </ActionBar>
