@@ -268,7 +268,7 @@ The extension does not start an Admiral yet; start Armada yourself (for example 
 The extension keeps one WebSocket connection (`/ws`) per Admiral, subscribes once, and passes every event to the
 surfaces that listen (the black box, the Organization view, open pages). Every request and the socket carry the contract
 version in `X-Armada-Contract`, and the Admiral refuses another major. When the socket drops it reconnects after
-5 seconds, doubling up to 5 minutes, and meanwhile polls every `armada.liveUpdates.pollIntervalSeconds`. With `armada.liveUpdates.useWebSocket`
+up to 5 seconds, doubling to 5 minutes, and then reads everything again. Meanwhile it polls every `armada.liveUpdates.pollIntervalSeconds`. With `armada.liveUpdates.useWebSocket`
 off it only polls.
 
 ## Black box

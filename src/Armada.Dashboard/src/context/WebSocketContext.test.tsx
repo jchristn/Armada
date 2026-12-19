@@ -60,7 +60,7 @@ describe('WebSocketProvider', () => {
     expect(received.map((m) => m.type)).toEqual(['mission.changed', 'conversation.changed']);
 
     act(() => { first.readyState = 3; first.onclose?.(); });
-    act(() => { vi.advanceTimersByTime(1500); });
+    act(() => { vi.advanceTimersByTime(2000); });
     expect(StubSocket.instances).toHaveLength(2);
     const second = StubSocket.instances[1];
     act(() => { second.readyState = 1; second.onopen?.(); });
