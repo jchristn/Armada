@@ -1550,7 +1550,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-560 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+579 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 

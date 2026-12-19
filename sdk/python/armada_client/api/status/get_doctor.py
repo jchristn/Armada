@@ -42,9 +42,9 @@ def sync(
     Antigravity, black box storage, the migration ledger, the containment level harness entries in the
     profile of a captain that cannot be kept away from them, the tokens that may approve for their
     owner, and for admins the readers of the master key, the executives no captain can run, and the
-    address Agent Cards name) and returns results as a JSON array. Containment adds a line for authority
-    that should wait for a separate account and one for wide authority on a shared Harbor, when it finds
-    any.
+    address Agent Cards name) and returns results as a JSON array. Budgets in force add a row that lists
+    them. Containment adds a line for authority that should wait for a separate account and one for wide
+    authority on a shared Harbor, when it finds any.
 
     """
 
@@ -62,9 +62,9 @@ async def asyncio(
     Antigravity, black box storage, the migration ledger, the containment level harness entries in the
     profile of a captain that cannot be kept away from them, the tokens that may approve for their
     owner, and for admins the readers of the master key, the executives no captain can run, and the
-    address Agent Cards name) and returns results as a JSON array. Containment adds a line for authority
-    that should wait for a separate account and one for wide authority on a shared Harbor, when it finds
-    any.
+    address Agent Cards name) and returns results as a JSON array. Budgets in force add a row that lists
+    them. Containment adds a line for authority that should wait for a separate account and one for wide
+    authority on a shared Harbor, when it finds any.
 
     """
 
