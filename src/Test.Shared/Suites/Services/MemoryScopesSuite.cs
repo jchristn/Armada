@@ -145,6 +145,16 @@ namespace Test.Shared.Suites.Services
             await RefusedAsync(MemoryRefusedException.PrivateConversation, () => rig.Memory.CreateAsync(run, rig.Fx.Vp.Id, Note(MemoryScopeEnum.Employee, "what the person said")), "private");
             AssertEqual(0L, (await rig.Memory.EnumerateAsync(rig.Fx.Admin, rig.Fx.Vp.Id, null, false)).TotalRecords);
 
+            // The employee's own thread of wakes and assignments is no private conversation, until a person writes in it.
+            await rig.Db.AgentTasks.SetThreadAsync(rig.Fx.Vp.Id, EmployeeFixture.TenantA, conversation.Id);
+            await RefusedAsync(MemoryRefusedException.PrivateConversation, () => rig.Memory.CreateAsync(run, rig.Fx.Vp.Id, Note(MemoryScopeEnum.Employee, "an answer to a person")), "a person's message");
+            Turn wake = await rig.Db.Turns.CreateAsync(new Turn { TenantId = EmployeeFixture.TenantA, UserId = rig.Fx.Admin.UserId!, EmployeeId = rig.Fx.Vp.Id, ConversationId = conversation.Id, Kind = TurnKindEnum.Report });
+            run.TurnId = wake.Id;
+            await rig.Memory.CreateAsync(run, rig.Fx.Vp.Id, Note(MemoryScopeEnum.Employee, "what the wake saw"));
+            await rig.Db.ConversationMessages.CreateAsync(new ConversationMessage { TenantId = EmployeeFixture.TenantA, ConversationId = conversation.Id, Role = ConversationMessageRoleEnum.User, ContentText = "between us" }, false);
+            await RefusedAsync(MemoryRefusedException.PrivateConversation, () => rig.Memory.CreateAsync(run, rig.Fx.Vp.Id, Note(MemoryScopeEnum.Employee, "what the person said")), "a person wrote in it");
+            run.TurnId = turn.Id;
+
             conversation.Shared = true;
             await rig.Db.Conversations.UpdateAsync(conversation);
             Memory note = await rig.Memory.CreateAsync(run, rig.Fx.Vp.Id, Note(MemoryScopeEnum.Employee, "shared conversation"));

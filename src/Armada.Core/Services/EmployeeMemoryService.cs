@@ -25,6 +25,9 @@ namespace Armada.Core.Services
         #region Private-Members
 
         private readonly string _Header = "[EmployeeMemoryService] ";
+        // Newest messages of an employee's own thread that are looked through for a person's.
+        private const int OwnThreadMessages = 200;
+
         private readonly DatabaseDriver _Database;
         private readonly MemorySettings _Settings;
         private readonly LoggingModule _Logging;
@@ -462,9 +465,18 @@ namespace Armada.Core.Services
             if (turn != null && !String.IsNullOrEmpty(turn.ConversationId))
             {
                 Conversation? conversation = await _Database.Conversations.ReadByIdAsync(turn.ConversationId, token).ConfigureAwait(false);
-                if (conversation != null && !conversation.Shared)
+                if (conversation != null && !conversation.Shared && !await IsOwnWorkAsync(turn, conversation, token).ConfigureAwait(false))
                     throw new MemoryRefusedException(MemoryRefusedException.PrivateConversation, "This conversation is private, so nothing from it goes into shared notes. Keep the note for the person with a user-specific tenant memory instead, or ask them to share the conversation.");
             }
+        }
+
+        // The thread in which an employee gets its wakes and assignments is nobody's private conversation, until a person writes in it.
+        private async Task<bool> IsOwnWorkAsync(Turn turn, Conversation conversation, CancellationToken token)
+        {
+            if (turn.Kind == TurnKindEnum.Message || String.IsNullOrEmpty(turn.EmployeeId)) return false;
+            if (await _Database.AgentTasks.ReadThreadAsync(turn.EmployeeId, token).ConfigureAwait(false) != conversation.Id) return false;
+            ConversationMessagePage page = await _Database.ConversationMessages.EnumerateAsync(turn.TenantId, conversation.Id, null, OwnThreadMessages, token).ConfigureAwait(false);
+            return page.Messages.All(m => m.Role != ConversationMessageRoleEnum.User);
         }
 
         private async Task StampAsync(AuthContext caller, Memory note, bool untrusted, CancellationToken token)

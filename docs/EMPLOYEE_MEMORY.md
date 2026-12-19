@@ -11,7 +11,8 @@ An employee remembers what it learns between runs. Since 2.0.0 its memory has th
 
 A run reads the notes of its own employee, of everyone below it, its managers' team notes and its root's organization notes,
 and nothing of another organization. It writes only its own notes (`Employee`, or `Team` and `Organization` when it is the
-manager or the root). A person who can see an employee reads and writes its notes.
+manager or the root), in a mission, a turn and a wake alike, and needs nobody's approval for it. A tenant memory from a turn
+still waits for a person. A person who can see an employee reads and writes its notes.
 
 ## Pinned notes
 
@@ -36,7 +37,8 @@ content (`memory note`) in the prompt.
 
 ## Private conversations
 
-A turn of a conversation that is not shared never writes a note (`MemoryPrivateConversation`, AG-2.12). A note written in a
+A turn of a conversation that is not shared never writes a note (`MemoryPrivateConversation`, AG-2.12). The thread in which
+an employee gets its wakes and assignments is its own work, not a private conversation, until a person writes in it. A note written in a
 shared conversation because a member asked stores that member (`RequestedByUserId`).
 
 ## Versions
