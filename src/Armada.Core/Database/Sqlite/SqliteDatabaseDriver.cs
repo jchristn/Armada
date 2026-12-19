@@ -152,6 +152,11 @@ namespace Armada.Core.Database.Sqlite
             EmployeeEnvelopes = new EmployeeEnvelopeMethods(new SqliteBlackBoxSqlDialect(this));
             PlanSlices = new PlanSliceMethods(new SqliteBlackBoxSqlDialect(this));
             VaultSecrets = new SecretMethods(new SqliteBlackBoxSqlDialect(this));
+            Registries = new RegistryMethods(new SqliteBlackBoxSqlDialect(this));
+            PublishIntents = new PublishIntentMethods(new SqliteBlackBoxSqlDialect(this));
+            ReleaseApprovals = new ReleaseApprovalMethods(new SqliteBlackBoxSqlDialect(this));
+            ReleaseRuns = new ReleaseRunMethods(new SqliteBlackBoxSqlDialect(this));
+            VesselReleaseSettings = new VesselReleaseSettingsMethods(new SqliteBlackBoxSqlDialect(this));
             SecretRevealScopes = new SecretRevealScopeMethods(new SqliteBlackBoxSqlDialect(this));
             ScratchWorkspaces = new ScratchWorkspaceMethods(new SqliteBlackBoxSqlDialect(this));
             Artifacts = new ArtifactMethods(new SqliteBlackBoxSqlDialect(this));
@@ -292,6 +297,11 @@ namespace Armada.Core.Database.Sqlite
             EmployeeEnvelopes = new EmployeeEnvelopeMethods(new SqliteBlackBoxSqlDialect(this));
             PlanSlices = new PlanSliceMethods(new SqliteBlackBoxSqlDialect(this));
             VaultSecrets = new SecretMethods(new SqliteBlackBoxSqlDialect(this));
+            Registries = new RegistryMethods(new SqliteBlackBoxSqlDialect(this));
+            PublishIntents = new PublishIntentMethods(new SqliteBlackBoxSqlDialect(this));
+            ReleaseApprovals = new ReleaseApprovalMethods(new SqliteBlackBoxSqlDialect(this));
+            ReleaseRuns = new ReleaseRunMethods(new SqliteBlackBoxSqlDialect(this));
+            VesselReleaseSettings = new VesselReleaseSettingsMethods(new SqliteBlackBoxSqlDialect(this));
             SecretRevealScopes = new SecretRevealScopeMethods(new SqliteBlackBoxSqlDialect(this));
             ScratchWorkspaces = new ScratchWorkspaceMethods(new SqliteBlackBoxSqlDialect(this));
             Artifacts = new ArtifactMethods(new SqliteBlackBoxSqlDialect(this));

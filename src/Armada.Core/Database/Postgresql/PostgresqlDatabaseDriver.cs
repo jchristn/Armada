@@ -397,6 +397,11 @@ namespace Armada.Core.Database.Postgresql
             EmployeeEnvelopes = new EmployeeEnvelopeMethods(new PostgresqlBlackBoxSqlDialect(this));
             PlanSlices = new PlanSliceMethods(new PostgresqlBlackBoxSqlDialect(this));
             VaultSecrets = new SecretMethods(new PostgresqlBlackBoxSqlDialect(this));
+            Registries = new RegistryMethods(new PostgresqlBlackBoxSqlDialect(this));
+            PublishIntents = new PublishIntentMethods(new PostgresqlBlackBoxSqlDialect(this));
+            ReleaseApprovals = new ReleaseApprovalMethods(new PostgresqlBlackBoxSqlDialect(this));
+            ReleaseRuns = new ReleaseRunMethods(new PostgresqlBlackBoxSqlDialect(this));
+            VesselReleaseSettings = new VesselReleaseSettingsMethods(new PostgresqlBlackBoxSqlDialect(this));
             SecretRevealScopes = new SecretRevealScopeMethods(new PostgresqlBlackBoxSqlDialect(this));
             ScratchWorkspaces = new ScratchWorkspaceMethods(new PostgresqlBlackBoxSqlDialect(this));
             Artifacts = new ArtifactMethods(new PostgresqlBlackBoxSqlDialect(this));

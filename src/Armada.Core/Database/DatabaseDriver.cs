@@ -498,6 +498,51 @@ namespace Armada.Core.Database
         }
 
         /// <summary>
+        /// Registries and the packages vessels publish to them (AG-8.9).
+        /// </summary>
+        public IRegistryMethods Registries
+        {
+            get => _Registries;
+            protected set => _Registries = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// Publish intents (AG-8.13).
+        /// </summary>
+        public IPublishIntentMethods PublishIntents
+        {
+            get => _PublishIntents;
+            protected set => _PublishIntents = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// Release approvals (AG-8.11).
+        /// </summary>
+        public IReleaseApprovalMethods ReleaseApprovals
+        {
+            get => _ReleaseApprovals;
+            protected set => _ReleaseApprovals = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// Release pipelines (AG-8.10).
+        /// </summary>
+        public IReleaseRunMethods ReleaseRuns
+        {
+            get => _ReleaseRuns;
+            protected set => _ReleaseRuns = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// How vessels are released (AG-8.11).
+        /// </summary>
+        public IVesselReleaseSettingsMethods VesselReleaseSettings
+        {
+            get => _VesselReleaseSettings;
+            protected set => _VesselReleaseSettings = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
         /// Secrets in the vault (AG-4.1).
         /// </summary>
         public ISecretMethods VaultSecrets
@@ -1106,6 +1151,11 @@ namespace Armada.Core.Database
         private IEmployeeEnvelopeMethods _EmployeeEnvelopes = null!;
         private IPlanSliceMethods _PlanSlices = null!;
         private ISecretMethods _VaultSecrets = null!;
+        private IRegistryMethods _Registries = null!;
+        private IPublishIntentMethods _PublishIntents = null!;
+        private IReleaseApprovalMethods _ReleaseApprovals = null!;
+        private IReleaseRunMethods _ReleaseRuns = null!;
+        private IVesselReleaseSettingsMethods _VesselReleaseSettings = null!;
         private IEmployeeTemplateMethods _EmployeeTemplates = null!;
         private IA2APeerMethods _A2APeers = null!;
         private IRemoteAgentMethods _RemoteAgents = null!;
