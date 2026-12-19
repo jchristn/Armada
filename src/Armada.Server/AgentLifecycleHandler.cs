@@ -742,6 +742,17 @@ namespace Armada.Server
                 launchLogin = plan.Login;
                 secrets?.Attach(runtime);
                 processId = await AgentLaunchPlanStarter.StartAsync(runtime, plan).ConfigureAwait(false);
+                try
+                {
+                    if (secrets != null) await secrets.StartedAsync().ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    // No run goes on whose secrets are not on record. A launch that throws is given back and started again,
+                    // so it may throw only once its process is gone.
+                    if (await StopFailedLaunchAsync(runtime, processId).ConfigureAwait(false)) throw;
+                    _Logging.Warn(_Header + "could not record the secrets handed to process " + processId + " of mission " + mission.Id + ": " + ex.Message);
+                }
             }
             catch (Exception ex)
             {
@@ -770,8 +781,6 @@ namespace Armada.Server
 
                 throw;
             }
-
-            if (secrets != null) await secrets.StartedAsync().ConfigureAwait(false);
 
             // Record the exact start time of a local agent process, so a local stop and liveness checks can tell it from a
             // later process that reuses its id. A Harbor or in-process launch clears any earlier local record.
@@ -807,6 +816,35 @@ namespace Armada.Server
             }
 
             return processId;
+        }
+
+        // False when the launch keeps its outcome: the exit of the process was already received, or the process did not stop.
+        private async Task<bool> StopFailedLaunchAsync(Armada.Runtimes.Interfaces.IAgentRuntime runtime, int processId)
+        {
+            _StoppingProcesses[processId] = 0;
+            try
+            {
+                lock (_ProcessToCaptain)
+                {
+                    if (!_ProcessToCaptain.ContainsKey(processId)) return false;
+                }
+
+                await runtime.StopAsync(processId).ConfigureAwait(false);
+                lock (_ProcessToCaptain)
+                {
+                    _ProcessToCaptain.Remove(processId);
+                    _ProcessToMission.Remove(processId);
+                }
+
+                await RevokeRunTokenAsync(processId, "the launch failed").ConfigureAwait(false);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _Logging.Warn(_Header + "could not stop process " + processId + " after its launch failed: " + ex.Message);
+                return false;
+            }
+            finally { _StoppingProcesses.TryRemove(processId, out _); }
         }
 
         private async Task ReportSecretsAsync(Mission mission, MissionSecretLaunch? secrets, string logFilePath)

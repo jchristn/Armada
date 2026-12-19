@@ -10,12 +10,18 @@ namespace Test.Shared.Infrastructure
 
     /// <summary>
     /// Claude Code stand-in whose launch fails before a process starts, or whose process has already ended when the launch
-    /// returns. It starts nothing; its process id is synthetic.
+    /// returns, or runs until it is stopped. It starts nothing; its process id is synthetic.
     /// </summary>
     internal sealed class ScriptedLaunchRuntime : ClaudeCodeRuntime
     {
         /// <summary>The process id of a launch that does not fail, above every real one.</summary>
         internal const int ProcessId = 2_090_000_001;
+
+        /// <summary>The process does not end by itself.</summary>
+        internal bool KeepsRunning { get; init; } = false;
+
+        /// <summary>The processes that were stopped.</summary>
+        internal List<int> Stopped { get; } = new List<int>();
 
         private readonly Exception? _Failure;
         private readonly Action<string?> _Launched;
@@ -40,8 +46,16 @@ namespace Test.Shared.Infrastructure
             _Launched(McpSessionToken);
             if (_Failure != null) throw _Failure;
             RaiseProcessStarted(ProcessId);
-            RaiseProcessExited(ProcessId, 0);
+            if (!KeepsRunning) RaiseProcessExited(ProcessId, 0);
             return Task.FromResult(ProcessId);
+        }
+
+        /// <inheritdoc />
+        public override Task StopAsync(int processId, CancellationToken token = default)
+        {
+            Stopped.Add(processId);
+            RaiseProcessExited(processId, 143);
+            return Task.CompletedTask;
         }
     }
 }
