@@ -87,6 +87,7 @@ export const INSIGHT_CHARTS = {
   organizationHealth: { view: 'Organization', table: 'by_employee', matrix: 'R40', grafana: 'armada-organization', title: 'Organization health', help: 'A larger circle did more work. A darker one was right the first time more often. A dashed one has too little reviewed work to say.' },
   organizationWork: { view: 'Organization', table: 'trend', grafana: 'armada-organization', title: 'Work over time', help: 'Changes that landed, and how often work passed its first review.' },
   firstPassByEmployee: { view: 'People', table: 'by_employee', matrix: 'R41', title: 'First-pass rate by employee', help: 'The dot is the rate, the line is where the true rate most likely lies. Lines that overlap do not show a difference.' },
+  firstPassTrend: { view: 'People', table: 'trend', title: 'First-pass rate over time', help: 'How often work passed its first review, and how much of it there was.' },
   dispositions: { view: 'Feedback', table: 'by_disposition_trend', matrix: 'R42', grafana: 'armada-agent-traffic', title: 'What became of findings', help: 'Findings by the answer they got.' },
   reviewers: { view: 'Feedback', table: 'by_reviewer', title: 'How often each reviewer was right', help: 'Findings that turned out right, out of all findings the reviewer raised.' },
   escalationFunnel: { view: 'Escalations', table: 'by_level', matrix: 'R43', grafana: 'armada-attention', title: 'Where escalations ended', help: 'Questions that employees sent up, by who settled them.' },
@@ -96,6 +97,8 @@ export const INSIGHT_CHARTS = {
   remoteTasks: { view: 'A2a', table: 'by_state', matrix: 'R47', grafana: 'armada-a2a', title: 'A2A tasks', help: 'Tasks from other teams and to them, by how they stand.' },
   releaseLeadTime: { view: 'Publishing', table: 'releases', matrix: 'R48', grafana: 'armada-publishing', title: 'Release lead time', help: 'From the start of a release to the registry confirming it.' },
   organizationTokens: { view: 'Capacity', table: 'by_executive_trend', matrix: 'R49', grafana: 'armada-usage', title: 'Tokens by organization', help: 'What each organization took out of the allowance.' },
+  capacityGates: { view: 'Capacity', table: 'by_gate', title: 'What missions waited for', help: 'Time that missions stood still, by what held them.' },
+  capacityTrend: { view: 'Capacity', table: 'trend', grafana: 'armada-usage', title: 'Seats and waiting over time', help: 'How long captains worked, and how long missions waited for one.' },
   usageWindows: { view: 'Capacity', table: 'allowance', grafana: 'armada-usage', title: 'Usage windows', help: 'How full the windows of each login are now, and when they run out at this rate.' },
   tierRegret: { view: 'Capacity', table: 'tier_regret', matrix: 'R51', grafana: 'armada-captain-selection', title: 'Tier regret', help: 'Slices first sent to a cheaper tier, by how they ended. Many that moved up say that the tier was too low.' },
 } as const satisfies Record<string, InsightChart>;
@@ -110,6 +113,16 @@ export function insightTable(report: InsightsReport | null | undefined, id: stri
 
 // The server's English in the reader's language
 
+/** The reason of a time that nothing in its range has. Such a day is no gap in the data. */
+export const NOTHING_TIMED = 'Nothing in this range has this time.';
+
+/** Notes that the API words for its own readers, in the words of a screen. */
+export const INSIGHT_SCREEN_SENTENCES: Record<string, string> = {
+  'The first-pass rate is that of the revision itself within the range. GET /api/v1/employees/{id}/revisions/{n}/effect compares it with the revision before.': 'The first-pass rate is that of the revision itself. The history of the employee compares it with the revision before.',
+  'A reading of this moment. The range and the filters other than loginId do not change it.': 'A reading of this moment. Of the filters, only the login changes it.',
+  'A reading of this moment. The range and the filters other than loginId do not change it. It lists the logins that your organization used in the range.': 'A reading of this moment, for the logins that your organization used in this time. Of the filters, only the login changes it.',
+};
+
 /** Reasons and notes that come as they are. Every one is a catalog key. */
 export const INSIGHT_SENTENCES: readonly string[] = [
   'No day of this range was rolled up.', 'No day of this range was rolled up. The rollup job counts days from the upgrade on.', 'It has no history.', 'It is not measured per row of this table.',
@@ -117,10 +130,8 @@ export const INSIGHT_SENTENCES: readonly string[] = [
   'None of these tokens has a known price. Turn on Weathertop pricing in the settings.', 'Nothing in this range has this time.', 'There is no earlier revision.', 'Armada keeps no row of a refused request. See the A2A dashboard in Grafana.',
   'The Needs You list is a person\'s.', 'Nothing waits for you.', 'The items that wait do not say since when.', 'You follow no executive\'s office, so there is nothing to show. Ask its owner to add you.',
   'Armada has no reading of this window. Turn on usage capture for a captain of the login.', 'The window started again and the login has not been read since.', 'The provider does not say when the window starts again.', 'At this rate the window starts again before it runs out.',
-  'A reading of this moment. The range and the filters other than loginId do not change it.', 'A reading of this moment. The range and the filters other than loginId do not change it. It lists the logins that your organization used in the range.',
   'An estimate: the tokens Armada recorded under the login, shared out by organization.', 'Only a tenant administrator sees how a whole login was shared, because it tells what other organizations used.',
   'A lineage is not recorded by duty, captain, login or vessel.', 'An employee filter keeps the lineages that were opened for it.',
-  'The first-pass rate is that of the revision itself within the range. GET /api/v1/employees/{id}/revisions/{n}/effect compares it with the revision before.',
 ];
 
 const SENTENCE_PATTERNS: readonly [RegExp, string][] = [
@@ -139,7 +150,7 @@ function translated(t: Translate, text: string, patterns: readonly [RegExp, stri
 
 /** A reason or a note of the API in the reader's language. */
 export function insightSentence(t: Translate, text: string): string {
-  return translated(t, text, SENTENCE_PATTERNS) ?? t(text);
+  return translated(t, text, SENTENCE_PATTERNS) ?? t(INSIGHT_SCREEN_SENTENCES[text] ?? text);
 }
 
 const N = '[\\d,]+(?:\\.\\d+)?';

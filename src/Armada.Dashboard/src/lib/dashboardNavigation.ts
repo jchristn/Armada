@@ -1,8 +1,10 @@
 import { matchPath } from 'react-router-dom';
+import { INSIGHTS_TABS } from './insights';
 import type { BreadcrumbItem } from '../components/shared/Breadcrumbs';
 
 /** Route and hub ancestry. Every routed page and mounted hub tab is audited against this registry. */
 export const dashboardHubs = [
+  { path: '/insights', label: 'Insights', param: 'tab', defaultTab: 'overview', tabs: INSIGHTS_TABS.map(({ key, label }) => ({ key: key as string, label })) },
   {
     path: '/organization', label: 'Organization', param: 'tab', defaultTab: 'chart',
     tabs: [
@@ -231,6 +233,7 @@ export const dashboardBreadcrumbRoutes = [
   "/voyages/create",
   "/voyages/:id",
   "/activity",
+  "/insights",
   "/events/:id",
   "/docks/:id",
   "/merge-queue/:id",
