@@ -198,6 +198,27 @@ fingerprint, so an Admiral that finds the key missing or replaced refuses to mak
 Without the key, every token still works, because sign-in checks a hash, but none can be shown again. Kept in the same
 place as the database, the key undoes the encryption.
 
+### When the only administrator lost the password
+
+Another administrator can set a new password under **Server > Access**. When there is none, reset the sign-in on the
+Admiral's own computer, in a terminal, as the account the Admiral runs as. The Admiral may run or be stopped.
+
+```bash
+armada server reset-admin                          # the first administrator, or the only one
+armada server reset-admin --email ada@example.com  # another one
+armada login --code                                # enter the code, then choose a new password
+```
+
+The old password and every session of that account end. The code works once, within 24 hours; on the sign-in page of the
+dashboard it goes into **One-time code**. Tokens and running work stay. The event `account.sign_in_reset` records the
+account of the computer that did it and when, never the code.
+
+The command writes the Admiral's database itself, so no network access, token or Armada role is enough for it: it needs
+write access to the data directory or, with PostgreSQL, the connection in `settings.json`. It refuses `--server`, `--json`,
+a pipe, and the run of a captain. Captains that run as the same account can write the same files, whatever this command
+refuses; [CONTAINMENT.md](CONTAINMENT.md) says how to keep them apart. The Docker image has no CLI: run the command with
+`ARMADA_DATA_DIR` set to the mounted data directory, as the user that owns it (UID 1654), while the container is stopped.
+
 ### Who can show a token again
 
 ```bash

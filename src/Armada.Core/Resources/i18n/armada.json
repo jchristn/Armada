@@ -19596,7 +19596,8 @@
         "The remote of {{vessel}} cannot be reached": "No se puede acceder al remoto de {{vessel}}",
         "Merges into {{target}} wait in the queue and go on by themselves when it answers. Git said: {{error}}": "Los merges a {{target}} esperan en la cola y continúan solos cuando responda. Git dijo: {{error}}",
         "Finding {{finding}} says the plan is wrong. {{holder}} is answering it in mission {{mission}}.": "El hallazgo {{finding}} dice que el plan es incorrecto. {{holder}} lo está respondiendo en la misión {{mission}}.",
-        "Finding {{finding}} says the plan is wrong. No planner is working on it: answer the finding to let the work go on.": "El hallazgo {{finding}} dice que el plan es incorrecto. Ningún planificador trabaja en ello: responde al hallazgo para que el trabajo continúe."
+        "Finding {{finding}} says the plan is wrong. No planner is working on it: answer the finding to let the work go on.": "El hallazgo {{finding}} dice que el plan es incorrecto. Ningún planificador trabaja en ello: responde al hallazgo para que el trabajo continúe.",
+        "An administrator whom nobody can help runs {{command}} on the computer of the Admiral.": "Un administrador a quien nadie puede ayudar ejecuta {{command}} en el ordenador del Admiral."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -38735,7 +38736,8 @@
         "The remote of {{vessel}} cannot be reached": "无法连接 {{vessel}} 的远程仓库",
         "Merges into {{target}} wait in the queue and go on by themselves when it answers. Git said: {{error}}": "合并到 {{target}} 的工作正在队列中等待，远程恢复后会自动继续。Git 的输出：{{error}}",
         "Finding {{finding}} says the plan is wrong. {{holder}} is answering it in mission {{mission}}.": "发现 {{finding}} 指出计划有误。{{holder}} 正在任务 {{mission}} 中处理。",
-        "Finding {{finding}} says the plan is wrong. No planner is working on it: answer the finding to let the work go on.": "发现 {{finding}} 指出计划有误。目前没有规划者在处理：请回答该发现，让工作继续。"
+        "Finding {{finding}} says the plan is wrong. No planner is working on it: answer the finding to let the work go on.": "发现 {{finding}} 指出计划有误。目前没有规划者在处理：请回答该发现，让工作继续。",
+        "An administrator whom nobody can help runs {{command}} on the computer of the Admiral.": "无人可以帮忙的管理员可在 Admiral 所在的计算机上运行 {{command}}。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -57852,7 +57854,8 @@
         "The remote of {{vessel}} cannot be reached": "無法連線 {{vessel}} 的遠端儲存庫",
         "Merges into {{target}} wait in the queue and go on by themselves when it answers. Git said: {{error}}": "合併到 {{target}} 的工作正在佇列中等待，遠端恢復後會自動繼續。Git 的輸出：{{error}}",
         "Finding {{finding}} says the plan is wrong. {{holder}} is answering it in mission {{mission}}.": "發現 {{finding}} 指出計畫有誤。{{holder}} 正在任務 {{mission}} 中處理。",
-        "Finding {{finding}} says the plan is wrong. No planner is working on it: answer the finding to let the work go on.": "發現 {{finding}} 指出計畫有誤。目前沒有規劃者在處理：請回答該發現，讓工作繼續。"
+        "Finding {{finding}} says the plan is wrong. No planner is working on it: answer the finding to let the work go on.": "發現 {{finding}} 指出計畫有誤。目前沒有規劃者在處理：請回答該發現，讓工作繼續。",
+        "An administrator whom nobody can help runs {{command}} on the computer of the Admiral.": "沒有人可以協助的管理員可在 Admiral 所在的電腦上執行 {{command}}。"
       },
       "sections": {}
     },
@@ -76954,7 +76957,8 @@
         "The remote of {{vessel}} cannot be reached": "連唔到 {{vessel}} 嘅遠端儲存庫",
         "Merges into {{target}} wait in the queue and go on by themselves when it answers. Git said: {{error}}": "合併入 {{target}} 嘅工作喺佇列度等緊，遠端有返應就會自己繼續。Git 話：{{error}}",
         "Finding {{finding}} says the plan is wrong. {{holder}} is answering it in mission {{mission}}.": "發現 {{finding}} 話計劃有錯。{{holder}} 喺任務 {{mission}} 度處理緊。",
-        "Finding {{finding}} says the plan is wrong. No planner is working on it: answer the finding to let the work go on.": "發現 {{finding}} 話計劃有錯。而家冇規劃者處理緊：請回答呢個發現，等工作可以繼續。"
+        "Finding {{finding}} says the plan is wrong. No planner is working on it: answer the finding to let the work go on.": "發現 {{finding}} 話計劃有錯。而家冇規劃者處理緊：請回答呢個發現，等工作可以繼續。",
+        "An administrator whom nobody can help runs {{command}} on the computer of the Admiral.": "冇人幫到手嘅管理員可以喺 Admiral 部電腦上面執行 {{command}}。"
       },
       "sections": {}
     },
@@ -96062,7 +96066,8 @@
         "The remote of {{vessel}} cannot be reached": "{{vessel}} のリモートに接続できません",
         "Merges into {{target}} wait in the queue and go on by themselves when it answers. Git said: {{error}}": "{{target}} へのマージはキューで待機しており、応答が戻れば自動的に再開します。Git の出力: {{error}}",
         "Finding {{finding}} says the plan is wrong. {{holder}} is answering it in mission {{mission}}.": "指摘 {{finding}} は計画が誤っているとしています。{{holder}} がミッション {{mission}} で対応中です。",
-        "Finding {{finding}} says the plan is wrong. No planner is working on it: answer the finding to let the work go on.": "指摘 {{finding}} は計画が誤っているとしています。対応中の計画担当はいません。作業を続けるには指摘に回答してください。"
+        "Finding {{finding}} says the plan is wrong. No planner is working on it: answer the finding to let the work go on.": "指摘 {{finding}} は計画が誤っているとしています。対応中の計画担当はいません。作業を続けるには指摘に回答してください。",
+        "An administrator whom nobody can help runs {{command}} on the computer of the Admiral.": "ほかに頼れる人がいない管理者は、Admiral のコンピューターで {{command}} を実行します。"
       },
       "sections": {}
     },
@@ -115166,7 +115171,8 @@
         "The remote of {{vessel}} cannot be reached": "Das Remote von {{vessel}} ist nicht erreichbar",
         "Merges into {{target}} wait in the queue and go on by themselves when it answers. Git said: {{error}}": "Merges nach {{target}} warten in der Warteschlange und laufen von selbst weiter, sobald es antwortet. Git meldet: {{error}}",
         "Finding {{finding}} says the plan is wrong. {{holder}} is answering it in mission {{mission}}.": "Befund {{finding}} sagt, dass der Plan falsch ist. {{holder}} beantwortet ihn in Mission {{mission}}.",
-        "Finding {{finding}} says the plan is wrong. No planner is working on it: answer the finding to let the work go on.": "Befund {{finding}} sagt, dass der Plan falsch ist. Kein Planer arbeitet daran: Beantworte den Befund, damit die Arbeit weitergeht."
+        "Finding {{finding}} says the plan is wrong. No planner is working on it: answer the finding to let the work go on.": "Befund {{finding}} sagt, dass der Plan falsch ist. Kein Planer arbeitet daran: Beantworte den Befund, damit die Arbeit weitergeht.",
+        "An administrator whom nobody can help runs {{command}} on the computer of the Admiral.": "Ein Administrator, dem niemand helfen kann, führt {{command}} auf dem Computer des Admiral aus."
       },
       "sections": {}
     },
@@ -134268,7 +134274,8 @@
         "The remote of {{vessel}} cannot be reached": "Le dépôt distant de {{vessel}} est injoignable",
         "Merges into {{target}} wait in the queue and go on by themselves when it answers. Git said: {{error}}": "Les fusions vers {{target}} attendent dans la file et reprennent d'elles-mêmes dès qu'il répond. Git a répondu : {{error}}",
         "Finding {{finding}} says the plan is wrong. {{holder}} is answering it in mission {{mission}}.": "Le constat {{finding}} indique que le plan est erroné. {{holder}} y répond dans la mission {{mission}}.",
-        "Finding {{finding}} says the plan is wrong. No planner is working on it: answer the finding to let the work go on.": "Le constat {{finding}} indique que le plan est erroné. Aucun planificateur n'y travaille : répondez au constat pour que le travail reprenne."
+        "Finding {{finding}} says the plan is wrong. No planner is working on it: answer the finding to let the work go on.": "Le constat {{finding}} indique que le plan est erroné. Aucun planificateur n'y travaille : répondez au constat pour que le travail reprenne.",
+        "An administrator whom nobody can help runs {{command}} on the computer of the Admiral.": "Un administrateur que personne ne peut aider exécute {{command}} sur l'ordinateur de l'Admiral."
       },
       "sections": {}
     },
@@ -153370,7 +153377,8 @@
         "The remote of {{vessel}} cannot be reached": "Il remote di {{vessel}} non è raggiungibile",
         "Merges into {{target}} wait in the queue and go on by themselves when it answers. Git said: {{error}}": "I merge in {{target}} attendono in coda e riprendono da soli quando risponde. Git ha risposto: {{error}}",
         "Finding {{finding}} says the plan is wrong. {{holder}} is answering it in mission {{mission}}.": "Il rilievo {{finding}} dice che il piano è sbagliato. {{holder}} sta rispondendo nella missione {{mission}}.",
-        "Finding {{finding}} says the plan is wrong. No planner is working on it: answer the finding to let the work go on.": "Il rilievo {{finding}} dice che il piano è sbagliato. Nessun pianificatore ci sta lavorando: rispondi al rilievo per far proseguire il lavoro."
+        "Finding {{finding}} says the plan is wrong. No planner is working on it: answer the finding to let the work go on.": "Il rilievo {{finding}} dice che il piano è sbagliato. Nessun pianificatore ci sta lavorando: rispondi al rilievo per far proseguire il lavoro.",
+        "An administrator whom nobody can help runs {{command}} on the computer of the Admiral.": "Un amministratore che nessuno può aiutare esegue {{command}} sul computer dell'Admiral."
       },
       "sections": {}
     }

@@ -5408,6 +5408,19 @@ export interface InboxItemDetail {
   dispute?: Dispute | null;
   /** Name of the peer whose task waits for this answer, or null when no peer does. */
   waitingPeerName?: string | null;
+  /** Who answered it, for an item that no longer waits but can still be read, such as a proposal. */
+  answered?: AlreadyAnsweredDetail | null;
+}
+
+/** Who answered an item first, what and when. It is the data of the 409 (code AlreadyAnswered) that a second answer gets. */
+export interface AlreadyAnsweredDetail {
+  code: string;
+  /** The answer, such as Approved or the label of the chosen option, or null when it is not kept. */
+  answer?: string | null;
+  answeredByUserId?: string | null;
+  answeredByEmployeeId?: string | null;
+  answeredByName?: string | null;
+  answeredUtc?: string | null;
 }
 
 export interface InboxAnswerRequest {

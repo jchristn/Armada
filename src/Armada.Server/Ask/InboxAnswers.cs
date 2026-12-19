@@ -40,6 +40,7 @@ namespace Armada.Server.Ask
         private readonly LoggingModule _Logging;
         private readonly AttentionService _Attention;
         private readonly ManagerLine _Line;
+        private readonly GivenAnswerReader _Given;
         private readonly WaitingPeerReader _WaitingPeers;
 
         #endregion
@@ -58,6 +59,7 @@ namespace Armada.Server.Ask
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _Actions = actions ?? throw new ArgumentNullException(nameof(actions));
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
+            _Given = new GivenAnswerReader(database);
             _Line = new ManagerLine(database);
             _Attention = new AttentionService(database, logging);
             _WaitingPeers = new WaitingPeerReader(database);
@@ -78,8 +80,8 @@ namespace Armada.Server.Ask
         public async Task<InboxAnswerResult<InboxItemDetail>> ReadAsync(AuthContext auth, string itemId, CancellationToken token = default)
         {
             InboxAnswerResult<InboxKind> found = await FindKindAsync(auth, itemId, token).ConfigureAwait(false);
-            if (found.Value == null) return Refuse<InboxItemDetail>(found.StatusCode, found.Message!, found.Code);
-            InboxItemDetail detail = new InboxItemDetail { Id = itemId, Kind = found.Value.Name, Options = found.Value.Options.ToList() };
+            if (found.Value == null) return await SecondAsync(auth, itemId, Refuse<InboxItemDetail>(found.StatusCode, found.Message!, found.Code), false, token).ConfigureAwait(false);
+            InboxItemDetail detail = new InboxItemDetail { Id = itemId, Kind = found.Value.Name, Options = found.Value.Options.ToList(), Answered = await _Given.ReadAsync(auth.TenantId, itemId, token).ConfigureAwait(false) };
             if (found.Value.Name == InboxItemKinds.Dispute) detail.Dispute = await _Database.Disputes.ReadAsync(itemId, token).ConfigureAwait(false);
             if (found.Value.Name == InboxItemKinds.Escalation)
             {
@@ -115,7 +117,7 @@ namespace Armada.Server.Ask
             ArgumentNullException.ThrowIfNull(answer);
             ArgumentNullException.ThrowIfNull(signals);
             InboxAnswerResult<InboxKind> found = await FindKindAsync(auth, itemId, token).ConfigureAwait(false);
-            if (found.Value == null) return Refuse<InboxAnswer>(found.StatusCode, found.Message!, found.Code);
+            if (found.Value == null) return await SecondAsync(auth, itemId, Refuse<InboxAnswer>(found.StatusCode, found.Message!, found.Code), true, token).ConfigureAwait(false);
             InboxOption? option = found.Value.Find(answer.Option);
             if (option == null)
                 return Refuse<InboxAnswer>(400, found.Value.Options.Count == 0 ? "This item takes no answer here. Settle it where the problem is." : "Option must be one of " + String.Join(", ", found.Value.Options.Select(o => o.Name)) + ".");
@@ -126,7 +128,7 @@ namespace Armada.Server.Ask
             InboxAnswerResult<InboxAnswer> result = option.Name == InboxKindCatalog.ApproveAndAllow
                 ? await AllowAsync(auth, itemId, answer, token).ConfigureAwait(false)
                 : await CarryOutAsync(auth, itemId, option, answer).ConfigureAwait(false);
-            if (result.Value == null) return result;
+            if (result.Value == null) return await SecondAsync(auth, itemId, result, true, token).ConfigureAwait(false);
             result.Value.ItemId = itemId;
             result.Value.Kind = found.Value.Name;
             result.Value.Option = option.Name;
@@ -330,6 +332,15 @@ namespace Armada.Server.Ask
             if (!exists) return Refuse<InboxKind>(404, "Inbox item not found");
             if (kind == null) return Refuse<InboxKind>(409, "It no longer waits for an answer.");
             return new InboxAnswerResult<InboxKind> { Value = InboxKindCatalog.Find(kind) };
+        }
+
+        // A refusal because the item no longer waits says who answered it first. Any other refusal stays as it is.
+        private async Task<InboxAnswerResult<T>> SecondAsync<T>(AuthContext auth, string itemId, InboxAnswerResult<T> refused, bool answering, CancellationToken token) where T : class
+        {
+            if (refused.StatusCode != 409) return refused;
+            AlreadyAnsweredDetail? given = await _Given.ReadAsync(auth.TenantId, itemId, token).ConfigureAwait(false);
+            if (given == null) return refused;
+            return new InboxAnswerResult<T> { StatusCode = 409, Message = given.ToMessage(auth.UserId) + (answering ? " Your answer was not saved." : String.Empty), Code = AlreadyAnsweredDetail.ErrorCode, Answered = given };
         }
 
         private static bool Sees(AuthContext auth, string? tenantId, string? userId)

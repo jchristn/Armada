@@ -40,6 +40,21 @@ function Probe() {
 }
 
 describe('Needs You approvals (F15)', () => {
+  it('keeps a card that was answered on another device, with who answered what, until it is dismissed', async () => {
+    vi.mocked(getInbox).mockResolvedValueOnce([{ ...item('stalled_captain', 'Keep the old table?', '/inbox'), id: 'esc_1', entityId: 'esc_1' }]).mockResolvedValue([]);
+    const { ApiError } = await import('armada-ai-client');
+    const refusal = Object.assign(new ApiError('Ada already answered this.', 409, null), { status: 409, data: { code: 'AlreadyAnswered', answer: 'Replace it', answeredByUserId: 'usr_2', answeredByName: 'Ada', answeredUtc: '2026-12-19T16:39:00Z' } });
+    vi.mocked(getInboxItem).mockRejectedValue(refusal);
+    render(<MemoryRouter initialEntries={['/inbox']}><Inbox /></MemoryRouter>);
+    await screen.findByText('Keep the old table?');
+    act(() => { handlers.forEach((h) => h({ type: 'escalation.changed', data: {} } as WebSocketMessage)); });
+    const card = await screen.findByTestId('elsewhere-esc_1');
+    expect(card).toHaveTextContent('Ada answered this: Replace it 2026-12-19T16:39:00Z');
+    fireEvent.click(within(card).getByRole('button', { name: 'Dismiss' }));
+    expect(screen.queryByTestId('elsewhere-esc_1')).not.toBeInTheDocument();
+    vi.mocked(getInboxItem).mockReset();
+  });
+
   it('lists pending Ask proposals and deployment approvals under Waiting for your approval, with links', async () => {
     vi.mocked(getInboxItem).mockResolvedValue({ item: {} as InboxItem, proposal: { id: 'proposal_1', conversationId: 'ath_1', toolName: 'dispatch', summaryText: 'Dispatch voyage Fix login to vessel gateway', status: 'Pending', source: 'Captain' }, waitingPeerName: 'Partner Co' } as never);
     vi.mocked(getInbox).mockResolvedValue([
