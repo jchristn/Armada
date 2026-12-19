@@ -35,9 +35,15 @@ namespace Armada.Core.Models
         public string? TenantId { get; set; } = null;
 
         /// <summary>
-        /// User that owns the record (the conversation owner).
+        /// Person who wrote it, for a message with the role User; the person who started the conversation for every other one.
         /// </summary>
         public string? UserId { get; set; } = null;
+
+        /// <summary>
+        /// Name of the person who wrote it, in a conversation that other people write in too. Null for every other message
+        /// (computed on read; not persisted).
+        /// </summary>
+        public string? UserName { get; set; } = null;
 
         /// <summary>
         /// Conversation (ath_ prefix) the message belongs to.

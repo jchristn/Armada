@@ -8,7 +8,7 @@ import {
   buildCheckRunComparison, formatCheckRunComparisonScope, formatCheckRunComparisonSummary, formatSignedCountDelta, formatSignedDurationDelta,
   formatSignedPercentageDelta, type CheckRunComparison,
 } from '@dashboard/lib/checkRunComparison';
-import { ActionBar, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet, TextBlock } from '../../components/resource/DetailParts';
+import { ActionBar, DangerActions, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet, TextBlock } from '../../components/resource/DetailParts';
 import { ResourceRow, useConfirm } from '../../components/resource/ResourceRow';
 import { resourceStyles } from '../../components/resource/styles';
 import { AppText } from '../../components/ui/AppText';
@@ -104,7 +104,6 @@ export function CheckRunDetailView({ id, embedded, onDeleted, onChanged }: Check
         <Button label={retrying ? t('Retrying...') : t('Retry')} busy={retrying} style={resourceStyles.action} onPress={() => void retry()} testID="check-retry" />
         <Button label={t('Draft Release')} variant="secondary" style={resourceStyles.action} onPress={() => go(draftReleaseLink(run))} />
         <Button label={t('View JSON')} variant="ghost" style={resourceStyles.action} onPress={() => setJsonOpen(true)} />
-        <Button label={t('Delete')} variant="danger" style={resourceStyles.action} onPress={remove} testID="check-delete" />
       </ActionBar>
 
       <FieldCard title={t('Overview')}>
@@ -178,6 +177,7 @@ export function CheckRunDetailView({ id, embedded, onDeleted, onChanged }: Check
         ))}
       </FieldCard>
       <TextBlock title={t('Output')} text={run.output} mono emptyText={t('No output captured.')} testID="check-output" />
+      <DangerActions><Button label={t('Delete')} variant="dangerQuiet" style={resourceStyles.action} onPress={remove} testID="check-delete" /></DangerActions>
       <JsonSheet open={jsonOpen} title={title} data={run} onClose={() => setJsonOpen(false)} />
       {dialog}
     </DetailBody>

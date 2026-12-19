@@ -25,6 +25,11 @@ export function isFailedChildStatus(status: string | null | undefined): boolean 
   return FAILED_CHILD.has(normalizeStatus(status));
 }
 
+/** Finished work that is still on its own branch. */
+export function awaitsMerge(status: string | null | undefined): boolean {
+  return normalizeStatus(status) === 'workproduced';
+}
+
 /** True while a tracked item is still running. Prefers the explicit `state`, falls back to the status text. */
 export function isWorkActive(item: { state?: string | null; status?: string | null } | null | undefined): boolean {
   if (!item) return false;
@@ -67,16 +72,19 @@ export function workProgress(snapshot: TrackedWorkSnapshot | null | undefined): 
   let total = 0;
   let done = 0;
   let failed = 0;
+  // Work that rests on its branch counts as finished once nothing of the whole item runs any more.
+  const settled = !isWorkActive(snapshot);
+  const finished = (status: string) => isTerminalChildStatus(status) || (settled && awaitsMerge(status));
   const rows = completeRows(snapshot);
   if (rows.length > 0) {
     total = rows.length;
     for (const row of rows) {
-      if (isTerminalChildStatus(row.status)) done += 1;
+      if (finished(row.status)) done += 1;
       if (isFailedChildStatus(row.status)) failed += 1;
     }
   } else if (snapshot.counts && Object.keys(snapshot.counts).length > 0) {
     total = countFor(snapshot.counts, () => true);
-    done = countFor(snapshot.counts, isTerminalChildStatus);
+    done = countFor(snapshot.counts, finished);
     failed = countFor(snapshot.counts, isFailedChildStatus);
   } else if (snapshot.totalCount != null && snapshot.totalCount > 0) {
     total = snapshot.totalCount;

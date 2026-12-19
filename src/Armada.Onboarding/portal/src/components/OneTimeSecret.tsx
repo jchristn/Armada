@@ -13,7 +13,7 @@ export function OneTimeSecret({ label, value, id, onDone }: OneTimeSecretProps) 
   return (
     <div className="one-time-secret" role="region" aria-label={label}>
       <p className="one-time-warning">
-        <strong>Copy it now. You will not see this again.</strong> If you lose it, revoke it and create a new one.
+        <strong>Copy it now. You will not see this again.</strong> If you lose it, turn it off and create a new one.
       </p>
       <CopyField value={value} label={label} id={id} />
       {onDone && (

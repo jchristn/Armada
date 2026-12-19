@@ -18,7 +18,9 @@ namespace Armada.Core.Services
     /// one row per order and due instant, so a second Admiral or a restart never wakes an order twice. A pass releases answered
     /// holds, settles wakes whose turn ended, starts claimed wakes within each tenant's concurrency, and claims the orders that
     /// came due, applying catch-up after a gap. A wake starts its employee's turn through the office queue (Wake orders) or
-    /// dispatches a voyage (Dispatch orders), after the freeze, the wake rate and the roots-opened guard allow it.
+    /// dispatches a voyage (Dispatch orders), after the freeze, the wake rate and the roots-opened guard allow it. A one-time
+    /// wake (AG-16.11) is written when it is asked for and waits as a row; a pass claims it once its time has come, also when
+    /// the Admiral was off at that time, and a freeze holds it until the freeze ends.
     /// </summary>
     public sealed class WakeScheduler : IWakeScheduler, IMessageWakes
     {
@@ -206,6 +208,7 @@ namespace Armada.Core.Services
             pass.Released = await _Outcomes.ReleaseAnsweredAsync(token).ConfigureAwait(false);
             await RunOpenAsync(pass, token).ConfigureAwait(false);
             await ClaimDueAsync(pass, token).ConfigureAwait(false);
+            await ClaimWaitingAsync(pass, token).ConfigureAwait(false);
             return pass;
         }
 
@@ -421,6 +424,72 @@ namespace Armada.Core.Services
             }
         }
 
+        // The one-time wakes that came due. One that is held stays in its place, so the pass reads on past it.
+        private async Task ClaimWaitingAsync(WakePass pass, CancellationToken token)
+        {
+            DateTime now = Now();
+            Wake? after = null;
+            while (true)
+            {
+                List<Wake> page = await _Database.Wakes.EnumerateWaitingDueAsync(now, after, 100, token).ConfigureAwait(false);
+                foreach (Wake wake in page)
+                {
+                    token.ThrowIfCancellationRequested();
+                    try
+                    {
+                        await ClaimOnceAsync(wake, pass, token).ConfigureAwait(false);
+                    }
+                    catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+                    {
+                        _Logging.Warn(_Header + "one-time wake " + wake.Id + " was not claimed: " + ex.Message);
+                    }
+                }
+
+                if (page.Count < 100) return;
+                after = page[page.Count - 1];
+            }
+        }
+
+        private async Task ClaimOnceAsync(Wake wake, WakePass pass, CancellationToken token)
+        {
+            Employee? employee = await _Database.Employees.ReadAsync(wake.EmployeeId, token).ConfigureAwait(false);
+            if (employee != null && employee.Status != EmployeeStatusEnum.Retired)
+            {
+                FreezeHold? hold = await _Lineages.Gate.FindHoldAsync(wake.TenantId, wake.EmployeeId, wake.LineageId, token).ConfigureAwait(false);
+                if (hold != null || employee.Status == EmployeeStatusEnum.Frozen)
+                {
+                    await HoldAsync(wake, hold?.Reason, pass, token).ConfigureAwait(false);
+                    return;
+                }
+            }
+
+            WorkAttribution whose = await EmployeeAttribution.OfAsync(_Database, employee, WorkTriggerKindEnum.StandingOrder, null, token).ConfigureAwait(false);
+            wake.RevisionId = whose.RevisionId;
+            wake.ExecutiveId = whose.ExecutiveId;
+            wake.ClaimedBy = Holder;
+            wake.CreatedUtc = Now();
+            if (!await _Database.Wakes.TryClaimWaitingAsync(wake, token).ConfigureAwait(false)) return;
+            CrashPoints.Hit(CrashPointNames.WakeClaimed);
+            wake.State = WakeStateEnum.Claimed;
+            wake.Summary = null;
+            pass.Claimed++;
+            _Outcomes.Changed(wake, OneTimeWakeOrder.Of(wake));
+            await StartAsync(wake, pass, token).ConfigureAwait(false);
+        }
+
+        // A freeze holds a one-time wake: it waits on, says why, and runs when the freeze ends.
+        private async Task HoldAsync(Wake wake, string? reason, WakePass pass, CancellationToken token)
+        {
+            pass.Waiting++;
+            WakeStateEnum before = wake.State;
+            string summary = "Held by a freeze" + (String.IsNullOrWhiteSpace(reason) ? "." : ": " + reason.Trim());
+            if (before == WakeStateEnum.Waiting && String.Equals(wake.Summary, summary, StringComparison.Ordinal)) return;
+            wake.State = WakeStateEnum.Waiting;
+            wake.Summary = summary;
+            wake.LastUpdateUtc = Now();
+            if (await _Database.Wakes.TryUpdateAsync(wake, before, wake.Attempt, token).ConfigureAwait(false)) _Outcomes.Changed(wake, OneTimeWakeOrder.Of(wake));
+        }
+
         private async Task ClaimAsync(StandingOrder order, DateTime now, WakePass pass, CancellationToken token)
         {
             if (!order.NextDueUtc.HasValue) return;
@@ -503,7 +572,7 @@ namespace Armada.Core.Services
 
         private async Task StartClaimedAsync(Wake wake, WakePass pass, CancellationToken token)
         {
-            StandingOrder? order = await _Database.StandingOrders.ReadAsync(wake.StandingOrderId, token).ConfigureAwait(false);
+            StandingOrder? order = wake.IsOnce ? OneTimeWakeOrder.Of(wake) : await _Database.StandingOrders.ReadAsync(wake.StandingOrderId, token).ConfigureAwait(false);
             if (order == null)
             {
                 await SkipAsync(wake, "The order is gone.", pass, token).ConfigureAwait(false);
@@ -536,9 +605,15 @@ namespace Armada.Core.Services
                 return;
             }
 
-            FreezeHold? hold = await IsFrozenAsync(order, token).ConfigureAwait(false);
+            FreezeHold? hold = wake.IsOnce ? await _Lineages.Gate.FindHoldAsync(wake.TenantId, wake.EmployeeId, wake.LineageId, token).ConfigureAwait(false) : await IsFrozenAsync(order, token).ConfigureAwait(false);
             if (hold != null || employee.Status == EmployeeStatusEnum.Frozen)
             {
+                if (wake.IsOnce)
+                {
+                    await HoldAsync(wake, hold?.Reason, pass, token).ConfigureAwait(false);
+                    return;
+                }
+
                 await SkipAsync(wake, "The employee is frozen" + (hold?.Reason == null ? "" : ": " + hold.Reason) + ". The order waits until the freeze is released.", pass, token).ConfigureAwait(false);
                 StandingOrder? stored = await _Database.StandingOrders.ReadAsync(order.Id, token).ConfigureAwait(false);
                 if (stored != null && stored.State == StandingOrderStateEnum.Active)
@@ -557,7 +632,21 @@ namespace Armada.Core.Services
             {
                 await _Lineages.Guard.CheckWakeRateAsync(order.TenantId, order.EmployeeId, true, token).ConfigureAwait(false);
                 await CheckWakesPerDayAsync(order.TenantId, 0, token).ConfigureAwait(false);
-                if (String.IsNullOrEmpty(wake.LineageId)) wake.LineageId = (await OpenLineageAsync(order, wake, null, token).ConfigureAwait(false)).Id;
+                Lineage? asked = wake.IsOnce && !String.IsNullOrEmpty(wake.LineageId) ? await _Database.Lineages.ReadAsync(wake.LineageId, token).ConfigureAwait(false) : null;
+                if (asked != null && asked.State == LineageStateEnum.Closed)
+                {
+                    if (!String.IsNullOrEmpty(asked.ClosedByUserId))
+                    {
+                        await SkipAsync(wake, "A person closed the work that asked for this wake.", pass, token).ConfigureAwait(false);
+                        return;
+                    }
+
+                    // The work that asked went quiet and closed by itself. What the wake does is caused by it, so the people it
+                    // answers to, the authority a trigger left it and the guards that count along the chain all stay.
+                    LineagePosition cause = new LineagePosition { LineageId = asked.Id, Hop = asked.OriginHop, Depth = asked.OriginDepth };
+                    wake.LineageId = (await OpenLineageAsync(order, wake, cause, token, asked.People).ConfigureAwait(false)).Id;
+                }
+                else if (String.IsNullOrEmpty(wake.LineageId)) wake.LineageId = (await OpenLineageAsync(order, wake, null, token).ConfigureAwait(false)).Id;
             }
             catch (Exception ex) when (ex is GuardTrippedException || ex is FrozenException || ex is TenantLimitExceededException)
             {
@@ -591,7 +680,7 @@ namespace Armada.Core.Services
                     SenderUserId = order.RequestedByUserId,
                     LineageId = wake.LineageId,
                     DedupeKey = DedupePrefix + wake.Id,
-                    Body = await BodyAsync(order, employee, wake, token).ConfigureAwait(false)
+                    Body = wake.IsOnce ? WakePrompt.BuildOnce(wake) : await BodyAsync(order, employee, wake, token).ConfigureAwait(false)
                 };
                 if (!String.IsNullOrEmpty(wake.InboxItemId)) note.Id = wake.InboxItemId;
                 else
@@ -602,7 +691,7 @@ namespace Armada.Core.Services
                     CrashPoints.Hit(CrashPointNames.WakeItemPlanned);
                 }
 
-                await turns.FileAsync(employee, note, token).ConfigureAwait(false);
+                await FileAsync(turns, employee, wake, note, token).ConfigureAwait(false);
                 CrashPoints.Hit(CrashPointNames.WakeTurnFiled);
             }
 
@@ -614,6 +703,14 @@ namespace Armada.Core.Services
             WakeTelemetry.Started(wake);
             await MarkWokenAsync(order.Id, wake.StartedUtc.Value, token).ConfigureAwait(false);
             _Outcomes.Changed(wake, order);
+        }
+
+        // A one-time wake runs where it was asked for, so that the person who reads there gets the answer.
+        private async Task FileAsync(IManagementTurns turns, Employee employee, Wake wake, EmployeeInboxItem note, CancellationToken token)
+        {
+            Conversation? asked = String.IsNullOrEmpty(wake.ConversationId) ? null : await _Database.Conversations.ReadByIdAsync(wake.ConversationId, token).ConfigureAwait(false);
+            if (asked != null && !asked.Archived && await turns.TellAsync(asked.Id, note, token).ConfigureAwait(false)) return;
+            await turns.FileAsync(employee, note, token).ConfigureAwait(false);
         }
 
         private async Task DispatchAsync(StandingOrder order, Wake wake, WakePass pass, CancellationToken token)
@@ -703,7 +800,7 @@ namespace Armada.Core.Services
             return await _Lineages.Gate.FindHoldAsync(order.TenantId, order.EmployeeId, null, token).ConfigureAwait(false);
         }
 
-        private async Task<Lineage> OpenLineageAsync(StandingOrder order, Wake wake, LineagePosition? cause, CancellationToken token)
+        private async Task<Lineage> OpenLineageAsync(StandingOrder order, Wake wake, LineagePosition? cause, CancellationToken token, List<LineagePerson>? people = null)
         {
             Employee? root = await _Tree.ReadRootAsync(order.TenantId, order.EmployeeId, token).ConfigureAwait(false);
             LineageOpening opening = new LineageOpening
@@ -711,11 +808,12 @@ namespace Armada.Core.Services
                 TenantId = order.TenantId,
                 // The trigger is the root of what it fires, so its runs use only the authority it names.
                 RootKind = IsTrigger(wake.Source) ? LineageRootKindEnum.Trigger : LineageRootKindEnum.Schedule,
-                RootReference = IsTrigger(wake.Source) ? wake.SourceReference : order.Id,
+                RootReference = IsTrigger(wake.Source) ? wake.SourceReference : wake.IsOnce ? wake.Id : order.Id,
                 RootEmployeeId = root?.Id ?? order.EmployeeId,
                 Cause = cause
             };
             if (!String.IsNullOrEmpty(order.RequestedByUserId)) opening.UserIds.Add(order.RequestedByUserId);
+            if (people != null) opening.UserIds.AddRange(people.Select(p => p.UserId).OfType<string>());
             return await _Lineages.OpenAsync(opening, token).ConfigureAwait(false);
         }
 

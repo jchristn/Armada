@@ -35,6 +35,7 @@ namespace Armada.Core.Services
         #region Private-Members
 
         private const string _Comment = "comment";
+        private const string _Seen = "seenReviewUtc";
         private const string _Deployment = "deploymentId";
         private const string _Freeze = "freezeId";
         private const string _Mission = "missionId";
@@ -125,14 +126,18 @@ namespace Armada.Core.Services
                     Name = InboxItemKinds.Review, Tier = InboxTierEnum.Decision, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.MissionIdPrefix, AnsweredIn = everywhere,
                     Options = new[]
                     {
-                        new InboxOption { Name = "approve", PersonOnly = true, LendableKind = LendableApprovalEnum.MissionReview, Tool = "approve_mission_review", ItemArgument = _Mission, ReasonArgument = _Comment },
-                        new InboxOption { Name = "deny", Tool = "deny_mission_review", ItemArgument = _Mission, ReasonArgument = _Comment }
+                        new InboxOption { Name = "approve", PersonOnly = true, LendableKind = LendableApprovalEnum.MissionReview, Tool = "approve_mission_review", ItemArgument = _Mission, ReasonArgument = _Comment, SeenArgument = _Seen },
+                        new InboxOption { Name = "deny", Tool = "deny_mission_review", ItemArgument = _Mission, ReasonArgument = _Comment, SeenArgument = _Seen }
                     }
                 },
                 new InboxKind
                 {
                     Name = InboxItemKinds.LandingFailed, GroupAnswer = true, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.MissionIdPrefix, AnsweredIn = everywhere,
-                    Options = new[] { new InboxOption { Name = "retry_landing", Tool = "retry_landing", ItemArgument = _Mission } }
+                    Options = new[]
+                    {
+                        new InboxOption { Name = "retry_landing", Tool = "retry_landing", ItemArgument = _Mission },
+                        new InboxOption { Name = "cancel", Tool = "cancel_mission", ItemArgument = _Mission }
+                    }
                 },
                 new InboxKind { Name = InboxItemKinds.MergeFailed, IdPrefix = Constants.MergeEntryIdPrefix },
                 new InboxKind { Name = InboxItemKinds.DeploymentFailed, IdPrefix = Constants.DeploymentIdPrefix },

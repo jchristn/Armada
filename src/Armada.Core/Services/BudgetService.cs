@@ -79,6 +79,7 @@ namespace Armada.Core.Services
                 await _Database.Budgets.UpdateAsync(wanted, token).ConfigureAwait(false);
             }
 
+            _Database.Changes.Raise(new RecordChange(RecordChange.BudgetChanged, wanted.TenantId, wanted.Id));
             _Logging.Info(_Header + "budget " + wanted.Id + (existing == null ? " set" : " changed from " + BudgetText.Amount(existing.Measure, existing.Limit)) + ": " + wanted.Scope + " " + (wanted.ScopeId ?? wanted.TenantId) + ", "
                 + BudgetText.Amount(wanted.Measure, wanted.Limit) + " " + BudgetText.Period(wanted.Period) + ", " + wanted.Action + ", by " + caller.UserId);
             wanted.Status = await _Meter.MeasureAsync(wanted, token).ConfigureAwait(false);
@@ -119,6 +120,7 @@ namespace Armada.Core.Services
             await RequireApproverAsync(caller, budget, token).ConfigureAwait(false);
             budget.Status = await _Meter.MeasureAsync(budget, token).ConfigureAwait(false);
             await _Database.Budgets.DeleteAsync(budget.Id, token).ConfigureAwait(false);
+            _Database.Changes.Raise(new RecordChange(RecordChange.BudgetChanged, budget.TenantId, budget.Id));
             _Logging.Info(_Header + "budget " + budget.Id + " cleared by " + caller.UserId);
             return budget;
         }

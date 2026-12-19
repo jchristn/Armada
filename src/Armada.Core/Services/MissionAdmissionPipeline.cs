@@ -61,6 +61,8 @@ namespace Armada.Core.Services
             Action<CaptainAdmissionSelection>? observeSelection = null)
         {
             if (mission == null) throw new ArgumentNullException(nameof(mission));
+            // It waits for the same answer as the slices that have not started, and the same words say so.
+            if (mission.Status == MissionStatusEnum.AwaitingAmendment) return await _Context.PlanAmendments.FindHoldAsync(mission, token).ConfigureAwait(false);
             if (mission.Status != MissionStatusEnum.Pending) return null;
 
             MissionAssignmentBlocker blocker = new MissionAssignmentBlocker();

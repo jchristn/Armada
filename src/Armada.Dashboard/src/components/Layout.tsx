@@ -103,10 +103,14 @@ export default function Layout() {
         const hasVessel = (vesselResult.objects || []).length > 0;
         const hasCaptain = (captainResult.objects || []).length > 0;
 
+        // A member sees only what is their own, so an empty list says nothing about the organization, which an
+        // administrator set up. A member who wants the wizard opens it from the Dashboard page.
+        const offerSetup = isTenantAdmin;
+
         // A completely empty deployment (e.g. a fresh install or after factory-reset) always shows the
         // wizard, even if this browser previously finished setup against another deployment. Clear that
         // stale flag so it does not permanently suppress the wizard on the fresh deployment.
-        if (!hasFleet && !hasVessel && !hasCaptain) {
+        if (offerSetup && !hasFleet && !hasVessel && !hasCaptain) {
           clearSetupComplete();
           setShowWizard(true);
           return;
@@ -114,7 +118,7 @@ export default function Layout() {
 
         // Otherwise honor the per-browser "completed" flag; if not set, prompt only while something is
         // still missing.
-        const show = !isSetupComplete() && (!hasFleet || !hasVessel || !hasCaptain);
+        const show = offerSetup && !isSetupComplete() && (!hasFleet || !hasVessel || !hasCaptain);
         setShowWizard(show);
         if (show) return;
 
@@ -123,7 +127,7 @@ export default function Layout() {
         if (mounted && changed?.show) navigate(WHAT_CHANGED_PATH);
       } catch {
         if (mounted) {
-          setShowWizard(true);
+          setShowWizard(isTenantAdmin);
         }
       }
     }
@@ -290,7 +294,7 @@ export default function Layout() {
               (e.target as HTMLImageElement).style.display = 'none';
             }}
           />
-          <h1 className="sidebar-label" title={t('Armada: multi-agent orchestration for coding agents.')}>Armada</h1>
+          <span className="sidebar-label" title={t('Armada: multi-agent orchestration for coding agents.')}>Armada</span>
         </div>
 
         <nav className="sidebar-nav">
@@ -432,6 +436,8 @@ export default function Layout() {
 
           <FreezeBanner />
           <main className="main" id="main-content" tabIndex={-1}>
+            {/* Here and not in the sidebar, which is hidden on a narrow window. */}
+            <h1 className="sr-only">Armada</h1>
             <MemberContext.Provider value={!!user && !isAdmin && !isTenantAdmin}>
             <DashboardBreadcrumbProvider>
               <div className="view">

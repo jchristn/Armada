@@ -127,8 +127,7 @@ namespace Armada.Core.Services.Insights
                 List<RolledDay> rolled = await _Database.Insights.EnumerateRolledDaysAsync(tenant.Id, InsightDays.Text(first), InsightDays.Text(today), token).ConfigureAwait(false);
                 Dictionary<DateOnly, RolledDay> known = rolled.Where(d => d.TimeZone == name).ToDictionary(d => InsightDays.Read(d.Day));
                 SortedSet<DateOnly> days = new SortedSet<DateOnly>(InsightDays.Range(first, today).Where(d => !known.ContainsKey(d))) { today };
-                DateOnly yesterday = today.AddDays(-1);
-                if (yesterday >= first && known.TryGetValue(yesterday, out RolledDay? last) && last.RolledUtc < InsightDays.EndUtc(yesterday, zone).AddHours(2)) days.Add(yesterday);
+                days.UnionWith(await PartlyCountedAsync(tenant, zone, now, token).ConfigureAwait(false));
                 if (!known.ContainsKey(today)) days.UnionWith(InsightDays.Range(Later(first, today.AddDays(-SettlingDays)), today));
                 if (rolled.Count > 0)
                 {
@@ -220,6 +219,20 @@ namespace Armada.Core.Services.Insights
             DateOnly today = InsightDays.Of(now, zone);
             DateOnly first = Later(today.AddDays(1 - kept), InsightDays.Of(tenant.CreatedUtc, zone));
             return first > today ? today : first;
+        }
+
+        // Days last counted before they were over, such as the day the Admiral stopped on. Counting one again needs its rows,
+        // so a day behind the retention of the tenant stays as it is, however far the first pass reaches back.
+        private async Task<List<DateOnly>> PartlyCountedAsync(TenantMetadata tenant, TimeZoneInfo zone, DateTime now, CancellationToken token)
+        {
+            TenantEntitlements? entitlements = await _Database.Tenants.ReadEntitlementsAsync(tenant.Id, token).ConfigureAwait(false);
+            int kept = TenantRetentionPass.EffectiveDays(_Settings.DataRetentionDays, entitlements?.RetentionDays);
+            DateOnly today = InsightDays.Of(now, zone);
+            DateOnly from = InsightDays.Of(tenant.CreatedUtc, zone);
+            if (kept > 0) from = Later(from, today.AddDays(1 - kept));
+            string name = InsightDays.NameOf(zone);
+            List<RolledDay> rolled = await _Database.Insights.EnumerateRolledDaysAsync(tenant.Id, InsightDays.Text(from), InsightDays.Text(today.AddDays(-1)), token).ConfigureAwait(false);
+            return rolled.Where(d => d.TimeZone == name && d.RolledUtc < InsightDays.EndUtc(InsightDays.Read(d.Day), zone).AddHours(2)).Select(d => InsightDays.Read(d.Day)).ToList();
         }
 
         private static DateOnly Later(DateOnly a, DateOnly b)

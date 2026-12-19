@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as client from 'armada-ai-client';
 import type { Employee } from 'armada-ai-client/types/models';
+import { lineageTitle } from '@dashboard/lib/lineages';
 import { EXECUTIVE_RECORD_KEYS, foldQuiet, metricValue, orderWord } from '@dashboard/lib/executiveRecords';
 import { DELIVERY_KIND_TEXT } from '@dashboard/lib/deliveryPreferences';
 import { scheduleText } from '@dashboard/lib/standingOrders';
@@ -54,6 +55,9 @@ describe('the words of the records', () => {
     expect(orderWord(order({ isHeld: true })).text).toBe('Waits for an answer');
     expect(orderWord(order({ state: 'Paused', isHeld: true })).text).toBe('Paused');
     expect(metricValue({ value: 3, unit: 'h' })).toBe('3 h');
+    expect(metricValue({ value: 86, unit: '%' })).toBe('86%');
+    expect(lineageTitle({ title: 'Add partial refunds', rootKind: 'Person' }, t)).toBe('Add partial refunds');
+    expect(lineageTitle({ title: null, rootKind: 'Schedule' }, t)).toBe('A schedule');
   });
 
   it('name every kind of Needs You item a person can make an exception for', () => {
@@ -71,7 +75,7 @@ describe('a brief', () => {
     expect(screen.getByTestId('report-byline')).toHaveTextContent(/^Ada, .*It covers the time since/);
     expect(screen.getByText('At risk')).toBeTruthy();
     expect(screen.getByText('1,204')).toBeTruthy();
-    expect(screen.getByText('81.5 %')).toBeTruthy();
+    expect(screen.getByText('81.5%')).toBeTruthy();
     // A figure without a page it came from is plain text, not a button to nowhere.
     expect(screen.getByTestId('report-metric-odd').props.accessibilityRole).toBeUndefined();
     await fireEvent.press(screen.getByTestId('report-metric-acts_without_asking'));
@@ -174,6 +178,40 @@ describe('standing orders', () => {
     expect(screen.getByTestId('wake-summary')).toHaveTextContent(/Repaired the build/);
     expect(screen.getByTestId('wake-lineage')).toBeTruthy();
     expect(screen.getByTestId('wake-order')).toHaveTextContent(/Keep the nightly build green/);
+  });
+});
+
+describe('one-time wakes', () => {
+  const once = (over = {}) => wake('wak_9', { source: 'Once', state: 'Waiting', outcome: null, standingOrderId: '', sourceReference: 'emp_exec', note: 'Check release 4.', startedUtc: null, endedUtc: null, ...over });
+  const next = { employeeId: 'emp_exec', dueUtc: null, source: null, standingOrderId: null, title: null, wakeId: null, frozen: false, triggers: 0, drafts: 1, paused: 0 };
+
+  it('are set from the page of an employee that says what wakes it', async () => {
+    api.getNextWake.mockResolvedValue(next as never);
+    api.enumerateWakes.mockResolvedValue(page([once({ isPrivate: true, note: null })]) as never);
+    api.scheduleWake.mockRejectedValueOnce(new Error('Ten already wait.')).mockResolvedValue(once());
+    await renderW4Routes(ROUTES, '/employees/emp_exec');
+    await waitFor(() => expect(screen.getByTestId('employee-next-wake')).toHaveTextContent('Nothing wakes it. It works only when somebody asks.'));
+    expect(screen.getByText('1 standing order is a draft and has not started.')).toBeTruthy();
+    expect(screen.getByText(/so its text is not shown/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('employee-wake-once'));
+    await fireEvent.changeText(screen.getByTestId('schedule-wake-note'), 'Look again');
+    await fireEvent.press(screen.getByTestId('schedule-wake-save'));
+    await waitFor(() => expect(screen.getByText('Ten already wait.')).toBeTruthy());
+    await fireEvent.press(screen.getByTestId('schedule-wake-save'));
+    await waitFor(() => expect(api.scheduleWake).toHaveBeenLastCalledWith({ employeeId: 'emp_exec', note: 'Look again', afterMinutes: 60 }));
+    await waitFor(() => expect(screen.queryByTestId('schedule-wake-note')).toBeNull());
+  });
+
+  it('are cancelled on their page, which has no standing order', async () => {
+    api.getWake.mockResolvedValue(once());
+    api.cancelWake.mockResolvedValue(once({ state: 'Ended', outcome: 'Skipped' }));
+    await renderW4Routes(ROUTES, '/wakes/wak_9');
+    await waitFor(() => expect(screen.getByTestId('wake-reason')).toHaveTextContent(/It asked for this itself: Check release 4\./));
+    expect(screen.queryByTestId('wake-order')).toBeNull();
+    expect(api.getStandingOrder).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('wake-cancel'));
+    await fireEvent.press(screen.getByTestId('wake-confirm-confirm'));
+    await waitFor(() => expect(api.cancelWake).toHaveBeenCalledWith('wak_9'));
   });
 });
 

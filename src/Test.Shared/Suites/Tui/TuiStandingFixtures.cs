@@ -15,6 +15,20 @@ namespace Test.Shared.Suites.Tui
     internal static class TuiStandingFixtures
     {
         /// <summary>
+        /// A one-time wake the executive asked for itself, which waits.
+        /// </summary>
+        /// <param name="dueUtc">When it is due.</param>
+        /// <returns>Wake.</returns>
+        public static Wake Waiting(DateTime dueUtc)
+        {
+            return new Wake
+            {
+                Id = "wak_once", EmployeeId = "emp_ada", Source = WakeSourceEnum.Once, SourceReference = "emp_ada", State = WakeStateEnum.Waiting, Note = "Check release 4.", DueUtc = dueUtc,
+                AskedUtc = dueUtc.AddHours(-2), ConversationId = "cnv_1", CreatedUtc = dueUtc.AddHours(-2)
+            };
+        }
+
+        /// <summary>
         /// The executive.
         /// </summary>
         public const string Employee = "/api/v1/employees/emp_ada";
@@ -29,6 +43,7 @@ namespace Test.Shared.Suites.Tui
             Employee ada = Ada();
             stub.Page("/api/v1/employees/enumerate", List(ada));
             stub.Json("GET", Employee, ArmadaJson.Serialize(ada));
+            stub.Json("GET", Employee + "/next-wake", ArmadaJson.Serialize(new NextWake { EmployeeId = "emp_ada", Drafts = 1 }));
             stub.Page(Employee + "/revisions/enumerate", "[]");
             stub.Page(Employee + "/authority/enumerate", "[]");
             stub.Page("/api/v1/trials/enumerate", "[]");

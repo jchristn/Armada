@@ -9,10 +9,10 @@ import { t, tf } from '../../i18n';
 export function chatWords(speaker: string): Record<string, string> {
   return {
     approve: t('Approve'), deny: t('Deny'), allow: t('Approve and allow from now on'), snooze: t('Snooze'), allowOnce: t('Allow once'),
-    frozen: t('Frozen'), desk: t('Open the desk'), readOnly: t('Somebody shared this conversation with you. You can read it, and only its owner writes in it.'),
+    frozen: t('Frozen'), desk: t('Open the desk'),
     placeholder: tf('Write to {{name}}', { name: speaker }), empty: t('Ask about your fleet, missions, captains and failures, or ask it to send out work. It asks you before it does what it may not do on its own.'),
     openInEditor: t('Open in an editor tab'), quick: t('Quick actions'), history: t('Earlier conversations'), newConversation: t('New conversation'),
-    settings: t('Conversation settings'), captain: t('Captain'), noCaptain: t('No captain (quick actions only)'),
+    settings: t('Conversation settings'), captain: t('Captain'), noCaptain: t('Any free captain'),
     captainHint: t('The captain (AI agent) that answers in this conversation. Changing it applies to the next message; no captain means only quick actions work.'),
     cliTools: t('CLI tools'), inherit: t('Inherit'), askInArmada: t('Ask in Armada'), refuse: t('Refuse'), bypass: t('Bypass (no prompts)'),
     cliHint: t('What happens when the captain wants to run a command, edit a file or fetch a page that needs permission. Inherit uses the captain\'s setting, then the server default.'),

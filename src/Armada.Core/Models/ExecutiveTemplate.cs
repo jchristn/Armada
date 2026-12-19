@@ -24,5 +24,11 @@ namespace Armada.Core.Models
         /// Prompt template with its instructions.
         /// </summary>
         public string PromptTemplateName { get; set; } = "";
+
+        /// <summary>
+        /// The standing order it brings as a draft, so that the executive also works when nobody talks to it. A person starts it
+        /// at hiring with StartStandingOrder, or later. A Cron schedule without a TimeZone takes the tenant's.
+        /// </summary>
+        public StandingOrderDefinition StandingOrder { get; set; } = new StandingOrderDefinition();
     }
 }

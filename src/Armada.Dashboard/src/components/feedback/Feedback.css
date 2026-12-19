@@ -36,7 +36,7 @@
 .dispute-sides + .dispute-decision { margin-top: 0.75rem; }
 .dispute-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
 .dispute-side { border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); padding: 0.7rem 0.85rem; min-width: 0; display: flex; flex-direction: column; gap: 0.35rem; }
-.dispute-side h4 { margin: 0; font-size: 0.95rem; overflow-wrap: anywhere; }
+.dispute-side h3 { margin: 0; font-size: 0.95rem; overflow-wrap: anywhere; }
 .dispute-side-role { font-size: 0.8rem; color: var(--text-dim); }
 .dispute-decision { border-top: 3px double var(--kind-dispute); padding-top: 0.6rem; display: flex; flex-direction: column; gap: 0.25rem; }
 
@@ -88,3 +88,7 @@
     .dispute-sides { grid-template-columns: minmax(0, 1fr); }
     .guard-counter { max-width: none; }
 }
+.inbox-elsewhere { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.75rem 1rem; border-left: 3px solid var(--text-dim); }
+.inbox-elsewhere-text { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
+.inbox-elsewhere-text p { margin: 0.2rem 0 0; }
+.inbox-elsewhere-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }

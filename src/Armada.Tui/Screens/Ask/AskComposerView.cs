@@ -501,7 +501,7 @@ namespace Armada.Tui.Screens.Ask
             Editor.Render(new SurfaceView(surface, new Rect(2, y, width - 2, editorRows)));
             if (Editor.Text.Length == 0)
             {
-                string placeholder = _Ask.NoCaptain ? T("Choose a captain to chat, or type / for commands") : T("Message the captain, or type / for commands");
+                string placeholder = T("Message the captain, or type / for commands");
                 SurfaceText.Draw(surface, IsFocused ? 3 : 2, y, placeholder, input.WithForeground(Theme.Muted.Foreground), width - 3);
             }
 
@@ -546,7 +546,7 @@ namespace Armada.Tui.Screens.Ask
             {
                 AskCommandParse pending = Pending();
                 bool canSend = pending.Kind == AskCommandParseKindEnum.Command
-                    || (pending.Kind == AskCommandParseKindEnum.Text && Editor.Text.Trim().Length > 0 && !_Ask.NoCaptain);
+                    || (pending.Kind == AskCommandParseKindEnum.Text && Editor.Text.Trim().Length > 0);
                 right = "Enter " + T("Send");
                 rightStyle = canSend ? Theme.Accent : Theme.Muted;
             }

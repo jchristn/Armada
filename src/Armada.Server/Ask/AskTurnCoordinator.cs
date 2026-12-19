@@ -911,12 +911,13 @@ namespace Armada.Server.Ask
             return ExecutiveTurnSettings.Resolve(_Settings.Executives, executive);
         }
 
-        // The one standing order whose wake a turn runs, or null. A turn that runs wakes of several orders is the thread's.
+        // The one standing order whose wake a turn runs, or null. A turn that runs wakes of several orders is the thread's, and a
+        // one-time wake, which has no order, goes on in the session of the conversation that asked for it.
         private async Task<string?> WokenOrderAsync(List<EmployeeInboxItem> held)
         {
             List<Wake> wakes = await _Database.Wakes.EnumerateByInboxItemsAsync(held.Select(i => i.Id).ToList()).ConfigureAwait(false);
             List<string> orders = wakes.Select(w => w.StandingOrderId).Distinct(StringComparer.Ordinal).ToList();
-            return orders.Count == 1 ? orders[0] : null;
+            return orders.Count == 1 && orders[0].Length > 0 ? orders[0] : null;
         }
 
         private async Task<List<ConversationMessage>> ReadMessagesAsync(List<EmployeeInboxItem> held)

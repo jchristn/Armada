@@ -4,9 +4,9 @@ import { translateTemplate } from '../i18n/runtime';
 
 const api = vi.hoisted(() => ({
   listFleets: vi.fn(), listVessels: vi.fn(), listCaptains: vi.fn(), createCaptain: vi.fn(), enumerateModelEndpoints: vi.fn(), enumerateEmployees: vi.fn(),
-  createConversation: vi.fn(), sendConversationMessage: vi.fn(), enumerateConversationMessages: vi.fn(), getConversation: vi.fn(),
+  createConversation: vi.fn(), getHealth: vi.fn(), listHarbors: vi.fn(), sendConversationMessage: vi.fn(), enumerateConversationMessages: vi.fn(), getConversation: vi.fn(),
 }));
-vi.mock('armada-ai-client', async (original) => ({ ...(await original<object>()), ...api, listRuntimeLogins: async () => ({ objects: [] }), listHarbors: async () => [] }));
+vi.mock('armada-ai-client', async (original) => ({ ...(await original<object>()), ...api, listRuntimeLogins: async () => ({ objects: [] }), getHealth: api.getHealth, listHarbors: api.listHarbors }));
 vi.mock('../context/LocaleContext', () => {
   const t = (text: string, params?: Record<string, string | number | null | undefined>) => translateTemplate('en', text, null, params);
   return { useLocale: () => ({ t }) };
@@ -52,12 +52,26 @@ describe('SetupWizard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
+    api.getHealth.mockResolvedValue({ HostedMode: false });
+    api.listHarbors.mockResolvedValue([]);
     api.createConversation.mockResolvedValue({ id: 'cnv_1' });
     api.sendConversationMessage.mockResolvedValue({ messageId: 'cmsg_1', turnId: 'turn_1' });
     api.getConversation.mockResolvedValue({ conversation: { id: 'cnv_1' }, activeTurn: { turnId: 'turn_1', text: 'It is' } });
     api.enumerateConversationMessages.mockResolvedValue({ messages: [], hasMore: false });
   });
   afterEach(() => vi.useRealTimers());
+
+  it('on a hosted server says that a computer must be connected, until one is', async () => {
+    api.getHealth.mockResolvedValue({ HostedMode: true, PortalUrl: 'https://accounts.example.com/' });
+    open([CLAUDE]);
+    await toCaptainStep();
+    expect(await screen.findByRole('link', { name: 'How to connect your computer' })).toHaveAttribute('href', 'https://accounts.example.com/getting-started');
+    fireEvent.click(screen.getByRole('button', { name: 'Use Captain' }));
+    await screen.findByRole('heading', { name: 'Ask your first question' });
+    expect(screen.getByText('Connect your computer first.')).toBeInTheDocument();
+    api.listHarbors.mockResolvedValue([{ id: 'hbr_1', enabled: true, connectionStatus: 'Connected' }]);
+    await waitFor(() => expect(screen.queryByText('Connect your computer first.')).toBeNull(), { timeout: 7000 });
+  }, 15000);
 
   it('ends at the executive\'s answer about the vessel, without a mission', async () => {
     open([CLAUDE]);

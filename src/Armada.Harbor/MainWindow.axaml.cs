@@ -460,7 +460,12 @@ namespace Armada.Harbor
 
         private Task RunLoopAsync(CancellationToken token)
         {
-            return _Host.RunAsync(token);
+            return HarborLinkRun.RunAsync(_Host.RunAsync, ex =>
+            {
+                StopConnecting();
+                SetDetail("Could not start the link to the Admiral: " + ex.Message);
+                AppendInfo("The link could not start: " + ex.Message, HarborLogCategoryEnum.Link, HarborLogOutcomeEnum.Failed);
+            }, token);
         }
 
         private void ShowRuntimes(List<HarborCapability> runtimes)
@@ -472,9 +477,10 @@ namespace Armada.Harbor
             {
                 string? command = HarborRuntimeDetector.CommandFor(Enum.Parse<Armada.Core.Enums.AgentRuntimeEnum>(runtime.Name));
                 if (command == null) continue;
-                if (runtime.Available) available.Add(runtime.Name);
-                else missing.Add(runtime.Name + " (" + command + ")");
-                details.Add(runtime.Name + ": " + (runtime.Detail ?? (runtime.Available ? "found" : "not found")));
+                string name = Armada.Runtimes.Logins.RuntimeLoginLocalInventory.RuntimeNameOf(runtime.Name);
+                if (runtime.Available) available.Add(name);
+                else missing.Add(name + " (" + command + ")");
+                details.Add(name + ": " + (runtime.Detail ?? (runtime.Available ? "found" : "not found")));
             }
 
             string summary = "Agents this computer can run: " + (available.Count > 0 ? String.Join(", ", available) : "none") + "."

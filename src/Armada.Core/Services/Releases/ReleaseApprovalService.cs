@@ -73,7 +73,7 @@ namespace Armada.Core.Services.Releases
                 ProposedVersion = run.ProposedVersion ?? proposal.Version, Reason = run.ProposalReason ?? proposal.Reason, CommitHash = proposal.CommitHash, ChangeSetHash = proposal.ChangeSetHash,
                 FirstRelease = proposal.CurrentVersion == null, PermanenceNote = Permanence(registries), RequestedByUserId = run.UserId, RequestedByEmployeeId = run.EmployeeId, Lines = LinesOf(vessel, settings, registries, proposal)
             };
-            approval.ProposedBump = approval.ProposedVersion == proposal.Version ? proposal.Bump : BumpOf(proposal.Alternatives, approval.ProposedVersion);
+            approval.ProposedBump = approval.ProposedVersion == proposal.Version && !approval.FirstRelease ? proposal.Bump : BumpOf(proposal.Alternatives, approval.ProposedVersion);
             return await OpenAsync(approval, "Asked for the version of the next release of " + vessel.Name + ": " + approval.ProposedVersion + " is proposed.", token).ConfigureAwait(false);
         }
 

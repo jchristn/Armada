@@ -33,6 +33,23 @@ namespace Test.Shared.Suites.Database
                     AssertEqual(8, (await db.Captains.ReadAsync(captain.Id))!.MaxConcurrency);
                     AssertEqual(2, (await db.Captains.ReadAsync(captain.Id))!.ActiveMissionCount);
                 }, tags: new List<string> { TestTags.Positive }),
+                new TestCaseDescriptor(suite, "requeued_mission_waits_for_its_old_slot", "A mission that went back to Pending cannot be claimed while its last run still holds its slot, so that release never frees a new run", async ct =>
+                {
+                    using TestDatabase fixture = await TestDatabaseHelper.CreateDatabaseAsync();
+                    var db = fixture.Driver;
+                    Captain captain = await db.Captains.CreateAsync(new Captain("again") { MaxConcurrency = 4 });
+                    Captain other = await db.Captains.CreateAsync(new Captain("other") { MaxConcurrency = 4 });
+                    Mission mission = await db.Missions.CreateAsync(new Mission("again"));
+                    AssertTrue(await db.Captains.TryClaimAsync(captain.Id, mission.Id, null, ct));
+                    Mission requeued = (await db.Missions.ReadAsync(mission.Id, ct))!;
+                    requeued.Status = MissionStatusEnum.Pending;
+                    requeued.CaptainId = null;
+                    await db.Missions.UpdateAsync(requeued, ct);
+                    AssertFalse(await db.Captains.TryClaimAsync(captain.Id, mission.Id, null, ct), "the same captain");
+                    AssertFalse(await db.Captains.TryClaimAsync(other.Id, mission.Id, null, ct), "another captain");
+                    AssertTrue(await db.Captains.TryReleaseFromMissionAsync(captain.Id, mission.Id, ct));
+                    AssertTrue(await db.Captains.TryClaimAsync(captain.Id, mission.Id, null, ct));
+                }, tags: new List<string> { TestTags.Negative }),
                 new TestCaseDescriptor(suite, "fifty_claims_three_slots", "Exactly three of fifty concurrent claims succeed; release is per mission and idempotent", async ct =>
                 {
                     using TestDatabase fixture = await TestDatabaseHelper.CreateDatabaseAsync();

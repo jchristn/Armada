@@ -38,7 +38,9 @@ namespace Test.Shared.Suites.Services
                 Case("no_more_than_the_caller", "A person grants nothing they could not do, names no other owner without being an admin, and leaves nothing behind", TestTags.Negative, CallerLimitsAsync),
                 Case("all_or_nothing", "When the authority cannot be stored there is no executive either", TestTags.Negative, AtomicAsync),
                 Case("limits", "The plan's executive limit refuses with its code", TestTags.Negative, LimitsAsync),
-                Case("owner_is_a_persons_act", "A token moves no executive to another owner or manager through the employee service", TestTags.Negative, OwnerAsync)
+                Case("owner_is_a_persons_act", "A token moves no executive to another owner or manager through the employee service", TestTags.Negative, OwnerAsync),
+                Case("template_orders", "Every template brings an order that can run; it waits as a draft, or starts with the person's changes at hiring", TestTags.Positive, TemplateOrdersAsync),
+                Case("bad_order_creates_nobody", "An order that cannot run, or starting one that is not there, is refused before anything is written", TestTags.Negative, BadOrderAsync)
             };
             return new TestSuiteDescriptor(SuiteId, "Creating an executive (AG-2.16)", cases);
         }
@@ -208,6 +210,52 @@ namespace Test.Shared.Suites.Services
             foreach (EmployeeUpdateRequest update in new[] { owner, manager }) await RefusedAsync(() => employees.UpdateAsync(fx.AsToken(fx.Admin), made.Id, update));
             AssertEqual(EmployeeWriteStatusEnum.Ok, (await employees.UpdateAsync(fx.AsToken(fx.Admin), made.Id, new EmployeeUpdateRequest { Title = "Chief" })).Status, "a token changes its title");
             AssertEqual(fx.Grantor.UserId, (await employees.UpdateAsync(fx.Admin, made.Id, owner)).Employee?.OwnerUserId, "the person does");
+        }
+
+        private static async Task TemplateOrdersAsync(AuthorityFixture fx)
+        {
+            WakeRig rig = new WakeRig(fx);
+            ExecutiveCreationService service = Service(fx);
+            service.Orders = rig.Orders;
+            foreach (ExecutiveTemplate template in ExecutiveTemplateCatalog.All())
+            {
+                Employee made = (await service.CreateAsync(fx.Admin, new ExecutiveCreateRequest { Name = template.Id, Template = template.Id })).Employee!;
+                StandingOrder draft = (await rig.Orders.EnumerateAsync(fx.Admin, new EnumerationQuery(), new StandingOrderCriteria { EmployeeId = made.Id })).Objects.Single();
+                AssertEqual(StandingOrderStateEnum.Draft, draft.State, template.Id);
+                AssertEqual(template.StandingOrder.Title, draft.Definition.Title);
+                AssertTrue(template.StandingOrder.Objective.Length > 0 && template.StandingOrder.Healthy != null && template.StandingOrder.MayDo != null, template.Id + " says what to do");
+                NextWake idle = await rig.Orders.ReadNextWakeAsync(fx.Admin, made.Id);
+                AssertTrue(idle.DueUtc == null && idle.Triggers == 0 && idle.Drafts == 1, "nothing wakes it yet, and a draft waits");
+                AssertNotNull((await rig.Orders.ResumeAsync(fx.Admin, draft.Id, null)).NextDueUtc, template.Id + " can run");
+            }
+
+            Employee started = (await service.CreateAsync(fx.Admin, new ExecutiveCreateRequest
+            {
+                Name = "Cleo", Template = "ChiefOfStaff", StartStandingOrder = true, StandingOrder = new StandingOrderRequest { CronExpression = "30 7 * * *", TimeZone = "Europe/Rome" }
+            })).Employee!;
+            StandingOrder order = (await rig.Orders.EnumerateAsync(fx.Admin, new EnumerationQuery(), new StandingOrderCriteria { EmployeeId = started.Id })).Objects.Single();
+            AssertEqual("Active 30 7 * * * Europe/Rome Morning brief", order.State + " " + order.Definition.CronExpression + " " + order.Definition.TimeZone + " " + order.Definition.Title);
+            AssertEqual(fx.Admin.UserId, order.RequestedByUserId);
+            NextWake next = await rig.Orders.ReadNextWakeAsync(fx.Admin, "Cleo");
+            AssertEqual(order.NextDueUtc, next.DueUtc);
+            AssertEqual("Morning brief", next.Title);
+
+            OrganizationTreeNode node = new OrganizationTreeNode(started);
+            await new OrganizationHealth(fx.Db).StampAsync(new List<OrganizationTreeNode> { node }, DateTime.UtcNow);
+            AssertEqual(next.DueUtc, node.NextWake?.DueUtc, "the tree says the same");
+            Employee blank = (await service.CreateAsync(fx.Admin, new ExecutiveCreateRequest { Name = "Blank" })).Employee!;
+            AssertEqual(0, (await rig.Orders.ReadNextWakeAsync(fx.Admin, blank.Id)).Drafts, "a blank one brings none");
+        }
+
+        private static async Task BadOrderAsync(AuthorityFixture fx)
+        {
+            ExecutiveCreationService service = Service(fx);
+            service.Orders = new WakeRig(fx).Orders;
+            ExecutiveCreateRequest often = new ExecutiveCreateRequest { Name = "Often", Template = "Watcher", StandingOrder = new StandingOrderRequest { MinIntervalMinutes = 1 } };
+            await AssertThrowsAsync<StandingOrderRefusedException>(() => service.CreateAsync(fx.Admin, often));
+            await AssertThrowsAsync<StandingOrderRefusedException>(() => service.PreviewAsync(fx.Admin, often), "the preview says so too");
+            await AssertThrowsAsync<ArgumentException>(() => service.CreateAsync(fx.Admin, new ExecutiveCreateRequest { Name = "Often", StartStandingOrder = true }), "nothing to start");
+            AssertNull(await fx.Db.Employees.ReadByNameAsync(EmployeeFixture.TenantA, "Often"), "nobody was created");
         }
 
         private static ExecutiveCreationService Service(AuthorityFixture fx)

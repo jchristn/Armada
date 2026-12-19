@@ -31,8 +31,8 @@ interface AskComposerProps {
   onLocalCommand: (command: AskLocalCommand, args: string) => Promise<AskCommandOutcome>;
   actionBusy: boolean;
   onOpenImport: () => void;
-  /** No captain is selected: plain messages cannot be sent, commands still work. */
-  noCaptain: boolean;
+  /** The conversation is another person's: only the commands that change nothing of it. */
+  guest?: boolean;
   /** Whom the person writes to. */
   recipientName?: string | null;
   showThinking: boolean;
@@ -95,7 +95,7 @@ interface Hint {
  * typed (with its arguments), and an unknown command shows a hint and keeps the text.
  */
 const AskComposer = forwardRef<AskComposerHandle, AskComposerProps>(function AskComposer(props, ref) {
-  const { quickActions, turnActive, stopping, onStop, onSend, onQuickAction, onLocalCommand, actionBusy, onOpenImport, noCaptain, recipientName, showThinking, onShowThinkingChange, onTextChange } = props;
+  const { quickActions, turnActive, stopping, onStop, onSend, onQuickAction, onLocalCommand, actionBusy, onOpenImport, recipientName, guest, showThinking, onShowThinkingChange, onTextChange } = props;
   const { t } = useLocale();
   const [input, setInput] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -117,7 +117,7 @@ const AskComposer = forwardRef<AskComposerHandle, AskComposerProps>(function Ask
     if (el) el.setSelectionRange(el.value.length, el.value.length);
   }, [input]);
 
-  const catalog = useMemo(() => buildCommandCatalog(quickActions), [quickActions]);
+  const catalog = useMemo(() => buildCommandCatalog(quickActions, guest), [quickActions, guest]);
   const matches = useMemo(() => filterCommands(catalog, input), [catalog, input]);
   const menuOpen = !menuDismissed && !openForm && matches.length > 0;
   const safeIndex = Math.min(activeIndex, Math.max(0, matches.length - 1));
@@ -193,7 +193,7 @@ const AskComposer = forwardRef<AskComposerHandle, AskComposerProps>(function Ask
     if (ok) { setOpenForm(null); inputRef.current?.focus(); }
   }
 
-  const canSendText = pending.kind === 'text' && !!input.trim() && !noCaptain;
+  const canSendText = pending.kind === 'text' && !!input.trim();
   const canSubmit = pending.kind === 'command' || canSendText;
 
   function submit() {
@@ -258,9 +258,7 @@ const AskComposer = forwardRef<AskComposerHandle, AskComposerProps>(function Ask
     return true;
   }
 
-  const placeholder = noCaptain
-    ? t('Choose a captain to chat, or type / for commands')
-    : recipientName ? t('Message {{name}}, or type / for commands', { name: recipientName }) : t('Message the captain, or type / for commands');
+  const placeholder = recipientName ? t('Message {{name}}, or type / for commands', { name: recipientName }) : t('Message the captain, or type / for commands');
 
   return (
     <div className="ask-composer">
@@ -286,8 +284,7 @@ const AskComposer = forwardRef<AskComposerHandle, AskComposerProps>(function Ask
           placeholder={placeholder}
           aria-label={t('Message')}
           title={t('Type a message and press Enter to send; Shift+Enter adds a new line. Start with / to pick a command or quick action.')}
-          role="combobox"
-          aria-expanded={menuOpen}
+          aria-haspopup="listbox"
           aria-controls={menuOpen ? QUICK_MENU_ID : undefined}
           aria-autocomplete="list"
           aria-activedescendant={highlighted ? quickOptionId(highlighted) : undefined}
@@ -300,13 +297,13 @@ const AskComposer = forwardRef<AskComposerHandle, AskComposerProps>(function Ask
             {stopping ? t('Stopping...') : t('Stop')}
           </button>
         ) : (
-          <button type="submit" className="btn btn-primary" disabled={!canSubmit} title={noCaptain ? t('Choose a captain in the header before sending a message.') : turnActive ? t('Send the message (Enter). The captain reads it after its current reply.') : t('Send the message to the captain (Enter).')}>
+          <button type="submit" className="btn btn-primary" disabled={!canSubmit} title={turnActive ? t('Send the message (Enter). The captain reads it after its current reply.') : t('Send the message to the captain (Enter).')}>
             {t('Send')}
           </button>
         )}
       </form>
       <div id="ask-composer-hint" className="ask-composer-hint text-dim" role="status" aria-live="polite">
-        {hint ? t(hint.text, hint.params) : noCaptain && input.trim() && pending.kind === 'text' ? t('Choose a captain in the header before sending a message.') : null}
+        {hint ? t(hint.text, hint.params) : null}
       </div>
       <div className="ask-composer-foot">
         <label className="ask-stream-toggle" title={t('Ask the captain to include its reasoning with each reply, shown collapsed above it. Applies to messages you send from now on; remembered in this browser.')}>

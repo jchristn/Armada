@@ -138,9 +138,33 @@ namespace Armada.Server.Routes
                 query.ApplyFilterQuerystring(key => QueryValueReader.Read(req.Query, key));
                 return await _Orders.EnumerateWakesAsync(ctx, query, query.ToCriteria(), req.Http.Token).ConfigureAwait(false);
             }), api => Errors(api.WithTag(_WakeTag).WithSummary("Enumerate wakes")
-                .WithDescription("One page of the wakes of the employees the caller can see, newest first. A wake is one row per standing order and due instant: Claimed, Running, then Ended with Quiet, Acted, Attention, Escalated, Failed, Skipped or Unreported. Filters: Status (the state), Outcome, Source, EmployeeId, StandingOrderId, LineageId and the created-time range. Query string values override the body.")
+                .WithDescription("One page of the wakes of the employees the caller can see, newest first. A wake is one row per standing order and due instant: Claimed, Running, then Ended with Quiet, Acted, Attention, Escalated, Failed, Skipped or Unreported. A one-time wake has no order, its source is Once, and it is Waiting until it is due. The note and the outcome text of one that was asked for in another person's conversation are left out (IsPrivate). Filters: Status (the state), Outcome, Source, EmployeeId, StandingOrderId, LineageId and the created-time range. Query string values override the body.")
                 .WithRequestBody(OpenApiJson.BodyFor<WakeEnumerateRequest>("Paging and filters", false)))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<Wake>>("One page of wakes")));
+
+            app.Get("/api/v1/employees/{id}/next-wake", req => HandleAsync(req, authenticate, authz, async ctx =>
+                await _Orders.ReadNextWakeAsync(ctx, RouteParameters.Get(req, "id"), req.Http.Token).ConfigureAwait(false)),
+                api => Errors(api.WithTag(_WakeTag).WithSummary("Get the next wake of an employee")
+                .WithDescription("When the employee wakes by itself next and why: the earliest of its standing orders (Source Schedule, with the order and its Title) and its one-time wakes (Source Once, with the wake). Triggers counts the triggers that wake it when something happens. With no DueUtc and no Triggers nothing wakes it, and it works only when somebody asks; Drafts and Paused say whether an order waits to be started. Frozen says that a freeze holds its wakes. The organization tree carries the same for each employee.")
+                .WithParameter(OpenApiParameterMetadata.Path("id", "Employee ID (emp_ prefix)")))
+                .WithResponse(200, OpenApiJson.For<NextWake>("The next wake")));
+
+            app.Post("/api/v1/wakes", req => HandleAsync(req, authenticate, authz, async ctx =>
+            {
+                ScheduleWakeRequest body = ReadBody<ScheduleWakeRequest>(req) ?? throw new ArgumentException("A JSON body with EmployeeId, Note and AtUtc or AfterMinutes is required.");
+                Wake wake = await _Orders.Once.ScheduleAsync(ctx, body, req.Http.Token).ConfigureAwait(false);
+                req.Http.Response.StatusCode = 201;
+                return wake;
+            }), api => Errors(api.WithTag(_WakeTag).WithSummary("Ask for a one-time wake")
+                .WithDescription("Wakes an employee once, at AtUtc or after AfterMinutes, with a note that says what to look at. The wake waits (state Waiting, source Once) across restarts and runs once; if the Admiral is off at that time, it runs when the Admiral is back, and a freeze holds it until the freeze ends. It needs no standing order. It is due 1 minute to 30 days from now (Data.Code WakeTimeOutOfBounds), and an employee has at most wakes.maxWaitingPerEmployee waiting (409, Data.Code WakeLimitReached). A person asks for the employees they can see; an employee asks for itself with the MCP tool schedule_wake, and then the turn runs in the conversation it asked in.")
+                .WithRequestBody(OpenApiJson.BodyFor<ScheduleWakeRequest>("When, and what for", true)))
+                .WithResponse(201, OpenApiJson.For<Wake>("The wake")));
+
+            app.Post("/api/v1/wakes/{id}/cancel", req => HandleAsync(req, authenticate, authz, async ctx =>
+                await _Orders.Once.CancelAsync(ctx, RouteParameters.Get(req, "id"), req.Http.Token).ConfigureAwait(false)),
+                api => Errors(WakeId(api.WithTag(_WakeTag).WithSummary("Cancel a one-time wake")
+                .WithDescription("Ends a one-time wake that still waits, with the outcome Skipped. Cancelling it again changes nothing. 409 once it has started or ended, and for a wake of a standing order: pause the order. The person it was asked for, the owner of the employee or a tenant admin may cancel it.")))
+                .WithResponse(200, OpenApiJson.For<Wake>("The wake")));
 
             app.Get("/api/v1/wakes/{id}", req => HandleAsync(req, authenticate, authz, async ctx =>
                 await _Orders.ReadWakeAsync(ctx, RouteParameters.Get(req, "id"), req.Http.Token).ConfigureAwait(false)),
@@ -199,7 +223,7 @@ namespace Armada.Server.Routes
                 .WithResponse(401, OpenApiJson.For<ApiErrorResponse>("Authentication required"))
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not allowed. Data.Code is PersonOnly when no token may do it (HoldErrorDetail)"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Conflicts with the current state: the order changed meanwhile, a wake of it runs, or a wake already has its outcome (Data.Code WakeOutcomeRefused)"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Conflicts with the current state: the order changed meanwhile, a wake of it runs, a wake already has its outcome (Data.Code WakeOutcomeRefused), or too many one-time wakes wait (WakeLimitReached)"));
         }
 
         #endregion

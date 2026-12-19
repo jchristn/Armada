@@ -11,6 +11,7 @@ namespace Armada.Helm.Commands
     using Spectre.Console.Cli;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Armada.Helm.Rendering;
     using Armada.Helm.Infrastructure;
 
@@ -23,7 +24,7 @@ namespace Armada.Helm.Commands
         /// <inheritdoc />
         public override async Task<int> ExecuteAsync(CommandContext context, InboxSettings settings, CancellationToken cancellationToken)
         {
-            List<InboxItem>? items = await EnumerateAllAsync<InboxItem>("/api/v1/inbox/enumerate").ConfigureAwait(false);
+            List<InboxItem>? items = await EnumerateAllAsync<InboxItem>("/api/v1/inbox/enumerate", settings.Snoozed ? new EnumerationQuery { Status = nameof(InboxStatusEnum.Snoozed) } : null).ConfigureAwait(false);
 
             if (IsJsonMode(settings))
             {
@@ -40,13 +41,20 @@ namespace Armada.Helm.Commands
             if (settings.CriticalOnly)
                 items = items.Where(i => i.Severity == InboxSeverityEnum.Critical).ToList();
 
+            if (settings.Snoozed && items.Count == 0)
+            {
+                AnsiConsole.MarkupLine("[dim]You put nothing aside.[/]");
+                return 0;
+            }
+
             if (items.Count == 0)
             {
                 AnsiConsole.MarkupLine("[green]You are all caught up.[/] Nothing needs your attention right now.");
                 return 0;
             }
 
-            Table table = TableRenderer.CreateTable($"Needs You ({items.Count})", null);
+            items = items.OrderByDescending(i => i.Severity == InboxSeverityEnum.Critical).ThenBy(i => i.WaitingSinceUtc ?? DateTime.MaxValue).ToList();
+            Table table = TableRenderer.CreateTable($"{(settings.Snoozed ? "Put aside" : "Needs You")} ({items.Count})", null);
             table.AddColumn("Severity");
             table.AddColumn("Item");
             table.AddColumn("Detail");
@@ -70,7 +78,7 @@ namespace Armada.Helm.Commands
                     $"[{color}]{item.Severity}[/]",
                     Markup.Escape(item.Title),
                     detail,
-                    "[dim]" + Markup.Escape(item.EntityId ?? "") + "[/]" + (item.Options.Count > 0 ? "\n" + Markup.Escape(String.Join(", ", item.Options)) : OtherCommand(item) is string command ? "\n" + Markup.Escape(command) : ""));
+                    "[dim]" + Markup.Escape(item.EntityId ?? "") + "[/]" + (item.Options.Count > 0 ? "\n" + Markup.Escape(OptionText(item)) : OtherCommand(item) is string command ? "\n" + Markup.Escape(command) : ""));
             }
 
             AnsiConsole.Write(table);
@@ -79,6 +87,17 @@ namespace Armada.Helm.Commands
             if (items.Any(i => ModelAlertActionLines(i).Count > 0))
                 AnsiConsole.MarkupLine("[dim]Model alerts are advisory: nothing changes until a suggested action is applied (dashboard, TUI, POST /api/v1/model-alerts/{id}/apply, or MCP).[/]");
             return 0;
+        }
+
+        /// <summary>
+        /// The options of an item as they are typed, each with what it does where the name alone does not say it.
+        /// </summary>
+        /// <param name="item">Item.</param>
+        /// <returns>Text, unescaped.</returns>
+        internal static string OptionText(InboxItem item)
+        {
+            List<InboxAnswerWords> words = InboxAnswerWords.For(item);
+            return words.Count == 0 ? String.Join(", ", item.Options) : String.Join("\n", words.Select(w => w.Option + ": " + w.Label));
         }
 
         /// <summary>

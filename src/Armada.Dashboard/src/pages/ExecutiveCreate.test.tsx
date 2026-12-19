@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AuthorityPreviewLine, ExecutiveCreateRequest, ExecutivePreview } from 'armada-ai-client/types/models';
+import type { AuthorityPreviewLine, ExecutiveCreateRequest, ExecutivePreview, StandingOrderDefinition } from 'armada-ai-client/types/models';
 import { ApiError, createExecutive, listCaptains, listExecutiveTemplates, listFleets, listUsers, listVessels, previewExecutive } from 'armada-ai-client';
 import ExecutiveCreate from './ExecutiveCreate';
 import { PERMISSION_TEXT } from '../lib/executives';
@@ -17,6 +17,10 @@ vi.mock('../context/LocaleContext', () => ({ useLocale: () => localeValue }));
 vi.mock('../context/NotificationContext', () => ({ useNotifications: () => ({ pushToast: vi.fn() }) }));
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ isTenantAdmin: true, isAdmin: false, user: { user: { id: 'usr_1', tenantId: 'default' } } }) }));
 
+const ORDER: StandingOrderDefinition = {
+  title: 'Issues', objective: 'Look at new issues.', healthy: 'Every issue is sorted.', mayDo: 'Have an issue sorted.', escalateTo: null, schedule: 'Interval', minIntervalMinutes: 240, maxIntervalMinutes: 1440,
+  cronExpression: null, timeZone: null, action: 'Wake', vesselId: null, pipeline: null, instructions: null, catchUp: 'Skip',
+};
 const page = <T,>(objects: T[]) => ({ success: true, totalRecords: objects.length, totalMs: 1, objects }) as never;
 const line = (kind: AuthorityPreviewLine['kind'], over: Partial<AuthorityPreviewLine> = {}): AuthorityPreviewLine => ({ kind, withoutAsking: false, text: '', itemIds: [], grants: [], captainsCanAnyway: false, canBeGranted: true, ...over });
 
@@ -45,7 +49,7 @@ async function open() {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.mocked(listExecutiveTemplates).mockResolvedValue({ templates: [{ id: 'VpOfProduct', title: 'VP of Product', description: 'Looks after a product.', promptTemplateName: 'x' }] });
+  vi.mocked(listExecutiveTemplates).mockResolvedValue({ templates: [{ id: 'VpOfProduct', title: 'VP of Product', description: 'Looks after a product.', promptTemplateName: 'x', standingOrder: ORDER }] });
   vi.mocked(listVessels).mockResolvedValue(page([{ id: 'vsl_1', name: 'app' }, { id: 'vsl_2', name: 'site' }]));
   vi.mocked(listFleets).mockResolvedValue(page([]));
   vi.mocked(listCaptains).mockResolvedValue(page([{ id: 'cpt_1', name: 'Red', runtime: 'Codex' }]));
@@ -121,5 +125,27 @@ describe('New executive', () => {
     await person.click(screen.getByRole('button', { name: 'Create executive' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Your plan has room for 1 executives besides the built-in one');
     expect(screen.getByLabelText('Name')).toHaveValue('Nora');
+  });
+
+  it('shows the standing order of the template, and starts it only when asked', async () => {
+    const person = userEvent.setup();
+    await open();
+    expect(screen.getByText(/Nothing yet\. It works only when somebody talks to it\./)).toBeInTheDocument();
+    await person.click(screen.getByRole('radio', { name: /VP of Product/ }));
+    const start = screen.getByRole('checkbox', { name: 'Start it as soon as the executive is created' });
+    expect(start).not.toBeChecked();
+    expect(screen.getByText('It is kept as a draft and wakes nobody until you start it.')).toBeInTheDocument();
+    expect(screen.getByText('Every 4 hours to 1 day')).toBeInTheDocument();
+    await person.click(screen.getByText('Read it in full or change it'));
+    const objective = screen.getByLabelText('What it watches or does');
+    await person.clear(objective);
+    await person.type(screen.getByLabelText('Name'), 'Nora');
+    await person.click(screen.getByRole('button', { name: 'Create executive' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Write what it should watch or do.');
+    await person.type(objective, 'Look at the issues of the app.');
+    await person.click(start);
+    await person.click(screen.getByRole('button', { name: 'Create executive' }));
+    await waitFor(() => expect(createExecutive).toHaveBeenCalled());
+    expect(vi.mocked(createExecutive).mock.calls[0][0]).toMatchObject({ template: 'VpOfProduct', startStandingOrder: true, standingOrder: { objective: 'Look at the issues of the app.', minIntervalMinutes: 240 } });
   });
 });

@@ -53,8 +53,7 @@ A third one, on a warning background, appears while work is frozen (click it for
   runs on your machine and answers "what files do you see?" from it) or the Armada server, in a **Folder** (the open
   workspace folder by default on this computer; `~` is your home directory). Its buttons open it in an editor tab,
   start a new conversation, reopen or delete an earlier one, and run quick actions (summarize, rename, mark unread,
-  show the work the conversation tracks, and the Admiral's own quick actions). Run on and Folder need an Admiral
-  newer than 1.3.0.
+  show the work the conversation tracks, and the Admiral's own quick actions).
 - **Conversations**: your conversations with executives, pinned first and then the most recent, with unread counts and
   age; hover for the summary. Click one to open it in the chat (the open one is marked). The pin button pins or unpins;
   right-click to rename, summarize, mark read or unread, archive or unarchive, or delete (select several to act on
@@ -142,10 +141,17 @@ and actions as the browser, following the VS Code theme.
 - **Captains**: Captains, Logins (`/captains?tab=logins`), Model Profiles (each model as served: tier, recovery policy,
   timeouts, discovered context and capabilities), Docks, Battery Packs and Evaluations. A `mdl_` id opens its model
   profile page and an `rlg_` id its login page.
+- **API Explorer**: every route at once from the built-in catalog, upgraded with the server's request schemas when its
+  OpenAPI document loads.
+
+Requests go through the extension's connection and the page updates live from its event stream, so there is nothing
+to sign in to. Each tab has back, forward and reload, the page's breadcrumbs, live status, **Open in another tab** and
+**Open in browser**. Links move within the tab; Cmd/Ctrl+click opens a link in its own tab. One tab per area is reused
+(`armada.pages.tabReuse`), and open tabs come back after a reload. **Armada: Open Page...** lists every page.
 
 ### Runtime logins
 
-On an Admiral with 1.6.0 or later, a captain can run as one of several vendor accounts (a runtime login) for its harness
+A captain can run as one of several vendor accounts (a runtime login) for its harness
 on its host. The extension shows and uses them without ever handling a credential.
 
 By default (`armada.pages.openRecords` is `dashboardPage`), the Logins view and every login and mission page are the
@@ -161,12 +167,11 @@ Where logins appear:
 
 - **Captains view and captain pickers**: each captain shows the account it runs as (for example
   `personal@example.com`), or nothing when it uses the host default login. A captain whose login is signed out or
-  expired gets a warning icon and a tooltip that says to sign in again and verify. The captain quick pick (Refine and
-  Plan with a Captain) shows the same login text.
+  expired gets a warning icon and a tooltip that says to sign in again and verify.
 - **Logins** (the Captains hub's Logins tab; with `armada.pages.openRecords` set to `details`, the native Logins record
   kind): every login with its account, runtime, host, status and how much of its plan limits is left ("62% left",
   read with `includeUsage` in the same list call). Actions: **Verify** (probe it on its host now), **Open Sign-in
-  Terminal on Host** (when the host can open one: a connected 1.6.0 Harbor, or the Admiral host with
+  Terminal on Host** (when the host can open one: a connected Harbor, or the Admiral host with
   `RuntimeLogins.AdmiralOpensSignInTerminal` on; otherwise it says why and to copy the command), **Show Sign-in
   Commands** and **Copy Sign-in Command** (the exact command for the host's shell; run it in a terminal on that host,
   then Verify), **Import Current Login**, **Set API Key...** for API-key logins (sent once in a password box; only the
@@ -189,24 +194,17 @@ Where logins appear:
   "Will run on: claude-2, foundation@example.org, 62% left; runner-up claude-1. 2 of 3 matching captains are free
   now", or what the target still needs. The dashboard's own Dispatch and Create Voyage pages carry the same choice.
 - **Missions held by a login**: a pending mission waiting on a login reason (signed out, drained, at its concurrency
-  limit, cooling down) gets an **Open Logins** action; one waiting because its Harbor is too old for runtime logins
+  limit, cooling down) gets an **Open Logins** action; one waiting because its Harbor does not support runtime logins
   gets **Open Harbors**.
 
-Older Admirals have no logins: the Logins kind shows the server's error and the forms dispatch with default routing.
-- **API Explorer**: every route at once from the built-in catalog, upgraded with the server's request schemas when its
-  OpenAPI document loads.
-
-Requests go through the extension's connection and the page updates live from its event stream, so there is nothing
-to sign in to. Each tab has back, forward and reload, the page's breadcrumbs, live status, **Open in another tab** and
-**Open in browser**. Links move within the tab; Cmd/Ctrl+click opens a link in its own tab. One tab per area is reused
-(`armada.pages.tabReuse`), and open tabs come back after a reload. **Armada: Open Page...** lists every page.
+### How records open
 
 Commands, notifications and the status bar open missions, voyages, captains and records as dashboard pages too; set
 `armada.pages.openRecords` to `details` for the extension's compact detail views. The compact mission view shows the
 mission's mode, why a waiting mission has no captain yet (the typed reason and the advice that clears it), who does the
 work and why (the employee, the captain, who chose each, and the captains passed over), the slices of a plan with who does
-each and whether it fits, the files it stored, and, on an
-Admiral with 1.5.0 or later, its attempts: each attempt's model and captain, disposition, failure kind, repair,
+each and whether it fits, the files it stored, and
+its attempts: each attempt's model and captain, disposition, failure kind, repair,
 tier-up, Judge verdict and duration, with the tier, tier-up count and recovery counters above them. (A tier-up hands the
 work to a stronger model.) It names the employee that does the work and the duty of the stage, and it reloads
 on every mission event, including tier-ups, repairs and attempt changes. A mission without a repository
@@ -307,7 +305,6 @@ off it only polls.
   "conflicted in msn_x landing, 2026-10-28"; the vessel's hotspot directories get an `H` badge.
 - **Live updates** from the extension's single Armada WebSocket connection (see [Live updates](#live-updates)).
 
-
 ## Requirements
 
 - VS Code 1.101 or later (or a compatible editor such as Cursor).
@@ -391,6 +388,9 @@ Set `armada.findings.showInProblems` to `false` to keep the Problems panel for y
 | Armada: Open Standing Order... | Its schedule, what it is asked to do and its latest wakes |
 | Armada: Pause Standing Order..., Resume Standing Order... | Stop an order from waking, or put it back on its schedule |
 | Armada: Wake Standing Order Now... | One wake now; the schedule stays |
+| Armada: Wake an Employee Once... | Have an employee look at something once, after a delay or at a time you choose |
+| Armada: Show Waiting One-Time Wakes... | The one-time wakes that have not run yet. Open one to cancel it |
+| Armada: Show When an Employee Wakes... | When an employee wakes next and why, or that nothing wakes it |
 | Armada: Open Insights | Five questions about your organization answered in sentences, then a page for each view with its numbers and tables |
 | Armada: Show Usage and Cost by Employee | The usage and cost view for the last 30 days, with the employees first |
 | Armada: Export Insights... | Save one view as CSV or JSON |
@@ -437,7 +437,7 @@ retired `/ask` and `/ask/<id>`. A `?prompt=` only fills the message box. An exec
 The extension never crashes on server errors. It explains each one: no connection, an unreachable Admiral, an Admiral
 or extension that is too old, a rejected sign-in (401), a forbidden action (403), a missing entry (404), a changed mission
 or expired confirm token (409), a missing black box object (410), and an unavailable black box store or action host
-(503). The Failures view shows the current error with a click-to-retry row.
+(503). The black box list shows the current error with a click-to-retry row.
 
 ## How it is built
 

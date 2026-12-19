@@ -6,6 +6,7 @@ import type { HarborLaunchSpeed, HarborMetrics, HarborMetricsRange } from 'armad
 import { useLocale } from '../../context/LocaleContext';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
 import LoadingIndicator from '../shared/LoadingIndicator';
+import { runtimeLabel } from '../../lib/runtimeLogins';
 import { formatTokens } from '../../lib/tokenUsage';
 import {
   HARBOR_METRICS_RANGES,
@@ -98,7 +99,7 @@ export default function HarborMetricsPanel({ harborId, initialRange = '24h' }: H
   const strip = metrics ? linkStrip(metrics.link.segments, metrics.fromUtc, metrics.toUtc) : [];
 
   const speedColumns: DataTableColumn<HarborLaunchSpeed>[] = [
-    { key: 'runtime', label: t('Runtime'), required: true, headerTitle: t('Agent runtime the jobs used, such as ClaudeCode or Codex.'), cellClassName: 'cell-nowrap', render: (row) => <strong>{row.isOther ? `${t('Other')} (${row.runtimeCount ?? 0})` : row.runtime}</strong> },
+    { key: 'runtime', label: t('Runtime'), required: true, headerTitle: t('Agent runtime the jobs used, such as ClaudeCode or Codex.'), cellClassName: 'cell-nowrap', render: (row) => <strong>{row.isOther ? `${t('Other')} (${row.runtimeCount ?? 0})` : runtimeLabel(row.runtime)}</strong> },
     { key: 'jobs', label: t('Jobs'), headerTitle: t('Jobs of this runtime that ended in this range.'), cellClassName: 'text-dim', render: (row) => row.jobCount },
     { key: 'firstMedian', label: t('First output (median)'), headerTitle: t('Typical time from launch until the agent produced its first output. Lower means faster starts.'), cellClassName: 'cell-nowrap', render: (row) => formatDurationMs(row.firstOutputMedianMs) },
     { key: 'firstP95', label: t('First output (p95)'), headerTitle: t('Time to first output that 95 percent of jobs beat. Shows the slow starts.'), cellClassName: 'cell-nowrap', render: (row) => formatDurationMs(row.firstOutputP95Ms) },
@@ -106,7 +107,7 @@ export default function HarborMetricsPanel({ harborId, initialRange = '24h' }: H
     { key: 'durationP95', label: t('Runtime (p95)'), headerTitle: t('Run time that 95 percent of jobs beat. Shows the longest jobs.'), cellClassName: 'cell-nowrap', render: (row) => formatDurationMs(row.durationP95Ms) },
     {
       key: 'trend', label: t('First output trend'), headerTitle: t('Median time to first output across the range, oldest on the left. A rising line means starts are getting slower.'), cellClassName: 'cell-nowrap',
-      render: (row) => <Sparkline values={row.firstOutputMedianMsByBucket} label={t('First output trend for {{runtime}}', { runtime: row.runtime })} />,
+      render: (row) => <Sparkline values={row.firstOutputMedianMsByBucket} label={t('First output trend for {{runtime}}', { runtime: runtimeLabel(row.runtime) })} />,
     },
   ];
 

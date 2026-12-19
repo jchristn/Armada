@@ -47,6 +47,12 @@ namespace Test.Shared.Suites.Services
                 using RecordingAdmiralStub stub = Stub();
                 AssertContains("lineageWork", await RunAsync(stub, "guard", "show").ConfigureAwait(false), "the limit");
             }));
+            cases.Add(Case("inbox_options", "armada inbox says what each option of a failed landing does", async () =>
+            {
+                using RecordingAdmiralStub stub = Stub();
+                Reply(stub, "inbox", new InboxItem { Id = "msn" + Tail, EntityId = "msn" + Tail, Kind = InboxItemKinds.LandingFailed, Title = "Landing failed: Ship it", Detail = "Closed", Options = new List<string> { "retry_landing", "cancel" } });
+                AssertContains("cancel: Cancel Mission", Flat(await RunAsync(stub, "inbox").ConfigureAwait(false)), "what is cancelled");
+            }));
             cases.Add(Case("budget_release", "A budget that froze work says how to release it", async () =>
             {
                 using RecordingAdmiralStub stub = Stub();

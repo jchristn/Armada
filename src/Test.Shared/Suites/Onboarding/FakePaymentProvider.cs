@@ -51,6 +51,11 @@ namespace Test.Shared.Suites.Onboarding
         /// </summary>
         public List<string> CanceledNow { get; } = new List<string>();
 
+        /// <summary>
+        /// Runs before a cancellation returns, as a webhook of the real provider may, or null.
+        /// </summary>
+        public Func<string, Task>? Canceling { get; set; } = null;
+
         #endregion
 
         #region Private-Members
@@ -58,6 +63,7 @@ namespace Test.Shared.Suites.Onboarding
         private readonly StripePaymentProvider _Parser;
         private readonly object _Lock = new object();
         private int _Sequence = 0;
+        private readonly Dictionary<string, ProviderSubscription> _Keys = new Dictionary<string, ProviderSubscription>(StringComparer.Ordinal);
 
         #endregion
 
@@ -162,12 +168,14 @@ namespace Test.Shared.Suites.Onboarding
         }
 
         /// <inheritdoc />
-        public Task<ProviderSubscription> CreateSubscriptionAsync(string customerId, string priceId, string accountId, CancellationToken token = default)
+        public Task<ProviderSubscription> CreateSubscriptionAsync(string customerId, string priceId, string accountId, string idempotencyKey, CancellationToken token = default)
         {
             lock (_Lock)
             {
+                if (_Keys.TryGetValue(idempotencyKey, out ProviderSubscription? made)) return Task.FromResult(made);
                 ProviderSubscription subscription = new ProviderSubscription { Id = "sub_" + Next(), CustomerId = customerId, PriceId = priceId, Status = SubscriptionStatusEnum.Active, AccountId = accountId, CurrentPeriodEndUtc = DateTime.UtcNow.AddDays(30) };
                 Subscriptions[subscription.Id] = subscription;
+                _Keys[idempotencyKey] = subscription;
                 return Task.FromResult(subscription);
             }
         }
@@ -193,7 +201,7 @@ namespace Test.Shared.Suites.Onboarding
         }
 
         /// <inheritdoc />
-        public Task CancelNowAsync(string subscriptionId, CancellationToken token = default)
+        public async Task CancelNowAsync(string subscriptionId, CancellationToken token = default)
         {
             if (FailCancel) throw new PaymentProviderException("The payment provider refused the request.");
             lock (_Lock)
@@ -202,7 +210,7 @@ namespace Test.Shared.Suites.Onboarding
                 if (Subscriptions.TryGetValue(subscriptionId, out ProviderSubscription? found)) found.Status = SubscriptionStatusEnum.Canceled;
             }
 
-            return Task.CompletedTask;
+            if (Canceling != null) await Canceling(subscriptionId).ConfigureAwait(false);
         }
 
         /// <inheritdoc />

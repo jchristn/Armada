@@ -7,12 +7,13 @@ import type { Captain, CliPermissionPolicy, Employee, EmployeeDefinition, Prompt
 import { STRATEGY_TEXT } from '@dashboard/lib/captainTarget';
 import { prioritySummary } from '@dashboard/lib/employeePriorities';
 import { EMPLOYEE_CLI_POLICY_TOOLTIP } from '@dashboard/lib/employees';
+import { isRemote } from '@dashboard/lib/remoteAgents';
 import { loginIdentity } from '@dashboard/lib/runtimeLogins';
 import { canEdit } from '@dashboard/lib/scoping';
 import { useRuntimeLoginOptions } from '@dashboard/lib/useRuntimeLoginOptions';
 import { activeHubTab } from '../../components/app/HubTabs';
 import { CliPermissionPolicyField } from '../../components/cliPermissions/CliPermissionPolicyField';
-import { ActionBar, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet, TextBlock } from '../../components/resource/DetailParts';
+import { ActionBar, DangerActions, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet, TextBlock } from '../../components/resource/DetailParts';
 import { FormSheet, str } from '../../components/resource/FormSheet';
 import { useConfirm } from '../../components/resource/ResourceRow';
 import { resourceStyles } from '../../components/resource/styles';
@@ -39,6 +40,7 @@ import { EmployeeSummary } from './EmployeeSummary';
 import { EmployeeTrackRecord } from './EmployeeTrackRecord';
 import { PinnedNotes } from './PinnedNotes';
 import { EmployeeOrders } from '../standingOrders/EmployeeOrders';
+import { EmployeeWakes } from '../standingOrders/EmployeeWakes';
 import { useRestoreEmployee } from './useRestoreEmployee';
 import { useRetireEmployee } from './useRetireEmployee';
 
@@ -200,11 +202,10 @@ export function EmployeeDetailView({ id, embedded, initialTab, onTabChange, onRe
       {retired ? <Banner tone="info" title={t('This employee is retired. It takes no work, and its history stays here.')} /> : null}
       {!retired && p.duties.includes('General') ? <Banner tone="info" title={t(GENERAL_NOTICE)} /> : null}
       <ActionBar>
-        {editable ? <Button label={t('Edit')} icon="create-outline" style={resourceStyles.action} onPress={() => setEditing(true)} testID="employee-edit" /> : null}
+        {editable ? <Button label={t('Edit')} variant="secondary" icon="create-outline" style={resourceStyles.action} onPress={() => setEditing(true)} testID="employee-edit" /> : null}
         {retired && canEdit(viewer, p) ? <Button label={t('Bring back')} icon="arrow-undo-outline" style={resourceStyles.action} onPress={() => restore(p)} accessibilityHint={t('Let this employee take work again, under the manager it had. You confirm first.')} testID="employee-restore" /> : null}
-        <Button label={t('Duplicate|verb')} variant="secondary" style={resourceStyles.action} onPress={() => void duplicate()} />
+        <Button label={t('Duplicate|verb')} variant="ghost" style={resourceStyles.action} onPress={() => void duplicate()} />
         <Button label={t('View JSON')} variant="ghost" style={resourceStyles.action} onPress={() => setJsonOpen(true)} />
-        {editable && !p.isBuiltIn ? <Button label={t('Retire')} variant="danger" style={resourceStyles.action} onPress={() => retire(p)} testID="employee-retire" /> : null}
       </ActionBar>
       <View style={resourceStyles.tabs}>
         <SegmentedControl
@@ -219,6 +220,7 @@ export function EmployeeDetailView({ id, embedded, initialTab, onTabChange, onRe
         <>
           <EmployeeSummary employee={p} employees={employees} />
           <EmployeeTrackRecord employee={p} captainName={(captainId) => captains.find((c) => c.id === captainId)?.name} />
+          {!retired && !isRemote(p) ? <EmployeeWakes employee={p} /> : null}
           {!retired ? <EmployeeOrders employeeId={p.id} employeeName={p.name} /> : null}
           <FieldCard>
             <Field label={t('Job title')} value={p.title} />
@@ -317,6 +319,7 @@ export function EmployeeDetailView({ id, embedded, initialTab, onTabChange, onRe
           }}
         />
       ) : null}
+      {editable && !p.isBuiltIn ? <DangerActions><Button label={t('Retire')} variant="dangerQuiet" style={resourceStyles.action} onPress={() => retire(p)} testID="employee-retire" /></DangerActions> : null}
       <JsonSheet open={jsonOpen} title={t('Employee: {{name}}', { name: p.name })} data={p} onClose={() => setJsonOpen(false)} />
       {sheet}
       {restoreDialog}

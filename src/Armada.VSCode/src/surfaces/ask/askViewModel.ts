@@ -5,6 +5,7 @@
  */
 
 import { cliRequestForMessage, ConversationState, proposalForMessage } from '@dashboard/lib/askConversation';
+import { messageWriter } from '@dashboard/lib/askThreads';
 import { toolCallsToEvents } from '@dashboard/lib/askFormat';
 import { proposalRuleText, whoCanAnswerText, whyYouText } from '@dashboard/lib/approvals';
 import type { ToolEvent } from '@dashboard/lib/toolEvents';
@@ -60,6 +61,8 @@ export interface ChatMessage {
   tools: ToolChip[];
   card?: DecisionCard;
   local: boolean;
+  /** Who wrote it, when several people write in the conversation. */
+  writer: string | null;
   /** Waits for the next answer. */
   queued?: boolean;
   /** The reply's telemetry, one line ("TTFT 1.2s · streaming 8.3s · 1,234 in · 567 out · 58 tok/s"), or empty. */
@@ -118,6 +121,7 @@ export function buildChatView(state: ConversationState, connected: boolean, erro
       html: renderMarkdown(message.contentText ?? ''),
       time: message.createdUtc ? new Date(message.createdUtc).toLocaleTimeString(timeLocale(), { hour: '2-digit', minute: '2-digit' }) : '',
       tools: chips(toolCallsToEvents(message.toolCalls)),
+      writer: messageWriter(message, context.userId, t),
       local: message.isLocal === true,
       queued: state.queuedMessageIds.includes(message.id),
       metrics: formatMetrics(message.metrics, message.durationMs, false),

@@ -6,7 +6,6 @@
 
 import * as vscode from 'vscode';
 import {
-  answerInboxItem,
   applyModelAlertAction,
   ignoreModelAlert,
   approveMissionReview,
@@ -38,6 +37,7 @@ import { readGitRemoteUrls, sameRepository } from '../../util/repoUrl';
 import { explainFailure } from '../ask/proposalAnswers';
 import { answerFeedback, isFeedbackItem } from '../feedback/feedbackAnswers';
 import { showPlainText } from '../feedback/plainText';
+import { isOutOfDate } from '@dashboard/lib/answeredElsewhere';
 import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';
 import { openAsPage } from '../dashboard/pageRouting';
 import { requestKind, reviewRequest } from '../organization/orgRequests';
@@ -46,6 +46,7 @@ import { FormField, showForm } from './formPanel';
 import { openArmadaDocument } from './opsDocuments';
 import { OpsStore } from './opsStore';
 import { OpsNode } from './opsTrees';
+import { answerOption } from './inboxOptions';
 import { inboxDetail, inboxTitle } from './inboxWords';
 
 /** Host dependencies. */
@@ -105,18 +106,30 @@ export function registerOpsCommands(deps: OpsCommandDeps): vscode.Disposable[] {
     after('mission', id, ['missions', 'voyages']);
     if (restarted?.id && restarted.id !== id) await details.open('mission', restarted.id);
   });
+  // The stage can run again while the person writes: what was read counts, and the page shows the new result.
+  const decideReview = async (id: string, send: (seenReviewUtc?: string | null) => Promise<unknown>, seen: string | null | undefined): Promise<void> => {
+    try {
+      await send(seen);
+    } catch (err) {
+      if (isOutOfDate(err)) after('mission', id, ['missions', 'inbox']);
+      throw isOutOfDate(err) ? new Error(t('This stage ran again while you read it, so your answer was not applied. Read the new result, then decide.')) : err;
+    }
+  };
+  const seenReview = (id: string): string | null | undefined => store.missions.find((m) => m.id === id)?.reviewRequestedUtc;
   register('armada.mission.approve', async (arg) => {
     const id = missionId(arg);
     if (!id) return;
+    const seen = seenReview(id);
     const comment = await vscode.window.showInputBox({ title: tf('Approve "{{title}}"', { title: missionTitle(store, id) }), prompt: t('Comment (optional)'), ignoreFocusOut: true });
     if (comment === undefined) return;
-    await approveMissionReview(id, { comment: comment.trim() || undefined });
+    await decideReview(id, (seenReviewUtc) => approveMissionReview(id, { comment: comment.trim() || undefined, seenReviewUtc }), seen);
     void vscode.window.showInformationMessage(`Armada: ${tf('Approved "{{title}}".', { title: missionTitle(store, id) })}`);
     after('mission', id, ['missions', 'inbox']);
   });
   register('armada.mission.deny', async (arg) => {
     const id = missionId(arg);
     if (!id) return;
+    const seen = seenReview(id);
     const action = await vscode.window.showQuickPick([
       { label: t('Retry the stage'), description: t('send it back to the captain with your comment'), value: 'RetryStage' as const },
       { label: t('Fail the pipeline'), description: t('stop this work'), value: 'FailPipeline' as const },
@@ -124,7 +137,7 @@ export function registerOpsCommands(deps: OpsCommandDeps): vscode.Disposable[] {
     if (!action) return;
     const comment = await vscode.window.showInputBox({ title: tf('Deny "{{title}}"', { title: missionTitle(store, id) }), prompt: t('What needs to change?'), ignoreFocusOut: true });
     if (comment === undefined) return;
-    await denyMissionReview(id, { comment: comment.trim() || undefined, action: action.value });
+    await decideReview(id, (seenReviewUtc) => denyMissionReview(id, { comment: comment.trim() || undefined, action: action.value, seenReviewUtc }), seen);
     void vscode.window.showInformationMessage(`Armada: ${tf('Denied "{{title}}".', { title: missionTitle(store, id) })}`);
     after('mission', id, ['missions', 'inbox']);
   });
@@ -240,20 +253,12 @@ export function registerOpsCommands(deps: OpsCommandDeps): vscode.Disposable[] {
       void store.refresh('inbox');
       return;
     }
-    if (item.kind === 'wake_attention' && item.id) {
-      const answer = await vscode.window.showQuickPick([
-        { label: `$(debug-continue) ${t('Resume the order')}`, detail: t('The order goes back to its schedule.'), value: 'resume' },
-        { label: `$(debug-pause) ${t('Pause the order')}`, detail: t('The order stops waking until someone resumes it.'), value: 'pause' },
-        { label: `$(watch) ${t('See the standing order')}`, detail: t('What it is asked to do, and its latest wakes.'), value: 'open' },
-      ], { title: inboxTitle(item), placeHolder: inboxDetail(item) });
-      if (!answer) return;
-      if (answer.value === 'open') {
-        await vscode.commands.executeCommand('armada.order.open', decodeURIComponent((item.href ?? '').split('/').pop() ?? ''));
-        return;
-      }
-      await answerInboxItem(item.id, { option: answer.value });
-      void vscode.window.showInformationMessage(t('Answered "{{title}}".').replace('{{title}}', inboxTitle(item)));
-      void store.refresh('inbox');
+    // Every option the item declares, beside its page: a failed landing, a failed mission, a wake that holds its order.
+    const answered = await answerOption(item);
+    if (answered === 'answered') void store.refresh('inbox');
+    if (answered === 'answered' || answered === 'dismissed') return;
+    if (item.kind === INBOX_KINDS.wakeAttention) {
+      await vscode.commands.executeCommand('armada.order.open', decodeURIComponent((item.href ?? '').split('/').pop() ?? ''));
       return;
     }
     // A release's version or withdrawal: the changes and the packages beside the code, and the answer on the same page.

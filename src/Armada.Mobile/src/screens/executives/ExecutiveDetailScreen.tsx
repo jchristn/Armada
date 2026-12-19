@@ -28,6 +28,7 @@ import { errorText, useLoad, useReloadOnFocus } from '../../resource/useLoad';
 import { usePagedLoad } from '../activity/usePagedLoad';
 import { ExecutiveReports } from '../reports/ReportRows';
 import { EmployeeOrders } from '../standingOrders/EmployeeOrders';
+import { EmployeeWakes } from '../standingOrders/EmployeeWakes';
 import { WakeRows } from '../standingOrders/WakeRows';
 
 const OBJECTIVE_LIMIT = 10;
@@ -189,7 +190,7 @@ export function ExecutiveDetailScreen({ id, tab, onTabChange }: { id: string; ta
       </View>
       {tab === 'members' ? <Members executive={executive} canChange={owner} /> : null}
       {tab === 'reports' ? <ExecutiveReports id={id} name={executive.name} /> : null}
-      {tab === 'orders' ? <EmployeeOrders employeeId={id} employeeName={executive.name} /> : null}
+      {tab === 'orders' ? <><EmployeeWakes employee={executive} /><EmployeeOrders employeeId={id} employeeName={executive.name} /></> : null}
       {tab === 'desk' ? (
         <>
           {summary?.lastBrief ? (

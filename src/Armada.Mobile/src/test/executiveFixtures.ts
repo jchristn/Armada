@@ -14,7 +14,7 @@ export const order = (over: Partial<StandingOrder> = {}): StandingOrder => ({
 });
 
 export const wake = (id: string, over: Partial<Wake> = {}): Wake => ({
-  id, tenantId: 'ten_1', standingOrderId: 'sor_1', employeeId: 'emp_exec', dueUtc: '2026-12-18T04:00:00Z', source: 'Schedule', sourceReference: null, note: null, state: 'Ended',
+  id, tenantId: 'ten_1', standingOrderId: 'sor_1', employeeId: 'emp_exec', dueUtc: '2026-12-18T04:00:00Z', source: 'Schedule', sourceReference: null, note: null, askedUtc: null, conversationId: null, missionId: null, isPrivate: false, state: 'Ended',
   outcome: 'Quiet', summary: null, condition: null, requestedNextUtc: null, attempt: 1, claimedBy: null, inboxItemId: null, turnId: null, voyageId: null, lineageId: null,
   requestedByUserId: null, intervalMinutes: 30, createdUtc: '2026-12-18T04:00:00Z', startedUtc: '2026-12-18T04:00:01Z', endedUtc: '2026-12-18T04:01:00Z', lastUpdateUtc: '2026-12-18T04:01:00Z', ...over,
 });

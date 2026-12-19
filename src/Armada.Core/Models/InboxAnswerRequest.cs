@@ -23,6 +23,12 @@ namespace Armada.Core.Models
         public string? Choice { get; set; } = null;
 
         /// <summary>
+        /// The WaitingSinceUtc of the item that was read, or null. When a review was asked anew since, the answer is refused
+        /// with the code Stale and nothing is applied. Other kinds check what they were based on themselves.
+        /// </summary>
+        public DateTime? SeenUtc { get; set; } = null;
+
+        /// <summary>
         /// True when the person read what approve_and_allow creates and wants it.
         /// </summary>
         public bool Confirm { get; set; } = false;

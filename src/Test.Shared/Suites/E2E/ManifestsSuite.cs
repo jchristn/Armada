@@ -62,6 +62,7 @@ namespace Test.Shared.Suites.E2E
             AssertEqual(ManifestApplyStatusEnum.Applied, apply.Status, String.Join(" | ", apply.Steps.Select(s => s.Kind + " " + s.Outcome + " " + s.Message)));
             AssertEqual("CreateTemplate,Create,Create", String.Join(",", apply.Steps.Select(s => s.Kind)));
             AssertEqual(ManifestChecklistKindEnum.Captain, apply.Checklist.First().Kind, "the checklist starts with the captain to add");
+            AssertContains("then apply the manifest again", apply.Checklist.First().Text, "adding the captain alone does not route to it");
             Employee builder = (await client.Employees.GetByNameAsync("Platform Builder").ConfigureAwait(false))!;
             AssertEqual("custom.platform-builder", builder.PromptTemplateName);
             AssertEqual(apply.Id, (await client.Manifest.GetApplyAsync(apply.Id).ConfigureAwait(false))?.Id);

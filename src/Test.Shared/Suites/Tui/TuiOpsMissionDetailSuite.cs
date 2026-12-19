@@ -141,6 +141,18 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "plan_change_wait", "A mission that waits for a plan change says so and who holds it", () =>
+            {
+                StubHttpHandler stub = Stub();
+                stub.Json("GET", "/api/v1/missions/msn_a", "{\"Id\":\"msn_a\",\"Title\":\"Slice one\",\"Status\":\"AwaitingAmendment\",\"VesselId\":\"vsl_demo\",\"Priority\":100,\"CreatedUtc\":\"2026-10-04T08:00:00Z\",\"LastUpdateUtc\":\"2026-10-04T08:00:00Z\"," +
+                    "\"AssignmentBlocker\":{\"Reason\":\"AwaitingAmendment\",\"Summary\":\"english\",\"SummaryKey\":\"Finding {{finding}} says the plan is wrong. {{holder}} is answering it in mission {{mission}}.\",\"SummaryParams\":{\"finding\":\"fnd_1\",\"holder\":\"Planner Ana\",\"mission\":\"msn_plan\"},\"BlockingMissionIds\":[\"msn_plan\"],\"Captains\":[],\"ComputedUtc\":\"2026-10-04T08:00:00Z\"}}");
+                using (TuiTestHost host = TuiCase.SignedIn(150, 50, "/missions/msn_a", stub))
+                {
+                    AssertTrue(host.WaitForText("Why This Mission Is Waiting"), "blocker section\n" + host.Screen());
+                    TuiCase.Contains(host.Screen(), "Planner Ana is answering it in mission msn_plan.", "who holds it");
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "manual_landing_merge", "Landing Mode None offers Merge in Manage Branches with the mission branch preselected, not Land (F12)", () =>
             {
                 StubHttpHandler stub = Stub();

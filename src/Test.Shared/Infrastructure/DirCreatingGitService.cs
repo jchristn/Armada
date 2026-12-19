@@ -5,6 +5,7 @@ namespace Test.Shared.Infrastructure
     using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
 
@@ -94,7 +95,7 @@ namespace Test.Shared.Infrastructure
             => Task.FromResult<IReadOnlyList<string>>(Array.Empty<string>());
 
         /// <summary>Report whether a pull request is merged (always true).</summary>
-        public Task<bool> IsPrMergedAsync(string workingDirectory, string prUrl, CancellationToken token = default) => Task.FromResult(true);
+        public Task<PullRequestStateEnum> ReadPullRequestStateAsync(string workingDirectory, string prUrl, CancellationToken token = default) => Task.FromResult(PullRequestStateEnum.Merged);
 
         /// <summary>Return the HEAD commit hash (fixed).</summary>
         public Task<string?> GetHeadCommitHashAsync(string worktreePath, CancellationToken token = default) => Task.FromResult<string?>("abc123def456");

@@ -364,6 +364,9 @@ namespace Armada.Core.Authorization
             Add("pause_standing_order", "StandingOrder", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.SetStandingOrders);
             Add("resume_standing_order", "StandingOrder", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.SetStandingOrders);
             Add("wake_standing_order", "StandingOrder", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.SetStandingOrders);
+            // OneTimeWakeService holds a run to its own employee. A wake grants nothing: its turn acts under what the employee holds then.
+            Add("schedule_wake", "OneTimeWake", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.Holder);
+            Add("cancel_wake", "OneTimeWake", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.Holder);
             Add("armada_submit_wake_outcome", "Wake", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
             Add("preview_authority", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("revoke_authority", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Administer);

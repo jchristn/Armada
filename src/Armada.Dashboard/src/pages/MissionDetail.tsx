@@ -62,6 +62,7 @@ import VerificationStatusCard from '../components/missions/VerificationStatusCar
 import BlackBoxPanel from '../components/blackbox/BlackBoxPanel';
 import BranchesModal from '../components/vessels/BranchesModal';
 import { useLocale } from '../context/LocaleContext';
+import { isOutOfDate } from '../lib/answeredElsewhere';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
 import { MISSION_TRANSITION_STATUSES, formatMissionDuration, isMissionLogCompleted, missionLandingState } from '../lib/missionActions';
 
@@ -115,7 +116,7 @@ export default function MissionDetail() {
     return () => { cancelled = true; };
   }, [mission?.voyageId]);
 
-  const [reviewDecision, setReviewDecision] = useState<{ comment: string } | null>(null);
+  const [reviewDecision, setReviewDecision] = useState<{ comment: string; seenReviewUtc: string | null } | null>(null);
 
   // Edit form
   const [editModal, setEditModal] = useState(false);
@@ -378,24 +379,31 @@ export default function MissionDetail() {
     if (!mission || !reviewDecision) return;
 
     const comment = reviewDecision.comment.trim();
+    const { seenReviewUtc } = reviewDecision;
     try {
       if (verdict === 'approve') {
-        await approveMissionReview(mission.id, { comment: comment || undefined });
+        await approveMissionReview(mission.id, { comment: comment || undefined, seenReviewUtc });
         pushToast('success', t('Review approved for "{{title}}".', { title: mission.title }));
       } else if (verdict === 'conditional') {
-        await approveMissionReview(mission.id, { comment, conditional: true });
+        await approveMissionReview(mission.id, { comment, conditional: true, seenReviewUtc });
         pushToast('success', t('Conditionally approved "{{title}}". The next step will consider your feedback.', { title: mission.title }));
       } else if (verdict === 'morework') {
-        await denyMissionReview(mission.id, { comment, action: 'RetryStage' });
+        await denyMissionReview(mission.id, { comment, action: 'RetryStage', seenReviewUtc });
         pushToast('warning', t('Sent "{{title}}" back for more work with your feedback.', { title: mission.title }));
       } else {
-        await denyMissionReview(mission.id, { comment: comment || undefined, action: 'FailPipeline' });
+        await denyMissionReview(mission.id, { comment: comment || undefined, action: 'FailPipeline', seenReviewUtc });
         pushToast('warning', t('Review denied for "{{title}}".', { title: mission.title }));
       }
 
       setReviewDecision(null);
       loadMission();
     } catch (e: unknown) {
+      if (isOutOfDate(e)) {
+        setReviewDecision(null);
+        loadMission();
+        setError(t('This stage ran again while you read it, so your answer was not applied. Read the new result, then decide.'));
+        return;
+      }
       setError(t('Review decision failed: {{message}}', { message: e instanceof Error ? e.message : String(e) }));
     }
   }
@@ -485,7 +493,7 @@ export default function MissionDetail() {
           <>
             {canResolveReview && reviewApproval && <CliPermissionCountdown expiresUtc={mission.reviewDeadlineUtc} active={!!mission.reviewDeadlineUtc} timeoutDecision={reviewApproval.timeoutDecision} />}
             {canResolveReview && (
-              <button className="btn btn-sm btn-primary" onClick={() => setReviewDecision({ comment: mission.reviewComment || '' })} title={t('Decide this review gate: approve, conditionally approve, request more work, or deny (which fails the pipeline).')}>{t('Resolve Review')}</button>
+              <button className="btn btn-sm btn-primary" onClick={() => setReviewDecision({ comment: mission.reviewComment || '', seenReviewUtc: mission.reviewRequestedUtc })} title={t('Decide this review gate: approve, conditionally approve, request more work, or deny (which fails the pipeline).')}>{t('Resolve Review')}</button>
             )}
             {canMarkComplete && (
               <button className="btn btn-sm btn-primary" onClick={handleMarkComplete} title={t('Move this mission from Review to Complete without landing anything. Use it when the work has already been merged.')}>{t('Mark Complete')}</button>
@@ -507,7 +515,7 @@ export default function MissionDetail() {
             <ActionMenu id={`mission-action-${mission.id}`} items={[
               { label: 'Edit', adminOnly: true, title: 'Change the mission title, description (the captain\'s instructions) and priority.', onClick: openEdit },
               ...(canResolveReview ? [
-                { label: 'Resolve Review', adminOnly: true, title: 'Decide this review gate: approve, conditionally approve, request more work, or deny (which fails the pipeline).', onClick: () => setReviewDecision({ comment: mission.reviewComment || '' }) },
+                { label: 'Resolve Review', adminOnly: true, title: 'Decide this review gate: approve, conditionally approve, request more work, or deny (which fails the pipeline).', onClick: () => setReviewDecision({ comment: mission.reviewComment || '', seenReviewUtc: mission.reviewRequestedUtc }) },
               ] : []),
               ...(canMarkComplete ? [
                 { label: 'Mark Complete', adminOnly: true, title: 'Move this mission from Review to Complete without landing anything. Use it when the work has already been merged.', onClick: handleMarkComplete },
@@ -537,7 +545,7 @@ export default function MissionDetail() {
 
       {mission.status === 'Verifying' && <VerificationStatusCard />}
 
-      {mission.status === 'Pending' && mission.assignmentBlocker && (
+      {(mission.status === 'Pending' || mission.status === 'AwaitingAmendment') && mission.assignmentBlocker && (
         <AssignmentBlockerCard blocker={mission.assignmentBlocker} />
       )}
       {mission.duty === 'Plan' && <PlanReviewPanel mission={mission} captains={captains} />}
@@ -548,7 +556,8 @@ export default function MissionDetail() {
       <MissionWaitsCard missionId={mission.id} revision={mission.lastUpdateUtc} readyUtc={mission.readyUtc} assignedUtc={mission.assignedUtc} />
       <MissionAttemptsCard missionId={mission.id} revision={mission.lastUpdateUtc} />
       <MissionSubmissionsCard missionId={mission.id} revision={mission.lastUpdateUtc} />
-      <FindingsCard of={{ missionId: mission.id }} />
+      {/* A review that failed waits for findings that an earlier stage raised, so they are the ones of the voyage. */}
+      <FindingsCard of={mission.duty === 'Judge' && mission.status === 'Failed' && mission.voyageId ? { voyageId: mission.voyageId } : { missionId: mission.id }} />
       <MissionHierarchyCard mission={mission} />
 
       {showManualMerge && mission.vesselId && (

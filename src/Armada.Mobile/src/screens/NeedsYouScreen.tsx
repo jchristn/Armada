@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { dismissInboxNotices } from 'armada-ai-client';
 import type { InboxItem, WebSocketMessage } from 'armada-ai-client/types/models';
 import { CLI_PERMISSION_EVENT_PREFIX } from '@dashboard/lib/cliPermissions';
-import { inboxItemKey, isApprovalKind } from '@dashboard/lib/inboxKinds';
+import { sortInbox, inboxItemKey, isApprovalKind } from '@dashboard/lib/inboxKinds';
 import { useNames } from '../approvals/names';
 import { DecisionStatus } from '../components/approvals/DecisionStatus';
 import { AttentionCard } from '../components/insights/AttentionCard';
@@ -43,8 +43,8 @@ export function inboxShow(show: string | undefined, tier?: string): InboxShow {
 }
 
 const TIERS: readonly { tier: Tier; title: string; testID: string }[] = [
-  { tier: 'Decision', title: 'Waiting for your answer', testID: 'inbox-decisions' },
-  { tier: 'Problem', title: 'Problems to fix', testID: 'inbox-problems' },
+  { tier: 'Decision', title: 'Waiting for your approval', testID: 'inbox-decisions' },
+  { tier: 'Problem', title: 'Needs intervention', testID: 'inbox-problems' },
   { tier: 'Notice', title: 'Good to know', testID: 'inbox-notices' },
 ];
 
@@ -86,7 +86,7 @@ export function NeedsYouScreen({ initialShow = 'all', initialExecutiveId = null,
   const executiveIds = useMemo(() => [...new Set([...items.map((item) => item.executiveId ?? ''), executiveId].filter(Boolean))], [items, executiveId]);
   const names = useNames(executiveIds);
   const shown = useMemo(() => {
-    const matching = items.filter((item) => (show === 'all' || tierOf(item) === SHOWN_TIER[show]) && (!executiveId || item.executiveId === executiveId));
+    const matching = sortInbox(items).filter((item) => (show === 'all' || tierOf(item) === SHOWN_TIER[show]) && (!executiveId || item.executiveId === executiveId));
     return TIERS.flatMap(({ tier }) => matching.filter((item) => tierOf(item) === tier));
   }, [items, show, executiveId]);
   const named = itemId ? items.find((item) => (item.id ?? item.entityId) === itemId) ?? null : null;

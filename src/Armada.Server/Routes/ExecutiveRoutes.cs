@@ -68,7 +68,7 @@ namespace Armada.Server.Routes
             // Before the route under {id}.
             app.Get("/api/v1/executives/templates", req => EmployeeRoutes.HandleAsync(req, authenticate, authz, _ => Task.FromResult<object>(new ExecutiveTemplateList { Templates = ExecutiveTemplateCatalog.All() })),
                 api => EmployeeRoutes.Errors(api.WithTag(_Tag).WithSummary("List executive templates")
-                .WithDescription("What an executive can be started from: a title, a description and instructions. A template carries no authority. Send its Id as Template when you create an executive, or leave Template out to start blank."))
+                .WithDescription("What an executive can be started from: a title, a description, instructions and a draft standing order, so that it also works when nobody talks to it. A template carries no authority. Send its Id as Template when you create an executive, or leave Template out to start blank."))
                 .WithResponse(200, OpenApiJson.For<ExecutiveTemplateList>("Templates")));
 
             app.Post("/api/v1/executives/preview", req => EmployeeRoutes.HandleAsync(req, authenticate, authz, async ctx =>
@@ -83,7 +83,7 @@ namespace Armada.Server.Routes
                 ExecutiveCreateRequest body = ReadCreate(req) ?? throw new ArgumentException("A JSON body with Name is required.");
                 return EmployeeRoutes.Written(req, await _Creation.CreateAsync(ctx, body, req.Http.Token).ConfigureAwait(false), 201);
             }), api => EmployeeRoutes.Errors(api.WithTag(_Tag).WithSummary("Create an executive")
-                .WithDescription("Creates an executive with its authority, all or nothing. Only a signed-in person may, and one that gets authority takes a fresh elevation from every client. With no StartingPoint and no Authority it may do nothing without asking. StartingPoint is AskFirst (no authority), Dispatch (start work and choose pipelines and captains, inside Reach), RunATeam (adds Hire, Retune and Retire inside HeadcountLimit) or Ship (adds OpenPullRequest, or Land when ShipBy says so). OwnerUserId is the caller unless an admin names somebody else. 409 with Data.Code TenantLimitExceeded when the plan allows no more executives or employees.")
+                .WithDescription("Creates an executive with its authority, all or nothing. Only a signed-in person may, and one that gets authority takes a fresh elevation from every client. With no StartingPoint and no Authority it may do nothing without asking. StartingPoint is AskFirst (no authority), Dispatch (start work and choose pipelines and captains, inside Reach), RunATeam (adds Hire, Retune and Retire inside HeadcountLimit) or Ship (adds OpenPullRequest, or Land when ShipBy says so). A template brings a standing order: it is kept as a draft, or started with StartStandingOrder, and StandingOrder changes its fields. OwnerUserId is the caller unless an admin names somebody else. 409 with Data.Code TenantLimitExceeded when the plan allows no more executives or employees.")
                 .WithRequestBody(OpenApiJson.BodyFor<ExecutiveCreateRequest>("The executive", true)))
                 .WithResponse(201, OpenApiJson.For<Employee>("Created executive"))
                 .WithResponse(409, EmployeeRoutes.Conflict()));

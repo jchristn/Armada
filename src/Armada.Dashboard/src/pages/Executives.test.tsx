@@ -7,7 +7,7 @@ const api = vi.hoisted(() => ({ enumerateExecutives: vi.fn(), getExecutive: vi.f
 vi.mock('armada-ai-client', async (original) => ({ ...(await original<object>()), ...api }));
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: { user: { id: 'usr_1' } }, isAdmin: false, isTenantAdmin: false }) }));
 vi.mock('../lib/useLiveRefresh', () => ({ useLiveRefresh: () => {} }));
-vi.mock('./AskArmada', () => ({ default: ({ executiveId }: { executiveId: string | null }) => <div>conversations of {executiveId}</div> }));
+vi.mock('./AskArmada', () => ({ default: ({ executiveId, onUnknownExecutive }: { executiveId: string | null; onUnknownExecutive: () => void }) => <div>conversations of {executiveId ?? 'nobody'}<button onClick={onUnknownExecutive}>unreadable</button></div> }));
 vi.mock('../components/executives/ExecutiveDesk', () => ({ default: ({ executive }: { executive: { name: string } }) => <div>desk of {executive.name}</div> }));
 vi.mock('../components/executives/ExecutiveMembers', () => ({ default: ({ executive }: { executive: { name: string } }) => <div>members of {executive.name}</div> }));
 vi.mock('../context/LocaleContext', () => {
@@ -62,6 +62,22 @@ describe('Executives', () => {
     await userEvent.click(screen.getByRole('link', { name: 'Members' }));
     expect(await screen.findByText('members of Cora')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open employee page' })).toHaveAttribute('href', '/employees/emp_c');
+  });
+
+  it('shows the usual conversations when the open one cannot be read', async () => {
+    open('/conversations/ath_gone');
+    expect(await screen.findByText('conversations of nobody')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'unreadable' }));
+    expect(await screen.findByText('conversations of emp_a')).toBeInTheDocument();
+  });
+
+  it('says what went wrong instead of loading forever, and tries again', async () => {
+    api.getExecutive.mockRejectedValueOnce(new Error('')).mockResolvedValue({ ...CFO, id: 'emp_old', name: 'Olga' });
+    open('/executives/emp_old?tab=desk');
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('desk of Olga')).toBeInTheDocument();
   });
 
   it('says so when the executive does not exist', async () => {

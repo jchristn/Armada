@@ -90,6 +90,7 @@ export default function ProposalApproval({ proposalId, proposal, title, onDecide
   if (pending && shown) {
     if (asker) facts.push({ key: 'asker', label: t('Asked by'), value: <><EmployeeRef name={askerName ?? asker} id={asker} />{executiveName && executiveId && <> {t('for')} <EmployeeRef name={executiveName} id={executiveId} /></>}</> });
     if (detail?.waitingPeerName) facts.push({ key: 'peer', label: t('Who is waiting'), value: t('{{name}}, an agent from outside. Its task goes on once this is answered.', { name: detail.waitingPeerName }) });
+    if (shown.createdUtc) facts.push({ key: 'since', label: t('Asked'), value: formatRelativeTime(shown.createdUtc) });
     const because = whyYouText(t, shown.approvers, user?.user?.id);
     if (because) facts.push({ key: 'you', label: t('Why you'), value: because });
     if (shown.reasonText) facts.push({ key: 'words', label: t('What it recommends'), value: shown.reasonText });

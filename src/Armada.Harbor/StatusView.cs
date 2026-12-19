@@ -231,7 +231,7 @@ namespace Armada.Harbor
                         return;
                     }
 
-                    _HealthValue.Text = health?.Status ?? "unknown";
+                    _HealthValue.Text = String.IsNullOrEmpty(health?.Status) ? "Unknown" : HarborUi.StateWords(health.Status);
                     _VersionValue.Text = health?.Version ?? "-";
                     _UptimeValue.Text = health?.Uptime == null ? "-" : health.Uptime + (health.StartUtc.HasValue ? "  (since " + HarborUi.LocalTime(health.StartUtc.Value) + ")" : "");
                     _PortsValue.Text = DescribePorts(health);
@@ -243,7 +243,7 @@ namespace Armada.Harbor
                         _CaptainsValue.Text = status.TotalCaptains + " total: " + status.WorkingCaptains + " working, " + status.IdleCaptains + " idle, " + status.StalledCaptains + " stalled";
                         _MissionsValue.Text = status.MissionsByStatus == null || status.MissionsByStatus.Count == 0
                             ? "None"
-                            : String.Join(", ", status.MissionsByStatus.Where(p => p.Value > 0).Select(p => p.Key + " " + p.Value));
+                            : String.Join(", ", status.MissionsByStatus.Where(p => p.Value > 0).Select(p => HarborUi.StateWords(p.Key) + " " + p.Value));
                         _VoyagesValue.Text = status.ActiveVoyages.ToString(System.Globalization.CultureInfo.InvariantCulture);
                     }
                     catch (ArmadaApiException ex)

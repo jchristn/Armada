@@ -140,6 +140,11 @@ namespace Armada.Server.Routes
                 req.Http.Response.StatusCode = 400;
                 return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = plan.Message, Data = new PlanFitErrorDetail { Report = plan.Report } };
             }
+            if (ex is AlreadyAnsweredException second)
+            {
+                req.Http.Response.StatusCode = 409;
+                return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = second.Message, Data = second.Answered };
+            }
             int statusCode = StatusCodeFor(ex, invalidOperationStatusCode);
             req.Http.Response.StatusCode = statusCode;
             return new ApiErrorResponse { Error = ResultFor(statusCode), Message = UserFacingExceptionMessage.For(ex), Data = HoldErrorDetail.For(ex) };

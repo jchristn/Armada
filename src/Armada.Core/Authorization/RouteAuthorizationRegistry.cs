@@ -563,6 +563,9 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/standing-orders/{id}/revisions/enumerate", "StandingOrder", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/wakes/enumerate", "Wake", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/wakes/{id}", "Wake", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/employees/{id}/next-wake", "Wake", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/wakes", "Wake", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/wakes/{id}/cancel", "Wake", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/lineages/{id}/close", "Lineage", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
 
             // ExecutiveRoutes: OfficeService holds a caller to the executives they may talk to, and changes of an office to its owner and admins.

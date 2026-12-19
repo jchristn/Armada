@@ -301,7 +301,7 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// Merge one branch into another within a repository using a temporary worktree, then optionally push
-        /// the updated target. A merge conflict throws with the git error, leaving the target branch unchanged.
+        /// the updated target. A merge conflict or a refused push throws with the git error, leaving the target branch unchanged.
         /// </summary>
         /// <param name="repoPath">Bare repository path.</param>
         /// <param name="sourceBranch">Branch to merge from.</param>
@@ -324,6 +324,7 @@ namespace Armada.Core.Services
             try
             {
                 await _Git.Processes.RunGitAsync(repoPath, "worktree", "add", worktreePath, targetBranch).ConfigureAwait(false);
+                string before = await _Git.ResolveCommitAsync(worktreePath, "HEAD").ConfigureAwait(false);
 
                 try
                 {
@@ -336,7 +337,18 @@ namespace Armada.Core.Services
                 }
 
                 if (push)
-                    await _Git.Processes.RunGitAsync(worktreePath, "push", "origin", "HEAD:refs/heads/" + targetBranch).ConfigureAwait(false);
+                {
+                    try
+                    {
+                        await _Git.Processes.PushAsync(worktreePath, token, "origin", "HEAD:refs/heads/" + targetBranch).ConfigureAwait(false);
+                    }
+                    catch (GitCommandException)
+                    {
+                        // The merge was asked for with its push. Left in this clone alone it would count as landed.
+                        await _Git.Processes.RunGitAsync(worktreePath, "reset", "--hard", before).ConfigureAwait(false);
+                        throw;
+                    }
+                }
             }
             finally
             {

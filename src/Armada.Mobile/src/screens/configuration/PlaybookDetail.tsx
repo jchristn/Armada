@@ -4,7 +4,7 @@ import { createPlaybook, deletePlaybook, getPlaybook, updatePlaybook } from 'arm
 import type { Playbook } from 'armada-ai-client/types/models';
 import { buildPlaybookDuplicatePayload } from '@dashboard/lib/duplicates';
 import { canEdit } from '@dashboard/lib/scoping';
-import { ActionBar, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet, TextBlock } from '../../components/resource/DetailParts';
+import { ActionBar, DangerActions, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet, TextBlock } from '../../components/resource/DetailParts';
 import { FormSheet } from '../../components/resource/FormSheet';
 import { StatRow } from '../../components/resource/ResourceList';
 import { useConfirm } from '../../components/resource/ResourceRow';
@@ -91,7 +91,6 @@ export function PlaybookDetailView({ id, embedded, onDeleted, onChanged }: Playb
         {canManage ? <Button label={t('Edit')} icon="create-outline" style={resourceStyles.action} onPress={() => setEditing(true)} testID="playbook-edit" /> : null}
         {canManage ? <Button label={t('Duplicate|verb')} variant="secondary" style={resourceStyles.action} onPress={() => void duplicate()} /> : null}
         <Button label={t('View JSON')} variant="ghost" style={resourceStyles.action} onPress={() => setJsonOpen(true)} />
-        {canManage ? <Button label={t('Delete')} variant="danger" style={resourceStyles.action} onPress={remove} /> : null}
       </ActionBar>
       <StatRow stats={[{ label: t('Characters'), value: stats.characters }, { label: t('Lines'), value: stats.lines }, { label: t('Headings'), value: stats.headings }]} />
       <FieldCard>
@@ -116,6 +115,7 @@ export function PlaybookDetailView({ id, embedded, onDeleted, onChanged }: Playb
           onChanged?.();
         }}
       />
+      {canManage ? <DangerActions><Button label={t('Delete')} variant="dangerQuiet" style={resourceStyles.action} onPress={remove} /></DangerActions> : null}
       <JsonSheet open={jsonOpen} title={p.fileName} data={p} onClose={() => setJsonOpen(false)} />
       {dialog}
     </DetailBody>

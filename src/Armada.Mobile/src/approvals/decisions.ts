@@ -2,6 +2,7 @@ import { ApiError, getCliPermissionRequest, getDeployment, getInboxItem, getMiss
 import { listAll } from 'armada-ai-client/paging';
 import type { Proposal } from 'armada-ai-client/types/models';
 import type { Translate } from '@dashboard/lib/deploymentApprovalLabel';
+import { answeredDetail } from '@dashboard/lib/answeredElsewhere';
 import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';
 import { legacyItemWaits } from '../contract/legacy/requests';
 import { isLegacyServer } from '../contract/legacy/server';
@@ -58,6 +59,7 @@ export interface ItemState {
   byUserId?: string | null;
   byName?: string | null;
   client?: string | null;
+  atUtc?: string | null;
 }
 
 /** Read whether an item still waits, and who answered it when it does not. Throws while the Admiral cannot be reached. */
@@ -74,28 +76,31 @@ export async function readItemState(kind: string, itemId: string): Promise<ItemS
           byUserId: proposal.decidedByUserId,
           byName: proposal.approvers?.find((person) => person.id === proposal.decidedByUserId)?.name,
           client: proposal.decidedClient,
+          atUtc: proposal.decidedUtc,
         };
       }
       case INBOX_KINDS.cliPermission: {
         const request = await getCliPermissionRequest(itemId);
-        return { waiting: isPendingRequest(request), status: String(request.status), byUserId: request.decidedByUserId };
+        return { waiting: isPendingRequest(request), status: String(request.status), byUserId: request.decidedByUserId, atUtc: request.decidedUtc };
       }
       case INBOX_KINDS.review: {
         const mission = await getMission(itemId);
-        return { waiting: mission.status === 'Review', status: mission.status, byUserId: mission.reviewedByUserId };
+        return { waiting: mission.status === 'Review', status: mission.status, byUserId: mission.reviewedByUserId, atUtc: mission.reviewedUtc };
       }
       case INBOX_KINDS.deploymentApproval: {
         const deployment = await getDeployment(itemId);
-        return { waiting: deployment.status === 'PendingApproval', status: deployment.status, byUserId: deployment.approvedByUserId };
+        return { waiting: deployment.status === 'PendingApproval', status: deployment.status, byUserId: deployment.approvedByUserId, atUtc: deployment.approvedUtc };
       }
       case INBOX_KINDS.releaseApproval: {
         const approval = await getReleaseApproval(itemId);
-        return { waiting: approval.state === 'Open', status: approval.state, byUserId: approval.answeredByUserId };
+        return { waiting: approval.state === 'Open', status: approval.state, byUserId: approval.answeredByUserId, atUtc: approval.answeredUtc };
       }
       default:
         return { waiting: isLegacyServer() ? await legacyItemWaits(kind, itemId) : (await getInboxItem(itemId)).kind === kind };
     }
   } catch (err) {
+    const given = answeredDetail(err);
+    if (given) return { waiting: false, status: given.answer, byUserId: given.answeredByUserId, byName: given.answeredByName, atUtc: given.answeredUtc };
     if (isApiStatus(err, 404) || isApiStatus(err, 409)) return { waiting: false };
     throw err;
   }

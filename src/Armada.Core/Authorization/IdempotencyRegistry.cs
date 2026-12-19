@@ -82,6 +82,8 @@ namespace Armada.Core.Authorization
             Stores("POST /api/v1/organization/manifest/applies/{id}/revert");
             Stores("POST /api/v1/standing-orders");
             Stores("POST /api/v1/standing-orders/{id}/wake");
+            Stores("POST /api/v1/wakes");
+            None("POST /api/v1/wakes/{id}/cancel", "Cancelling a cancelled wake again leaves it as it is.");
             None("POST /api/v1/standing-orders/{id}/pause", "Pausing a paused order again leaves it as it is.");
             None("POST /api/v1/standing-orders/{id}/resume", "Resuming an active order again leaves it as it is.");
             Stores("POST /api/v1/lineages/{id}/close");
@@ -354,6 +356,7 @@ namespace Armada.Core.Authorization
             Stores("scaffold_vessel");
             Stores("create_standing_order");
             Stores("wake_standing_order");
+            Stores("schedule_wake");
             Stores("retune_employee");
             Stores("rollback_employee");
             Stores("consult_employee");

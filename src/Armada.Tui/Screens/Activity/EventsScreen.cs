@@ -15,7 +15,7 @@ namespace Armada.Tui.Screens.Activity
 
     /// <summary>
     /// Activity, Events tab (dashboard <c>Events.tsx</c>): the system event log with server paging, the admin user
-    /// scope, column filters on event type, entity type, and message, sorting by event type, entity type, and
+    /// scope, a search in message, event type, entity type, and entity ID, sorting by event type, entity type, and
     /// created time within the page, links to the captain, mission, vessel, and voyage, a row menu (View Detail,
     /// View JSON, Delete), and bulk delete of the selected rows. Not thread-safe.
     /// </summary>
@@ -24,7 +24,7 @@ namespace Armada.Tui.Screens.Activity
         #region Public-Members
 
         /// <summary>
-        /// Column filters.
+        /// Filters.
         /// </summary>
         public FilterStrip Filters { get; }
 
@@ -34,22 +34,12 @@ namespace Armada.Tui.Screens.Activity
         public UserScopeField UserScope { get; }
 
         /// <summary>
-        /// Event type filter (client-side, current page).
+        /// Search in message, event type, entity type and entity ID, over all events.
         /// </summary>
-        public InputField EventTypeFilter { get; } = new InputField();
+        public InputField Search { get; } = new InputField();
 
         /// <summary>
-        /// Entity type filter (client-side, current page).
-        /// </summary>
-        public InputField EntityTypeFilter { get; } = new InputField();
-
-        /// <summary>
-        /// Message filter (client-side, current page).
-        /// </summary>
-        public InputField MessageFilter { get; } = new InputField();
-
-        /// <summary>
-        /// Rows of the last page fetched (before column filters).
+        /// Rows of the last page fetched (before sorting).
         /// </summary>
         public IReadOnlyList<ArmadaEvent> PageRows
         {
@@ -61,8 +51,8 @@ namespace Armada.Tui.Screens.Activity
         #region Private-Members
 
         private readonly Button _DeleteSelected;
+        private Timer? _Debounce = null;
         private List<ArmadaEvent> _PageRows = new List<ArmadaEvent>();
-        private long _ServerTotal = 0;
         private Dictionary<string, string> _CaptainNames = new Dictionary<string, string>(StringComparer.Ordinal);
         private Dictionary<string, string> _VesselNames = new Dictionary<string, string>(StringComparer.Ordinal);
 
@@ -86,15 +76,9 @@ namespace Armada.Tui.Screens.Activity
             Filters = new FilterStrip();
             UserScope = Filters.Add("User", new UserScopeField(context), 28);
             UserScope.ValueChanged += (s, e) => { Grid.GoToPage(1); Refresh(); };
-            EventTypeFilter.Placeholder = "Filter...";
-            EntityTypeFilter.Placeholder = "Filter...";
-            MessageFilter.Placeholder = "Filter...";
-            Filters.Add("Event Type", EventTypeFilter, 18);
-            Filters.Add("Entity Type", EntityTypeFilter, 14);
-            Filters.Add("Message", MessageFilter, 24);
-            EventTypeFilter.ValueChanged += (s, e) => ApplyColumnFilters();
-            EntityTypeFilter.ValueChanged += (s, e) => ApplyColumnFilters();
-            MessageFilter.ValueChanged += (s, e) => ApplyColumnFilters();
+            Search.Placeholder = "Message, type or entity";
+            Filters.Add("Search", Search, 32);
+            Search.ValueChanged += (s, e) => SearchSoon();
             AddFixed(Filters, w => Filters.HeightFor(w));
 
             BuildColumns();
@@ -238,6 +222,7 @@ namespace Armada.Tui.Screens.Activity
         private async Task<GridPage<ArmadaEvent>> LoadAsync(GridQuery query, CancellationToken token)
         {
             ArmadaPageQuery page = new ArmadaPageQuery(query.Paging);
+            page.With("search", Search.Value.Trim());
             page.With("userId", UserScope.UserId);
             EnumerationResult<ArmadaEvent>? result = await Context.Client.Events.ListAsync(page, token).ConfigureAwait(false);
             List<ArmadaEvent> rows = result?.Objects ?? new List<ArmadaEvent>();
@@ -245,25 +230,23 @@ namespace Armada.Tui.Screens.Activity
             Context.Dispatcher.Post(() =>
             {
                 _PageRows = rows;
-                _ServerTotal = total;
+                Grid.EmptyText = String.IsNullOrWhiteSpace(Search.Value) ? "No events found." : "No events match the current filters.";
             });
-            return new GridPage<ArmadaEvent>(SortAndFilter(rows, query.SortKey, query.SortDescending), total);
+            return new GridPage<ArmadaEvent>(Sort(rows, query.SortKey, query.SortDescending), total);
         }
 
-        private void ApplyColumnFilters()
+        private void SearchSoon()
         {
-            Grid.SetPage(new GridPage<ArmadaEvent>(SortAndFilter(_PageRows, Grid.SortKey, Grid.SortDescending), _ServerTotal), Grid.PageNumber);
+            _Debounce?.Dispose();
+            _Debounce = new Timer(_ => Context.Dispatcher.Post(() =>
+            {
+                Grid.GoToPage(1);
+                Refresh();
+            }), null, 250, Timeout.Infinite);
         }
 
-        private List<ArmadaEvent> SortAndFilter(List<ArmadaEvent> rows, string? sortKey, bool descending)
+        private static List<ArmadaEvent> Sort(List<ArmadaEvent> rows, string? sortKey, bool descending)
         {
-            string type = EventTypeFilter.Value.Trim();
-            string entity = EntityTypeFilter.Value.Trim();
-            string message = MessageFilter.Value.Trim();
-            IEnumerable<ArmadaEvent> q = rows.Where(e =>
-                (type.Length == 0 || (e.EventType ?? "").Contains(type, StringComparison.OrdinalIgnoreCase))
-                && (entity.Length == 0 || (e.EntityType ?? "").Contains(entity, StringComparison.OrdinalIgnoreCase))
-                && (message.Length == 0 || (e.Message ?? "").Contains(message, StringComparison.OrdinalIgnoreCase)));
             Func<ArmadaEvent, string> key;
             switch (sortKey)
             {
@@ -278,7 +261,7 @@ namespace Armada.Tui.Screens.Activity
                     break;
             }
 
-            List<ArmadaEvent> list = (descending ? q.OrderByDescending(key, StringComparer.Ordinal) : q.OrderBy(key, StringComparer.Ordinal)).ToList();
+            List<ArmadaEvent> list = (descending ? rows.OrderByDescending(key, StringComparer.Ordinal) : rows.OrderBy(key, StringComparer.Ordinal)).ToList();
             return list;
         }
 

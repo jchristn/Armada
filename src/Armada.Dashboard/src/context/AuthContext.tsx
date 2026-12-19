@@ -11,7 +11,11 @@ interface AuthState {
   isAdmin: boolean;
   isTenantAdmin: boolean;
   loading: boolean;
-  login: (token: string) => Promise<void>;
+  /** The password Armada made, right after the first sign-in with it: the person is asked to choose their own. */
+  generatedPassword: string | null;
+  login: (token: string, generatedPassword?: string) => Promise<void>;
+  /** The person chose a password, or keeps the one Armada made. */
+  passwordSettled: () => void;
   logout: () => void;
   /** Re-read whoami (for example after a password change). */
   refresh: () => Promise<void>;
@@ -25,10 +29,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
   const [user, setUser] = useState<WhoAmIResult | null>(null);
   const [loading, setLoading] = useState(true);
+  const [generatedPassword, setGeneratedPassword] = useState<string | null>(null);
+  const passwordSettled = useCallback(() => setGeneratedPassword(null), []);
 
   const forget = useCallback(() => {
     setSessionToken(null);
     setUser(null);
+    setGeneratedPassword(null);
     setAuthToken(null);
     localStorage.removeItem(SESSION_STORAGE_KEY);
   }, []);
@@ -65,13 +72,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const login = useCallback(async (token: string) => {
+  const login = useCallback(async (token: string, generated?: string) => {
     setLoading(true);
     try {
       setSessionToken(token);
       setAuthToken(token);
       localStorage.setItem(SESSION_STORAGE_KEY, token);
       const me = await whoami();
+      setGeneratedPassword(generated ?? null);
       setUser(me);
     } catch {
       setSessionToken(null);
@@ -93,7 +101,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const isTenantAdmin = isAdmin || (user?.user?.isTenantAdmin ?? false);
 
   return (
-    <AuthContext.Provider value={{ sessionToken, user, isAuthenticated, isAdmin, isTenantAdmin, loading, login, logout, refresh }}>
+    <AuthContext.Provider value={{ sessionToken, user, isAuthenticated, isAdmin, isTenantAdmin, loading, generatedPassword, login, passwordSettled, logout, refresh }}>
       {children}
     </AuthContext.Provider>
   );

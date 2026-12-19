@@ -2,11 +2,11 @@ import userEvent from '@testing-library/user-event';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import Inbox from './Inbox';
-import { answerInboxItem, applyModelAlertAction, decideCliPermissionRequest, dismissInboxNotices, getInbox, getInboxItem, getMissionBlackBox, getMissionBlackBoxBrief, ignoreModelAlert, retryMissionLanding } from 'armada-ai-client';
+import { answerInboxItem, applyModelAlertAction, decideCliPermissionRequest, dismissInboxNotices, getInbox, getInboxItem, getMissionBlackBox, getMissionBlackBoxBrief, getSnoozedInbox, ignoreModelAlert, retryMissionLanding, snoozeInboxItem } from 'armada-ai-client';
 import type { CliPermissionRequest, InboxItem, ModelAlert, WebSocketMessage } from 'armada-ai-client/types/models';
 import type { BlackBoxEntry } from 'armada-ai-client/types/blackbox';
 
-vi.mock('armada-ai-client', () => ({ ApiError: class ApiError extends Error { status = 0; }, getInboxItem: vi.fn(), dismissInboxNotices: vi.fn(() => Promise.resolve({})), getFreeze: vi.fn(() => Promise.reject(new Error('not read'))), enumerateGuardEvents: vi.fn(() => Promise.reject(new Error('not read'))), settleFreeze: vi.fn(() => Promise.resolve({})),  getEmployee: vi.fn(() => Promise.reject(new Error('not read'))), answerInboxItem: vi.fn(), snoozeInboxItem: vi.fn(), getInbox: vi.fn(), decideCliPermissionRequest: vi.fn(), retryMissionLanding: vi.fn(), getMissionBlackBoxBrief: vi.fn(), getMissionBlackBox: vi.fn(), applyModelAlertAction: vi.fn(), ignoreModelAlert: vi.fn(), apiErrorMessage: (_e: unknown, f: string) => f }));
+vi.mock('armada-ai-client', () => ({ ApiError: class ApiError extends Error { status = 0; }, getInboxItem: vi.fn(), dismissInboxNotices: vi.fn(() => Promise.resolve({})), getFreeze: vi.fn(() => Promise.reject(new Error('not read'))), enumerateGuardEvents: vi.fn(() => Promise.reject(new Error('not read'))), settleFreeze: vi.fn(() => Promise.resolve({})),  getEmployee: vi.fn(() => Promise.reject(new Error('not read'))), answerInboxItem: vi.fn(), snoozeInboxItem: vi.fn(() => Promise.resolve({ untilUtc: 'tomorrow' })), getInbox: vi.fn(), getSnoozedInbox: vi.fn(() => Promise.resolve([])), decideCliPermissionRequest: vi.fn(), retryMissionLanding: vi.fn(), getMissionBlackBoxBrief: vi.fn(), getMissionBlackBox: vi.fn(), applyModelAlertAction: vi.fn(), ignoreModelAlert: vi.fn(), apiErrorMessage: (_e: unknown, f: string) => f }));
 const handlers = new Set<(msg: WebSocketMessage) => void>();
 vi.mock('../context/WebSocketContext', () => ({
   useWebSocket: () => ({
@@ -40,6 +40,32 @@ function Probe() {
 }
 
 describe('Needs You approvals (F15)', () => {
+  it('keeps a card that was answered on another device, with who answered what, until it is dismissed', async () => {
+    vi.mocked(getInbox).mockResolvedValueOnce([{ ...item('stalled_captain', 'Keep the old table?', '/inbox'), id: 'esc_1', entityId: 'esc_1' }]).mockResolvedValue([]);
+    const { ApiError } = await import('armada-ai-client');
+    const refusal = Object.assign(new ApiError('Ada already answered this.', 409, null), { status: 409, data: { code: 'AlreadyAnswered', answer: 'Replace it', answeredByUserId: 'usr_2', answeredByName: 'Ada', answeredUtc: '2026-12-19T16:39:00Z' } });
+    vi.mocked(getInboxItem).mockRejectedValue(refusal);
+    render(<MemoryRouter initialEntries={['/inbox']}><Inbox /></MemoryRouter>);
+    await screen.findByText('Keep the old table?');
+    act(() => { handlers.forEach((h) => h({ type: 'escalation.changed', data: {} } as WebSocketMessage)); });
+    const card = await screen.findByTestId('elsewhere-esc_1');
+    expect(card).toHaveTextContent('Ada answered this: Replace it 2026-12-19T16:39:00Z');
+    fireEvent.click(within(card).getByRole('button', { name: 'Dismiss' }));
+    expect(screen.queryByTestId('elsewhere-esc_1')).not.toBeInTheDocument();
+    vi.mocked(getInboxItem).mockReset();
+  });
+
+  it('says what moved when a card left because its question went out of date', async () => {
+    vi.mocked(getInbox).mockResolvedValueOnce([{ ...item('stalled_captain', 'Land "Fix login"?', '/inbox'), id: 'aap_1', entityId: 'aap_1' }]).mockResolvedValue([]);
+    const { ApiError } = await import('armada-ai-client');
+    vi.mocked(getInboxItem).mockRejectedValue(Object.assign(new ApiError('Out of date.', 409, null), { status: 409, data: { code: 'Stale', moved: 'The mission has run again since you were asked.', answeredUtc: '2026-12-19T16:39:00Z' } }));
+    render(<MemoryRouter initialEntries={['/inbox']}><Inbox /></MemoryRouter>);
+    await screen.findByText('Land "Fix login"?');
+    act(() => { handlers.forEach((h) => h({ type: 'escalation.changed', data: {} } as WebSocketMessage)); });
+    expect(await screen.findByTestId('elsewhere-aap_1')).toHaveTextContent('Out of date, so nothing was applied. The mission has run again since you were asked.');
+    vi.mocked(getInboxItem).mockReset();
+  });
+
   it('lists pending Ask proposals and deployment approvals under Waiting for your approval, with links', async () => {
     vi.mocked(getInboxItem).mockResolvedValue({ item: {} as InboxItem, proposal: { id: 'proposal_1', conversationId: 'ath_1', toolName: 'dispatch', summaryText: 'Dispatch voyage Fix login to vessel gateway', status: 'Pending', source: 'Captain' }, waitingPeerName: 'Partner Co' } as never);
     vi.mocked(getInbox).mockResolvedValue([
@@ -70,6 +96,33 @@ describe('Needs You approvals (F15)', () => {
     expect(within(card).getByRole('button', { name: 'Snooze' })).toBeInTheDocument();
     fireEvent.click(within(card).getByRole('link', { name: 'Open conversation' }));
     expect(screen.getByTestId('location').textContent).toBe('/conversations/ath_1');
+  });
+});
+
+describe('Needs You on a Monday with many things', () => {
+  const failed = (n: number, since: string, severity: 'Critical' | 'Warning' = 'Warning'): InboxItem => ({ ...item('failed', `Failed: Job ${n}`, `/missions/msn_${n}`, severity), id: `msn_${n}`, entityId: `msn_${n}`, waitingSinceUtc: since, options: ['restart'], groupAnswer: true });
+
+  it('puts what blocks work first, then what waits longest, and answers or puts aside several at once', async () => {
+    vi.mocked(getInbox).mockResolvedValue([failed(1, '2026-12-14T08:00:00Z'), failed(2, '2026-12-12T08:00:00Z'), failed(3, '2026-12-13T08:00:00Z', 'Critical')]);
+    vi.mocked(getSnoozedInbox).mockResolvedValue([failed(4, '2026-12-11T08:00:00Z')]);
+    render(<MemoryRouter initialEntries={['/inbox']}><Inbox /></MemoryRouter>);
+    const section = await screen.findByRole('region', { name: 'Needs intervention' });
+    expect(within(section).getAllByRole('link').map((link) => link.textContent)).toEqual(['Failed: Job 3', 'Failed: Job 2', 'Failed: Job 1']);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Select several' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Failed: Job 1' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Failed: Job 2' }));
+    const bar = screen.getByRole('group', { name: 'Select several' });
+    expect(bar).toHaveTextContent('2 selected');
+    expect(within(bar).getByRole('button', { name: 'Restart all' })).toBeInTheDocument();
+    await userEvent.click(within(bar).getByRole('button', { name: 'Snooze' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getAllByRole('button').filter((button) => button.textContent !== 'Cancel' && button.closest('.approval-snooze'))[0]);
+    await waitFor(() => expect(vi.mocked(snoozeInboxItem).mock.calls.map(([id]) => id).sort()).toEqual(['msn_1', 'msn_2']));
+
+    await userEvent.click(await screen.findByText('Put aside (1)'));
+    await userEvent.click(screen.getByRole('button', { name: 'Bring back: Failed: Job 4' }));
+    expect(snoozeInboxItem).toHaveBeenLastCalledWith('msn_4', 0);
+    vi.mocked(getSnoozedInbox).mockResolvedValue([]);
   });
 });
 
@@ -223,6 +276,24 @@ describe('Recent alerts preview', () => {
   });
 });
 
+describe('Needs You offers every option an item declares', () => {
+  it('cancels the mission of a closed pull request after a question, beside the retry', async () => {
+    const closed = { ...item('landing_failed', 'Landing failed: Append line', '/missions/msn_9', 'Critical'), id: 'msn_9', entityId: 'msn_9', entityName: 'Append line', options: ['retry_landing', 'cancel', 'hand_over'] };
+    vi.mocked(getInbox).mockResolvedValueOnce([closed]).mockResolvedValue([]);
+    vi.mocked(answerInboxItem).mockClear().mockResolvedValue({} as never);
+    render(<MemoryRouter initialEntries={['/inbox']}><Routes><Route path="*" element={<><Inbox /><Probe /></>} /></Routes></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel Mission' }));
+    expect(screen.getByRole('button', { name: 'Hand over' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Retry Landing' })).toHaveLength(1);
+    expect(answerInboxItem).not.toHaveBeenCalled();
+    const dialog = screen.getByRole('alertdialog');
+    expect(dialog).toHaveTextContent('Cancel mission "Append line"?');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel Mission' }));
+    await waitFor(() => expect(answerInboxItem).toHaveBeenCalledWith('msn_9', { option: 'cancel' }));
+    expect(screen.getByTestId('location').textContent).toBe('/inbox');
+  });
+});
+
 describe('Needs You landing failures (A4)', () => {
   it('shows the full failure reason preformatted and retries landing in one click', async () => {
     const reason = 'Landing was blocked: the checkout at /Users/dev/Code/app has uncommitted changes.\n M src/app.ts\n?? notes.txt';
@@ -245,6 +316,33 @@ describe('Needs You landing failures (A4)', () => {
     await waitFor(() => expect(retryMissionLanding).toHaveBeenCalledWith('msn_9'));
     // The button acts in place; it does not open the mission.
     expect(screen.getByTestId('location')).toHaveTextContent('/inbox');
+  });
+});
+
+describe('Needs You errors', () => {
+  const open = () => render(<MemoryRouter initialEntries={['/inbox']}><Routes><Route path="*" element={<Inbox />} /></Routes></MemoryRouter>);
+
+  it('keeps what a failed retry says after the list is read again, and sends it once', async () => {
+    vi.mocked(getInbox).mockResolvedValue([{ ...item('landing_failed', 'Landing failed: Append line', '/missions/msn_9', 'Critical'), entityId: 'msn_9' }]);
+    let refuse: (err: Error) => void = () => {};
+    vi.mocked(retryMissionLanding).mockClear().mockReturnValue(new Promise((_resolve, reject) => { refuse = reject; }) as never);
+    open();
+    await userEvent.click(await screen.findByRole('button', { name: 'Retry Landing' }));
+    expect(screen.getByRole('button', { name: 'Landing...' })).toBeDisabled();
+    const reads = vi.mocked(getInbox).mock.calls.length;
+    await act(async () => { refuse(new Error('dirty')); });
+    await waitFor(() => expect(vi.mocked(getInbox).mock.calls.length).toBeGreaterThan(reads));
+    expect(await screen.findByRole('button', { name: 'Retry Landing' })).toBeEnabled();
+    expect(screen.getByText('Landing failed.')).toBeInTheDocument();
+  });
+
+  it('does not say that nothing waits when the list could not be read', async () => {
+    vi.mocked(getInbox).mockRejectedValueOnce(new Error('down')).mockResolvedValue([]);
+    open();
+    expect(await screen.findByText('Failed to load inbox.')).toBeInTheDocument();
+    expect(screen.queryByText('You are all caught up.')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('You are all caught up.')).toBeInTheDocument();
   });
 });
 

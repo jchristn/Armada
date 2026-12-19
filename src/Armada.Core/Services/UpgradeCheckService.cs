@@ -137,7 +137,7 @@ namespace Armada.Core.Services
                 reader => BlackBoxSqlDialect.ReadBool(reader["active"], true) && PasswordHasher.MatchesDefaultPassword(BlackBoxSqlDialect.ReadString(reader["password_sha256"])), token).ConfigureAwait(false);
             if (passwords.Contains(true))
                 report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.DefaultCredential, UpgradeFindingSeverityEnum.Warning, Constants.DefaultUserEmail,
-                    Constants.DefaultUserEmail + " still has the password every installation starts with. 2.0 stops accepting it. Change it before you upgrade, or you lose that sign-in."));
+                    Constants.DefaultUserEmail + " still has the password every installation starts with. 2.0 stops accepting it. Sign in after the upgrade with armada login --code: the Admiral writes a one-time code to first-sign-in.txt in its data directory, and you then choose a password."));
 
             if (!await context.ColumnExistsAsync("credentials", "bearer_token", token).ConfigureAwait(false)) return;
             List<bool> tokens = await context.QueryAsync("SELECT active FROM credentials WHERE bearer_token = '" + Constants.DefaultBearerToken + "'", reader => BlackBoxSqlDialect.ReadBool(reader["active"], true), token).ConfigureAwait(false);
@@ -164,20 +164,16 @@ namespace Armada.Core.Services
         {
             // The first start renames what only got a new name, so those keys ask nothing of anybody.
             string moved = RenamedSettings(out bool renames);
+            // 1.x wrote every key to the file, so most of them hold nothing. Only what somebody set is worth reading about.
             List<RetiredSurfaceEntry> keys = RetiredSettingsScan.Scan(moved);
             if (renames)
                 report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.Setting, UpgradeFindingSeverityEnum.Info, "settings.json", "The first start gives the settings that have a new name in 2.0 that name, with the value they have, and keeps a copy of the old file beside it."));
-            List<RetiredSurfaceEntry> secrets = keys.Where(LeftoverSettings.IsSecret).ToList();
+            List<SettingsSecretSlot> clear = keys.Any(LeftoverSettings.IsSecret) ? SettingsSecretSlot.FindClear(moved) : new List<SettingsSecretSlot>();
+            List<RetiredSurfaceEntry> secrets = keys.Where(key => clear.Any(slot => String.Equals(slot.Path, key.Name, StringComparison.OrdinalIgnoreCase))).ToList();
+            List<RetiredSurfaceEntry> ignored = keys.Where(key => !LeftoverSettings.IsSecret(key)).ToList();
             foreach (RetiredSurfaceEntry key in secrets)
-            {
-                // The settings read the password every 1.x installation shipped with as none, so there is nothing to move.
-                bool shipped = SettingsSecretSlot.All.Any(slot => String.Equals(slot.Path, key.Name, StringComparison.OrdinalIgnoreCase) && slot.SecretName == "settings.remote-control-password" && slot.ReadValue(_Settings) == null);
-                report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.Setting, UpgradeFindingSeverityEnum.Info, key.Name, shipped
-                    ? "It is the password every 1.x installation started with. 2.0 does not accept it and takes it out of settings.json. Remote access needs a password of your own before it can be turned on."
-                    : "The first start moves " + key.Name + " into the vault and takes it out of settings.json. It becomes " + key.Replacement + "."));
-            }
-
-            foreach (RetiredSurfaceEntry key in keys.Except(secrets))
+                report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.Setting, UpgradeFindingSeverityEnum.Info, key.Name, "The first start moves " + key.Name + " into the vault and takes it out of settings.json. It becomes " + key.Replacement + "."));
+            foreach (RetiredSurfaceEntry key in ignored)
                 report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.Setting, UpgradeFindingSeverityEnum.Info, key.Name, "2.0 ignores the setting " + key.Name + (key.Replacement.StartsWith("nothing: ", StringComparison.Ordinal) ? ". Nothing replaces it: " + key.Replacement.Substring("nothing: ".Length) : ". Use instead: " + key.Replacement) + "."));
 
             bool templated = !String.IsNullOrEmpty(_ReadEnvironment("KUBERNETES_SERVICE_HOST"));

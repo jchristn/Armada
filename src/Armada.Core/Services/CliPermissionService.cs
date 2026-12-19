@@ -391,7 +391,7 @@ namespace Armada.Core.Services
             if (!CliPermissionAccess.CanDecide(caller, request, _Settings.Permissions))
                 throw new UnauthorizedAccessException("Only an admin can decide this CLI permission request" + (_Settings.Permissions.AllowOwnerApproval ? "." : " (Permissions.AllowOwnerApproval is off)."));
             if (request.Status != CliPermissionRequestStatusEnum.Pending)
-                throw new InvalidOperationException("The CLI permission request " + request.Id + " is no longer pending (" + request.Status + ").");
+                throw await NoLongerPendingAsync(caller, request.Id, token).ConfigureAwait(false);
 
             if (request.TimeoutDecision == ApprovalTimeoutDecisionEnum.Approve && request.ExpiresUtc <= DateTime.UtcNow)
             {
@@ -441,7 +441,7 @@ namespace Armada.Core.Services
             {
                 // Lost the race with another decision or the expiry: do not leave a remembered rule behind.
                 if (ruleId != null) await _Database.CliPermissionRules.DeleteAsync(ruleId, CancellationToken.None).ConfigureAwait(false);
-                throw new InvalidOperationException("The CLI permission request " + request.Id + " is no longer pending.");
+                throw await NoLongerPendingAsync(caller, request.Id, token).ConfigureAwait(false);
             }
 
             CliPermissionRequest updated = await _Database.CliPermissionRequests.ReadAsync(request.Id, token).ConfigureAwait(false) ?? request;
@@ -804,6 +804,14 @@ namespace Armada.Core.Services
         #endregion
 
         #region Private-Methods
+
+        private async Task<InvalidOperationException> NoLongerPendingAsync(AuthContext caller, string requestId, CancellationToken token)
+        {
+            AlreadyAnsweredDetail? given = await new GivenAnswerReader(_Database).ReadAsync(caller.TenantId, requestId, token).ConfigureAwait(false);
+            if (given != null) return new AlreadyAnsweredException(given, caller.UserId);
+            CliPermissionRequest? request = await _Database.CliPermissionRequests.ReadAsync(requestId, token).ConfigureAwait(false);
+            return new InvalidOperationException("The CLI permission request " + requestId + " is no longer pending (" + (request?.Status.ToString() ?? "deleted") + ").");
+        }
 
         private async Task<Conversation> ApplyConversationPolicyAsync(AuthContext caller, Conversation thread, CliPermissionPolicyEnum? policy, CancellationToken token)
         {

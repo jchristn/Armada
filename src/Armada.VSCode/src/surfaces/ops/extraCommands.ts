@@ -22,6 +22,7 @@ import { ACTIVE_MISSION_STATUSES, OpsStore, REVIEW_MISSION_STATUSES } from './op
 import { elapsed, humanize } from './presentation';
 import { costTotalField, usageCostSections } from './usageCost';
 import { inboxDetail, inboxTitle } from './inboxWords';
+import { showReadOnlyText } from '../readOnlyText';
 
 /** Host dependencies. */
 export interface ExtraCommandDeps {
@@ -263,8 +264,7 @@ export function registerExtraCommands(deps: ExtraCommandDeps): vscode.Disposable
     } catch {
       /* not JSON */
     }
-    const doc = await vscode.workspace.openTextDocument({ language, content: content || t('(empty response)') });
-    await vscode.window.showTextDocument(doc, { preview: false });
+    await showReadOnlyText(content || t('(empty response)'), language);
     void vscode.window.showInformationMessage(`Armada API: ${tf('{{status}} in {{ms}} ms ({{request}}).', { status: `${response.status} ${response.statusText}`, ms: Date.now() - started, request: `${op.method.toUpperCase()} ${path}` })}`);
   });
 

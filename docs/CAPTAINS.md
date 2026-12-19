@@ -16,7 +16,7 @@ equal. Claude Code gets the most attention in the code (token streaming, tool ca
 OpenCode, pi, and Antigravity come close because they speak structured JSON, and Codex, Gemini, and Cursor are driven as plain-text CLIs.
 
 Everything below is read from the runtime code (`src/Armada.Runtimes`, `src/Armada.Core/Services`, and the chat and
-planning coordinators in `src/Armada.Server`), not from vendor documentation. When a vendor CLI changes a flag, the
+conversation coordinators in `src/Armada.Server`), not from vendor documentation. When a vendor CLI changes a flag, the
 code is the thing to check first.
 
 ## Supported runtimes
@@ -64,7 +64,7 @@ captain hosts and upgrade them on purpose.
 | Conversations with an executive | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Approval of an executive's acts | Yes | Yes | Yes | Yes | Yes | Yes | Yes | No | Yes |
 | CLI tool approval in Armada (`ApproveInArmada`) | Yes | Runs as `Refuse` | Runs as `Refuse` | Runs as `Refuse` | Mux 1.5.0 or later | Runs as `Refuse` | Runs as `Refuse` | Runs as `Refuse` | `run_process` only |
-| Streaming replies (chat and planning) | Token deltas | Line by line | Line by line | Line by line | Token deltas | JSON events | JSON events | JSON events | Per model response |
+| Streaming replies (conversations and captain chat) | Token deltas | Line by line | Line by line | Line by line | Token deltas | JSON events | JSON events | JSON events | Per model response |
 | Thinking display | Prompted block | Prompted block | Prompted block | Prompted block | Native | Native | Native | Prompted block | Prompted block |
 | Tool-call cards in chat | Yes | No | No | No | Yes | Yes | Yes | No | Yes |
 | Model selection | `--model` | `--model` | `--model` | `--model` | `--model` | `--model` | `--model` | `--model` | Endpoint model, captain override |
@@ -98,7 +98,7 @@ the `armada` CLI or `Armada.Helm`. Codex and OpenCode merge an override into an 
 `Authorization` header in the user's entry would survive and win over `X-Token`), which is why they get a fresh entry
 instead. Codex needs `default_tools_approval_mode = "approve"` because `codex exec` never prompts and otherwise refuses
 every MCP call; the human approval happens in the conversation. The Gemini trust variable applies only to the throwaway
-directory (an untrusted folder loads no MCP servers at all). Verified on macOS on 2026-10-04 with real CLIs: full Ask
+directory (an untrusted folder loads no MCP servers at all). Verified on macOS on 2026-10-04 with real CLIs: full conversation
 turns with Codex 0.159.3 (signed in), Claude Code 2.1.289, and OpenCode 1.18.34 (free `opencode/big-pickle` model)
 produced a pending proposal and nothing ran until approval; Gemini CLI 0.62.0, cursor-agent 2026.10.01, and Mux 1.1.1
 were verified up to the MCP handshake (the server received the thread token in `X-Token`) because no signed-in account
@@ -242,9 +242,8 @@ Harbor, the turn runs on the Admiral host as before. On a Harbor:
   checkout's path, because a vessel's `LocalPath` and `WorkingDirectory` describe the Admiral's machine. The Admiral
   learns a Harbor's checkouts when it links (four lookups at a time, in the background) and keeps the answers for 10
   minutes, refreshing them after that while still serving the old answer. A turn waits at most 10 seconds for vessels
-  not looked up yet; lookups still running then finish in the background for the next turn. Planning and
-  refinement turns run in the dock's or vessel's path when it exists on the Harbor host, otherwise in such a scratch
-  directory; their Admiral-side context file is inlined into the prompt. A Model Context build needs the repository, so
+  not looked up yet; lookups still running then finish in the background for the next turn. A turn of a
+  conversation on a vessel runs in its reading dock, which the Harbor creates like any other dock. A Model Context build needs the repository, so
   it runs in the dock's path and fails when that path does not exist on the Harbor host.
 - The turn's run token is bound on the Harbor against `harbor.advertisedMcpBaseUrl`, as for missions, so
   that URL must be reachable from the Harbor host. Only a plain `http://host:port/mcp` URL can be bound per launch; with
@@ -351,7 +350,7 @@ Guides: [INSTRUCTIONS_FOR_CLAUDE_CODE.md](INSTRUCTIONS_FOR_CLAUDE_CODE.md),
 codex exec --skip-git-repo-check [--json] --sandbox workspace-write [--model <model>] [-c model_reasoning_effort=<level>] [--output-last-message <file>]
 ```
 
-`--json` is added for missions (see [Mission progress streaming](#mission-progress-streaming)) and for Ask and chat
+`--json` is added for missions (see [Mission progress streaming](#mission-progress-streaming)) and for conversation and chat
 turns, which read its typed events.
 
 The approval mode defaults to `full-auto`, sent as `--sandbox workspace-write` (Codex 0.159 removed the `--full-auto`
@@ -743,7 +742,7 @@ too when `Permissions.AllowOwnerApproval` is `true` (default `false`). "Allow an
 (pattern defaulting to the request's suggested rule, scope `Captain`, `Vessel`, or `Global`) and is for admins only. A
 captain session can never decide, and a conversation's captain cannot call the decide, rule, or policy tools.
 
-**Rules.** Rules use Claude Code permission rule syntax and apply to the captain (`Captain` scope, missions and conversations
+**Rules.** Rules use Claude Code permission rule syntax and apply to the captain (`Captain` scope, missions and conversation
 turns), the vessel (`Vessel` scope, missions), or every captain of the tenant (`Global`; a global admin can leave the
 tenant empty for every tenant).
 
@@ -779,13 +778,11 @@ Mission details and the mission API's `failureReason` retain the precise runtime
 `Remediation:` paragraph when a limit or provider failure is reported. Output-token exhaustion, model-turn
 exhaustion, and tool-call exhaustion have different remedies. Harbor sends typed failure metadata before
 exit when requested by the Admiral, so API captain task failures do not become generic crashes or trigger
-crash rescue. Older Admirals do not receive the new metadata stream. Update both Admiral and Harbor to
-use this reporting. This does not change the existing `failureReason` wire format (a nullable string).
+crash rescue. This does not change the existing `failureReason` wire format (a nullable string).
 
 Partial work is not mission success. Built-in context guidance requires agents to preserve blocked work
 and explain the blocker, without emitting a completion marker for an unfinished assignment. Untouched
 legacy guidance is upgraded automatically; operator-edited templates are preserved.
-
 
 ### One-shot Claude mission lifetime
 

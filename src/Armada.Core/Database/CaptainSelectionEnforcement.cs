@@ -141,7 +141,7 @@ namespace Armada.Core.Database
             List<CaptainSelectionWindowRecord> windows = records.Windows.Where(w => w.CandidateId == recorded.Id).ToList();
             if (windows.Count != input.Windows.Count) return false;
 
-            string? custom = captain.UsageCaptureMode == UsageCaptureModeEnum.Custom ? source?.ConfigurationRevision : null;
+            string? custom = UsageSelectionEvidenceBuilder.CustomRevision(captain, source, records.AdmissionCaptureEnabled);
             List<string> expected = new List<string>();
             Dictionary<string, string> generations = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (UsageSelectionWindowEvidence evidence in input.Windows)

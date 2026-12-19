@@ -116,7 +116,7 @@ export function useAskConversation({ conversationId, onCreated, schedule = (fn, 
       fetchSnapshots(id, detail?.trackedWork ?? []);
     } catch (err: unknown) {
       if (convRef.current.conversationId !== id) return;
-      if (err instanceof ApiError && err.status === 404) setError(tRef.current('This conversation was not found. It may have been deleted.'));
+      if (err instanceof ApiError && err.status === 404) setError(tRef.current('This conversation was not found. It was deleted, or is no longer shared with you.'));
       else setError(errorText(err, tRef.current('Failed to load the conversation.')));
     } finally {
       if (convRef.current.conversationId === id) setLoading(false);

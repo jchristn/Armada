@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from ..models.authority_grant_request_input import AuthorityGrantRequestInput
     from ..models.authority_scope_input import AuthorityScopeInput
     from ..models.employee_captain_priority_input import EmployeeCaptainPriorityInput
+    from ..models.standing_order_request import StandingOrderRequest
 
 
 T = TypeVar("T", bound="ExecutiveCreateRequest")
@@ -32,6 +33,8 @@ _WIRE_NAMES = camel_names(
     "ShipBy",
     "HeadcountLimit",
     "Authority",
+    "StandingOrder",
+    "StartStandingOrder",
     "Reason",
 )
 
@@ -52,6 +55,8 @@ class ExecutiveCreateRequest:
         ship_by (AuthorityKindEnum | None | Unset):
         headcount_limit (int | None | Unset):
         authority (list[AuthorityGrantRequestInput] | Unset):
+        standing_order (None | StandingOrderRequest | Unset):
+        start_standing_order (bool | Unset):
         reason (None | str | Unset):
     """
 
@@ -67,10 +72,14 @@ class ExecutiveCreateRequest:
     ship_by: AuthorityKindEnum | None | Unset = UNSET
     headcount_limit: int | None | Unset = UNSET
     authority: list[AuthorityGrantRequestInput] | Unset = UNSET
+    standing_order: None | StandingOrderRequest | Unset = UNSET
+    start_standing_order: bool | Unset = UNSET
     reason: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.standing_order_request import StandingOrderRequest  # noqa: PLC0415
+
         name: None | str | Unset
         if isinstance(self.name, Unset):
             name = UNSET
@@ -150,6 +159,16 @@ class ExecutiveCreateRequest:
                 authority_item = authority_item_data.to_dict()
                 authority.append(authority_item)
 
+        standing_order: dict[str, Any] | None | Unset
+        if isinstance(self.standing_order, Unset):
+            standing_order = UNSET
+        elif isinstance(self.standing_order, StandingOrderRequest):
+            standing_order = self.standing_order.to_dict()
+        else:
+            standing_order = self.standing_order
+
+        start_standing_order = self.start_standing_order
+
         reason: None | str | Unset
         if isinstance(self.reason, Unset):
             reason = UNSET
@@ -183,6 +202,10 @@ class ExecutiveCreateRequest:
             field_dict["HeadcountLimit"] = headcount_limit
         if authority is not UNSET:
             field_dict["Authority"] = authority
+        if standing_order is not UNSET:
+            field_dict["StandingOrder"] = standing_order
+        if start_standing_order is not UNSET:
+            field_dict["StartStandingOrder"] = start_standing_order
         if reason is not UNSET:
             field_dict["Reason"] = reason
 
@@ -193,6 +216,7 @@ class ExecutiveCreateRequest:
         from ..models.authority_grant_request_input import AuthorityGrantRequestInput  # noqa: PLC0415
         from ..models.authority_scope_input import AuthorityScopeInput  # noqa: PLC0415
         from ..models.employee_captain_priority_input import EmployeeCaptainPriorityInput  # noqa: PLC0415
+        from ..models.standing_order_request import StandingOrderRequest  # noqa: PLC0415
 
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
 
@@ -320,6 +344,25 @@ class ExecutiveCreateRequest:
 
                 authority.append(authority_item)
 
+        def _parse_standing_order(data: object) -> None | StandingOrderRequest | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                standing_order_type_0 = StandingOrderRequest.from_dict(data)
+
+                return standing_order_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | StandingOrderRequest | Unset, data)
+
+        standing_order = _parse_standing_order(d.pop("StandingOrder", UNSET))
+
+        start_standing_order = d.pop("StartStandingOrder", UNSET)
+
         def _parse_reason(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -342,6 +385,8 @@ class ExecutiveCreateRequest:
             ship_by=ship_by,
             headcount_limit=headcount_limit,
             authority=authority,
+            standing_order=standing_order,
+            start_standing_order=start_standing_order,
             reason=reason,
         )
 

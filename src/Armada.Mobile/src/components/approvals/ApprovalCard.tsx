@@ -5,6 +5,7 @@ import { answerInboxItem, getInboxItem, getMission, isApiStatus, settlePropagati
 import type { CliPermissionRequest, InboxItem, InboxItemDetail, InboxSeverity, ModelAlertSuggestedAction, Proposal } from 'armada-ai-client/types/models';
 import { inboxItemDetail, inboxItemTitle } from '@dashboard/lib/deploymentApprovalLabel';
 import { CLI_PERMISSION_KIND, inboxActionLabel, INBOX_KINDS } from '@dashboard/lib/inboxKinds';
+import { inboxAnswers } from '@dashboard/lib/inboxAnswers';
 import { isPendingRequest } from '@dashboard/lib/cliPermissions';
 import { approvalTargetFromInboxItem, decideApproval, interventionFor, runIntervention, type ApprovalTarget, type Intervention } from '../../approvals/actions';
 import { isOpen } from '../../approvals/decisions';
@@ -254,6 +255,9 @@ export function ApprovalCard({ item, onChanged }: ApprovalCardProps) {
   );
 }
 
+/** The options that the one-tap fixes of a failed landing and a failed mission already cover. */
+const OWN_ANSWERS = ['retry_landing', 'restart'];
+
 /** One fix of an item: its button, the question before it runs, and what it says when it is done. */
 interface ItemFix {
   key: string;
@@ -287,14 +291,15 @@ export function InterventionCard({ item, onChanged }: ApprovalCardProps) {
           disabledReason: action.available ? null : action.unavailableReason ?? t('Not available'),
           send: () => answerInboxItem(item.id!, { option: 'apply', choice: action.action }),
         }))
-      : item.kind === INBOX_KINDS.wakeAttention && item.id
-        ? [
-            { key: 'resume', action: t('Resume the order'), confirm: t('The order goes back to its schedule.'), done: t('Answered "{{title}}".', { title }), danger: false, send: () => answerInboxItem(item.id!, { option: 'resume' }) },
-            { key: 'pause', action: t('Pause the order'), confirm: t('The order stops waking until someone resumes it.'), done: t('Answered "{{title}}".', { title }), danger: false, send: () => answerInboxItem(item.id!, { option: 'pause' }) },
-          ]
-        : item.kind === INBOX_KINDS.propagationLeft && item.entityId
-          ? [{ key: 'settle', action: t('These are taken care of'), confirm: t('Say this after the repositories were updated, or when they do not need it.'), done: t('Closed. Needs You no longer lists them.'), danger: false, send: () => settlePropagation(item.entityId!) }]
-          : [];
+      : item.kind === INBOX_KINDS.propagationLeft && item.entityId
+        ? [{ key: 'settle', action: t('These are taken care of'), confirm: t('Say this after the repositories were updated, or when they do not need it.'), done: t('Closed. Needs You no longer lists them.'), danger: false, send: () => settlePropagation(item.entityId!) }]
+        : [];
+  // Every other option the item declares.
+  if (item.id) {
+    for (const answer of inboxAnswers(t, item, OWN_ANSWERS)) {
+      fixes.push({ key: answer.option, action: answer.label, confirm: answer.question, done: t('Answered "{{title}}".', { title }), danger: answer.danger, send: () => answerInboxItem(item.id!, { option: answer.option }) });
+    }
+  }
 
   async function run(fix: ItemFix) {
     setConfirming(null);
@@ -320,7 +325,7 @@ export function InterventionCard({ item, onChanged }: ApprovalCardProps) {
           title={confirming.action}
           message={confirming.confirm}
           confirmLabel={confirming.action}
-          cancelLabel={t('Cancel')}
+          cancelLabel={confirming.key === 'cancel' ? t('Keep it') : t('Cancel')}
           danger={confirming.danger}
           onConfirm={() => void run(confirming)}
           onCancel={() => setConfirming(null)}

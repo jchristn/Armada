@@ -124,7 +124,7 @@ output counts. A finding that mentions no seeded item is a **false positive**. T
 
 A positive control has no seeded items, expects `PASS` and allows no false positives.
 
-**`rubric`**: graded later by the evaluator captain (Phase 5) against the `rubric` file. The task is recorded as
+**`rubric`**: graded later by the evaluator captain against the `rubric` file. The task is recorded as
 `PendingEvaluation` with the captain's raw output (up to 64 KB) and the rubric text. If `schema: "armada-plan"` is
 set, the output must first contain a valid `armada-plan` block, otherwise the task fails.
 

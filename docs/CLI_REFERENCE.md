@@ -94,7 +94,7 @@ takes them says so. A list without them prints every record.
 | [`usage`](#armada-usage) | Show tokens and their API-equivalent cost |
 | [`vessel`](#armada-vessel) | Manage vessels (repositories) |
 | [`voyage`](#armada-voyage) | Manage voyages (batches of missions) |
-| [`wake`](#armada-wake) | The wakes of standing orders |
+| [`wake`](#armada-wake) | Wakes of standing orders, and one-time wakes |
 | [`watch`](#armada-watch) | Live-updating status dashboard |
 | [`whoami`](#armada-whoami) | Show who you are signed in as |
 
@@ -2289,6 +2289,7 @@ armada executive create <NAME> [options]
 | `--reason <TEXT>` | Why, kept with the executive |
 | `--ship-by <WAY>` | With --start ship: pull-request (default) or merge |
 | `--start <NAME>` | Starting point: ask-first (default, no authority), dispatch, run-a-team or ship |
+| `--start-order` | Start the standing order of the template at once (default: it is kept as a draft) |
 | `--template <ID>` | Template to start from, such as VpOfProduct (default: blank) |
 | `--title <TITLE>` | Job title |
 | `--vessel <VESSEL>` | Vessel it may work on, by id or name (repeatable) |
@@ -2750,6 +2751,7 @@ armada inbox [options]
 | Argument or option | What it does |
 |---|---|
 | `--critical` | Show only critical items |
+| `--snoozed` | Show what you put aside with 'armada inbox snooze' instead. Bring one back with: armada inbox snooze &lt;id> --minutes 0 |
 
 ### armada inbox answer
 
@@ -2766,6 +2768,7 @@ armada inbox answer <id> <option> [options]
 | `--choice <VALUE>` | What to choose, for an option that needs one (the action of a model alert, or the new limit of a frozen lineage) |
 | `--days <DAYS>` | With approve_and_allow: days the standing permission holds (default: until it is taken back) |
 | `--reason <TEXT>` | Why. The employee that asked reads it |
+| `--seen <UTC>` | The waitingSinceUtc of the item as you read it (armada inbox --json). A review that was asked anew since is refused |
 | `-y, --yes` | With approve_and_allow: you have read what it grants. Without it armada shows that and asks |
 
 ```bash
@@ -4946,6 +4949,20 @@ armada secret uses [options]
 
 Manage the Admiral server
 
+### armada server reset-admin
+
+Give an administrator who lost the password a one-time sign-in code, on the Admiral's computer
+
+```
+armada server reset-admin [options]
+```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
+| Argument or option | What it does |
+|---|---|
+| `--email <EMAIL>` | The administrator's email (default: the first administrator, or the only one) |
+
 ### armada server restart
 
 Restart the Admiral server
@@ -5842,7 +5859,21 @@ armada voyage why vyg_abc123
 
 ## armada wake
 
-The wakes of standing orders
+Wakes of standing orders, and one-time wakes
+
+### armada wake cancel
+
+Cancel a one-time wake that still waits
+
+```
+armada wake cancel <wake>
+```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
+| Argument or option | What it does |
+|---|---|
+| `wake` | The one-time wake (wak_...) |
 
 ### armada wake list
 
@@ -5860,7 +5891,28 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 | `--employee <ID>` | Only the wakes of this employee (ID) |
 | `--order <ID>` | Only the wakes of this standing order (ID) |
 | `--outcome <OUTCOME>` | Quiet, Acted, Attention, Escalated, Failed, Skipped or Unreported |
-| `--status <STATE>` | Claimed, Running or Ended (default: all) |
+| `--status <STATE>` | Waiting (one-time wakes), Claimed, Running or Ended (default: all) |
+
+### armada wake schedule
+
+Wake an employee once, at a time or after a delay
+
+```
+armada wake schedule <employee> <note> [options]
+```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
+| Argument or option | What it does |
+|---|---|
+| `employee` | The employee to wake (ID or name) |
+| `note` | What to look at or do then |
+| `--after <DURATION>` | How long from now, for example 30m, 2h or 3d |
+| `--at <TIME>` | The time, for example "2027-01-04 09:00"; this computer's time unless it has an offset |
+
+```bash
+armada wake schedule Watcher "Check that the deploy is healthy" --after 2h
+```
 
 ### armada wake show
 
@@ -5878,7 +5930,7 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 | `--employee <ID>` | Only the wakes of this employee (ID) |
 | `--order <ID>` | Only the wakes of this standing order (ID) |
 | `--outcome <OUTCOME>` | Quiet, Acted, Attention, Escalated, Failed, Skipped or Unreported |
-| `--status <STATE>` | Claimed, Running or Ended (default: all) |
+| `--status <STATE>` | Waiting (one-time wakes), Claimed, Running or Ended (default: all) |
 
 ## armada watch
 

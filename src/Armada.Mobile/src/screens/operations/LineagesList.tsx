@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { enumerateLineages } from 'armada-ai-client';
 import type { Lineage, LineageState } from 'armada-ai-client/types/models';
-import { ROOT_KIND_TEXT } from '@dashboard/lib/lineages';
+import { lineageTitle, ROOT_KIND_TEXT } from '@dashboard/lib/lineages';
 import { useNames } from '../../approvals/names';
 import { statusTone } from '../../components/ask/statusTone';
 import { ResourceList } from '../../components/resource/ResourceList';
@@ -28,8 +28,8 @@ export function LineagesList({ selectedId, onOpen }: { selectedId?: string | nul
       filters={[{ key: 'state', label: t('Show'), value: state, options: [{ value: 'all', label: t('All') }, { value: 'Open', label: t('Open') }, { value: 'Frozen', label: t('Frozen') }, { value: 'Closed', label: t('Closed') }], onChange: (value) => setState(value as LineageState | 'all') }]}
       renderItem={(lineage) => (
         <ResourceRow
-          title={[t(ROOT_KIND_TEXT[lineage.rootKind] ?? lineage.rootKind), lineage.people.map((person) => people.get(person.userId) ?? person.userId).join(', ')].filter(Boolean).join(': ')}
-          subtitle={[names[lineage.rootEmployeeId ?? ''], [t('{count, plural, one {# mission} other {# missions}}', { count: lineage.missionCount }), t('{count, plural, one {# answer} other {# answers}}', { count: lineage.turnCount })].join(', ')].filter(Boolean).join('. ')}
+          title={lineageTitle(lineage, t)}
+          subtitle={[[lineage.title ? t(ROOT_KIND_TEXT[lineage.rootKind] ?? lineage.rootKind) : '', lineage.people.map((person) => people.get(person.userId) ?? person.userId).join(', ')].filter(Boolean).join(': '), names[lineage.rootEmployeeId ?? ''], [t('{count, plural, one {# mission} other {# missions}}', { count: lineage.missionCount }), t('{count, plural, one {# answer} other {# answers}}', { count: lineage.turnCount })].join(', ')].filter(Boolean).join('. ')}
           badge={{ label: t(lineage.state), tone: statusTone(lineage.state) }}
           meta={formatRelativeTime(lineage.lastActivityUtc)}
           selected={lineage.id === selectedId}

@@ -109,13 +109,13 @@ export function ThreadList(props: ThreadListProps) {
         renderItem={({ item: thread }) => {
           const working = isThreadWorking(thread, activity);
           const replying = isThreadReplying(thread, activity);
-          const unread = thread.id === selectedId ? 0 : (thread.unreadCount ?? 0);
+          const unread = thread.id === selectedId || sharedList ? 0 : (thread.unreadCount ?? 0);
           const selected = thread.id === selectedId;
           const shared = thread.shared && !sharedList;
           const title = thread.title || t('New conversation');
           const status = working ? t('Working') : replying ? t('Replying...') : '';
           const when = thread.lastMessageUtc ? formatRelativeTime(thread.lastMessageUtc) : '';
-          const spoken = [title, thread.pinned ? t('Pinned') : '', unread > 0 ? t('{{count}} unread', { count: unread }) : '', status, thread.archived ? t('Archived') : '', shared ? t('Shared') : '', when]
+          const spoken = [title, thread.pinned ? t('Pinned') : '', unread > 0 ? t('{{count}} unread', { count: unread }) : '', status, thread.archived ? t('Archived') : '', sharedList && thread.userName ? t('Shared by {{name}}', { name: thread.userName }) : shared ? t('Shared') : '', when]
             .filter(Boolean).join(', ');
           return (
             <SwipeRow
@@ -153,7 +153,7 @@ export function ThreadList(props: ThreadListProps) {
                   {working ? <View style={[styles.dot, { backgroundColor: colors.info }]} /> : null}
                   {status ? <AppText variant="caption" color="info">{status}</AppText> : null}
                   {thread.archived ? <AppText variant="caption" muted>{t('Archived')}</AppText> : null}
-                  {shared ? <AppText variant="caption" muted>{t('Shared')}</AppText> : null}
+                  {sharedList && thread.userName ? <AppText variant="caption" muted>{thread.userName}</AppText> : shared ? <AppText variant="caption" muted>{t('Shared')}</AppText> : null}
                   <AppText variant="caption" muted style={styles.time}>{when}</AppText>
                 </View>
               </Pressable>

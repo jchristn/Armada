@@ -225,7 +225,7 @@ namespace Armada.Tui.Ask
         }
 
         /// <summary>
-        /// No captain is selected: plain messages cannot be sent, quick actions still work.
+        /// No captain is named: the server chooses one that the executive may use, for each message.
         /// </summary>
         public bool NoCaptain
         {
@@ -628,7 +628,7 @@ namespace Armada.Tui.Ask
                     {
                         if (Conversation.ConversationId != conversationId) return;
                         ConvLoading = false;
-                        if (api != null && api.StatusCode == 404) ConvError = "This conversation was not found. It may have been deleted.";
+                        if (api != null && api.StatusCode == 404) ConvError = "This conversation was not found. It was deleted, or is no longer shared with you.";
                         else ConvError = api != null && !String.IsNullOrEmpty(api.Message) ? api.Message : "Failed to load the conversation.";
                     });
                 }
@@ -694,14 +694,14 @@ namespace Armada.Tui.Ask
         /// confirmed or dropped on response.
         /// </summary>
         /// <param name="text">Text.</param>
-        /// <returns>False when nothing was sent (empty, no captain, or a slash command). A leading
+        /// <returns>False when nothing was sent (empty, or a slash command). A leading
         /// <c>//</c> is the escape for a message that starts with a slash: it is sent with one <c>/</c>.</returns>
         public bool Send(string text)
         {
             string raw = (text ?? "").Trim();
             if (raw.StartsWith("/", StringComparison.Ordinal) && !raw.StartsWith(AskCommands.Escape, StringComparison.Ordinal)) return false;
             string trimmed = AskCommands.MessageText(raw);
-            if (trimmed.Length == 0 || NoCaptain) return false;
+            if (trimmed.Length == 0) return false;
             SentHistory.Add(trimmed);
             TuiTelemetry.RecordAskMessage();
             bool showThinking = ShowThinking;
@@ -1529,8 +1529,12 @@ namespace Armada.Tui.Ask
             item.Arguments = proposal.ArgumentsText;
             item.ExpiresUtc = proposal.ExpiresUtc;
             item.EntityName = threadTitle;
-            item.Title = Context.Loc.T("Approval needed in {{title}}: {{tool}}", LocalizationArgs.Of("title", threadTitle, "tool", proposal.ToolName));
-            item.Detail = proposal.SummaryText;
+            // The same words as the inbox of the Admiral; the name of the tool only when nothing says what it would do.
+            bool described = !String.IsNullOrEmpty(proposal.SummaryText);
+            item.Title = described
+                ? Context.Loc.T("Waiting for your approval: {{summary}}", LocalizationArgs.Of("summary", proposal.SummaryText))
+                : Context.Loc.T("Approval needed in {{title}}: {{tool}}", LocalizationArgs.Of("title", threadTitle, "tool", proposal.ToolName));
+            item.Detail = described ? threadTitle : "";
             item.Route = proposal.ConversationId.Length > 0 ? TabLinks.Conversation(proposal.ConversationId) : proposal.MissionId != null ? "/missions/" + Uri.EscapeDataString(proposal.MissionId) : TabLinks.DecisionsPath;
             item.Urgency = 3;
             item.Source = Executives.NameOf(proposal.ExecutiveId) ?? Context.Names.Employee(proposal.EmployeeId ?? proposal.ExecutiveId) ?? "Executive";

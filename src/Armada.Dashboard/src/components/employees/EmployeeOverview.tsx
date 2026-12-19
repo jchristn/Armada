@@ -6,8 +6,10 @@ import type { CliPermissionPolicy, Employee, EmployeeDuty } from 'armada-ai-clie
 import { useLocale } from '../../context/LocaleContext';
 import { DUTY_EXPLANATION, dutyDescription, dutyName } from '../../lib/duties';
 import { EMPLOYEE_CLI_POLICY_TOOLTIP, EMPLOYEE_STATUS_TEXT, employeeHref } from '../../lib/employees';
+import { isRemote } from '../../lib/remoteAgents';
 import CliPermissionPolicySelect from '../cliPermissions/CliPermissionPolicySelect';
 import { useProvenance } from '../organization/useProvenance';
+import NextWakeCard from '../orders/NextWakeCard';
 import CopyButton from '../shared/CopyButton';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
 import ScopeBadge from '../shared/ScopeBadge';
@@ -123,6 +125,7 @@ export default function EmployeeOverview({ employee, frozen = false, canSetPolic
           : <span title={formatDateTime(employee.createdUtc)}>{provenance.text(employee)}</span>}</div>
         <div className="detail-field"><span className="detail-label">{t('Last Updated')}</span><span>{formatDateTime(employee.lastUpdateUtc)}</span></div>
       </div>
+      {employee.status !== 'Retired' && !isRemote(employee) && <NextWakeCard employee={employee} />}
       <section className="detail-section" aria-labelledby="employee-duties-heading">
         <h3 id="employee-duties-heading">{t('Duties')}</h3>
         <p className="text-dim">{t(DUTY_EXPLANATION)}</p>

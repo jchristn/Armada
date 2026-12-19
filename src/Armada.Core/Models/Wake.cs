@@ -22,7 +22,7 @@ namespace Armada.Core.Models
         public string TenantId { get; set; } = Constants.DefaultTenantId;
 
         /// <summary>
-        /// The order it wakes for.
+        /// The order it wakes for. Empty for a one-time wake, which belongs to no order.
         /// </summary>
         public string StandingOrderId { get; set; } = String.Empty;
 
@@ -42,14 +42,38 @@ namespace Armada.Core.Models
         public WakeSourceEnum Source { get; set; } = WakeSourceEnum.Schedule;
 
         /// <summary>
-        /// What fired it: the trigger, the person who woke it by hand, or the item that arrived.
+        /// What fired it: the trigger, the person who woke it by hand, or the item that arrived. For a one-time wake, the
+        /// employee or the person who asked for it.
         /// </summary>
         public string? SourceReference { get; set; } = null;
 
         /// <summary>
-        /// Text that came with a wake asked for now: a person's note, or a trigger's digest.
+        /// Text that came with a wake asked for now: a person's note, or a trigger's digest. For a one-time wake, what to look
+        /// at: the employee's note to itself, or what the person wants done.
         /// </summary>
         public string? Note { get; set; } = null;
+
+        /// <summary>
+        /// When a one-time wake was asked for. Null for every other wake.
+        /// </summary>
+        public DateTime? AskedUtc { get; set; } = null;
+
+        /// <summary>
+        /// The conversation a one-time wake was asked for in, where its turn runs and answers. Null when it was asked for
+        /// elsewhere, and its turn runs in the employee's own thread.
+        /// </summary>
+        public string? ConversationId { get; set; } = null;
+
+        /// <summary>
+        /// The mission a one-time wake was asked for in, or null.
+        /// </summary>
+        public string? MissionId { get; set; } = null;
+
+        /// <summary>
+        /// Whether the note and the outcome text were left out, because the wake was asked for in another person's
+        /// conversation. It is not stored.
+        /// </summary>
+        public bool IsPrivate { get; set; } = false;
 
         /// <summary>
         /// State.
@@ -147,7 +171,7 @@ namespace Armada.Core.Models
         public int? IntervalMinutes { get; set; } = null;
 
         /// <summary>
-        /// Created, which is when it was claimed.
+        /// Created, which is when it was claimed. For a one-time wake that waits, when it was asked for.
         /// </summary>
         public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
 
@@ -165,6 +189,12 @@ namespace Armada.Core.Models
         /// Last change.
         /// </summary>
         public DateTime LastUpdateUtc { get; set; } = DateTime.UtcNow;
+
+        /// <summary>
+        /// Whether it is a one-time wake.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool IsOnce => Source == WakeSourceEnum.Once;
 
         #endregion
     }

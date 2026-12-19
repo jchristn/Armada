@@ -12,7 +12,9 @@
 # Usage:
 #   perf-baseline.sh [--framework net10.0] [--port 25060] [--runs 50]
 #                    [--warmup 5] [--output results.tsv] [--keep]
-#                    [--no-build] [-- <extra Armada.PerfSeed options>]
+#                    [--no-build] [--live] [-- <extra Armada.PerfSeed options>]
+#
+# --live also measures WebSocket fan-out and the Insights rollup (perf-live.py).
 #
 # Requirements: dotnet, python3, curl. The MCP port is --port + 1.
 # Results are recorded in docs/PERFORMANCE.md.
@@ -28,6 +30,7 @@ RUNS=50
 WARMUP=5
 OUTPUT=""
 KEEP=0
+LIVE=0
 DO_BUILD=1
 SEED_ARGS=()
 
@@ -40,6 +43,7 @@ while [ $# -gt 0 ]; do
     --output) OUTPUT="$2"; shift 2 ;;
     --keep) KEEP=1; shift ;;
     --no-build) DO_BUILD=0; shift ;;
+    --live) LIVE=1; shift ;;
     --) shift; SEED_ARGS=("$@"); break ;;
     -h|--help) grep '^#' "$0" | grep -v '^#!' | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown argument: $1" >&2; exit 2 ;;
@@ -101,4 +105,8 @@ done
 echo "[perf] machine: $(uname -sm), $(getconf _NPROCESSORS_ONLN 2>/dev/null || echo '?') cpus, load: $(uptime | sed 's/.*load average[s]*: //')"
 echo "[perf] measuring: ${WARMUP} warmup + ${RUNS} measured requests per endpoint"
 python3 "${SCRIPT_DIR}/perf-measure.py" "http://127.0.0.1:${PORT}" "$TOKEN" "$RUNS" "$WARMUP" "$OUTPUT" "${DATA_DIR}/perf-ids.json"
+if [ "$LIVE" -eq 1 ]; then
+  echo "[perf] measuring: WebSocket fan-out and the Insights rollup"
+  python3 "${SCRIPT_DIR}/perf-live.py" "http://127.0.0.1:${PORT}" "$TOKEN"
+fi
 echo "[perf] TSV results: ${OUTPUT}"

@@ -479,7 +479,7 @@ export default function Captains() {
       render: (c) => <CaptainLoginCell captain={c} />,
     },
     {
-      key: 'state', label: t('State'), sortKey: 'state', headerTitle: t('Idle is free for work, Working is on a mission, Planning, Refining and Analyzing are reserved, Stalled has gone silent, Quarantined is skipped by dispatch for a while. Click to sort.'), cellClassName: 'cell-nowrap',
+      key: 'state', label: t('State'), sortKey: 'state', headerTitle: t('Idle is free for work, Working is on a mission, Analyzing is reserved, Stalled has gone silent, Quarantined is skipped by dispatch for a while. Click to sort.'), cellClassName: 'cell-nowrap',
       clearFilter: () => setColFilter('state', ''),
       filter: <input type="text" className="col-filter" aria-label={t('State')} title={t('Show only captains whose state contains this text, for example idle or working.')} value={colFilters.state} onChange={e => setColFilter('state', e.target.value)} placeholder={t('Filter...')} />,
       render: (c) => (

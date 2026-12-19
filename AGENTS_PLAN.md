@@ -85,6 +85,7 @@ phases named here, and [Traceability](#traceability-request-to-items) maps each 
 | WebSocket commands at full parity with what 2.0.0 provides | [WebSocket commands](#websocket-commands), a WebSocket item in each of Phases 1 to 9 |
 | A person can let their own harness approve for them | Phase 2 (person-only acts) |
 | No release gate. Joel says when to release | [Release readiness](#release-readiness), Phases 14 and 15 |
+| Agents talk to people and to each other over A2A, MCP, Slack and Microsoft Teams, listening as well as sending, and wake by themselves to check and do things (added 2026-12-19) | Phase 16, on top of Phase 3 (messages), Phase 4 (A2A, tool servers) and Phase 5 (wakes, triggers) |
 
 The request also set limits that bind the design. Publishing agents hold keys and publish themselves, and CI is one
 route among others. Nothing ships with an implicit budget, because most installations run on personal subscriptions
@@ -5841,13 +5842,16 @@ runs with no repository. The real work has no set length. It starts when Phase 8
   Admiral's account. No length and no number of releases is required. Joel keeps a short diary through the run: what
   he had to look up, what he approved without reading, what interrupted him. It is the one piece of evidence in this
   plan from a real user, and Phase 13 reads it. Evidence:
-- [ ] **AG-10.5** Garrison's eleven examples. `gerbil`, `site-reliability-org`, `product-development`,
+- [x] **AG-10.5** Garrison's eleven examples. `gerbil`, `site-reliability-org`, `product-development`,
   `customer-support`, `security-operations`, `release-engineering`, `data-quality`, `content-marketing`,
   `finance-operations`, `software-steward` and `software-builder` are each rebuilt as an Armada manifest from
   Garrison's own description and run on the scripted captain through the scenario Garrison runs on its fake harness.
-  An example that cannot be expressed without changing product code is a finding against this plan, fixed in the
-  phase that owns the gap. R12 counts them. Evidence: So far: nine of the eleven pass. Left: `gerbil` and
-  `product-development`, whose descriptions do not say what they do; Joel decides.
+  An example that cannot be expressed without changing product code is a finding against this plan, fixed in the phase
+  that owns the gap. R12 counts them. Evidence: Ten of the eleven names run as organizations with a scripted scenario,
+  `E2E.ReferenceOrganizations` 15 of 15. Garrison's own text did not say what `gerbil` and `product-development` do,
+  and Joel asked for one simple example in their place on 2026-12-19: `product-development` is a VP of Product and a
+  team of four that build a to-do app with sign-in. The app's own tests pass, and two people used it in a browser
+  without seeing each other's items. `gerbil` has no counterpart. Joined runs of 2026-12-19 in the plan's log.
 - [ ] **AG-10.6** Three live runs with no repository, on real captains: a research team that fans a question out to
   three researchers, settles a disagreement through its lead and returns one report with sources; a watcher that
   checks a public page on a schedule, stays quiet for a day and reports a change; and a support desk that triages
@@ -5925,13 +5929,15 @@ here.
   fit in ten minutes, with kills during turns as well as wakes, inbox deliveries and completion notices. R10.
   Evidence: 45 crash cases, nine runs on each provider, nothing lost and nothing twice (R10). The crash points stop
   the code inside the process; no Admiral process was killed. Joined runs of 2026-12-19 in the plan's log.
-- [ ] **AG-11.7** Performance at scale, in short runs whose numbers are advisory. `Armada.PerfSeed` seeds 500
+- [x] **AG-11.7** Performance at scale, in short runs whose numbers are advisory. `Armada.PerfSeed` seeds 500
   employees, 50 executives, 20,000 inbox items and 200 standing orders. Measure the org tree, directory search, wake
-  lag, dispatch latency and queries per pass, rollup duration, and WebSocket fan-out, on both providers, and read
-  the query plans for tree and lineage queries. Measure the tokens the tool list costs each kind of caller against
-  the budgets AG-0.28 set, and trim the scope or the descriptions of any list over its budget. R13 and R14.
-  Evidence: So far: the numbers are in `docs/PERFORMANCE.md`, and an executive's tool list went from about 121,000
-  tokens to 14,250. Left: WebSocket fan-out, rollup duration, queries per pass, and dispatch latency on PostgreSQL.
+  lag, dispatch latency and queries per pass, rollup duration, and WebSocket fan-out, on both providers, and read the
+  query plans for tree and lineage queries. Measure the tokens the tool list costs each kind of caller against the
+  budgets AG-0.28 set, and trim the scope or the descriptions of any list over its budget. R13 and R14. Evidence: The
+  numbers, with the load of the machine, are in `docs/PERFORMANCE.md` for both providers: fan-out to 500 sockets 4.1
+  ms and 13.3 ms at p95, a rollup of today 50 ms and 112 ms, admission 8.8 ms and 129 ms, Needs You 7.5 ms and 26 ms
+  at p50, 80 statements per dispatch and health pass. An executive's tool list went from about 121,000 tokens to
+  14,250. `find_employees` was not measured again after the last fixes. Joined runs of 2026-12-19 in the plan's log.
 - [x] **AG-11.8** Upgrade. From the v1.7.0 tag and from `main` at `325f9caaf`, on SQLite and PostgreSQL, with a
   database large enough to time: data carried over and verified against the old tables before they are dropped,
   settings migrated, the upgrade refused on PostgreSQL until a backup is confirmed, legacy tables and columns gone
@@ -6004,13 +6010,14 @@ shipped files no iteration touched, and checks every example.
   `docs/CLI_REFERENCE.md`. Closed: `docs/ERRORS.md` and `docs/CLI_REFERENCE.md` are generated and fail a test when
   they drift; `Docs.RouteCoverage` checks WebSocket, the SDKs, Postman and the docs for each route. Joined runs of
   2026-12-19 in the plan's log.
-- [ ] **AG-12.4** The README and the quickstarts. `README.md` says what Armada now is: orchestration for coding
-  agents and a platform for organizations of them, with the VP of Product as the first example and the others one
-  click away. `DOCKERHUB_README.md`, `GETTING_STARTED.md` and `FAST_TRACK_SETUP.md` take a reader to a first
-  executive's answer, the journey R16 times, signing in with `armada login` on the way. The quickstart for an
-  operator upgrading a 1.7.0 installation and the one for someone defining a first organization from a manifest are
-  timed as well. Evidence: So far: the README and the quickstarts; installation to the first answer took 35 s with a
-  scripted captain. Left: the timing of the upgrade and manifest quickstarts.
+- [x] **AG-12.4** The README and the quickstarts. `README.md` says what Armada now is: orchestration for coding agents
+  and a platform for organizations of them, with the VP of Product as the first example and the others one click away.
+  `DOCKERHUB_README.md`, `GETTING_STARTED.md` and `FAST_TRACK_SETUP.md` take a reader to a first executive's answer,
+  the journey R16 times, signing in with `armada login` on the way. The quickstart for an operator upgrading a 1.7.0
+  installation and the one for someone defining a first organization from a manifest are timed as well. Evidence: The
+  README and the quickstarts are written. Timed with scripted answers: installation to the first answer 35 s, the
+  upgrade of a small 1.7.0 installation 25 s, a first organization from a manifest 10 s. Not tried: the update scripts
+  and Windows. Joined runs of 2026-12-19 in the plan's log.
 - [x] **AG-12.5** Upgrade and compatibility. `docs/UPGRADING.md` carries the complete removal table, generated from
   `RetiredSurface.cs` (what went, what replaces it, what to change), the settings that moved, the defaults that
   changed, a section for scripts that sent `X-Api-Key`, and a runbook for each deployment shape: a local install,
@@ -6056,8 +6063,9 @@ shipped files no iteration touched, and checks every example.
   that use an old name, and the screenshots. Since then: about 106 project notes, and the dashboard and terminal
   screenshots. Left: the phone screenshots of the stores.
 - [ ] **AG-12.10** Changelog. The `v2.0.0` entry under Added, Changed, Removed, Deprecated, Fixed and Security, with
-  the removal table linked and the 1.8.0 entries placed as AG-0.5 decided. Evidence: So far: the entry is rewritten
-  against 1.7.0 and opens with what to do before an upgrade. Left: the fixes merged after it.
+  the removal table linked and the 1.8.0 entries placed as AG-0.5 decided. Evidence: The entry names what is added,
+  changed, removed and fixed; faults of 1.7.0 were compared with its code, and not all of them reproduced. Work merged
+  after this line adds its own. Joined runs of 2026-12-19 in the plan's log.
 - [x] **AG-12.11** `CLAUDE.md` and `AGENTS.md`. An "Organization architecture (2.0.0)" section names the single
   owners (`AuthorityService`, `LoopGuard`, `WakeScheduler`, `StageEmployeeResolver`, `SecretDeliveryPlanner`,
   `LineageContext`, `DutyCatalog`, `PersonOnlyActs`, `InboxKindCatalog`, `RetiredSurface`) and the source guards
@@ -6068,8 +6076,10 @@ shipped files no iteration touched, and checks every example.
   every SDK sample compiles or runs in its own language, and each quickstart is timed. Evidence: `Docs.Examples`
   runs or checks every example and lists a reason for each skip. Joined runs of 2026-12-19 in the plan's log.
 - [ ] **AG-12.13** Voice. Every new or changed document is checked against `WRITING_DOCUMENTS.md` and passed through
-  the humanizer skill. A repository check fails on an em-dash in any text file. Evidence: So far: `Docs.Voice` fails
-  on an em-dash or an item number. Left: the humanizer skill was not available, and not every page was read in full.
+  the humanizer skill. A repository check fails on an em-dash in any text file. Evidence: Every page was read, the
+  generated per-route, per-tool and per-event text of the three API references excepted. `Docs.` 32 of 32. Left: the
+  humanizer skill, which was not available in these sessions and was not used. Joined runs of 2026-12-19 in the plan's
+  log.
 
 ## Phase 13: Final UX and design pass, final DX pass
 
@@ -6155,6 +6165,110 @@ and so on, each on his word (D16). Armada's own Release employee does the publis
 - [ ] **AG-15.6** Close the plan. Fill the Validation log, move this file to `archive/`, and open the list of
   deferred findings as backlog objectives for the VP of Product organization. Evidence:
 
+## Phase 16: Chat connectors and wakes (iteration 10)
+
+Joel asked for this on 2026-12-19. Agents can already talk to outside agents over A2A, to tools over MCP, and to each
+other through messages and consults, and an employee wakes on a schedule or a trigger. What is missing is the place
+where people already talk. After this phase a person can work with an executive from Slack or Microsoft Teams, read
+what the agents say to each other there and step in, and an agent can listen in a channel and speak up first. The
+phase has the highest number and is built before the release: beside the open items of Phases 10 to 13, and done before
+the final passes of Phase 13 and before Phase 15.
+
+The design rests on these rules:
+
+- **Armada keeps the record, chat shows it.** An agent's message to another agent goes through Armada (`send_message`,
+  `consult_employee`, `assign_work`), under the same lines and guards as today, and is copied to the chat channel that
+  follows it. It never depends on one bot hearing another. Teams does not deliver a bot's messages to other bots, by
+  Microsoft's own documentation, and work must not stop when a chat service is down.
+- **Off until someone turns it on.** A tenant admin adds a connection. An employee uses a channel only with a grant.
+- **Slack works without a public address.** Its Socket Mode is a connection that the Admiral opens. Teams calls the bot
+  over public HTTPS, through Armada.Proxy or an address of the Admiral's own. Microsoft also documents a socket for
+  Teams, in public preview and for new bots only, which a connection may choose and which setup marks as a preview.
+- **A chat name is not an identity.** A chat account acts as an Armada user only after that user linked it from a
+  signed-in session. Everything else that arrives is text from outside, wrapped by `UntrustedContent`.
+- **No approval by free text.** "Yes, do it" in a channel approves nothing. A decision is made with a button, by a
+  linked person who may make it, or in Armada.
+
+- [ ] **AG-16.1** Facts first. A short `docs/CHAT.md` section, checked against the vendors' own documentation and where
+  possible against a test workspace: Slack's Socket Mode, scopes, posting limits and the rule on posting under another
+  name (`chat:write.customize`); the supported .NET library for Teams now that the Bot Framework SDK is retired,
+  single-tenant registration, permission to read a channel without a mention, whether bots hear each other, buttons,
+  and limits. Choose the libraries and say why. Evidence:
+- [ ] **AG-16.2** The connection. `chat_connections` (`chc_`): provider (Slack, Teams), workspace or tenant id, state,
+  last error, and its credentials as secrets of the vault, never shown again. One interface, `IChatConnector` (connect,
+  receive, send, update, look up a channel), one class per provider, and a scripted connector for tests. Outbound
+  addresses follow the policy of AG-4.3. One Admiral holds the connection's lease. Evidence:
+- [ ] **AG-16.3** Channel links. `chat_links` (`chl_`) ties a channel or a direct message to one of: an office (talk to
+  an executive), a team feed (what its members say to each other), a lineage thread, or Needs You. Each link names who
+  may post, whether it listens to mentions only (the default) or to every message, and how much it shows: summaries (the
+  default) or full text. Evidence:
+- [ ] **AG-16.4** Linked people. A person links their chat account with a one-time code from a signed-in session and can
+  unlink it. Removing the Armada user, or their right to the employee, ends its effect at once. Evidence:
+- [ ] **AG-16.5** Talking to an executive. A linked person writes in the linked channel or a direct message, and it is a
+  turn in the office conversation: one chat thread is one conversation, the answer comes back in the thread, and the same
+  conversation is open in the dashboard, phone and TUI, with where each message came from. Edits, deletions, files and
+  long answers have a defined result. Evidence:
+- [ ] **AG-16.6** Agents speak first. A `post_to_chat` tool and the authority kind `UseChat` (channel, posts per hour).
+  An executive can report, ask or warn in a channel it was granted, and mention the person it needs. A channel with
+  people from outside the organization counts as `PostOutward`. Secrets are redacted by value before anything leaves.
+  Evidence:
+- [ ] **AG-16.7** Watching agents talk. A team feed shows messages, consults, assignments, findings and escalations
+  among its employees, one thread per piece of work, each under the employee's name and marked as an agent. A linked
+  person who replies in the thread reaches the employees in it as a message from that person. Evidence:
+- [ ] **AG-16.8** Agents listening. A message in a listened channel wakes the employee, batched so that a burst is one
+  wake, with the messages since it last looked. The employee may answer, act inside its authority, or stay quiet. A
+  trigger kind `Chat` starts a standing order, with filters on channel, sender and words. Evidence:
+- [ ] **AG-16.9** Agents working together in a channel. Employees that share a linked channel can address each other by
+  name there: Armada carries the message along their line and shows it in the channel, on Slack and Teams alike. An
+  employee of another Admiral takes part over A2A, never by reading its chat posts. Evidence:
+- [ ] **AG-16.10** Decisions in chat. A Needs You item appears as a card with its options and is updated when it is
+  answered anywhere. Acts that `PersonOnlyActs` keeps for a signed-in person open Armada instead. An admin chooses which
+  other kinds a linked person may answer from chat. None is on by default (as D19). Evidence:
+- [ ] **AG-16.11** Wake me later. An employee can set a one-time wake for itself from any turn or mission ("look at the
+  build in 40 minutes", "ask again on Monday"), with a note to itself, and list and cancel them. It uses
+  `WakeScheduler`, survives a restart, counts against the wake guards, and has a limit on how many can wait. Evidence:
+- [ ] **AG-16.12** Awake from the start. Every executive template ships with a sensible standing order as a draft that
+  the person accepts when hiring it: what to check, how often, what it may do alone. The Org Chart shows when each
+  employee wakes next and why, and says plainly when nothing will ever wake it. Evidence:
+- [ ] **AG-16.13** Guards. Posts per channel and hour, replies without a person between them, and the loop guards of
+  Phase 2 across chat: a copied message never starts work a second time, and Armada ignores its own posts. A freeze stops
+  posting and listening. An undelivered post is retried, then shown as undelivered. `Services.GuardCoverage` has the rows.
+  Evidence:
+- [ ] **AG-16.14** A2A and MCP beside chat. One story uses all routes: an outside agent asks an executive over A2A, the
+  executive uses a tool from an MCP server, two employees settle a question, and the channel shows it as one thread. The
+  docs say when to use which, and that a vendor's Slack or Teams MCP server gives an agent tools but does not make it
+  listen. Evidence:
+
+### Iteration 10 surfaces
+
+- [ ] **AG-16.15** REST, WebSocket, MCP and the three SDKs for connections, links, linked people and one-time wakes, with
+  Postman, the surface file and the references. Evidence:
+- [ ] **AG-16.16** Dashboard. A Chat page that sets up Slack or Teams step by step, with the app manifest to copy, a test
+  message and plain words for what is wrong; links on each employee, team and lineage; next wakes. Eight languages.
+  Evidence:
+- [ ] **AG-16.17** CLI, TUI, phone and VS Code. `armada chat` and the TUI manage connections and links. The phone and VS
+  Code show state and where a message came from, and link to the dashboard for setup. Parity manifests follow. Evidence:
+- [ ] **AG-16.18** Proxy, hosted mode and Harbor. The Proxy relays Teams' calls to a home Admiral after their signature
+  is checked. Connections are per tenant when hosted. Harbor: not applicable, since no captain holds a chat credential.
+  Evidence:
+- [ ] **AG-16.19** Telemetry, doctor and docs. Counts of messages in and out, delay, failures and wakes from chat, by
+  provider; doctor checks; `docs/CHAT.md` with a setup for each provider, what leaves Armada and who can read it, the
+  threat model, and the changelog. Evidence:
+- [ ] **AG-16.20** Tests. Suites for every rule above on the scripted connector, both databases for the new tables, and a
+  local fake of each provider's API that the real connectors run against. Evidence:
+
+### Iteration 10 passes and exit
+
+- [ ] **AG-16.21** UX, design and DX pass. A person goes from nothing to a first answer from an executive in Slack
+  without the source, follows a team at work in a channel without being flooded, and can tell agent from person at a
+  glance. Findings:
+- [ ] **AG-16.22** [HUMAN] Real workspaces. Joel creates the Slack app and the Teams bot from the manifests Armada
+  prints, and enters their credentials in the vault himself. No agent creates an app, signs in or handles a credential.
+  Evidence:
+- [ ] **AG-16.23** Exit. In a real Slack workspace and in a real Teams tenant: a person asks an executive for work, watches
+  two employees discuss it, steps in once, answers one decision, and later gets a message the executive sent because it
+  woke by itself. Evidence:
+
 ## Traceability (request to items)
 
 The plan was written from seven messages and one interview. Each thing they asked for is listed with the items that
@@ -6208,6 +6322,10 @@ deliver it, so a reviewer can start from the request and check that nothing was 
 | No artificial release gates, no release candidates, and Joel says when to release and when the mobile build moves | [Release readiness](#release-readiness), AG-11.12, Phase 14, Phase 15 |
 | The reference setup: four runtimes on one machine under one account | AG-0.15, AG-10.2, AG-10.3, AG-11.2 |
 | A person can let their own harness approve for them, by kind | [Authority and autonomy](#authority-and-autonomy), AG-2.4, AG-2.21 |
+| Agents connect over A2A, over MCP to tools, and through Slack and Microsoft Teams, with people and with each other | AG-16.2 to AG-16.10, AG-16.14, Phase 4 |
+| A person can talk to an agent in chat and watch agents talk to one another | AG-16.3, AG-16.5, AG-16.7, AG-16.9 |
+| Agents listen and speak first | AG-16.6, AG-16.8 |
+| Agents wake by themselves to check and do things | AG-5.5 to AG-5.9, AG-16.11, AG-16.12 |
 
 ## Risks
 
@@ -6244,6 +6362,8 @@ risk that would only slow one item down is handled in that item and is left out.
 | Three SDKs triple the work of every route | The Python package is generated from the OpenAPI document and its build fails on stale generated code, the TypeScript package is the client three shipped apps already use, and R13 counts every route that lacks a method in any of the three (AG-1.24, AG-1.26) |
 | With no gate, a release goes out with a weakness nobody looked at | The readiness report puts every measure in one file on the commit to be tagged, a failing test still fails the build, and the release checklist hands Joel the report before he approves the tag (AG-11.12, AG-15.1) |
 | One maintainer has to answer every decision | Each decision carried a recommendation, and Joel answered all sixteen in one interview (D9 to D19). A new one is asked the same way |
+| Chat carries instructions from strangers, or leaks work to people who should not read it | A chat account acts for a user only once linked, other text is untrusted content, channels show summaries by default, secrets are redacted before sending, and no free text approves anything (Phase 16) |
+| Slack or Teams changes its rules or is down | Armada keeps every message itself and chat only shows it, so work goes on and posts are retried (AG-16.13) |
 
 ## Decisions log
 
@@ -6272,6 +6392,7 @@ the request, and D9 to D19 from the interview that followed the first complete d
 | D18 | 2026-12-16 | The reference setup is Claude Code, Codex, Mux on a local model and one Antigravity captain, all on one machine under one OS account. The first repositories are the three NuGet libraries released most recently |
 | D19 | 2026-12-16 | A person can let a harness token of their own approve for them, by kind, off by default and never for a version number. It reversed part of the author's choice P15 |
 | D20 | 2026-12-16 | Benchmarks stay short and advisory, and no result decides anything without Joel. Phases are worked on by several agents at once |
+| D21 | 2026-12-19 | Slack and Microsoft Teams connectors are added to 2.0.0 as Phase 16: agents listen and send there, with people and with each other, and wake by themselves |
 
 The sixteen decision items of Phase 0, as Joel answered them on 2026-12-16. Seven took the recommendation, and nine
 changed the design.
@@ -6618,3 +6739,4 @@ Build, test and measurement results go here, newest last, with the item they bel
 | 2026-12-19 | AG-11.8 | Deny rules of renamed tools are carried over by the upgrade | 92 of 92; upgrade from v1.7.0 22 of 22 on each provider; no warnings |
 | 2026-12-19 | AG-7.34, 8.39 | Real captains: feedback, escalation and a release; eleven defects fixed, among them work that waited behind a failed voyage and rework that never started after a dispute | 275 of 275, no warnings, no launch of a real CLI by a test |
 | 2026-12-19 | AG-9.28, 10.1, 10.7, 11.3, 11.5, 11.6, 12.2, 12.3, 12.5, 12.7, 12.8, 12.11, 12.12; parts of 10.2, 10.5, 10.6, 11.2, 11.7, 11.13, 12.4, 12.9, 12.10, 12.13, 13.2, 13.3, 15.1 | Eight joins, e5a680fbc: hardening, server and client review, gaps, tool budgets, design, developer surface, live runs, the review environment | Targeted suites of what each join changed: 533 of 536, 562 of 562, 1190 of 1195, 277 of 278, 106 of 106, 372 of 372; every failure was fixed or explained, and its suite passed on a rerun. Dashboard 2650, phone 1319 of 1324, the five fixed, VS Code 363. PostgreSQL for changed SQL only. No full run; no warnings |
+| 2026-12-19 | AG-10.5, 11.7, 12.4; parts of 11.11, 11.13, 12.10, 12.13, 13.1, 13.2 | Seven joined groups: journeys, server review, recovery, design, measurements, the to-do app | Targeted suites 641, 83, 287, 158, 93, 271, 120 and 262 cases, each group green after its fixes; dashboard, phone and VS Code tests of the changed files; no warnings. GitHub found two faults that the targeted choice had missed, both fixed |

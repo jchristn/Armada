@@ -101,7 +101,7 @@ namespace Armada.Core.Services
                             if (options.TimeoutDecision == ApprovalTimeoutDecisionEnum.Approve)
                                 await _Missions.ApproveReviewAsync(mission.Id, null, comment, token: token).ConfigureAwait(false);
                             else
-                                await _Missions.DenyReviewAsync(mission.Id, null, comment, ReviewDenyActionEnum.FailPipeline, token).ConfigureAwait(false);
+                                await _Missions.DenyReviewAsync(mission.Id, null, comment, ReviewDenyActionEnum.FailPipeline, token: token).ConfigureAwait(false);
                         }
                         catch (InvalidOperationException) { /* A concurrent reviewer already resolved it. */ }
                         continue;
@@ -175,9 +175,15 @@ namespace Armada.Core.Services
                 if (mergeQueue)
                 {
                     // A live entry is landing it, and a Landed one completes it (landing reconciliation); an entry that
-                    // failed or was cancelled leaves the mission to be enqueued again (R17-2.3, gap 2).
+                    // failed leaves the mission to be enqueued again (R17-2.3, gap 2). A cancelled one is a person's answer.
                     EnumerationResult<MergeEntry> entries = await _Database.MergeEntries.EnumerateAsync(new EnumerationQuery { MissionId = mission.Id, MaxResults = 100 }, token).ConfigureAwait(false);
                     if (entries.Objects.Any(e => e.Status != MergeStatusEnum.Failed && e.Status != MergeStatusEnum.Cancelled)) continue;
+                    MergeEntry? last = entries.Objects.OrderByDescending(e => e.CreatedUtc).FirstOrDefault();
+                    if (last?.Status == MergeStatusEnum.Cancelled)
+                    {
+                        await new UnlandedWorkHold(_Database, _Logging).HoldAsync(_Admiral.Transitions, mission, MissionStatusEnum.WorkProduced, UnlandedWorkHold.MergeCancelled(last), token).ConfigureAwait(false);
+                        continue;
+                    }
                 }
                 EnumerationResult<ArmadaEvent> checks = await _Database.Events.EnumerateAsync(new EnumerationQuery
                 {
@@ -186,6 +192,8 @@ namespace Armada.Core.Services
                 }, token).ConfigureAwait(false);
                 StageCheckResult? check = StageCheckEvents.Read(checks.Objects.FirstOrDefault());
                 if (check == null || check.IsBlocking) continue;
+                // The check of an earlier run says nothing about this run's work.
+                if (mission.StartedUtc.HasValue && checks.Objects[0].CreatedUtc < mission.StartedUtc.Value.AddSeconds(-1)) continue;
 
                 // R17-2.3: the recovery owner decides; this phase carries the action out.
                 int landingRuns = await CountEventsAsync(mission.Id, mergeQueue ? AdmiralService.LandingHandoffRequeuedEventType : AdmiralService.LandingHandoffResumedEventType, token).ConfigureAwait(false);
@@ -485,30 +493,62 @@ namespace Armada.Core.Services
                                 _Logging.Info(_Header + "removed the generated mission instructions left in orphaned mission " + mission.Id + "'s dock");
                         }
 
-                        // A vanished process has no confirmed exit result or stage check. Preserve its work for
-                        // operator recovery, rather than treating it as a clean exit and starting landing.
+                        // A vanished process has no confirmed exit result or stage check, so its stage has no result either:
+                        // nothing may land or be handed on. The recovery owner decides, as for any stage that stopped.
                         Mission? recovered = await _Database.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false);
                         if (recovered == null || recovered.Status != mission.Status || recovered.ProcessId.HasValue) return;
-                        recovered.FailureKind = MissionFailureKindEnum.Infra;
-                        recovered.FailureReason = "Orphaned agent exit was not verified; stage checks and landing remain outstanding.";
-                        recovered.CompletedUtc = null;
-                        if (!await _Admiral.Transitions.TryTransitionAsync(recovered, new[] { mission.Status }, MissionStatusEnum.WorkProduced, null, token).ConfigureAwait(false)) return;
-                        // Non-terminal: held as WorkProduced for an operator to verify.
-                        await _Admiral.BlackBox.RecordMissionFailureAsync(recovered, mission.Status, BlackBoxStepEnum.OrphanedExit, context =>
-                        {
-                            context.Captain = captain;
-                            context.Dock = dock;
-                            context.Note = "Captain " + captain.Id + " had moved on to " + (captain.Assignment?.Id ?? "nothing") + "; agent process " + (mission.ProcessId?.ToString() ?? "(none)") + " was gone.";
-                        }, token).ConfigureAwait(false);
-
-                        await _Admiral.EmitEventAsync("mission.orphan_recovered",
-                            "Orphaned mission held as WorkProduced with unverified work: " + mission.Title + " (captain " + captain.Id + " had moved on)",
-                            entityType: "mission", entityId: mission.Id,
-                            captainId: captain.Id, missionId: mission.Id,
-                            vesselId: mission.VesselId, voyageId: mission.VoyageId, token: token).ConfigureAwait(false);
+                        await RestartOrphanedStageAsync(captain, recovered, mission.ProcessId, token).ConfigureAwait(false);
                     }
                 }
             }
+        }
+
+        // The captain works on something else, so the stage goes back to the queue with its dock and branch instead of being
+        // resumed in place; whoever takes it goes on from the work so far, and its checks run after that run.
+        private async Task RestartOrphanedStageAsync(Captain captain, Mission mission, int? processId, CancellationToken token)
+        {
+            Captain scoped = captain.ForMission(mission);
+            FreezeHold? hold = await _Admiral.LandingHolds.FindAsync(mission, token).ConfigureAwait(false);
+            WorkRecoveryVerdict verdict = _Admiral.WorkRecovery.Decide(mission, RecoveryCauseEnum.ProcessExit,
+                history: "agent process " + (processId?.ToString() ?? "(unknown)") + " was gone and captain " + captain.Name + " had moved on",
+                admission: AdmiralProcessExitHandler.AdmissionOf(hold));
+            if (verdict.Action == WorkRecoveryActionEnum.HoldWhileFrozen)
+            {
+                await _Admiral.ProcessExits.HoldFrozenAsync(scoped, mission, hold!, verdict, token).ConfigureAwait(false);
+                return;
+            }
+
+            if (verdict.Action == WorkRecoveryActionEnum.Relaunch)
+            {
+                MissionStatusEnum stoppedFrom = mission.Status;
+                UnlandedWorkRecovery.Spend(mission, RecoveryCauseEnum.ProcessExit);
+                mission.RedispatchAttempts++;
+                mission.CaptainId = null;
+                mission.StartedUtc = null;
+                mission.CompletedUtc = null;
+                mission.FailureKind = null;
+                mission.FailureReason = null;
+                if (!await _Admiral.Transitions.TryTransitionAsync(mission, new[] { stoppedFrom }, MissionStatusEnum.Pending, null, token).ConfigureAwait(false)) return;
+                await _Admiral.EmitEventAsync("mission.orphan_recovered",
+                    "Started again, because nothing confirmed how its run ended: " + mission.Title + " (captain " + captain.Id + " had moved on; process exits "
+                        + mission.ProcessExitRecoveries + " of " + verdict.Limit + ")",
+                    entityType: "mission", entityId: mission.Id,
+                    captainId: captain.Id, missionId: mission.Id,
+                    vesselId: mission.VesselId, voyageId: mission.VoyageId, token: token).ConfigureAwait(false);
+                _Admiral.RequestDispatch();
+                return;
+            }
+
+            string reason = verdict.Reason ?? "The agent process was gone and nothing confirmed how its run ended.";
+            if (verdict.Action == WorkRecoveryActionEnum.TierUp
+                && await _Admiral.ProcessExits.TryTierUpAsync(scoped, mission, new TierUpMemory(reason, BlackBoxStepEnum.OrphanedExit), new StageAttemptCapture(), token).ConfigureAwait(false))
+            {
+                _Admiral.RequestDispatch();
+                return;
+            }
+
+            await _Admiral.ProcessExits.HandleTerminalProcessExitFailureAsync(scoped, mission, mission.Id, reason, RuntimeFailureKindEnum.Transient, token,
+                missionFailureKind: MissionFailureKindEnum.Infra, step: BlackBoxStepEnum.OrphanedExit).ConfigureAwait(false);
         }
 
         internal static bool RemoveGeneratedInstructionsFile(string worktreePath, string fileName)

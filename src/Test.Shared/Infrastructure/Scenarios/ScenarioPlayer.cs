@@ -22,6 +22,7 @@ namespace Test.Shared.Infrastructure.Scenarios
     {
         private static readonly Regex _Placeholder = new Regex(@"\{\{(vessel|fleet|employee|saved|prompt):([^}]+)\}\}", RegexOptions.Compiled);
 
+        private readonly string _Organization;
         private readonly DatabaseDriver _Database;
         private readonly Dictionary<string, AgentRuntimeEnum> _Runtimes;
         private readonly object _Lock = new object();
@@ -66,10 +67,12 @@ namespace Test.Shared.Infrastructure.Scenarios
         /// <summary>
         /// Create the player.
         /// </summary>
+        /// <param name="organization">Organization, by its directory.</param>
         /// <param name="database">Database of the Admiral.</param>
         /// <param name="captains">Captains of the scenario.</param>
-        public ScenarioPlayer(DatabaseDriver database, IEnumerable<ScenarioCaptain> captains)
+        public ScenarioPlayer(string organization, DatabaseDriver database, IEnumerable<ScenarioCaptain> captains)
         {
+            _Organization = organization ?? throw new ArgumentNullException(nameof(organization));
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _Runtimes = (captains ?? throw new ArgumentNullException(nameof(captains))).ToDictionary(c => c.Name, c => c.Runtime, StringComparer.Ordinal);
         }
@@ -171,6 +174,12 @@ namespace Test.Shared.Infrastructure.Scenarios
             {
                 run.WriteFile(act.Commit, act.Content);
                 run.Commit("Change " + act.Commit);
+            }
+
+            if (act.CommitFolder != null)
+            {
+                foreach (KeyValuePair<string, string> file in OrganizationLibrary.Files(_Organization, act.CommitFolder)) run.WriteFile(file.Key, file.Value);
+                run.Commit(act.Message);
             }
 
             if (act.Say != null) run.Say(await FillAsync(act.Say, run.Prompt).ConfigureAwait(false));

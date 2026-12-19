@@ -993,6 +993,7 @@ namespace Armada.Server
             _Components.AskActions.Decisions.Wake = _Components.ExecutiveWaker;
             _Components.AskActions.Decisions.Parking = admiralService.ProposalParking;
             _Components.AskActions.Decisions.Landing = _Components.LandingService;
+            _Components.AskActions.Decisions.Admiral = admiralService;
             admiralService.HeldLandings.Proposals = new Armada.Server.Ask.LandingProposalService(_Components.Database, _Components.Conversations, _Components.Authority);
             _Components.AskTracker.Narrate = _Components.AskTurns.NarrateAsync;
             _Components.AskTracker.NoticeFiled = conversationId => _Components.AskTurns.StartNextAsync(conversationId);

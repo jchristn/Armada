@@ -140,7 +140,7 @@ namespace Armada.Harbor
             if (_ShownId == record.SecretId && _ShownValue != null)
                 text.Children.Add(new SelectableTextBlock { Text = _ShownValue, FontFamily = new FontFamily("Menlo, Consolas, monospace"), TextWrapping = TextWrapping.Wrap });
             StackPanel buttons = HarborUi.ButtonRow();
-            if (record.Listed) buttons.Children.Add(HarborUi.Button(record.Protected == null ? "Enter value" : "Replace", () => _ = EnterAsync(record)));
+            if (record.Listed) buttons.Children.Add(HarborUi.Button(record.Protected == null ? "Enter value" : "Replace value", () => _ = EnterAsync(record)));
             if (record.Protected != null)
             {
                 buttons.Children.Add(_ShownId == record.SecretId ? HarborUi.Button("Hide", () => { Hide(); _ = RenderAsync(true); }) : HarborUi.Button("Show", () => _ = ShowAsync(record), "Asks you to unlock this computer"));

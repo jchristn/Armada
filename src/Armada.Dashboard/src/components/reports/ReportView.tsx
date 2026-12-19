@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { Report, ReportMetric } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
+import { metricValue } from '../../lib/executiveRecords';
 import { metricLabel, REPORT_KIND_TEXT, sourceLink } from '../../lib/reports';
 import { useEmployeeName } from '../../lib/useEmployeeNames';
 import { wakeHref } from '../../lib/standingOrders';
@@ -13,7 +14,7 @@ import ReportHealth from './ReportHealth';
 function Metric({ metric, author }: { metric: ReportMetric; author: string }) {
   const { t, locale } = useLocale();
   const link = sourceLink(metric.source);
-  const value = <span className="report-number-value">{metric.value.toLocaleString(locale)}{metric.unit && ` ${metric.unit}`}</span>;
+  const value = <span className="report-number-value">{metricValue(metric, (number) => number.toLocaleString(locale))}</span>;
   const label = metricLabel(t, metric);
   const from = metric.counted ? t('Counted by Armada') : t('Stated by {{name}}', { name: author });
   const inner = <>{value}<span className="report-number-label">{label}</span><span className="text-dim">{link ? from : `${from}. ${metric.source ? t('Source: {{source}}', { source: metric.source }) : t('It names no source.')}`}</span></>;
