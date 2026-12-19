@@ -55,19 +55,28 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   prompt, duties, a manager, a captain preference and limits; every change is a numbered revision that you can roll back.
   See `docs/EMPLOYEES.md`, `docs/DUTIES.md` and `docs/ORGANIZATIONS.md`.
 - **Executives.** Create one from a template or blank, talk to it in conversations, and share a conversation with the members
-  of its office. A message sent while it answers waits for the next turn. See `docs/EXECUTIVES.md`.
+  of its office, who can write in it under their own names. A message sent while it answers waits for the next turn. Before you
+  send, the conversation says when nobody can answer, for example because no captain is signed in. See `docs/EXECUTIVES.md`.
 - **Authority.** You grant an employee what it may do without asking, narrowed to fleets, vessels or pipelines, with an
   expiry. Anything else becomes a proposal that a person answers. See `docs/AUTHORITY.md`.
 - **Needs You.** One list of everything that waits for a person, with Approve, Deny, Approve and allow from now on, or
-  Snooze. Answer in any client, over REST, WebSocket, MCP or the SDKs, or from the command line.
+  Snooze. Answer in any client, over REST, WebSocket, MCP or the SDKs, or from the command line. What blocks work comes first,
+  then what has waited longest. You can put aside or restart several items at once, and bring back what you put aside
+  (`armada inbox --snoozed`). If an item changed after you opened it, the answer is not applied and the card says what moved.
 - **Managers assign work.** A manager gives a direct report a question, an objective, a mission or a voyage, and sees the
   task to its end (`armada a2a tasks`). Employees can hire below themselves and retune their reports, within their authority.
   See `docs/AGENT_TASKS.md`, `docs/HIRING.md` and `docs/RETUNING.md`.
 - **A directory, skills, team connections and organization manifests**, with ready-made organizations under
-  `examples/organizations`. See `docs/DIRECTORY.md`, `docs/SKILLS.md` and `docs/ORG_MANIFESTS.md`.
+  `examples/organizations`, among them a VP of Product whose team builds a to-do app. See `docs/DIRECTORY.md`,
+  `docs/SKILLS.md` and `docs/ORG_MANIFESTS.md`.
 - **Standing orders and triggers.** An employee wakes on a schedule that backs off while nothing changes, or on a webhook, an
   Armada event or GitHub. It keeps notes, files reports and briefs, and has an inbox. See `docs/STANDING_ORDERS.md`,
   `docs/TRIGGERS.md`, `docs/EMPLOYEE_MEMORY.md` and `docs/REPORTS_AND_BRIEFS.md`.
+- **One-time wakes.** An employee that says it will look again in two hours is woken then, once, with its own note. You can set,
+  list and cancel such a wake too (`armada wake schedule`, `list` and `cancel`), and it survives a restart. At most ten wait for
+  one employee, unless you change `wakes.maxWaitingPerEmployee`. See `docs/STANDING_ORDERS.md`.
+- **What wakes an employee next** is on its page, in the Org Chart and in `armada employee show`, also when nothing does. Each
+  executive template brings a first standing order as a draft, which you can change, start or leave.
 - **Findings, disputes, consults, messages and escalations.** A reviewer's finding is a record that the author fixes, rejects
   with a reason or defers. A question nobody below can settle reaches a person with its options. See `docs/FEEDBACK.md`,
   `docs/CONSULTS_AND_MESSAGES.md` and `docs/ESCALATIONS.md`.
@@ -118,6 +127,8 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   `armada token` manages personal, harness and Harbor credentials. A harness token works on MCP only, and you can lend it
   kinds of approval, also later (`armada token update <id> --approve <kinds>`). An enrollment code gives an unattended machine
   its first token.
+- **Passwords.** Everybody can change their own, in the dashboard or with `armada password`. An administrator who lost the
+  password gets a one-time sign-in code with `armada server reset-admin`, run on the Admiral's computer.
 
 #### Clients, API and SDKs
 
@@ -128,7 +139,8 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   MCP, and the dashboard, the mobile app and the TUI use it. Before, the filters of the dashboard looked at the rows of the
   page you were on.
 - **A client says when your sign-in ended**, offers to sign in again, and recovers by itself after an outage. An answer that
-  somebody gave on another device is shown with its name.
+  somebody gave on another device is shown with its name. Changes to authority, limits, registries, outward posts and the
+  updates of dependent repositories appear without a reload.
 - **The setup wizard ends with a first answer** of your executive about the repository you added. It can create captains on
   an API endpoint.
 - **The mobile app works with a 1.x Admiral** for sign-in, approvals, missions, voyages and notifications, and says what needs
@@ -188,6 +200,10 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   through the merge queue where that setting is on.
 - **`retry-landing` answers `200`** after it opened a pull request or queued the work. It answered `409`.
 - **A turn in a conversation takes a slot of its captain** and waits for one as a mission does.
+- **A new password needs at least eight characters (breaking)**, also one that an administrator sets for somebody else.
+  Passwords that exist keep working.
+- **The CLI no longer starts an Admiral in place of one you named (breaking).** If the server from `--server`,
+  `ARMADA_SERVER_URL`, `ARMADA_URL` or a profile does not answer, the command fails and says so.
 - **New directories and addresses.** The dashboard's Settings > Credentials is Settings > Access, `/ask` opens Executives, and
   the addresses that 1.x only redirected, such as `/fleets`, are gone. See `docs/DASHBOARD_NAVIGATION.md`.
 
@@ -228,6 +244,13 @@ Nothing. What 1.x had deprecated is removed.
   check for a voyage first.
 - Retry Failed on a voyage made new missions beside the failed ones. It now starts the failed missions again, with the stages that
   waited for them.
+- A mission with a parent could be queued behind another mission and start before its parent. A child could also start before its
+  parent's checks had ended, and take its worktree with files that were not committed.
+- Work waited for a mission of a finished voyage that was never going to land, because its landing mode is None.
+- A stage that ended in a person's review stayed Pending in the stage outcomes.
+- A usage refresh of a runtime login did not count for a captain with a usage command of its own, and a plan with only a weekly limit
+  showed a five-hour reading.
+- The dashboard offered Verify and Rollback for deployments where the server refuses them.
 - A memory search did not look at the key or the summary of a memory.
 - Cancelling a mission at the moment it started could report a cancel that did not happen.
 - A captain with a runtime login could be sent to a Harbor without that login. It now waits for its login's Harbor.
@@ -248,7 +271,8 @@ Nothing. What 1.x had deprecated is removed.
 - A black box entry deleted while it was being analyzed could come back, and one written while its store was away lost evidence.
 - VS Code: moving the black box storage ignored the target you named, moved the records into the database and deleted the source.
   Purges, fleet action runs, vessel health, import batches, battery packs and Mux endpoints read or sent the wrong fields.
-- The .NET client's socket ignored a path in the server address, so it did not connect behind a proxy that adds one.
+- The .NET client's socket ignored a path in the server address, so it did not connect behind a proxy that adds one. Stopping or
+  disposing it inside one of its own event handlers hung for ever.
 - Two default workflow profiles for the same scope went unnoticed. The profiles page names them and lets you keep one.
 - Searches with a space found nothing in the dashboard, the mobile app and VS Code.
 - A PostgreSQL migration stopped after 30 seconds, so a large table could not be upgraded.
