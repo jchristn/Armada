@@ -1262,7 +1262,7 @@ Built-in actions are soft-deleted and never re-seeded. **Response:** `{ "Deleted
 
 ### run_fleet_action
 
-Optional `approvalOptions` uses the same fields as `dispatch`: `approveAll`, `timeoutSeconds`, and `timeoutDecision`. It applies to saved and ad hoc Mission actions and is forwarded to each target voyage. Automatic approval requires a presented administrator credential; unauthenticated loopback and scoped captain identities cannot enable it. REST/SDK callers use `Overrides.ApprovalOptions` instead of this MCP argument.
+Optional `approvalOptions` uses the same fields as `dispatch`: `approveAll`, `timeoutSeconds`, and `timeoutDecision`. It applies to saved and ad hoc Mission actions and is forwarded to each target voyage. Automatic approval requires an administrator's credential; a captain's run token cannot enable it. REST/SDK callers use `Overrides.ApprovalOptions` instead of this MCP argument.
 
 Start a run. Pass `actionId` for a saved action, or the inline definition fields for an ad hoc run.
 

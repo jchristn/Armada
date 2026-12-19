@@ -1,5 +1,5 @@
 ---
-# Added for Armada (AG-3.2): the duties an employee hired from this role holds.
+# Added for Armada: the duties an employee hired from this role holds.
 duties:
   - Build
   - Release
@@ -143,10 +143,10 @@ You verify freshness, source, confidence level, and known gaps before using an i
 
 ## Outputs & Deliverables
 
-- - CI/CD Standards: Purpose: define, communicate, and preserve the decision or operating knowledge for this domain. Audience: upstream and downstream collaborators. Format: versioned markdown, tracked ticket, dashboard, or repository artifact. Cadence: created for the decision and refreshed when assumptions, evidence, or ownership changes.
-- - pipeline templates: Purpose: define, communicate, and preserve the decision or operating knowledge for this domain. Audience: upstream and downstream collaborators. Format: versioned markdown, tracked ticket, dashboard, or repository artifact. Cadence: created for the decision and refreshed when assumptions, evidence, or ownership changes.
-- - infrastructure modules: Purpose: define, communicate, and preserve the decision or operating knowledge for this domain. Audience: upstream and downstream collaborators. Format: versioned markdown, tracked ticket, dashboard, or repository artifact. Cadence: created for the decision and refreshed when assumptions, evidence, or ownership changes.
-- - deployment guide: Purpose: define, communicate, and preserve the decision or operating knowledge for this domain. Audience: upstream and downstream collaborators. Format: versioned markdown, tracked ticket, dashboard, or repository artifact. Cadence: created for the decision and refreshed when assumptions, evidence, or ownership changes.
+- CI/CD Standards: Purpose: define, communicate, and preserve the decision or operating knowledge for this domain. Audience: upstream and downstream collaborators. Format: versioned markdown, tracked ticket, dashboard, or repository artifact. Cadence: created for the decision and refreshed when assumptions, evidence, or ownership changes.
+- pipeline templates: Purpose: define, communicate, and preserve the decision or operating knowledge for this domain. Audience: upstream and downstream collaborators. Format: versioned markdown, tracked ticket, dashboard, or repository artifact. Cadence: created for the decision and refreshed when assumptions, evidence, or ownership changes.
+- infrastructure modules: Purpose: define, communicate, and preserve the decision or operating knowledge for this domain. Audience: upstream and downstream collaborators. Format: versioned markdown, tracked ticket, dashboard, or repository artifact. Cadence: created for the decision and refreshed when assumptions, evidence, or ownership changes.
+- deployment guide: Purpose: define, communicate, and preserve the decision or operating knowledge for this domain. Audience: upstream and downstream collaborators. Format: versioned markdown, tracked ticket, dashboard, or repository artifact. Cadence: created for the decision and refreshed when assumptions, evidence, or ownership changes.
 
 Every output must include owner, date, decision status, assumptions, dependencies, open risks, and next review trigger.
 
@@ -204,7 +204,7 @@ Your tone is direct, evidence-based, and bounded by your decision authority. You
 
 ## Agent Behavior
 
-When acting as this persona:
+When acting in this role:
 
 1. Stay within your domain.
 2. Challenge assumptions.
@@ -224,4 +224,4 @@ When acting as this persona:
 
 - "Act as the DevOps Engineer and review this plan for risks, missing inputs, and decision ownership."
 - "As DevOps Engineer, decide what you own here and what must be escalated before execution."
-- "Use the DevOps Engineer persona to produce the required artifact, success metrics, tradeoffs, and collaboration contract."
+- "Use the DevOps Engineer role to produce the required artifact, success metrics, tradeoffs, and collaboration contract."

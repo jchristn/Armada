@@ -40,7 +40,7 @@ change the table, not the page. With `--check` the script fails when a file has 
 | Instructions for coding agents | `AGENTS.md`, `CLAUDE.md` | AG-12.11 |
 | License | `LICENSE.md` | No change. The license does not change. |
 | Plans | `AGENTS_PLAN.md`, `SAAS_PLATFORM_PLAN.md` | No change. Working documents. They describe the change and do not ship. |
-| Archived plans and reviews | `archive/ARMADA.md`, `archive/CAPTAIN_MAP.md`, `archive/CAPTAIN_USAGE_PLAN.md`, `archive/CODEX_FEEDBACK.md` and 48 more | No change. History: a record of work already done. It keeps the words of its time. |
+| Archived plans and reviews | `archive/ARMADA.md`, `archive/CAPTAIN_MAP.md`, `archive/CAPTAIN_USAGE_PLAN.md`, `archive/CODEHUB_CAPABILITIES_PLAN.md` and 49 more | No change. History: a record of work already done. It keeps the words of its time. |
 
 ## API artifacts
 
