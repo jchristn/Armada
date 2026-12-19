@@ -415,6 +415,7 @@ namespace Armada.Core.Services
                 .Where(profile => profile.Active)
                 .OrderByDescending(profile => profile.IsDefault)
                 .ThenByDescending(profile => profile.LastUpdateUtc)
+                .ThenBy(profile => profile.Id, StringComparer.Ordinal)
                 .FirstOrDefault();
         }
 
