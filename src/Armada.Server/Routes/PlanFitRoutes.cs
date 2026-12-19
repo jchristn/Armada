@@ -69,6 +69,14 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<PlanFitPreviewRequest>("The draft plan, the vessel and the executive that would dispatch it", true)))
                 .WithResponse(200, OpenApiJson.For<PlanFitReport>("Fit of each slice")));
 
+            app.Get("/api/v1/plans/{id}/fit", req => EmployeeRoutes.HandleAsync(req, authenticate, authz, async ctx =>
+                await _Plans.ReadAsync(ctx, RouteParameters.Get(req, "id"), req.Http.Token).ConfigureAwait(false)),
+                api => EmployeeRoutes.Errors(api.WithTag(_PlanTag).WithSummary("Get a plan's slices with their fit")
+                .WithDescription("Each slice of a Plan stage's plan: who does it, on what captain and tier, its estimate, its verifier and its fit, checked now, with the choices people and executives made for its slices. It changes nothing. The plan is named by its Plan stage mission. 409 when that stage has no plan yet.")
+                .WithParameter(OpenApiParameterMetadata.Path("id", "Plan: its Plan stage mission id (msn_ prefix)")))
+                .WithResponse(200, OpenApiJson.For<PlanFitReport>("Fit of each slice"))
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("The Plan stage has no plan yet")));
+
             app.Put("/api/v1/plans/{id}/slices/{n}/target", req => EmployeeRoutes.HandleAsync(req, authenticate, authz, async ctx =>
                 await _Plans.SetSliceTargetAsync(ctx, RouteParameters.Get(req, "id"), SliceNumber(req), Body<SliceTargetRequest>(req), req.Http.Token).ConfigureAwait(false)),
                 api => EmployeeRoutes.Errors(api.WithTag(_PlanTag).WithSummary("Change who does a slice")

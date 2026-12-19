@@ -13512,6 +13512,27 @@
                     }
                 },
                 {
+                    "name": "Get Plan Fit",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/plans/{{missionId}}/fit",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "plans",
+                                "{{missionId}}",
+                                "fit"
+                            ]
+                        },
+                        "description": "The slices of a Plan stage's plan with their fit, and the choices made for them. The plan is its Plan stage mission. It changes nothing."
+                    }
+                },
+                {
                     "name": "Set Slice Target",
                     "request": {
                         "method": "PUT",

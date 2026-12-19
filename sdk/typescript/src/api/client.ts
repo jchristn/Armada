@@ -2617,6 +2617,8 @@ export const getEmployeeEnvelopes = (employeeId: string, opts?: RequestOptions) 
 export const setEmployeeEnvelope = (employeeId: string, body: EmployeeEnvelopeRequest) => put<EmployeeEnvelopeView>(`${employeePath(employeeId)}/envelopes`, body);
 /** Check a draft plan without dispatching it. */
 export const previewPlanFit = (body: PlanFitPreviewRequest, opts?: RequestOptions) => post<PlanFitReport>('/api/v1/plans/fit/preview', body, opts);
+/** The slices of a Plan stage's plan with their fit, and the choices made for them. 409 when the stage has no plan yet. */
+export const getPlanFit = (planId: string, opts?: RequestOptions) => get<PlanFitReport>(`/api/v1/plans/${encodeURIComponent(planId)}/fit`, opts);
 /** Change who does a slice before its plan is dispatched. The plan is its Plan stage mission; slices count from 1. */
 export const setSliceTarget = (planId: string, sliceNumber: number, body: SliceTargetRequest) =>
   put<PlanFitReport>(`/api/v1/plans/${encodeURIComponent(planId)}/slices/${sliceNumber}/target`, body);
