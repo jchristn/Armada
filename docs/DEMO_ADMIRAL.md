@@ -94,6 +94,7 @@ See `src/Armada.Mobile/store/README.md` for the targets and devices.
 512 MB so it cannot starve the host it shares (the remote-access proxy host). `docker/demo/reset.sh` stops it, reseeds
 `./data` with the seeder from this checkout (in the .NET SDK image), and starts it again; run it once to create the
 demo and nightly from cron to undo reviewer changes. Put the passwords, and `ARMADA_DEMO_TUNNEL_URL` with
-`ARMADA_DEMO_TUNNEL_PASSWORD` to reach it through the proxy, in `docker/demo/.env` (git-ignored). Reviewer
+`ARMADA_DEMO_TUNNEL_PASSWORD` to reach it through the proxy, in `docker/demo/.env` (git-ignored). `ARMADA_DEMO_PORT`
+(default 7890) and `ARMADA_DEMO_IMAGE` choose another loopback port or server image. Reviewer
 credentials go only in the store consoles and the private store notes. `../update.sh demo/compose.yaml` pulls a newer
 server image without reseeding.

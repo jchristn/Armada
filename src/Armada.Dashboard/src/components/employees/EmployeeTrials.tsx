@@ -7,6 +7,7 @@ import { useServerTable } from '../../lib/useServerTable';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
 import DialogShell from '../shared/DialogShell';
 import { ErrorState } from '../shared/StateBlocks';
+import { useLiveRefresh } from '../../lib/useLiveRefresh';
 import StatusBadge from '../shared/StatusBadge';
 
 /** What each kind of try is (English, translate with t()). */
@@ -32,6 +33,7 @@ export default function EmployeeTrials({ employee, canChange }: { employee: Empl
   const { pushToast } = useNotifications();
   const read = useCallback((page: PageParams) => enumerateTrials({ ...page, employeeId: employee.id }), [employee.id]);
   const table = useServerTable(read, 'employee-trials', t('The trials could not be read.'));
+  useLiveRefresh(['trial.'], () => void table.reload(), (message) => (message.data as { employeeId?: string } | undefined)?.employeeId === employee.id);
   const [stopping, setStopping] = useState<RetuneTrial | null>(null);
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');

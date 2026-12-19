@@ -1,6 +1,7 @@
 namespace Armada.Core.BlackBox
 {
     using System;
+    using System.Collections.Concurrent;
     using System.Threading;
     using System.Threading.Channels;
     using System.Threading.Tasks;
@@ -20,7 +21,7 @@ namespace Armada.Core.BlackBox
         private readonly Channel<string> _Channel;
         private CancellationTokenSource? _Cts;
         private Task? _Worker;
-        private int _Pending;
+        private readonly ConcurrentDictionary<string, byte> _Waiting = new ConcurrentDictionary<string, byte>(StringComparer.Ordinal);
         private bool _Disposed;
 
         #endregion
@@ -28,7 +29,7 @@ namespace Armada.Core.BlackBox
         #region Public-Members
 
         /// <inheritdoc />
-        public int Pending => Volatile.Read(ref _Pending);
+        public int Pending => _Waiting.Count;
 
         /// <summary>
         /// Queue capacity.
@@ -49,7 +50,7 @@ namespace Armada.Core.BlackBox
         {
             _Pipeline = pipeline ?? throw new ArgumentNullException(nameof(pipeline));
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
-            _Channel = Channel.CreateBounded<string>(new BoundedChannelOptions(Capacity) { SingleReader = true, FullMode = BoundedChannelFullMode.DropWrite });
+            _Channel = Channel.CreateBounded<string>(new BoundedChannelOptions(Capacity) { SingleReader = true, FullMode = BoundedChannelFullMode.Wait });
         }
 
         #endregion
@@ -60,9 +61,11 @@ namespace Armada.Core.BlackBox
         public bool Enqueue(string entryId)
         {
             if (String.IsNullOrEmpty(entryId) || _Disposed) return false;
-            if (!_Channel.Writer.TryWrite(entryId)) return false;
-            Interlocked.Increment(ref _Pending);
-            return true;
+            // The sweeper offers a waiting entry again on every pass: once is enough.
+            if (!_Waiting.TryAdd(entryId, 0)) return false;
+            if (_Channel.Writer.TryWrite(entryId)) return true;
+            _Waiting.TryRemove(entryId, out _);
+            return false;
         }
 
         /// <summary>
@@ -86,7 +89,7 @@ namespace Armada.Core.BlackBox
             int processed = 0;
             while (_Channel.Reader.TryRead(out string? entryId))
             {
-                Interlocked.Decrement(ref _Pending);
+                _Waiting.TryRemove(entryId, out _);
                 await ProcessOneAsync(entryId, token).ConfigureAwait(false);
                 processed++;
             }
@@ -134,7 +137,7 @@ namespace Armada.Core.BlackBox
                 {
                     while (_Channel.Reader.TryRead(out string? entryId))
                     {
-                        Interlocked.Decrement(ref _Pending);
+                        _Waiting.TryRemove(entryId, out _);
                         await ProcessOneAsync(entryId, token).ConfigureAwait(false);
                     }
                 }

@@ -31,6 +31,13 @@ namespace Armada.Core.Models
         public DateTime? CreatedBefore { get; set; }
 
         /// <summary>
+        /// Text that an entry must contain, in either case, in one of the texts its list shows: the title, branch or ID of a
+        /// mission; the title or ID of a voyage; the branch, worktree path or ID of a dock; the branch, target branch or ID of a
+        /// merge queue entry; the message, event type, entity type or entity ID of an event; the key, summary, content, topic or tags of a memory. Other lists do not read it.
+        /// </summary>
+        public string? Search { get; set; }
+
+        /// <summary>
         /// Filter to entities last updated at or after this timestamp. Applied by mission summary enumeration (the
         /// history timeline reads a time range's missions with it); other enumerations ignore it.
         /// </summary>
@@ -179,6 +186,9 @@ namespace Armada.Core.Models
 
             val = queryGetter("order");
             if (!String.IsNullOrEmpty(val) && Enum.TryParse<EnumerationOrderEnum>(val, true, out EnumerationOrderEnum ord)) Order = ord;
+
+            val = queryGetter("search");
+            if (!String.IsNullOrWhiteSpace(val)) Search = val;
 
             val = queryGetter("createdAfter");
             if (!String.IsNullOrEmpty(val) && DateTime.TryParse(val, out DateTime ca)) CreatedAfter = ca;

@@ -1,6 +1,6 @@
 # Armada TUI performance
 
-This page records how the TUI performs with large data and while idle (archive/TUI_APP_PLAN.md W8.5), what was changed to get
+This page records how the TUI performs with large data and while idle, what was changed to get
 there, and how to reproduce the numbers.
 
 ## How to reproduce
@@ -20,8 +20,8 @@ the real loop runs for two seconds with no input, so it includes every thread in
 
 ## Results
 
-Measured on an Apple M5 Max, .NET 10, Debug build, terminal 120x40 (grids) or 140x45 (Ask). "Before" is the code at
-the start of W8.5 measured with the same harness; times are means unless noted.
+Measured on an Apple M5 Max, .NET 10, Debug build, terminal 120x40 (grids) or 140x45 (Ask). "Before" is the code before
+the changes, measured with the same harness; times are means unless noted.
 
 | Measurement | Before | After |
 |-------------|--------|-------|

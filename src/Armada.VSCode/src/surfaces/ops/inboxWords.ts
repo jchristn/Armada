@@ -4,7 +4,8 @@ import { freezeSentence } from '@dashboard/lib/feedbackWords';
 import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';
 import { t, tf } from '../../i18n';
 
-const translate = (text: string, params?: Record<string, string | number | null | undefined>) => (params ? tf(text, params) : t(text));
+/** The extension's translation in the form the dashboard's shared words take. */
+export const translate = (text: string, params?: Record<string, string | number | null | undefined>) => (params ? tf(text, params) : t(text));
 
 /** Title of a Needs You item in VS Code's language. */
 export function inboxTitle(item: InboxItem): string {

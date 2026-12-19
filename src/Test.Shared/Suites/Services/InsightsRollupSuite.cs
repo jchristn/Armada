@@ -178,6 +178,14 @@ namespace Test.Shared.Suites.Services
             AssertEqual(1L, month.Values["missionsFinished"].Numerator);
             AssertTrue(await fx.RollAsync() <= 2, "a second pass writes only the days that can still change");
 
+            // The Admiral stopped on that day, and did more on it after the last count. It starts again weeks later.
+            DateTime cut = fx.Noon.AddDays(-25);
+            await fx.ExecuteAsync("UPDATE org_daily_rollups SET rolled_utc = @at WHERE day = @id", cut.AddHours(-1), InsightDays.Text(DateOnly.FromDateTime(cut)));
+            await fx.WorkAsync(fx.Org.Report, true, cut);
+            await fx.RollAsync();
+            month = await fx.Insights.ReadAsync(fx.Org.Admin, InsightViewEnum.Organization, new InsightsQuery { Range = "30d" });
+            AssertEqual(2L, month.Values["missionsFinished"].Numerator, "the day of the stop was counted whole");
+
             open.State = FindingStateEnum.Closed;
             open.Disposition = FindingDispositionEnum.Fixed;
             open.Upheld = true;

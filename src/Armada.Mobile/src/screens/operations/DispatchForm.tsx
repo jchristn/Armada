@@ -161,7 +161,7 @@ export function DispatchForm({ prefill, header, testID = 'dispatch-screen', sche
       {header}
       <View style={styles.wrap} testID="dispatch-form">
         <PickerLoadError data={pickers} />
-        <RunApprovalFields value={approvalOptions} onChange={setApprovalOptions} disabled={dispatching} />
+        <View style={styles.pad} testID="dispatch-approvals"><RunApprovalFields value={approvalOptions} onChange={setApprovalOptions} disabled={dispatching} /></View>
         <AppText muted style={styles.intro}>{t('Describe the work you want Armada to dispatch through the selected vessel and pipeline.')}</AppText>
         {notice ? (
           <View>

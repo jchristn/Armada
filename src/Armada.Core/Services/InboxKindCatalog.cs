@@ -132,7 +132,11 @@ namespace Armada.Core.Services
                 new InboxKind
                 {
                     Name = InboxItemKinds.LandingFailed, GroupAnswer = true, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.MissionIdPrefix, AnsweredIn = everywhere,
-                    Options = new[] { new InboxOption { Name = "retry_landing", Tool = "retry_landing", ItemArgument = _Mission } }
+                    Options = new[]
+                    {
+                        new InboxOption { Name = "retry_landing", Tool = "retry_landing", ItemArgument = _Mission },
+                        new InboxOption { Name = "cancel", Tool = "cancel_mission", ItemArgument = _Mission }
+                    }
                 },
                 new InboxKind { Name = InboxItemKinds.MergeFailed, IdPrefix = Constants.MergeEntryIdPrefix },
                 new InboxKind { Name = InboxItemKinds.DeploymentFailed, IdPrefix = Constants.DeploymentIdPrefix },

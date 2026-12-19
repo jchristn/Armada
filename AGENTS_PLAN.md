@@ -6169,11 +6169,12 @@ The design rests on these rules:
 
 - **Armada keeps the record, chat shows it.** An agent's message to another agent goes through Armada (`send_message`,
   `consult_employee`, `assign_work`), under the same lines and guards as today, and is copied to the chat channel that
-  follows it. It never depends on one bot hearing another. Microsoft is reported not to deliver a bot's messages to
-  other bots (documentation issue 14673 of `msteams-docs`), and work must not stop when a chat service is down.
+  follows it. It never depends on one bot hearing another. Teams does not deliver a bot's messages to other bots, by
+  Microsoft's own documentation, and work must not stop when a chat service is down.
 - **Off until someone turns it on.** A tenant admin adds a connection. An employee uses a channel only with a grant.
 - **Slack works without a public address.** Its Socket Mode is a connection that the Admiral opens. Teams calls the bot
-  over public HTTPS, so listening there needs Armada.Proxy or an address of the Admiral's own, and setup says so.
+  over public HTTPS, through Armada.Proxy or an address of the Admiral's own. Microsoft also documents a socket for
+  Teams, in public preview and for new bots only, which a connection may choose and which setup marks as a preview.
 - **A chat name is not an identity.** A chat account acts as an Armada user only after that user linked it from a
   signed-in session. Everything else that arrives is text from outside, wrapped by `UntrustedContent`.
 - **No approval by free text.** "Yes, do it" in a channel approves nothing. A decision is made with a button, by a

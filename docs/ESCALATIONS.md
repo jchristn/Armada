@@ -81,7 +81,7 @@ the mission ends the wait.
 | Setting | Default | Meaning |
 |---|---|---|
 | `waiting.dockKeepMinutes` | 30 | How long the worktree is kept, so it can be looked at. 0 gives it back at once |
-| `waiting.managerNoticeMinutes` | 60 | When the employee's manager is told, once, that the mission still waits. 0 never tells |
+| `waiting.managerNoticeMinutes` | 60 | When the employee's manager is told, once, that the mission still waits. After the same time Needs You names a repository whose merges wait for an unreachable remote. 0 never tells |
 
 A mission whose dependency lies in another voyage, and whose change will not land because that mission or voyage failed or
 was cancelled, stays `Pending` too. Armada asks a person, once, whether it may start without the change. It starts after

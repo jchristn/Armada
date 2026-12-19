@@ -11,7 +11,7 @@ rest of the Admiral API. Timestamps are UTC ISO 8601. Errors use the Admiral's `
 
 ## Admiral additions
 
-Authenticated as today: `Authorization: Bearer <token>` (a credential) or `X-Token: <session token>`. "Sysadmin" is
+Authenticated with `Authorization: Bearer <token>` (a credential) or `X-Token: <session token>`. "Sysadmin" is
 a user with `IsAdmin = true`; the onboarding service uses a provisioning credential of a dedicated sysadmin user
 (`POST /api/v1/credentials/provisioning`).
 

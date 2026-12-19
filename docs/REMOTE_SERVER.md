@@ -266,6 +266,8 @@ What the CLI does differently for a remote target:
   host prints a one-line warning to use HTTPS. Tokens are never printed.
 - It never starts the embedded local server. An unreachable Admiral is an error:
   `Error: Cannot reach the Admiral at ... Armada never starts a local server for a remote target.`
+  The same holds for this machine's own address when `--server`, `ARMADA_SERVER_URL` or a profile names it. Only a
+  command that no server was named for starts the embedded one.
 - It never creates data implicitly (no default fleet, no auto-created captains, no local working directory on
   vessels). `armada go` registers the current repository by its `origin` URL; add captains on the remote with
   `armada captain add`.

@@ -332,7 +332,7 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
         ) : null}
       </View>
 
-      {mission.status === 'Pending' && mission.assignmentBlocker ? <AssignmentBlockerCard blocker={mission.assignmentBlocker} onOpen={open} /> : null}
+      {(mission.status === 'Pending' || mission.status === 'AwaitingAmendment') && mission.assignmentBlocker ? <AssignmentBlockerCard blocker={mission.assignmentBlocker} onOpen={open} /> : null}
 
       {state.canResolveReview ? <CliPermissionCountdown expiresUtc={mission.reviewDeadlineUtc} active /> : null}
       {mission.duty === 'Plan' ? <PlanSlices missionId={mission.id} style="section" /> : null}

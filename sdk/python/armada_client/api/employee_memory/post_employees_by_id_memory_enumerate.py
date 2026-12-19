@@ -24,7 +24,6 @@ def _get_kwargs(
     skip: int | Unset = UNSET,
     continuation_token: str | Unset = UNSET,
     reads: bool | Unset = UNSET,
-    search: str | Unset = UNSET,
     type_: PostEmployeesByIdMemoryEnumerateType | Unset = UNSET,
     topic: str | Unset = UNSET,
     topic_contains: str | Unset = UNSET,
@@ -35,6 +34,7 @@ def _get_kwargs(
     memory_scope: PostEmployeesByIdMemoryEnumerateMemoryScope | Unset = UNSET,
     pinned: bool | Unset = UNSET,
     key: str | Unset = UNSET,
+    search: str | Unset = UNSET,
     vessel_id: str | Unset = UNSET,
     order: PostEmployeesByIdMemoryEnumerateOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
@@ -51,8 +51,6 @@ def _get_kwargs(
     params["continuationToken"] = continuation_token
 
     params["reads"] = reads
-
-    params["search"] = search
 
     json_type_: str | Unset = UNSET
     if not isinstance(type_, Unset):
@@ -85,6 +83,8 @@ def _get_kwargs(
     params["pinned"] = pinned
 
     params["key"] = key
+
+    params["search"] = search
 
     params["vesselId"] = vessel_id
 
@@ -141,7 +141,6 @@ def sync(
     skip: int | Unset = UNSET,
     continuation_token: str | Unset = UNSET,
     reads: bool | Unset = UNSET,
-    search: str | Unset = UNSET,
     type_: PostEmployeesByIdMemoryEnumerateType | Unset = UNSET,
     topic: str | Unset = UNSET,
     topic_contains: str | Unset = UNSET,
@@ -152,6 +151,7 @@ def sync(
     memory_scope: PostEmployeesByIdMemoryEnumerateMemoryScope | Unset = UNSET,
     pinned: bool | Unset = UNSET,
     key: str | Unset = UNSET,
+    search: str | Unset = UNSET,
     vessel_id: str | Unset = UNSET,
     order: PostEmployeesByIdMemoryEnumerateOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
@@ -169,7 +169,6 @@ def sync(
         continuation_token (str | Unset): ContinuationToken of the previous page, to read the page
             after it. Keep every filter and the order the same
         reads (bool | Unset): Filter: reads
-        search (str | Unset): Filter: search
         type_ (PostEmployeesByIdMemoryEnumerateType | Unset): Filter: type
         topic (str | Unset): Filter: topic
         topic_contains (str | Unset): Filter: topicContains
@@ -180,6 +179,7 @@ def sync(
         memory_scope (PostEmployeesByIdMemoryEnumerateMemoryScope | Unset): Filter: memoryScope
         pinned (bool | Unset): Filter: pinned
         key (str | Unset): Filter: key
+        search (str | Unset): Filter: search
         vessel_id (str | Unset): Filter: vesselId
         order (PostEmployeesByIdMemoryEnumerateOrder | Unset): CreatedDescending (default) or
             CreatedAscending
@@ -198,7 +198,6 @@ def sync(
             skip=skip,
             continuation_token=continuation_token,
             reads=reads,
-            search=search,
             type_=type_,
             topic=topic,
             topic_contains=topic_contains,
@@ -209,6 +208,7 @@ def sync(
             memory_scope=memory_scope,
             pinned=pinned,
             key=key,
+            search=search,
             vessel_id=vessel_id,
             order=order,
             created_after=created_after,
@@ -227,7 +227,6 @@ async def asyncio(
     skip: int | Unset = UNSET,
     continuation_token: str | Unset = UNSET,
     reads: bool | Unset = UNSET,
-    search: str | Unset = UNSET,
     type_: PostEmployeesByIdMemoryEnumerateType | Unset = UNSET,
     topic: str | Unset = UNSET,
     topic_contains: str | Unset = UNSET,
@@ -238,6 +237,7 @@ async def asyncio(
     memory_scope: PostEmployeesByIdMemoryEnumerateMemoryScope | Unset = UNSET,
     pinned: bool | Unset = UNSET,
     key: str | Unset = UNSET,
+    search: str | Unset = UNSET,
     vessel_id: str | Unset = UNSET,
     order: PostEmployeesByIdMemoryEnumerateOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
@@ -255,7 +255,6 @@ async def asyncio(
         continuation_token (str | Unset): ContinuationToken of the previous page, to read the page
             after it. Keep every filter and the order the same
         reads (bool | Unset): Filter: reads
-        search (str | Unset): Filter: search
         type_ (PostEmployeesByIdMemoryEnumerateType | Unset): Filter: type
         topic (str | Unset): Filter: topic
         topic_contains (str | Unset): Filter: topicContains
@@ -266,6 +265,7 @@ async def asyncio(
         memory_scope (PostEmployeesByIdMemoryEnumerateMemoryScope | Unset): Filter: memoryScope
         pinned (bool | Unset): Filter: pinned
         key (str | Unset): Filter: key
+        search (str | Unset): Filter: search
         vessel_id (str | Unset): Filter: vesselId
         order (PostEmployeesByIdMemoryEnumerateOrder | Unset): CreatedDescending (default) or
             CreatedAscending
@@ -284,7 +284,6 @@ async def asyncio(
             skip=skip,
             continuation_token=continuation_token,
             reads=reads,
-            search=search,
             type_=type_,
             topic=topic,
             topic_contains=topic_contains,
@@ -295,6 +294,7 @@ async def asyncio(
             memory_scope=memory_scope,
             pinned=pinned,
             key=key,
+            search=search,
             vessel_id=vessel_id,
             order=order,
             created_after=created_after,

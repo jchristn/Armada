@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { deleteRequestHistoryEntry, getRequestHistoryEntry } from 'armada-ai-client';
 import { formatBytes } from '@dashboard/lib/format';
 import { requestDetailMaps } from '@dashboard/lib/requestHistory';
-import { ActionBar, DetailBody, DetailHeader, DetailPending, Field, FieldCard, TextBlock } from '../../components/resource/DetailParts';
+import { ActionBar, DangerActions, DetailBody, DetailHeader, DetailPending, Field, FieldCard, TextBlock } from '../../components/resource/DetailParts';
 import { useConfirm } from '../../components/resource/ResourceRow';
 import { resourceStyles } from '../../components/resource/styles';
 import { AppText } from '../../components/ui/AppText';
@@ -82,7 +82,6 @@ export function RequestDetailView({ id, embedded, onDeleted }: { id: string; emb
       />
       <ActionBar>
         <Button label={t('Replay')} icon="play-outline" style={resourceStyles.action} onPress={() => router.push(replayHref(entry.id) as Href)} testID="request-replay" />
-        <Button label={t('Delete')} variant="danger" style={resourceStyles.action} onPress={remove} testID="request-delete" />
       </ActionBar>
       <FieldCard title={t('Request Detail')}>
         <Field label={t('Entry ID')} value={entry.id} mono />
@@ -108,6 +107,7 @@ export function RequestDetailView({ id, embedded, onDeleted }: { id: string; emb
         value={record.detail?.responseBodyText || '(empty)'}
         note={record.detail?.responseBodyTruncated ? t('Stored body was truncated') : formatBytes(entry.responseSizeBytes)}
       />
+      <DangerActions><Button label={t('Delete')} variant="dangerQuiet" style={resourceStyles.action} onPress={remove} testID="request-delete" /></DangerActions>
       {dialog}
     </DetailBody>
   );

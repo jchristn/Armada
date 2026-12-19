@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { enumerateLineages } from 'armada-ai-client';
 import type { Lineage, LineageState, PageParams } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
-import { lineageHref, ROOT_KIND_TEXT } from '../../lib/lineages';
+import { lineageHref, lineageTitle, ROOT_KIND_TEXT } from '../../lib/lineages';
 import { useEmployeeNames } from '../../lib/useEmployeeNames';
 import { useLiveRefresh } from '../../lib/useLiveRefresh';
 import { useServerTable } from '../../lib/useServerTable';
@@ -28,9 +28,10 @@ export default function LineageList() {
 
   const columns: DataTableColumn<Lineage>[] = [
     {
-      key: 'id', label: t('Lineage'), required: true, cellClassName: 'mono table-id-cell', headerTitle: t('One piece of work with everything it caused.'),
-      render: (row) => <Link to={lineageHref(row.id)} onClick={(e) => e.stopPropagation()}>{row.id}</Link>,
+      key: 'title', label: t('Lineage'), required: true, cellTitle: (row) => lineageTitle(row, t), headerTitle: t('One piece of work with everything it caused.'),
+      render: (row) => <Link to={lineageHref(row.id)} onClick={(e) => e.stopPropagation()}>{lineageTitle(row, t)}</Link>,
     },
+    { key: 'id', label: t('ID'), defaultHidden: true, cellClassName: 'mono table-id-cell', render: (row) => row.id },
     { key: 'root', label: t('Started by'), render: (row) => t(ROOT_KIND_TEXT[row.rootKind] ?? row.rootKind) },
     { key: 'people', label: t('For'), render: (row) => row.people.map((person) => userName(person.userId) ?? person.userId).join(', ') || '-' },
     { key: 'executive', label: t('Executive'), render: (row) => <EmployeeRef name={employeeName(row.rootEmployeeId) ?? row.rootEmployeeId} id={row.rootEmployeeId} empty={t('None, a person sent it directly')} /> },

@@ -4,6 +4,7 @@ namespace Test.Shared.Infrastructure
     using System.Collections.Generic;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
 
@@ -44,7 +45,7 @@ namespace Test.Shared.Infrastructure
 
         // Result controls
         public bool IsRepositoryResult { get; set; } = true;
-        public bool IsPrMergedResult { get; set; } = true;
+        public PullRequestStateEnum PullRequestState { get; set; } = PullRequestStateEnum.Merged;
         public string CreatePrResult { get; set; } = "https://github.com/test/repo/pull/1";
         public string DiffResult { get; set; } = "";
 
@@ -191,7 +192,7 @@ namespace Test.Shared.Infrastructure
         public Task<IReadOnlyList<string>> GetConflictedFilesAsync(string worktreePath, CancellationToken token = default)
             => Task.FromResult(ConflictedFilesResult);
 
-        public Task<bool> IsPrMergedAsync(string workingDirectory, string prUrl, CancellationToken token = default) => Task.FromResult(IsPrMergedResult);
+        public Task<PullRequestStateEnum> ReadPullRequestStateAsync(string workingDirectory, string prUrl, CancellationToken token = default) => Task.FromResult(PullRequestState);
         public Task<string?> GetHeadCommitHashAsync(string worktreePath, CancellationToken token = default) => Task.FromResult<string?>(HeadCommitResult);
         public Task<bool> BranchExistsAsync(string repoPath, string branchName, CancellationToken token = default)
         {

@@ -127,7 +127,17 @@ namespace Armada.Core.BlackBox
             if (String.IsNullOrEmpty(entryId)) throw new ArgumentNullException(nameof(entryId));
             BlackBoxEntry? entry = await _Database.BlackBoxEntries.ReadAsync(entryId, null, false, token).ConfigureAwait(false);
             if (entry == null) return null;
-            BlackBoxRecord record = await LoadRecordAsync(entry, token).ConfigureAwait(false);
+            BlackBoxRecord record;
+            try
+            {
+                record = await ReadRecordAsync(entry, token).ConfigureAwait(false);
+            }
+            catch (Exception e) when (e is BlackBoxStoreUnavailableException || e is NotSupportedException)
+            {
+                await RetryLaterAsync(entry, "record.json: " + e.Message, token).ConfigureAwait(false);
+                return await _Database.BlackBoxEntries.ReadAsync(entry.Id, null, false, token).ConfigureAwait(false);
+            }
+
 
             BlackBoxEnrichmentContext context = new BlackBoxEnrichmentContext { Entry = entry, Record = record };
             if (entry.MissionId != null) context.Mission = await _Database.Missions.ReadAsync(entry.MissionId, token).ConfigureAwait(false);
@@ -144,10 +154,7 @@ namespace Armada.Core.BlackBox
                 }
                 catch (Exception e) when (e is not OperationCanceledException || !token.IsCancellationRequested)
                 {
-                    int attempts = entry.EnrichmentAttempts + 1;
-                    DateTime next = DateTime.UtcNow.AddMinutes(Math.Pow(2, Math.Min(attempts, 10)));
-                    await _Database.BlackBoxEntries.UpdateStateAsync(entry.Id, BlackBoxStateEnum.EnrichmentFailed, enricher.Name + ": " + e.Message, attempts, next, token).ConfigureAwait(false);
-                    _Logging.Warn(_Header + "enricher " + enricher.Name + " failed on " + entry.Id + " (attempt " + attempts + "): " + e.Message);
+                    await RetryLaterAsync(entry, enricher.Name + ": " + e.Message, token).ConfigureAwait(false);
                     return await _Database.BlackBoxEntries.ReadAsync(entry.Id, null, false, token).ConfigureAwait(false);
                 }
             }
@@ -160,7 +167,7 @@ namespace Armada.Core.BlackBox
 
             await AnalyzeAsync(entry, record, token).ConfigureAwait(false);
 
-            await _Writer.WriteAsync(entry, record, context.Objects, CancellationToken.None, token).ConfigureAwait(false);
+            if (!await _Writer.WriteAsync(entry, record, context.Objects, CancellationToken.None, token).ConfigureAwait(false)) return null;
             // Enrichers emit the entry's complete row sets (the file-rows enricher re-emits the captured roles), so they
             // replace the stored rows and a re-run never duplicates them.
             if (context.Files.Count > 0)
@@ -194,9 +201,9 @@ namespace Armada.Core.BlackBox
             if (String.IsNullOrEmpty(entryId)) throw new ArgumentNullException(nameof(entryId));
             BlackBoxEntry? entry = await _Database.BlackBoxEntries.ReadAsync(entryId, null, false, token).ConfigureAwait(false);
             if (entry == null) return null;
-            BlackBoxRecord record = await LoadRecordAsync(entry, token).ConfigureAwait(false);
+            BlackBoxRecord record = await ReadRecordAsync(entry, token).ConfigureAwait(false);
             await AnalyzeAsync(entry, record, token).ConfigureAwait(false);
-            await _Writer.WriteAsync(entry, record, null, CancellationToken.None, token).ConfigureAwait(false);
+            if (!await _Writer.WriteAsync(entry, record, null, CancellationToken.None, token).ConfigureAwait(false)) return null;
             await _Events.EmitAsync(BlackBoxEventTypes.Analyzed, "Black box re-analyzed: " + entry.Id, entry.TenantId, entry.Id, entry.MissionId, entry.VoyageId, entry.VesselId,
                 new BlackBoxAnalyzedPayload { EntryId = entry.Id, MissionId = entry.MissionId, VoyageId = entry.VoyageId, State = entry.State, Triage = entry.Triage, RulesVersion = entry.RulesVersion }, token).ConfigureAwait(false);
             return entry;
@@ -215,21 +222,48 @@ namespace Armada.Core.BlackBox
             if (entry == null) throw new ArgumentNullException(nameof(entry));
             try
             {
-                BlackBoxObjectReadResult read = await _Objects.ReadAsync(entry, BlackBoxObjectNames.Record, 0, null, token).ConfigureAwait(false);
-                return BlackBoxJson.DeserializeRecord(read.Data);
+                return await ReadRecordAsync(entry, token).ConfigureAwait(false);
             }
-            catch (Exception e) when (e is BlackBoxException || e is JsonException || e is NotSupportedException)
+            catch (Exception e) when (e is BlackBoxStoreUnavailableException || e is NotSupportedException)
             {
-                _Logging.Warn(_Header + "record.json of " + entry.Id + " unreadable: " + e.Message);
-                BlackBoxRecord empty = new BlackBoxRecord { EntryId = entry.Id, CaptureMode = entry.CaptureMode, CreatedUtc = entry.CreatedUtc };
-                BlackBoxRecordBounder.AddNote(empty.Truncation, "record.json could not be read (" + e.GetType().Name + "); this record was rebuilt from the index row.");
-                return empty;
+                return Rebuilt(entry, e);
             }
         }
 
         #endregion
 
         #region Private-Methods
+
+        // A store that does not answer is not a lost record: the caller writes what it gets back over record.json, and an
+        // index row in its place would lose what was captured.
+        private async Task<BlackBoxRecord> ReadRecordAsync(BlackBoxEntry entry, CancellationToken token)
+        {
+            try
+            {
+                BlackBoxObjectReadResult read = await _Objects.ReadAsync(entry, BlackBoxObjectNames.Record, 0, null, token).ConfigureAwait(false);
+                return BlackBoxJson.DeserializeRecord(read.Data);
+            }
+            catch (Exception e) when ((e is BlackBoxException && e is not BlackBoxStoreUnavailableException) || e is JsonException)
+            {
+                return Rebuilt(entry, e);
+            }
+        }
+
+        private async Task RetryLaterAsync(BlackBoxEntry entry, string error, CancellationToken token)
+        {
+            int attempts = entry.EnrichmentAttempts + 1;
+            DateTime next = DateTime.UtcNow.AddMinutes(Math.Pow(2, Math.Min(attempts, 10)));
+            await _Database.BlackBoxEntries.UpdateStateAsync(entry.Id, BlackBoxStateEnum.EnrichmentFailed, error, attempts, next, token).ConfigureAwait(false);
+            _Logging.Warn(_Header + "enrichment of " + entry.Id + " failed (attempt " + attempts + "): " + error);
+        }
+
+        private BlackBoxRecord Rebuilt(BlackBoxEntry entry, Exception e)
+        {
+            _Logging.Warn(_Header + "record.json of " + entry.Id + " unreadable: " + e.Message);
+            BlackBoxRecord empty = new BlackBoxRecord { EntryId = entry.Id, CaptureMode = entry.CaptureMode, CreatedUtc = entry.CreatedUtc };
+            BlackBoxRecordBounder.AddNote(empty.Truncation, "record.json could not be read (" + e.GetType().Name + "); this record was rebuilt from the index row.");
+            return empty;
+        }
 
         private async Task AnalyzeAsync(BlackBoxEntry entry, BlackBoxRecord record, CancellationToken token)
         {

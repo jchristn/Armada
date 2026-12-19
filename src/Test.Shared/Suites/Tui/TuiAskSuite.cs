@@ -448,7 +448,8 @@ namespace Test.Shared.Suites.Tui
                     AssertEqual(1, host.Tui.Context.Approvals.Count, "queued");
                     AssertEqual(1, arrived, "attention raised once");
                     string frame = host.Screen();
-                    TuiCase.Contains(frame, "Approval needed in Greeting rollout: dispatch", "toast text");
+                    TuiCase.Contains(frame, "Waiting for your approval: Dispatch voyage", "the toast says what would happen, as the inbox does");
+                    AssertFalse(frame.Contains("Approval needed in", StringComparison.Ordinal), "the name of a tool is not a title");
                     TuiCase.Contains(frame, "[!1 approvals]", "header count");
                     host.Press("ctrl+o");
                     AssertEqual("/conversations/ath_2", host.Tui.Context.Router.Current!.FullPath, "toast opens the conversation");
@@ -844,7 +845,7 @@ namespace Test.Shared.Suites.Tui
                 {
                     AskController ask = host.Tui.Ask;
                     host.PumpUntil(() => ask.Captains.Count > 0 && ask.DraftCaptainId == "cpt_1");
-                    TuiCase.Contains(host.Screen(), "Ask claude-1 anything about your fleet", "greeting sub text");
+                    TuiCase.Contains(host.Screen(), "claude-1 answers questions about your fleet", "greeting sub text");
                     host.Type("hello").Press("enter");
                     AssertTrue(host.PumpUntil(() => host.Tui.Context.Router.Current!.FullPath == "/conversations/ath_new"), "navigated to the new thread");
                     AssertTrue(fx.Stub.BodiesFor<ConversationCreateRequest>("POST", "/api/v1/conversations").Any(c => c.CaptainId == "cpt_1"), "created with the draft captain");

@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Services
     using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -531,7 +532,8 @@ namespace Test.Shared.Suites.Services
                 repos.PushBranch("feature/cancel", "cancel.txt", "cancel\n");
                 string before = repos.OriginHead("main");
                 MergeQueueService queue = CreateQueue(testDb.Driver);
-                MergeEntry entry = await EnqueueAsync(queue, testDb.Driver, repos, "feature/cancel", null, "passing check");
+                Mission mission = await CreateMissionAsync(testDb.Driver, repos);
+                MergeEntry entry = await EnqueueAsync(queue, testDb.Driver, repos, "feature/cancel", mission.Id, "passing check");
                 queue.LocalVerificationCommands = new FakeHostCommandExecutor { Handler = _ =>
                 {
                     queue.CancelAsync(entry.Id).GetAwaiter().GetResult();
@@ -540,7 +542,78 @@ namespace Test.Shared.Suites.Services
                 await queue.ProcessQueueAsync();
                 AssertEqual(MergeStatusEnum.Cancelled, (await queue.GetAsync(entry.Id))!.Status);
                 AssertEqual(before, repos.OriginHead("main"));
+                Mission held = (await testDb.Driver.Missions.ReadAsync(mission.Id))!;
+                AssertEqual(MissionStatusEnum.LandingFailed, held.Status);
+                AssertEqual(MissionFailureKindEnum.OperatorAction, held.FailureKind, held.FailureReason);
             }));
+            foreach (bool onPush in new[] { false, true })
+            {
+                cases.Add(CaseAsync(onPush ? "remote_lost_on_push_keeps_the_entry" : "remote_lost_on_fetch_keeps_the_entry", "An unreachable remote leaves entries queued, is asked again after a pause, and Needs You says it once", TestTags.Negative, async () =>
+                {
+                    using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();
+                    MergeQueueRepoSet repos = MergeQueueRepoSet.Create();
+                    repos.PushBranch("feature/away1", "away1.txt", "one\n");
+                    repos.PushBranch("feature/away2", "away2.txt", "two\n");
+                    string before = repos.OriginHead("main");
+                    MergeQueueService queue = CreateQueue(testDb.Driver);
+                    Mission mission = await CreateMissionAsync(testDb.Driver, repos);
+                    MergeEntry first = await EnqueueAsync(queue, testDb.Driver, repos, "feature/away1", mission.Id, "check");
+                    MergeEntry second = await EnqueueAsync(queue, testDb.Driver, repos, "feature/away2", null, "check");
+                    string? commit = (await testDb.Driver.Missions.ReadAsync(mission.Id))!.CommitHash;
+                    string away = repos.Origin + ".away";
+                    queue.LocalVerificationCommands = new FakeHostCommandExecutor { Handler = _ =>
+                    {
+                        if (onPush && Directory.Exists(repos.Origin) && first.Status != MergeStatusEnum.Landed) Directory.Move(repos.Origin, away);
+                        return new HostCommandResult { ExitCode = 0 };
+                    } };
+                    if (!onPush) Directory.Move(repos.Origin, away);
+
+                    await queue.ProcessQueueAsync();
+                    foreach (string id in new[] { first.Id, second.Id })
+                    {
+                        MergeEntry waiting = (await queue.GetAsync(id))!;
+                        AssertEqual(MergeStatusEnum.Queued, waiting.Status, waiting.TestOutput);
+                        AssertContains("Waiting for the remote repository", waiting.TestOutput ?? "");
+                    }
+                    Mission kept = (await testDb.Driver.Missions.ReadAsync(mission.Id))!;
+                    AssertEqual(MissionStatusEnum.WorkProduced, kept.Status, "nothing failed");
+                    AssertEqual(commit, kept.CommitHash, "the mission keeps its own commit");
+
+                    RecoveryStateStore store = new RecoveryStateStore(testDb.Driver);
+                    KeyValuePair<string, RemoteOutage> mark = (await store.LoadAsync<RemoteOutage>(RecoveryStateKinds.RemoteOutage)).Single();
+                    AssertEqual(1, mark.Value.Tries, "the second entry did not ask the remote again");
+                    await queue.ProcessQueueAsync();
+                    AssertEqual(1, (await store.LoadAsync<RemoteOutage>(RecoveryStateKinds.RemoteOutage)).Single().Value.Tries, "the pause holds");
+
+                    InboxService inbox = new InboxService(testDb.Driver, new LoggingModule());
+                    AuthContext admin = AuthContext.Authenticated(Constants.DefaultTenantId, Constants.DefaultUserId, true, true, "test");
+                    AssertEqual(0, (await inbox.EnumerateAsync(admin, new EnumerationQuery())).Objects.Count(i => i.Kind == InboxItemKinds.MergeFailed), "too early to say");
+                    mark.Value.SinceUtc = DateTime.UtcNow.AddMinutes(-61);
+                    mark.Value.NextTryUtc = DateTime.UtcNow.AddMinutes(-1);
+                    await store.SaveAsync(RecoveryStateKinds.RemoteOutage, mark.Key, mark.Value, DateTime.UtcNow.AddDays(1));
+                    InboxItem told = (await inbox.EnumerateAsync(admin, new EnumerationQuery())).Objects.Single(i => i.Kind == InboxItemKinds.MergeFailed);
+                    AssertEqual(first.Id, told.EntityId);
+                    AssertContains("cannot be reached", told.Title);
+                    AssertTrue(await inbox.WaitsForRemoteAsync(first.Id));
+
+                    await queue.ProcessQueueAsync();
+                    RemoteOutage again = (await store.LoadAsync<RemoteOutage>(RecoveryStateKinds.RemoteOutage)).Single().Value;
+                    AssertEqual(2, again.Tries);
+                    AssertTrue(again.NextTryUtc > DateTime.UtcNow.AddSeconds(90), "the pause grows");
+
+                    Directory.Move(away, repos.Origin);
+                    AssertEqual(before, repos.OriginHead("main"), "nothing was published meanwhile");
+                    queue.LocalVerificationCommands = new FakeHostCommandExecutor { Handler = _ => new HostCommandResult { ExitCode = 0 } };
+                    again.NextTryUtc = DateTime.UtcNow.AddMinutes(-1);
+                    await store.SaveAsync(RecoveryStateKinds.RemoteOutage, mark.Key, again, DateTime.UtcNow.AddDays(1));
+                    await queue.ProcessQueueAsync();
+                    foreach (string id in new[] { first.Id, second.Id })
+                        AssertEqual(MergeStatusEnum.Landed, (await queue.GetAsync(id))!.Status);
+                    AssertEqual(0, (await store.LoadAsync<RemoteOutage>(RecoveryStateKinds.RemoteOutage)).Count, "forgotten");
+                    AssertEqual(0, (await inbox.EnumerateAsync(admin, new EnumerationQuery())).Objects.Count(i => i.Kind == InboxItemKinds.MergeFailed));
+                }));
+            }
+
             cases.Add(CaseAsync("one_tenant_pass", "A pass that a tenant asks for leaves the entries of every other tenant queued", TestTags.Negative, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();

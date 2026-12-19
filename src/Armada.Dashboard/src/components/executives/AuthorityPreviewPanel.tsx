@@ -42,24 +42,24 @@ export default function AuthorityPreviewPanel({ preview, captains }: AuthorityPr
           {' '}{t('Add a captain that uses one of these: {{runtimes}}.', { runtimes: captains.supportedRuntimes.join(', ') })}
         </p>
       )}
-      <h4>{t('Without asking you')}</h4>
+      <h3>{t('Without asking you')}</h3>
       {allowed.length > 0 ? <PermissionList lines={allowed} /> : <p>{t('Nothing. It can read and suggest, and it asks before anything else.')}</p>}
       {asks.length > 0 && (
         <>
-          <h4>{t('Asks you first')}</h4>
+          <h3>{t('Asks you first')}</h3>
           <PermissionList lines={asks} />
         </>
       )}
       {anyway.length > 0 && (
         <>
-          <h4>{t('Asks first, but a captain can get around it')}</h4>
+          <h3>{t('Asks first, but a captain can get around it')}</h3>
           <p className="text-dim">{t('You have a captain that runs every command without asking. Such a captain can do this on its own computer whatever you choose here.')}</p>
           <PermissionList lines={anyway} />
         </>
       )}
       {containment && (
         <>
-          <h4>{t('What protects your computer')}</h4>
+          <h3>{t('What protects your computer')}</h3>
           <p>{serverWords(t, { key: containment.protectsKey, params: null }, containment.protects)}</p>
           <p className="text-dim">{serverWords(t, { key: containment.reasonKey, params: containment.reasonParams }, containment.reason)}</p>
           {containment.recommendation && <p>{serverWords(t, { key: containment.recommendationKey, params: null }, containment.recommendation)}</p>}

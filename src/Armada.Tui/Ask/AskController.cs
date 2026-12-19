@@ -1529,8 +1529,12 @@ namespace Armada.Tui.Ask
             item.Arguments = proposal.ArgumentsText;
             item.ExpiresUtc = proposal.ExpiresUtc;
             item.EntityName = threadTitle;
-            item.Title = Context.Loc.T("Approval needed in {{title}}: {{tool}}", LocalizationArgs.Of("title", threadTitle, "tool", proposal.ToolName));
-            item.Detail = proposal.SummaryText;
+            // The same words as the inbox of the Admiral; the name of the tool only when nothing says what it would do.
+            bool described = !String.IsNullOrEmpty(proposal.SummaryText);
+            item.Title = described
+                ? Context.Loc.T("Waiting for your approval: {{summary}}", LocalizationArgs.Of("summary", proposal.SummaryText))
+                : Context.Loc.T("Approval needed in {{title}}: {{tool}}", LocalizationArgs.Of("title", threadTitle, "tool", proposal.ToolName));
+            item.Detail = described ? threadTitle : "";
             item.Route = proposal.ConversationId.Length > 0 ? TabLinks.Conversation(proposal.ConversationId) : proposal.MissionId != null ? "/missions/" + Uri.EscapeDataString(proposal.MissionId) : TabLinks.DecisionsPath;
             item.Urgency = 3;
             item.Source = Executives.NameOf(proposal.ExecutiveId) ?? Context.Names.Employee(proposal.EmployeeId ?? proposal.ExecutiveId) ?? "Executive";

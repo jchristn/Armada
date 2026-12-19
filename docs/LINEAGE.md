@@ -91,6 +91,9 @@ took part.
 
 ## Summary and timeline
 
+`Title` on a lineage is what was asked, in the words of its first mission without the stage in front (`[Worker] ...`). It is null
+when no mission came of it, is read with the page in one query, and is never stored.
+
 `GET /api/v1/lineages/{id}/summary` is one lineage in numbers: its outcome, missions, turns, changes landed, findings, guard trips,
 acts of people, tokens and API-equivalent cost. It is stored in `lineage_summaries` when the lineage closes, and it outlives the
 missions that retention removes. While the lineage is open it is counted now. A summary of a root covers everything under it.

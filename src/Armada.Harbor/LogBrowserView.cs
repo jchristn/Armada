@@ -76,6 +76,7 @@ namespace Armada.Harbor
             AutomationProperties.SetName(_MissionId, "Mission or captain ID");
             AutomationProperties.SetName(_Severity, "Minimum log level");
             AutomationProperties.SetName(_Find, "Find in log");
+            AutomationProperties.SetName(_Files, "Log files");
             ToolTip.SetTip(_Category, "Which logs to list: Harbor's own log, the logs of jobs run on this computer, or the Admiral's logs");
             ToolTip.SetTip(_NameFilter, "Show only log files whose name contains this text");
             ToolTip.SetTip(_MissionId, "A mission ID (msn_) or captain ID (cpt_) whose log you want; press Enter or Open");
@@ -98,6 +99,11 @@ namespace Armada.Harbor
                 }));
                 return item;
             });
+            // Without a name a screen reader reads the row's class.
+            _Files.ContainerPrepared += (sender, args) =>
+            {
+                if (_Files.ItemsView[args.Index] is LogFileEntry entry) AutomationProperties.SetName(args.Container, entry.Name + ", " + DirectoryUsage.FormatBytes(entry.SizeBytes) + ", " + HarborUi.LocalTime(entry.LastWriteUtc));
+            };
             _Files.SelectionChanged += (sender, args) =>
             {
                 // Re-selecting the open file after a list refresh must not reload it.
@@ -151,6 +157,7 @@ namespace Armada.Harbor
                 VerticalContentAlignment = VerticalAlignment.Top
             };
             _Viewer.Classes.Add("mono");
+            AutomationProperties.SetName(_Viewer, "Log text");
 
             _Follow.IsCheckedChanged += (sender, args) => UpdateTimer();
             _Severity.SelectionChanged += (sender, args) => Render(true);
@@ -188,6 +195,7 @@ namespace Armada.Harbor
             Grid root = new Grid { ColumnDefinitions = new ColumnDefinitions("300,12,*"), Margin = new Thickness(20, 16, 20, 20) };
             root.Children.Add(leftCard);
             GridSplitter splitter = new GridSplitter { ResizeDirection = GridResizeDirection.Columns, Background = Brushes.Transparent };
+            AutomationProperties.SetName(splitter, "Width of the list of log files");
             Grid.SetColumn(splitter, 1);
             root.Children.Add(splitter);
             Grid.SetColumn(rightCard, 2);

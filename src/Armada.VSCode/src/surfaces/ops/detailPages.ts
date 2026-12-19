@@ -5,6 +5,7 @@
 
 import type { Captain, CaptainSelectionDecisionView, MergeEntry, Mission, MissionAttempt, MissionAttemptHistory, MissionSummary, VoyageProgress } from 'armada-ai-client/types/models';
 import { usesRepository, WORKSPACE_KIND_TEXT } from '@dashboard/lib/workspaceKinds';
+import { serverWords } from '@dashboard/lib/serverWords';
 import { selectionBandText, selectionReasonKey } from '@dashboard/lib/usageSelection';
 import { t, tf } from '../../i18n';
 import { describeTarget, isLoginReason, loginKey, STRATEGY_TEXT, TARGET_SOURCE_TEXT } from './captainTargets';
@@ -130,12 +131,13 @@ export function selectionSection(decision: CaptainSelectionDecisionView | null |
   };
 }
 
-/** The section that says why a Pending mission is waiting, with its typed reason and the advice that clears it. */
+/** The section that says why a mission that is queued or waits for a plan change is waiting, with its typed reason and the advice that clears it. */
 export function blockerSection(mission: Mission): DetailSection | undefined {
   const blocker = mission.assignmentBlocker;
-  if (!blocker || !QUEUED_MISSION_STATUSES.includes(mission.status)) return undefined;
+  if (!blocker || (!QUEUED_MISSION_STATUSES.includes(mission.status) && mission.status !== 'AwaitingAmendment')) return undefined;
   const advice = (blocker.advice ?? []).map((a) => `- ${a.text}`).join('\n');
-  const text = [blocker.summary, advice].filter(Boolean).join('\n');
+  const summary = serverWords(t, { key: blocker.summaryKey, params: blocker.summaryParams }, blocker.summary);
+  const text = [summary, advice].filter(Boolean).join('\n');
   return { kind: 'text', title: humanize(blocker.reason), text: text || humanize(blocker.reason), tone: 'warn' };
 }
 

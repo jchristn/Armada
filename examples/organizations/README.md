@@ -28,5 +28,3 @@ repository without you, except the VP of Product, which may land by pull request
 Seven of the executives are also [templates](../../docs/EXECUTIVES.md#creating-an-executive): `armada executive create "Support" --template SupportDesk`
 makes the executive alone, with its instructions and without its team or authority.
 
-Two planned examples, `gerbil` and `product-development`, are not here: Armada's plan gives only their names. The VP of Product is a product
-organization in the meantime.

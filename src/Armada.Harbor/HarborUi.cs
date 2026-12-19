@@ -2,6 +2,7 @@ namespace Armada.Harbor
 {
     using System;
     using System.Net.Http;
+    using System.Text;
     using Armada.Client;
     using Avalonia;
     using Avalonia.Automation;
@@ -32,6 +33,26 @@ namespace Armada.Harbor
         #endregion
 
         #region Public-Methods
+
+        /// <summary>
+        /// A state as the dashboard writes it: "LandingFailed" is "Landing Failed" and "healthy" is "Healthy".
+        /// </summary>
+        /// <param name="state">The state's name.</param>
+        /// <returns>The words.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when state is null.</exception>
+        public static string StateWords(string state)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            StringBuilder words = new StringBuilder();
+            foreach (char letter in state)
+            {
+                if (words.Length == 0) words.Append(Char.ToUpperInvariant(letter));
+                else if (Char.IsUpper(letter)) words.Append(' ').Append(letter);
+                else words.Append(letter);
+            }
+
+            return words.ToString();
+        }
 
         /// <summary>
         /// A grid with a fixed label column and a stretching value column.

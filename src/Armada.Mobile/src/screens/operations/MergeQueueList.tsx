@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import {
   deleteMergeEntry, enqueueMerge, listMergeQueue, processAllMergeQueue, processMergeEntry, cancelMergeEntry,
 } from 'armada-ai-client';
 import { buildEnqueueMergeRequest, emptyEnqueueMergeForm, type EnqueueMergeForm } from '@dashboard/lib/mergeQueueForm';
+import { listFilters, MERGE_STATUSES } from '@dashboard/lib/listFilters';
 import type { MergeEntry } from 'armada-ai-client/types/models';
 import { EntityStatusBadge } from '../../components/app/EntityStatusBadge';
 import { FilterButton, activeFilterCount } from '../../components/app/FilterSheet';
@@ -15,6 +16,7 @@ import { errorMessage } from '../../data/errors';
 import { useInterval } from '../../data/useInterval';
 import { useLiveRefresh } from '../../data/useLiveRefresh';
 import { useNameLookups } from '../../data/useNameLookups';
+import { useDebounced } from '../../data/useDebounced';
 import { usePagedList } from '../../data/usePagedList';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
@@ -29,20 +31,10 @@ import { useSelectionMode } from './w24/useSelectionMode';
 /** The dashboard's default auto-refresh (15 s), the polling fallback behind live updates. */
 export const MERGE_QUEUE_REFRESH_MS = 15000;
 
-export interface MergeQueueColumnFilters {
+export interface MergeQueueFilters {
   search: string;
   status: string;
   vesselId: string;
-}
-
-/** Pure: the dashboard's client-side column filters (branch or target text, status text, vessel). */
-export function filterMergeEntries(entries: MergeEntry[], filters: MergeQueueColumnFilters): MergeEntry[] {
-  const term = filters.search.trim().toLowerCase();
-  const status = filters.status.trim().toLowerCase();
-  return entries.filter((e) =>
-    (!term || e.branchName.toLowerCase().includes(term) || e.targetBranch.toLowerCase().includes(term)) &&
-    (!status || (e.status ?? '').toLowerCase().includes(status)) &&
-    (!filters.vesselId || e.vesselId === filters.vesselId));
 }
 
 /**
@@ -56,25 +48,23 @@ export function MergeQueueList({ onSelect, selectedId }: OperationsListProps) {
   const [confirmElement, ask] = useConfirm('merge-confirm');
   const lookups = useNameLookups({ vessels: true });
   const [userScope, setUserScope] = useState('');
-  const [filters, setFilters] = useState<MergeQueueColumnFilters>({ search: '', status: '', vesselId: '' });
+  const [filters, setFilters] = useState<MergeQueueFilters>({ search: '', status: '', vesselId: '' });
+  const wanted = useDebounced(filters.search.trim());
   const [json, setJson] = useState<MergeEntry | null>(null);
   const [view, setView] = useState<MissionOutputRequest | null>(null);
   const [enqueueOpen, setEnqueueOpen] = useState(false);
   const selection = useSelectionMode();
 
   const list = usePagedList(
-    (page) => listMergeQueue({ ...page, filters: userScope ? { userId: userScope } : undefined }),
+    (page) => listMergeQueue({ ...page, filters: listFilters({ search: wanted, status: filters.status, vesselId: filters.vesselId, userId: userScope }) }),
     (e: MergeEntry) => e.id,
-    [userScope],
+    [wanted, filters.status, filters.vesselId, userScope],
     25,
     t('Failed to load merge queue.'),
   );
   const paused = selection.active;
   useLiveRefresh(['mission.'], () => { void list.reload(); }, !paused);
   useInterval(() => { void list.reload(); }, paused ? null : MERGE_QUEUE_REFRESH_MS);
-
-  const shown = useMemo(() => filterMergeEntries(list.items, filters), [list.items, filters]);
-  const state = useMemo(() => ({ ...list, items: shown }), [list, shown]);
 
   const run = async (action: () => Promise<unknown>, success: string, severity: 'success' | 'warning', failure: string) => {
     try {
@@ -143,7 +133,7 @@ export function MergeQueueList({ onSelect, selectedId }: OperationsListProps) {
         <SelectionBar
           count={selection.selected.length}
           onDelete={bulkDelete}
-          onSelectAll={() => selection.selectAll(shown.map((e) => e.id))}
+          onSelectAll={() => selection.selectAll(list.items.map((e) => e.id))}
           onCancel={selection.clear}
           testID="merge-selection"
         />
@@ -155,7 +145,16 @@ export function MergeQueueList({ onSelect, selectedId }: OperationsListProps) {
           onClear={() => { setFilters((f) => ({ ...f, status: '', vesselId: '' })); setUserScope(''); }}
           testID="merge-filters"
         >
-          <TextField label={t('Status')} value={filters.status} onChangeText={(status) => setFilters((f) => ({ ...f, status }))} autoCapitalize="none" testID="merge-filter-status" />
+          <SelectField
+            label={t('Status')}
+            value={filters.status}
+            onChange={(status) => setFilters((f) => ({ ...f, status }))}
+            allowEmpty
+            placeholder={t('All Statuses')}
+            closeLabel={t('Close')}
+            options={MERGE_STATUSES.map((s) => ({ value: s, label: t(s) }))}
+            testID="merge-filter-status"
+          />
           <SelectField
             label={t('Vessel')}
             value={filters.vesselId}
@@ -179,10 +178,10 @@ export function MergeQueueList({ onSelect, selectedId }: OperationsListProps) {
   return (
     <View style={styles.fill} testID="merge-queue-list">
       <PagedList
-        state={state}
+        state={list}
         header={header}
         keyExtractor={(e) => e.id}
-        emptyTitle={list.items.length > 0 ? t('No entries match the current filters.') : t('Merge queue is empty.')}
+        emptyTitle={wanted || filters.status || filters.vesselId ? t('No entries match the current filters.') : t('Merge queue is empty.')}
         loadingLabel={t('Loading...')}
         testID="merge-queue"
         renderItem={({ item }) => (

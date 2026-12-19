@@ -5,6 +5,7 @@ import { answerFeedback, isFeedbackItem } from '../../src/surfaces/feedback/feed
 import { FindingActions, findingActs, findingText, OPEN_FINDING_COMMAND, registerFindings } from '../../src/surfaces/feedback/findingCommands';
 import { findingDiagnostic, FindingDiagnostics, findingPath } from '../../src/surfaces/feedback/findingDiagnostics';
 import { plainLine } from '../../src/surfaces/feedback/plainText';
+import { answerOption } from '../../src/surfaces/ops/inboxOptions';
 import { domainsForEvent } from '../../src/surfaces/ops/opsStore';
 import { NeedsYouTreeProvider, OpsNode } from '../../src/surfaces/ops/opsTrees';
 import { MockFetch, useMock } from '../fakes/fetch';
@@ -39,6 +40,29 @@ const choose = (label: RegExp): void => { fake.quickPick.push((rows: Array<{ lab
 const noPage = async (): Promise<void> => undefined;
 
 beforeEach(() => { fake.reset(); problems.clear(); });
+
+describe('every option an item declares', () => {
+  const LANDING = item({ id: 'msn_1', entityId: 'msn_1', kind: 'landing_failed', tier: 'Problem', title: 'Landing failed: Ship it', entityName: 'Ship it', options: ['retry_landing', 'cancel'] });
+
+  it('a closed pull request offers the retry, the cancel of its mission and its page, and asks before it cancels', async () => {
+    const mock = answers();
+    fake.quickPick.push((rows: Array<{ label: string }>) => {
+      assert.deepStrictEqual(rows.map((row) => row.label.replace(/^\$\([a-z-]+\) /, '')), ['Retry Landing', 'Cancel Mission', 'Open Mission']);
+      return rows[1];
+    });
+    fake.warning.push('Cancel Mission');
+    assert.strictEqual(await answerOption(LANDING), 'answered');
+    assert.deepStrictEqual(sent(mock).map((s) => (s as { option: string }).option), ['cancel']);
+  });
+
+  it('sends nothing when the question is dismissed, and leaves other items to their page', async () => {
+    const mock = answers();
+    choose(/Cancel Mission/);
+    assert.strictEqual(await answerOption(LANDING), 'dismissed');
+    assert.strictEqual(await answerOption(item({ id: 'mrg_1', kind: 'merge_failed', options: [] })), 'open');
+    assert.deepStrictEqual(sent(mock), []);
+  });
+});
 
 describe('questions, disputes and freezes in Needs You (AG-7.27)', () => {
   it('a question offers its options with the recommended one marked, and shows its background as plain text', async () => {
@@ -182,6 +206,7 @@ describe('findings as problems (AG-7.27)', () => {
     fake.inputBox.push('It still hangs.');
     await fake.registered.get(OPEN_FINDING_COMMAND)!('fnd_1');
     assert.strictEqual(fake.documents[0].language, 'plaintext');
+    assert.strictEqual(fake.documents[0].uri.scheme, 'armada-text', 'a text to read, which asks nothing when it is closed');
     assert.match(String(fake.documents[0].content), /Decided by Director\nThe finding stands\. It hangs\./);
     assert.deepStrictEqual(mock.calls('POST', '/api/v1/findings/fnd_1/reopen').map((r) => r.body.Evidence ?? r.body.evidence), ['It still hangs.']);
     assert.strictEqual(mock.calls('POST', '/api/v1/findings/enumerate').length, 1, 'the problems are read again');

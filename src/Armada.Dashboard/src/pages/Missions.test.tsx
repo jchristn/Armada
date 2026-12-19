@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Missions from './Missions';
 import { getMission, createMission, listCaptains, listMissionSummaries, enumerateEmployees, listVessels, listVoyages, previewMissionOverlap } from 'armada-ai-client';
@@ -76,6 +76,15 @@ describe('Missions table', () => {
     expect(within(menu).getByRole('menuitemcheckbox', { name: /^ID/ })).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(within(menu).getByRole('menuitemcheckbox', { name: /^Branch/ }));
     expect(screen.queryByText(BRANCH)).not.toBeInTheDocument();
+  });
+
+  it('searches all missions on the server, not only the page shown', async () => {
+    render(<MemoryRouter><Missions /></MemoryRouter>);
+    await screen.findByText('Fix the login flow');
+    vi.mocked(listMissionSummaries).mockResolvedValue(page([]));
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search' }), { target: { value: 'old one ' } });
+    await waitFor(() => expect(listMissionSummaries).toHaveBeenLastCalledWith(expect.objectContaining({ filters: { search: 'old one' } })));
+    expect(await screen.findByText('No missions match the current filters.')).toBeInTheDocument();
   });
 
   it('shows when each mission was created, started and completed, with - until it starts or finishes', async () => {

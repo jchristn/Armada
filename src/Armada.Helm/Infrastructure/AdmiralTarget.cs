@@ -35,9 +35,16 @@ namespace Armada.Helm.Infrastructure
 
         /// <summary>
         /// True when the target is this machine's Admiral (the local default, or a loopback URL on the local
-        /// admiralPort). Only a local target may auto-start the embedded server or run local-only commands.
+        /// admiralPort). Only a local target may run local-only commands.
         /// </summary>
         public bool IsLocal { get; }
+
+        /// <summary>
+        /// True when a command may start the embedded server because this target does not answer: nobody named a server, or
+        /// the local Admiral was asked for by name. A URL from a flag, the environment or a profile is never replaced by
+        /// an Admiral of the CLI's own, also when it is the address of this machine's Admiral.
+        /// </summary>
+        public bool MayStartServer { get; set; } = false;
 
         /// <summary>
         /// Bearer token or session token to send, or null.

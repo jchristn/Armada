@@ -98,6 +98,7 @@ describe('RunActionModal', () => {
   it('sends timeout choices for a mission fleet action and shows them before confirmation', async () => {
     vi.mocked(enumerateFleetActions).mockResolvedValue({ success: true, totalRecords: 1, totalMs: 1, objects: [{ ...commandAction, kind: 'Mission', promptTemplate: 'Fix the vessel', commandText: null }] });
     renderModal();
+    fireEvent.click(await screen.findByLabelText('Limit how long an approval may wait'));
     const timeout = await screen.findByLabelText('Approval timeout (seconds)');
     fireEvent.change(timeout, { target: { value: '45' } });
     fireEvent.change(screen.getByLabelText('Default answer on timeout'), { target: { value: 'Approve' } });

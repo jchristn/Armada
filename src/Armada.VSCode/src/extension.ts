@@ -57,6 +57,7 @@ import { openWhatChangedOnce } from './surfaces/nav/whatChanged';
 import { setPageOpener } from './surfaces/dashboard/pageRouting';
 import { KIND_ROUTES } from './surfaces/dashboard/routes';
 import { captainPickItem } from './surfaces/ops/captainTargets';
+import { registerReadOnlyText } from './surfaces/readOnlyText';
 
 /** Objects created on activation, returned for the integration tests. */
 export interface ArmadaExtensionApi {
@@ -144,7 +145,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   context.subscriptions.push(...Object.values(opsTrees));
   const details = new DetailPanelManager(ops);
   const documents = new ArmadaDocumentProvider(ops);
-  context.subscriptions.push(details, documents, vscode.workspace.registerTextDocumentContentProvider(ARMADA_DOCUMENT_SCHEME, documents), new OpsStatusBar(ops), new AttentionStatusBar(ops, () => getInsightsAttention({ range: '7d', table: 'trend' })));
+  context.subscriptions.push(details, documents, registerReadOnlyText(), vscode.workspace.registerTextDocumentContentProvider(ARMADA_DOCUMENT_SCHEME, documents), new OpsStatusBar(ops), new AttentionStatusBar(ops, () => getInsightsAttention({ range: '7d', table: 'trend' })));
   context.subscriptions.push(...registerOpsCommands({ store: ops, details, connection }));
   context.subscriptions.push(bus.subscribe((event) => ops.onEvent(event.type)), bus.onPoll(() => void ops.refreshAll()));
 
@@ -209,8 +210,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   const needsYouView = vscode.window.createTreeView(OPS_VIEW_IDS.needsYou, { treeDataProvider: opsTrees.needsYou });
   const missionsView = vscode.window.createTreeView(OPS_VIEW_IDS.missions, { treeDataProvider: opsTrees.missions, showCollapseAll: true });
   context.subscriptions.push(needsYouView, missionsView, ops.onDidChange(() => {
+    // The only badge of the container: VS Code adds the badges of its views up, and the number is what waits for a person.
     needsYouView.badge = opsTrees.needsYou.badge();
-    missionsView.badge = opsTrees.missions.badge();
   }));
   context.subscriptions.push(vscode.commands.registerCommand(NEEDS_YOU_MORE_COMMAND, () => opsTrees.needsYou.showMore()));
   const answerItem = async (arg: unknown, answer: ProposalAnswer): Promise<void> => {
@@ -290,8 +291,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
     if (event.type.startsWith('wake.')) ordersChanged();
   }));
   context.subscriptions.push(nav, navView, connection.onDidChange(() => nav.refresh()), ops.onDidChange(() => {
-    navView.badge = opsTrees.needsYou.badge();
-    const count = badgeCount(navView.badge) ?? 0;
+    const count = badgeCount(opsTrees.needsYou.badge()) ?? 0;
     if (count !== navCount) {
       navCount = count;
       nav.refresh();

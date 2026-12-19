@@ -23,6 +23,7 @@ def _get_kwargs(
     order: PostDocksEnumerateOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
     created_before: datetime.datetime | Unset = UNSET,
+    search: str | Unset = UNSET,
     vessel_id: str | Unset = UNSET,
     captain_id: str | Unset = UNSET,
 ) -> dict[str, Any]:
@@ -55,6 +56,8 @@ def _get_kwargs(
     if not isinstance(created_before, Unset):
         json_created_before = utc_text(created_before)
     params["createdBefore"] = json_created_before
+
+    params["search"] = search
 
     params["vesselId"] = vessel_id
 
@@ -98,6 +101,7 @@ def sync(
     order: PostDocksEnumerateOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
     created_before: datetime.datetime | Unset = UNSET,
+    search: str | Unset = UNSET,
     vessel_id: str | Unset = UNSET,
     captain_id: str | Unset = UNSET,
 ) -> EnumerationResultOfDock:
@@ -117,6 +121,7 @@ def sync(
         created_after (datetime.datetime | Unset): Only records created after this time (ISO 8601)
         created_before (datetime.datetime | Unset): Only records created before this time (ISO
             8601)
+        search (str | Unset): Filter: search
         vessel_id (str | Unset): Filter: vesselId
         captain_id (str | Unset): Filter: captainId
         body (EnumerationQuery | Unset):
@@ -134,6 +139,7 @@ def sync(
             order=order,
             created_after=created_after,
             created_before=created_before,
+            search=search,
             vessel_id=vessel_id,
             captain_id=captain_id,
         ),
@@ -153,6 +159,7 @@ async def asyncio(
     order: PostDocksEnumerateOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
     created_before: datetime.datetime | Unset = UNSET,
+    search: str | Unset = UNSET,
     vessel_id: str | Unset = UNSET,
     captain_id: str | Unset = UNSET,
 ) -> EnumerationResultOfDock:
@@ -172,6 +179,7 @@ async def asyncio(
         created_after (datetime.datetime | Unset): Only records created after this time (ISO 8601)
         created_before (datetime.datetime | Unset): Only records created before this time (ISO
             8601)
+        search (str | Unset): Filter: search
         vessel_id (str | Unset): Filter: vesselId
         captain_id (str | Unset): Filter: captainId
         body (EnumerationQuery | Unset):
@@ -189,6 +197,7 @@ async def asyncio(
             order=order,
             created_after=created_after,
             created_before=created_before,
+            search=search,
             vessel_id=vessel_id,
             captain_id=captain_id,
         ),

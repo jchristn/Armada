@@ -298,7 +298,7 @@ export default function VoyageDetail() {
       )}
 
       {/* Action buttons */}
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20 }}>
+      <div className="page-actions" style={{ marginBottom: 20 }}>
         <button className="btn-sm" onClick={() => nav('/delivery?tab=checks', { state: { prefill: { vesselId: detail?.vesselId || missions[0]?.vesselId || '', voyageId: voyage.id, branchName: missions[0]?.branchName || null, label: voyage.title } } })} title={t('Open Checks with this voyage and its first mission\'s vessel and branch filled in, to run a build, test or other check.')}>{t('Run Check')}</button>
         <button
           className="btn-sm"

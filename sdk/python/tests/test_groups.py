@@ -5,6 +5,7 @@ import importlib
 import inspect
 import io
 import pkgutil
+import shutil
 import typing
 from datetime import UTC, datetime, timedelta
 from types import ModuleType, UnionType
@@ -216,6 +217,9 @@ BODIES: dict[str, Any] = {
     "post_usage_missions_enumerate": UsageQueryInput(provider="Anthropic", from_utc=NOW - timedelta(days=1), to_utc=NOW)
 }
 
+# Calls that run Mux on the machine of the Admiral, which says so when Mux is not installed there.
+NEED_MUX = {"get_runtimes_mux_endpoints", "post_runtimes_mux_endpoints_enumerate"}
+
 # Groups in which every call needs something to exist first. Each has a test below.
 TESTED_ALONE = {
     "agent_cards",
@@ -276,6 +280,11 @@ READS = [(module, arguments) for module in modules() if (arguments := arguments_
 
 @pytest.mark.parametrize(("module", "arguments"), READS, ids=[name_of(module) for module, _ in READS])
 def test_read(client: ArmadaClient, module: ModuleType, arguments: dict[str, Any]) -> None:
+    if name_of(module) in NEED_MUX and shutil.which("mux") is None:
+        with pytest.raises(ArmadaApiError, match="mux could not be started") as caught:
+            module.sync(client=client, **arguments)
+        assert caught.value.status == 400
+        return
     answer = module.sync(client=client, **arguments)
     assert isinstance(answer, types_in(typing.get_type_hints(module.sync)["return"]))
 
@@ -601,7 +610,14 @@ def test_publishing(client: ArmadaClient) -> None:
 
 
 def test_employee_tools(client: ArmadaClient) -> None:
-    employee = post_employees.sync(client=client, body=EmployeeCreateRequest(name="SDK tool", duties=[DutyEnum.JUDGE]))
+    """Only an employee that takes questions can be a tool, such as an executive."""
+    builder = post_employees.sync(client=client, body=EmployeeCreateRequest(name="SDK tool", duties=[DutyEnum.JUDGE]))
+    with pytest.raises(ArmadaApiError, match="takes no questions") as refused:
+        put_employees_by_id_mcp_tool.sync(
+            text(builder.id), client=client, body=EmployeeToolRequest(tool_name="ask_sdk_tool")
+        )
+    assert refused.value.status == 400
+    employee = post_executives_enumerate.sync(client=client).objects[0]
     tool = put_employees_by_id_mcp_tool.sync(
         text(employee.id), client=client, body=EmployeeToolRequest(tool_name="ask_sdk_tool")
     )

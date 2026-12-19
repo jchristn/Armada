@@ -51,12 +51,9 @@ namespace Armada.Core.Services
                     if (observed && source != null)
                     {
                         Captain? captain = await _Database.Captains.ReadAsync(row.CaptainId, token).ConfigureAwait(false);
-                        string? fingerprint = captain == null ? null : UsageAccountResolver.CaptureFingerprint(captain);
-                        string revision = UsageAccountResolver.ConfigurationRevision(source.HostId, source.Runtime, fingerprint);
-                        string group = UsageAccountResolver.GroupKey(row.TenantId, source.HostId, source.Runtime, fingerprint);
                         List<UsageWindow> windows = UsageWindowsJson.Deserialize(source.WindowsJson);
-                        bool valid = captain?.Runtime == source.Runtime && revision == row.ConfigurationRevision
-                            && source.CaptureContextKey == UsageAccountResolver.CaptureContextKey(group, revision) && windows.Count > 0 && windows.All(w => w != null
+                        bool valid = captain?.Runtime == source.Runtime
+                            && UsageAccountResolver.IsCapturedFor(row.TenantId, source, captain.UsageCaptureMode, captain.UsageCaptureCommand, captain.LoginId, out string? _) && windows.Count > 0 && windows.All(w => w != null
                                 && !String.IsNullOrWhiteSpace(w.Name) && UsageSelectionEvidenceSanitizer.Label(w.Name) == w.Name
                                 && (!w.ResetsUtc.HasValue || w.ResetsUtc > nowUtc)
                                 && (w.UsedPercent.HasValue ? Double.IsFinite(w.UsedPercent.Value) && w.UsedPercent >= 0 : w.Used >= 0 && w.Limit > 0 && !String.IsNullOrWhiteSpace(w.Unit)));

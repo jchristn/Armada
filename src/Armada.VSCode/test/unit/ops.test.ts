@@ -100,7 +100,7 @@ describe('ops trees', () => {
     assert.strictEqual(item.iconPath.id, 'sync~spin');
     const recent = tree.getTreeItem(roots[3]) as unknown as { collapsibleState: TreeItemCollapsibleState };
     assert.strictEqual(recent.collapsibleState, TreeItemCollapsibleState.Collapsed, 'finished work starts collapsed');
-    assert.deepStrictEqual(tree.badge(), { value: 1, tooltip: '1 active mission' });
+    assert.strictEqual(tree.badge(), undefined, 'the number on the Armada icon is only what waits for a person');
     store.missionTotal = 120;
     const last = tree.getChildren().at(-1);
     assert.ok(last?.kind === 'message' && last.label === `Showing ${store.missions.length} of 120`, 'a tree built from the newest missions says so');
@@ -116,7 +116,7 @@ describe('ops trees', () => {
     const needs = new NeedsYouTreeProvider(live, () => NOW);
     await live.refresh('inbox');
     const [group] = needs.getChildren();
-    assert.ok(group.kind === 'group' && group.label === 'Waiting for your answer (1)', 'a review waits for an answer');
+    assert.ok(group.kind === 'group' && group.label === 'Waiting for your approval (1)', 'a review waits for an answer');
     const [first] = needs.getChildren(group);
     const item = needs.getTreeItem(first) as unknown as { label: string; contextValue: string };
     assert.strictEqual(item.label, 'Review Mission msn_b');
@@ -142,6 +142,13 @@ describe('ops detail pages and documents', () => {
     assert.ok(live.sections.some((s) => s.kind === 'pre' && s.text === 'line 1\nline 2'), 'a running mission shows its live log');
     assert.strictEqual(statusTone('Failed'), 'error');
     assert.strictEqual(statusTone('Complete'), 'ok');
+  });
+
+  it('says who holds a mission that waits for a plan change', () => {
+    const store = new OpsStore({ isConnected: () => false });
+    const waiting = { ...mission('AwaitingAmendment'), assignmentBlocker: { reason: 'AwaitingAmendment', summary: 'english', summaryKey: 'Finding {{finding}} says the plan is wrong. {{holder}} is answering it in mission {{mission}}.', summaryParams: { finding: 'fnd_1', holder: 'Planner Ana', mission: 'msn_plan' }, blockingMissionIds: ['msn_plan'], captains: [], untilUtc: null, dependsOnMissionId: null, computedUtc: '' } } as unknown as Parameters<typeof missionPage>[0];
+    const page = missionPage(waiting, store, undefined, NOW);
+    assert.ok(page.sections.some((s) => s.kind === 'text' && s.text === 'Finding fnd_1 says the plan is wrong. Planner Ana is answering it in mission msn_plan.'));
   });
 
   it('renders escaped, VS Code-themed HTML and accepts only armada.* commands from it', () => {

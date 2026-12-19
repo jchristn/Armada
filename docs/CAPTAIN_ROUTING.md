@@ -187,11 +187,11 @@ Each resume waits first, starting at `transientResumeDelaySeconds` (5) and doubl
 
 ## Checks and tier-up between stages
 
-A captain of any runtime that finishes a work stage (any employee except Product Manager, Architect, Judge, and Recorder) is checked before the stage moves on: the vessel's workflow-profile `BuildCommand` and unit-test command run in the dock (on its Harbor), within `stageCheckTimeoutMinutes` (default 15). The unit-test command is `UnitTestCommand` (full) unless `[ARMADA:UNIT-TESTS] abbreviated` appears in the mission description or, failing that, in the stage employee's rendered prompt, in which case `AbbreviatedUnitTestCommand` runs (falling back to the full command when unset). `[ARMADA:UNIT-TESTS] full` forces the full suite; the mission description wins over the employee prompt. The chosen scope is recorded as `unitTestScope` on the `StageCheckResult`. Before this release only Mux and API-endpoint stages were checked; set `verifyAllStageRuntimes` to false to restore that. A failure resumes the captain with the command output. A failed, timed-out, or unavailable check does not count as a pass. A check that fails on the stage's base commit as well is reported as a pre-existing failure, not blamed on the captain. Every check is recorded on its mission as a `mission.stage_check` event (list it with `enumerate` on events, filtered by mission) whose payload is the `StageCheckResult`: `status` is `Passed`, `Failed`, `Skipped`, or `CouldNotRun`, and `reason` says why (`RuntimeNotChecked`, `ReviewEmployee`, `VerifierReportedBlocker`, `NoDock`, `NoWorkflowProfile`, `NoCommands`, `NoNewCommit`, `HarborDisconnected`, `TimedOut`, `Error`), with the commands, the failed command and exit code, and any pre-existing failures. Only `Passed` means the stage was verified. Files the check itself produces are reverted, so build output is never committed to the branch. When a stage still cannot finish after its bounded resumes, its work is committed on the branch and one recovery attempt goes to a different eligible captain: the voyage's Architect (else Product Manager), an idle alternative from Worker priorities, the voyage's Judge (including its configured captain before the first review runs), or another eligible worker. Tenant/user visibility, employee restrictions, quarantine, and minimum tier apply. This also works for Worker > Judge pipelines with no planning stage. Recovery waits for its selected captain instead of silently falling back to the failed one. If there is no alternative, or recovery fails, the mission fails.
+A captain of any runtime that finishes a work stage (any employee except Product Manager, Architect, Judge, and Recorder) is checked before the stage moves on: the vessel's workflow-profile `BuildCommand` and unit-test command run in the dock (on its Harbor), within `stageCheckTimeoutMinutes` (default 15). The unit-test command is `UnitTestCommand` (full) unless `[ARMADA:UNIT-TESTS] abbreviated` appears in the mission description or, failing that, in the stage employee's rendered prompt, in which case `AbbreviatedUnitTestCommand` runs (falling back to the full command when unset). `[ARMADA:UNIT-TESTS] full` forces the full suite; the mission description wins over the employee prompt. The chosen scope is recorded as `unitTestScope` on the `StageCheckResult`. Set `verifyAllStageRuntimes` to false to check only Mux and API-endpoint stages. A failure resumes the captain with the command output. A failed, timed-out, or unavailable check does not count as a pass. A check that fails on the stage's base commit as well is reported as a pre-existing failure, not blamed on the captain. Every check is recorded on its mission as a `mission.stage_check` event (list it with `enumerate` on events, filtered by mission) whose payload is the `StageCheckResult`: `status` is `Passed`, `Failed`, `Skipped`, or `CouldNotRun`, and `reason` says why (`RuntimeNotChecked`, `ReviewEmployee`, `VerifierReportedBlocker`, `NoDock`, `NoWorkflowProfile`, `NoCommands`, `NoNewCommit`, `HarborDisconnected`, `TimedOut`, `Error`), with the commands, the failed command and exit code, and any pre-existing failures. Only `Passed` means the stage was verified. Files the check itself produces are reverted, so build output is never committed to the branch. When a stage still cannot finish after its bounded resumes, its work is committed on the branch and one recovery attempt goes to a different eligible captain: the voyage's Architect (else Product Manager), an idle alternative from Worker priorities, the voyage's Judge (including its configured captain before the first review runs), or another eligible worker. Tenant/user visibility, employee restrictions, quarantine, and minimum tier apply. This also works for Worker > Judge pipelines with no planning stage. Recovery waits for its selected captain instead of silently falling back to the failed one. If there is no alternative, or recovery fails, the mission fails.
 
 ### Ladder
 
-An employee's `Ladder` (RS-5.6) lists captain classes, lowest rung first, with the same matcher fields as
+An employee's `Ladder` lists captain classes, lowest rung first, with the same matcher fields as
 `CaptainPriorities`. When a work stage's captain cannot finish (its resumes are spent, or the model profile's
 `TierUpAfterResumes` is reached; an `Unclassified` exit past its resume; two unparsable tool calls in a row; two iteration-limit stops in a row; repeated
 no-op completions; Judge rejections past the rework budget; optionally an open endpoint breaker with
@@ -204,14 +204,14 @@ and Recorder stages, never tier up. Standalone missions tier up too. The rungs a
 stored in order in `employee_ladder_rungs`; the dashboard, mobile and terminal employee editors edit it
 with the same rung controls as the priorities.
 
-The tiered-up captain also gets the previous attempt's memory (RS-5.7) in the mission's tier-up note: the failure
+The tiered-up captain also gets the previous attempt's memory in the mission's tier-up note: the failure
 kind (mission kind, runtime classification and exit code), the black box rule hint for that failure (the strongest
 specific rule the catalog matches; the catch-all rule is left out), the files changed on the branch since the dock
 started (up to 25 named), and the last 2000 characters of the previous output, redacted with the black box redactor.
 Parts that are not known are left out. The previous output is then cleared from the mission so it is not read as the
 tiered-up attempt's output.
 
-Autonomous rescues (RS-5.8) reuse the same selector and memory: from the second rescue of an incident on, the rescue is
+Autonomous rescues reuse the same selector and memory: from the second rescue of an incident on, the rescue is
 pinned to the tier-up choice with the captain of the failed rescue excluded, and every rescue brief carries the last
 failed attempt's failure kind, rule hint and output tail. A rescue keeps the original mission's `CaptainTarget`
 (strict included) and its voyage: a strict target waits for a matching captain, and a tier-up outside a strict
@@ -221,7 +221,7 @@ See [Delivery operations](DELIVERY_OPERATIONS.md).
 
 ### How recovery is chosen
 
-One engine, `RecoveryPolicyEngine` (RS-5.10), decides every recovery from where the failure happened, its kind, the
+One engine, `RecoveryPolicyEngine`, decides every recovery from where the failure happened, its kind, the
 attempts already spent and the captain's recovery policy (its model profile over the global settings). It returns the
 actions to try in order; the caller carries out the first one it can and falls through to the next when it cannot (for
 example, no stronger captain is free). The decisions:
@@ -299,7 +299,7 @@ outside the set.
 
 ## Capability-aware routing (1.5.0)
 
-Four rules use what Armada measures about each model (archive/RELIABILITY_SIMPLICITY_PLAN.md RS-8.4 to RS-8.7).
+Four rules use what Armada measures about each model.
 
 ### Served context is a hard filter
 

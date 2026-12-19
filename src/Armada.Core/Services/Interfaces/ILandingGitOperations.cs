@@ -2,6 +2,7 @@ namespace Armada.Core.Services.Interfaces
 {
     using System;
     using System.Collections.Generic;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
 
     /// <summary>
@@ -77,13 +78,13 @@ namespace Armada.Core.Services.Interfaces
         Task<IReadOnlyList<string>> GetConflictedFilesAsync(string worktreePath, CancellationToken token = default);
 
         /// <summary>
-        /// Check if a pull request has been merged using the gh CLI.
+        /// Read the state of a pull request using the gh CLI. Any failure to read it is Unknown.
         /// </summary>
         /// <param name="workingDirectory">Path to a repo for gh context.</param>
         /// <param name="prUrl">PR URL to check.</param>
         /// <param name="token">Cancellation token.</param>
-        /// <returns>True if the PR has been merged.</returns>
-        Task<bool> IsPrMergedAsync(string workingDirectory, string prUrl, CancellationToken token = default);
+        /// <returns>The state.</returns>
+        Task<PullRequestStateEnum> ReadPullRequestStateAsync(string workingDirectory, string prUrl, CancellationToken token = default);
 
         /// <summary>
         /// Push a named local branch to the remote.

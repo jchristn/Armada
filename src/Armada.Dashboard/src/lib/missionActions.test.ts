@@ -4,7 +4,6 @@ import {
   canRetryLanding,
   formatMissionDuration,
   isMissionLogCompleted,
-  matchesMissionColumnFilters,
   missionLandingState,
   reviewVerdictNeedsComment,
 } from './missionActions';
@@ -45,11 +44,7 @@ describe('mission helpers', () => {
     expect(formatMissionDuration(3_720_000, t)).toBe('1h 2m');
   });
 
-  it('filters by column text, knows retry and log completion, and titles blockers', () => {
-    const m = { title: 'Fix Login', status: 'Failed', branchName: 'armada/fix' };
-    expect(matchesMissionColumnFilters(m, { title: 'login', status: '', branch: '' })).toBe(true);
-    expect(matchesMissionColumnFilters(m, { title: '', status: 'comp', branch: '' })).toBe(false);
-    expect(matchesMissionColumnFilters({ ...m, branchName: null }, { title: '', status: '', branch: 'x' })).toBe(false);
+  it('knows retry and log completion, and titles blockers', () => {
     expect(canRetryLanding('LandingFailed')).toBe(true);
     expect(canRetryLanding('Failed')).toBe(false);
     expect(isMissionLogCompleted('Review')).toBe(true);

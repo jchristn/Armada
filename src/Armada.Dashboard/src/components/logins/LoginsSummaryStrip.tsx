@@ -31,7 +31,7 @@ export default function LoginsSummaryStrip({ summary, onShowSignedOut }: LoginsS
         <span className="logins-summary-label">{label}</span>
         {value ? (
           <>
-            <span className="logins-summary-value" data-i18n-skip="true">{loginLink(value.login.id, loginIdentity(value.login))}</span>
+            <span className="logins-summary-value is-name" title={loginIdentity(value.login)} data-i18n-skip="true">{loginLink(value.login.id, loginIdentity(value.login))}</span>
             <span className={`logins-summary-note usage-level-${level}`}>
               {leftText(pct(value.leftPercent))}
             </span>
