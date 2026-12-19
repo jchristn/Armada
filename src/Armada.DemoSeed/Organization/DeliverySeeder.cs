@@ -95,6 +95,8 @@ namespace Armada.DemoSeed.Organization
             await PeersAsync(story).ConfigureAwait(false);
             for (int i = 0; i < _Artifacts.Count; i++)
                 await story.Rows.ExecuteAsync("UPDATE artifacts SET created_utc = @at, employee_id = @who, origin = 'Mission' WHERE id = @id", new Row { ["at"] = story.Ago(4 + (3 * i)), ["who"] = story.IdOf(i == 0 ? "Product Lead" : "QA Lead"), ["id"] = _Artifacts[i] }).ConfigureAwait(false);
+            // What the Product Lead found belongs to the specification that it went into; the other two to the work of the QA Lead's team.
+            await story.Rows.ExecuteAsync("UPDATE artifacts SET mission_id = (SELECT id FROM missions WHERE title = 'Specify partial refunds' LIMIT 1), lineage_id = (SELECT lineage_id FROM missions WHERE title = 'Specify partial refunds' LIMIT 1) WHERE id = @id", new Row { ["id"] = _Artifacts[0] }).ConfigureAwait(false);
             await story.Rows.AddAsync("notification_endpoints", new Row
             {
                 ["id"] = story.Id("nep_"), ["name"] = "Team chat", ["url"] = "https://hooks.example.com/armada", ["min_severity"] = "Warning", ["cooldown_seconds"] = 300, ["active"] = false, ["created_by_user_id"] = story.People.OwnerId, ["created_utc"] = story.Ago(30)
@@ -108,7 +110,7 @@ namespace Armada.DemoSeed.Organization
             Directory.CreateDirectory(feed);
             PackageRegistry registry = await _Db.Registries.CreateAsync(new PackageRegistry
             {
-                TenantId = Constants.DefaultTenantId, Name = "Team feed", Kind = RegistryKindEnum.NuGet, Url = feed, KeyReach = "A folder on this computer, so a release never leaves it", KeyState = RegistryKeyStateEnum.Good,
+                TenantId = Constants.DefaultTenantId, Name = "Team feed", Kind = RegistryKindEnum.NuGet, Url = Path.Combine(_Settings.DataDirectory, "feed"), KeyReach = "A folder on this computer, so a release never leaves it", KeyState = RegistryKeyStateEnum.Good,
                 Packages = new List<RegistryPackage> { new RegistryPackage { VesselId = kit.Id, Package = "Larkspur.DesignKit", ArtifactPattern = "*.nupkg" } }
             }).ConfigureAwait(false);
             _Registry = registry.Id;

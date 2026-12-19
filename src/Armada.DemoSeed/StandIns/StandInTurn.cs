@@ -92,6 +92,13 @@ namespace Armada.DemoSeed.StandIns
         {
             string asked = request.ToLowerInvariant();
             bool vp = me == "VP of Product";
+            if (me == "Product Lead" && !_Prompt.Contains("\nUser: ", StringComparison.Ordinal))
+            {
+                // A question of an agent outside Armada: it comes in the inbox, not as something a person says.
+                _Voice.Say("Version 2.4.0 of the design kit is ready and waits for a person to approve it. The newest one you can use today is 2.3.0.");
+                return;
+            }
+
             if (request.Contains("aap_", StringComparison.Ordinal))
             {
                 // Armada tells what became of a proposal. The same is never asked for a second time.
