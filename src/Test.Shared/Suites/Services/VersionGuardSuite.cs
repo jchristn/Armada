@@ -37,6 +37,8 @@ namespace Test.Shared.Suites.Services
                     AssertEqual("0.5.0", Propose("0.4.2", "feat!: drop").Version, "before 1.0.0 a break moves the minor number");
                     AssertEqual("0.4.3", Propose("0.4.2", "feat: add").Version);
                     AssertEqual("0.1.0", Propose(null, "first").Version);
+                    AssertTrue(ReleaseVersion.TryParse("3.4.1", out ReleaseVersion? written));
+                    AssertEqual("3.4.1", ReleaseVersionAdvisor.Propose(null, null, new string('a', 40), new List<ReleaseChange>(), written).Version, "a first release does not go below the version in the files");
                     AssertEqual("1.4.3,1.5.0,2.0.0", String.Join(",", Propose("1.4.2", "fix: a").Alternatives.Select(a => a.Label)));
                     AssertTrue(Propose("1.4.2", "fix: a").ChangeSetHash != Propose("1.4.2", "fix: a", "fix: b").ChangeSetHash, "more changes make another set");
                     return Task.CompletedTask;

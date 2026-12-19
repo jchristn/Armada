@@ -19591,7 +19591,8 @@
         "Without a limit a request waits for you, and its work is kept.": "Sin límite, la solicitud te espera y su trabajo se conserva.",
         "A review that nobody answers in time is denied, and the work ends there.": "Una revisión que nadie responde a tiempo se deniega y el trabajo termina ahí.",
         "This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.": "Esta etapa no entregó ningún plan que Armada pudiera aceptar. Elige «Falta trabajo» y di qué falta, o recházala.",
-        "An administrator whom nobody can help runs {{command}} on the computer of the Admiral.": "Un administrador a quien nadie puede ayudar ejecuta {{command}} en el ordenador del Admiral."
+        "An administrator whom nobody can help runs {{command}} on the computer of the Admiral.": "Un administrador a quien nadie puede ayudar ejecuta {{command}} en el ordenador del Admiral.",
+        "No repository here uses this package.": "Ningún repositorio de aquí usa este paquete."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -38725,7 +38726,8 @@
         "Without a limit a request waits for you, and its work is kept.": "不设限制时，请求会等待你，其工作会保留。",
         "A review that nobody answers in time is denied, and the work ends there.": "无人及时答复的评审会被拒绝，工作到此结束。",
         "This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.": "此阶段没有交出 Armada 能接受的计划。请选择“需要继续修改”并说明缺少什么，或者拒绝它。",
-        "An administrator whom nobody can help runs {{command}} on the computer of the Admiral.": "无人可以帮忙的管理员可在 Admiral 所在的计算机上运行 {{command}}。"
+        "An administrator whom nobody can help runs {{command}} on the computer of the Admiral.": "无人可以帮忙的管理员可在 Admiral 所在的计算机上运行 {{command}}。",
+        "No repository here uses this package.": "这里没有仓库使用此软件包。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -57837,7 +57839,8 @@
         "Without a limit a request waits for you, and its work is kept.": "不設限制時，請求會等待你，其工作會保留。",
         "A review that nobody answers in time is denied, and the work ends there.": "無人及時答覆的審查會被拒絕，工作到此結束。",
         "This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.": "此階段沒有交出 Armada 能接受的計劃。請選擇「需要繼續修改」並說明缺少什麼，或者拒絕它。",
-        "An administrator whom nobody can help runs {{command}} on the computer of the Admiral.": "沒有人可以協助的管理員可在 Admiral 所在的電腦上執行 {{command}}。"
+        "An administrator whom nobody can help runs {{command}} on the computer of the Admiral.": "沒有人可以協助的管理員可在 Admiral 所在的電腦上執行 {{command}}。",
+        "No repository here uses this package.": "這裡沒有儲存庫使用此套件。"
       },
       "sections": {}
     },
@@ -76934,7 +76937,8 @@
         "Without a limit a request waits for you, and its work is kept.": "唔設限制嘅話，請求會等你，佢嘅工作會保留。",
         "A review that nobody answers in time is denied, and the work ends there.": "冇人及時回覆嘅審查會被拒絕，工作就此結束。",
         "This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.": "呢個階段冇交出 Armada 接受到嘅計劃。請揀「仲要再改」並講明欠咗乜，或者拒絕佢。",
-        "An administrator whom nobody can help runs {{command}} on the computer of the Admiral.": "冇人幫到手嘅管理員可以喺 Admiral 部電腦上面執行 {{command}}。"
+        "An administrator whom nobody can help runs {{command}} on the computer of the Admiral.": "冇人幫到手嘅管理員可以喺 Admiral 部電腦上面執行 {{command}}。",
+        "No repository here uses this package.": "呢度冇儲存庫用緊呢個套件。"
       },
       "sections": {}
     },
@@ -96037,7 +96041,8 @@
         "Without a limit a request waits for you, and its work is kept.": "制限がなければ、リクエストはあなたを待ち、作業は保持されます。",
         "A review that nobody answers in time is denied, and the work ends there.": "時間内に誰も答えないレビューは却下され、作業はそこで終わります。",
         "This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.": "この段階は Armada が受け付けられる計画を提出しませんでした。「追加作業が必要」を選んで足りない点を書くか、却下してください。",
-        "An administrator whom nobody can help runs {{command}} on the computer of the Admiral.": "ほかに頼れる人がいない管理者は、Admiral のコンピューターで {{command}} を実行します。"
+        "An administrator whom nobody can help runs {{command}} on the computer of the Admiral.": "ほかに頼れる人がいない管理者は、Admiral のコンピューターで {{command}} を実行します。",
+        "No repository here uses this package.": "ここには、このパッケージを使うリポジトリはありません。"
       },
       "sections": {}
     },
@@ -115136,7 +115141,8 @@
         "Without a limit a request waits for you, and its work is kept.": "Ohne Grenze wartet eine Anfrage auf Sie, und ihre Arbeit bleibt erhalten.",
         "A review that nobody answers in time is denied, and the work ends there.": "Eine Prüfung, die niemand rechtzeitig beantwortet, wird abgelehnt, und die Arbeit endet dort.",
         "This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.": "Diese Stufe hat keinen Plan abgegeben, den Armada annehmen konnte. Wählen Sie „Nacharbeit nötig“ und schreiben Sie, was fehlt, oder lehnen Sie ab.",
-        "An administrator whom nobody can help runs {{command}} on the computer of the Admiral.": "Ein Administrator, dem niemand helfen kann, führt {{command}} auf dem Computer des Admiral aus."
+        "An administrator whom nobody can help runs {{command}} on the computer of the Admiral.": "Ein Administrator, dem niemand helfen kann, führt {{command}} auf dem Computer des Admiral aus.",
+        "No repository here uses this package.": "Kein Repository hier verwendet dieses Paket."
       },
       "sections": {}
     },
@@ -134233,7 +134239,8 @@
         "Without a limit a request waits for you, and its work is kept.": "Sans limite, une demande vous attend et son travail est conservé.",
         "A review that nobody answers in time is denied, and the work ends there.": "Une revue à laquelle personne ne répond à temps est refusée, et le travail s'arrête là.",
         "This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.": "Cette étape n'a remis aucun plan qu'Armada puisse accepter. Choisissez « Travail à compléter » et dites ce qui manque, ou refusez-la.",
-        "An administrator whom nobody can help runs {{command}} on the computer of the Admiral.": "Un administrateur que personne ne peut aider exécute {{command}} sur l'ordinateur de l'Admiral."
+        "An administrator whom nobody can help runs {{command}} on the computer of the Admiral.": "Un administrateur que personne ne peut aider exécute {{command}} sur l'ordinateur de l'Admiral.",
+        "No repository here uses this package.": "Aucun dépôt ici n'utilise ce paquet."
       },
       "sections": {}
     },
@@ -153330,7 +153337,8 @@
         "Without a limit a request waits for you, and its work is kept.": "Senza limite una richiesta ti attende e il suo lavoro viene conservato.",
         "A review that nobody answers in time is denied, and the work ends there.": "Una revisione a cui nessuno risponde in tempo viene negata e il lavoro finisce lì.",
         "This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.": "Questa fase non ha consegnato alcun piano che Armada potesse accettare. Scegli «Serve altro lavoro» e indica cosa manca, oppure rifiutala.",
-        "An administrator whom nobody can help runs {{command}} on the computer of the Admiral.": "Un amministratore che nessuno può aiutare esegue {{command}} sul computer dell'Admiral."
+        "An administrator whom nobody can help runs {{command}} on the computer of the Admiral.": "Un amministratore che nessuno può aiutare esegue {{command}} sul computer dell'Admiral.",
+        "No repository here uses this package.": "Nessun repository qui usa questo pacchetto."
       },
       "sections": {}
     }
