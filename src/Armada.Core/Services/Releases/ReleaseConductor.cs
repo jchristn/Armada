@@ -659,7 +659,7 @@ namespace Armada.Core.Services.Releases
                 if (refusal != null && !ReleaseMissions.Ended(mission)) await _Missions.StopAsync(run.PublishMissionId, token).ConfigureAwait(false);
                 if (refusal == null && !ReleaseMissions.Ended(mission)) { await WaitAsync(run, TimeSpan.FromMinutes(1), run.Message ?? "Publishing.", token).ConfigureAwait(false); return false; }
                 PackageRegistry? was = registries.FirstOrDefault(r => r.Id == run.PublishRegistryId);
-                if (was?.SecretId != null && mission != null && PackagePublisher.SaysRefused(mission.AgentOutput)) await _Registries.RecordKeyUseAsync(was, false, "The registry refused the key during mission " + mission.Id + ".", token).ConfigureAwait(false);
+                if (was?.SecretId != null && PackagePublisher.MissionSaysRefused(mission)) await _Registries.RecordKeyUseAsync(was, false, "The registry refused the key during mission " + mission.Id + ".", token).ConfigureAwait(false);
                 await ClearWorkspaceAsync(run, run.PublishMissionId, token).ConfigureAwait(false);
                 run.PublishMissionId = null;
                 await _Database.ReleaseRuns.UpdateAsync(run, token).ConfigureAwait(false);

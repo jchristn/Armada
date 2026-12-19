@@ -534,7 +534,9 @@ namespace Armada.Core.Services.Releases
             ArgumentNullException.ThrowIfNull(caller);
             ArgumentNullException.ThrowIfNull(objective);
             RequirePerson(caller, "take the approval of a version back");
-            return Parts.Database.VesselReleaseSettings.DeleteObjectiveVersionAsync(objective.Id, version, token);
+            // An approval is stored as the version reads without its v, as ApproveObjectiveVersionAsync writes it.
+            string stored = ReleaseVersion.TryParse(version, out ReleaseVersion? parsed) && parsed != null ? parsed.ToString() : version;
+            return Parts.Database.VesselReleaseSettings.DeleteObjectiveVersionAsync(objective.Id, stored, token);
         }
 
         /// <summary>
