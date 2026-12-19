@@ -7930,7 +7930,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 
 <!-- BEGIN GENERATED: tools (scripts/common/generate-api-surface.sh) -->
 
-392 tools. A `*` marks an argument that is required.
+393 tools. A `*` marks an argument that is required.
 
 | Tool | What it does | Arguments | Auth |
 |---|---|---|---|
