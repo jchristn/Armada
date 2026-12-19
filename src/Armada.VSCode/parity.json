@@ -2218,10 +2218,10 @@
     {
       "kind": "api",
       "key": "deleteSecret",
-      "status": "not-applicable",
-      "surface": "",
-      "milestone": "AG-4.25",
-      "notes": "Vault: the CLI, the socket commands and the SDKs cover it; no editor view in 2.0.0"
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Vault (2.0.0)"
     },
     {
       "kind": "api",
@@ -2890,10 +2890,10 @@
     {
       "kind": "api",
       "key": "enumerateSecrets",
-      "status": "not-applicable",
-      "surface": "",
-      "milestone": "AG-4.25",
-      "notes": "Vault: the CLI, the socket commands and the SDKs cover it; no editor view in 2.0.0"
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Vault (2.0.0)"
     },
     {
       "kind": "api",
@@ -4114,10 +4114,10 @@
     {
       "kind": "api",
       "key": "getSecret",
-      "status": "not-applicable",
-      "surface": "",
-      "milestone": "AG-4.25",
-      "notes": "Vault: the CLI, the socket commands and the SDKs cover it; no editor view in 2.0.0"
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Vault (2.0.0)"
     },
     {
       "kind": "api",
@@ -6028,8 +6028,8 @@
       "key": "revealSecret",
       "status": "not-applicable",
       "surface": "",
-      "milestone": "AG-4.25",
-      "notes": "Vault: the CLI, the socket commands and the SDKs cover it; no editor view in 2.0.0"
+      "milestone": "",
+      "notes": "A secret's value never reaches a webview: the dashboard's vault page in the editor answers that it is shown in the browser only (secretGuard.ts)"
     },
     {
       "kind": "api",
@@ -6802,10 +6802,10 @@
     {
       "kind": "api",
       "key": "updateSecret",
-      "status": "not-applicable",
-      "surface": "",
-      "milestone": "AG-4.25",
-      "notes": "Vault: the CLI, the socket commands and the SDKs cover it; no editor view in 2.0.0"
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Vault (2.0.0)"
     },
     {
       "kind": "api",

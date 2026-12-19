@@ -15,6 +15,7 @@ import { CONTRACT_HEADERS, credentialHeaders, dashboardPageUrl, normalizeBaseUrl
 import { ArmadaEventBus } from '../../transport/eventBus';
 import { BRIDGE_TOKEN, DashboardInit, HeaderPair, HostMessage, WebviewMessage, isWebviewMessage } from './protocol';
 import { routeArea } from './routes';
+import { revealsSecret } from './secretGuard';
 
 /** The webview panel type (also the serializer's). */
 export const DASHBOARD_PAGE_VIEW_TYPE = 'armada.dashboardPage';
@@ -298,6 +299,12 @@ export class DashboardPages implements vscode.Disposable {
     const active = this._Connection.active;
     if (!active) {
       post({ type: 'fetchError', id: message.id, message: t('Not connected to an Admiral. Run "Armada: Connect".') });
+      return;
+    }
+    if (revealsSecret(message.path)) {
+      const body = Buffer.from(JSON.stringify({ Error: 'Forbidden', Message: t('A secret is never shown in the editor. Open this page in the browser to see it.') })).toString('base64');
+      this.count_(403);
+      post({ type: 'fetchResult', id: message.id, status: 403, statusText: 'Forbidden', headers: [['content-type', 'application/json']], body });
       return;
     }
     const headers = new Headers();

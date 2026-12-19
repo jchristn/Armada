@@ -178,7 +178,8 @@ IMPLEMENTED_API = {
     **{name: "view:armadaNav" for name in (
         "abandonPublishIntent", "createRegistry", "createSecretReference", "deleteRegistry", "enumerateSecretGrants", "enumerateSecretUses",
         "getPropagation", "getRegistry", "getReleaseAudit", "grantSecret", "listToolchains", "openDependentUpdates", "previewRelease",
-        "previewSecretGrant", "probeRegistry", "probeToolchains", "revokeSecretGrant", "startRelease", "updateRegistry")},
+        "previewSecretGrant", "probeRegistry", "probeToolchains", "revokeSecretGrant", "startRelease", "updateRegistry",
+        "deleteSecret", "enumerateSecrets", "getSecret", "updateSecret")},
     # A vessel's release settings and Ready To Publish, a fleet's dependencies, and the outward posts of Activity (AG-8.30).
     **{name: "view:armadaNav" for name in (
         "getVesselReleaseSettings", "updateVesselReleaseSettings", "getVesselRemoteProtection", "listFleetDependencies",
@@ -219,6 +220,7 @@ NOT_APPLICABLE_API = {
     "listSecretUses": "The paged enumerateSecretUses reads the same list",
     "postOutward": "Writes where outsiders read, as a tool of an employee (post_outward); a person answers on GitHub itself",
     "proposeReleaseVersion": "Called by the employee that prepares a release (propose_release_version); a person picks any number when they approve",
+    "revealSecret": "A secret's value never reaches a webview: the dashboard's vault page in the editor answers that it is shown in the browser only (secretGuard.ts)",
     "rotateMasterKey": "Replaces the vault's master key on the Admiral's own computer, with the CLI (armada secret rotate-key); never from an editor",
     "startReleaseWorkflow": "Called by Armada and by employees (start_release_workflow) once a version is approved; the release page shows the run",
     "attachArtifact": "Puts a stored artifact on another record, for scripts and agents; files are given to work where it is dispatched (uploadArtifact)",

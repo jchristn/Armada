@@ -68,7 +68,8 @@ background, appears while work is frozen (click it for the freezes and who can r
   that runs it and the dependents, with **Try Again**, **Go On Anyway**, **Stop** and **Withdraw** where they apply. A
   release that asks for its version is also in Needs You: its page shows the proposed number and the alternatives, what
   changed, where the packages go and what cannot be undone. **Approve** lets you pick or type the number and asks once
-  more. Registries and keys are set up on the dashboard's pages in Manage; this extension's own pages never hold a key.
+  more. Registries and keys are set up on the dashboard's pages in Manage; a secret's value is
+  never shown in the editor, only in the browser.
 - **Organization**: every employee under the manager it reports to, with its title and its duties. A duty is a kind of
   work an employee may be given: Plan, Specify, Build, Test, Lint, Review Usability, Judge, Record or General; hover for
   what each one means. Hover for who hired it and since when, and for the organization's advice about it (an idle

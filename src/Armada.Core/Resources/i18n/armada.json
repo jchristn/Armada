@@ -16686,7 +16686,8 @@
         "Stopped \"{{title}}\".": "Se detuvo \"{{title}}\".",
         "Registries": "Registros de paquetes",
         "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks": "Despliegues, entornos, versiones, registros, incidentes, comprobaciones y guías operativas",
-        "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks as tabs": "Despliegues, entornos, versiones, registros, incidentes, comprobaciones y runbooks en pestañas"
+        "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks as tabs": "Despliegues, entornos, versiones, registros, incidentes, comprobaciones y runbooks en pestañas",
+        "A secret is never shown in the editor. Open this page in the browser to see it.": "Un secreto nunca se muestra en el editor. Abre esta página en el navegador para verlo."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -32819,7 +32820,8 @@
         "Stopped \"{{title}}\".": "已停止“{{title}}”。",
         "Registries": "注册表",
         "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks": "部署、环境、发布、注册表、事件、检查和运行手册",
-        "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks as tabs": "以标签页显示部署、环境、发布、注册表、事件、检查和运行手册"
+        "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks as tabs": "以标签页显示部署、环境、发布、注册表、事件、检查和运行手册",
+        "A secret is never shown in the editor. Open this page in the browser to see it.": "编辑器中从不显示机密。请在浏览器中打开此页面查看。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -48923,7 +48925,8 @@
         "Stopped \"{{title}}\".": "已停止「{{title}}」。",
         "Registries": "登錄庫",
         "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks": "部署、環境、發佈、登錄庫、事件、檢查和操作手冊",
-        "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks as tabs": "以分頁顯示部署、環境、發行、登錄庫、事件、檢查和操作手冊"
+        "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks as tabs": "以分頁顯示部署、環境、發行、登錄庫、事件、檢查和操作手冊",
+        "A secret is never shown in the editor. Open this page in the browser to see it.": "編輯器中從不顯示機密。請在瀏覽器中開啟此頁面查看。"
       },
       "sections": {}
     },
@@ -65006,7 +65009,8 @@
         "Stopped \"{{title}}\".": "已經停止「{{title}}」。",
         "Registries": "登錄庫",
         "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks": "部署、環境、發佈、登錄庫、事件、檢查和操作手冊",
-        "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks as tabs": "用分頁顯示部署、環境、發佈、登錄庫、事故、檢查同操作手冊"
+        "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks as tabs": "用分頁顯示部署、環境、發佈、登錄庫、事故、檢查同操作手冊",
+        "A secret is never shown in the editor. Open this page in the browser to see it.": "編輯器永遠唔會顯示機密。請喺瀏覽器打開呢一頁睇。"
       },
       "sections": {}
     },
@@ -81096,7 +81100,8 @@
         "Stopped \"{{title}}\".": "「{{title}}」を停止しました。",
         "Registries": "レジストリ",
         "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks": "デプロイ、環境、リリース、レジストリ、インシデント、チェック、ランブック",
-        "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks as tabs": "デプロイ、環境、リリース、レジストリ、インシデント、チェック、ランブックをタブで表示"
+        "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks as tabs": "デプロイ、環境、リリース、レジストリ、インシデント、チェック、ランブックをタブで表示",
+        "A secret is never shown in the editor. Open this page in the browser to see it.": "シークレットはエディターには表示されません。このページをブラウザーで開いて確認してください。"
       },
       "sections": {}
     },
@@ -97181,7 +97186,8 @@
         "Stopped \"{{title}}\".": "„{{title}}“ gestoppt.",
         "Registries": "Registries",
         "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks": "Deployments, Umgebungen, Releases, Registries, Vorfälle, Prüfungen und Runbooks",
-        "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks as tabs": "Deployments, Umgebungen, Releases, Registries, Vorfälle, Prüfungen und Runbooks als Tabs"
+        "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks as tabs": "Deployments, Umgebungen, Releases, Registries, Vorfälle, Prüfungen und Runbooks als Tabs",
+        "A secret is never shown in the editor. Open this page in the browser to see it.": "Ein Geheimnis wird im Editor nie angezeigt. Öffnen Sie diese Seite im Browser, um es zu sehen."
       },
       "sections": {}
     },
@@ -113266,7 +113272,8 @@
         "Stopped \"{{title}}\".": "« {{title}} » arrêté.",
         "Registries": "Registres",
         "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks": "Déploiements, environnements, versions, registres, incidents, vérifications et runbooks",
-        "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks as tabs": "Déploiements, environnements, versions, registres, incidents, vérifications et runbooks en onglets"
+        "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks as tabs": "Déploiements, environnements, versions, registres, incidents, vérifications et runbooks en onglets",
+        "A secret is never shown in the editor. Open this page in the browser to see it.": "Un secret n'est jamais affiché dans l'éditeur. Ouvrez cette page dans le navigateur pour le voir."
       },
       "sections": {}
     },
@@ -129351,7 +129358,8 @@
         "Stopped \"{{title}}\".": "\"{{title}}\" interrotto.",
         "Registries": "Registri",
         "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks": "Deployment, ambienti, release, registri, incidenti, controlli e runbook",
-        "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks as tabs": "Deployment, ambienti, release, registri, incidenti, controlli e runbook in schede"
+        "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks as tabs": "Deployment, ambienti, release, registri, incidenti, controlli e runbook in schede",
+        "A secret is never shown in the editor. Open this page in the browser to see it.": "Un segreto non viene mai mostrato nell'editor. Apri questa pagina nel browser per vederlo."
       },
       "sections": {}
     }
