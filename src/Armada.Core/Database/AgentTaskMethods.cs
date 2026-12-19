@@ -154,6 +154,13 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public Task<List<AgentTask>> EnumerateUnfinishedInConversationAsync(string? conversationId, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(conversationId)) return Task.FromResult(new List<AgentTask>());
+            return QueryAsync(_Unfinished + " AND conversation_id = @conversation", cmd => _Sql.Add(cmd, "@conversation", conversationId), " ORDER BY created_utc, id", 100, token);
+        }
+
+        /// <inheritdoc />
         public async Task<AgentTask?> FindWorkingOnAsync(string employeeId, string lineageId, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(employeeId) || String.IsNullOrEmpty(lineageId)) return null;

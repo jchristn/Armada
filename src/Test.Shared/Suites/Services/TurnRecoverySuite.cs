@@ -193,12 +193,38 @@ namespace Test.Shared.Suites.Services
                 AssertNotNull(await h.Db.Driver.Turns.ReadAsync(open.Id).ConfigureAwait(false));
             }));
 
+            cases.Add(CaseAsync("end_is_stored_once_the_database_is_back", "A turn whose end could not be stored is ended when the database answers again, and its slot is given back", async () =>
+            {
+                using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
+                AuthContext owner = AskTestHarness.User(Constants.DefaultUserId);
+                Conversation thread = await NewThreadAsync(h, owner).ConfigureAwait(false);
+                Turn turn = await RunTokenFixture.StartTurnAsync(h.Db.Driver, owner.TenantId!, owner.UserId!, thread.Id).ConfigureAwait(false);
+                TurnService turns = new TurnService(h.Db.Driver, h.Logging) { EndRetryDelay = TimeSpan.FromMilliseconds(50) };
+                TaskCompletionSource freed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                await RunSqlAsync(h.Db, "ALTER TABLE turns RENAME TO turns_away;").ConfigureAwait(false);
+                turns.EndLater(turn.Id, TurnStateEnum.Failed, "the model failed", () => freed.TrySetResult());
+                await Task.Delay(200).ConfigureAwait(false);
+                AssertFalse(freed.Task.IsCompleted, "the slot is held while the row says that the turn runs");
+                await RunSqlAsync(h.Db, "ALTER TABLE turns_away RENAME TO turns;").ConfigureAwait(false);
+                await freed.Task.WaitAsync(TimeSpan.FromSeconds(20)).ConfigureAwait(false);
+                AssertEqual(TurnStateEnum.Failed, (await h.Db.Driver.Turns.ReadAsync(turn.Id).ConfigureAwait(false))!.State);
+            }));
+
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Turn recovery", cases: cases);
         }
 
         #endregion
 
         #region Private-Methods
+
+        private static async Task RunSqlAsync(TestDatabase database, string sql)
+        {
+            using System.Data.Common.DbConnection connection = database.Driver is Armada.Core.Database.Sqlite.SqliteDatabaseDriver ? new Microsoft.Data.Sqlite.SqliteConnection(database.ConnectionString) : new Npgsql.NpgsqlConnection(database.ConnectionString);
+            await connection.OpenAsync().ConfigureAwait(false);
+            using System.Data.Common.DbCommand command = connection.CreateCommand();
+            command.CommandText = sql;
+            await command.ExecuteNonQueryAsync().ConfigureAwait(false);
+        }
 
         private static async Task<Conversation> CrashSendAsync(AskTestHarness h, AuthContext owner, string crashPoint)
         {

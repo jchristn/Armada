@@ -79,7 +79,7 @@ namespace Armada.Core.Database
         /// <inheritdoc />
         public Task<long> CountRunningAsync(string tenantId, CancellationToken token = default)
         {
-            return _Sql.ScalarLongAsync("SELECT COUNT(*) FROM wakes WHERE tenant_id = @tenant AND state = @running;", cmd =>
+            return _Sql.ScalarLongAsync("SELECT COUNT(*) FROM wakes w WHERE w.tenant_id = @tenant AND w.state = @running AND NOT EXISTS (SELECT 1 FROM employee_inbox_items i JOIN turns t ON t.id = i.turn_id WHERE i.id = w.inbox_item_id AND t.state = 'Queued' AND t.wait_reason IS NOT NULL);", cmd =>
             {
                 _Sql.Add(cmd, "@tenant", tenantId);
                 _Sql.Add(cmd, "@running", WakeStateEnum.Running.ToString());

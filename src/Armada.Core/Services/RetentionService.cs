@@ -302,7 +302,7 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Delete run tokens that expired more than a day ago, and turns that ended and inbox items that were disposed of more than
+        /// Delete run tokens that expired more than a day ago, and turns that ended more than
         /// <see cref="ArmadaSettings.DataRetentionDays"/> days ago (none when that is 0).
         /// </summary>
         /// <param name="token">Cancellation token.</param>

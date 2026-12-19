@@ -251,6 +251,23 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(Case("inbox_items_keep_their_own_days", "An inbox item done 60 days ago outlives the 30 days of the turns and goes after its own 90", async ct =>
+            {
+                using EmployeeFixture fx = await EmployeeFixture.CreateAsync().ConfigureAwait(false);
+                EmployeeInboxItem item = new EmployeeInboxItem { TenantId = EmployeeFixture.TenantA, EmployeeId = "emp_x", ConversationId = "cnv_x", Kind = InboxItemKindEnum.Note, Body = "b" };
+                AssertTrue(await fx.Db.EmployeeInbox.TryCreateAsync(item, ct).ConfigureAwait(false), "filed");
+                AssertTrue(await fx.Db.EmployeeInbox.CompleteAsync(item.Id, InboxItemOutcomeEnum.Answered, ct).ConfigureAwait(false), "done");
+                DateTime now = DateTime.UtcNow.AddDays(60);
+                ArmadaSettings settings = new ArmadaSettings { DataRetentionDays = 30 };
+                AssertEqual(90, settings.Retention.InboxItemRetentionDays);
+                RetentionService retention = new RetentionService(fx.Db, settings, new LoggingModule { Settings = { EnableConsole = false } }, () => now);
+                await retention.PruneAsync(ct).ConfigureAwait(false);
+                AssertNotNull(await fx.Db.EmployeeInbox.ReadAsync(item.Id, ct).ConfigureAwait(false), "kept at 60 days");
+                now = now.AddDays(31);
+                await retention.PruneAsync(ct).ConfigureAwait(false);
+                AssertNull(await fx.Db.EmployeeInbox.ReadAsync(item.Id, ct).ConfigureAwait(false), "gone after 90");
+            }));
+
             cases.Add(Case("fleet_action_prune_removes_output", "Fleet action run pruning deletes the run's targets and their captured output", async ct =>
             {
                 using (FleetActionTestHarness h = await FleetActionTestHarness.CreateAsync().ConfigureAwait(false))

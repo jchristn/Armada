@@ -100,6 +100,9 @@ namespace Test.Shared.Infrastructure
         /// <summary>Approval snapshots received by the dispatcher.</summary>
         public Dictionary<string, RunApprovalOptions?> ApprovalsByVessel { get; } = new Dictionary<string, RunApprovalOptions?>();
 
+        /// <summary>Called before a voyage is made, for example to stop the Admiral there. Null does nothing.</summary>
+        public Action? Dispatching { get; set; } = null;
+
         /// <summary>Full dispatch requests received through the request overload, by vessel ID.</summary>
         public Dictionary<string, FleetActionMissionDispatch> DispatchesByVessel { get; } = new Dictionary<string, FleetActionMissionDispatch>(StringComparer.Ordinal);
 
@@ -163,6 +166,7 @@ namespace Test.Shared.Infrastructure
         public Task<string> DispatchAsync(FleetActionMissionDispatch dispatch, CancellationToken token = default)
         {
             lock (_Lock) DispatchesByVessel[dispatch.Vessel.Id] = dispatch;
+            Dispatching?.Invoke();
             return DispatchAsync(dispatch.Vessel, dispatch.Title, dispatch.Prompt, dispatch.PipelineId, dispatch.EmployeeName, dispatch.ApprovalOptions, token);
         }
 

@@ -38,6 +38,8 @@ namespace Test.Shared.Suites.Services
                 Case("catch_up_after_gap", "After a gap, Skip records one Skipped wake and RunOnce runs one wake", TestTags.Positive, CatchUpAsync),
                 Case("manual_wake", "A manual wake runs now, does not move the schedule, and a second one waits for the first", TestTags.Positive, ManualWakeAsync),
                 Case("tenant_concurrency", "Wakes that come due together start up to the tenant's limit; the rest wait claimed", TestTags.Positive, ConcurrencyAsync),
+                Case("waiting_for_a_captain_takes_no_place", "A wake whose turn waits for a captain does not count against the limit", TestTags.Positive, WaitingTurnAsync),
+                Case("wake_starts_once", "Passes and manual wakes that run at the same time start a claimed wake once", TestTags.Reliability, StartsOnceAsync),
                 Case("tenants_in_turn", "A tenant with many due orders does not keep another's from the page, and an order that is awake is left out", TestTags.Positive, TenantsInTurnAsync),
                 Case("wake_attribution", "A wake says its employee's revision, the root of its tree and what fired it, and the login that ran it", TestTags.Positive, AttributionAsync),
                 Case("interrupted_dispatch_and_missed_outcome", "A dispatch the Admiral stopped in ends Failed at the next one, and an ended wake its order never heard of is applied", TestTags.Reliability, InterruptedAsync),
@@ -365,6 +367,33 @@ namespace Test.Shared.Suites.Services
             AssertEqual(WakeStateEnum.Running, (await rig.Db.Wakes.ReadAsync(waiting.Id))!.State);
             AssertEqual(2, rig.Turns.Filed.Count);
             AssertTrue(first.Id != second.Id);
+        }
+
+        private static async Task WaitingTurnAsync(WakeRig rig)
+        {
+            rig.Settings.Wakes.MaxConcurrent = 1;
+            StandingOrder first = await rig.CreateAsync(rig.Fx.Director);
+            await rig.CreateAsync(rig.Fx.Builder);
+            AssertEqual(1, (await rig.DueAsync(first)).Started);
+            Wake running = (await rig.Db.Wakes.EnumerateOpenAsync(10)).Single(w => w.State == WakeStateEnum.Running);
+            Turn turn = await rig.Db.Turns.CreateAsync(new Turn { TenantId = running.TenantId, EmployeeId = running.EmployeeId, UserId = rig.Fx.Admin.UserId! });
+            AssertTrue(await rig.Db.EmployeeInbox.TryBindAsync(running.InboxItemId!, turn.Id), "bind");
+            AssertEqual(0, (await rig.Scheduler.TickAsync()).Started, "a turn that was just queued still counts");
+            await rig.Db.Turns.SetWaitAsync(turn.Id, MissionAssignmentBlockerReasonEnum.NoIdleCaptain, "busy");
+            AssertEqual(1, (await rig.Scheduler.TickAsync()).Started, "the other wake takes the place");
+        }
+
+        private static async Task StartsOnceAsync(WakeRig rig)
+        {
+            rig.Settings.Wakes.MaxConcurrent = 1;
+            StandingOrder first = await rig.CreateAsync(rig.Fx.Director);
+            await rig.CreateAsync(rig.Fx.Builder);
+            await rig.DueAsync(first);
+            AssertEqual(1, rig.Turns.Filed.Count, "the second wake is claimed and waits");
+            rig.Settings.Wakes.MaxConcurrent = 10;
+            WakePass[] passes = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => Task.Run(() => rig.Scheduler.TickAsync())));
+            AssertEqual(1, passes.Sum(p => p.Started), "started once");
+            AssertEqual(2, rig.Turns.Filed.Count, "and filed once");
         }
 
         private static async Task TenantsInTurnAsync(WakeRig rig)

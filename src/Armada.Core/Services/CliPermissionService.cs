@@ -30,6 +30,11 @@ namespace Armada.Core.Services
         #region Public-Members
 
         /// <summary>
+        /// Start of the key of the note that brings a conversation the answer to a prompt that stopped its turn.
+        /// </summary>
+        public const string AnswerNoteKey = "cli-answer:";
+
+        /// <summary>
         /// Event type announced when a request starts waiting for an approver, and again when it is parked (ParkedUtc is set).
         /// </summary>
         public const string RequestedEvent = "cli_permission.requested";

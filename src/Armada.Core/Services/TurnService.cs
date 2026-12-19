@@ -42,6 +42,15 @@ namespace Armada.Core.Services
 
         #endregion
 
+        #region Internal-Members
+
+        /// <summary>
+        /// How long <see cref="EndLater"/> waits before its first try.
+        /// </summary>
+        internal TimeSpan EndRetryDelay { get; set; } = TimeSpan.FromSeconds(5);
+
+        #endregion
+
         #region Private-Members
 
         private readonly string _Header = "[TurnService] ";
@@ -142,7 +151,7 @@ namespace Armada.Core.Services
             ArgumentNullException.ThrowIfNull(stored);
             _ = Task.Run(async () =>
             {
-                TimeSpan wait = TimeSpan.FromSeconds(5);
+                TimeSpan wait = EndRetryDelay;
                 while (true)
                 {
                     await Task.Delay(wait).ConfigureAwait(false);

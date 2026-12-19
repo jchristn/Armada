@@ -1,6 +1,7 @@
 namespace Armada.Core.Services.Triggers
 {
     using System;
+    using System.Collections.Concurrent;
     using System.Collections.Generic;
     using System.Linq;
     using System.Text;
@@ -84,6 +85,11 @@ namespace Armada.Core.Services.Triggers
         private readonly LoggingModule? _Logging;
         private readonly string _Holder = Guid.NewGuid().ToString("N");
         private readonly SemaphoreSlim _Flushing = new SemaphoreSlim(1, 1);
+        // After each failed start of a trigger's fires, how long until the next; after the last they are Failed.
+        private static readonly TimeSpan[] _RetryAfter = { TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(60) };
+        private readonly Dictionary<string, StartRetry> _Retries = new Dictionary<string, StartRetry>(StringComparer.Ordinal);
+        // Fires whose end could not be stored. Their work runs, so they are written again and never started again.
+        private readonly ConcurrentDictionary<string, TriggerFire> _Unsaved = new ConcurrentDictionary<string, TriggerFire>(StringComparer.Ordinal);
 
         #endregion
 
@@ -121,7 +127,8 @@ namespace Armada.Core.Services.Triggers
                     || await _Database.CoordinationLeases.TryRenewAsync(_LeaseName, _Holder, _LeaseDuration, token).ConfigureAwait(false);
                 if (!held) return 0;
                 DateTime now = _Time.GetUtcNow().UtcDateTime;
-                List<TriggerFire> waiting = await _Database.TriggerFires.EnumerateWaitingAsync(MaxPerFlush, token).ConfigureAwait(false);
+                foreach (TriggerFire unsaved in _Unsaved.Values.ToList()) await SaveAsync(unsaved, token).ConfigureAwait(false);
+                List<TriggerFire> waiting = (await _Database.TriggerFires.EnumerateWaitingAsync(MaxPerFlush, token).ConfigureAwait(false)).Where(f => !_Unsaved.ContainsKey(f.Id)).ToList();
                 int started = 0;
                 foreach (IGrouping<string, TriggerFire> group in waiting.GroupBy(f => f.TriggerId, StringComparer.Ordinal))
                 {
@@ -129,19 +136,25 @@ namespace Armada.Core.Services.Triggers
                     bool quiet = now - fires[fires.Count - 1].CreatedUtc >= QuietPeriod;
                     bool waitedLongest = now - fires[0].CreatedUtc >= MaxWait;
                     if (!quiet && !waitedLongest) continue;
-                    if (await TargetIsAwakeAsync(group.Key, token).ConfigureAwait(false)) continue;
+                    if (_Retries.TryGetValue(group.Key, out StartRetry? retry) && now < retry.NextUtc) continue;
                     try
                     {
+                        if (await TargetIsAwakeAsync(group.Key, token).ConfigureAwait(false)) continue;
                         await StartBatchAsync(group.Key, fires, token).ConfigureAwait(false);
+                        _Retries.Remove(group.Key);
                         started++;
                     }
-                    catch (OperationCanceledException)
-                    {
-                        throw;
-                    }
-                    catch (Exception ex)
+                    catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
                     {
                         _Logging?.Warn(_Header + "starting the fires of " + group.Key + " failed: " + ex.Message);
+                        int failures = (retry?.Failures ?? 0) + 1;
+                        if (failures <= _RetryAfter.Length)
+                        {
+                            _Retries[group.Key] = new StartRetry(failures, now + _RetryAfter[failures - 1]);
+                            continue;
+                        }
+
+                        _Retries.Remove(group.Key);
                         await SettleAsync(fires, TriggerFireResultEnum.Failed, "Starting the work failed: " + ex.Message, null, null, null, token).ConfigureAwait(false);
                     }
                 }
@@ -336,6 +349,12 @@ namespace Armada.Core.Services.Triggers
             {
                 return new StartOutcome(ex is FrozenException || ex is GuardTrippedException ? TriggerFireResultEnum.Skipped : TriggerFireResultEnum.Failed, "The pipeline was not dispatched: " + ex.Message, null, null);
             }
+            catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+            {
+                // The voyage may exist, so the dispatch is not tried again.
+                _Logging?.Warn(_Header + "dispatching for " + trigger.Id + " failed: " + ex.Message);
+                return new StartOutcome(TriggerFireResultEnum.Failed, "Dispatching the pipeline failed. Check whether a voyage was started: " + ex.Message, null, null);
+            }
         }
 
         private async Task SettleAsync(List<TriggerFire> fires, TriggerFireResultEnum result, string message, TriggerStartKindEnum? kind, string? id, string? lineageId, CancellationToken token)
@@ -355,7 +374,7 @@ namespace Armada.Core.Services.Triggers
                 fire.BatchFireId = fires.Count > 1 ? batch : null;
                 fire.LineageId = lineageId ?? fire.LineageId;
                 fire.DeliveredUtc = now;
-                await _Database.TriggerFires.UpdateResultAsync(fire, token).ConfigureAwait(false);
+                await SaveAsync(fire, token).ConfigureAwait(false);
                 try
                 {
                     OnFire?.Invoke(fire);
@@ -364,6 +383,20 @@ namespace Armada.Core.Services.Triggers
                 {
                     _Logging?.Warn(_Header + "fire listener failed: " + ex.Message);
                 }
+            }
+        }
+
+        private async Task SaveAsync(TriggerFire fire, CancellationToken token)
+        {
+            try
+            {
+                await _Database.TriggerFires.UpdateResultAsync(fire, token).ConfigureAwait(false);
+                _Unsaved.TryRemove(fire.Id, out TriggerFire? _);
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+            {
+                _Unsaved[fire.Id] = fire;
+                _Logging?.Warn(_Header + "the end of fire " + fire.Id + " was not stored and is written again at the next pass: " + ex.Message);
             }
         }
 
@@ -392,6 +425,19 @@ namespace Armada.Core.Services.Triggers
         }
 
         #endregion
+
+        private sealed class StartRetry
+        {
+            internal StartRetry(int failures, DateTime nextUtc)
+            {
+                Failures = failures;
+                NextUtc = nextUtc;
+            }
+
+            internal int Failures { get; }
+
+            internal DateTime NextUtc { get; }
+        }
 
         private sealed class StartOutcome
         {

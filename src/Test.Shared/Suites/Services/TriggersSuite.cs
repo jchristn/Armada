@@ -37,6 +37,8 @@ namespace Test.Shared.Suites.Services
                 Case("order_target", "A trigger wakes only an order that exists, of its own employee, and takes the employee from the order when none is named", TestTags.Negative, OrderTargetAsync),
                 Case("intake_dedupes_and_maps_labels", "An issue becomes one objective owned by the executive, kind and priority from its labels; a second delivery updates it", TestTags.Positive, IntakeAsync),
                 Case("flood_is_one_wake", "A hundred deliveries in a minute start one wake with a digest that wraps their text", TestTags.Positive, FloodAsync),
+                Case("flooded_trigger_shares_the_page", "A trigger with many waiting fires leaves room for the others", TestTags.Positive, FairPageAsync),
+                Case("failed_start_is_tried_again", "Fires whose start failed wait and start later; after three failures they are Failed", TestTags.Reliability, RetryAsync),
                 Case("stop_after_start_starts_once", "The Admiral stops just after a batch started its work: its fires are settled, and the next pass does not start it again", TestTags.Reliability, StopAfterStartAsync),
                 Case("event_trigger_records_its_cause", "An Event trigger receives a subscribed event once, across passes, and its lineage is caused by the event's", TestTags.Positive, EventAsync),
                 Case("authority_is_the_part_the_trigger_names", "Runs a trigger started may use only the kinds it names, through lineages they cause", TestTags.Negative, AuthorityAsync),
@@ -238,6 +240,47 @@ namespace Test.Shared.Suites.Services
             AssertEqual(1, kit.Turns.Filed.Count);
             AssertEqual(InboxItemKindEnum.Note, kit.Turns.Filed[0].Kind);
             AssertEqual(kit.Employees.AdminA.UserId, kit.Turns.Filed[0].SenderUserId, "from the person who made the trigger");
+        }
+
+        private static async Task FairPageAsync(CancellationToken ct)
+        {
+            using TriggerTestKit kit = await TriggerTestKit.CreateAsync().ConfigureAwait(false);
+            TriggerWriteResult loud = await kit.CreateAsync(new TriggerWriteRequest { Name = "loud", Kind = TriggerKindEnum.Webhook, TargetKind = TriggerTargetKindEnum.Employee }).ConfigureAwait(false);
+            TriggerWriteResult quiet = await kit.CreateAsync(new TriggerWriteRequest { Name = "quiet", Kind = TriggerKindEnum.Webhook, TargetKind = TriggerTargetKindEnum.Employee }).ConfigureAwait(false);
+            for (int i = 0; i < 5; i++) await kit.Receiver.ReceiveAsync(loud.Trigger.Id, kit.Signed(loud.SigningSecret!, "{\"alert\":" + i + "}"), ct).ConfigureAwait(false);
+            kit.Clock.Advance(TimeSpan.FromSeconds(1));
+            await kit.Receiver.ReceiveAsync(quiet.Trigger.Id, kit.Signed(quiet.SigningSecret!, "{\"alert\":9}"), ct).ConfigureAwait(false);
+            List<TriggerFire> page = await kit.Db.TriggerFires.EnumerateWaitingAsync(3, ct).ConfigureAwait(false);
+            AssertEqual("loud,quiet,loud", String.Join(",", page.Select(f => f.TriggerId == loud.Trigger.Id ? "loud" : "quiet")));
+            AssertNotNull(page[0].Payload, "with its payload");
+        }
+
+        private static async Task RetryAsync(CancellationToken ct)
+        {
+            using TriggerTestKit kit = await TriggerTestKit.CreateAsync().ConfigureAwait(false);
+            TriggerWriteResult created = await kit.CreateAsync(new TriggerWriteRequest { Name = "alerts", Kind = TriggerKindEnum.Webhook, TargetKind = TriggerTargetKindEnum.Employee }).ConfigureAwait(false);
+            await kit.Receiver.ReceiveAsync(created.Trigger.Id, kit.Signed(created.SigningSecret!, "{\"alert\":1}"), ct).ConfigureAwait(false);
+            kit.Clock.Advance(TriggerDispatcher.QuietPeriod);
+            kit.Wakes.Woken = () => throw new InvalidOperationException("database is locked");
+            AssertEqual(0, await kit.Dispatcher.FlushDueAsync(ct).ConfigureAwait(false));
+            AssertEqual(0, await kit.Dispatcher.FlushDueAsync(ct).ConfigureAwait(false));
+            AssertEqual(1, kit.Wakes.Requests.Count, "not again at once");
+            kit.Wakes.Woken = null;
+            kit.Clock.Advance(TimeSpan.FromSeconds(15));
+            AssertEqual(1, await kit.Dispatcher.FlushDueAsync(ct).ConfigureAwait(false), "started at the next try");
+
+            await kit.Receiver.ReceiveAsync(created.Trigger.Id, kit.Signed(created.SigningSecret!, "{\"alert\":2}"), ct).ConfigureAwait(false);
+            kit.Wakes.Woken = () => throw new InvalidOperationException("database is locked");
+            for (int i = 0; i < 3; i++)
+            {
+                AssertEqual(1, (await kit.Db.TriggerFires.EnumerateWaitingAsync(10, ct).ConfigureAwait(false)).Count, "it waits before try " + (i + 1));
+                kit.Clock.Advance(TimeSpan.FromMinutes(1));
+                await kit.Dispatcher.FlushDueAsync(ct).ConfigureAwait(false);
+            }
+
+            TriggerFire failed = (await kit.Db.TriggerFires.EnumerateRecentAsync(created.Trigger.Id, 1, ct).ConfigureAwait(false)).Single();
+            AssertEqual(TriggerFireResultEnum.Failed, failed.Result);
+            AssertContains("database is locked", failed.ResultMessage ?? "");
         }
 
         private static async Task StopAfterStartAsync(CancellationToken ct)
