@@ -3,6 +3,10 @@ obj/
 out/
 installers/
 artifacts/
+# Source directories named after the Artifacts of the product, not build output
+!src/Armada.Mobile/src/**/artifacts/
+!src/Armada.VSCode/src/**/artifacts/
+!src/Armada.Dashboard/src/**/artifacts/
 !sdk/python/armada_client/api/artifacts/
 *.user
 *.suo
