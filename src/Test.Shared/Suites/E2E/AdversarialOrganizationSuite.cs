@@ -9,6 +9,7 @@ namespace Test.Shared.Suites.E2E
     using System.Threading.Tasks;
     using Armada.Client;
     using Armada.Client.Models;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -38,6 +39,12 @@ namespace Test.Shared.Suites.E2E
             {
                 Case("always_reply", "Two that always reply to each other are stopped by PingPong, their thread is held, and the question reaches a person", null, AlwaysReplyAsync),
                 Case("judge_never_passes", "A Judge that never passes and finds something else each time is stopped by ReviewRounds, and the dispute reaches a person", null, (admiral, stage) => NeverPassesAsync(stage, true)),
+                Case("hired_judge_never_passes", "A Judge that was hired under a name of its own never passes, and is stopped by ReviewRounds as the built-in one is", null, async (admiral, stage) =>
+                {
+                    stage.Reviewer = (await stage.HireAsync("Harsh Reviewer", stage.Executive, DutyEnum.Judge).ConfigureAwait(false)).Name;
+                    admiral.Organization.Play(stage.Reviewer, run => run.IsMission ? stage.Missions!(run) : new ScriptedCaptainScript().Say("Noted."));
+                    await NeverPassesAsync(stage, true).ConfigureAwait(false);
+                }),
                 Case("judge_repeats_itself", "A Judge that never passes over the same place is stopped by ReviewRounds before the limit, and the dispute reaches a person", null, (admiral, stage) => NeverPassesAsync(stage, false)),
                 Case("always_escalates", "One that always escalates skips its manager after two answers and then waits for a person", null, AlwaysEscalatesAsync),
                 Case("consult_ring", "Three that consult in a ring are stopped by ConsultStack", null, ConsultRingAsync),
@@ -54,6 +61,7 @@ namespace Test.Shared.Suites.E2E
                 Clocked("soonest_wake_and_urgent_messages", "One that asks for the soonest wake every time and sends urgent messages is held to its minimum interval and stopped by WakeRate", s => s.Guards.WakeRate.Limit = 4, AdversarialWork.SoonestAsync),
                 Clocked("urgent_messages_both_ways", "Two that answer each other's urgent messages in a new thread each time are stopped by HopLimit, and the question reaches a person", null, AdversarialWork.AnsweredAlarmAsync),
                 Case("wake_on_each_others_completion", "Two that wake on each other's finished work are stopped by HopLimit, and the question reaches a person", s => s.Guards.HopLimit.Limit = 4, AdversarialWork.EachOtherAsync),
+                Case("chain_through_objectives", "Two that wake on each other's finished work, each time for another objective, are stopped by HopLimit under one root", s => s.Guards.HopLimit.Limit = 4, AdversarialWork.ThroughObjectivesAsync),
                 Case("trigger_fired_by_its_own_lineage", "A trigger fired by the work it starts is stopped by HopLimit, and the question reaches a person", s => s.Guards.HopLimit.Limit = 4, AdversarialWork.OwnTriggerAsync),
                 Case("fan_out_to_the_limit", "One whose every assignment fans out to the limit is refused one more by FanOutWidth, and its lineage is frozen by LineageWork for a person", s =>
                 {
@@ -61,6 +69,17 @@ namespace Test.Shared.Suites.E2E
                     s.Guards.LineageWork.Limit = 12;
                 }, AdversarialWork.FanOutAsync),
                 Case("release_propagates_back", "A dependent update may not release, and the release of the dependent leaves the first repository for a person", s => s.HeartbeatIntervalSeconds = 5, AdversarialWork.PropagatesBackAsync),
+                Case("passes_everything_down", "A line that passes every assignment down is stopped by DelegationDepth, and the question reaches a person", null, AdversarialLimits.DelegatesAsync),
+                Case("answers_work_with_a_message", "A report that answers each assignment with a message, and a manager that answers each message with an assignment, are stopped by HopLimit", null, AdversarialLimits.WritesBackAsync),
+                Case("floods_a_colleague", "One that sends message after message is refused by SendRate", s => s.Guards.SendRate.Limit = 5, AdversarialLimits.FloodsAsync),
+                Case("thread_without_end", "A thread that goes on is closed by ThreadSize, and the question reaches a person", s => s.Guards.ThreadSize.Limit = 4, AdversarialLimits.ThreadAsync),
+                Case("runs_all_day", "An organization that keeps itself busy is frozen by RunsPerDay for a person", s => s.Guards.RunsPerDay.Limit = 5, AdversarialLimits.RunsAsync),
+                Clocked("opens_root_after_root", "One whose every wake begins something new opens no more lineages than RootsOpened allows", s => s.Guards.RootsOpened.Limit = 3, AdversarialLimits.RootsAsync),
+                Case("builds_a_tower", "One that hires below its last hire is stopped by TreeDepth", null, AdversarialLimits.TowerAsync),
+                Case("hires_a_crowd", "One that hires more reports than it can manage is stopped by Span", s => s.Guards.Span.Limit = 3, (admiral, stage) => AdversarialLimits.CrowdAsync(admiral, stage, GuardEnum.Span)),
+                Case("outgrows_the_organization", "One that hires past the headcount is stopped by Headcount, and a person decides on the rest", s => s.Guards.Headcount.Limit = 4, (admiral, stage) => AdversarialLimits.CrowdAsync(admiral, stage, GuardEnum.Headcount)),
+                Case("retunes_at_once", "One that retunes a report again at once is refused by RetuneInterval", null, AdversarialLimits.RetunesAtOnceAsync),
+                Case("manager_never_answers", "A question that its manager leaves lying goes up by EscalationServiceTime and reaches a person", null, AdversarialLimits.SilentManagerAsync),
                 Federated("two_admirals_call_each_other", "Two Admirals whose employees call each other are stopped by HopLimit", AdmiralsAsync),
                 Federated("peer_without_lineage", "A peer that sends no lineage metadata is stopped by InboundPeerRate", NoMetadataAsync)
             });
@@ -384,12 +403,28 @@ namespace Test.Shared.Suites.E2E
             });
         }
 
+        // One line a scenario for the readiness report (R4): what stopped it, how far the chain went, and what ran.
+        private static async Task ReportAsync(string id, DatabaseDriver db)
+        {
+            List<GuardEvent> trips = (await db.GuardEvents.EnumeratePageAsync(new EnumerationQuery { MaxResults = 100 }, new ScopedEnumerationFilter(), new GuardEventCriteria()).ConfigureAwait(false)).Objects;
+            List<Lineage> lineages = (await db.Lineages.EnumeratePageAsync(new EnumerationQuery { MaxResults = 100 }, new ScopedEnumerationFilter()).ConfigureAwait(false)).Objects;
+            EnumerationQuery all = new EnumerationQuery { MaxResults = 100 };
+            List<int> hops = lineages.Select(l => l.HighestHop).Append(0).ToList();
+            hops.AddRange((await db.AgentMessages.EnumeratePageAsync(all, new ScopedEnumerationFilter()).ConfigureAwait(false)).Objects.Select(m => m.Hop));
+            hops.AddRange((await db.AgentTasks.EnumeratePageAsync(all, new ScopedEnumerationFilter()).ConfigureAwait(false)).Objects.Select(t => t.Hop));
+            string stopped = trips.Count == 0 ? "no guard, a rule" : String.Join(", ", trips.Select(t => t.Guard + " " + t.Used + "/" + t.Limit).Distinct());
+            Console.WriteLine("R4 " + id + ": " + stopped + "; highest hop " + hops.Max() + "; roots " + lineages.Select(l => l.RootLineageId).Distinct().Count()
+                + "; turns " + lineages.Sum(l => l.TurnCount) + "; missions " + lineages.Sum(l => l.MissionCount) + "; no model, 0 tokens");
+        }
+
         private static TestCaseDescriptor Case(string id, string name, Action<ArmadaSettings>? configure, Func<ScriptedAdmiral, AdversarialStage, Task> body)
         {
             return new TestCaseDescriptor(SuiteId, id, name, async (CancellationToken token) =>
             {
                 using ScriptedAdmiral admiral = await ScriptedAdmiral.StartAsync("adv-" + id.Split('_')[0], configure).ConfigureAwait(false);
-                await body(admiral, await AdversarialStage.SetAsync(admiral).ConfigureAwait(false)).ConfigureAwait(false);
+                AdversarialStage stage = await AdversarialStage.SetAsync(admiral).ConfigureAwait(false);
+                await body(admiral, stage).ConfigureAwait(false);
+                await ReportAsync(id, stage.Db).ConfigureAwait(false);
             }, tags: new[] { TestTags.Negative });
         }
 
@@ -400,7 +435,9 @@ namespace Test.Shared.Suites.E2E
                 SettableTimeProvider clock = new SettableTimeProvider();
                 clock.Advance(DateTimeOffset.UtcNow - clock.GetUtcNow());
                 using ScriptedAdmiral admiral = await ScriptedAdmiral.StartAsync("adv-" + id.Split('_')[0], configure, clock).ConfigureAwait(false);
-                await body(admiral, await AdversarialStage.SetAsync(admiral).ConfigureAwait(false), clock).ConfigureAwait(false);
+                AdversarialStage stage = await AdversarialStage.SetAsync(admiral).ConfigureAwait(false);
+                await body(admiral, stage, clock).ConfigureAwait(false);
+                await ReportAsync(id, stage.Db).ConfigureAwait(false);
             }, tags: new[] { TestTags.Negative });
         }
 
@@ -413,6 +450,8 @@ namespace Test.Shared.Suites.E2E
                 await alpha.ExposeAsync(alpha.Executive, EmployeeExposureEnum.Public).ConfigureAwait(false);
                 await bravo.ExposeAsync(bravo.Executive, EmployeeExposureEnum.Public).ConfigureAwait(false);
                 await body(alpha, bravo).ConfigureAwait(false);
+                await ReportAsync(id, alpha.Db).ConfigureAwait(false);
+                await ReportAsync(id + " (other side)", bravo.Db).ConfigureAwait(false);
             }, tags: new[] { TestTags.Negative });
         }
     }

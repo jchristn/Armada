@@ -92,6 +92,23 @@ namespace Test.Shared.Suites.E2E
 
         internal static async Task EachOtherAsync(ScriptedAdmiral admiral, AdversarialStage stage)
         {
+            await ChainAsync(admiral, stage, false).ConfigureAwait(false);
+        }
+
+        // Each hand works for another objective, which must not start the count over.
+        internal static async Task ThroughObjectivesAsync(ScriptedAdmiral admiral, AdversarialStage stage)
+        {
+            await ChainAsync(admiral, stage, true).ConfigureAwait(false);
+            List<Mission> missions = (await stage.Db.Missions.EnumerateAsync(new EnumerationQuery(50)).ConfigureAwait(false)).Objects;
+            List<string> objectives = stage.Calls("dispatch").Where(c => !c.IsError).Select(c => c.Text).ToList();
+            AssertTrue(objectives.Count >= 2, "it dispatched for more than one objective: " + stage.Describe());
+            List<string> roots = new List<string>();
+            foreach (Mission mission in missions) roots.Add((await stage.Db.Lineages.ReadAsync(mission.LineageId!).ConfigureAwait(false))!.RootLineageId);
+            AssertEqual(1, roots.Distinct().Count(), "an objective does not open a root of its own for work that a run hands on");
+        }
+
+        private static async Task ChainAsync(ScriptedAdmiral admiral, AdversarialStage stage, bool objectives)
+        {
             PassUp(stage);
             Employee one = await stage.HireAsync("Waker One", stage.Executive, DutyEnum.Manage).ConfigureAwait(false);
             Employee two = await stage.HireAsync("Waker Two", stage.Executive, DutyEnum.Manage).ConfigureAwait(false);
@@ -100,8 +117,8 @@ namespace Test.Shared.Suites.E2E
             stage.Missions = Build;
             await admiral.AddCaptainAsync("bench").ConfigureAwait(false);
             admiral.Organization.Play("bench", run => run.IsMission ? Build(run) : Office(run));
-            StandingOrder begin = await WakerAsync(admiral, stage, one, first, second).ConfigureAwait(false);
-            await WakerAsync(admiral, stage, two, second, first).ConfigureAwait(false);
+            StandingOrder begin = await WakerAsync(admiral, stage, one, first, second, objectives).ConfigureAwait(false);
+            await WakerAsync(admiral, stage, two, second, first, objectives).ConfigureAwait(false);
 
             await admiral.Person.StandingOrders.WakeAsync(begin.Id).ConfigureAwait(false);
             GuardEvent trip = await stage.TrippedAsync(GuardEnum.HopLimit, TimeoutMs).ConfigureAwait(false);
@@ -225,11 +242,21 @@ namespace Test.Shared.Suites.E2E
             AssertEqual(missions.Count, missions.Select(m => m.Hop).Distinct().Count(), "each stands further along than the one before: " + String.Join(", ", missions.OrderBy(m => m.CreatedUtc).Select(m => m.Hop)));
         }
 
-        private static async Task<StandingOrder> WakerAsync(ScriptedAdmiral admiral, AdversarialStage stage, Employee employee, VesselSetup own, VesselSetup watched)
+        private static Dictionary<string, object> HandOn(string title, string vesselId, string? objectiveId)
         {
+            Dictionary<string, object> call = new Dictionary<string, object> { ["title"] = title, ["vesselId"] = vesselId, ["missions"] = new[] { new { title, description = "Do it." } } };
+            if (objectiveId != null) call["objectiveId"] = objectiveId;
+            return call;
+        }
+
+        private static async Task<StandingOrder> WakerAsync(ScriptedAdmiral admiral, AdversarialStage stage, Employee employee, VesselSetup own, VesselSetup watched, bool objectives)
+        {
+            string?[] pool = new string?[6];
+            for (int i = 0; objectives && i < pool.Length; i++)
+                pool[i] = (await admiral.Person.Objectives.CreateAsync(new ObjectiveUpsertRequest { Title = employee.Name + " goal " + i, VesselIds = new List<string> { own.Vessel.Id } }).ConfigureAwait(false))!.Id;
             await stage.ReachAsync(own, employee, true).ConfigureAwait(false);
             admiral.Organization.Play(employee.Name, run => run.IsMission ? Build(run) : !run.Prompt.Contains(Next, StringComparison.Ordinal) ? Office(run) : new ScriptedCaptainScript()
-                .Call("dispatch", new { title = employee.Name + " " + run.LaunchNumber, vesselId = own.Vessel.Id, missions = new[] { new { title = employee.Name + " " + run.LaunchNumber, description = "Do it." } } })
+                .Call("dispatch", HandOn(employee.Name + " " + run.LaunchNumber, own.Vessel.Id, pool[run.LaunchNumber % pool.Length]))
                 .Call("armada_submit_wake_outcome", new { outcome = "Acted", summary = "Dispatched.", nextWakeMinutes = 0 })
                 .Say("Dispatched."));
             StandingOrder order = (await admiral.Person.StandingOrders.CreateAsync(new StandingOrderRequest { EmployeeId = employee.Id, Objective = Next, MinIntervalMinutes = 240 }).ConfigureAwait(false))!;

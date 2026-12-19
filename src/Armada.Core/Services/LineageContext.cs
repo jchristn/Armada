@@ -363,9 +363,8 @@ namespace Armada.Core.Services
             if (turn.Hop > 0) return;
             if (!String.IsNullOrEmpty(turn.InboxItemId))
             {
-                List<AgentTask> tasks = await _Database.AgentTasks.EnumerateByInboxItemsAsync(new List<string> { turn.InboxItemId }, token).ConfigureAwait(false);
-                AgentTask? task = tasks.FirstOrDefault(t => String.Equals(t.LineageId, turn.LineageId, StringComparison.Ordinal));
-                if (task != null)
+                AgentTask? task = await FiledTaskAsync(turn.InboxItemId, token).ConfigureAwait(false);
+                if (task != null && String.Equals(task.LineageId, turn.LineageId, StringComparison.Ordinal))
                 {
                     turn.Hop = task.Hop;
                     turn.Depth = task.Depth;
@@ -384,6 +383,15 @@ namespace Armada.Core.Services
             if (lineage == null || lineage.OriginHop == 0) return;
             turn.Hop = lineage.OriginHop;
             turn.Depth = Math.Max(turn.Depth, lineage.OriginDepth);
+        }
+
+        // The note of a task names it. The task itself is linked to the note only after the note made this turn.
+        private async Task<AgentTask?> FiledTaskAsync(string inboxItemId, CancellationToken token)
+        {
+            AgentTask? linked = (await _Database.AgentTasks.EnumerateByInboxItemsAsync(new List<string> { inboxItemId }, token).ConfigureAwait(false)).FirstOrDefault();
+            if (linked != null) return linked;
+            string? key = (await _Database.EmployeeInbox.ReadAsync(inboxItemId, token).ConfigureAwait(false))?.DedupeKey;
+            return key == null || !key.StartsWith(AgentTaskService.DedupePrefix, StringComparison.Ordinal) ? null : await _Database.AgentTasks.ReadAsync(key.Split(':')[1], token).ConfigureAwait(false);
         }
 
         // The urgent message behind a wake. The wake's own note is not the message, so the turn does not count as having taken it up.
