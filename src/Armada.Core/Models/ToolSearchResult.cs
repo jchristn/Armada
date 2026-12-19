@@ -2,6 +2,7 @@ namespace Armada.Core.Models
 {
     using System.Collections.Generic;
     using System.Text.Json.Serialization;
+    using Armada.Core.Services;
 
     /// <summary>
     /// What a search with find_tools returns.
@@ -23,10 +24,12 @@ namespace Armada.Core.Models
 
         /// <summary>The matches, best first.</summary>
         [JsonPropertyName("tools")]
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
         public List<ToolSearchMatch> Tools { get; set; } = new List<ToolSearchMatch>();
 
         /// <summary>Every name, for a search with *.</summary>
         [JsonPropertyName("names")]
+        [CollectionBound(CollectionLimits.MaxLinkedIds)]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<string>? Names { get; set; } = null;
 

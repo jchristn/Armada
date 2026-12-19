@@ -242,14 +242,15 @@ namespace Test.Shared.Suites.Services
             await rig.Fx.GrantAsync(reader, AuthorityKindEnum.ReadAcross, null, new AuthorityScope(AuthorityScopeKindEnum.Subtree, AuthorityScope.Any));
             EmployeeMemoryService notes = new EmployeeMemoryService(rig.Fx.Db, new MemorySettings(), rig.Logging);
 
-            AuthContext other = await TurnOfAsync(rig, reader, rig.Fx.Admin.UserId!, TurnKindEnum.Report, false);
+            // Shared conversations: a private one refuses these notes by itself, which would prove nothing here.
+            AuthContext other = await TurnOfAsync(rig, reader, rig.Fx.Admin.UserId!, TurnKindEnum.Report, true);
             AssertTrue(await rig.Reports.CanReadAsync(other, inside), "a report that is not for an owner");
             AssertEqual(ReportAudienceEnum.Manager, (await rig.Reports.FileAsync(reader, new ReportFiling { Title = "usual" }, other.TurnId, null)).Audience, "changes nothing");
             Memory note = await notes.CreateAsync(other, reader.Id, new MemoryNoteRequest { Content = "The build is slow on Mondays.", MemoryScope = MemoryScopeEnum.Team });
 
             foreach (bool list in new[] { false, true })
             {
-                AuthContext wake = await TurnOfAsync(rig, reader, rig.Fx.Admin.UserId!, TurnKindEnum.Report, false);
+                AuthContext wake = await TurnOfAsync(rig, reader, rig.Fx.Admin.UserId!, TurnKindEnum.Report, true);
                 if (list) AssertTrue((await rig.Reports.EnumerateAsync(wake, new ReportEnumerateRequest())).Objects.Any(r => r.Id == owner.Id), "listed");
                 else AssertTrue(await rig.Reports.CanReadAsync(wake, owner), "read");
                 foreach (ReportAudienceEnum? asked in new ReportAudienceEnum?[] { null, ReportAudienceEnum.Manager, ReportAudienceEnum.Chain })
