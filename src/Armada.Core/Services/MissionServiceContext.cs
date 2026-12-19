@@ -101,6 +101,11 @@ namespace Armada.Core.Services
         internal FindingService Findings { get; set; } = default!;
 
         /// <summary>
+        /// Goes on with work after the findings of its review were decided.
+        /// </summary>
+        internal IReviewResumption ReviewResumption { get; set; } = default!;
+
+        /// <summary>
         /// Changes plans that are in progress.
         /// </summary>
         internal PlanAmendmentService PlanAmendments { get; set; } = default!;

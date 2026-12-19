@@ -9468,7 +9468,7 @@ work they may manage. A step that the state does not allow answers `409`.
 
 A blocking finding about a plan holds the slices that build on it (blocker `AwaitingAmendment`) until the planner's
 amendment run has answered it with `armada_amend_plan` or `dispose_finding`. A plan is amended at most twice; the next
-blocking finding about it goes to a manager.
+blocking finding about it goes to a manager. See [FEEDBACK.md](FEEDBACK.md).
 
 ---
 

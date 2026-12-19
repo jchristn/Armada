@@ -48,6 +48,11 @@ namespace Armada.Core.Services
         public IFindingEscalations? Escalations { get; set; } = null;
 
         /// <summary>
+        /// Counts the exchanges over a finding and the states it was in, or null.
+        /// </summary>
+        public LoopGuard? Guard { get; set; } = null;
+
+        /// <summary>
         /// Wakes the managers that findings are addressed to, or null.
         /// </summary>
         public IManagementTurns? Turns { get; set; } = null;
@@ -128,6 +133,7 @@ namespace Armada.Core.Services
         /// <exception cref="ArgumentNullException">An argument is null.</exception>
         /// <exception cref="ArgumentException">The request is incomplete, or names work outside the caller's lineage.</exception>
         /// <exception cref="UnauthorizedAccessException">The caller is not an employee's run in a lineage.</exception>
+        /// <exception cref="DisputeDecidedException">A manager decided the same finding in this lineage before.</exception>
         public async Task<Finding> FileAsync(AuthContext caller, FindingFileRequest request, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(caller);
@@ -155,6 +161,8 @@ namespace Armada.Core.Services
             finding.Line = request.Line;
             finding.SubjectArtifactId = Blank(request.ArtifactId);
             await ResolveSubjectAsync(finding, mission, request, token).ConfigureAwait(false);
+            Dispute? decided = await Contract.FindDecisionAsync(finding, token).ConfigureAwait(false);
+            if (decided != null) throw new DisputeDecidedException(decided);
             await StoreAsync(finding, FindingActor.Of(caller), token).ConfigureAwait(false);
             return await AfterFiledAsync(finding, token).ConfigureAwait(false);
         }
@@ -182,6 +190,7 @@ namespace Armada.Core.Services
                 throw new ArgumentException("A plan is fixed with " + PlanAmendmentService.ToolName + ", which answers the finding. Call it with the slices to change.");
             if (request.Disposition == FindingDispositionEnum.Fixed && finding.SubjectKind == FindingSubjectKindEnum.Change && String.IsNullOrWhiteSpace(request.CommitHash))
                 throw new ArgumentException("commitHash is required: the commit that fixes it.");
+            await CountExchangeAsync(finding, caller.EmployeeId, finding.AuthorEmployeeId, token).ConfigureAwait(false);
             return await AnswerAsync(finding, request, FindingActor.Of(caller), token).ConfigureAwait(false);
         }
 
@@ -222,6 +231,7 @@ namespace Armada.Core.Services
             ArgumentNullException.ThrowIfNull(request);
             if (String.IsNullOrWhiteSpace(request.Evidence)) throw new ArgumentException("evidence is required: say what is still wrong.");
             Finding finding = await RequireAuthorAsync(caller, id, token).ConfigureAwait(false);
+            await CountExchangeAsync(finding, caller.EmployeeId, finding.AddresseeEmployeeId, token).ConfigureAwait(false);
             return await CheckAsync(finding, false, request.Evidence, FindingActor.Of(caller), token).ConfigureAwait(false);
         }
 
@@ -248,7 +258,92 @@ namespace Armada.Core.Services
             finding.DisputeUpheld = upheld;
             finding.Upheld = upheld;
             await MoveAsync(finding, before, FindingActEnum.Decided, (upheld ? "Upheld. " : "Not upheld. ") + reason, actor, token).ConfigureAwait(false);
-            return finding;
+            return upheld && finding.SubjectKind == FindingSubjectKindEnum.Plan ? await AfterFiledAsync(finding, token).ConfigureAwait(false) : finding;
+        }
+
+        /// <summary>
+        /// Settle a dispute by saying that the plan or the specification is at fault. A blocking finding about that takes the
+        /// place of the disputed one, which closes as its duplicate and counts for neither side. The caller has checked who may
+        /// decide.
+        /// </summary>
+        /// <param name="findingId">The disputed finding.</param>
+        /// <param name="kind">Plan or Specification.</param>
+        /// <param name="reason">Why.</param>
+        /// <param name="actor">Who decided.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The finding that takes its place.</returns>
+        /// <exception cref="ArgumentNullException">findingId or actor is null.</exception>
+        /// <exception cref="ArgumentException">The work has no such plan or specification.</exception>
+        /// <exception cref="KeyNotFoundException">No such finding.</exception>
+        /// <exception cref="InvalidOperationException">The finding is not in dispute.</exception>
+        public async Task<Finding> RedirectAsync(string findingId, FindingSubjectKindEnum kind, string? reason, FindingActor actor, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(findingId)) throw new ArgumentNullException(nameof(findingId));
+            ArgumentNullException.ThrowIfNull(actor);
+            Finding finding = await _Database.Findings.ReadAsync(findingId, token).ConfigureAwait(false) ?? throw new KeyNotFoundException("Finding not found: " + findingId + ".");
+            if (finding.State != FindingStateEnum.Disputed) throw new InvalidOperationException("Finding " + finding.Id + " is " + finding.State + " and not in dispute.");
+            if (finding.SubjectKind == kind) return await DecideAsync(findingId, true, reason, actor, token).ConfigureAwait(false);
+            Finding raised = await RedirectedAsync(finding, kind, token).ConfigureAwait(false);
+            raised.Scenario = Clip(finding.Scenario + "\n\nA manager decided the dispute over " + finding.Id + ": the " + kind.ToString().ToLowerInvariant() + " is at fault. " + reason)!;
+            string id = await StoreAsync(raised, actor, token).ConfigureAwait(false);
+            raised = await _Database.Findings.ReadAsync(id, token).ConfigureAwait(false) ?? raised;
+            finding.State = FindingStateEnum.Closed;
+            finding.Disposition = FindingDispositionEnum.Duplicate;
+            finding.DuplicateOfFindingId = raised.Id;
+            finding.Upheld = null;
+            await MoveAsync(finding, FindingStateEnum.Disputed, FindingActEnum.Decided, "The " + kind.ToString().ToLowerInvariant() + " is at fault: " + raised.Id + " takes its place. " + reason, actor, token).ConfigureAwait(false);
+            return await AfterFiledAsync(raised, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Why a disputed finding cannot be turned into one about the plan or the specification, or null.
+        /// </summary>
+        /// <param name="findingId">The disputed finding.</param>
+        /// <param name="kind">Plan or Specification.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The problem, or null.</returns>
+        public async Task<string?> ProblemWithRedirectAsync(string findingId, FindingSubjectKindEnum kind, CancellationToken token = default)
+        {
+            Finding? finding = await _Database.Findings.ReadAsync(findingId, token).ConfigureAwait(false);
+            if (finding == null || finding.SubjectKind == kind) return null;
+            try
+            {
+                await RedirectedAsync(finding, kind, token).ConfigureAwait(false);
+                return null;
+            }
+            catch (ArgumentException)
+            {
+                return "The work under finding " + finding.Id + " has no " + kind.ToString().ToLowerInvariant() + " to amend. Uphold the finding or overrule it.";
+            }
+        }
+
+        /// <summary>
+        /// Put the blocking findings about a piece of work into dispute, because it had every review round it gets.
+        /// </summary>
+        /// <param name="workMissionId">The build that was reviewed last.</param>
+        /// <param name="detail">Why the rounds stopped.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>How many disputes there are; none when no manager or person takes disputes, or the review named no finding.</returns>
+        public async Task<int> DisputeReviewAsync(string? workMissionId, string detail, CancellationToken token = default)
+        {
+            Mission? work = String.IsNullOrEmpty(workMissionId) ? null : await _Database.Missions.ReadAsync(workMissionId, token).ConfigureAwait(false);
+            if (work == null || String.IsNullOrEmpty(work.VoyageId) || Escalations == null) return 0;
+            HashSet<string> chain = FindingContract.UpstreamIds(work, await _Database.Missions.EnumerateByVoyageAsync(work.VoyageId, token).ConfigureAwait(false));
+            chain.Add(work.Id);
+            int disputed = 0;
+            foreach (Finding finding in await _Database.Findings.EnumerateByVoyageAsync(work.VoyageId, true, FindingContract.MaxFindings, token).ConfigureAwait(false))
+            {
+                if (finding.SubjectKind != FindingSubjectKindEnum.Change || finding.Severity != HandoffFindingSeverityEnum.Blocking || finding.SubjectMissionId == null || !chain.Contains(finding.SubjectMissionId)) continue;
+                if (finding.State == FindingStateEnum.Disputed) disputed++;
+                if (!FindingStates.AwaitsAnswer(finding.State)) continue;
+                FindingStateEnum before = finding.State;
+                finding.State = FindingStateEnum.Disputed;
+                await MoveAsync(finding, before, FindingActEnum.Escalated, detail, new FindingActor(), token).ConfigureAwait(false);
+                await Escalations.DisputedAsync(finding, token).ConfigureAwait(false);
+                disputed++;
+            }
+
+            return disputed;
         }
 
         /// <summary>
@@ -391,6 +486,12 @@ namespace Armada.Core.Services
                     finding.SubjectMissionId = work?.Id ?? stage.DependsOnMissionId;
                     finding.SubjectSlice = work?.ArchitectPlanIndex + 1;
                     await AddressToMissionAsync(finding, work ?? stage, work != null, token).ConfigureAwait(false);
+                    if (await Contract.FindDecisionAsync(finding, token).ConfigureAwait(false) is Dispute decided)
+                    {
+                        _Logging.Info(_Header + "review " + stage.Id + " repeats finding " + decided.Id + ", which a manager decided (" + decided.Decision + "). It is not raised again.");
+                        continue;
+                    }
+
                     entry.FindingId = await StoreAsync(finding, FindingActor.Of(stage), token).ConfigureAwait(false);
                     ids.Add(entry.FindingId);
                 }
@@ -471,7 +572,30 @@ namespace Armada.Core.Services
             FindingEvent entry = new FindingEvent { Act = act, Disposition = act == FindingActEnum.Disposed ? finding.Disposition : null, Text = Clip(text), ActorEmployeeId = actor.EmployeeId, ActorUserId = actor.UserId, MissionId = actor.MissionId };
             if (!await _Database.Findings.TransitionAsync(finding, before, entry, token).ConfigureAwait(false))
                 throw new InvalidOperationException("Finding " + finding.Id + " changed meanwhile. Read it again.");
+            if (Guard != null) await Guard.RecordStateAsync(finding.TenantId, finding.Id, finding.State.ToString(), token).ConfigureAwait(false);
             await ChangedAsync(finding, act, token).ConfigureAwait(false);
+        }
+
+        // Both sides are employees in their runs. A person answers as often as need be, and stages are bound by their rounds.
+        private async Task CountExchangeAsync(Finding finding, string? from, string? to, CancellationToken token)
+        {
+            if (Guard == null || String.IsNullOrEmpty(from) || String.IsNullOrEmpty(to) || from == to) return;
+            await Guard.CountExchangeAsync(new GuardExchange { TenantId = finding.TenantId, FromEmployeeId = from, ToEmployeeId = to, Subject = finding.Id, LineageId = finding.LineageId }, token).ConfigureAwait(false);
+        }
+
+        // The finding about the plan or the specification that takes the place of a disputed one, not stored yet.
+        private async Task<Finding> RedirectedAsync(Finding finding, FindingSubjectKindEnum kind, CancellationToken token)
+        {
+            Finding raised = new Finding
+            {
+                TenantId = finding.TenantId, LineageId = finding.LineageId, VoyageId = finding.VoyageId, VesselId = finding.VesselId, SubjectKind = kind, Severity = HandoffFindingSeverityEnum.Blocking,
+                Scenario = finding.Scenario, RequiredFix = finding.RequiredFix, Evidence = finding.Evidence, File = finding.File, Line = finding.Line,
+                AuthorEmployeeId = finding.AuthorEmployeeId, AuthorEmployeeName = finding.AuthorEmployeeName, AuthorMissionId = finding.AuthorMissionId, AuthorUserId = finding.AuthorUserId,
+                ExecutiveId = finding.ExecutiveId, RevisionId = finding.RevisionId, Duty = finding.Duty, TriggerKind = finding.TriggerKind, SourceKey = "dispute:" + finding.Id
+            };
+            Mission? author = String.IsNullOrEmpty(finding.AuthorMissionId) ? null : await _Database.Missions.ReadAsync(finding.AuthorMissionId, token).ConfigureAwait(false);
+            await ResolveSubjectAsync(raised, author, new FindingFileRequest { SubjectKind = kind, MissionId = finding.SubjectMissionId }, token).ConfigureAwait(false);
+            return raised;
         }
 
         private async Task<string> StoreAsync(Finding finding, FindingActor actor, CancellationToken token)
@@ -488,7 +612,7 @@ namespace Armada.Core.Services
         private async Task<Finding> AfterFiledAsync(Finding finding, CancellationToken token)
         {
             if (finding.SubjectKind == FindingSubjectKindEnum.Plan && finding.Severity == HandoffFindingSeverityEnum.Blocking && Amendments != null)
-                return await Amendments.StartAsync(finding, token).ConfigureAwait(false);
+                return await Amendments.StartAsync(finding, token: token).ConfigureAwait(false);
             if (finding.SubjectKind == FindingSubjectKindEnum.Instructions && finding.AddresseeEmployeeId != null) await TellManagerAsync(finding, token).ConfigureAwait(false);
             return finding;
         }

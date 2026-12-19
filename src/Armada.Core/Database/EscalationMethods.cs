@@ -156,6 +156,16 @@ namespace Armada.Core.Database
             return QueryAsync("mission_id = @mission", cmd => _Sql.Add(cmd, "@mission", missionId), " ORDER BY created_utc DESC, id DESC", 100, token);
         }
 
+        /// <inheritdoc />
+        public async Task<long> CountByLineagesAsync(IReadOnlyList<string> lineageIds, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(lineageIds);
+            long count = 0;
+            foreach (string[] batch in lineageIds.Chunk(LineageIdSql.MaxIds))
+                count += await _Sql.ScalarLongAsync("SELECT COUNT(*) FROM escalations WHERE lineage_id IN (" + LineageIdSql.Names(batch) + ");", cmd => LineageIdSql.Bind(_Sql, cmd, batch), token).ConfigureAwait(false);
+            return count;
+        }
+
         private async Task InsertStepAsync(DbConnection conn, DbTransaction tx, Escalation escalation, EscalationStep step, CancellationToken token)
         {
             step.EscalationId = escalation.Id;

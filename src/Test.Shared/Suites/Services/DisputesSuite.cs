@@ -175,6 +175,11 @@ namespace Test.Shared.Suites.Services
         {
             internal List<Dispute> Applied { get; } = new List<Dispute>();
 
+            public Task<string?> ProblemWithAsync(Dispute dispute, DisputeDecisionEnum decision, System.Threading.CancellationToken token = default)
+            {
+                return Task.FromResult<string?>(null);
+            }
+
             public Task ApplyAsync(Dispute dispute, System.Threading.CancellationToken token = default)
             {
                 Applied.Add(dispute);

@@ -83,5 +83,13 @@ namespace Armada.Core.Database.Interfaces
         /// <param name="token">Cancellation token.</param>
         /// <returns>The escalations, at most 100.</returns>
         Task<List<Escalation>> EnumerateByMissionAsync(string missionId, CancellationToken token = default);
+
+        /// <summary>
+        /// How many escalations there were in some lineages.
+        /// </summary>
+        /// <param name="lineageIds">Lineages.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The count.</returns>
+        Task<long> CountByLineagesAsync(IReadOnlyList<string> lineageIds, CancellationToken token = default);
     }
 }

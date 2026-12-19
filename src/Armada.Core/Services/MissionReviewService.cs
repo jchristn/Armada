@@ -160,6 +160,14 @@ namespace Armada.Core.Services
             return restarted;
         }
 
+        /// <summary>
+        /// Go on after the findings of a failed review were decided: one more round for the builder, or the review again.
+        /// </summary>
+        internal Task<Mission> ResumeAfterDecisionAsync(Mission review, bool rework, CancellationToken token)
+        {
+            return rework ? RestartBlockedVerifierFromWorkerAsync(review, "A manager decided the findings that were in dispute. Those listed as upheld must be fixed.", token) : RestartAsync(review, token: token);
+        }
+
         /// <inheritdoc />
         internal async Task<Mission> DenyReviewAsync(string missionId, string? reviewedByUserId, string? comment = null, ReviewDenyActionEnum? actionOverride = null, CancellationToken token = default)
         {

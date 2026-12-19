@@ -2,6 +2,7 @@ namespace Armada.Core.Services.Interfaces
 {
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
 
     /// <summary>
@@ -10,6 +11,15 @@ namespace Armada.Core.Services.Interfaces
     /// </summary>
     public interface IDisputeOutcomes
     {
+        /// <summary>
+        /// Why a decision cannot be carried out, asked before it is stored.
+        /// </summary>
+        /// <param name="dispute">The open dispute.</param>
+        /// <param name="decision">The decision somebody wants to make.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The problem, or null.</returns>
+        Task<string?> ProblemWithAsync(Dispute dispute, DisputeDecisionEnum decision, CancellationToken token = default);
+
         /// <summary>
         /// Apply a decision. It may be called again for a decision it already applied.
         /// </summary>

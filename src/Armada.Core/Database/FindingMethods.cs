@@ -115,6 +115,50 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public async Task<List<Finding>> EnumerateByLineagesAsync(IReadOnlyList<string> lineageIds, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(lineageIds);
+            List<Finding> found = new List<Finding>();
+            foreach (string[] batch in lineageIds.Chunk(LineageIdSql.MaxIds))
+                found.AddRange(await _Sql.QueryAsync("SELECT " + _Columns + " FROM findings WHERE lineage_id IN (" + LineageIdSql.Names(batch) + ") ORDER BY created_utc, id;", cmd => LineageIdSql.Bind(_Sql, cmd, batch), Map, token).ConfigureAwait(false));
+            return found;
+        }
+
+        /// <inheritdoc />
+        public Task<List<Finding>> EnumerateDecidedByVoyageAsync(string voyageId, int limit, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(voyageId)) return Task.FromResult(new List<Finding>());
+            return QueryAsync("voyage_id = @voyage AND state <> 'Disputed' AND id IN (SELECT d.id FROM disputes d WHERE d.voyage_id = @voyage AND d.state = 'Decided')", cmd => _Sql.Add(cmd, "@voyage", voyageId), limit, token);
+        }
+
+        /// <inheritdoc />
+        public Task<List<Finding>> EnumerateStrandedDisputesAsync(int limit, CancellationToken token = default)
+        {
+            return QueryAsync("state = 'Disputed' AND NOT EXISTS (SELECT 1 FROM disputes d WHERE d.id = findings.id AND d.state = 'Open')", null, limit, token);
+        }
+
+        /// <inheritdoc />
+        public async Task<int> DeleteClosedAsync(string tenantId, DateTime beforeUtc, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(tenantId);
+            const string Old = "SELECT id FROM findings WHERE tenant_id = @tenant AND state = 'Closed' AND closed_utc < @before";
+            void Bind(DbCommand cmd)
+            {
+                _Sql.Add(cmd, "@tenant", tenantId);
+                _Sql.AddDate(cmd, "@before", beforeUtc);
+            }
+
+            int deleted = 0;
+            await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
+            {
+                await _Sql.ExecuteAsync(conn, tx, "DELETE FROM finding_events WHERE finding_id IN (" + Old + ");", Bind, token).ConfigureAwait(false);
+                await _Sql.ExecuteAsync(conn, tx, "DELETE FROM disputes WHERE id IN (" + Old + ");", Bind, token).ConfigureAwait(false);
+                deleted = await _Sql.ExecuteAsync(conn, tx, "DELETE FROM findings WHERE id IN (" + Old + ");", Bind, token).ConfigureAwait(false);
+            }, token).ConfigureAwait(false);
+            return deleted;
+        }
+
+        /// <inheritdoc />
         public Task<List<Finding>> EnumerateByAmendmentAsync(string missionId, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(missionId)) return Task.FromResult(new List<Finding>());

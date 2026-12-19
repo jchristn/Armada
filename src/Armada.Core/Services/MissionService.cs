@@ -171,6 +171,11 @@ namespace Armada.Core.Services
         public FindingService Findings => _Context.Findings;
 
         /// <summary>
+        /// Goes on with work after the findings of its review were decided.
+        /// </summary>
+        public IReviewResumption ReviewResumption => _Context.ReviewResumption;
+
+        /// <summary>
         /// Changes plans that are in progress.
         /// </summary>
         public PlanAmendmentService PlanAmendments => _Context.PlanAmendments;
@@ -302,7 +307,8 @@ namespace Armada.Core.Services
             _Context.Logging = _Logging;
             _Context.Lineages = new LineageContext(_Database, _Settings, _Logging);
             _Context.PlanAmendments = new PlanAmendmentService(_Context);
-            _Context.Findings = new FindingService(_Database, _Logging) { Amendments = _Context.PlanAmendments };
+            _Context.Findings = new FindingService(_Database, _Logging) { Amendments = _Context.PlanAmendments, Guard = _Context.Lineages.Guard };
+            _Context.ReviewResumption = new DecidedReviewResumption(_Context);
             _Context.Pass = _Pass;
             _Context.PromptTemplates = _PromptTemplates;
             _Context.Settings = _Settings;

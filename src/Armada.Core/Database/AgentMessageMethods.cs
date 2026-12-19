@@ -78,6 +78,42 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public async Task<int> DeleteQuietAsync(string tenantId, DateTime beforeUtc, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(tenantId);
+            const string Quiet = "SELECT t.id FROM message_threads t WHERE t.tenant_id = @tenant AND t.state <> 'Frozen' AND COALESCE(t.last_message_utc, t.created_utc) < @before"
+                + " AND NOT EXISTS (SELECT 1 FROM agent_message_recipients r WHERE r.thread_id = t.id AND r.employee_id IS NOT NULL AND r.delivered_utc IS NULL)";
+            void Bind(DbCommand cmd)
+            {
+                _Sql.Add(cmd, "@tenant", tenantId);
+                _Sql.AddDate(cmd, "@before", beforeUtc);
+            }
+
+            int deleted = 0;
+            await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
+            {
+                List<string> threads = new List<string>();
+                using (DbCommand select = conn.CreateCommand())
+                {
+                    select.Transaction = tx;
+                    select.CommandText = Quiet + ";";
+                    Bind(select);
+                    using DbDataReader reader = await select.ExecuteReaderAsync(token).ConfigureAwait(false);
+                    while (await reader.ReadAsync(token).ConfigureAwait(false)) threads.Add(reader.GetString(0));
+                }
+
+                // By id: the test for unread messages reads the rows that the first statement deletes.
+                foreach (string thread in threads)
+                {
+                    await _Sql.ExecuteAsync(conn, tx, "DELETE FROM agent_message_recipients WHERE thread_id = @thread;", cmd => _Sql.Add(cmd, "@thread", thread), token).ConfigureAwait(false);
+                    deleted += await _Sql.ExecuteAsync(conn, tx, "DELETE FROM agent_messages WHERE thread_id = @thread;", cmd => _Sql.Add(cmd, "@thread", thread), token).ConfigureAwait(false);
+                    await _Sql.ExecuteAsync(conn, tx, "DELETE FROM message_threads WHERE id = @thread;", cmd => _Sql.Add(cmd, "@thread", thread), token).ConfigureAwait(false);
+                }
+            }, token).ConfigureAwait(false);
+            return deleted;
+        }
+
+        /// <inheritdoc />
         public async Task<bool> AppendAsync(AgentMessage message, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(message);

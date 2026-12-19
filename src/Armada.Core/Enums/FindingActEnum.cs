@@ -41,6 +41,11 @@ namespace Armada.Core.Enums
         /// <summary>
         /// The plan had been amended as often as it may be, or the amendment run could not be started. It waits for a decision.
         /// </summary>
-        AmendmentRefused
+        AmendmentRefused,
+
+        /// <summary>
+        /// The work had every review round it gets, so a manager decides the finding as a dispute.
+        /// </summary>
+        Escalated
     }
 }

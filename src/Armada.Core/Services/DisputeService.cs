@@ -205,6 +205,8 @@ namespace Armada.Core.Services
                 return dispute;
             }
 
+            string? problem = Outcomes == null ? null : await Outcomes.ProblemWithAsync(dispute, request.Decision.Value, token).ConfigureAwait(false);
+            if (problem != null) throw new ArgumentException(problem);
             dispute.State = DisputeStateEnum.Decided;
             dispute.Decision = request.Decision;
             dispute.DecisionReason = reason;
@@ -216,7 +218,7 @@ namespace Armada.Core.Services
             EscalationTelemetry.CountDispute(dispute.Decision.Value.ToString());
             _Logging.Info(_Header + "dispute over " + dispute.Id + " decided: " + dispute.Decision);
             Changed(dispute);
-            if (Outcomes != null) await Outcomes.ApplyAsync(dispute, token).ConfigureAwait(false);
+            await ApplyAsync(dispute, token).ConfigureAwait(false);
             await TellSideAsync(dispute, dispute.Author.EmployeeId, token).ConfigureAwait(false);
             await TellSideAsync(dispute, dispute.Addressee.EmployeeId, token).ConfigureAwait(false);
             return dispute;
@@ -314,6 +316,20 @@ namespace Armada.Core.Services
         #endregion
 
         #region Private-Methods
+
+        // The decision stands even when it cannot be carried out now: the sweep tries again.
+        private async Task ApplyAsync(Dispute dispute, CancellationToken token)
+        {
+            if (Outcomes == null) return;
+            try
+            {
+                await Outcomes.ApplyAsync(dispute, token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+            {
+                _Logging.Warn(_Header + "could not carry out the decision of " + dispute.Id + " yet: " + ex.Message);
+            }
+        }
 
         private async Task<bool> MoveUpAsync(Dispute dispute, Employee? next, string why, CancellationToken token)
         {

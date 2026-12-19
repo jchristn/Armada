@@ -140,8 +140,9 @@ These work in any mode and are what the onboarding service uses. See [REST_API.m
   (live links are closed), and holds the tenant's missions as `TenantSuspended`. A right password on such a tenant
   answers `403` with `AccountState` and `PortalUrl`, so apps can explain it.
 - Entitlements limit users, captains, Harbors, vessels, employees, executives, concurrent missions and retention days.
-  `FindingRetentionDays` and `MessageRetentionDays` keep settled findings and messages between employees for fewer days than
-  the server does; a plan never keeps them longer.
+  The server keeps findings, messages and consults for good. `FindingRetentionDays` deletes findings that many days after they
+  closed, with their history and their disputes. `MessageRetentionDays` deletes message threads that have been quiet for that
+  many days, and consults finished that long ago. Open findings, frozen threads and unread messages stay.
 - Usage, data export (7 days), and purge with a receipt. The Admiral purges a `PendingDeletion` tenant when its date
   passes, checking every 5 minutes.
 

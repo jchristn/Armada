@@ -68,6 +68,7 @@ namespace Armada.Server
                     {
                         await escalations.SweepAsync(stop).ConfigureAwait(false);
                         await disputes.SweepAsync(stop).ConfigureAwait(false);
+                        if (components.Mediation != null) await components.Mediation.SweepAsync(stop).ConfigureAwait(false);
                         await admiral.Waiting.SweepAsync(stop).ConfigureAwait(false);
                         await Task.Delay(SweepInterval, stop).ConfigureAwait(false);
                     }

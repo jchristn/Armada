@@ -71,7 +71,7 @@ namespace Armada.Core.Services
         }
 
         /// <inheritdoc />
-        public async Task<Finding> StartAsync(Finding finding, CancellationToken token = default)
+        public async Task<Finding> StartAsync(Finding finding, bool beyondLimit = false, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(finding);
             Mission? planner = String.IsNullOrEmpty(finding.SubjectMissionId) ? null : await _Database.Missions.ReadAsync(finding.SubjectMissionId, token).ConfigureAwait(false);
@@ -86,7 +86,7 @@ namespace Armada.Core.Services
                 return finding;
             }
 
-            if (await _Database.Findings.CountAmendmentsAsync(planner.Id, token).ConfigureAwait(false) >= MaxAmendments)
+            if (!beyondLimit && await _Database.Findings.CountAmendmentsAsync(planner.Id, token).ConfigureAwait(false) >= MaxAmendments)
             {
                 await findings.NoteAmendmentAsync(finding, null, "The plan was amended " + MaxAmendments + " times already. Somebody has to decide.", token).ConfigureAwait(false);
                 return finding;

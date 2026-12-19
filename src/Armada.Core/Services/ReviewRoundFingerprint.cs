@@ -48,12 +48,12 @@ namespace Armada.Core.Services
             return Hash(String.Join("\n", lines).Trim());
         }
 
-        private static string Plain(string? text)
+        internal static string Plain(string? text)
         {
             return String.IsNullOrWhiteSpace(text) ? "" : _Space.Replace(_Lines.Replace(text, "#"), " ").Trim().ToLowerInvariant();
         }
 
-        private static string Hash(string text)
+        internal static string Hash(string text)
         {
             return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
         }

@@ -195,6 +195,11 @@ namespace Armada.Server
         internal DisputeService Disputes { get; set; } = null!;
 
         /// <summary>
+        /// Takes over what the two sides of a finding cannot settle.
+        /// </summary>
+        internal FindingMediation? Mediation { get; set; } = null;
+
+        /// <summary>
         /// Findings.
         /// </summary>
         internal FindingService Findings { get; set; } = null!;

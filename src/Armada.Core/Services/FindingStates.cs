@@ -71,6 +71,8 @@ namespace Armada.Core.Services
                     return from == FindingStateEnum.Answered && (to == FindingStateEnum.Reopened || to == FindingStateEnum.Disputed);
                 case FindingActEnum.Decided:
                     return from == FindingStateEnum.Disputed && (to == FindingStateEnum.Reopened || to == FindingStateEnum.Closed);
+                case FindingActEnum.Escalated:
+                    return AwaitsAnswer(from) && to == FindingStateEnum.Disputed;
                 case FindingActEnum.AmendmentStarted:
                 case FindingActEnum.AmendmentRefused:
                     return AwaitsAnswer(from) && to == from;

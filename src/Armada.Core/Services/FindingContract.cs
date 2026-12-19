@@ -83,6 +83,23 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// The unsettled findings about the change that a review judged: its own and those of the rounds before it.
+        /// </summary>
+        /// <param name="review">The review.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The findings, oldest first.</returns>
+        /// <exception cref="ArgumentNullException">review is null.</exception>
+        public async Task<List<Finding>> RaisedAboutSameWorkAsync(Mission review, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(review);
+            if (String.IsNullOrEmpty(review.VoyageId)) return new List<Finding>();
+            HashSet<string> chain = UpstreamIds(review, await _Database.Missions.EnumerateByVoyageAsync(review.VoyageId, token).ConfigureAwait(false));
+            chain.Add(review.Id);
+            return (await _Database.Findings.EnumerateByVoyageAsync(review.VoyageId, true, MaxFindings, token).ConfigureAwait(false))
+                .Where(f => f.SubjectKind == FindingSubjectKindEnum.Change && f.AuthorMissionId != null && chain.Contains(f.AuthorMissionId)).ToList();
+        }
+
+        /// <summary>
         /// Whether a duty reviews the work of another and so raises findings about it.
         /// </summary>
         /// <param name="duty">Duty.</param>
@@ -150,6 +167,44 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// The decision a manager or a person made about the same finding in this lineage, or null.
+        /// </summary>
+        /// <param name="finding">The finding somebody wants to raise.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The decided dispute, or null.</returns>
+        /// <exception cref="ArgumentNullException">finding is null.</exception>
+        public async Task<Dispute?> FindDecisionAsync(Finding finding, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(finding);
+            if (String.IsNullOrEmpty(finding.LineageId)) return null;
+            return await _Database.Disputes.FindDecidedAsync(finding.TenantId, finding.LineageId, FindingIdentity.KeyOf(finding), token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// The findings of a submission that repeat one a manager already decided (DisputeDecided).
+        /// </summary>
+        /// <param name="mission">The review.</param>
+        /// <param name="findings">What it wants to raise.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>One problem for each, empty when there are none.</returns>
+        /// <exception cref="ArgumentNullException">An argument is null.</exception>
+        public async Task<List<string>> CheckRepeatedAsync(Mission mission, IReadOnlyList<StageFinding> findings, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(mission);
+            ArgumentNullException.ThrowIfNull(findings);
+            List<string> problems = new List<string>();
+            if (String.IsNullOrEmpty(mission.LineageId)) return problems;
+            foreach (StageFinding finding in findings)
+            {
+                Dispute? decided = await _Database.Disputes.FindDecidedAsync(mission.TenantId, mission.LineageId, FindingIdentity.KeyOf(FindingSubjectKindEnum.Change, finding.File, finding.Scenario), token).ConfigureAwait(false);
+                if (decided != null)
+                    problems.Add(DisputeDecidedException.ErrorCode + ": finding " + decided.Id + " says the same and was decided (" + decided.Decision + "): " + Short(decided.DecisionReason ?? "", 300) + " Leave it out and follow the decision.");
+            }
+
+            return problems;
+        }
+
+        /// <summary>
         /// What is wrong with an answer to a finding, or null.
         /// </summary>
         /// <param name="finding">Finding.</param>
@@ -211,7 +266,8 @@ namespace Armada.Core.Services
             ArgumentNullException.ThrowIfNull(mission);
             List<Finding> owed = await OwedAsync(mission, token).ConfigureAwait(false);
             List<Finding> check = await ToVerifyAsync(mission, token).ConfigureAwait(false);
-            if (owed.Count == 0 && check.Count == 0) return null;
+            List<Finding> decided = await DecidedAsync(mission, token).ConfigureAwait(false);
+            if (owed.Count == 0 && check.Count == 0 && decided.Count == 0) return null;
             StringBuilder text = new StringBuilder();
             if (owed.Count > 0)
             {
@@ -256,6 +312,18 @@ namespace Armada.Core.Services
                     .Append("A finding you reopen needs no second entry among your findings.\n\n");
             }
 
+            if (decided.Count > 0)
+            {
+                text.Append("## Findings a manager decided\n\nThe decision binds you and the builder. Do not raise one of them again, and do not block the work over one that was overruled.\n\n");
+                foreach (Finding finding in decided)
+                {
+                    Append(text, finding);
+                    text.Append("  Decision: ").Append(finding.DisputeUpheld == true ? "upheld, so it must be fixed" : finding.DisputeUpheld == false ? "overruled" : "the fault lies elsewhere; see " + finding.DuplicateOfFindingId).Append(".\n");
+                }
+
+                text.Append('\n');
+            }
+
             return text.ToString();
         }
 
@@ -288,6 +356,17 @@ namespace Armada.Core.Services
 
         #region Private-Methods
 
+        // For a reviewer: the findings about this work, its own earlier attempts included, whose dispute is decided.
+        private async Task<List<Finding>> DecidedAsync(Mission mission, CancellationToken token)
+        {
+            if (String.IsNullOrEmpty(mission.VoyageId) || !Reviews(DutyResolver.Of(mission))) return new List<Finding>();
+            List<Finding> decided = await _Database.Findings.EnumerateDecidedByVoyageAsync(mission.VoyageId, MaxFindings, token).ConfigureAwait(false);
+            if (decided.Count == 0) return decided;
+            HashSet<string> chain = UpstreamIds(mission, await _Database.Missions.EnumerateByVoyageAsync(mission.VoyageId, token).ConfigureAwait(false));
+            chain.Add(mission.Id);
+            return decided.Where(f => f.AuthorMissionId != null && chain.Contains(f.AuthorMissionId)).ToList();
+        }
+
         private async Task<List<Finding>> UpstreamAsync(Mission mission, CancellationToken token)
         {
             List<Finding> unsettled = await _Database.Findings.EnumerateByVoyageAsync(mission.VoyageId!, true, MaxFindings, token).ConfigureAwait(false);
@@ -310,6 +389,7 @@ namespace Armada.Core.Services
             text.Append(Short(finding.Scenario, _MaxScenario));
             if (!String.IsNullOrWhiteSpace(finding.RequiredFix)) text.Append(" Required fix: ").Append(Short(finding.RequiredFix, _MaxScenario));
             if (finding.State == FindingStateEnum.Reopened && !String.IsNullOrWhiteSpace(finding.VerificationEvidence)) text.Append(" Reopened because: ").Append(Short(finding.VerificationEvidence, _MaxScenario));
+            if (finding.State == FindingStateEnum.Reopened && finding.DisputeUpheld == true) text.Append(" A manager upheld it, so it must be fixed.");
             text.Append('\n');
         }
 

@@ -51,6 +51,11 @@ namespace Armada.Core.Services
         public IManagementTurns? Turns { get; set; } = null;
 
         /// <summary>
+        /// Carries out the answers to what Armada raised itself, or null.
+        /// </summary>
+        public IEscalationOutcomes? Outcomes { get; set; } = null;
+
+        /// <summary>
         /// Called after each change, for clients that listen.
         /// </summary>
         public Action<EscalationChange>? OnChanged { get; set; } = null;
@@ -65,6 +70,9 @@ namespace Armada.Core.Services
         #region Private-Members
 
         private const string _Header = "[ManagerEscalationService] ";
+        private const string _FindingKey = "finding:";
+        internal const string AmendOnceMore = "Amend the plan once more";
+        internal const string KeepPlan = "Keep the plan";
         private const int _MaxSweep = 500;
         private readonly DatabaseDriver _Database;
         private readonly IMissionWaiting? _Waiting;
@@ -242,6 +250,7 @@ namespace Armada.Core.Services
             _Logging.Info(_Header + escalation.Id + " answered by " + (escalation.AnsweredByEmployeeId ?? escalation.AnsweredByUserId));
             Changed(escalation);
             if (!String.IsNullOrEmpty(escalation.LineageId)) await _Guard.RecordAnswerAsync(escalation.TenantId, escalation.LineageId, escalation.QuestionKey, token).ConfigureAwait(false);
+            await CarryOutAsync(escalation, token).ConfigureAwait(false);
             await DeliverAnswerAsync(escalation, token).ConfigureAwait(false);
             return escalation;
         }
@@ -398,42 +407,48 @@ namespace Armada.Core.Services
         {
             ArgumentNullException.ThrowIfNull(trip);
             string about = trip.Guard + " " + trip.Subject;
-            string key = KeyOf("guard " + about);
-            Escalation? open = String.IsNullOrEmpty(trip.EmployeeId) ? null
-                : (await _Database.Escalations.EnumerateSameAsync(trip.TenantId, trip.EmployeeId, trip.LineageId, null, key, token).ConfigureAwait(false)).FirstOrDefault(e => e.State == EscalationStateEnum.Open);
-            if (open != null) return open.Id;
-
             Employee? employee = String.IsNullOrEmpty(trip.EmployeeId) ? null : await _Database.Employees.ReadAsync(trip.EmployeeId, token).ConfigureAwait(false);
-            Employee? holder = Turns == null || employee == null ? null
-                : String.IsNullOrEmpty(trip.OtherEmployeeId) || trip.OtherEmployeeId == employee.Id ? await _Line.FirstAsync(trip.TenantId, employee.Id, trip.LineageId, token).ConfigureAwait(false)
-                : await _Line.CommonAsync(trip.TenantId, employee.Id, trip.OtherEmployeeId, trip.LineageId, token).ConfigureAwait(false);
-            Lineage? lineage = String.IsNullOrEmpty(trip.LineageId) ? null : await _Database.Lineages.ReadAsync(trip.LineageId, token).ConfigureAwait(false);
-            DateTime now = _UtcNow();
-            Escalation escalation = new Escalation
+            return await RaiseOwnAsync(new Escalation
             {
                 TenantId = trip.TenantId,
                 Question = Clip("The guard " + trip.Guard + " stopped work" + (employee == null ? "" : " of " + employee.Name) + ". " + trip.Detail + " What should happen now?", MaxTextLength),
                 Context = String.IsNullOrEmpty(trip.Subject) ? null : "It is about " + trip.Subject + ".",
-                Severity = EscalationSeverityEnum.High,
-                Level = ManagerLine.LevelOf(holder),
-                HolderEmployeeId = holder?.Id,
-                HeldSinceUtc = now,
-                UserId = lineage?.People.FirstOrDefault()?.UserId,
-                QuestionKey = key,
-                EmployeeId = employee?.Id,
-                RevisionId = employee?.CurrentRevisionId,
-                ExecutiveId = await _Line.ExecutiveAsync(trip.TenantId, employee?.Id, trip.LineageId, token).ConfigureAwait(false),
-                LineageId = trip.LineageId,
-                ObjectiveId = lineage?.RootKind == LineageRootKindEnum.Objective ? lineage.RootReference : null,
-                TriggerKind = WorkTriggerKindEnum.Employee,
-                CreatedUtc = now,
-                LastUpdateUtc = now
+                QuestionKey = KeyOf("guard " + about),
+                LineageId = trip.LineageId
+            }, employee, trip.OtherEmployeeId, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Ask the common manager of a finding's author and its addressee, or a person when there is none, what becomes of a
+        /// plan that nobody amends any more. One that is open about the same finding is returned.
+        /// </summary>
+        /// <param name="finding">The finding about the plan.</param>
+        /// <param name="reason">Why no further amendment is made.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Id of the escalation.</returns>
+        /// <exception cref="ArgumentNullException">finding is null.</exception>
+        public async Task<string> RaiseAsync(Finding finding, string reason, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(finding);
+            Employee? planner = String.IsNullOrEmpty(finding.AddresseeEmployeeId) ? null : await _Database.Employees.ReadAsync(finding.AddresseeEmployeeId, token).ConfigureAwait(false);
+            List<EscalationOption> options = new List<EscalationOption>
+            {
+                new EscalationOption { Label = AmendOnceMore, Detail = "The planner gets another run for this finding." },
+                // A finding that a manager upheld must be fixed, so the plan cannot stay as it is.
+                finding.DisputeUpheld == true ? new EscalationOption { Label = "Leave the slices waiting", Detail = "Nothing changes until somebody answers the finding." }
+                    : new EscalationOption { Label = KeepPlan, Detail = "The finding is rejected and the slices it held go on." }
             };
-            await _Database.Escalations.CreateAsync(escalation, new EscalationStep { Step = EscalationStepEnum.Raised, ByEmployeeId = employee?.Id, ToEmployeeId = holder?.Id, CreatedUtc = now }, token).ConfigureAwait(false);
-            _Logging.Info(_Header + "the guard " + trip.Guard + " raised " + escalation.Id + " to " + (holder?.Id ?? "a person"));
-            EscalationTelemetry.Count(false, escalation.Level, EscalationStepEnum.Raised);
-            await ArrivedAsync(escalation, employee, holder, null, token).ConfigureAwait(false);
-            return escalation.Id;
+            return await RaiseOwnAsync(new Escalation
+            {
+                TenantId = finding.TenantId,
+                Question = Clip("A finding says the plan is wrong, and slices wait for an answer. " + reason + " What should happen now?", MaxTextLength),
+                Context = Clip("Finding " + finding.Id + (finding.AuthorEmployeeName == null ? "" : " by " + finding.AuthorEmployeeName) + ": " + finding.Scenario, MaxTextLength),
+                Options = options,
+                QuestionKey = QuestionKeyOf(finding),
+                LineageId = finding.LineageId,
+                VoyageId = finding.VoyageId,
+                UserId = finding.AuthorUserId
+            }, planner, finding.AuthorEmployeeId, token).ConfigureAwait(false);
         }
 
         #endregion
@@ -533,6 +548,48 @@ namespace Armada.Core.Services
 
             if (why != null) text.Append("\nIt came up to you: ").Append(why);
             return text.Append("\nIf your authority covers it, answer with answer_escalation, escalationId ").Append(escalation.Id).Append(" and an option number or an answer. If not, pass it up with passUp true and a reason.").ToString();
+        }
+
+        private async Task<string> RaiseOwnAsync(Escalation escalation, Employee? employee, string? otherEmployeeId, CancellationToken token)
+        {
+            Escalation? open = employee == null ? null
+                : (await _Database.Escalations.EnumerateSameAsync(escalation.TenantId, employee.Id, escalation.LineageId, null, escalation.QuestionKey, token).ConfigureAwait(false)).FirstOrDefault(e => e.State == EscalationStateEnum.Open);
+            if (open != null) return open.Id;
+            Employee? holder = Turns == null || employee == null ? null
+                : String.IsNullOrEmpty(otherEmployeeId) || otherEmployeeId == employee.Id ? await _Line.FirstAsync(escalation.TenantId, employee.Id, escalation.LineageId, token).ConfigureAwait(false)
+                : await _Line.CommonAsync(escalation.TenantId, employee.Id, otherEmployeeId, escalation.LineageId, token).ConfigureAwait(false);
+            Lineage? lineage = String.IsNullOrEmpty(escalation.LineageId) ? null : await _Database.Lineages.ReadAsync(escalation.LineageId, token).ConfigureAwait(false);
+            DateTime now = _UtcNow();
+            escalation.Severity = EscalationSeverityEnum.High;
+            escalation.Level = ManagerLine.LevelOf(holder);
+            escalation.HolderEmployeeId = holder?.Id;
+            escalation.HeldSinceUtc = now;
+            escalation.UserId ??= lineage?.People.FirstOrDefault()?.UserId;
+            escalation.EmployeeId = employee?.Id;
+            escalation.RevisionId = employee?.CurrentRevisionId;
+            escalation.ExecutiveId = await _Line.ExecutiveAsync(escalation.TenantId, employee?.Id, escalation.LineageId, token).ConfigureAwait(false);
+            escalation.ObjectiveId = lineage?.RootKind == LineageRootKindEnum.Objective ? lineage.RootReference : null;
+            escalation.TriggerKind = WorkTriggerKindEnum.Employee;
+            escalation.CreatedUtc = now;
+            escalation.LastUpdateUtc = now;
+            await _Database.Escalations.CreateAsync(escalation, new EscalationStep { Step = EscalationStepEnum.Raised, ByEmployeeId = employee?.Id, ToEmployeeId = holder?.Id, CreatedUtc = now }, token).ConfigureAwait(false);
+            _Logging.Info(_Header + "Armada raised " + escalation.Id + " to " + (holder?.Id ?? "a person"));
+            EscalationTelemetry.Count(false, escalation.Level, EscalationStepEnum.Raised);
+            await ArrivedAsync(escalation, employee, holder, null, token).ConfigureAwait(false);
+            return escalation.Id;
+        }
+
+        private async Task CarryOutAsync(Escalation escalation, CancellationToken token)
+        {
+            if (Outcomes == null) return;
+            try
+            {
+                await Outcomes.AnsweredAsync(escalation, token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+            {
+                _Logging.Warn(_Header + "could not carry out the answer to " + escalation.Id + ": " + ex.Message);
+            }
         }
 
         private async Task DeliverAnswerAsync(Escalation escalation, CancellationToken token)
@@ -666,6 +723,22 @@ namespace Armada.Core.Services
         }
 
         // What makes it the same question: its words, in any case and with any punctuation.
+        /// <summary>
+        /// The question key of the escalation about a finding.
+        /// </summary>
+        internal static string QuestionKeyOf(Finding finding)
+        {
+            return _FindingKey + finding.Id;
+        }
+
+        /// <summary>
+        /// The finding an escalation is about, or null.
+        /// </summary>
+        internal static string? FindingIdOf(Escalation escalation)
+        {
+            return escalation.QuestionKey != null && escalation.QuestionKey.StartsWith(_FindingKey, StringComparison.Ordinal) ? escalation.QuestionKey.Substring(_FindingKey.Length) : null;
+        }
+
         internal static string KeyOf(string question)
         {
             string words = String.Join(' ', new string(question.ToLowerInvariant().Select(c => Char.IsLetterOrDigit(c) ? c : ' ').ToArray()).Split(' ', StringSplitOptions.RemoveEmptyEntries));

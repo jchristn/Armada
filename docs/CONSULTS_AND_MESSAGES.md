@@ -80,6 +80,7 @@ A message is checked in this order, and a consult in the same order without the 
 | A freeze holds the sender, the lineage or a recipient | `Frozen` |
 | No line to a recipient | `NoLine` |
 | More than `guards.hopLimit` (8) steps since a person or a trigger started the work | `GuardTripped` |
+| A guard holds the thread: the two employees went back and forth with nothing new (`PingPong`). It opens again when a person writes in it | `Frozen` |
 | The thread is closed | `ThreadClosed` |
 | More than `guards.threadSize` (200) messages in the thread. The thread is closed | `GuardTripped` |
 | More than `guards.sendRate` (30) messages and consults of one employee in a minute | `GuardTripped` |

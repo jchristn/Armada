@@ -66,6 +66,41 @@ namespace Armada.Core.Database.Interfaces
         Task<List<Finding>> EnumerateUnsettledByLineageAsync(string lineageId, int limit, CancellationToken token = default);
 
         /// <summary>
+        /// Every finding of some lineages, oldest first.
+        /// </summary>
+        /// <param name="lineageIds">Lineages.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The findings.</returns>
+        Task<List<Finding>> EnumerateByLineagesAsync(IReadOnlyList<string> lineageIds, CancellationToken token = default);
+
+        /// <summary>
+        /// The findings of a voyage whose dispute was decided, oldest first.
+        /// </summary>
+        /// <param name="voyageId">Voyage.</param>
+        /// <param name="limit">Most findings.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The findings.</returns>
+        Task<List<Finding>> EnumerateDecidedByVoyageAsync(string voyageId, int limit, CancellationToken token = default);
+
+        /// <summary>
+        /// Findings in dispute that no open dispute belongs to: it was never opened, or its decision was not carried out, because
+        /// the Admiral stopped in between.
+        /// </summary>
+        /// <param name="limit">Most findings.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The findings.</returns>
+        Task<List<Finding>> EnumerateStrandedDisputesAsync(int limit, CancellationToken token = default);
+
+        /// <summary>
+        /// Delete the closed findings of a tenant, with their history and their disputes, that closed before a time.
+        /// </summary>
+        /// <param name="tenantId">Tenant.</param>
+        /// <param name="beforeUtc">Closed before then (UTC).</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Findings deleted.</returns>
+        Task<int> DeleteClosedAsync(string tenantId, DateTime beforeUtc, CancellationToken token = default);
+
+        /// <summary>
         /// The findings that a planner's amendment run was started for.
         /// </summary>
         /// <param name="missionId">Id of the amendment run.</param>

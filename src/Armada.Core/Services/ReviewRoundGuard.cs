@@ -52,14 +52,28 @@ namespace Armada.Core.Services
             }
 
             if (same < 2) return null;
+            await _Artifacts.StoreForHandoffAsync(judge, token).ConfigureAwait(false);
             return await _Guard.TestAsync(Check(GuardEnum.NoProgress, judge, worker, same, "The last " + same + " review rounds found the same and judged the same diff."), token).ConfigureAwait(false);
+        }
+
+        // Whether this review objects only to answers that it turned into disputes, and finds nothing else that blocks.
+        internal async Task<bool> OnlyDisputesLeftAsync(Mission judge, CancellationToken token)
+        {
+            FindingContract contract = new FindingContract(_Database);
+            List<Finding> argued = await contract.ToVerifyAsync(judge, token).ConfigureAwait(false);
+            if (!argued.Any(f => f.Severity == HandoffFindingSeverityEnum.Blocking && FindingStates.AfterObjection(f.Disposition) == FindingStateEnum.Disputed)) return false;
+            await _Artifacts.StoreForHandoffAsync(judge, token).ConfigureAwait(false);
+            List<Finding> left = (await contract.RaisedAboutSameWorkAsync(judge, token).ConfigureAwait(false)).Where(f => f.Severity == HandoffFindingSeverityEnum.Blocking).ToList();
+            return left.Any(f => f.State == FindingStateEnum.Disputed) && !left.Any(f => FindingStates.AwaitsAnswer(f.State));
         }
 
         // Records the trip when the work has had every round it gets and nobody else can take it.
         internal async Task RoundsSpentAsync(Mission judge, Mission worker, int rounds, CancellationToken token)
         {
-            if (await AppliesAsync(judge, token).ConfigureAwait(false))
-                await _Guard.TestAsync(Check(GuardEnum.ReviewRounds, judge, worker, rounds + 1, "The work was reworked " + rounds + " times and " + (judge.EmployeeName ?? "its reviewer") + " still rejects it."), token).ConfigureAwait(false);
+            if (!await AppliesAsync(judge, token).ConfigureAwait(false)) return;
+            // The findings of this last round are what the dispute is about.
+            await _Artifacts.StoreForHandoffAsync(judge, token).ConfigureAwait(false);
+            await _Guard.TestAsync(Check(GuardEnum.ReviewRounds, judge, worker, rounds + 1, "The work was reworked " + rounds + " times and " + (judge.EmployeeName ?? "its reviewer") + " still rejects it."), token).ConfigureAwait(false);
         }
 
         private static GuardCheck Check(GuardEnum guard, Mission judge, Mission worker, long used, string detail)

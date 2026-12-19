@@ -122,6 +122,16 @@ namespace Armada.Core.Database
             }, " ORDER BY decided_utc DESC, id", 1, token).ConfigureAwait(false)).FirstOrDefault();
         }
 
+        /// <inheritdoc />
+        public async Task<long> CountByLineagesAsync(IReadOnlyList<string> lineageIds, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(lineageIds);
+            long count = 0;
+            foreach (string[] batch in lineageIds.Chunk(LineageIdSql.MaxIds))
+                count += await _Sql.ScalarLongAsync("SELECT COUNT(*) FROM disputes WHERE lineage_id IN (" + LineageIdSql.Names(batch) + ");", cmd => LineageIdSql.Bind(_Sql, cmd, batch), token).ConfigureAwait(false);
+            return count;
+        }
+
         private Task<List<Dispute>> QueryAsync(string where, Action<DbCommand>? bind, string orderBy, int limit, CancellationToken token)
         {
             return _Sql.QueryAsync("SELECT " + _Columns + " FROM disputes WHERE " + where + orderBy + " " + _Sql.Page(0, limit) + ";", bind, Map, token);

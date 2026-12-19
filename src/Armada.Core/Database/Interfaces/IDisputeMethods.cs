@@ -62,5 +62,13 @@ namespace Armada.Core.Database.Interfaces
         /// <param name="token">Cancellation token.</param>
         /// <returns>The dispute, or null.</returns>
         Task<Dispute?> FindDecidedAsync(string? tenantId, string? lineageId, string findingKey, CancellationToken token = default);
+
+        /// <summary>
+        /// How many disputes there were in some lineages.
+        /// </summary>
+        /// <param name="lineageIds">Lineages.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The count.</returns>
+        Task<long> CountByLineagesAsync(IReadOnlyList<string> lineageIds, CancellationToken token = default);
     }
 }

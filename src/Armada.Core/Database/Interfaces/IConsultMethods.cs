@@ -79,5 +79,14 @@ namespace Armada.Core.Database.Interfaces
         /// <param name="token">Cancellation token.</param>
         /// <returns>The count.</returns>
         Task<long> CountSinceAsync(string askerEmployeeId, DateTime sinceUtc, CancellationToken token = default);
+
+        /// <summary>
+        /// Delete the finished consults of a tenant that are older than a time.
+        /// </summary>
+        /// <param name="tenantId">Tenant.</param>
+        /// <param name="beforeUtc">Finished before then (UTC).</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Consults deleted.</returns>
+        Task<int> DeleteFinishedAsync(string tenantId, DateTime beforeUtc, CancellationToken token = default);
     }
 }

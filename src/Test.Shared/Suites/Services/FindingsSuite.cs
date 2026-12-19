@@ -48,7 +48,8 @@ namespace Test.Shared.Suites.Services
             HashSet<string> allowed = new HashSet<string>
             {
                 "Open Disposed Answered", "Open Disposed Closed", "Reopened Disposed Answered", "Reopened Disposed Closed", "Answered Verified Closed", "Answered Reopened Reopened",
-                "Answered Reopened Disputed", "Disputed Decided Reopened", "Disputed Decided Closed", "Open AmendmentStarted Open", "Reopened AmendmentStarted Reopened", "Open AmendmentRefused Open", "Reopened AmendmentRefused Reopened"
+                "Answered Reopened Disputed", "Disputed Decided Reopened", "Disputed Decided Closed", "Open AmendmentStarted Open", "Reopened AmendmentStarted Reopened", "Open AmendmentRefused Open", "Reopened AmendmentRefused Reopened",
+                "Open Escalated Disputed", "Reopened Escalated Disputed"
             };
             foreach (FindingStateEnum from in Enum.GetValues<FindingStateEnum>())
                 foreach (FindingActEnum act in Enum.GetValues<FindingActEnum>())

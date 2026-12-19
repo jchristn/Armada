@@ -43,20 +43,21 @@ armada escalation answer esc_abc123 "Use 9090 and tell the proxy team"
 
 ## Disputes
 
-A dispute opens when the author of a blocking finding and the employee it was addressed to still disagree after one
-rebuttal. It has the id of its finding (`fnd_`). The holder is the lowest manager the two have in common that runs turns, and
+A dispute opens when the author of a [finding](FEEDBACK.md) does not accept that it was rejected, or that a blocking one was
+deferred. The blocking findings that are left when the review rounds run out become disputes too. It has the id of its
+finding (`fnd_`). The holder is the lowest manager the two have in common that runs turns, and
 never one of the two. For employees outside the tree it is the executive that started the lineage. Without a common manager,
 a person decides.
 
 | Decision | Effect |
 |---|---|
-| `Uphold` | The finding stands and must be dealt with |
-| `Overrule` | The finding is dropped |
-| `AmendPlan`, `AmendSpecification` | Neither side is right: the plan or the specification changes |
+| `Uphold` | The finding stands and must be fixed. A failed review sends the work back to its builder for one round |
+| `Overrule` | The finding is closed. A failed review runs again |
+| `AmendPlan`, `AmendSpecification` | Neither side is right. A blocking finding about the plan or the specification takes its place; the planner gets a run to change the plan. Refused when the work has none |
 | `Escalate` | The manager passes it to the next level. A person cannot |
 
 Every decision needs a reason, which both employees read. It is decided once: a second decision, or the same finding raised
-again in the same lineage, is refused with `DisputeDecided`. The service time is the one of escalations.
+again in the same lineage, is refused with `DisputeDecided`. Work goes on only when no other finding of its review is in dispute. The service time is the one of escalations.
 
 Read disputes with `POST /api/v1/disputes/enumerate`, `GET /api/v1/disputes/{id}`, `get_dispute`, `enumerate` with
 `entityType: "disputes"`, or `armada dispute list`. Decide with `POST /api/v1/disputes/{id}/decide`, `decide_dispute`, or

@@ -91,10 +91,14 @@ namespace Armada.Core.Services
 
             if (worker == null) return Unavailable("Automatic Judge rework is unavailable because the reviewed Worker could not be found in the dependency chain.");
 
-            ReviewRoundGuard rounding = new ReviewRoundGuard(_Database, _Context.Lineages.Guard, new HandoffArtifactService(_Database, _Logging));
+            ReviewRoundGuard rounding = new ReviewRoundGuard(_Database, _Context.Lineages.Guard, new HandoffArtifactService(_Database, _Logging, _Context.Findings));
             bool automatic = !operatorRestart && landingConflict == null;
             if (automatic)
             {
+                // AG-7.6: what both sides argue over is not worth another round. The decision starts the work again.
+                if (await rounding.OnlyDisputesLeftAsync(judge, token).ConfigureAwait(false))
+                    return Unavailable("Every blocking finding of this review is in dispute. The work goes on when a manager or a person has decided them.");
+
                 // AG-7.11: rounds that find the same in the same diff stop here, before another captain repeats them.
                 GuardEvent? noProgress = await rounding.TestProgressAsync(judge, worker, byId, token).ConfigureAwait(false);
                 if (noProgress != null) return Unavailable(noProgress.Detail);

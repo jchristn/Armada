@@ -156,5 +156,15 @@ namespace Armada.Core.Database.Interfaces
         /// <param name="token">Cancellation token.</param>
         /// <returns>The hop, or 0.</returns>
         Task<int> ReadHighestHopAsync(string turnId, CancellationToken token = default);
+
+        /// <summary>
+        /// Delete the threads of a tenant whose last message is older than a time, with their messages. A frozen thread, and one
+        /// with a message that an employee has not read yet, stays.
+        /// </summary>
+        /// <param name="tenantId">Tenant.</param>
+        /// <param name="beforeUtc">Quiet since before then (UTC).</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Messages deleted.</returns>
+        Task<int> DeleteQuietAsync(string tenantId, DateTime beforeUtc, CancellationToken token = default);
     }
 }

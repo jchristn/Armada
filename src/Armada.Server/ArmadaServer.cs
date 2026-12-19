@@ -1030,7 +1030,7 @@ namespace Armada.Server
             AgentTaskWiring.Apply(_Components, missionService.Lineages);
             ContactWiring.Apply(_Components, missionService.Lineages, admiralService.Turns);
             EscalationWiring.Apply(_Components, admiralService, pushNotifications, missionService.Lineages.Guard, missionService.Lineages.Events as WebSocketLineageEvents);
-            FindingWiring.Apply(_Components, missionService.Findings);
+            FindingWiring.Apply(_Components, missionService);
 
             Routes.RegisterRoutes();
             Routes.MarkExperimentalRoutes();

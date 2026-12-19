@@ -122,6 +122,22 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public async Task<int> DeleteFinishedAsync(string tenantId, DateTime beforeUtc, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(tenantId);
+            int deleted = 0;
+            await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
+            {
+                deleted = await _Sql.ExecuteAsync(conn, tx, "DELETE FROM consults WHERE tenant_id = @tenant AND completed_utc < @before AND NOT (" + _Unfinished + ");", cmd =>
+                {
+                    _Sql.Add(cmd, "@tenant", tenantId);
+                    _Sql.AddDate(cmd, "@before", beforeUtc);
+                }, token).ConfigureAwait(false);
+            }, token).ConfigureAwait(false);
+            return deleted;
+        }
+
+        /// <inheritdoc />
         public async Task<bool> UpdateAsync(Consult consult, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(consult);

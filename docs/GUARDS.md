@@ -49,8 +49,8 @@ explain`. The limit is the setting to change.
 | `ConsultStack` | `consultStack` 2 | Consults in progress within one run | Refuses the consult |
 | `ConsultTime` | `consultTime` 10 minutes | Time one consult takes | Closes it as unanswered |
 | `RepeatEscalation` | `repeatEscalation` 1 | The same question from the same run | Returns the escalation that is open |
-| `ReviewRounds` | `judgeReworkRounds` 2 | Review and rework rounds on one piece of work | Ends the rounds and escalates, when no other captain can take the work |
-| `NoProgress` | `noProgress` 2 | Review rounds in a row with the same findings on the same diff | Ends the rounds and escalates |
+| `ReviewRounds` | `judgeReworkRounds` 2 | Review and rework rounds on one piece of work | Ends the rounds when no other captain can take the work. Each blocking finding still open becomes a [dispute](ESCALATIONS.md#disputes); with none, an escalation |
+| `NoProgress` | `noProgress` 2 | Review rounds in a row with the same findings on the same diff | Ends the rounds, with disputes or an escalation as for `ReviewRounds` |
 | `PingPong` | `pingPong` 6 | Exchanges between two employees on one subject with nothing new | Freezes the thread and escalates |
 | `ThreadSize` | `threadSize` 200 | Messages in one thread | Closes the thread and escalates |
 | `SendRate` | `sendRate` 30 a minute | Messages and consults of one employee | Refuses until the minute passes |

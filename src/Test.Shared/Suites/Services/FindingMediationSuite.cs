@@ -1,0 +1,421 @@
+namespace Test.Shared.Suites.Services
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+    using System.Threading.Tasks;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+    using Armada.Core.Services;
+    using SyslogLogging;
+    using Test.Shared.Infrastructure;
+    using Touchstone.Core;
+    using static Test.Shared.Infrastructure.Asserts;
+
+    /// <summary>
+    /// Findings joined to disputes, escalations, guards, retrospectives and retention (AG-7.6, AG-7.7, AG-7.11, AG-7.13, AG-7.17).
+    /// </summary>
+    public sealed class FindingMediationSuite : IArmadaTestSuite
+    {
+        private const string SuiteId = "Services.FindingMediation";
+
+        /// <inheritdoc />
+        public TestSuiteDescriptor Build()
+        {
+            return new TestSuiteDescriptor(SuiteId, "Findings, disputes and escalations together", new List<TestCaseDescriptor>
+            {
+                Case("upheld", "A rejected finding that is reopened goes to the common manager, whose decision binds both; the same finding is refused afterwards", TestTags.Positive, UpheldAsync),
+                Case("upheld_rework", "Upheld over a failed review: the work goes back to its builder with the finding to fix", TestTags.Positive, ReworkAsync),
+                Case("overruled_review", "Overruled over a failed review: the review runs again and reads the decision", TestTags.Positive, OverruledAsync),
+                Case("last_dispute_first", "Work goes on only when no other finding of the review is in dispute", TestTags.Negative, LastAsync),
+                Case("amend_plan", "A decision that the plan is at fault files a blocking finding about the plan and starts its amendment", TestTags.Positive, AmendPlanAsync),
+                Case("amend_without_plan", "Without a plan that decision is refused before it is stored", TestTags.Negative, AmendNothingAsync),
+                Case("plan_escalates", "A plan amended twice becomes a question with two options, and the answer is carried out", TestTags.Positive, PlanEscalatesAsync),
+                Case("rounds_spent", "Spent review rounds become disputes over the open findings, and a question when the review named none", TestTags.Positive, RoundsAsync),
+                Case("only_disputes_left", "A review that objects only to a rejected finding gets a dispute in place of another round", TestTags.Positive, OnlyDisputesAsync),
+                Case("stopped_halfway", "A dispute that was never opened and a decision that was not carried out are finished by the sweep", TestTags.Positive, SweepAsync),
+                Case("ping_pong", "Two employees that answer and reopen one finding are stopped at the limit; a person is not", TestTags.Negative, PingPongAsync),
+                Case("retrospective", "The retrospective counts findings by what became of them, with disputes and escalations", TestTags.Positive, FeedbackAsync),
+                Case("retention", "A plan's days delete closed findings, quiet threads and finished consults of that tenant only", TestTags.Positive, RetentionAsync)
+            });
+        }
+
+        private static async Task UpheldAsync(Rig rig)
+        {
+            List<Mission> chain = await rig.ChainAsync();
+            Finding finding = await rig.DisputedAsync(chain);
+            Dispute dispute = (await rig.Db.Disputes.ReadAsync(finding.Id))!;
+            AssertEqual(DisputeStateEnum.Open, dispute.State);
+            AssertEqual(rig.Fx.Director.Id, dispute.HolderEmployeeId, "the manager of both");
+            AssertContains("Empty input is accepted.", dispute.Author.Text);
+            AssertContains("AC-2 is about names.", dispute.Author.Text);
+            AssertContains("AC-2 allows it.", dispute.Addressee.Text);
+            await rig.Disputes.DecideAsync(rig.Fx.RunOf(rig.Fx.Director), finding.Id, new DisputeDecisionRequest { Decision = DisputeDecisionEnum.Uphold, Reason = "Empty is not a name." });
+            Finding decided = (await rig.Db.Findings.ReadAsync(finding.Id))!;
+            AssertEqual(FindingStateEnum.Reopened, decided.State);
+            AssertEqual(true, decided.DisputeUpheld);
+            AssertEqual(rig.Fx.Director.Id, (await rig.Findings.ReadAsync(rig.Fx.Admin, finding.Id)).Events.Last().ActorEmployeeId, "the decision names who made it");
+
+            FindingFileRequest again = new FindingFileRequest { SubjectKind = FindingSubjectKindEnum.Change, Severity = HandoffFindingSeverityEnum.Blocking, MissionId = chain[0].Id, Scenario = "empty  input is ACCEPTED." };
+            DisputeDecidedException refused = await ThrowsAsync<DisputeDecidedException>(() => rig.Findings.FileAsync(rig.Base.RunOf(rig.Reviewer, chain[1]), again));
+            AssertContains(finding.Id, refused.Message);
+            AssertContains(DisputeDecidedException.ErrorCode, (await rig.Findings.Contract.CheckRepeatedAsync(chain[1], new List<StageFinding> { new StageFinding { Scenario = "Empty input is accepted." }, new StageFinding { Scenario = "Another thing." } })).Single());
+            chain[1].StartedUtc = DateTime.UtcNow;
+            HandoffArtifact artifact = new HandoffArtifact { MissionId = chain[1].Id, AttemptId = "again" };
+            artifact.Findings.Add(new HandoffFinding { Number = 1, Severity = HandoffFindingSeverityEnum.Blocking, Summary = "Empty input is accepted." });
+            artifact.Findings.Add(new HandoffFinding { Number = 2, Severity = HandoffFindingSeverityEnum.Blocking, Summary = "The message is wrong." });
+            chain[1].AgentOutput = "[ARMADA:VERDICT] FAIL";
+            await rig.Findings.RecordReviewAsync(chain[1], artifact);
+            AssertNull(artifact.Findings[0].FindingId, "a verdict does not raise it again either");
+            AssertNotNull(artifact.Findings[1].FindingId);
+        }
+
+        private static async Task ReworkAsync(Rig rig)
+        {
+            List<Mission> chain = await rig.ChainAsync();
+            Finding finding = await rig.DisputedAsync(chain);
+            await rig.Disputes.DecideAsync(rig.Fx.Admin, finding.Id, new DisputeDecisionRequest { Decision = DisputeDecisionEnum.Uphold, Reason = "It must be fixed." });
+            List<Mission> missions = await rig.Db.Missions.EnumerateByVoyageAsync(rig.Base.Voyage.Id);
+            AssertEqual(MissionStatusEnum.WorkProduced, missions.Single(m => m.Id == chain[3].Id).Status, "the failed review has done its job");
+            Mission rework = missions.Single(m => m.DependsOnMissionId == chain[3].Id);
+            AssertEqual(DutyEnum.Build, DutyResolver.Of(rework));
+            AssertContains(finding.Id, (await rig.Findings.Contract.PromptSectionAsync(rework)) ?? "");
+            AssertContains("A manager upheld it", (await rig.Findings.Contract.PromptSectionAsync(rework)) ?? "");
+            AssertTrue(missions.Any(m => m.DependsOnMissionId == rework.Id && DutyResolver.Of(m) == DutyEnum.Judge), "and a new review follows");
+        }
+
+        private static async Task OverruledAsync(Rig rig)
+        {
+            List<Mission> chain = await rig.ChainAsync();
+            Finding finding = await rig.DisputedAsync(chain);
+            await rig.Disputes.DecideAsync(rig.Fx.Admin, finding.Id, new DisputeDecisionRequest { Decision = DisputeDecisionEnum.Overrule, Reason = "AC-2 allows it." });
+            Finding closed = (await rig.Db.Findings.ReadAsync(finding.Id))!;
+            AssertEqual(FindingStateEnum.Closed, closed.State);
+            AssertEqual(false, closed.Upheld);
+            Mission review = (await rig.Db.Missions.ReadAsync(chain[3].Id))!;
+            AssertEqual(MissionStatusEnum.Pending, review.Status, "the review runs again");
+            AssertFalse((await rig.Db.Missions.EnumerateByVoyageAsync(rig.Base.Voyage.Id)).Any(m => m.DependsOnMissionId == chain[3].Id), "without another rework");
+            string prompt = (await rig.Findings.Contract.PromptSectionAsync(review)) ?? "";
+            AssertContains("Findings a manager decided", prompt);
+            AssertContains("overruled", prompt);
+        }
+
+        private static async Task LastAsync(Rig rig)
+        {
+            List<Mission> chain = await rig.ChainAsync();
+            Finding first = await rig.DisputedAsync(chain);
+            Finding second = await rig.DisputedAsync(chain, "The message is wrong.");
+            await rig.Disputes.DecideAsync(rig.Fx.Admin, first.Id, new DisputeDecisionRequest { Decision = DisputeDecisionEnum.Uphold, Reason = "Fix it." });
+            AssertEqual(MissionStatusEnum.Failed, (await rig.Db.Missions.ReadAsync(chain[3].Id))!.Status, "the second is still argued");
+            await rig.Disputes.DecideAsync(rig.Fx.Admin, second.Id, new DisputeDecisionRequest { Decision = DisputeDecisionEnum.Overrule, Reason = "It is right." });
+            AssertEqual(1, (await rig.Db.Missions.EnumerateByVoyageAsync(rig.Base.Voyage.Id)).Count(m => m.DependsOnMissionId == chain[3].Id), "one that stands is enough for a rework");
+        }
+
+        private static async Task AmendPlanAsync(Rig rig)
+        {
+            List<Mission> chain = await rig.ChainAsync(true);
+            Finding finding = await rig.DisputedAsync(chain);
+            await rig.Disputes.DecideAsync(rig.Fx.Admin, finding.Id, new DisputeDecisionRequest { Decision = DisputeDecisionEnum.AmendPlan, Reason = "The slice leaves it open." });
+            Finding closed = (await rig.Db.Findings.ReadAsync(finding.Id))!;
+            AssertEqual(FindingStateEnum.Closed, closed.State);
+            AssertNull(closed.Upheld, "neither side was wrong");
+            Finding plan = (await rig.Db.Findings.ReadAsync(closed.DuplicateOfFindingId!))!;
+            AssertEqual(FindingSubjectKindEnum.Plan, plan.SubjectKind);
+            AssertEqual(HandoffFindingSeverityEnum.Blocking, plan.Severity);
+            AssertEqual(rig.Fx.Director.Id, plan.AddresseeEmployeeId, "the planner answers it");
+            AssertContains("The slice leaves it open.", plan.Scenario);
+            AssertNotNull(plan.AmendmentMissionId, "its run is there");
+            AssertEqual(MissionStatusEnum.Failed, (await rig.Db.Missions.ReadAsync(chain[3].Id))!.Status, "the review waits for the plan");
+        }
+
+        private static async Task AmendNothingAsync(Rig rig)
+        {
+            List<Mission> chain = await rig.ChainAsync();
+            Finding finding = await rig.DisputedAsync(chain);
+            ArgumentException refused = await ThrowsAsync<ArgumentException>(() => rig.Disputes.DecideAsync(rig.Fx.Admin, finding.Id, new DisputeDecisionRequest { Decision = DisputeDecisionEnum.AmendPlan, Reason = "The plan." }));
+            AssertContains("no plan", refused.Message);
+            AssertEqual(DisputeStateEnum.Open, (await rig.Db.Disputes.ReadAsync(finding.Id))!.State);
+            await rig.Disputes.DecideAsync(rig.Fx.Admin, finding.Id, new DisputeDecisionRequest { Decision = DisputeDecisionEnum.AmendSpecification, Reason = "AC-2 says two things." });
+            Finding specification = (await rig.Db.Findings.ReadAsync((await rig.Db.Findings.ReadAsync(finding.Id))!.DuplicateOfFindingId!))!;
+            AssertEqual(FindingSubjectKindEnum.Specification, specification.SubjectKind);
+            AssertEqual(rig.Fx.Admin.UserId, specification.AddresseeUserId, "without a specifier it is the person's");
+        }
+
+        private static async Task PlanEscalatesAsync(Rig rig)
+        {
+            List<Mission> chain = await rig.ChainAsync(true);
+            Mission planner = (await rig.Db.Missions.ReadAsync(chain[0].ArchitectSourceMissionId!))!;
+            async Task<Finding> File(string text) => await rig.Findings.FileAsync(rig.Base.RunOf(rig.Fx.Builder, chain[0]), new FindingFileRequest { SubjectKind = FindingSubjectKindEnum.Plan, Severity = HandoffFindingSeverityEnum.Blocking, Scenario = text });
+            for (int i = 0; i < PlanAmendmentService.MaxAmendments; i++)
+            {
+                Finding answered = await File("Problem " + (char)('a' + i));
+                Mission run = (await rig.Db.Missions.ReadAsync(answered.AmendmentMissionId!))!;
+                await rig.Findings.DisposeAsync(rig.Base.RunOf(rig.Fx.Director, run), answered.Id, new FindingDisposeRequest { Disposition = FindingDispositionEnum.Rejected, Reason = "It is there." });
+                run.Status = MissionStatusEnum.Complete;
+                await rig.Db.Missions.UpdateAsync(run);
+            }
+
+            Finding third = await File("Problem x");
+            AssertNull(third.AmendmentMissionId);
+            Escalation asked = (await rig.Escalations.EnumerateAsync(rig.Fx.Admin, new EnumerationQuery())).Objects.Single();
+            AssertEqual(2, asked.Options.Count);
+            AssertContains(third.Id, asked.Context ?? "");
+            await rig.Escalations.AnswerAsync(rig.Fx.Admin, asked.Id, new EscalationAnswerRequest { Option = 1 });
+            third = (await rig.Db.Findings.ReadAsync(third.Id))!;
+            AssertNotNull(third.AmendmentMissionId, "a person may grant one more");
+            Mission extra = (await rig.Db.Missions.ReadAsync(third.AmendmentMissionId!))!;
+            await rig.Findings.DisposeAsync(rig.Base.RunOf(rig.Fx.Director, extra), third.Id, new FindingDisposeRequest { Disposition = FindingDispositionEnum.Rejected, Reason = "Still there." });
+            extra.Status = MissionStatusEnum.Complete;
+            await rig.Db.Missions.UpdateAsync(extra);
+
+            Finding fourth = await File("Problem y");
+            asked = (await rig.Escalations.EnumerateAsync(rig.Fx.Admin, new EnumerationQuery())).Objects.Single(e => e.State == EscalationStateEnum.Open);
+            await rig.Escalations.AnswerAsync(rig.Fx.Admin, asked.Id, new EscalationAnswerRequest { Option = 2, Answer = "Go on." });
+            fourth = (await rig.Db.Findings.ReadAsync(fourth.Id))!;
+            AssertEqual(FindingDispositionEnum.Rejected, fourth.Disposition);
+            AssertContains("Go on.", fourth.DispositionReason ?? "");
+            AssertEqual(planner.Id, fourth.SubjectMissionId);
+        }
+
+        private static async Task RoundsAsync(Rig rig)
+        {
+            List<Mission> chain = await rig.ChainAsync();
+            GuardEvent trip = new GuardEvent { Guard = GuardEnum.ReviewRounds, TenantId = EmployeeFixture.TenantA, EmployeeId = rig.Fx.Builder.Id, OtherEmployeeId = rig.Reviewer.Id, LineageId = rig.Base.Lineage.Id, Subject = chain[2].Id, Detail = "The work was reworked 2 times." };
+            AssertNotNull(await rig.Mediation.RaiseAsync(trip), "no finding to argue about: a question");
+            Finding first = await rig.Base.FindingAsync(chain[1], chain[0]);
+            Finding second = await rig.Base.FindingAsync(chain[3], chain[2], true, f => f.Scenario = "The message is wrong.");
+            Finding small = await rig.Base.FindingAsync(chain[3], chain[2], false, f => f.Scenario = "A typo.");
+            AssertNull(await rig.Mediation.RaiseAsync(trip), "the disputes take its place");
+            foreach (Finding finding in new[] { first, second })
+            {
+                AssertEqual(FindingStateEnum.Disputed, (await rig.Db.Findings.ReadAsync(finding.Id))!.State);
+                AssertEqual(rig.Fx.Director.Id, (await rig.Db.Disputes.ReadAsync(finding.Id))!.HolderEmployeeId);
+            }
+
+            AssertEqual(FindingActEnum.Escalated, (await rig.Findings.ReadAsync(rig.Fx.Admin, first.Id)).Events.Last().Act);
+            AssertEqual(FindingStateEnum.Open, (await rig.Db.Findings.ReadAsync(small.Id))!.State, "a small one is not argued over");
+        }
+
+        private static async Task OnlyDisputesAsync(Rig rig)
+        {
+            List<Mission> chain = await rig.ChainAsync();
+            Mission review = chain[3];
+            review.Status = MissionStatusEnum.WorkProduced;
+            review.StartedUtc = DateTime.UtcNow;
+            Finding finding = await rig.Base.FindingAsync(chain[1], chain[0]);
+            ReviewRoundGuard rounds = new ReviewRoundGuard(rig.Db, rig.Base.Missions.Lineages.Guard, new HandoffArtifactService(rig.Db, rig.Logging, rig.Findings));
+            AssertFalse(await rounds.OnlyDisputesLeftAsync(review, default), "nothing is argued over yet");
+            await rig.Findings.DisposeAsync(rig.Base.RunOf(rig.Fx.Builder, chain[2]), finding.Id, new FindingDisposeRequest { Disposition = FindingDispositionEnum.Rejected, Reason = "AC-2 allows it." });
+            review.AgentOutput = FindingAnswers.Marker + " " + finding.Id + " REOPENED AC-2 is about names.\n[ARMADA:VERDICT] NEEDS_REVISION";
+            AssertTrue(await rounds.OnlyDisputesLeftAsync(review, default));
+            AssertEqual(FindingStateEnum.Disputed, (await rig.Db.Findings.ReadAsync(finding.Id))!.State);
+            await rig.Base.FindingAsync(review, chain[2], true, f => f.Scenario = "Something new.");
+            AssertFalse(await rounds.OnlyDisputesLeftAsync(review, default), "a new blocking finding is worth a round");
+        }
+
+        private static async Task SweepAsync(Rig rig)
+        {
+            List<Mission> chain = await rig.ChainAsync();
+            rig.Findings.Escalations = null;
+            Finding finding = await rig.DisputedAsync(chain);
+            AssertNull(await rig.Db.Disputes.ReadAsync(finding.Id), "the Admiral stopped before it was opened");
+            AssertEqual(1, await rig.Mediation.SweepAsync());
+            rig.Disputes.Outcomes = null;
+            await rig.Disputes.DecideAsync(rig.Fx.Admin, finding.Id, new DisputeDecisionRequest { Decision = DisputeDecisionEnum.Overrule, Reason = "No." });
+            AssertEqual(FindingStateEnum.Disputed, (await rig.Db.Findings.ReadAsync(finding.Id))!.State, "and before it was carried out");
+            AssertEqual(1, await rig.Mediation.SweepAsync());
+            AssertEqual(FindingStateEnum.Closed, (await rig.Db.Findings.ReadAsync(finding.Id))!.State);
+            AssertEqual(0, await rig.Mediation.SweepAsync());
+        }
+
+        private static async Task PingPongAsync(Rig rig)
+        {
+            List<Mission> chain = await rig.ChainAsync();
+            Finding finding = await rig.Base.FindingAsync(chain[1], chain[0]);
+            AuthContext builder = rig.Base.RunOf(rig.Fx.Builder, chain[2]);
+            AuthContext reviewer = rig.Base.RunOf(rig.Reviewer, chain[3]);
+            int steps = 0;
+            GuardTrippedException? tripped = null;
+            while (tripped == null && steps < 40)
+            {
+                try
+                {
+                    if (steps % 2 == 0) await rig.Findings.DisposeAsync(builder, finding.Id, new FindingDisposeRequest { Disposition = FindingDispositionEnum.Fixed, CommitHash = "2222222" });
+                    else await rig.Findings.ReopenAsync(reviewer, finding.Id, new FindingVerifyRequest { Evidence = "Still." });
+                    steps++;
+                }
+                catch (GuardTrippedException ex)
+                {
+                    tripped = ex;
+                }
+            }
+
+            AssertNotNull(tripped, "they do not go on for ever");
+            AssertTrue(steps <= 9, "a state it held before resets nothing, steps: " + steps);
+            AssertEqual(1, (await rig.Escalations.EnumerateAsync(rig.Fx.Admin, new EnumerationQuery())).Objects.Count, "somebody is asked once");
+            FindingStateEnum state = (await rig.Db.Findings.ReadAsync(finding.Id))!.State;
+            if (state == FindingStateEnum.Answered) await rig.Findings.VerifyAsync(rig.Fx.Admin, finding.Id, new FindingVerifyRequest { Evidence = "Done." });
+            else await rig.Findings.DisposeAsync(rig.Fx.Admin, finding.Id, new FindingDisposeRequest { Disposition = FindingDispositionEnum.Fixed, CommitHash = "3333333" });
+        }
+
+        private static async Task FeedbackAsync(Rig rig)
+        {
+            List<Mission> chain = await rig.ChainAsync();
+            Finding disputed = await rig.DisputedAsync(chain);
+            Finding open = await rig.Base.FindingAsync(chain[1], chain[0], false, f => { f.Scenario = "A typo."; f.File = "src/a.cs"; f.Line = 4; });
+            LineageFeedback feedback = await new LineageFeedbackReader(rig.Db).ReadAsync(EmployeeFixture.TenantA, new List<string> { rig.Base.Lineage.Id });
+            AssertTrue(feedback.Findings.All(f => f.Outcome == FindingOutcomeKindEnum.Open), "nothing is settled");
+            await rig.Disputes.DecideAsync(rig.Fx.Admin, disputed.Id, new DisputeDecisionRequest { Decision = DisputeDecisionEnum.Overrule, Reason = "No." });
+            await rig.Findings.DisposeAsync(rig.Fx.Admin, open.Id, new FindingDisposeRequest { Disposition = FindingDispositionEnum.Deferred, Reason = "Later." });
+            feedback = await new LineageFeedbackReader(rig.Db).ReadAsync(EmployeeFixture.TenantA, new List<string> { rig.Base.Lineage.Id, "lin_none" });
+            AssertEqual(1L, feedback.Disputes);
+            AssertEqual(0L, feedback.Escalations);
+            AssertEqual(FindingOutcomeKindEnum.Rejected, feedback.Findings.Single(f => f.Id == disputed.Id).Outcome);
+            FindingOutcome deferred = feedback.Findings.Single(f => f.Id == open.Id);
+            AssertEqual(FindingOutcomeKindEnum.Deferred, deferred.Outcome);
+            AssertTrue(deferred.Upheld);
+            AssertEqual("a change at src/a.cs:4", deferred.Subject, "the place and no text of the finding");
+            List<FindingLesson> lessons = LineageRetrospectiveService.Derive(feedback.Findings);
+            AssertEqual(rig.Reviewer.Id, lessons.Single(l => l.FindingId == disputed.Id).EmployeeId, "the author learns from one that did not hold");
+            AssertEqual(rig.Fx.Builder.Id, lessons.Single(l => l.FindingId == open.Id).EmployeeId);
+            AssertEqual(0, (await new LineageFeedbackReader(rig.Db).ReadAsync("ten_other", new List<string> { rig.Base.Lineage.Id })).Findings.Count);
+        }
+
+        private static async Task RetentionAsync(Rig rig)
+        {
+            List<Mission> chain = await rig.ChainAsync();
+            Finding settled = await rig.DisputedAsync(chain);
+            await rig.Disputes.DecideAsync(rig.Fx.Admin, settled.Id, new DisputeDecisionRequest { Decision = DisputeDecisionEnum.Overrule, Reason = "No." });
+            Finding open = await rig.Base.FindingAsync(chain[1], chain[0], true, f => f.Scenario = "Open.");
+            RetainedFindings findings = new RetainedFindings(rig.Db);
+            AssertEqual(0, await findings.DeleteBeforeAsync(EmployeeFixture.TenantA, DateTime.UtcNow.AddDays(-1)), "not old enough");
+            AssertEqual(0, await findings.DeleteBeforeAsync("ten_other", DateTime.UtcNow.AddDays(1)), "another tenant");
+            AssertEqual(1, await findings.DeleteBeforeAsync(EmployeeFixture.TenantA, DateTime.UtcNow.AddDays(1)));
+            AssertNull(await rig.Db.Findings.ReadAsync(settled.Id));
+            AssertNull(await rig.Db.Disputes.ReadAsync(settled.Id), "its dispute went with it");
+            AssertEqual(0, (await rig.Db.Findings.EnumerateEventsAsync(settled.Id, 10)).Count);
+            AssertNotNull(await rig.Db.Findings.ReadAsync(open.Id));
+
+            async Task<MessageThread> Thread(Employee? unread)
+            {
+                MessageThread thread = await rig.Db.AgentMessages.CreateThreadAsync(new MessageThread { TenantId = EmployeeFixture.TenantA, Subject = "Retention", CreatedByUserId = rig.Fx.Admin.UserId });
+                AgentMessage message = new AgentMessage { TenantId = EmployeeFixture.TenantA, MessageThreadId = thread.Id, SenderUserId = rig.Fx.Admin.UserId, BodyText = "Hello" };
+                message.Recipients.Add(unread == null ? new AgentMessageRecipient { UserId = rig.Fx.Admin.UserId } : new AgentMessageRecipient { EmployeeId = unread.Id });
+                AssertTrue(await rig.Db.AgentMessages.AppendAsync(message));
+                return thread;
+            }
+
+            MessageThread quiet = await Thread(null);
+            MessageThread unread = await Thread(rig.Fx.Builder);
+            MessageThread frozen = await Thread(null);
+            await rig.Db.AgentMessages.FreezeThreadAsync(frozen.Id, "a guard");
+            Consult finished = await rig.Db.Consults.CreateAsync(new Consult { TenantId = EmployeeFixture.TenantA, AskerEmployeeId = rig.Fx.Builder.Id, EmployeeId = rig.Fx.Director.Id, QuestionText = "Which?" });
+            finished.State = ConsultStateEnum.Answered;
+            finished.CompletedUtc = DateTime.UtcNow;
+            AssertTrue(await rig.Db.Consults.UpdateAsync(finished));
+            Consult running = await rig.Db.Consults.CreateAsync(new Consult { TenantId = EmployeeFixture.TenantA, AskerEmployeeId = rig.Fx.Builder.Id, EmployeeId = rig.Fx.Director.Id, QuestionText = "When?" });
+            RetainedMessages messages = new RetainedMessages(rig.Db);
+            AssertEqual(0, await messages.DeleteBeforeAsync(EmployeeFixture.TenantA, DateTime.UtcNow.AddDays(-1)));
+            AssertEqual(2, await messages.DeleteBeforeAsync(EmployeeFixture.TenantA, DateTime.UtcNow.AddDays(1)), "one message and one consult");
+            AssertNull(await rig.Db.AgentMessages.ReadThreadAsync(quiet.Id));
+            AssertNotNull(await rig.Db.AgentMessages.ReadThreadAsync(unread.Id), "nobody read it yet");
+            AssertNotNull(await rig.Db.AgentMessages.ReadThreadAsync(frozen.Id), "a person has to release it");
+            AssertNull(await rig.Db.Consults.ReadAsync(finished.Id));
+            AssertNotNull(await rig.Db.Consults.ReadAsync(running.Id));
+        }
+
+        private sealed class Rig : IDisposable
+        {
+            internal FindingRig Base { get; private set; } = null!;
+
+            internal AuthorityFixture Fx => Base.Fx;
+
+            internal Armada.Core.Database.DatabaseDriver Db => Base.Db;
+
+            internal FindingService Findings => Base.Findings;
+
+            internal LoggingModule Logging { get; } = new LoggingModule();
+
+            internal DisputeService Disputes { get; private set; } = null!;
+
+            internal ManagerEscalationService Escalations { get; private set; } = null!;
+
+            internal FindingMediation Mediation { get; private set; } = null!;
+
+            internal Employee Reviewer { get; private set; } = null!;
+
+            internal static async Task<Rig> CreateAsync()
+            {
+                Rig rig = new Rig { Base = await FindingRig.CreateAsync().ConfigureAwait(false) };
+                rig.Logging.Settings.EnableConsole = false;
+                Employee director = (await rig.Db.Employees.ReadAsync(rig.Fx.Director.Id).ConfigureAwait(false))!;
+                director.Duties.Add(DutyEnum.Manage);
+                await rig.Db.Employees.UpdateAsync(director, null, null).ConfigureAwait(false);
+                rig.Reviewer = await rig.Fx.Employees.HireAsync(rig.Fx.Employees.AdminA, "Reviewer", rig.Fx.Director).ConfigureAwait(false);
+                await rig.Base.DutyAsync(rig.Reviewer, DutyEnum.Judge).ConfigureAwait(false);
+                LoopGuard guard = rig.Base.Missions.Lineages.Guard;
+                RecordingManagementTurns turns = new RecordingManagementTurns(rig.Db);
+                rig.Disputes = new DisputeService(rig.Db, guard, rig.Logging) { Turns = turns };
+                rig.Escalations = new ManagerEscalationService(rig.Db, null, guard, rig.Logging) { Turns = turns };
+                rig.Mediation = new FindingMediation(rig.Db, rig.Findings, rig.Disputes, rig.Escalations, rig.Logging) { Reviews = rig.Base.Missions.ReviewResumption };
+                rig.Findings.Escalations = rig.Mediation;
+                rig.Disputes.Outcomes = rig.Mediation;
+                rig.Escalations.Outcomes = rig.Mediation;
+                guard.Escalations = rig.Mediation;
+                return rig;
+            }
+
+            // A build, its review, the rework, and the review that failed over what is left.
+            internal async Task<List<Mission>> ChainAsync(bool planned = false)
+            {
+                Mission? planner = !planned ? null : await Base.MissionAsync(Fx.Director, DutyEnum.Plan, m => { m.Status = MissionStatusEnum.Complete; m.FanOutCompletedUtc = DateTime.UtcNow; });
+                DateTime start = DateTime.UtcNow.AddHours(-1);
+                Mission work = await Base.MissionAsync(Fx.Builder, DutyEnum.Build, m =>
+                {
+                    m.Status = MissionStatusEnum.WorkProduced; m.CommitHash = "1111111aaaa"; m.BranchName = "armada/work"; m.CreatedUtc = start;
+                    if (planner == null) return;
+                    m.ArchitectSourceMissionId = planner.Id; m.ArchitectPlanIndex = 0; m.DependsOnMissionId = planner.Id;
+                });
+                Mission review = await Base.MissionAsync(Reviewer, DutyEnum.Judge, m => { m.Status = MissionStatusEnum.WorkProduced; m.DependsOnMissionId = work.Id; m.CreatedUtc = start.AddMinutes(1); });
+                Mission rework = await Base.MissionAsync(Fx.Builder, DutyEnum.Build, m => { m.Title = "[Worker] Rework 1: Do it"; m.Status = MissionStatusEnum.WorkProduced; m.DependsOnMissionId = review.Id; m.ReworkRound = 1; m.CommitHash = "2222222bbbb"; m.BranchName = "armada/work"; m.CreatedUtc = start.AddMinutes(2); });
+                Mission second = await Base.MissionAsync(Reviewer, DutyEnum.Judge, m => { m.Status = MissionStatusEnum.Failed; m.FailureKind = MissionFailureKindEnum.JudgeRejected; m.DependsOnMissionId = rework.Id; m.CreatedUtc = start.AddMinutes(3); });
+                return new List<Mission> { work, review, rework, second };
+            }
+
+            internal async Task<Finding> DisputedAsync(List<Mission> chain, string? scenario = null)
+            {
+                Finding finding = await Base.FindingAsync(chain[1], chain[0], true, f => f.Scenario = scenario ?? f.Scenario);
+                await Findings.DisposeAsync(Base.RunOf(Fx.Builder, chain[2]), finding.Id, new FindingDisposeRequest { Disposition = FindingDispositionEnum.Rejected, Reason = "AC-2 allows it." });
+                return await Findings.ReopenAsync(Base.RunOf(Reviewer, chain[3]), finding.Id, new FindingVerifyRequest { Evidence = "AC-2 is about names." });
+            }
+
+            public void Dispose()
+            {
+                Base.Dispose();
+            }
+        }
+
+        private static async Task<TException> ThrowsAsync<TException>(Func<Task> act) where TException : Exception
+        {
+            try
+            {
+                await act().ConfigureAwait(false);
+            }
+            catch (TException ex)
+            {
+                return ex;
+            }
+
+            throw new AssertionException("Expected " + typeof(TException).Name);
+        }
+
+        private static TestCaseDescriptor Case(string id, string name, string tag, Func<Rig, Task> body)
+        {
+            return new TestCaseDescriptor(SuiteId, id, name, async ct =>
+            {
+                using Rig rig = await Rig.CreateAsync().ConfigureAwait(false);
+                await body(rig).ConfigureAwait(false);
+            }, tags: new List<string> { tag });
+        }
+    }
+}
