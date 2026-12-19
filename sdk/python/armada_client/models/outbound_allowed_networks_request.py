@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
@@ -24,19 +24,24 @@ _WIRE_NAMES = camel_names(
 class OutboundAllowedNetworksRequest:
     """
     Attributes:
-        networks (list[OutboundAllowedNetworkEntry] | Unset):
+        networks (list[OutboundAllowedNetworkEntry] | None | Unset):
     """
 
-    networks: list[OutboundAllowedNetworkEntry] | Unset = UNSET
+    networks: list[OutboundAllowedNetworkEntry] | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        networks: list[dict[str, Any]] | Unset = UNSET
-        if not isinstance(self.networks, Unset):
+        networks: list[dict[str, Any]] | None | Unset
+        if isinstance(self.networks, Unset):
+            networks = UNSET
+        elif isinstance(self.networks, list):
             networks = []
-            for networks_item_data in self.networks:
-                networks_item = networks_item_data.to_dict()
-                networks.append(networks_item)
+            for networks_type_0_item_data in self.networks:
+                networks_type_0_item = networks_type_0_item_data.to_dict()
+                networks.append(networks_type_0_item)
+
+        else:
+            networks = self.networks
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -51,14 +56,28 @@ class OutboundAllowedNetworksRequest:
         from ..models.outbound_allowed_network_entry import OutboundAllowedNetworkEntry  # noqa: PLC0415
 
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
-        _networks = d.pop("Networks", UNSET)
-        networks: list[OutboundAllowedNetworkEntry] | Unset = UNSET
-        if _networks is not UNSET:
-            networks = []
-            for networks_item_data in _networks:
-                networks_item = OutboundAllowedNetworkEntry.from_dict(networks_item_data)
 
-                networks.append(networks_item)
+        def _parse_networks(data: object) -> list[OutboundAllowedNetworkEntry] | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                networks_type_0 = []
+                _networks_type_0 = data
+                for networks_type_0_item_data in _networks_type_0:
+                    networks_type_0_item = OutboundAllowedNetworkEntry.from_dict(networks_type_0_item_data)
+
+                    networks_type_0.append(networks_type_0_item)
+
+                return networks_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(list[OutboundAllowedNetworkEntry] | None | Unset, data)
+
+        networks = _parse_networks(d.pop("Networks", UNSET))
 
         outbound_allowed_networks_request = cls(
             networks=networks,

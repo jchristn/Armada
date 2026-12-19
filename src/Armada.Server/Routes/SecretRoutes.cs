@@ -195,15 +195,8 @@ namespace Armada.Server.Routes
         private T? Read<T>(ApiRequest req) where T : class
         {
             string body = req.Http.Request.DataAsString;
-            if (String.IsNullOrWhiteSpace(body)) return null;
-            try
-            {
-                return JsonSerializer.Deserialize<T>(body, _Json);
-            }
-            catch (JsonException)
-            {
-                return null;
-            }
+            // A value of the wrong type is answered by the server's own error, which names the field.
+            return String.IsNullOrWhiteSpace(body) ? null : JsonSerializer.Deserialize<T>(body, _Json);
         }
 
         private async Task<object> ListAsync(AuthContext caller, EnumerationQuery query)

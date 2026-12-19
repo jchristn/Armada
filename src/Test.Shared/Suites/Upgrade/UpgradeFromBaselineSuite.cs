@@ -825,9 +825,14 @@ namespace Test.Shared.Suites.Upgrade
             foreach (string column in new[] { "voyages.captain_overrides_json:", "voyages.auto_push:", "voyages.auto_create_pull_requests:", "vessels.auto_approve:", "conversations.auto_approve:", "personas.", "persona_captain_priorities.", "persona_escalation_rungs.", "captains.allowed_personas:", "captains.preferred_persona:" })
                 AssertFalse(schema.Any(line => line.StartsWith(column, StringComparison.Ordinal)), column + " is dropped");
             // AG-3.17 drops the planning and refinement tables and columns the baseline has (1.7.0 kept planning sessions in
-            // SQLite only, so PostgreSQL reports fewer); the other drops are the eleven of the 2.0 move.
+            // SQLite only, so PostgreSQL reports fewer); the other drops are those of the 2.0 move, named here.
             string[] planningDrops = new[] { "table planning_session_messages", "table planning_sessions", "table objective_refinement_messages", "table objective_refinement_sessions", "column voyages.source_planning_session_id", "column voyages.source_planning_message_id", "column objectives.planning_session_ids_json", "column objectives.refinement_session_ids_json" };
-            AssertEqual(11, report.Detail.Dropped.Count(d => !planningDrops.Contains(d)), "dropped: " + string.Join(", ", report.Detail.Dropped));
+            // AG-2.27 drops tenant_create_requests, which only a 1.8.0 baseline has.
+            const string createRequestsDrop = "table tenant_create_requests";
+            string[] moveDrops = new[] { "column conversations.auto_approve", "column voyages.captain_overrides_json", "column voyages.auto_push", "column voyages.auto_create_pull_requests", "table persona_captain_priorities", "table persona_escalation_rungs", "table personas", "column captains.allowed_personas", "column captains.preferred_persona", "column credentials.bearer_token", "column vessels.auto_approve" };
+            AssertEqual(string.Join(", ", moveDrops.OrderBy(d => d, StringComparer.Ordinal)),
+                string.Join(", ", report.Detail.Dropped.Where(d => !planningDrops.Contains(d) && d != createRequestsDrop).OrderBy(d => d, StringComparer.Ordinal)), "the drops of the 2.0 move, by name");
+            AssertFalse(schema.Any(line => line.StartsWith("tenant_create_requests.", StringComparison.Ordinal)), "tenant_create_requests is dropped");
             foreach (string required in new[] { "table objective_refinement_messages", "table objective_refinement_sessions", "column objectives.planning_session_ids_json", "column objectives.refinement_session_ids_json" })
                 AssertTrue(report.Detail.Dropped.Contains(required), required + " is reported dropped");
             foreach (string table in new[] { "planning_sessions.", "planning_session_messages.", "objective_refinement_sessions.", "objective_refinement_messages." })

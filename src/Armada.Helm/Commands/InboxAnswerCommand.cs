@@ -33,6 +33,7 @@ namespace Armada.Helm.Commands
                 InboxItemDetail? detail = await GetAsync<InboxItemDetail>(path).ConfigureAwait(false);
                 StandingAllowPreview allow = detail?.Proposal?.StandingAllow ?? throw new ArgumentException("This item cannot be allowed from now on. Its options are: " + String.Join(", ", detail?.Options.Select(o => o.Name) ?? Array.Empty<string>()) + ".");
                 string says = allow.EmployeeName + " will not ask again for " + allow.Kind + (allow.Scopes.Count == 0 ? "" : " (" + String.Join(", ", allow.Scopes.Select(s => s.Kind + "=" + s.Value)) + ")") + ". " + allow.KindText;
+                if (!String.IsNullOrEmpty(detail.WaitingPeerName)) says += " " + detail.WaitingPeerName + ", an agent from outside, waits for this answer. What you allow here, it can have " + allow.EmployeeName + " do from now on too, and nobody is asked.";
                 if (json || !AnsiConsole.Profile.Capabilities.Interactive)
                 {
                     HelmConsole.Error.MarkupLine(Markup.Escape(says) + "\n[red]Add --yes to grant this.[/]");

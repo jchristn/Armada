@@ -33,7 +33,7 @@ namespace Armada.Helm.Commands
             string body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
-                HelmConsole.Error.MarkupLine("[red]" + Markup.Escape((int)response.StatusCode + " from " + url) + "[/]");
+                HelmConsole.Error.MarkupLine("[red]" + Markup.Escape(DescribeFailure(url, response.StatusCode)) + "[/]");
                 return 1;
             }
 
@@ -43,7 +43,7 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
-            A2ADirectoryListing page = JsonSerializer.Deserialize<A2ADirectoryListing>(body) ?? new A2ADirectoryListing();
+            A2ADirectoryListing page = JsonSerializer.Deserialize<A2ADirectoryListing>(body, A2AJson.DefaultOptions) ?? new A2ADirectoryListing();
             Table table = new Table().AddColumn("Name").AddColumn("Address").AddColumn("Skills");
             foreach (AgentCard card in page.Agents)
             {

@@ -4029,12 +4029,15 @@ up. The whole organization can be written to a file and applied to another Admir
   refinement by conversation. Settings in `docs/OPERATIONS.md`, references and changelog. Evidence: `Docs.` suites;
   DIRECTORY, AGENT_CARDS, SKILLS, HIRING, RETUNING, ORG_MANIFESTS; the tree is documented in EMPLOYEES.md, not a
   separate ORG_TREE.md. 2026-12-18. Committed locally, not pushed.
-- [ ] **AG-3.30** Tests. `Services.Hiring` (the intersection rule, every guard), `Services.TreeOperations` (cycles,
+- [x] **AG-3.30** Tests. `Services.Hiring` (the intersection rule, every guard), `Services.TreeOperations` (cycles,
   authority after a move, succession), `Services.Retune` (classes, provenance, the hard limits, locks, oscillation),
   `Services.Trials` (shadow runs refuse writes; promotion and rollback by the number rules),
   `Services.CardGenerator`, `Services.AgentTasks`, `E2E.ReadingDock` (a conversation on a vessel lands nothing),
   `Services.StageEmployeeResolver` extended, `E2E.Manifests` (export, apply, revert, an apply that asks for too
-  much), `E2E.Organization` on the scripted captain; client tests. Evidence:
+  much), `E2E.Organization` on the scripted captain; client tests. Evidence: `Services.Hiring`,
+  `Services.TreeOperations`, `Services.Retune`, `Services.Trials`, `Services.AgentTasks`,
+  `Services.StageEmployeeResolver`, `Services.Directory` (card generation), `E2E.ReadingDock`, `E2E.Manifests`,
+  `E2E.Trials`, `E2E.Organization`; client tests. Merged tree `317e37e25`, 2026-12-18, see the Validation log.
 
 ### Iteration 3 passes and exit
 
@@ -4198,14 +4201,16 @@ rule).
   capped at 20 ([Tool list budgets](#tool-list-budgets)). Evidence: `Services.EmployeeTools`, Python
   `test_employee_tools`. Main tree, 2026-12-18: SQLite 2,227 of 2,235 (8 skipped), PostgreSQL 910 of 920 (9 skipped; 1
   harness deadlock, fixed and passing), upgrade 10 of 10 on both, all clients. Committed locally, not pushed.
-- [ ] **AG-4.16** Between Admirals. One Admiral registers another's public employee as a remote employee, and the
+- [x] **AG-4.16** Between Admirals. One Admiral registers another's public employee as a remote employee, and the
   other sees a peer. Lineage id and hop travel in task metadata under an `armada.dev` key, so a chain that crosses
   products is still counted. A suite runs two Admirals whose employees call each other and requires the chain to
-  stop at the hop limit. Evidence:
-- [ ] **AG-4.17** Through the proxy. Armada.Proxy relays the A2A paths so a home Admiral behind a router can publish
+  stop at the hop limit. Evidence: `E2E.Federation`: two Admirals call each other, and the hop limit stops the chain
+  at the sender and at the receiver. Merged tree `317e37e25`, 2026-12-18, see the Validation log.
+- [x] **AG-4.17** Through the proxy. Armada.Proxy relays the A2A paths so a home Admiral behind a router can publish
   cards. `a2a.publicBaseUrl` is checked against the tunnel's address at startup. Streaming responses are verified
-  through the relay, which today is only known to pass request bodies up to 8 MiB, and the proxy limits requests
-  per caller address. Evidence:
+  through the relay, which today is only known to pass request bodies up to 8 MiB, and the proxy limits requests per
+  caller address. Evidence: `E2E.A2AProxy`: card, stream, a caller that leaves, limits per address, address check.
+  Merged tree `317e37e25`, 2026-12-18, see the Validation log.
 - [x] **AG-4.18** One task model. `assign_work`, a message to an office and an A2A request all create `agent_tasks`
   rows through one service, and Phase 7's consults join them. `E2E.TaskParity` runs the same scenario through MCP and
   through A2A and compares the records. Evidence: `E2E.TaskParity`. Main tree, 2026-12-18: SQLite 2,227 of 2,235 (8
@@ -4237,41 +4242,49 @@ rule).
   `E2E.A2AConformance peer_credential` (own tenant only). Main tree, 2026-12-18: SQLite 2,227 of 2,235 (8 skipped),
   PostgreSQL 910 of 920 (9 skipped; 1 harness deadlock, fixed and passing), upgrade 10 of 10 on both, all clients.
   Committed locally, not pushed.
-- [ ] **AG-4.21** Removals in this iteration. The removal table assigns none: A2A supersedes nothing in 1.8.0.
+- [x] **AG-4.21** Removals in this iteration. The removal table assigns none: A2A supersedes nothing in 1.8.0.
   Confirm that at the end of the iteration, and add a row to the table and a line to the Decisions log if something
-  turned out to be superseded after all. Evidence:
+  turned out to be superseded after all. Evidence: Confirmed: nothing is superseded, so there is no row to add.
+  Merged tree `317e37e25`, 2026-12-18, see the Validation log.
 
 ### Iteration 4 surfaces
 
-- [ ] **AG-4.22** REST and WebSocket. Management routes under `/api/v1`: `/a2a/peers`, `/agent-tasks/{id}/cancel`
+- [x] **AG-4.22** REST and WebSocket. Management routes under `/api/v1`: `/a2a/peers`, `/agent-tasks/{id}/cancel`
   beside the read routes from Phase 3, `/employees/{id}/exposure`, `/remote-employees` (add, refresh the card,
   accept a card change), `/a2a/signing-keys` (rotate), `/secrets` (create, list without values, delete) and
   `/secrets/{id}/reveal` (AG-4.2). The events `peer.changed` and `secret.revealed` (AG-4.2). The protocol endpoints
-  under `/a2a` get their own section in the surface file. Evidence:
-- [ ] **AG-4.23** WebSocket commands. A command for every management route of AG-4.22, by the rule of AG-1.21:
+  under `/a2a` get their own section in the surface file. Evidence: `E2E.WebSocketParity`, `E2E.OpenApi`,
+  `Client.ContractPeers`; surface file regenerated. Merged tree `317e37e25`, 2026-12-18, see the Validation log.
+- [x] **AG-4.23** WebSocket commands. A command for every management route of AG-4.22, by the rule of AG-1.21:
   peers, task cancel, exposure, remote employees, signing key rotation, and the secret commands with
   `reveal_secret`, which keeps the rule of AG-4.2. The protocol endpoints under `/a2a` are on the exceptions list,
   because A2A has bindings of its own. `E2E.WebSocketParity` covers the iteration, and `docs/WEBSOCKET_API.md` gains
-  its commands, `peer.changed` and `secret.revealed`. Evidence:
-- [ ] **AG-4.24** MCP. `cancel_agent_task`; `add_remote_employee` and `refresh_remote_agent_card`, under `Hire` and
+  its commands, `peer.changed` and `secret.revealed`. Evidence: `E2E.WebSocketParity`; `docs/WEBSOCKET_API.md`.
+  Merged tree `317e37e25`, 2026-12-18, see the Validation log.
+- [x] **AG-4.24** MCP. `cancel_agent_task`; `add_remote_employee` and `refresh_remote_agent_card`, under `Hire` and
   `ConsultOutside`; `remove_peer`; and `set_employee_exposure`, which lowers exposure and refuses to raise it. The
   `enumerate` types `peers` and `secrets`. Registering or widening a peer, raising exposure, accepting a changed
-  Agent Card and writing a secret are a person's acts and have no tool (AG-2.4). Evidence:
-- [ ] **AG-4.25** SDKs, Postman, surface file. `A2AManagementClient` and `SecretsClient`, with `RevealAsync`. For
+  Agent Card and writing a secret are a person's acts and have no tool (AG-2.4). Evidence: `Services.EmployeeTools`,
+  `E2E.McpTool`; registering a peer, accepting a card and writing a secret have no tool. Merged tree `317e37e25`,
+  2026-12-18, see the Validation log.
+- [x] **AG-4.25** SDKs, Postman, surface file. `A2AManagementClient` and `SecretsClient`, with `RevealAsync`. For
   callers, a documented sample that uses `Voltaic.A2A`'s `A2AClient` against an employee, and the same call in
   TypeScript and Python with a public A2A client library. A Postman folder for the protocol (JSON-RPC and HTTP
   requests with variables for tenant, handle and credential) and one for management. A mock peer under
   `postman/mocks`. Both packages gain the management and secret clients, the Python one by regeneration. Evidence:
-- [ ] **AG-4.26** CLI. `armada a2a agent-card <url>` (fetch and verify any agent's Agent Card, where an employee's
+  .NET, TypeScript 262, Python 229; Postman folders and `postman/mocks/a2a-peer`. The Postman folders were not run;
+  AG-4.36 runs them. Merged tree `317e37e25`, 2026-12-18, see the Validation log.
+- [x] **AG-4.26** CLI. `armada a2a agent-card <url>` (fetch and verify any agent's Agent Card, where an employee's
   own is `armada employee agent-card`), `armada a2a directory <url>` (the Agent Cards another Admiral shows this
-  caller), `armada a2a send <url-or-employee> "<text>" [--stream]` (which works against any A2A agent),
-  `armada a2a tasks`, `armada a2a peer add|list|remove`, `armada employee expose`,
-  `armada remote add|refresh|accept`, `armada secret add|list|remove|reveal|reveals`, where
-  `reveal <name> [--reason <text>]` prints the value to standard output and nothing else, so a script can read it
-  with a scoped token, and a person's reveal asks for the elevation and the reason.
-  `armada token create --reveal <secrets>` and `armada token update <id> --reveal <secrets>` set a reveal scope from
-  a tenant admin's elevated session. `armada doctor` checks that `a2a.publicBaseUrl` matches the tunnel's address
-  and answers from outside, and reports who can read the vault's master key. Evidence:
+  caller), `armada a2a send <url-or-employee> "<text>" [--stream]` (which works against any A2A agent), `armada a2a
+  tasks`, `armada a2a peer add|list|remove`, `armada employee expose`, `armada remote add|refresh|accept`, `armada
+  secret add|list|remove|reveal|reveals`, where `reveal <name> [--reason <text>]` prints the value to standard
+  output and nothing else, so a script can read it with a scoped token, and a person's reveal asks for the elevation
+  and the reason. `armada token create --reveal <secrets>` and `armada token update <id> --reveal <secrets>` set a
+  reveal scope from a tenant admin's elevated session. `armada doctor` checks that `a2a.publicBaseUrl` matches the
+  tunnel's address and answers from outside, and reports who can read the vault's master key. Evidence:
+  `Services.HelmEmployees`; the doctor's address check in `E2E.A2AProxy`. Merged tree `317e37e25`, 2026-12-18, see
+  the Validation log.
 - [x] **AG-4.27** TUI. The directory with exposure, a task list and detail, peers, and the remote employee form.
   Parity. A Vault list with reveal after a reason. Evidence: Directory exposure, remote employees, Peers, Tasks, Vault
   and A2A signing keys; `Tui.` 797 (2 port-exhaustion failures pass alone), `Client.` 142; TUI parity 832 entries,
@@ -4303,42 +4316,63 @@ rule).
   `i18nWebviews.test.ts`, the Organization directory and send tests; VS Code 297 of 297, typecheck and lint clean,
   `VsCode.Parity`, 878 parity entries. Rendered at 320 px in en, de, ja, fr, dark and light; not tried in a running VS
   Code. 2026-12-18. Committed locally, not pushed.
-- [ ] **AG-4.31** Harbor, Proxy, Onboarding. Harbor: not applicable, since a remote employee runs on no Harbor and
+- [x] **AG-4.31** Harbor, Proxy, Onboarding. Harbor: not applicable, since a remote employee runs on no Harbor and
   an exposed local one launches as any other job. Proxy: the relay of AG-4.17, with the Admiral refusing the secret
   reveal and writes to secrets on relayed traffic (AG-1.32, AG-4.2), and a line per instance in the portal saying
-  which cards it publishes. Onboarding: a tenant's A2A base URL on its account page. Evidence:
-- [ ] **AG-4.32** Telemetry. `armada.a2a.*`; trace context accepted on inbound requests and sent on outbound ones
+  which cards it publishes. Onboarding: a tenant's A2A base URL on its account page. Evidence: `E2E.A2AProxy`
+  (portal), `E2E.SecretReveal`, portal tests 49 (agent run). Merged tree `317e37e25`, 2026-12-18, see the Validation
+  log.
+- [x] **AG-4.32** Telemetry. `armada.a2a.*`; trace context accepted on inbound requests and sent on outbound ones
   and on push; the A2A Grafana dashboard; an alert rule for authentication failures. Tasks from peers write the
   attribution columns, with the peer as the trigger. `armada.reveals.total` counts secrets here as it has counted
-  tokens since Phase 2. Evidence:
-- [ ] **AG-4.33** Docs. `docs/A2A_API.md` (endpoints, methods, the state mapping, authentication, errors, and a
+  tokens since Phase 2. Evidence: `E2E.A2AConformance` (`peer_credential`, `push_signed_and_logged`),
+  `Services.ControlTelemetry`; Grafana dashboard and alert rule. Merged tree `317e37e25`, 2026-12-18, see the
+  Validation log.
+- [x] **AG-4.33** Docs. `docs/A2A_API.md` (endpoints, methods, the state mapping, authentication, errors, and a
   complete exchange in curl), `docs/REMOTE_EMPLOYEES.md`, `docs/PEERS.md`, `docs/AGENT_CARDS.md` extended with
   signing and the extended card, `docs/TUNNEL_OPERATIONS.md` for publishing through the proxy, and security review
   entries for request forgery through push URLs and card fetches, impersonation, and enumeration. Settings in
   `docs/OPERATIONS.md`. Changelog entries under Added and Security. `docs/VAULT.md` starts here: what is stored and
   how, who can reveal a value and how each reveal is recorded, how to scope a token for a script, and what someone
-  who holds the database and the master key can read. Evidence:
-- [ ] **AG-4.34** Tests. The conformance and parity suites above; `Services.AgentTasks` (mapping, idempotency);
+  who holds the database and the master key can read. Evidence: `Docs.` suites. Merged tree `317e37e25`, 2026-12-18,
+  see the Validation log.
+- [x] **AG-4.34** Tests. The conformance and parity suites above; `Services.AgentTasks` (mapping, idempotency);
   `Services.OutboundAddressPolicy`; `Services.PushSender` (retries, signing); `E2E.Peers` (authority, rates);
   `E2E.RemoteEmployees` against a mock agent (card change, timeout, cancel, untrusted wrapping); `E2E.Federation`;
   tenant isolation over A2A; `Services.SecretStore` (no list or read returns a value; the master key sources);
   `E2E.SecretReveal` (an admin's session with a reason, a personal token scoped to the secret, refusal for every
   other credential, for a secret outside the scope, for a relayed request and for a scope whose setter lost the
   role, `NotRevealable` for a value the Admiral does not hold, and no trace of the value in any log, event, span or
-  stored request). Evidence:
+  stored request). Evidence: The suites above with `Services.OutboundAddressPolicy`, `Services.PushSender`,
+  `Services.SecretStore`, `Services.MasterKey`. `E2E.Peers` became `Services.Peers` and `E2E.A2AConformance`
+  `peer_credential`; `E2E.RemoteEmployees` became `Services.RemoteEmployees`. Merged tree `317e37e25`, 2026-12-18,
+  see the Validation log.
 
 ### Iteration 4 passes and exit
 
-- [ ] **AG-4.35** UX and design pass. An administrator exposes one employee publicly and can state, from the screen
+- [x] **AG-4.35** UX and design pass. An administrator exposes one employee publicly and can state, from the screen
   alone, who can now reach it and what they can make it do. A day-to-day user adds a remote employee and understands
   what "this agent's Agent Card changed" is asking them. A hostile user with a peer credential tries to reach an
   employee outside the peer's list and to enumerate the directory. Check that exposure is never changed by accident,
-  and that a task waiting on a person looks like every other approval. Findings:
-- [ ] **AG-4.36** DX pass. An integrating developer goes from `docs/A2A_API.md` to a first answered message, timed
+  and that a task waiting on a person looks like every other approval. Findings: No blocker or major is open. Fixed:
+  a change of exposure, or of the allowed private networks, whose field was missing or misspelled closed the
+  employee or emptied the list, and is now a 400 that changes nothing (`E2E.A2AConformance`, `E2E.SecretReveal`);
+  the exposure screen did not say that callers can make an employee use what it may do alone; only mobile named the
+  outside agent that waits on an approval; a stranger could tell a handle that exists from one that does not.
+  Carried, minor: the exposure panels do not say when A2A is off, the task header says "A peer", the task history is
+  English only, the Agent Card tab can sit off-screen on a phone, older shared strings lack translations. Not
+  checked: a real screen reader, a live terminal session; mobile and VS Code by code and tests only.
+- [x] **AG-4.36** DX pass. An integrating developer goes from `docs/A2A_API.md` to a first answered message, timed
   for R16, using a client library that is not Voltaic's. The Postman folder runs top to bottom against a seeded
   Admiral. `armada a2a send` works against a third-party A2A agent. Every protocol error names its cause well enough
   to fix the request without reading Armada's source. A script reads a key with a token scoped to one secret, is
-  refused a second secret with a code that says why, and finds its own reveal in the record. Findings:
+  refused a second secret with a code that says why, and finds its own reveal in the record. Findings: No blocker or
+  major is open. Fixed: 28 of 44 requests of the Postman folders failed, now 54 run and none fails; `armada a2a
+  send` failed when the card names another address or HTTP+JSON only; `docs/A2A_API.md` had no token step, a route
+  that does not exist and a C# sample that did not build; protocol errors and CLI refusals lacked a cause or a code
+  (`Services.HelmA2A`, `Docs.`). Carried, minor: a 413 answers with the code `BadRequest`. R16, machine time only:
+  `@a2a-js/sdk` installs in 1.4 s and answers in 0.26 s, Python `a2a-sdk` 0.7 s and 1.4 s; no person has timed it. A
+  token scoped to one secret is refused a second with `OutsideRevealScope`, and its reveal is in the record.
 - [ ] **AG-4.37** Exit. From outside, fetch the VP of Product's card, verify its signature, send a request, follow
   the stream, hit `auth-required`, approve on a phone and receive the result by push. From inside, give a pipeline's
   review stage to a remote employee and watch its verdict come back as untrusted content. The conformance checks
@@ -6116,3 +6150,7 @@ Build, test and measurement results go here, newest last, with the item they bel
 | 2026-12-18 | AG-4.19 | For Joel, outside Armada: Garrison needs a newer Voltaic.A2A to read an A2A 1.0 card. Voltaic 2.7.0 writes timestamps with `+00:00` and not `Z`, answers `application/json` and not `application/a2a+json`, and ignores `historyLength` on a waiting `SendMessage` | a2a-tck run, see AG-4.19 |
 | 2026-12-18 | AG-2.39 | `Services.Localization`, cited in evidence from Phase 2, is not a suite: it matched nothing, and the counts beside it are those of the `Tui.` suites. Localization is checked by `Tui.ThemeI18n`, `Services.ServerMessages` and the client tests | none needed |
 | 2026-12-18 | AG-4.27 | The TUI brings a retired employee back (Org Chart, employee list, employee page). VS Code command titles, settings, notifications and prompts are localized and a test fails for a new one that is not; its parity manifest has no planned entry left. Older TUI screens still hold English text outside the catalog: being fixed under AG-13.2 | `Tui.`, `VsCode.`, `Services.SourceGuards`, `Services.ServerMessages`, `Docs.` 832 of 832; VS Code 301, dashboard 2,409, mobile 1,692, TypeScript 262 |
+| 2026-12-18 | AG-3.30, AG-4.16 to AG-4.34 | Merged `v2-land4`, then run on `317e37e25`: SQLite 1,578 of 1,587 (8 skipped), PostgreSQL 1,577 of 1,587 (9 skipped); upgrade from 1.7.0 10 of 10 on both; TypeScript 262, dashboard 2,411, mobile 1,693, VS Code 302, Python 229. One failure on each database: two collections of the proxy relay without a declared limit | Fixed in `ddaaecedb` with four null warnings that only a full build shows, one of them a crash of the CLI on an unsigned Agent Card; 49 of 49 affected cases |
+| 2026-12-18 | AG-2.27, AG-11.8 | The upgrade from `325f9caaf` failed one case on both databases: the test expected eleven dropped objects, the count for 1.7.0, and a 1.8.0 baseline also has `tenant_create_requests`, which AG-2.27 drops on purpose. The test now names the drops | Upgrade 10 of 10 from 1.7.0 and from `325f9caaf` on both databases |
+| 2026-12-18 | AG-4.8, AG-4.12 | A peer asks questions only. A request that names a vessel is refused (`Forbidden`) | For Joel: letting a peer work on a vessel needs a vessel scope |
+| 2026-12-18 | AG-4.37 | The scripted part of the exit, with a scripted captain | Interop checklist 34 of 34, CLI interop 13 steps, Postman 54 requests with none failed. Open: real captains with a remote review stage, an approval on a phone, a person timing R16, a published HTTPS address |

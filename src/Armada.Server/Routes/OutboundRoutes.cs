@@ -80,18 +80,9 @@ namespace Armada.Server.Routes
 
             app.Put("/api/v1/outbound/allowed-networks", req => authorized(req, async caller =>
                 {
-                    OutboundAllowedNetworksRequest? body = null;
-                    try
-                    {
-                        string text = req.Http.Request.DataAsString;
-                        body = String.IsNullOrWhiteSpace(text) ? null : JsonSerializer.Deserialize<OutboundAllowedNetworksRequest>(text, _Json);
-                    }
-                    catch (JsonException)
-                    {
-                        body = null;
-                    }
-
-                    if (body == null || body.Networks == null) return Bad(req, "A JSON body with Networks is required");
+                    string text = req.Http.Request.DataAsString;
+                    OutboundAllowedNetworksRequest? body = String.IsNullOrWhiteSpace(text) ? null : JsonSerializer.Deserialize<OutboundAllowedNetworksRequest>(text, _Json);
+                    if (body == null || body.Networks == null) return Bad(req, "Send the whole list: {\"Networks\": [{\"Network\": \"10.1.0.0/16\"}]}. An empty list allows none. Nothing was changed.");
                     if (body.Networks.Count > OutboundAllowedNetworksRequest.MaxNetworks) return Bad(req, "At most " + OutboundAllowedNetworksRequest.MaxNetworks + " networks");
                     List<OutboundAllowedNetwork> rows = new List<OutboundAllowedNetwork>();
                     foreach (OutboundAllowedNetworkEntry entry in body.Networks)

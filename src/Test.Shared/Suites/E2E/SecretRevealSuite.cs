@@ -60,6 +60,8 @@ namespace Test.Shared.Suites.E2E
             E2ETenantUser regular = await E2ETenantUser.CreateAsync(server.Client, "writer", false, Constants.DefaultTenantId).ConfigureAwait(false);
             TestAdmin user = await TestAdmin.SignInAsync(server.Server!, regular.TenantId, regular.UserId).ConfigureAwait(false);
             CredentialApi.AssertStatus(403, await Send(client, HttpMethod.Post, "/api/v1/secrets", body, user.Session, user.Elevation).ConfigureAwait(false), "a user");
+            string unknownKind = await (await Send(client, HttpMethod.Post, "/api/v1/secrets", new { Name = "registry", Kind = "ApiKey", Value = Value }, server.Admin.Session, server.Admin.Elevation).ConfigureAwait(false)).Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+            AssertContains("Kind must be one of", unknownKind, "a wrong kind names the field and the kinds");
 
             Secret secret = await CreateAsync(server, client, "registry").ConfigureAwait(false);
             CredentialApi.AssertStatus(409, await Send(client, HttpMethod.Post, "/api/v1/secrets", body, server.Admin.Session, server.Admin.Elevation).ConfigureAwait(false), "the same name");
@@ -324,6 +326,9 @@ namespace Test.Shared.Suites.E2E
             CredentialApi.AssertStatus(400, await Send(client, HttpMethod.Put, path, new { Networks = new[] { new { Network = "intranet.corp" } } }, server.Admin.Session, server.Admin.Elevation).ConfigureAwait(false), "a host name");
             HttpResponseMessage set = await Send(client, HttpMethod.Put, path, body, server.Admin.Session, server.Admin.Elevation).ConfigureAwait(false);
             CredentialApi.AssertStatus(200, set, "set");
+            HttpResponseMessage misspelled = await Send(client, HttpMethod.Put, path, new { Cidrs = new[] { "10.20.0.0/16" } }, server.Admin.Session, server.Admin.Elevation).ConfigureAwait(false);
+            CredentialApi.AssertStatus(400, misspelled, "a misspelled field never empties the list");
+            AssertContains("Networks", await misspelled.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
             OutboundAllowedNetworks list = await JsonHelper.DeserializeAsync<OutboundAllowedNetworks>(await Send(client, HttpMethod.Get, path, null, server.AdminToken, null).ConfigureAwait(false)).ConfigureAwait(false);
             AssertEqual("10.20.0.0/16", list.Networks.Single().Network);
             AssertFalse(list.IgnoredInHostedMode);

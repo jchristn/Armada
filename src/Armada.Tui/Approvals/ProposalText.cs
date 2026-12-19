@@ -30,14 +30,16 @@ namespace Armada.Tui.Approvals
         /// </summary>
         /// <param name="context">Services.</param>
         /// <param name="proposal">Proposal.</param>
+        /// <param name="waitingPeer">The agent outside Armada whose task waits for the answer, or null.</param>
         /// <returns>Lines, translated.</returns>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        public static List<string> Lines(TuiContext context, Proposal proposal)
+        public static List<string> Lines(TuiContext context, Proposal proposal, string? waitingPeer = null)
         {
             ArgumentNullException.ThrowIfNull(context);
             ArgumentNullException.ThrowIfNull(proposal);
             List<string> lines = new List<string>();
             Add(context, lines, "Who asks", Who(context, proposal));
+            if (!String.IsNullOrEmpty(waitingPeer)) Add(context, lines, "Who is waiting", context.Loc.T("{{name}}, an agent from outside. Its task goes on once this is answered.", LocalizationArgs.Of("name", waitingPeer)));
             Add(context, lines, "For what", proposal.SummaryText);
             Add(context, lines, "Why it asks", proposal.ReasonText);
             AddOrganization(context, lines, proposal);

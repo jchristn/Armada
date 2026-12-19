@@ -3,7 +3,7 @@ import { useLocale } from '../../context/LocaleContext';
 import { whatTheyCanAsk, whoCanReach, type Exposure, type ReachEmployee } from '../../lib/exposure';
 
 /** In sentences: who can reach an employee with an exposure, and what they can have it do. */
-export default function ReachText({ employee, exposure, peers }: { employee: ReachEmployee; exposure: Exposure; peers: readonly A2APeer[] | null }) {
+export default function ReachText({ employee, exposure, peers, alone }: { employee: ReachEmployee; exposure: Exposure; peers: readonly A2APeer[] | null; alone: readonly string[] | null }) {
   const { t } = useLocale();
   return (
     <div className="reach-text">
@@ -14,7 +14,7 @@ export default function ReachText({ employee, exposure, peers }: { employee: Rea
       {exposure !== 'None' && (
         <div>
           <h4>{t('What they can have it do')}</h4>
-          <ul>{whatTheyCanAsk(t, employee).map((line) => <li key={line}>{line}</li>)}</ul>
+          <ul>{whatTheyCanAsk(t, employee, alone).map((line) => <li key={line}>{line}</li>)}</ul>
         </div>
       )}
     </div>

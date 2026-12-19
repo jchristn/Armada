@@ -64,7 +64,7 @@ export default function AgentCardTab({ employee, canChange, canExpose = false, o
 
   return (
     <div className="agent-card-tab">
-      <ExposurePanel employee={employee} canChange={canExpose} onChanged={(saved) => { onEmployee?.(saved); void load(); }} />
+      <ExposurePanel employee={employee} canChange={canExpose} address={detail.card.supportedInterfaces[0]?.url} onChanged={(saved) => { onEmployee?.(saved); void load(); }} />
       <EmployeeToolSection employee={employee} canChange={canExpose} />
       <p className="text-dim section-intro">
         {t('Generated from revision {{number}}. Handle {{handle}}. Who may fetch it from outside: {{exposure}}.', { number: detail.revisionNumber ?? '-', handle: detail.handle, exposure: t(AGENT_CARD_EXPOSURE_TEXT[detail.exposure] ?? detail.exposure) })}

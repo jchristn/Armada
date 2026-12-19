@@ -64,7 +64,7 @@ namespace Armada.Tui.Approvals
         {
             if (item == null || item.Kind != ApprovalKindEnum.Proposal) return null;
             string args = Pretty(item.Arguments);
-            string about = item.Proposal != null ? String.Join("\n", ProposalText.Lines(_Context, item.Proposal)) + "\n\n" + _Context.Loc.T("Exact arguments") + ":\n" : "";
+            string about = item.Proposal != null ? String.Join("\n", ProposalText.Lines(_Context, item.Proposal, item.WaitingPeerName)) + "\n\n" + _Context.Loc.T("Exact arguments") + ":\n" : "";
             ViewerModal viewer = new ViewerModal(_Context.Loc.T("Exact arguments") + ": " + (item.ToolName ?? ""), new JsonOrTextViewer(about + args), _Context.Loc, _Context.Theme.Current);
             viewer.CopyRequested += (s, e) => _Context.Clipboard.Copy(item.Arguments ?? "", "Arguments");
             _Context.Modals.Show(viewer);

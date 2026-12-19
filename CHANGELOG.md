@@ -199,6 +199,13 @@ All notable changes to Armada are documented in this file.
 - **Show a token again.** A tenant admin can reveal a token, with a reason. Each reveal is recorded and its owner is told.
 - A2A: errors carry the standard `google.rpc.ErrorInfo` details, and cancelling work given to a remote employee cancels it
   at its agent. `scripts/common/a2a-interop/run.sh` runs the conformance checks with a client that is not Voltaic's.
+- **Two Admirals can work for each other.** An employee of one can be a remote employee of the other, and the hops are counted
+  across both, so a chain stops at the limit. The Proxy relays A2A for an Admiral behind a router.
+- **Send a remote employee a task** from the dashboard, the TUI or `POST /api/v1/agent-tasks`.
+- A Grafana dashboard and an alert for A2A, and traces that follow a request from one agent to another.
+- Approvals name the outside agent that waits, and the exposure screens state what callers can make an employee do.
+- `PUT /api/v1/employees/{id}/exposure` and `PUT /api/v1/outbound/allowed-networks` refuse a request without their field.
+- `armada a2a send` follows the agent's card, and A2A errors carry a cause and an `armadaCode`.
 - VS Code: command titles, settings, notifications and prompts appear in every shipped language, and two commands open the
   changelog and the Discord server. The TUI can bring a retired employee back.
 
@@ -308,6 +315,8 @@ All notable changes to Armada are documented in this file.
   `[UNTRUSTED ...]` marks. See `docs/UNTRUSTED_CONTENT.md`.
 - **Passwords are never set through the Proxy**, a new account's first one included.
 - **Harbors pair.** A Harbor that links with a personal token is refused; pair it from the Harbor app.
+- **Relayed traffic cannot show or write a secret, or register a peer.** A peer asks questions only: a request that names a
+  vessel is refused.
 - **The security review records what 2.0.0 fixed** (`docs/SECURITY_REVIEW.md`, F-57 to F-64): the five ways to act as an
   administrator with no identity, tokens stored in the clear, the employee principal and the acts only a person may do.
 

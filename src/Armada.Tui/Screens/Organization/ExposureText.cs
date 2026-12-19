@@ -159,6 +159,7 @@ namespace Armada.Tui.Screens.Organization
             if (reaching == null) lines.Add(loc.T("The peers could not be read. A peer whose scope covers it can send it tasks."));
             else if (reaching.Count == 0) lines.Add(loc.T("No peer has it in its scope yet, so no agent of another organization can send it tasks."));
             else lines.Add(loc.T("Peers that can send it tasks") + ": " + Names(loc, reaching));
+            lines.Add(loc.T("What it may do alone, it may also do because they ask. Anything else waits for a person in Needs You."));
             return String.Join("\n", lines);
         }
 

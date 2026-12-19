@@ -5,8 +5,10 @@ namespace Armada.Helm.Commands
     using System.Threading.Tasks;
     using Spectre.Console;
     using Spectre.Console.Cli;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Helm.Infrastructure;
+    using Armada.Tui.Screens.Organization;
 
     /// <summary>
     /// <c>armada employee expose &lt;name&gt; &lt;None|Tenant|Public&gt;</c>: set who may reach an employee over A2A.
@@ -33,6 +35,8 @@ namespace Armada.Helm.Commands
 
             if (updated == null) return 1;
             AnsiConsole.MarkupLine(Markup.Escape(updated.Name) + " is exposed to " + updated.Exposure + (updated.Handle == null ? "" : " as " + Markup.Escape(updated.Handle)) + ".");
+            AnsiConsole.WriteLine(ExposureText.Meaning(updated.Exposure));
+            if (updated.Exposure != EmployeeExposureEnum.None) AnsiConsole.WriteLine("What it may do alone, it may also do because they ask. Anything else waits for a person in Needs You.");
             return 0;
         }
     }
