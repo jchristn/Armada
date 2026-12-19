@@ -74,14 +74,18 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
-        public async Task<EnumerationResult<ReleaseApproval>> EnumerateAsync(EnumerationQuery query, string? tenantId, ReleaseApprovalStateEnum? state, CancellationToken token = default)
+        public async Task<EnumerationResult<ReleaseApproval>> EnumerateAsync(EnumerationQuery query, string? tenantId, ReleaseApprovalStateEnum? state, string? requestedByUserId = null, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(query);
-            string where = SqlPaging.Where(query, tenantId, state.HasValue ? new List<string> { "state = @state" } : null);
+            List<string> conditions = new List<string>();
+            if (state.HasValue) conditions.Add("state = @state");
+            if (requestedByUserId != null) conditions.Add("requested_by_user_id = @requested_by_user_id");
+            string where = SqlPaging.Where(query, tenantId, conditions.Count == 0 ? null : conditions);
             Action<DbCommand> bind = cmd =>
             {
                 SqlPaging.Bind(_Sql, cmd, query, tenantId);
                 if (state.HasValue) _Sql.Add(cmd, "@state", state.Value.ToString());
+                if (requestedByUserId != null) _Sql.Add(cmd, "@requested_by_user_id", requestedByUserId);
             };
             long total = await _Sql.ScalarLongAsync("SELECT COUNT(*) FROM " + ReleaseApprovalsSchema.Table + " " + where + ";", bind, token).ConfigureAwait(false);
             List<ReleaseApproval> page = await SelectAsync(where + SqlPaging.Order(_Sql, query), bind, token).ConfigureAwait(false);

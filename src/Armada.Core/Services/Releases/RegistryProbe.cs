@@ -256,8 +256,12 @@ namespace Armada.Core.Services.Releases
         private async Task<RegistryProbeResult> CheckGitHubAsync(RegistryProbeResult result, PackageRegistry registry, string repository, string? key, CancellationToken token)
         {
             string api = new Uri(registry.Url).Host == "github.com" ? "https://api.github.com" : registry.Url.TrimEnd('/');
-            RegistryResponse response = await _Http.SendAsync(HttpMethod.Get, api + "/repos/" + repository + "/releases/tags/" + Uri.EscapeDataString(result.Version), RegistryHttp.AuthorizationOf(key), "application/vnd.github+json", null, null, token).ConfigureAwait(false);
+            // A tag is the version with or without a v. Both are asked before the version counts as absent.
+            string tags = api + "/repos/" + repository + "/releases/tags/";
+            RegistryResponse response = await _Http.SendAsync(HttpMethod.Get, tags + Uri.EscapeDataString("v" + result.Version), RegistryHttp.AuthorizationOf(key), "application/vnd.github+json", null, null, token).ConfigureAwait(false);
             if (Stop(result, response) is RegistryProbeResult stopped) return stopped;
+            if (!response.Success) response = await _Http.SendAsync(HttpMethod.Get, tags + Uri.EscapeDataString(result.Version), RegistryHttp.AuthorizationOf(key), "application/vnd.github+json", null, null, token).ConfigureAwait(false);
+            if (Stop(result, response) is RegistryProbeResult refused) return refused;
             if (!response.Success) return Absent(result, null);
             GitHubReleaseAnswer release = response.Read<GitHubReleaseAnswer>();
             result.Files = (release.Assets ?? new List<GitHubReleaseAsset>()).Where(a => a.State == null || a.State == "uploaded").Select(a => new RegistryFile { Name = a.Name, Digest = a.Digest?.ToLowerInvariant() }).ToList();

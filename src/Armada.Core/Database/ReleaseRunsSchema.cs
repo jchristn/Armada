@@ -39,6 +39,8 @@ namespace Armada.Core.Database
                 new SchemaColumn("prepare_mission_id", SchemaColumnTypeEnum.Text),
                 new SchemaColumn("verify_mission_id", SchemaColumnTypeEnum.Text),
                 new SchemaColumn("publish_mission_id", SchemaColumnTypeEnum.Text),
+                new SchemaColumn("publish_registry_id", SchemaColumnTypeEnum.Text),
+                new SchemaColumn("stage_entered_utc", SchemaColumnTypeEnum.Timestamp),
                 new SchemaColumn("publish_attempts", SchemaColumnTypeEnum.Integer, nullable: false),
                 new SchemaColumn("publish_consent", SchemaColumnTypeEnum.Integer, nullable: false),
                 new SchemaColumn("confirm_attempts", SchemaColumnTypeEnum.Integer, nullable: false),

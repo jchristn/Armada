@@ -45,6 +45,14 @@ namespace Armada.Core.Database.Interfaces
         Task<List<PublishIntent>> EnumerateByReleaseAsync(string releaseId, CancellationToken token = default);
 
         /// <summary>
+        /// The intents whose push a mission began.
+        /// </summary>
+        /// <param name="missionId">Mission.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The intents, oldest first.</returns>
+        Task<List<PublishIntent>> EnumerateByMissionAsync(string missionId, CancellationToken token = default);
+
+        /// <summary>
         /// Record that a push may begin now: the key is about to be handed over, or Armada is about to push. Written before the act, so a crash in between is seen.
         /// </summary>
         /// <param name="id">The intent.</param>

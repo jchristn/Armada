@@ -136,7 +136,17 @@ namespace Armada.Core.Models
         public string? PublishMissionId { get; set; } = null;
 
         /// <summary>
-        /// How many Publish missions were started.
+        /// The registry the Publish mission pushes to. One mission pushes to one registry.
+        /// </summary>
+        public string? PublishRegistryId { get; set; } = null;
+
+        /// <summary>
+        /// When the present stage was entered.
+        /// </summary>
+        public DateTime? StageEnteredUtc { get; set; } = null;
+
+        /// <summary>
+        /// How many Publish missions were started for that registry.
         /// </summary>
         public int PublishAttempts { get; set; } = 0;
 

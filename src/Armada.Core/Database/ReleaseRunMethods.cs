@@ -138,6 +138,8 @@ namespace Armada.Core.Database
                 .Value("prepare_mission_id", run.PrepareMissionId)
                 .Value("verify_mission_id", run.VerifyMissionId)
                 .Value("publish_mission_id", run.PublishMissionId)
+                .Value("publish_registry_id", run.PublishRegistryId)
+                .Date("stage_entered_utc", run.StageEnteredUtc)
                 .Value("publish_attempts", run.PublishAttempts)
                 .Flag("publish_consent", run.PublishConsent)
                 .Value("confirm_attempts", run.ConfirmAttempts)
@@ -179,6 +181,8 @@ namespace Armada.Core.Database
                 PrepareMissionId = BlackBoxSqlDialect.ReadString(reader["prepare_mission_id"]),
                 VerifyMissionId = BlackBoxSqlDialect.ReadString(reader["verify_mission_id"]),
                 PublishMissionId = BlackBoxSqlDialect.ReadString(reader["publish_mission_id"]),
+                PublishRegistryId = BlackBoxSqlDialect.ReadString(reader["publish_registry_id"]),
+                StageEnteredUtc = _Sql.ReadDate(reader["stage_entered_utc"]),
                 PublishAttempts = (int)BlackBoxSqlDialect.ReadLong(reader["publish_attempts"], 0),
                 PublishConsent = BlackBoxSqlDialect.ReadBool(reader["publish_consent"], false),
                 ConfirmAttempts = (int)BlackBoxSqlDialect.ReadLong(reader["confirm_attempts"], 0),

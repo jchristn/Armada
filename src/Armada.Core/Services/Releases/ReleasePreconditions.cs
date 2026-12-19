@@ -22,7 +22,7 @@ namespace Armada.Core.Services.Releases
         /// <summary>
         /// The grants.
         /// </summary>
-        public IReleaseKeys Keys { get; set; } = new UngrantedReleaseKeys();
+        public IReleaseKeys? Keys { get; set; } = null;
 
         #endregion
 
@@ -105,7 +105,7 @@ namespace Armada.Core.Services.Releases
                 "The employee " + (run.EmployeeId ?? "(none)") + " does not hold Publish for registry " + registry.Name + " and this vessel. A person grants it on the employee's Authority page.");
             string? usable = await RegistryProblemAsync(registry, token).ConfigureAwait(false);
             Add(results, ReleaseConditionEnum.RegistryUsable, registry, usable == null, registry.Name + " can be used.", usable);
-            string? grant = registry.SecretId == null ? null : run.EmployeeId == null ? "No employee publishes." : await Keys.MissingGrantAsync(run, registry, run.EmployeeId, token).ConfigureAwait(false);
+            string? grant = registry.SecretId == null ? null : run.EmployeeId == null ? "No employee publishes." : Keys == null ? "This Admiral delivers no secrets." : (await Keys.FindGrantAsync(run, registry, run.EmployeeId, token).ConfigureAwait(false)).Problem;
             Add(results, ReleaseConditionEnum.RegistryGrant, registry, grant == null, registry.SecretId == null ? registry.Name + " takes a push without a key." : "A secret grant of the employee reaches " + registry.Name + ".", grant);
             return results;
         }

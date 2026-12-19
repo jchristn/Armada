@@ -50,9 +50,10 @@ namespace Armada.Core.Database.Interfaces
         /// </summary>
         /// <param name="query">Page and created range.</param>
         /// <param name="tenantId">Tenant, or null for every one.</param>
+        /// <param name="requestedByUserId">Only cards that ask this person, or null for all.</param>
         /// <param name="state">Only this state.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The page.</returns>
-        Task<EnumerationResult<ReleaseApproval>> EnumerateAsync(EnumerationQuery query, string? tenantId, ReleaseApprovalStateEnum? state, CancellationToken token = default);
+        Task<EnumerationResult<ReleaseApproval>> EnumerateAsync(EnumerationQuery query, string? tenantId, ReleaseApprovalStateEnum? state, string? requestedByUserId = null, CancellationToken token = default);
     }
 }

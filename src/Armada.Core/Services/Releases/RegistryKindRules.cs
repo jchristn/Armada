@@ -57,7 +57,7 @@ namespace Armada.Core.Services.Releases
                 Kind = RegistryKindEnum.GitHubReleases, Name = "GitHub Releases", KeyVariable = "GH_TOKEN", DeletedVersionReturns = true, ManyFiles = true,
                 KeyPageUrl = "https://github.com/settings/personal-access-tokens",
                 WithdrawalAct = "delete the release", Permanence = "A release can be deleted, but whoever downloaded a file keeps it.",
-                PublishCommand = "gh release upload \"{version}\" \"{artifact}\" --repo \"{package}\""
+                PublishCommand = "gh release view \"{tag}\" --repo \"{package}\" >/dev/null 2>&1 || gh release create \"{tag}\" --repo \"{package}\" --verify-tag --title \"{tag}\" --notes \"\"; gh release upload \"{tag}\" \"{artifact}\" --repo \"{package}\""
             },
             new RegistryKindRule
             {

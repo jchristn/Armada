@@ -20,9 +20,9 @@ namespace Armada.Core.Services.Releases
         #region Public-Members
 
         /// <summary>
-        /// How a registry is asked with its key. Grants decide; null values are never logged.
+        /// Reads the key of a registry that answers nobody without one, or null to ask without keys only.
         /// </summary>
-        public IReleaseKeys Keys { get; set; } = new UngrantedReleaseKeys();
+        public IReleaseKeys? Keys { get; set; } = null;
 
         #endregion
 
@@ -181,7 +181,7 @@ namespace Armada.Core.Services.Releases
             ArgumentNullException.ThrowIfNull(registry);
             using System.Diagnostics.Activity? span = PublishTelemetry.StartSpan("probe", null, registry.Name, package);
             RegistryProbeResult result = await _Probe.CheckAsync(registry, package, version, null, token).ConfigureAwait(false);
-            if (result.State == RegistryVersionStateEnum.NeedsCredential && registry.SecretId != null)
+            if (result.State == RegistryVersionStateEnum.NeedsCredential && registry.SecretId != null && Keys != null)
             {
                 SecretResolution key = await Keys.ResolveAsync(registry, runId, null, token).ConfigureAwait(false);
                 if (key.IsAvailable && key.Value != null) result = await _Probe.CheckAsync(registry, package, version, key.Value, token).ConfigureAwait(false);

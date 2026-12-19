@@ -58,6 +58,24 @@ namespace Armada.Core.Services.Releases
         }
 
         /// <summary>
+        /// A text with another version at a location.
+        /// </summary>
+        /// <param name="location">Location.</param>
+        /// <param name="text">Text of the file.</param>
+        /// <param name="version">Version to write.</param>
+        /// <returns>The text, or null when the file does not hold a version there.</returns>
+        public static string? Write(VersionLocation location, string text, string version)
+        {
+            ArgumentNullException.ThrowIfNull(location);
+            ArgumentNullException.ThrowIfNull(text);
+            Match match = Regex.Match(text, location.Pattern, RegexOptions.Multiline, _Limit);
+            if (!match.Success || match.Groups.Count < 2) return null;
+            bool python = location.Path.EndsWith(".py", StringComparison.OrdinalIgnoreCase) || location.Path.EndsWith("pyproject.toml", StringComparison.OrdinalIgnoreCase) || location.Path.EndsWith("setup.cfg", StringComparison.OrdinalIgnoreCase);
+            Group at = match.Groups[1];
+            return text.Substring(0, at.Index) + (python ? RegistryKindRules.NormalizeVersion(RegistryKindEnum.PyPi, version) : version) + text.Substring(at.Index + at.Length);
+        }
+
+        /// <summary>
         /// The locations that do not hold the approved version.
         /// </summary>
         /// <param name="locations">Locations.</param>

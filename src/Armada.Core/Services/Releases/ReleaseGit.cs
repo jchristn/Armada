@@ -95,6 +95,8 @@ namespace Armada.Core.Services.Releases
         public async Task<string> TipAsync(string clone, Vessel vessel, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(vessel);
+            HostCommandResult remote = await ExecuteAsync(clone, token, "rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + vessel.DefaultBranch + "^{commit}").ConfigureAwait(false);
+            if (remote.Success) return remote.StandardOutput.Trim();
             return await _Git.ResolveBranchTipAsync(clone, vessel.DefaultBranch, token).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("Vessel " + vessel.Name + " has no branch " + vessel.DefaultBranch + ".");
         }

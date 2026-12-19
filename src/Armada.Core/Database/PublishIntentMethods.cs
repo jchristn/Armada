@@ -69,6 +69,13 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public Task<List<PublishIntent>> EnumerateByMissionAsync(string missionId, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(missionId)) throw new ArgumentNullException(nameof(missionId));
+            return SelectAsync("WHERE mission_id = @mission_id ORDER BY created_utc, id", cmd => _Sql.Add(cmd, "@mission_id", missionId), token);
+        }
+
+        /// <inheritdoc />
         public Task<bool> TryStartPushAsync(string id, string? missionId, CancellationToken token = default)
         {
             return ChangeAsync("push_started_utc = @now, attempts = attempts + 1, mission_id = @mission_id", "state IN ('Intent', 'Partial') AND claim_key IS NOT NULL AND push_started_utc IS NULL", id,
