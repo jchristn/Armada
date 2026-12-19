@@ -16,8 +16,10 @@
 #   queryCalls        totalCalls minus protocolCalls
 #   missionCalls      statements that read or write the missions table
 #   pendingReads      statements that select missions by a status
-#   passes            dispatch passes: reads of the Pending missions, from
-#                     the statement log of the server
+#   passes            passes of the dispatcher, from the statement log: the
+#                     runs of statements, without a gap of 40 ms, that
+#                     read the Pending missions
+#   statementsPerPass the median length of those runs
 #   top               the 25 most frequent normalized statements
 #
 # The container and server are removed afterwards. Nothing leaves
@@ -133,7 +135,7 @@ mkdir -p "$(dirname "$OUTPUT")"
 PENDING_NOW="$("${PSQL[@]}" -c "SELECT count(*) FROM missions WHERE status = 'Pending';")"
 
 python3 - "$DATA_DIR/statements.tsv" "$OUTPUT" "$WINDOW" "$PENDING_NOW" "$(git -C "$REPO_ROOT" rev-parse HEAD 2>/dev/null || echo unknown)" "${DATA_DIR}/statements.log" <<'PY'
-import json, re, sys
+import datetime, json, re, sys
 rows = []
 with open(sys.argv[1]) as f:
     for line in f:
@@ -141,7 +143,16 @@ with open(sys.argv[1]) as f:
         if len(parts) == 2 and parts[0].isdigit():
             rows.append((int(parts[0]), parts[1]))
 lines = open(sys.argv[6], errors="replace").read().split("\n")
-passes = sum(1 for a, b in zip(lines, lines[1:]) if "SELECT * FROM missions WHERE status = $1" in a and "last_update_utc" not in a and "'Pending'" in b)
+runs, last = [], None
+for line, detail in zip(lines, lines[1:]):
+    found = re.match(r"(\S+ \S+) UTC \[\d+\] LOG:  execute \S+ (.*)", line)
+    if not found: continue
+    at = datetime.datetime.fromisoformat(found.group(1)).timestamp()
+    if last is None or at - last > 0.04: runs.append([0, 0])
+    last = at
+    runs[-1][0] += 1
+    if found.group(2).startswith("SELECT * FROM missions WHERE status = $1 ORDER BY") and "'Pending'" in detail: runs[-1][1] += 1
+passes = sorted(count for count, reads in runs if reads > 0)
 def touches_missions(q):
     return re.search(r"\b(from|update|into|join)\s+\"?missions\"?\b", q, re.I) is not None
 def pending_read(q):
@@ -159,8 +170,8 @@ report = {
     "queriesPerMinute": round(queries * 60.0 / int(sys.argv[3]), 1),
     "missionCalls": sum(c for c, q in rows if touches_missions(q)),
     "pendingReads": sum(c for c, q in rows if pending_read(q)),
-    "passes": passes,
-    "queriesPerPass": round(queries / passes, 1) if passes else None,
+    "passes": len(passes),
+    "statementsPerPass": passes[len(passes) // 2] if passes else None,
     "distinctStatements": len(rows),
     "top": [{"calls": c, "query": q[:300]} for c, q in rows[:25]],
 }
