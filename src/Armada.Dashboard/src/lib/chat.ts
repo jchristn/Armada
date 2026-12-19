@@ -176,6 +176,7 @@ export function chatSettingsText(link: ChatLink, t: Translate): string {
   const parts = link.kind === 'Office' && link.channelId !== DIRECT_CHANNEL ? [t(CHAT_LISTEN_TEXT[link.listen])] : [];
   parts.push(t(CHAT_SHOW_TEXT[link.show]));
   if (link.posters === 'NamedPeople') parts.push(t('{people, plural, one {# person may write} other {# people may write}}', { people: link.userIds.length }));
+  if (link.outsidersMayWake) parts.push(t('Everybody may wake it'));
   return parts.join(' · ');
 }
 
@@ -193,6 +194,7 @@ export interface ChatLinkForm {
   posters: ChatPosters;
   userIds: string[];
   hasOutsidePeople: boolean;
+  outsidersMayWake: boolean;
 }
 
 /** What a page that adds a link knows already. */
@@ -202,7 +204,7 @@ export function chatLinkForm(link?: ChatLink, start: ChatLinkStart = {}): ChatLi
   return {
     connectionId: link?.connectionId ?? start.connectionId ?? '', direct: link ? link.channelId === DIRECT_CHANNEL : start.direct ?? false, channel: '', kind: link?.kind ?? start.kind ?? 'Office',
     employeeId: link?.employeeId ?? start.employeeId ?? '', lineageId: link?.lineageId ?? start.lineageId ?? '', listen: link?.listen ?? 'Mentions', show: link?.show ?? 'Summaries',
-    posters: link?.posters ?? 'LinkedPeople', userIds: link?.userIds ?? [], hasOutsidePeople: link?.hasOutsidePeople ?? false,
+    posters: link?.posters ?? 'LinkedPeople', userIds: link?.userIds ?? [], hasOutsidePeople: link?.hasOutsidePeople ?? false, outsidersMayWake: link?.outsidersMayWake ?? false,
   };
 }
 
@@ -223,7 +225,7 @@ export function chatLinkBody(form: ChatLinkForm, provider: ChatProvider | undefi
   return {
     ...(stored || !provider ? {} : { connectionId: form.connectionId, channelId: form.direct ? DIRECT_CHANNEL : chatChannelId(provider, form.channel) ?? '', kind: form.kind }),
     ...(form.kind === 'Office' || form.kind === 'TeamFeed' ? { employee: form.employeeId } : {}), ...(form.kind === 'Lineage' ? { lineageId: form.lineageId } : {}),
-    listen: form.listen, show: form.show, posters: form.posters, ...(form.posters === 'NamedPeople' ? { userIds: form.userIds } : {}), hasOutsidePeople: form.hasOutsidePeople,
+    listen: form.listen, show: form.show, posters: form.posters, ...(form.posters === 'NamedPeople' ? { userIds: form.userIds } : {}), hasOutsidePeople: form.hasOutsidePeople, ...(form.kind === 'Office' && !form.direct ? { outsidersMayWake: form.outsidersMayWake } : {}),
   };
 }
 

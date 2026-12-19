@@ -76,7 +76,7 @@ namespace Armada.Tui.Screens.Organization
             Filters.Add("Employee", EmployeeFilter, 16);
             AddFixed(Filters, w => Filters.HeightFor(w));
             WakeColumns.Add(Grid, context);
-            Grid.AddColumn(new GridColumn<Wake>("order", "Standing order", w => w.IsOnce ? context.Loc.T("One-time wake") : _Titles.TryGetValue(w.StandingOrderId, out string? title) ? title : w.StandingOrderId) { Weight = 3, MinWidth = 14, Style = (w, t) => t.Link });
+            Grid.AddColumn(new GridColumn<Wake>("order", "Standing order", w => w.IsOnce ? context.Loc.T(OneTimeWakeText.Title(w)) : _Titles.TryGetValue(w.StandingOrderId, out string? title) ? title : w.StandingOrderId) { Weight = 3, MinWidth = 14, Style = (w, t) => t.Link });
             Grid.AddColumn(new GridColumn<Wake>("employee", "Employee", w => context.Names.Employee(w.EmployeeId) ?? "-") { Weight = 2, MinWidth = 12, DefaultVisible = false });
             Grid.EmptyText = "Nobody woke yet. An employee wakes by itself once it has a standing order.";
             Grid.MultiSelect = false;
@@ -130,7 +130,7 @@ namespace Armada.Tui.Screens.Organization
                 new ActionMenuItem("Open|verb", () => OnActivate(row), "Enter")
             };
             if (!row.IsOnce) items.Add(new ActionMenuItem("Open the standing order", () => Context.Navigate(TabLinks.StandingOrder(row.StandingOrderId))));
-            if (row.State == WakeStateEnum.Waiting) items.Add(new ActionMenuItem("Cancel the wake", () => new OneTimeWakeDialogs(Context).Cancel(row, Refresh)));
+            if (row.State == WakeStateEnum.Waiting && !row.IsListening) items.Add(new ActionMenuItem("Cancel the wake", () => new OneTimeWakeDialogs(Context).Cancel(row, Refresh)));
             items.AddRange(base.RowMenu(row));
             return items;
         }

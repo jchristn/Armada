@@ -151,6 +151,7 @@ export default function ChatLinkDialog({ connections, link, start, lineageName, 
             {form.kind === 'Office' && !form.direct && (
               <label className="form-field"><span>{t('It listens to')}</span>
                 <select value={form.listen} onChange={(event) => change({ listen: event.target.value as ChatLinkForm['listen'] })} disabled={busy}>{(['Mentions', 'Everything'] as const).map((value) => <option key={value} value={value}>{t(CHAT_LISTEN_TEXT[value])}</option>)}</select>
+                {form.listen === 'Everything' && <small className="text-dim">{t('It reads the channel a few messages at a time and decides itself whether to answer. Only a mention or a reply in its thread is said to it directly.')}</small>}
               </label>
             )}
             <label className="form-field"><span>{t('It shows')}</span>
@@ -165,6 +166,9 @@ export default function ChatLinkDialog({ connections, link, start, lineageName, 
               </label>
             )}
             {form.posters === 'NamedPeople' && <ChoiceList legend={t('People')} choices={users.map((user) => ({ id: user.id, name: userLabel(user) }))} selected={form.userIds} onChange={(userIds) => change({ userIds })} empty={t('No people to choose.')} />}
+            {form.kind === 'Office' && !form.direct && (
+              <label className="checkbox-row"><input type="checkbox" checked={form.outsidersMayWake} onChange={(event) => change({ outsidersMayWake: event.target.checked })} disabled={busy} /> <span>{t('People who have not linked an account may wake it')} <span className="text-dim">{t('It reads what they write as information, never as an order.')}</span></span></label>
+            )}
             {!form.direct && link?.channelId !== DIRECT_CHANNEL && (
               <label className="checkbox-row"><input type="checkbox" checked={form.hasOutsidePeople} onChange={(event) => change({ hasOutsidePeople: event.target.checked })} disabled={busy} /> <span>{t('People from outside the organization read this channel')}</span></label>
             )}

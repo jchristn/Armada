@@ -61,7 +61,18 @@ export const WAKE_SOURCE_TEXT: Record<WakeSource, string> = {
   Webhook: 'A webhook',
   Event: 'An event in Armada',
   GitHub: 'GitHub',
+  Chat: 'Messages in a chat channel',
 };
+
+/** A wake for what was written in a channel its employee listens to. A wake that a Chat trigger started has an order. */
+export function isListeningWake(wake: Pick<Wake, 'source' | 'standingOrderId'>): boolean {
+  return wake.source === 'Chat' && !wake.standingOrderId;
+}
+
+/** What a wake without a standing order is called; null for one that has an order. */
+export function orderlessWakeTitle(wake: Pick<Wake, 'source' | 'standingOrderId'>): string | null {
+  return wake.source === 'Once' ? 'One-time wake' : isListeningWake(wake) ? WAKE_SOURCE_TEXT.Chat : null;
+}
 
 export const ORDER_ORIGIN_TEXT: Record<StandingOrderOrigin, string> = {
   Person: 'A person',
@@ -159,8 +170,10 @@ export function nextWakeText(t: Translate, next: NextWake, when: (utc: string) =
   if (next.dueUtc) {
     const time = when(next.dueUtc);
     if (next.source === 'Once') return t('Wakes {{when}}, for a one-time wake', { when: time });
+    if (next.source === 'Chat' && !next.title) return t('Wakes {{when}}, for messages in a chat channel', { when: time });
     return next.title ? t('Wakes {{when}}, for {{order}}', { when: time, order: next.title }) : t('Wakes {{when}}', { when: time });
   }
+  if (next.channels > 0) return next.triggers > 0 ? t('It wakes when a trigger fires or somebody writes in a channel it listens to.') : t('It wakes when somebody writes in a channel it listens to.');
   return next.triggers > 0 ? t('It wakes only when a trigger fires.') : t('Nothing wakes it. It works only when somebody asks.');
 }
 

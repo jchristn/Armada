@@ -7,7 +7,7 @@
 import type { Report, ReportMetric, StandingOrderDetail, Wake } from 'armada-ai-client/types/models';
 import { foldQuiet, metricValue, orderWord, REPORT_AUDIENCE_TEXT, healthWord, wakeWord, type RecordWord } from '@dashboard/lib/executiveRecords';
 import { metricLabel, REPORT_KIND_TEXT } from '@dashboard/lib/reports';
-import { oneTimeWakeAsker, oneTimeWakeNote, scheduleText, WAKE_SOURCE_TEXT } from '@dashboard/lib/standingOrders';
+import { isListeningWake, oneTimeWakeAsker, oneTimeWakeNote, orderlessWakeTitle, scheduleText, WAKE_SOURCE_TEXT } from '@dashboard/lib/standingOrders';
 import type { BadgeTone } from '@dashboard/lib/badgeTypes';
 import { activeLocale, t, tf } from '../../i18n';
 import { isDashboardRoute } from '../dashboard/routes';
@@ -153,13 +153,13 @@ export function wakePage(wake: Wake, orderTitle?: string): DetailPage {
   const once = wake.source === 'Once';
   const why = once ? [oneTimeWakeAsker(say, wake), oneTimeWakeNote(say, wake)] : [t(WAKE_SOURCE_TEXT[wake.source] ?? wake.source), wake.note];
   return {
-    title: orderTitle ?? t(once ? 'One-time wake' : 'Wake'),
+    title: orderTitle ?? t(orderlessWakeTitle(wake) ?? 'Wake'),
     status: pill(wakeWord(wake)),
     subtitle: wake.id,
     kicker: t('Wake'),
     actions: [
-      ...(wake.state === 'Waiting' ? [{ label: 'Cancel the wake', command: 'armada.wake.cancel', args: [wake.id] }] : []),
-      ...(once ? [] : [{ label: 'See the standing order', command: 'armada.order.open', args: [wake.standingOrderId] }]),
+      ...(wake.state === 'Waiting' && !isListeningWake(wake) ? [{ label: 'Cancel the wake', command: 'armada.wake.cancel', args: [wake.id] }] : []),
+      ...(orderlessWakeTitle(wake) ? [] : [{ label: 'See the standing order', command: 'armada.order.open', args: [wake.standingOrderId] }]),
     ],
     sections: [
       ...(wake.condition ? [{ kind: 'text', title: 'What it found', text: wake.condition, tone: wake.outcome === 'Attention' ? 'warn' : undefined } as DetailSection] : []),

@@ -244,7 +244,7 @@ export interface ArtifactUploadOptions {
   retentionDays?: number;
 }
 
-export type TriggerKind = 'Webhook' | 'Event' | 'GitHub';
+export type TriggerKind = 'Webhook' | 'Event' | 'GitHub' | 'Chat';
 export type TriggerTargetKind = 'StandingOrder' | 'Employee' | 'Pipeline' | 'IntakeRule';
 export type TriggerIntakeAction = 'CreateObjective' | 'FileMessage' | 'WakeEmployee';
 export type TriggerFireOutcome = 'Accepted' | 'BadSignature' | 'Replayed' | 'TooLarge' | 'RateLimited' | 'Disabled' | 'Ignored';
@@ -376,6 +376,8 @@ export interface ChatLink {
   show: ChatShow;
   /** People from outside the organization read the channel. */
   hasOutsidePeople: boolean;
+  /** What people who are not linked write wakes the employee of an office: as information, never as an order. */
+  outsidersMayWake: boolean;
   enabled: boolean;
   createdByUserId: string | null;
   createdUtc: string;
@@ -395,6 +397,7 @@ export interface ChatLinkRequest {
   listen?: ChatListen;
   show?: ChatShow;
   hasOutsidePeople?: boolean;
+  outsidersMayWake?: boolean;
   enabled?: boolean;
 }
 
@@ -454,7 +457,7 @@ export interface ChatPost {
   sentUtc: string | null;
 }
 
-/** What starts work when a webhook, an Armada event or GitHub delivers something (AG-5.7). Never carries its secret. */
+/** What starts work when a webhook, an Armada event, GitHub or a chat channel delivers something. Never carries its secret. */
 export interface Trigger {
   id: string;
   tenantId: string;
@@ -470,7 +473,12 @@ export interface Trigger {
   /** The part of the employee's authority the work it starts may use. */
   authorityKinds: AuthorityKind[];
   eventTypes: string[];
+  /** A vessel (Event), a repository (GitHub), or words with commas between them (Chat). */
   filter: string | null;
+  /** The linked channel of a Chat trigger. */
+  chatLinkId: string | null;
+  /** The one sender of a Chat trigger: a person of Armada, or an account at the chat service. */
+  chatSender: string | null;
   labelMappings: TriggerLabelMapping[];
   secretId: string | null;
   hasSigningSecret: boolean;
@@ -500,6 +508,9 @@ export interface TriggerWriteRequest {
   authorityKinds?: AuthorityKind[];
   eventTypes?: string[];
   filter?: string;
+  /** Id or name of the linked channel. */
+  chatLinkId?: string;
+  chatSender?: string;
   labelMappings?: TriggerLabelMapping[];
   ratePerMinute?: number;
   rotateSecret?: boolean;
@@ -8138,7 +8149,7 @@ export type WakeState = 'Waiting' | 'Claimed' | 'Running' | 'Ended';
 /** How a wake ended. */
 export type WakeOutcome = 'Quiet' | 'Acted' | 'Attention' | 'Escalated' | 'Failed' | 'Skipped' | 'Unreported';
 /** What started a wake. */
-export type WakeSource = 'Schedule' | 'Manual' | 'Webhook' | 'Event' | 'GitHub' | 'Once';
+export type WakeSource = 'Schedule' | 'Manual' | 'Webhook' | 'Event' | 'GitHub' | 'Once' | 'Chat';
 
 /** What a standing order says, as each revision records it. */
 export interface StandingOrderDefinition {
@@ -8203,11 +8214,11 @@ export interface StandingOrderRevision {
   createdUtc: string;
 }
 
-/** One wake: of a standing order, or a one-time wake with the source Once. */
+/** One wake: of a standing order, a one-time wake with the source Once, or one for the messages of a listened channel with the source Chat. */
 export interface Wake {
   id: string;
   tenantId: string;
-  /** Empty for a one-time wake. */
+  /** Empty for a one-time wake and for one that messages in a listened channel caused. */
   standingOrderId: string;
   employeeId: string;
   dueUtc: string;
@@ -8278,13 +8289,15 @@ export interface StandingOrderRequest {
 export interface NextWake {
   employeeId: string;
   dueUtc: string | null;
-  /** Schedule for a standing order, Once for a one-time wake. */
+  /** Schedule for a standing order, Once for a one-time wake, Chat for messages that wait. */
   source: WakeSource | null;
   standingOrderId: string | null;
   title: string | null;
   wakeId: string | null;
   frozen: boolean;
   triggers: number;
+  /** Chat channels it listens to: a message there wakes it. */
+  channels: number;
   drafts: number;
   paused: number;
 }

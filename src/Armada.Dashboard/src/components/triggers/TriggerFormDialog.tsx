@@ -1,15 +1,17 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { apiErrorMessage, createTrigger, enumerateStandingOrders, listPipelines, listVessels, updateTrigger } from 'armada-ai-client';
+import { apiErrorMessage, createTrigger, enumerateChatLinks, enumerateStandingOrders, listPipelines, listVessels, updateTrigger } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
-import type { AuthorityKind, Employee, ObjectiveKind, ObjectivePriority, StandingOrder, Trigger, TriggerIntakeAction, TriggerKind, TriggerLabelMapping, TriggerTargetKind } from 'armada-ai-client/types/models';
+import type { AuthorityKind, ChatLink, Employee, ObjectiveKind, ObjectivePriority, StandingOrder, Trigger, TriggerIntakeAction, TriggerKind, TriggerLabelMapping } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { OBJECTIVE_KINDS, OBJECTIVE_PRIORITIES } from '../../lib/backlogUtils';
+import { CHAT_PATH, chatChannelName, DIRECT_CHANNEL } from '../../lib/chat';
 import { employeeLabel, listWorkingEmployees } from '../../lib/employees';
 import { PERMISSION_TEXT } from '../../lib/executives';
 import { isRemote } from '../../lib/remoteAgents';
-import { ARMADA_EVENT_SUGGESTIONS, eventList, GITHUB_EVENTS, INTAKE_ACTION_TEXT, TRIGGER_KIND_TEXT, TRIGGER_TARGET_TEXT, triggerBody, triggerForm, triggerFormError, type TriggerForm } from '../../lib/triggers';
+import { ARMADA_EVENT_SUGGESTIONS, eventList, GITHUB_EVENTS, INTAKE_ACTION_TEXT, TRIGGER_KIND_TEXT, targetKinds, TRIGGER_TARGET_TEXT, triggerBody, triggerForm, triggerFormError, type TriggerForm } from '../../lib/triggers';
 import { useAuthorityItems } from '../../lib/useAuthorityItems';
+import { userLabel, useUsers } from '../../lib/useUserNames';
 import DialogShell from '../shared/DialogShell';
 
 interface TriggerFormDialogProps {
@@ -30,6 +32,8 @@ export default function TriggerFormDialog({ trigger, defaults, onClose, onSaved 
   const [orders, setOrders] = useState<StandingOrder[]>([]);
   const [vessels, setVessels] = useState<{ id: string; name: string }[]>([]);
   const [pipelines, setPipelines] = useState<{ id: string; name: string }[]>([]);
+  const [channels, setChannels] = useState<ChatLink[] | null>(null);
+  const users = useUsers();
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -39,6 +43,7 @@ export default function TriggerFormDialog({ trigger, defaults, onClose, onSaved 
     listWorkingEmployees().then((all) => setEmployees(all.filter((employee) => !isRemote(employee)))).catch(() => undefined);
     listAll(enumerateStandingOrders).then((page) => setOrders(page.objects)).catch(() => undefined);
     listAll(listVessels).then((page) => setVessels(page.objects)).catch(() => undefined);
+    listAll(enumerateChatLinks).then((page) => setChannels(page.objects.filter((link) => link.kind === 'Office' && link.channelId !== DIRECT_CHANNEL))).catch(() => undefined);
     listAll(listPipelines).then((page) => setPipelines(page.objects)).catch(() => undefined);
   }, []);
 
@@ -78,7 +83,7 @@ export default function TriggerFormDialog({ trigger, defaults, onClose, onSaved 
         <fieldset className="form-fieldset" disabled={busy || !!trigger}>
           <legend>{t('What it listens to')}</legend>
           {(Object.keys(TRIGGER_KIND_TEXT) as TriggerKind[]).map((kind) => (
-            <label key={kind} className="checkbox-row"><input type="radio" name="trigger-kind" checked={form.kind === kind} onChange={() => set({ kind, filter: '', ...(kind !== 'GitHub' && form.targetKind === 'IntakeRule' ? { targetKind: 'Employee' as const } : {}) })} /> <span><strong>{t(TRIGGER_KIND_TEXT[kind].name)}</strong> <span className="text-dim">{t(TRIGGER_KIND_TEXT[kind].detail)}</span></span></label>
+            <label key={kind} className="checkbox-row"><input type="radio" name="trigger-kind" checked={form.kind === kind} onChange={() => set({ kind, filter: '', ...(targetKinds(kind).includes(form.targetKind) ? {} : { targetKind: 'Employee' as const }) })} /> <span><strong>{t(TRIGGER_KIND_TEXT[kind].name)}</strong> <span className="text-dim">{t(TRIGGER_KIND_TEXT[kind].detail)}</span></span></label>
           ))}
           {trigger && <p className="text-dim">{t('This does not change. Add another trigger to listen to something else.')}</p>}
         </fieldset>
@@ -100,9 +105,19 @@ export default function TriggerFormDialog({ trigger, defaults, onClose, onSaved 
             <label className="form-field"><span>{t('Only this vessel (optional)')}</span><select value={form.filter} onChange={(event) => set({ filter: event.target.value })} disabled={busy}><option value="">{t('Every vessel')}</option>{vessels.map((vessel) => <option key={vessel.id} value={vessel.id}>{vessel.name}</option>)}</select></label>
           </div>
         )}
+        {form.kind === 'Chat' && (
+          <>
+            <label className="form-field"><span>{t('Channel')}</span><select value={form.chatLinkId} onChange={(event) => set({ chatLinkId: event.target.value })} disabled={busy}><option value="">{t('Choose the channel.')}</option>{(channels ?? []).map((link) => { const name = employees.find((employee) => employee.id === link.employeeId)?.name; return <option key={link.id} value={link.id}>{`${chatChannelName(link, t)}${name ? ` (${name})` : ''}`}</option>; })}</select></label>
+            {channels?.length === 0 && <p className="text-dim">{t('No channel is linked to talk to an executive. Link one first.')} <Link to={CHAT_PATH}>{t('Chat')}</Link></p>}
+            <div className="form-grid-2">
+              <label className="form-field"><span>{t('Only from this person (optional)')}</span><select value={form.chatSender} onChange={(event) => set({ chatSender: event.target.value })} disabled={busy}><option value="">{t('Everybody whom the link allows')}</option>{form.chatSender && !users.some((user) => user.id === form.chatSender) && <option value={form.chatSender}>{form.chatSender}</option>}{users.map((user) => <option key={user.id} value={user.id}>{userLabel(user)}</option>)}</select></label>
+              <label className="form-field"><span>{t('Only with one of these words (optional)')}</span><input type="text" value={form.filter} onChange={(event) => set({ filter: event.target.value })} disabled={busy} /><small className="text-dim">{t('With commas between them, such as: outage, server down')}</small></label>
+            </div>
+          </>
+        )}
         <fieldset className="form-fieldset" disabled={busy}>
           <legend>{t('What it starts')}</legend>
-          {(Object.keys(TRIGGER_TARGET_TEXT) as TriggerTargetKind[]).filter((kind) => kind !== 'IntakeRule' || form.kind === 'GitHub').map((kind) => (
+          {targetKinds(form.kind).map((kind) => (
             <label key={kind} className="checkbox-row"><input type="radio" name="trigger-target" checked={form.targetKind === kind} onChange={() => set({ targetKind: kind, authorityKinds: [] })} /> <span><strong>{t(TRIGGER_TARGET_TEXT[kind].name)}</strong> <span className="text-dim">{t(TRIGGER_TARGET_TEXT[kind].detail)}</span></span></label>
           ))}
           {form.targetKind === 'IntakeRule' && (

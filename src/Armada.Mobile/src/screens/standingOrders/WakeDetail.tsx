@@ -1,7 +1,7 @@
 import { Stack, useRouter, type Href } from 'expo-router';
 import { getStandingOrder, getWake } from 'armada-ai-client';
 import type { StandingOrderDetail, Wake } from 'armada-ai-client/types/models';
-import { oneTimeWakeAsker, oneTimeWakeNote, WAKE_SOURCE_TEXT } from '@dashboard/lib/standingOrders';
+import { isListeningWake, oneTimeWakeAsker, oneTimeWakeNote, orderlessWakeTitle, WAKE_SOURCE_TEXT } from '@dashboard/lib/standingOrders';
 import { wakeWord } from '@dashboard/lib/executiveRecords';
 import { conversationPath } from '@dashboard/lib/askNavigation';
 import { lineageHref } from '@dashboard/lib/lineages';
@@ -26,21 +26,22 @@ export function WakeDetail({ id }: { id: string }) {
   const router = useRouter();
   const { data, loading, refreshing, error, reload, refresh } = useLoad<WakeData>(async () => {
     const wake = await getWake(id);
-    return { wake, order: wake.standingOrderId && wake.source !== 'Once' ? await getStandingOrder(wake.standingOrderId).catch(() => null) : null };
+    return { wake, order: wake.standingOrderId ? await getStandingOrder(wake.standingOrderId).catch(() => null) : null };
   }, [id], { live: ['wake.'], fallbackError: t('The wake could not be read.') });
   const { cancel, dialog } = useCancelWake(() => void reload());
   if (!data) return <DetailPending loading={loading} error={error} onRetry={() => void reload()} />;
 
   const { wake, order } = data;
   const once = wake.source === 'Once';
+  const listening = isListeningWake(wake);
   const word = wakeWord(wake);
   const why = once ? [oneTimeWakeAsker(t, wake), oneTimeWakeNote(t, wake)] : [t(WAKE_SOURCE_TEXT[wake.source] ?? wake.source), wake.note];
   const go = (path: string) => router.push(path as Href);
   return (
     <DetailBody refreshing={refreshing} onRefresh={() => void refresh()} testID="wake-detail">
       <Stack.Screen options={{ title: t('Wake') }} />
-      <DetailHeader title={order?.order.definition.title ?? t(once ? 'One-time wake' : 'Wake')} subtitle={wake.id} badges={<StatusBadge label={t(word.text)} tone={word.tone} />} />
-      {wake.state === 'Waiting' ? <ActionBar><Button label={t('Cancel the wake')} variant="secondary" style={resourceStyles.action} onPress={() => cancel(wake)} testID="wake-cancel" /></ActionBar> : null}
+      <DetailHeader title={order?.order.definition.title ?? t(orderlessWakeTitle(wake) ?? 'Wake')} subtitle={wake.id} badges={<StatusBadge label={t(word.text)} tone={word.tone} />} />
+      {wake.state === 'Waiting' && !listening ? <ActionBar><Button label={t('Cancel the wake')} variant="secondary" style={resourceStyles.action} onPress={() => cancel(wake)} testID="wake-cancel" /></ActionBar> : null}
       {error ? <Banner tone="danger" title={error} /> : null}
       {wake.condition ? <Banner tone={wake.outcome === 'Attention' ? 'warning' : 'info'} title={wake.condition} /> : null}
       {wake.summary ? <TextBlock title={t('What came of it')} text={wake.summary} testID="wake-summary" /> : null}
@@ -52,7 +53,7 @@ export function WakeDetail({ id }: { id: string }) {
       </FieldCard>
       <FieldCard>
         {once && wake.conversationId ? <Field label={t('It answers in')} value={t('The conversation')} onPress={() => go(conversationPath(wake.conversationId!))} testID="wake-conversation" /> : null}
-        {once ? null : <Field label={t('Standing order')} value={order?.order.definition.title ?? wake.standingOrderId} onPress={() => go(standingOrderPath(wake.standingOrderId))} testID="wake-order" />}
+        {once || listening ? null : <Field label={t('Standing order')} value={order?.order.definition.title ?? wake.standingOrderId} onPress={() => go(standingOrderPath(wake.standingOrderId))} testID="wake-order" />}
         {wake.voyageId ? <Field label={t('Voyage')} value={wake.voyageId} onPress={() => go(`/voyages/${encodeURIComponent(wake.voyageId!)}`)} /> : null}
         {wake.lineageId ? <Field label={t('Everything it caused')} value={wake.lineageId} onPress={() => go(lineageHref(wake.lineageId!))} testID="wake-lineage" /> : null}
       </FieldCard>
