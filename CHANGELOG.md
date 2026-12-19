@@ -227,6 +227,10 @@ All notable changes to Armada are documented in this file.
 - **Outward posts** to issues, pull requests and discussions, with rates, redaction and a footer that names the agent.
 - The dashboard, TUI, mobile app and VS Code show the vault, registries and releases, and a person approves a version on any
   of them: behind biometrics on a phone, by typing the version in the TUI. Secrets are never entered or shown on a phone.
+- **A built-in Release pipeline**, and the events `secret.granted`, `secret.grant_revoked` and `secret.withheld`.
+- **Harbors run tool servers and registry probes** with keys that never leave them, remove those values from what they send, and
+  show the computer's package tools on a Toolchains tab. Tenant usage counts releases, secrets, registries and tool servers.
+- **A Publish stage receives only its registry key** and asks before every command.
 - **Findings with a life of their own.** A reviewer's finding is a record: the employee it is addressed to fixes it, rejects
   it with a reason or defers it, and the reviewer verifies. A finding that is argued over becomes a dispute, which the common
   manager of both employees or a person decides once. A finding can also be raised against a plan or a specification. See

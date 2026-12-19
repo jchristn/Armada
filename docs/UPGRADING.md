@@ -54,6 +54,12 @@ updating:
 3. Check that each Harbor window says **Connected**. A 2.0.0 Harbor that says **Refused** shows the reason under it. See
    [Refused links](HARBOR.md#refused-links).
 
+2.0.0 adds a built-in pipeline named **Release**, which runs only as a release and never from a dispatch. If you already
+have a pipeline of your own with that name, it stays as it is and can still be dispatched; releases then run with their
+default stage settings. To set employees and time limits for the stages of a release, rename your pipeline and restart the
+Admiral, which then adds the built-in one. Publishing needs a Claude Code, Pi or API endpoint captain, or a registry with
+brokered delivery. See [PUBLISHING.md](PUBLISHING.md).
+
 #### The database upgrade to 2.0
 
 This upgrade moves data, checks the moved rows against the old tables, and then drops the old tables and columns in the

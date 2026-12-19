@@ -4762,7 +4762,7 @@ triage pass done entirely through tools) and can start a repository that does no
   of 6,298 with 14 skipped and one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on
   both databases. On the join with the clients 1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test
   corrected and rerun.
-- [ ] **AG-6.10** Tool servers. `tool_servers` (`tls_`): a name, a transport (a stdio command or a streamable HTTP
+- [x] **AG-6.10** Tool servers. `tool_servers` (`tls_`): a name, a transport (a stdio command or a streamable HTTP
   URL, checked by the outbound address policy), environment and headers given as secret references (resolved from
   Phase 8 on, when AG-8.4 makes a tool server a grantee, so until then a server that needs a secret can be
   registered and not yet launched), the tools allowed, where it may run (the Admiral, named Harbors), and an effect
@@ -4771,7 +4771,8 @@ triage pass done entirely through tools) and can start a repository that does no
   shows the command or address, the host and the effect class. At launch the runtime adapter writes the granted
   servers into that run's MCP configuration, for each harness AG-0.17 found able to take one per run, and removes
   them afterward. The existing probe behind `CaptainToolServerSummary` reports health. A shadow run is refused every
-  server whose class is Writes or Outward. Evidence:
+  server whose class is Writes or Outward. Evidence: `Services.ToolServers`. No real harness was run with a granted
+  server. Joined run of 2026-12-18: 175 of 175 affected cases.
 - [x] **AG-6.11** Untrusted content, the parts that arrive here. The wrapper of AG-2.28 gains this iteration's
   sources: a page fetched by an Armada tool, an artifact no person wrote, a Research result. A run that has been
   given wrapped content is recorded as having read untrusted input, which later rules use (AG-8.18). A mission that
@@ -4825,10 +4826,11 @@ triage pass done entirely through tools) and can start a repository that does no
   Built and merged 2026-12-18. `v2-land56`: SQLite `Services.` and `Database.` 6,283 of 6,298 with 14 skipped and
   one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on both databases. On the join
   with the clients 1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test corrected and rerun.
-- [ ] **AG-6.17** Hosted mode. Scratch workspaces, tool servers and the checks that follow a link run on the
+- [x] **AG-6.17** Hosted mode. Scratch workspaces, tool servers and the checks that follow a link run on the
   tenant's Harbor and never on the Admiral. Entitlements gain artifact storage, scratch workspace storage and
   `MaxToolServers`, null meaning unlimited, and artifact uploads count against the tenant's storage as black box
-  captures do. Buildable now (AG-0.20). Evidence:
+  captures do. Buildable now (AG-0.20). Evidence: `Services.ToolServers`, `Services.ScratchWorkspaces`,
+  `Services.HostedTenancy`. Joined run of 2026-12-18: 175 of 175 affected cases.
 - [x] **AG-6.18** Removals in this iteration. The removal table assigns none: slice fields, envelopes and workspace
   kinds are added beside what exists, and `Vessel.WorkerEnvelope` stays by the kept table. Confirm that at the end
   of the iteration, and add a row to the table and a line to the Decisions log if something turned out to be
@@ -4901,11 +4903,13 @@ triage pass done entirely through tools) and can start a repository that does no
 - [x] **AG-6.27** VS Code. Artifacts open in an editor tab, and the mission tab shows its assignment and the reason.
   Parity. Evidence: `v2-mob6`: parity 987 entries, none planned; 319 of 319 on the merged tree. No VS Code window
   was opened.
-- [ ] **AG-6.28** Harbor, Proxy, Onboarding. A Harbor creates and cleans scratch workspaces under its own root,
+- [x] **AG-6.28** Harbor, Proxy, Onboarding. A Harbor creates and cleans scratch workspaces under its own root,
   writes granted tool servers into a run's MCP configuration (and from Phase 8 resolves their secret references
   locally), and reports workspace disk use. The Harbor app's job list shows the workspace kind and offers "open
   folder" for a scratch workspace. The Proxy passes artifact uploads within its body limit and says so when a file
   is too large. The onboarding portal shows storage used against the tenant's entitlement. Evidence:
+  `Services.ToolServers`, `Services.ScratchWorkspaces`. The start scripts for Windows were not run. Joined run of
+  2026-12-18: 175 of 175 affected cases.
 - [x] **AG-6.29** Telemetry. `armada.plans.fit.total` by result and `armada.plans.slices`,
   `armada.routing.choices.total` by who chose, `armada.artifacts.*`, `armada.tools.calls.total` where the harness
   reports them, `armada.workspaces.created.total`, and queue wait by lineage root. The existing Captain Selection
@@ -5252,7 +5256,7 @@ pipeline.
   containment level in a sentence. Evidence: `Services.SecretGrants`. Merged 2026-12-18. On the join with Phases 5
   and 6: SQLite 581 of 587 targeted cases, the six failures fixed and rerun; PostgreSQL 119 of 119; upgrade from
   1.7.0 10 of 10 on both databases; registries are local, with no real key.
-- [ ] **AG-8.5** Delivery at launch. `SecretDeliveryPlanner` is the one place that decides what a process is handed,
+- [x] **AG-8.5** Delivery at launch. `SecretDeliveryPlanner` is the one place that decides what a process is handed,
   as `RuntimeLoginEnvironmentPlanner` is for logins. For a mission whose employee, duty, vessel and registry match a
   grant, it sets the variable or writes the file (owner-only, in a directory private to the run and outside the
   workspace, removed when the run ends) for that process alone. Turns of every kind receive no secrets. Both launch
@@ -5261,7 +5265,9 @@ pipeline.
   a check run inherits everything, so whatever the Admiral was started with reaches a process by inheritance. A
   value is never written into a prompt, an instruction file, a handoff, a memory or a message. A Harbor-held secret
   is resolved on its Harbor. A stored secret is sent to a Harbor only when the grant names that Harbor.
-  `secret_uses` records each delivery: the grant, the run, the host and the time. Evidence:
+  `secret_uses` records each delivery: the grant, the run, the host and the time. Evidence: `Services.ToolServers`,
+  `Services.LaunchEnvironment`. Cursor, OpenCode and Pi refuse a server that needs a secret header. Joined run of
+  2026-12-18: 175 of 175 affected cases.
 - [x] **AG-8.6** Workflow input references that resolve. `WorkflowProfile.RequiredSecrets` and `RequiredInputs` stop
   being presence checks, and the stored list is named for what it holds (inputs, of which file and directory paths
   remain plain inputs). `CheckRunService` receives the resolved values for the references a check declares, when the
@@ -5272,13 +5278,15 @@ pipeline.
   can read, and the readiness page says so. Evidence: `Services.WorkflowProfileCheckRunService`. Merged 2026-12-18.
   On the join with Phases 5 and 6: SQLite 581 of 587 targeted cases, the six failures fixed and rerun; PostgreSQL
   119 of 119; upgrade from 1.7.0 10 of 10 on both databases; registries are local, with no real key.
-- [ ] **AG-8.7** Redaction by value. Every value delivered to a run is registered for that run, together with each
+- [x] **AG-8.7** Redaction by value. Every value delivered to a run is registered for that run, together with each
   line of a value that has several and with its base64, URL-encoded and JSON-escaped forms. The redactor removes
   them by exact match from captain output, logs, events, WebSocket broadcasts, check-run output (which closes O-13),
   handoffs, artifacts, messages, memory writes, A2A payloads, telemetry attributes, the black box and anything a
   Harbor uploads, and it keeps an overlap between chunks of output so a value split across two is still caught. The
   pattern rules in `SecretRedactor` stay as a second layer. A value shorter than eight characters cannot be matched
-  safely and is refused as a secret. R8 reports this item's test. Evidence:
+  safely and is refused as a secret. R8 reports this item's test. Evidence: `Services.RedactionByValue`. A value
+  only a Harbor holds is removed by that Harbor, also from the run's calls to Armada. Joined run of 2026-12-18: 175
+  of 175 affected cases.
 - [x] **AG-8.8** Containment, the third level. AG-2.10 built the first two. The Separate host level puts the
   employees that hold secrets or wide authority on a Harbor of their own: another machine, a VM, a container or a
   further OS account. A Harbor can be marked as a publishing host, and placement sends a mission that will receive a
@@ -5305,14 +5313,16 @@ pipeline.
   failure during a publish marks the key as suspect. Evidence: `Services.RegistryKindRules`. Merged 2026-12-18. On
   the join with Phases 5 and 6: SQLite 581 of 587 targeted cases, the six failures fixed and rerun; PostgreSQL 119
   of 119; upgrade from 1.7.0 10 of 10 on both databases; registries are local, with no real key.
-- [ ] **AG-8.10** The Release duty and pipeline. `DutyCatalog` gains Release with the contract
+- [x] **AG-8.10** The Release duty and pipeline. `DutyCatalog` gains Release with the contract
   `armada_submit_release` (version, artifacts with hashes, registries and URLs, tag, notes, verification evidence).
   The built-in `Release` pipeline: Prepare (what changed since the last tag, a proposed version with reasons, the
   version locations, draft notes), Approve version (a person), Build and test (stage checks of the existing
   `ReleaseVersioning` and `PublishArtifact` types, running the vessel's own commands with `{version}` filled in),
   Verify (an independent Judge: the artifact, the version locations, the changelog, nothing secret in the package),
   Publish, Confirm, Tag and notes, Propagate. It writes the `Release` and `Deployment` records that `ReleaseService`
-  keeps today and runs runbook steps as check runs. Evidence:
+  keeps today and runs runbook steps as check runs. Evidence: `E2E.ReleasePipeline` `built_in_pipeline`. Runbook
+  steps are prose, so the check runs come from the commands of the workflow profile. No Release employee is created;
+  a person hires one. Joined run of 2026-12-18: 175 of 175 affected cases.
 - [x] **AG-8.11** Release approval, per the answer to AG-0.12. Approving the version is the one human step before a
   publish that cannot be undone, so the card says all of it. A `release_approval` item shows the proposed number,
   the patch, minor and major alternatives with the reason each would apply, the changes since the last release
@@ -5327,7 +5337,7 @@ pipeline.
   locations are configured per vessel, with a detector that suggests them. Evidence: `E2E.ReleasePipeline`. Merged
   2026-12-18. On the join with Phases 5 and 6: SQLite 581 of 587 targeted cases, the six failures fixed and rerun;
   PostgreSQL 119 of 119; upgrade from 1.7.0 10 of 10 on both databases; registries are local, with no real key.
-- [ ] **AG-8.12** Two keys, and a narrow Publish stage. The employee that publishes did not verify, and the one that
+- [x] **AG-8.12** Two keys, and a narrow Publish stage. The employee that publishes did not verify, and the one that
   verified did not build. The Publish stage is the only one handed the key, and it is given little else: the
   verified artifacts, copied by hash into an empty workspace with no source tree and no build script a builder could
   have changed, a home directory of its own, and a command policy that allows the vessel's release commands and
@@ -5337,7 +5347,9 @@ pipeline.
   the registry (the packages or the owner it can push for) as the person entered it, so the release preview can say
   what else the key could touch. Brokered delivery enforces the same conditions inside the `publish_package` tool,
   for those who want the agent never to see the key, and it is the only mode in which Armada itself ties the bytes,
-  the version and a single push together. Evidence:
+  the version and a single push together. Evidence: `Services.SecretDeliveryPlanner`, `Services.PiPermissionGate`,
+  `E2E.PublishStage`. The flags that make Claude Code ask before every command were not run against the real CLI.
+  Joined run of 2026-12-18: 175 of 175 affected cases.
 - [x] **AG-8.13** Publish once. Before any push the Release employee claims a publish intent: a row in
   `publish_intents` (`pin_`), unique for the registry, the package and the version, so two lineages cannot both push
   and a retry knows what already happened. Its states are Intent, Pushed, Confirmed, Abandoned, Burned (the version
@@ -5440,12 +5452,13 @@ pipeline.
   the rule of AG-4.2. Evidence: `E2E.OpenApi`, `E2E.ApiContract`. Merged 2026-12-18. On the join with Phases 5 and
   6: SQLite 581 of 587 targeted cases, the six failures fixed and rerun; PostgreSQL 119 of 119; upgrade from 1.7.0
   10 of 10 on both databases; registries are local, with no real key.
-- [ ] **AG-8.25** WebSocket commands. A command for every route of AG-8.24, by the rule of AG-1.21: the extended
+- [x] **AG-8.25** WebSocket commands. A command for every route of AG-8.24, by the rule of AG-1.21: the extended
   secret commands, grants with their preview, secret uses, registries with probe, release preview, withdrawal and
   audit, release approvals, publish intents, propagations, fleet dependencies, outward posts and toolchains.
   Approving a version stays a person's act, so its command answers a session and refuses every token.
   `E2E.WebSocketParity` covers the iteration, and `docs/WEBSOCKET_API.md` gains its commands beside the events of
-  AG-8.24. Evidence:
+  AG-8.24. Evidence: `E2E.SecretReveal` `a_grant_is_told_to_the_tenant`. No test asserts the `secret.withheld`
+  frame. Joined run of 2026-12-18: 175 of 175 affected cases.
 - [x] **AG-8.26** MCP. For a Release employee: `preview_release`, `propose_version`, `check_published`,
   `claim_publish_intent`, `publish_package`, `armada_submit_release`, `post_outward`, `open_dependent_updates`,
   `propose_withdrawal`. For a manager passing a delegable grant down: `grant_secret`, `preview_secret_grant` and
@@ -5500,13 +5513,15 @@ pipeline.
   Parity. Evidence: `v2-mob8`: 326 of 326 on the join. A secret's value is never shown in a webview; the extension
   points to the browser. No VS Code window was opened. On the merged tree of 2026-12-18: 191 of 191 affected .NET
   cases, and no parity entry planned in any client.
-- [ ] **AG-8.33** Harbor, Proxy, Onboarding. The Harbor stores its secrets in the OS keychain and resolves providers
+- [x] **AG-8.33** Harbor, Proxy, Onboarding. The Harbor stores its secrets in the OS keychain and resolves providers
   locally. The Harbor app gains a Secrets tab (names, expiry and last use, with add, replace and remove on this
   machine, and a reveal that asks for the operating system's own unlock and reports to the Admiral that it happened,
   never the value) and a Toolchains panel, and a host can be marked for publishing. The link carries a stored secret
   only to the Harbor a grant names, under the 2.0 protocol version. The Admiral refuses the secret write routes and
   both reveal routes on relayed traffic (AG-1.32), so a value never crosses the relay. The onboarding portal tells
-  hosted tenants that their secrets stay on their Harbor. Evidence:
+  hosted tenants that their secrets stay on their Harbor. Evidence: `Services.HeldSecrets`, `Services.Toolchains`,
+  53 portal cases. The Harbor's Toolchains tab was built and not opened. Joined run of 2026-12-18: 175 of 175
+  affected cases.
 - [x] **AG-8.34** Telemetry. `armada.vault.*` and `armada.publish.*`; spans for delivery, publish and confirm that
   carry names and never values; the Publishing Grafana dashboard; the key expiry alert rule. Releases, deliveries
   and outward posts write the attribution columns. Evidence: `v2-vault8`, `v2-release8`. Merged 2026-12-18. On the
@@ -6426,3 +6441,4 @@ Build, test and measurement results go here, newest last, with the item they bel
 | 2026-12-18 | AG-8 | The server side of Phase 8 joined and merged | Open: AG-8.5 (Codex, Cursor, Pi and Mux get no tool-server secrets), AG-8.7 (a value only a Harbor holds is not removed by value from posts or MCP), AG-8.10 (no built-in Release pipeline or employee), AG-8.12 (a publish mission still receives other environment grants, a CLI's own allow rules can bypass the prompt), AG-8.22 (releases of hosted tenants are refused), AG-8.25 (grant events are not sent), AG-8.29 to 8.33 and 8.36 to 8.39 |
 | 2026-12-18 | AG-6.12 | For Joel: `MaxParallelVoyages` 2 instead of 1 | In the scripted measurement three executives finish in 41 s instead of 67 s; merge conflicts between parallel voyages were not measured, so the default is unchanged |
 | 2026-12-18 | AG-7.1 to AG-7.31 | Phase 7 joined with Phases 5, 6 and 8 at 0364f067c; AG-7.14, 7.15 and 7.31 stay open | 481 of 481 affected .NET cases, jest 1,131, vitest 2,581, VS Code 338, no warnings. Before the last client merge: PostgreSQL 1,014 of 1,023 with 9 skipped, upgrade from v1.7.0 10 of 10 on each provider |
+| 2026-12-18 | AG-8.5 to 8.33, AG-6.10, 6.17, 6.28 | The server gaps of Phase 8 merged; AG-8.22 stays open | 175 of 175, no warnings. Missing in AG-8.22: a release built and published on a Harbor |
