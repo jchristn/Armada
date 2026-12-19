@@ -153,6 +153,7 @@ namespace Armada.Core.Services.Chat
                 if (post.NextAttemptUtc > now || (_NextByChannel.TryGetValue(channel, out DateTime next) && next > now)) continue;
                 if (!await PlaceAsync(post, token).ConfigureAwait(false))
                 {
+                    ChatTelemetry.Posted(connection.Provider, post, now);
                     settled++;
                     continue;
                 }

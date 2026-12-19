@@ -29,7 +29,7 @@ Client contract version: `2.0` (reported as `ContractVersion` by
 | Surface | Total | Experimental |
 |---|---|---|
 | REST routes | 881 | 15 |
-| MCP tools | 390 | 8 |
+| MCP tools | 391 | 8 |
 | WebSocket endpoints | 2 | 1 |
 | WebSocket commands | 726 | 0 |
 | WebSocket event types | 109 | 0 |
@@ -1180,6 +1180,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `pause_standing_order` | Authenticated | `reason: string`, `standingOrderId*: string` |  |
 | `pin_blackbox` | Authenticated | `entryId: string`, `missionId: string`, `pinned: boolean`, `voyageId: string` |  |
 | `post_outward` | TenantAdmin | `idempotencyKey: string`, `kind*: string`, `releaseId: string`, `target*: string`, `text*: string`, `vesselId*: string` |  |
+| `post_to_chat` | TenantAdmin | `channel*: string`, `idempotencyKey: string`, `mention: array<string>`, `replyTo: string`, `text*: string` |  |
 | `preview_authority` | Authenticated | `arguments: object`, `drafts: array<object>`, `employeeId: string`, `reach: array<object>`, `startingPoint: string`, `tool: string` |  |
 | `preview_captain_selection` | Authenticated | `continuationToken: string`, `employee: string`, `maxResults: integer`, `missionId: string`, `skip: integer`, `target: object`, `tier: string`, `vesselId: string` |  |
 | `preview_employee_priorities` | Authenticated | `captainPriorities: array<object>`, `duty: string`, `employee: string`, `priorityAvailability: string`, `priorityExhaustion: string`, `tenantId: string`, `tier: string`, `vesselId: string` |  |

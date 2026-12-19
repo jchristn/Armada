@@ -48,7 +48,7 @@ Armada uses another name only for its employees, marked as agents, and never the
   message id.
 - The pages read do not say when Teams delivers an activity twice. Armada handles each message once, by its id.
 - Issue 14673 of `msteams-docs` could not be opened. The documentation itself now says that bots do not hear each other.
-- None of it was tried in a real workspace or tenant. That is AG-16.22 and AG-16.23 of the plan.
+- None of it was tried in a real workspace or tenant.
 
 ### Libraries
 
@@ -220,5 +220,5 @@ provider. The alert `ArmadaChatConnectionDown` fires when a connection does not 
 | `app_in_use` | Another connection uses the same app in the same workspace |
 | `address_refused`, `insecure_address` | The [outbound address policy](VAULT.md#outbound-addresses) or the check of the address refuses it |
 | `not_in_channel`, `channel_not_found`, `is_archived`, `restricted_action` and its kinds, `msg_too_long`, `http_404` | A post could not go to this channel |
-| `expired`, `frozen`, `ChatReplies` | Armada gave a post up: it waited over four hours, a [freeze](FREEZES.md) held it, or only employees wrote in the thread |
+| `expired`, `frozen`, `ChatReplies`, `no_thread` | Armada gave a post up: it waited over four hours, a [freeze](FREEZES.md) held it, only employees wrote in the thread, or the post that opens its thread was not delivered |
 | `error` | Something else. The log of the Admiral says more |

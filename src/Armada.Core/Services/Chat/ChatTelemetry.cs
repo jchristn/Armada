@@ -32,7 +32,7 @@ namespace Armada.Core.Services.Chat
         private static readonly HashSet<string> _Codes = new HashSet<string>(StringComparer.Ordinal)
         {
             ChatConnectorException.Limited, ChatConnectorException.Unreachable, "error", "address_refused", "answer_too_large", "app_in_use", "bad_answer", "closed", "insecure_address", "no_credentials",
-            "not_ready", "protocol_version", "socket_mode_disabled", "unsupported", "expired", "frozen", nameof(GuardEnum.ChatReplies), "invalid_auth", "not_authed", "token_revoked", "token_expired",
+            "not_ready", "protocol_version", "socket_mode_disabled", "unsupported", "expired", "frozen", "no_thread", nameof(GuardEnum.ChatReplies), "invalid_auth", "not_authed", "token_revoked", "token_expired",
             "account_inactive", "not_allowed_token_type", "missing_scope", "no_permission", "link_disabled", "not_in_channel", "channel_not_found", "is_archived", "restricted_action",
             "restricted_action_read_only_channel", "restricted_action_thread_only_channel", "access_denied", "msg_too_long", "http_400", "http_401", "http_403", "http_404", "http_500", "http_502", "http_503", "http_504"
         };
