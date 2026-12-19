@@ -112,6 +112,8 @@ namespace Armada.DemoSeed.Organization
         {
             foreach (string table in new[] { "tenants", "employees", "employee_revisions", "employee_authority_items", "standing_orders", "standing_order_revisions", "vessels", "fleets", "captains" })
                 await story.Rows.ExecuteAsync("UPDATE " + table + " SET created_utc = @at", new Row { ["at"] = started }).ConfigureAwait(false);
+            // A new conversation starts with the newest captain.
+            await story.Rows.ExecuteAsync("UPDATE captains SET created_utc = @at WHERE name = 'claude-1'", new Row { ["at"] = started.AddHours(1) }).ConfigureAwait(false);
             await story.Rows.ExecuteAsync("UPDATE employee_revisions SET created_utc = @at WHERE employee_id = @id AND revision_number > 1", new Row { ["at"] = story.Ago(14), ["id"] = story.IdOf("Local Engineer") }).ConfigureAwait(false);
             await story.Rows.ExecuteAsync("UPDATE employees SET created_utc = @at WHERE id = @id", new Row { ["at"] = story.Ago(19), ["id"] = story.IdOf("Translator") }).ConfigureAwait(false);
         }

@@ -19,6 +19,7 @@ import type { CheckRun, Deployment, GitHubPullRequestDetail, Objective, Release,
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
+import { useLiveRefresh } from '../lib/useLiveRefresh';
 import ReleasePipeline from '../components/releases/ReleasePipeline';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
 import CopyButton from '../components/shared/CopyButton';
@@ -182,6 +183,18 @@ export default function ReleaseDetail() {
     load();
     return () => { mounted = false; };
   }, [createMode, id, t]);
+
+  // The pipeline on this page moves the release on. What nobody has edited here follows it.
+  useLiveRefresh(['release.'], () => {
+    if (createMode || !id || !release) return;
+    getRelease(id).then((next) => {
+      setRelease(next);
+      setStatus((now) => (now === release.status ? next.status : now));
+      setVersion((now) => (now === (release.version || '') ? next.version || '' : now));
+      setTagName((now) => (now === (release.tagName || '') ? next.tagName || '' : now));
+      setNotes((now) => (now === (release.notes || '') ? next.notes || '' : now));
+    }).catch(() => { /* the next event tries again */ });
+  });
 
   const vesselMap = useMemo(() => new Map(vessels.map((vessel) => [vessel.id, vessel.name])), [vessels]);
   const workflowProfileMap = useMemo(() => new Map(profiles.map((profile) => [profile.id, profile.name])), [profiles]);

@@ -77,8 +77,9 @@ namespace Armada.DemoSeed.StandIns
             }
 
             string title = issue.Groups[1].Value.Trim();
-            await _Tools.CallAsync("create_mission", new { title = "Sort: " + title, description = "Sort this issue of the storefront: " + title, employee = "Triage Lead", duty = "Triage", workspaceKind = "None", vesselId = await VesselAsync("storefront").ConfigureAwait(false) }).ConfigureAwait(false);
-            await OutcomeAsync("Acted", "The Triage Lead sorts the issue \"" + title + "\".").ConfigureAwait(false);
+            McpToolCallResult sent = await _Tools.CallAsync("create_mission", new { title = "Sort: " + title, description = "Sort this issue of the storefront: " + title, employee = "Triage Lead", duty = "Triage", workspaceKind = "None", vesselId = await VesselAsync("storefront").ConfigureAwait(false) }).ConfigureAwait(false);
+            bool asks = McpToolClient.RenderResultText(sent).Contains("aap_", StringComparison.Ordinal);
+            await OutcomeAsync("Acted", (asks ? "Asked whether the Triage Lead may sort the issue \"" : "The Triage Lead sorts the issue \"") + title + "\".").ConfigureAwait(false);
         }
 
         private async Task OutcomeAsync(string outcome, string summary)
