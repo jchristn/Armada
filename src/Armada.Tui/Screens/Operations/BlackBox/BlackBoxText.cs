@@ -3,6 +3,7 @@ namespace Armada.Tui.Screens.Operations
     using System;
     using System.Globalization;
     using Armada.Core.Models;
+    using Armada.Tui.Services;
 
     /// <summary>
     /// Shared text for the black box screens: the canonical executive prompt, export file names, byte sizes, and the
@@ -61,10 +62,11 @@ namespace Armada.Tui.Screens.Operations
         /// </summary>
         /// <param name="phase">Phase.</param>
         /// <param name="step">Step.</param>
+        /// <param name="loc">Text localizer, or null for English.</param>
         /// <returns>Text.</returns>
-        public static string Where(Armada.Core.Enums.BlackBoxPhaseEnum phase, Armada.Core.Enums.BlackBoxStepEnum step)
+        public static string Where(Armada.Core.Enums.BlackBoxPhaseEnum phase, Armada.Core.Enums.BlackBoxStepEnum step, ITextLocalizer? loc = null)
         {
-            return phase + " / " + step;
+            return loc == null ? phase + " / " + step : loc.T(phase.ToString()) + " / " + loc.T(step.ToString());
         }
 
         /// <summary>

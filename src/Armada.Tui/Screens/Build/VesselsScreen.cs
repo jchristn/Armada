@@ -120,7 +120,7 @@ namespace Armada.Tui.Screens.Build
             Column("fleetId", "Fleet", v => FleetName(v.FleetId), 2, null, v => FleetName(v.FleetId).ToLowerInvariant());
             Column("repoUrl", "Repository", v => String.IsNullOrEmpty(v.RepoUrl) ? "-" : v.RepoUrl!, 5, null, v => (v.RepoUrl ?? "").ToLowerInvariant());
             Column("defaultBranch", "Branch", v => String.IsNullOrEmpty(v.DefaultBranch) ? "main" : v.DefaultBranch, 0, 12, v => (String.IsNullOrEmpty(v.DefaultBranch) ? "main" : v.DefaultBranch).ToLowerInvariant());
-            Column("landingMode", "Landing Mode", v => (v.LandingMode?.ToString() ?? Tr("Default")) + " (" + Tr(LandingModeInfo.For(v.LandingMode?.ToString()).Short) + ")", 0, 30);
+            Column("landingMode", "Landing Mode", v => Tr(v.LandingMode?.ToString() ?? "Default") + " (" + Tr(LandingModeInfo.For(v.LandingMode?.ToString()).Short) + ")", 0, 30);
             Column("sync", "Sync", SyncText, 0, 14, null, SyncStyle);
             Column("branches", "Branches", v => BranchCounts.TryGetValue(v.Id, out int? n) && n.HasValue ? Tr("{{count}} branches", LocalizationArgs.Of("count", n.Value)) : Tr("Branches"), 0, 11);
             GridColumn<Vessel> created = Column("createdUtc", "Created", v => Context.Loc.FormatRelative(v.CreatedUtc, Context.Clock.UtcNow), 0, 14, v => v.CreatedUtc);

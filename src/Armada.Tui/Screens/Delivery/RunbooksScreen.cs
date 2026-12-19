@@ -274,7 +274,7 @@ namespace Armada.Tui.Screens.Delivery
             string env = !String.IsNullOrEmpty(r.EnvironmentId)
                 ? EntityLookups.Name(_Environments, r.EnvironmentId, r.EnvironmentName ?? "-")
                 : (String.IsNullOrEmpty(r.EnvironmentName) ? T("No environment") : r.EnvironmentName!);
-            string check = r.DefaultCheckType.HasValue ? r.DefaultCheckType.Value.ToString() : T("No default check");
+            string check = T(r.DefaultCheckType.HasValue ? r.DefaultCheckType.Value.ToString() : "No default check");
             return profile + " / " + env + " / " + check;
         }
 

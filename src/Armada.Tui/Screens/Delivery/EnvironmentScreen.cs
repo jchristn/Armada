@@ -185,7 +185,7 @@ namespace Armada.Tui.Screens.Delivery
             _WindowMinutes = form.Number("Rollout Monitoring Window (minutes)", 60, 0, 100000);
             _IntervalSeconds = form.Number("Monitoring Interval (seconds)", 300, 30, 100000);
             _AlertOnRegression = form.Check("Record regression alerts during rollout monitoring", true);
-            Definitions = form.List<DeploymentVerificationDefinition>("Reusable Verification Definitions", VerificationDefinitionEditor.Describe, null, 6);
+            Definitions = form.List<DeploymentVerificationDefinition>("Reusable Verification Definitions", d => VerificationDefinitionEditor.Describe(d, Context.Loc), null, 6);
             VerificationDefinitionEditor.Attach(Context, Definitions);
             _RequiresApproval = form.Check("Requires approval", false);
             _IsDefault = form.Check("Default environment for vessel", false);
@@ -238,7 +238,7 @@ namespace Armada.Tui.Screens.Delivery
             Overview.Reset();
             Overview.Section("Overview");
             Overview.Link("Vessel", EntityLookups.Name(vessels, e.VesselId), !String.IsNullOrEmpty(e.VesselId) ? () => Context.Navigate("/vessels/" + e.VesselId) : (Action?)null);
-            Overview.Row("Kind", e.Kind.ToString());
+            Overview.Row("Kind", Context.Loc.T(e.Kind.ToString()));
             Overview.Row("Default", T(e.IsDefault ? "Yes" : "No"));
             Overview.Row("Approval", T(e.RequiresApproval ? "Required" : "Not required"));
             Overview.Row("Status", T(e.Active ? "Active" : "Inactive"), t => e.Active ? t.Success : t.Muted);
@@ -255,7 +255,7 @@ namespace Armada.Tui.Screens.Delivery
             Overview.Row("Deployment Rules", EntityUi.Dash(e.DeploymentRules));
             Overview.Section("Reusable Verification Definitions");
             if (e.VerificationDefinitions.Count == 0) Overview.Row("Verification", T("No reusable verification definitions are configured for this environment yet."));
-            foreach (DeploymentVerificationDefinition d in e.VerificationDefinitions) Overview.Row(d.Name, VerificationDefinitionEditor.Describe(d));
+            foreach (DeploymentVerificationDefinition d in e.VerificationDefinitions) Overview.Row(d.Name, VerificationDefinitionEditor.Describe(d, Context.Loc));
             Overview.Section("Identifiers");
             Overview.Row("Environment ID", e.Id, t => t.Code);
             Overview.Row("Created", EntityUi.When(Context, e.CreatedUtc) + "  (" + EntityUi.Date(Context, e.CreatedUtc) + ")");

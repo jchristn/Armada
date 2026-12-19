@@ -107,7 +107,7 @@ namespace Armada.Tui.Screens.Configuration
             grid.AddColumn(new GridColumn<Skill>("category", "Category", s => EntityUi.Dash(s.Category)) { Weight = 2, Sortable = true });
             grid.AddColumn(new GridColumn<Skill>("description", "Description", s => EntityUi.Dash(s.Description)) { Weight = 3, Sortable = true, DefaultVisible = false });
             grid.AddColumn(new GridColumn<Skill>("visibility", "Visibility", s => T(ScopeRules.Label(s.Scope))) { Width = 12, Sortable = true });
-            grid.AddColumn(new GridColumn<Skill>("status", "Status", s => StatusBadge.Label(s.Active ? "Active" : "Inactive")) { Width = 11, Sortable = true, Style = (s, t) => StatusBadge.Style(s.Active ? "Active" : "Inactive", t) });
+            grid.AddColumn(new GridColumn<Skill>("status", "Status", s => StatusBadge.Label(s.Active ? "Active" : "Inactive", Context.Loc)) { Width = 11, Sortable = true, Style = (s, t) => StatusBadge.Style(s.Active ? "Active" : "Inactive", t) });
             grid.AddColumn(new GridColumn<Skill>("updated", "Last Updated", s => EntityUi.When(Context, s.LastUpdateUtc)) { Width = 13, Sortable = true });
             grid.AddColumn(new GridColumn<Skill>("id", "ID", s => s.Id) { Width = 26, DefaultVisible = false });
             grid.EmptyText = "No skills match the current filters.";

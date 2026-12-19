@@ -6,6 +6,7 @@ namespace Armada.Tui.Approvals
     using Armada.Client.Socket;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Localization;
     using Armada.Tui.Routing;
     using Armada.Tui.Services;
 
@@ -202,7 +203,7 @@ namespace Armada.Tui.Approvals
             item.TimeoutDecision = request.TimeoutDecision;
             item.ParentId = request.ConversationId;
             string where = CliPermissionText.Where(loc, request);
-            string admin = request.CanDecide ? "" : (loc == null ? "An admin must decide this request." : loc.T("An admin must decide this request."));
+            string admin = request.CanDecide ? "" : (loc ?? new LocalizationService()).T("An admin must decide this request.");
             item.Detail = (where + (where.Length > 0 && admin.Length > 0 ? "  " : "") + admin).Trim();
             if (!String.IsNullOrEmpty(request.MissionId)) item.Route = "/missions/" + request.MissionId;
             else if (!String.IsNullOrEmpty(request.ConversationId) && !String.IsNullOrEmpty(currentUserId) && String.Equals(request.UserId, currentUserId, StringComparison.Ordinal)) item.Route = TabLinks.Conversation(request.ConversationId);
@@ -250,15 +251,15 @@ namespace Armada.Tui.Approvals
             {
                 MissionStatusEnum? status = data.MissionStatus;
                 string title = data.Title ?? id;
-                Apply(ApprovalKindEnum.MissionReview, id, status == MissionStatusEnum.Review, "Review: " + title, title, "/missions/" + id, 1);
-                Apply(ApprovalKindEnum.FailedLanding, id, status == MissionStatusEnum.LandingFailed, "Landing failed: " + title, title, "/missions/" + id, 2);
+                Apply(ApprovalKindEnum.MissionReview, id, status == MissionStatusEnum.Review, _Context.Loc.T(ServerMessages.InboxReview, LocalizationArgs.Of("mission", title)), title, "/missions/" + id, 1);
+                Apply(ApprovalKindEnum.FailedLanding, id, status == MissionStatusEnum.LandingFailed, _Context.Loc.T(ServerMessages.InboxLandingFailed, LocalizationArgs.Of("mission", title)), title, "/missions/" + id, 2);
             }
             else if (message.Type == ArmadaEventTypes.CaptainChanged)
             {
                 CaptainStateEnum? state = data.CaptainState;
                 if (state == null) return;
                 string name = data.Name ?? id;
-                Apply(ApprovalKindEnum.StalledCaptain, id, state == CaptainStateEnum.Stalled, "Stalled captain: " + name, name, "/captains/" + id, 1);
+                Apply(ApprovalKindEnum.StalledCaptain, id, state == CaptainStateEnum.Stalled, _Context.Loc.T(ServerMessages.InboxStalledCaptain, LocalizationArgs.Of("captain", name)), name, "/captains/" + id, 1);
             }
             else if (message.Type == ArmadaEventTypes.DeploymentChanged)
             {

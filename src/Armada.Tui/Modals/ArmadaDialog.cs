@@ -1,6 +1,8 @@
 namespace Armada.Tui.Modals
 {
     using System;
+    using System.Collections.Generic;
+    using System.Linq;
     using Armada.Tui.Services;
     using Armada.Tui.Text;
     using Armada.Tui.Theming;
@@ -68,10 +70,33 @@ namespace Armada.Tui.Modals
 
             if (!String.IsNullOrEmpty(FooterHint) && box.Width > 4)
             {
-                string hint = TextCells.Truncate(FooterHint, box.Width - 4);
+                string hint = FitHints(FooterHint, box.Width - 4);
+                if (hint != FooterHint)
+                {
+                    // The base class drew the long footer; draw the line again under the shorter one.
+                    char line = FocusFrame.GlyphsFor(Theme, true)[0];
+                    surface.DrawText(box.X + 1, box.Bottom - 1, new string(line, box.Width - 2), Theme.FocusBorder);
+                }
+
                 int start = box.X + 1 + Math.Max(0, (box.Width - 2 - TextCells.Width(hint)) / 2);
                 surface.DrawText(start, box.Bottom - 1, hint, BorderStyleColor.WithAttribute(CellAttributes.Dim, true));
             }
+        }
+
+        /// <summary>
+        /// Key hints that fit: whole hints are left out before the last one, so the key that closes a dialog stays.
+        /// </summary>
+        /// <param name="hints">Hints two blanks apart, such as <c> Enter Save  Esc Cancel </c>.</param>
+        /// <param name="width">Cells.</param>
+        /// <returns>The hints, or the ones that fit.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the hints are null.</exception>
+        public static string FitHints(string hints, int width)
+        {
+            ArgumentNullException.ThrowIfNull(hints);
+            if (TextCells.Width(hints) <= width) return hints;
+            List<string> parts = hints.Trim().Split("  ", StringSplitOptions.RemoveEmptyEntries).ToList();
+            while (parts.Count > 2 && TextCells.Width(" " + String.Join("  ", parts) + " ") > width) parts.RemoveAt(parts.Count - 2);
+            return TextCells.Truncate(" " + String.Join("  ", parts) + " ", width);
         }
 
         /// <inheritdoc />

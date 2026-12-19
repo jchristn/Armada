@@ -100,7 +100,7 @@ namespace Armada.Tui.Screens.Configuration
             grid.AddColumn(new GridColumn<PromptTemplate>("visibility", "Visibility", p => T(ScopeRules.Label(p.Scope))) { Width = 12 });
             grid.AddColumn(new GridColumn<PromptTemplate>("isBuiltIn", "Built-in", p => p.IsBuiltIn ? "+ " + T("Built-in") : "-") { Width = 10, Sortable = true });
             grid.AddColumn(new GridColumn<PromptTemplate>("contentLength", "Content Length", p => EntityUi.Number(Context, (p.Content ?? "").Length) + " " + T("chars")) { Width = 15, Sortable = true, Align = TUIKit.Widgets.CellAlignment.Right });
-            grid.AddColumn(new GridColumn<PromptTemplate>("active", "Active", p => StatusBadge.Label(p.Active ? "Active" : "Inactive")) { Width = 11, Sortable = true, Style = (p, t) => StatusBadge.Style(p.Active ? "Active" : "Inactive", t) });
+            grid.AddColumn(new GridColumn<PromptTemplate>("active", "Active", p => StatusBadge.Label(p.Active ? "Active" : "Inactive", Context.Loc)) { Width = 11, Sortable = true, Style = (p, t) => StatusBadge.Style(p.Active ? "Active" : "Inactive", t) });
             grid.AddColumn(new GridColumn<PromptTemplate>("lastUpdateUtc", "Last Updated", p => EntityUi.When(Context, p.LastUpdateUtc)) { Width = 13, Sortable = true });
             grid.AddColumn(new GridColumn<PromptTemplate>("id", "ID", p => p.Id) { Width = 26, DefaultVisible = false });
             grid.EmptyText = "No prompt templates match the current filters.";

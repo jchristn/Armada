@@ -984,7 +984,7 @@ namespace Armada.Tui.Screens.Admin
                 }
                 catch (Exception ex)
                 {
-                    string message = String.IsNullOrEmpty(ex.Message) ? "Request failed." : ex.Message;
+                    string message = String.IsNullOrEmpty(ex.Message) ? L("Request failed.") : ex.Message;
                     Context.Dispatcher.Post(() =>
                     {
                         Busy = false;
@@ -1377,7 +1377,7 @@ namespace Armada.Tui.Screens.Admin
         private void RefreshCaptainOptions()
         {
             string? current = CaptainSelect.Value;
-            CaptainSelect.Options = IdleCaptains().Select(c => new SelectOption<string>(c.Id, c.Name + " (" + c.Runtime + ", " + c.State + ")" + (SetupFirstAnswer.CanHost(c) ? "" : " - " + L("Missions only")))).ToList();
+            CaptainSelect.Options = IdleCaptains().Select(c => new SelectOption<string>(c.Id, c.Name + " (" + c.Runtime + ", " + L(c.State.ToString()) + ")" + (SetupFirstAnswer.CanHost(c) ? "" : " - " + L("Missions only")))).ToList();
             CaptainSelect.SetValue(current);
         }
 

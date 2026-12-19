@@ -141,6 +141,25 @@ namespace Armada.Tui.Widgets
         }
 
         /// <summary>
+        /// Widest label column of a label and value layout: a third of the width, or almost half of it in a translation,
+        /// whose labels are longer than the English ones.
+        /// </summary>
+        /// <param name="width">Cells.</param>
+        /// <returns>Cells.</returns>
+        protected int LabelColumnLimit(int width)
+        {
+            return IsEnglish ? width / 3 : width * 45 / 100;
+        }
+
+        /// <summary>
+        /// True when the widget shows the English source text.
+        /// </summary>
+        protected bool IsEnglish
+        {
+            get { return String.Equals(_Localizer.Locale, "en", StringComparison.OrdinalIgnoreCase); }
+        }
+
+        /// <summary>
         /// Called after focus changes.
         /// </summary>
         /// <param name="focused">New focus state.</param>

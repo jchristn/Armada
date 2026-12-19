@@ -208,7 +208,7 @@ namespace Armada.Tui.Screens.Activity
             int cursor = Details.Cursor;
             Details.Clear();
             Details.AddRow("ID", s.Id);
-            Details.AddRow("Type", s.Type.ToString());
+            Details.AddRow("Type", Context.Loc.T(s.Type.ToString()));
             Details.AddRow("Read", Context.Loc.T(s.Read ? "Yes" : "No"));
             Details.AddRow("From", CaptainName(s.FromCaptainId), String.IsNullOrEmpty(s.FromCaptainId) ? null : "/captains/" + s.FromCaptainId);
             Details.AddRow("To", CaptainName(s.ToCaptainId), String.IsNullOrEmpty(s.ToCaptainId) ? null : "/captains/" + s.ToCaptainId);

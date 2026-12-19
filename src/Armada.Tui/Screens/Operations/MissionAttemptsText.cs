@@ -26,7 +26,7 @@ namespace Armada.Tui.Screens.Operations
             if (history == null) return doc;
 
             doc.Section("Recovery");
-            doc.Field("Tier", history.Tier?.ToString() ?? "-");
+            doc.Field("Tier", history.Tier == null ? "-" : tr(history.Tier.Value.ToString()));
             string tierUps = history.TierUpCount.ToString(CultureInfo.InvariantCulture);
             if (!String.IsNullOrEmpty(history.TieredUpFromModel)) tierUps += " (" + tr("from") + " " + history.TieredUpFromModel + ")";
             doc.Field("Tier-ups", tierUps);
@@ -55,15 +55,15 @@ namespace Armada.Tui.Screens.Operations
                     a.Attempt.ToString(CultureInfo.InvariantCulture) + (a.ReworkRound > 0 ? " r" + a.ReworkRound.ToString(CultureInfo.InvariantCulture) : ""),
                     a.CaptainName ?? a.CaptainId ?? "-",
                     a.Model ?? "-",
-                    a.Disposition.ToString(),
-                    a.FailureKind?.ToString() ?? "-",
-                    Repair(a),
+                    tr(a.Disposition.ToString()),
+                    a.FailureKind == null ? "-" : tr(a.FailureKind.Value.ToString()),
+                    tr(Repair(a)),
                     a.TieredUp ? tr("Yes") : "",
                     a.JudgeVerdict ?? "",
                     Duration(a.DurationMs)
                 });
                 List<string> extra = new List<string>();
-                if (a.RuntimeFailureKind.HasValue) extra.Add(tr("Runtime exit") + ": " + a.RuntimeFailureKind.Value);
+                if (a.RuntimeFailureKind.HasValue) extra.Add(tr("Runtime exit") + ": " + tr(a.RuntimeFailureKind.Value.ToString()));
                 if (!String.IsNullOrEmpty(a.FailureReason)) extra.Add(a.FailureReason!);
                 if (a.TieredUp && !String.IsNullOrEmpty(a.NextCaptainId)) extra.Add(tr("Tiered up to") + " " + a.NextCaptainId);
                 details.Add(extra.Count == 0 ? null : String.Join(Environment.NewLine, extra));

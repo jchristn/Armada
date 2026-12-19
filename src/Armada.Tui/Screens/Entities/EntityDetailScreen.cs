@@ -9,6 +9,7 @@ namespace Armada.Tui.Screens.Entities
     using Armada.Client.Socket;
     using Armada.Tui.Input;
     using Armada.Tui.Routing;
+    using Armada.Tui.Services;
     using Armada.Tui.Text;
     using Armada.Tui.Widgets;
     using TUIKit;
@@ -270,7 +271,7 @@ namespace Armada.Tui.Screens.Entities
             for (int i = 0; i < _Panels.Count; i++)
             {
                 DetailPanel panel = _Panels[i];
-                ArmadaCommand c = new ArmadaCommand(ScreenKey + ".panel." + panel.Key, "Show panel: " + panel.Label, CommandMenuEnum.Actions, () => ShowPanel(panel.Key));
+                ArmadaCommand c = new ArmadaCommand(ScreenKey + ".panel." + panel.Key, Context.Loc.T("Show panel: {{name}}", LocalizationArgs.Of("name", Context.Loc.T(panel.Label))), CommandMenuEnum.Actions, () => ShowPanel(panel.Key));
                 c.Group = Title;
                 c.Dispatch = false;
                 list.Add(c);

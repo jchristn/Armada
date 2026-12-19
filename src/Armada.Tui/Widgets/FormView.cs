@@ -340,7 +340,7 @@ namespace Armada.Tui.Widgets
 
         private int LabelColumn(int width)
         {
-            return Math.Min(Math.Max(12, _Rows.Where(r => !r.IsSection).Select(r => TextCells.Width(T(r.Label))).DefaultIfEmpty(10).Max() + 2), Math.Max(10, width / 3));
+            return Math.Min(Math.Max(12, _Rows.Where(r => !r.IsSection).Select(r => TextCells.Width(T(r.Label))).DefaultIfEmpty(10).Max() + 2), Math.Max(10, LabelColumnLimit(width)));
         }
 
         private List<string> LabelLines(FormRow row, int labelWidth)

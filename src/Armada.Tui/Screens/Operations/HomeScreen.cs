@@ -287,7 +287,7 @@ namespace Armada.Tui.Screens.Operations
             Voyages.Dispatcher = context.Dispatcher;
             Voyages.ModalHost = context.Modals;
             Voyages.AddColumn(new GridColumn<VoyageProgress>("voyage", "Voyage", v => (v.Voyage?.Title ?? v.Voyage?.Id ?? "") + "  " + (v.Voyage?.Id ?? "")) { Weight = 4 });
-            Voyages.AddColumn(new GridColumn<VoyageProgress>("status", "Status", v => StatusBadge.Label(v.Voyage?.Status)) { Width = 14, Style = (v, t) => StatusBadge.Style(v.Voyage?.Status, t) });
+            Voyages.AddColumn(new GridColumn<VoyageProgress>("status", "Status", v => StatusBadge.Label(v.Voyage?.Status, Context.Loc)) { Width = 14, Style = (v, t) => StatusBadge.Style(v.Voyage?.Status, t) });
             Voyages.AddColumn(new GridColumn<VoyageProgress>("vessel", "Vessel", v => String.IsNullOrEmpty(v.VesselId) ? "-" : Reference.VesselName(v.VesselId) + (v.VesselCount > 1 ? " +" + (v.VesselCount - 1) : "")) { Weight = 2 });
             Voyages.AddColumn(new GridColumn<VoyageProgress>("progress", "Progress", v => ProgressBar(Percent(v), 10) + " " + Percent(v) + "%") { Width = 17 });
             Voyages.AddColumn(new GridColumn<VoyageProgress>("missions", "Missions", v => v.CompletedMissions + "/" + v.TotalMissions + " " + Tr("done") + (v.FailedMissions > 0 ? ", " + v.FailedMissions + " " + Tr("failed") : "")) { Weight = 2 });
@@ -303,7 +303,7 @@ namespace Armada.Tui.Screens.Operations
             Missions.ModalHost = context.Modals;
             Missions.AddColumn(new GridColumn<MissionSummary>("title", "Mission", m => m.Title) { Weight = 4 });
             Missions.AddColumn(new GridColumn<MissionSummary>("id", "ID", m => m.Id) { Width = 24 });
-            Missions.AddColumn(new GridColumn<MissionSummary>("status", "Status", m => StatusBadge.Label(m.Status)) { Width = 16, Style = (m, t) => StatusBadge.Style(m.Status, t) });
+            Missions.AddColumn(new GridColumn<MissionSummary>("status", "Status", m => StatusBadge.Label(m.Status, Context.Loc)) { Width = 16, Style = (m, t) => StatusBadge.Style(m.Status, t) });
             Missions.AddColumn(new GridColumn<MissionSummary>("vessel", "Vessel", m => Reference.VesselName(m.VesselId)) { Weight = 2 });
             Missions.AddColumn(new GridColumn<MissionSummary>("captain", "Captain", m => Reference.CaptainName(m.CaptainId)) { Weight = 2 });
             Missions.AddColumn(new GridColumn<MissionSummary>("created", "Created", m => Context.Loc.FormatRelative(m.CreatedUtc, Context.Clock.UtcNow)) { Width = 16 });
@@ -727,7 +727,7 @@ namespace Armada.Tui.Screens.Operations
                 (captain.Length == 0 || m.CaptainId == captain)).ToList());
             Voyages.SetLocalRows(ActiveVoyages);
             Signals.Items = (Status?.RecentSignals ?? new List<Signal>()).Take(5).Select(s => new OpsLinkItem(
-                "[" + s.Type + "] " + (s.Payload ?? ""), null, null, Context.Loc.FormatRelative(s.CreatedUtc, Context.Clock.UtcNow))).ToList();
+                "[" + Context.Loc.T(s.Type.ToString()) + "] " + (s.Payload ?? ""), null, null, Context.Loc.FormatRelative(s.CreatedUtc, Context.Clock.UtcNow))).ToList();
             Alerts.Items = ComputeAlerts(Status).Select(a =>
             {
                 string link = a.Route ?? "";

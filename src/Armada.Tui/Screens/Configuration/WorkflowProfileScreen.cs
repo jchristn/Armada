@@ -334,7 +334,7 @@ namespace Armada.Tui.Screens.Configuration
                 if (result != null)
                 {
                     PreviewView.Row("Profile", result.ResolvedProfile?.Name ?? T("None"));
-                    PreviewView.Row("Resolution", result.ResolutionMode.ToString());
+                    PreviewView.Row("Resolution", Context.Loc.T(result.ResolutionMode.ToString()));
                     PreviewView.Row("Available Check Types", result.AvailableCheckTypes.Count > 0 ? String.Join(", ", result.AvailableCheckTypes) : T("None"));
                     PreviewCommands.SetLocalRows(result.CommandPreviews ?? new List<WorkflowProfileCommandPreview>());
                 }
@@ -471,7 +471,7 @@ namespace Armada.Tui.Screens.Configuration
             grid.ModalHost = Context.Modals;
             grid.MultiSelect = false;
             grid.EmptyText = empty;
-            grid.AddColumn(new GridColumn<WorkflowProfileCommandPreview>("checkType", "Check Type", c => c.CheckType.ToString()) { Width = 24, Sortable = true });
+            grid.AddColumn(new GridColumn<WorkflowProfileCommandPreview>("checkType", "Check Type", c => Context.Loc.T(c.CheckType.ToString())) { Width = 24, Sortable = true });
             grid.AddColumn(new GridColumn<WorkflowProfileCommandPreview>("environment", "Environment", c => String.IsNullOrEmpty(c.EnvironmentName) ? T("Base") : c.EnvironmentName!) { Width = 16, Sortable = true });
             grid.AddColumn(new GridColumn<WorkflowProfileCommandPreview>("command", "Command", c => c.Command) { Weight = 4, Sortable = true });
             grid.Activated += (s, c) => Context.Clipboard.Copy(c.Command, "Command");
