@@ -107,7 +107,14 @@ namespace Armada.Server
                 permission = new AgentLaunchPermission { Policy = CliPermissionPolicyEnum.Refuse, PromptTimeoutSeconds = permission.PromptTimeoutSeconds };
                 WriteMissionLogNote(launch.LogFilePath, "shadow run: command policy Refuse, harness read only");
             }
-            ToolServerLaunchSet toolServers = await PlanToolServersAsync(launch, remote, shadow).ConfigureAwait(false);
+            if (launch.Publish)
+            {
+                if (mcp.SessionToken == null || permission.InProcessPrompt == null) throw new Armada.Core.Services.Releases.ReleaseBlockedException(ReleaseConditionEnum.CommandPolicy, "The captain cannot be held to the release commands, because it got no run token or Armada answers no prompts.");
+                permission = new AgentLaunchPermission { Policy = CliPermissionPolicyEnum.ApproveInArmada, PromptTimeoutSeconds = permission.PromptTimeoutSeconds, InProcessPrompt = permission.InProcessPrompt };
+                WriteMissionLogNote(launch.LogFilePath, "publish stage: only the release commands run, whatever the rules say");
+            }
+
+            ToolServerLaunchSet toolServers = launch.Publish ? new ToolServerLaunchSet() : await PlanToolServersAsync(launch, remote, shadow).ConfigureAwait(false);
             string toolSection = ToolServerLaunchPlanner.PromptSection(toolServers.Entries);
             HarborLaunchDisplay? display = remote == null ? null : await BuildDisplayAsync(launch).ConfigureAwait(false);
             Employee? executive = display == null ? null : await HarborLaunchOrigin.ExecutiveAsync(_Handler.Database, mission.LineageId, _Handler.Logging).ConfigureAwait(false);

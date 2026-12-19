@@ -460,6 +460,9 @@ namespace Armada.Server
         /// <summary>Tool servers and their grants (AG-6.10).</summary>
         internal Publishing.ServerPublishing? Publishing { get; set; } = null;
 
+        /// <summary>Releases with approval and publishing (AG-8.10).</summary>
+        internal Armada.Core.Services.Releases.ReleasePipelineService? Releases { get; set; } = null;
+
         internal ToolServerService ToolServers { get; set; } = null!;
 
         /// <summary>Freeze gate shared by run tokens, MCP calls and the dispatcher.</summary>

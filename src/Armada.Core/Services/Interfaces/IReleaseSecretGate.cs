@@ -13,6 +13,17 @@ namespace Armada.Core.Services.Interfaces
     public interface IReleaseSecretGate
     {
         /// <summary>
+        /// The vessel a Publish mission releases. The mission itself runs in an empty workspace and names none.
+        /// </summary>
+        /// <param name="mission">Mission.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The vessel, or null when the mission publishes nothing.</returns>
+        Task<string?> ReadVesselAsync(Mission mission, CancellationToken token = default)
+        {
+            return Task.FromResult<string?>(null);
+        }
+
+        /// <summary>
         /// The registry a mission publishes to.
         /// </summary>
         /// <param name="mission">The mission.</param>

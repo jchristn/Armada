@@ -75,33 +75,6 @@ namespace Armada.Core.Services.Releases
         }
 
         /// <inheritdoc />
-        public async Task<SecretRunMaterial?> DeliverAsync(ReleaseRun run, PackageRegistry registry, Mission mission, CancellationToken token = default)
-        {
-            ArgumentNullException.ThrowIfNull(run);
-            ArgumentNullException.ThrowIfNull(registry);
-            ArgumentNullException.ThrowIfNull(mission);
-            ReleaseKeyGrant grant = await FindGrantAsync(run, registry, run.EmployeeId ?? "", token).ConfigureAwait(false);
-            if (grant.Problem != null) throw new ReleaseBlockedException(ReleaseConditionEnum.RegistryGrant, grant.Problem);
-            if (grant.Brokered) return null;
-
-            // A Publish stage is handed the key of its registry and nothing else its employee was granted.
-            SecretDeliveryPlan plan = await PlanAsync(run, registry, run.EmployeeId!, mission.Id, token).ConfigureAwait(false);
-            plan.Run.MissionId = mission.Id;
-            plan.Deliveries.RemoveAll(d => d.GrantId != grant.GrantId);
-            plan.Brokered.Clear();
-            SecretRunMaterial material = await _Deliveries.PrepareAsync(plan, token).ConfigureAwait(false);
-            if (material.Delivered.Count == 0)
-            {
-                string why = material.Failed.Count == 0 ? "The key could not be read." : material.Failed[0].Message;
-                await material.DisposeAsync().ConfigureAwait(false);
-                throw new ReleaseBlockedException(ReleaseConditionEnum.RegistryUsable, "The key of " + registry.Name + " could not be delivered: " + why);
-            }
-
-            await _Deliveries.RecordAsync(plan, material.Delivered, token).ConfigureAwait(false);
-            return material;
-        }
-
-        /// <inheritdoc />
         public async Task<SecretResolution> ResolveAsync(PackageRegistry registry, string runId, ReleaseRun? run, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(registry);

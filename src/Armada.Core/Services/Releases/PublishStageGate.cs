@@ -65,7 +65,7 @@ namespace Armada.Core.Services.Releases
         }
 
         /// <inheritdoc />
-        public async Task<SecretRunMaterial?> PrepareAsync(Mission mission, Captain captain, string workspace, bool onHarbor, CancellationToken token = default)
+        public async Task<string?> PrepareAsync(Mission mission, Captain captain, string workspace, bool onHarbor, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(mission);
             ArgumentNullException.ThrowIfNull(captain);
@@ -117,6 +117,24 @@ namespace Armada.Core.Services.Releases
         }
 
         /// <inheritdoc />
+        public async Task<ReleaseBlockedException> WithoutKeyAsync(string missionId, string problem, CancellationToken token = default)
+        {
+            foreach (PublishIntent intent in (await _Database.PublishIntents.EnumerateByMissionAsync(missionId, token).ConfigureAwait(false)).Where(i => i.PushStartedUtc.HasValue))
+                await _Database.PublishIntents.TryClearPushAsync(intent.Id, intent.Attempts, token).ConfigureAwait(false);
+            ReleaseBlockedException refusal = new ReleaseBlockedException(ReleaseConditionEnum.RegistryUsable, "The key could not be handed to the Publish stage: " + problem);
+            _Refusals[missionId] = refusal;
+            return refusal;
+        }
+
+        /// <inheritdoc />
+        public async Task<string?> ReadVesselAsync(Mission mission, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(mission);
+            ReleaseRun? run = DutyResolver.Of(mission) == DutyEnum.Release ? await _Database.ReleaseRuns.ReadByMissionAsync(mission.Id, token).ConfigureAwait(false) : null;
+            return run != null && run.PublishMissionId == mission.Id ? run.VesselId : null;
+        }
+
+        /// <inheritdoc />
         public async Task<string?> ReadRegistryAsync(Mission mission, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(mission);
@@ -129,16 +147,27 @@ namespace Armada.Core.Services.Releases
         {
             ArgumentNullException.ThrowIfNull(run);
             ArgumentNullException.ThrowIfNull(grant);
-            // PrepareAsync hands the key over itself, in the order that a crash can be told from a push. Any other way gets none.
             ReleaseRun? release = run.MissionId == null ? null : await _Database.ReleaseRuns.ReadByMissionAsync(run.MissionId, token).ConfigureAwait(false);
-            return release == null ? "The run publishes no release." : "The Publish stage hands over its key itself, after every release condition holds.";
+            if (release == null || release.PublishMissionId != run.MissionId || release.Stage != ReleaseStageEnum.Publish || release.State != ReleaseRunStateEnum.Running || release.PublishRegistryId != run.RegistryId) return "The run publishes no release.";
+            PackageRegistry? registry = await _Database.Registries.ReadAsync(release.TenantId, release.PublishRegistryId!, token).ConfigureAwait(false);
+            if (registry == null) return "The registry is gone.";
+            if (registry.SecretId != grant.SecretId) return "The grant is not of the key of " + registry.Name + ".";
+            if (grant.DeliveryMode != SecretDeliveryModeEnum.Brokered)
+            {
+                if (registry.Brokered) return "Armada pushes to " + registry.Name + " itself, so no captain gets its key.";
+                // The order matters: a crash after the key was handed over must be seen as a push that may have happened.
+                List<PublishIntent> begun = (await _Database.PublishIntents.EnumerateByMissionAsync(run.MissionId!, token).ConfigureAwait(false)).Where(i => i.PushStartedUtc.HasValue).ToList();
+                if (begun.Count == 0) return "No push was begun for this run.";
+            }
+
+            return (await _Preconditions.CheckAsync(release, registry, token).ConfigureAwait(false)).FirstOrDefault(c => !c.Holds)?.Message;
         }
 
         #endregion
 
         #region Private-Methods
 
-        private async Task<SecretRunMaterial?> PrepareCoreAsync(Mission mission, Captain captain, string workspace, bool onHarbor, CancellationToken token)
+        private async Task<string?> PrepareCoreAsync(Mission mission, Captain captain, string workspace, bool onHarbor, CancellationToken token)
         {
             ReleaseRun? run = await _Database.ReleaseRuns.ReadByMissionAsync(mission.Id, token).ConfigureAwait(false);
             if (run == null || run.PublishMissionId != mission.Id || run.Stage != ReleaseStageEnum.Publish || run.State != ReleaseRunStateEnum.Running || run.PublishRegistryId == null)
@@ -161,20 +190,11 @@ namespace Armada.Core.Services.Releases
             Dictionary<string, string?> files = run.Packages.Where(p => p.RegistryId == registry.Id).GroupBy(p => p.FileName).ToDictionary(g => g.Key, g => g.First().ArtifactId);
             await PublishWorkspace.WriteAsync(workspace, registry, steps, step => ReadAsync(run, files[step.FileName], token)).ConfigureAwait(false);
 
-            SecretRunMaterial? material = grant == null ? null : await _Keys.DeliverAsync(run, registry, mission, token).ConfigureAwait(false);
-            try
-            {
-                foreach (PublishIntent intent in open)
-                    if (!await _Intents.TryStartPushAsync(intent, mission.Id, token).ConfigureAwait(false))
-                        throw new ReleaseBlockedException(ReleaseConditionEnum.PublishIntent, "Another run may push " + intent.Package + " " + intent.Version + " now.");
-                CrashPoints.Hit(CrashPointNames.PublishPushStarted);
-                return material;
-            }
-            catch
-            {
-                if (material != null) await material.DisposeAsync().ConfigureAwait(false);
-                throw;
-            }
+            foreach (PublishIntent intent in open)
+                if (!await _Intents.TryStartPushAsync(intent, mission.Id, token).ConfigureAwait(false))
+                    throw new ReleaseBlockedException(ReleaseConditionEnum.PublishIntent, "Another run may push " + intent.Package + " " + intent.Version + " now.");
+            CrashPoints.Hit(CrashPointNames.PublishPushStarted);
+            return grant?.GrantId;
         }
 
         private async Task<byte[]> ReadAsync(ReleaseRun run, string? artifactId, CancellationToken token)

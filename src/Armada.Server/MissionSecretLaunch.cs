@@ -82,6 +82,16 @@ namespace Armada.Server
         }
 
         /// <summary>
+        /// Why a grant gave the run nothing.
+        /// </summary>
+        /// <param name="grantId">Grant.</param>
+        /// <returns>The reason, or null when it is not known.</returns>
+        public string? Reason(string grantId)
+        {
+            return Material.Failed.Concat(Plan.Withheld).FirstOrDefault(w => w.GrantId == grantId)?.Message;
+        }
+
+        /// <summary>
         /// Give the secrets to the runtime that is about to start, and follow the run to its end.
         /// </summary>
         /// <param name="runtime">Runtime.</param>

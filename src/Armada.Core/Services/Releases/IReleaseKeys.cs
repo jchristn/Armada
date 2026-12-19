@@ -3,7 +3,6 @@ namespace Armada.Core.Services.Releases
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Models;
-    using Armada.Core.Services.Secrets;
 
     /// <summary>
     /// The keys of registries as releases see them (AG-8.12): whether an employee holds a grant that reaches a registry, and the
@@ -21,16 +20,6 @@ namespace Armada.Core.Services.Releases
         /// <param name="token">Cancellation token.</param>
         /// <returns>The grant, or what is missing.</returns>
         Task<ReleaseKeyGrant> FindGrantAsync(ReleaseRun run, PackageRegistry registry, string employeeId, CancellationToken token = default);
-
-        /// <summary>
-        /// Lay the key out for the captain of a Publish mission and record the use. Called only after every condition holds.
-        /// </summary>
-        /// <param name="run">The release.</param>
-        /// <param name="registry">The registry.</param>
-        /// <param name="mission">The Publish mission.</param>
-        /// <param name="token">Cancellation token.</param>
-        /// <returns>What the process is handed, or null when the captain gets no key.</returns>
-        Task<SecretRunMaterial?> DeliverAsync(ReleaseRun run, PackageRegistry registry, Mission mission, CancellationToken token = default);
 
         /// <summary>
         /// The value of the registry's key for an act that Armada does itself: a brokered push after every condition holds, a

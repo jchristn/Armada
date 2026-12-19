@@ -35,7 +35,7 @@ namespace Armada.Core.Services.Secrets
                 MissionId = mission.Id,
                 EmployeeId = mission.EmployeeId,
                 Duty = DutyResolver.Of(mission),
-                VesselId = mission.VesselId,
+                VesselId = mission.VesselId ?? (release == null ? null : await release.ReadVesselAsync(mission, token).ConfigureAwait(false)),
                 RegistryId = release == null ? null : await release.ReadRegistryAsync(mission, token).ConfigureAwait(false),
                 HarborId = harborId,
                 Shadow = ShadowRuns.IsShadow(voyage)

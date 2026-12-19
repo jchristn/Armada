@@ -801,6 +801,7 @@ namespace Armada.Server
             if (dockService is DockService dockServiceImpl) dockServiceImpl.Hosts = dockHosts;
             if (captainService is CaptainService captainServiceImpl) captainServiceImpl.DockHosts = dockHosts;
             missionService.DockHosts = dockHosts;
+            ServerReleaseWiring.Wire(_Components);
             ServerSecretGrantWiring.Wire(_Components, missionService);
             await ServerSecretGrantWiring.StartAsync(_Components).ConfigureAwait(false);
             missionService.ResolveDockPlacementAsync = _Components.AgentLifecycle.Placement.ResolveDockPlacementAsync;
@@ -1048,6 +1049,7 @@ namespace Armada.Server
             RemoteWiring.Apply(_Components, missionService);
             _Components.A2A = await Armada.Server.A2A.A2AWiring.ApplyAsync(_Components, Routes.AuthenticateRequestAsync).ConfigureAwait(false);
             VesselScaffoldWiring.Apply(_Components);
+            ServerReleaseWiring.Apply(_Components);
 
             Routes.RegisterRoutes();
             Routes.MarkExperimentalRoutes();
