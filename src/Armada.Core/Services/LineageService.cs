@@ -67,7 +67,9 @@ namespace Armada.Core.Services
             ScopedEnumerationFilter scope = ScopedEnumerationFilter.ForScopedEntity(caller);
             if (scope.RestrictToViewer && await FollowsExecutiveAsync(caller, caller.TenantId, criteria?.RootEmployeeId, token).ConfigureAwait(false))
                 scope = ScopedEnumerationFilter.ForTenant(caller.TenantId);
-            return await _Database.Lineages.EnumeratePageAsync(query, scope, criteria, token).ConfigureAwait(false);
+            EnumerationResult<Lineage> page = await _Database.Lineages.EnumeratePageAsync(query, scope, criteria, token).ConfigureAwait(false);
+            await _Database.Lineages.ReadTitlesAsync(page.Objects, token).ConfigureAwait(false);
+            return page;
         }
 
         /// <summary>
@@ -84,7 +86,7 @@ namespace Armada.Core.Services
             Lineage lineage = await ReadVisibleAsync(caller, id, token).ConfigureAwait(false);
             EnumerationQuery page = new EnumerationQuery(_MaxListed);
             ScopedEnumerationFilter tenant = ScopedEnumerationFilter.ForTenant(lineage.TenantId);
-            return new LineageDetail
+            LineageDetail detail = new LineageDetail
             {
                 Lineage = lineage,
                 RootTotals = await _Database.Lineages.ReadTotalsAsync(lineage.RootLineageId, token).ConfigureAwait(false),
@@ -93,6 +95,8 @@ namespace Armada.Core.Services
                 Caused = (await _Database.Lineages.EnumeratePageAsync(page, tenant, new LineageCriteria { CausedByLineageId = lineage.Id }, token).ConfigureAwait(false)).Objects,
                 GuardEvents = (await _Database.GuardEvents.EnumeratePageAsync(page, tenant, new GuardEventCriteria { RootLineageId = lineage.RootLineageId }, token).ConfigureAwait(false)).Objects
             };
+            await _Database.Lineages.ReadTitlesAsync(detail.Caused.Append(lineage).ToList(), token).ConfigureAwait(false);
+            return detail;
         }
 
         /// <summary>

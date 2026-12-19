@@ -206,6 +206,7 @@ describe('findings as problems (AG-7.27)', () => {
     fake.inputBox.push('It still hangs.');
     await fake.registered.get(OPEN_FINDING_COMMAND)!('fnd_1');
     assert.strictEqual(fake.documents[0].language, 'plaintext');
+    assert.strictEqual(fake.documents[0].uri.scheme, 'armada-text', 'a text to read, which asks nothing when it is closed');
     assert.match(String(fake.documents[0].content), /Decided by Director\nThe finding stands\. It hangs\./);
     assert.deepStrictEqual(mock.calls('POST', '/api/v1/findings/fnd_1/reopen').map((r) => r.body.Evidence ?? r.body.evidence), ['It still hangs.']);
     assert.strictEqual(mock.calls('POST', '/api/v1/findings/enumerate').length, 1, 'the problems are read again');

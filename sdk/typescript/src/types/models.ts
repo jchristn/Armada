@@ -7692,6 +7692,8 @@ export interface LineagePerson {
 /** Everything that one piece of work caused. */
 export interface Lineage {
   id: string;
+  /** What was asked, in the words of its first mission, or null when no mission came of it. */
+  title?: string | null;
   tenantId: string | null;
   rootKind: LineageRootKind;
   rootReference: string | null;

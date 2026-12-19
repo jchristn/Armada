@@ -10,6 +10,7 @@ import { BlackBoxStore } from './blackBoxStore';
 import { CommandConnection } from './blackBoxCommands';
 import { renderDiffMarkdown, renderGapsMarkdown, renderOverlapMarkdown, renderTimelineMarkdown } from './insightMarkdown';
 import { keys, t, tf } from '../../i18n';
+import { showReadOnlyText } from '../readOnlyText';
 
 /** Timeline events per page. */
 export const TIMELINE_PAGE_SIZE = 100;
@@ -222,8 +223,7 @@ export class InsightCommands {
   }
 
   private async openMarkdown(content: string): Promise<void> {
-    const doc = await vscode.workspace.openTextDocument({ language: 'markdown', content });
-    await vscode.window.showTextDocument(doc, { preview: false });
+    await showReadOnlyText(content, 'markdown');
   }
 
   private async guard<T>(fn: () => Promise<T>, fallback: T): Promise<T> {

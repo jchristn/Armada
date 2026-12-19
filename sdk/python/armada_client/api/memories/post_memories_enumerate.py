@@ -30,6 +30,7 @@ def _get_kwargs(
     min_salience: float | Unset = UNSET,
     sort_by: PostMemoriesEnumerateSortBy | Unset = UNSET,
     key: str | Unset = UNSET,
+    search: str | Unset = UNSET,
     vessel_id: str | Unset = UNSET,
     voyage_id: str | Unset = UNSET,
     mission_id: str | Unset = UNSET,
@@ -78,6 +79,8 @@ def _get_kwargs(
     params["sortBy"] = json_sort_by
 
     params["key"] = key
+
+    params["search"] = search
 
     params["vesselId"] = vessel_id
 
@@ -147,6 +150,7 @@ def sync(
     min_salience: float | Unset = UNSET,
     sort_by: PostMemoriesEnumerateSortBy | Unset = UNSET,
     key: str | Unset = UNSET,
+    search: str | Unset = UNSET,
     vessel_id: str | Unset = UNSET,
     voyage_id: str | Unset = UNSET,
     mission_id: str | Unset = UNSET,
@@ -178,6 +182,7 @@ def sync(
         min_salience (float | Unset): Filter: minSalience
         sort_by (PostMemoriesEnumerateSortBy | Unset): Filter: sortBy
         key (str | Unset): Filter: key
+        search (str | Unset): Filter: search
         vessel_id (str | Unset): Filter: vesselId
         voyage_id (str | Unset): Filter: voyageId
         mission_id (str | Unset): Filter: missionId
@@ -207,6 +212,7 @@ def sync(
             min_salience=min_salience,
             sort_by=sort_by,
             key=key,
+            search=search,
             vessel_id=vessel_id,
             voyage_id=voyage_id,
             mission_id=mission_id,
@@ -236,6 +242,7 @@ async def asyncio(
     min_salience: float | Unset = UNSET,
     sort_by: PostMemoriesEnumerateSortBy | Unset = UNSET,
     key: str | Unset = UNSET,
+    search: str | Unset = UNSET,
     vessel_id: str | Unset = UNSET,
     voyage_id: str | Unset = UNSET,
     mission_id: str | Unset = UNSET,
@@ -267,6 +274,7 @@ async def asyncio(
         min_salience (float | Unset): Filter: minSalience
         sort_by (PostMemoriesEnumerateSortBy | Unset): Filter: sortBy
         key (str | Unset): Filter: key
+        search (str | Unset): Filter: search
         vessel_id (str | Unset): Filter: vesselId
         voyage_id (str | Unset): Filter: voyageId
         mission_id (str | Unset): Filter: missionId
@@ -296,6 +304,7 @@ async def asyncio(
             min_salience=min_salience,
             sort_by=sort_by,
             key=key,
+            search=search,
             vessel_id=vessel_id,
             voyage_id=voyage_id,
             mission_id=mission_id,
