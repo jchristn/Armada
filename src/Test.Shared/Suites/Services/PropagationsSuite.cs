@@ -29,6 +29,7 @@ namespace Test.Shared.Suites.Services
             return new TestSuiteDescriptor(SuiteId, "Propagations", new List<TestCaseDescriptor>
             {
                 Case("order_and_batches", "Dependents go in order, in batches no wider than the fan-out width, and a batch waits for the one before", TestTags.Positive, OrderAsync),
+                Case("own_employee", "The updates are done by the Build employee of the organization that released, else by the built-in one", TestTags.Positive, OwnEmployeeAsync),
                 Case("one_root", "Every update is a lineage caused by the release and counts on the release's root", TestTags.Positive, OneRootAsync),
                 Case("one_per_release", "A release that did not ship opens nothing, and a second request returns the first propagation", TestTags.Negative, OncePerReleaseAsync),
                 Case("cycle", "Repositories in a circle are named and left for a person, and the others go on", TestTags.Negative, CycleAsync),
@@ -80,6 +81,33 @@ namespace Test.Shared.Suites.Services
             string brief = fx.Harness.Dispatcher.PromptsByVessel[fx.Vessels["Ant"].Id];
             AssertContains("2.0.0", brief);
             AssertContains("do not publish a package", brief);
+        }
+
+        private static async Task OwnEmployeeAsync(CancellationToken ct)
+        {
+            using PropagationFixture fx = await PropagationFixture.CreateAsync().ConfigureAwait(false);
+            await fx.VesselAsync("Core").ConfigureAwait(false);
+            await fx.VesselAsync("Ant", "Core").ConfigureAwait(false);
+            Employee head = await EmployeeAsync(fx, "Head", DutyEnum.General, null, true, ct).ConfigureAwait(false);
+            Employee publisher = await EmployeeAsync(fx, "Release manager", DutyEnum.Release, head.Id, false, ct).ConfigureAwait(false);
+            Employee builder = await EmployeeAsync(fx, "Developer", DutyEnum.Build, head.Id, false, ct).ConfigureAwait(false);
+            foreach (string? employee in new[] { publisher.Id, null })
+            {
+                Release release = await fx.ReleaseAsync("Core", employee == null ? "3.0.0" : "2.0.0").ConfigureAwait(false);
+                Propagation propagation = await fx.Propagations.OpenAsync(new PropagationOpening { TenantId = Tenant, ReleaseId = release.Id, UserId = Constants.DefaultUserId, EmployeeId = employee }, ct).ConfigureAwait(false);
+                propagation = await fx.TickAsync(propagation.Id).ConfigureAwait(false);
+                FleetActionRun run = (await fx.Db.FleetActionRuns.ReadAsync(propagation.Targets.Single().FleetActionRunId!, ct).ConfigureAwait(false))!;
+                AssertEqual(DutyEnum.Build, run.Duty);
+                if (employee != null) AssertEqual(builder.Id, run.EmployeeId, "the organization's own");
+                else AssertNotEqual(builder.Id, run.EmployeeId, "a release of no organization borrows nobody");
+                fx.Finish();
+                await fx.TickAsync(propagation.Id).ConfigureAwait(false);
+            }
+        }
+
+        private static Task<Employee> EmployeeAsync(PropagationFixture fx, string name, DutyEnum duty, string? parentId, bool office, CancellationToken ct)
+        {
+            return fx.Db.Employees.CreateAsync(new Employee(name, "employee.worker") { TenantId = Tenant, ParentEmployeeId = parentId, HasOffice = office, Duties = new List<DutyEnum> { duty } }, ct);
         }
 
         private static async Task OneRootAsync(CancellationToken ct)

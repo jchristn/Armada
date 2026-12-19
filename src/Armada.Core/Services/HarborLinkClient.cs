@@ -54,6 +54,11 @@ namespace Armada.Core.Services
         public List<HarborCapability> AdvertisedCapabilities => new List<HarborCapability>(_Capabilities);
 
         /// <summary>
+        /// How long the end of a session waits for what is left to send, and then for the Admiral to answer the close.
+        /// </summary>
+        internal TimeSpan CloseTimeout { get; set; } = TimeSpan.FromSeconds(5);
+
+        /// <summary>
         /// Time source. Waits (the deferred-launch health poll) and job durations are measured on its monotonic clock
         /// (<see cref="TimeProvider.GetTimestamp"/>), never on its wall clock, so a wall-clock jump (the host sleeping
         /// and waking, an NTP step) cannot end a wait early or inflate a duration. Defaults to
@@ -172,7 +177,7 @@ namespace Armada.Core.Services
         private readonly Action<HarborLogEntry>? _OnLog;
         private HarborJobState _JobState = new HarborJobState();
         private static readonly TimeSpan _ActivityInterval = TimeSpan.FromSeconds(1);
-        private readonly ConcurrentDictionary<string, CancellationTokenSource> _ProbeCancellations = new ConcurrentDictionary<string, CancellationTokenSource>(StringComparer.Ordinal);
+        private readonly ConcurrentDictionary<string, CancellationTokenSource> _RequestCancellations = new ConcurrentDictionary<string, CancellationTokenSource>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, SemaphoreSlim> _CommandLocks = new ConcurrentDictionary<string, SemaphoreSlim>(StringComparer.OrdinalIgnoreCase);
         private readonly ConcurrentDictionary<Task, byte> _CommandsInFlight = new ConcurrentDictionary<Task, byte>();
         private CancellationTokenSource? _SessionCommands = null;
@@ -420,13 +425,19 @@ namespace Armada.Core.Services
                     _SessionCommands = null;
                     outbound.Writer.TryComplete();
                     Wake(wake);
-                    try { await pump.ConfigureAwait(false); } catch { }
+                    // On a dead link a write ends only when the operating system gives the socket up, so what is left to
+                    // send gets a limited time and the next dial does not wait for it.
+                    try { await pump.WaitAsync(CloseTimeout, CancellationToken.None).ConfigureAwait(false); } catch { }
                     _JobState.Outbox.MessageAdded -= onJobMessage;
                     sessionCts.Cancel();
                     try { await heartbeat.ConfigureAwait(false); } catch { }
                     try { await storage.ConfigureAwait(false); } catch (OperationCanceledException) { }
                     try { await heldSecrets.ConfigureAwait(false); } catch (OperationCanceledException) { }
-                    await transport.CloseAsync(CancellationToken.None).ConfigureAwait(false);
+                    using (CancellationTokenSource closeCts = new CancellationTokenSource(CloseTimeout))
+                    {
+                        try { await transport.CloseAsync(closeCts.Token).WaitAsync(closeCts.Token).ConfigureAwait(false); }
+                        catch (OperationCanceledException) { _Logging.Warn(_Header + "the Admiral did not answer the close of the link; it is dropped"); }
+                    }
                     _SessionLink = null;
                     _Outbound = null;
                     _Wake = null;
@@ -522,11 +533,11 @@ namespace Armada.Core.Services
                 // directory so commands in the same folder keep their order. A usage probe is its own path: it never
                 // shares the per-directory command gate and never runs an executable.
                 CancellationToken commandToken = _SessionCommands?.Token ?? token;
-                if (git.Kind == HostCommandKindEnum.UsageProbe && !String.IsNullOrWhiteSpace(git.CancelsRequestId))
+                if (!String.IsNullOrWhiteSpace(git.CancelsRequestId))
                 {
-                    // Request-specific cancellation: only the named probe is cancelled; its helper stops the
-                    // probe's process tree and the probe's own reply reports ProbeCancelled.
-                    if (_ProbeCancellations.TryGetValue(git.CancelsRequestId, out CancellationTokenSource? target))
+                    // Request-specific cancellation: only the named request is cancelled. A probe's helper stops its process
+                    // tree and its own reply reports ProbeCancelled; a command is stopped, or never started, without a reply.
+                    if (_RequestCancellations.TryGetValue(git.CancelsRequestId, out CancellationTokenSource? target))
                     {
                         try { target.Cancel(); }
                         catch (ObjectDisposedException) { }
@@ -534,31 +545,24 @@ namespace Armada.Core.Services
                     return;
                 }
 
-                Task work;
-                if (git.Kind == HostCommandKindEnum.UsageProbe)
+                // Registered here, on the receive loop, before the work starts: a cancel message is read after the request
+                // it names, so it always finds the request's source while the work is queued or runs.
+                CancellationTokenSource requestCts = CancellationTokenSource.CreateLinkedTokenSource(commandToken);
+                string requestId = git.RequestId ?? String.Empty;
+                _RequestCancellations[requestId] = requestCts;
+                Task work = Task.Run(async () =>
                 {
-                    // Registered here, on the receive loop, before the probe starts: a cancel message is read
-                    // after its probe request, so it always finds the probe's source while the probe runs.
-                    CancellationTokenSource probeCts = CancellationTokenSource.CreateLinkedTokenSource(commandToken);
-                    string probeRequestId = git.RequestId ?? String.Empty;
-                    _ProbeCancellations[probeRequestId] = probeCts;
-                    work = Task.Run(async () =>
+                    try
                     {
-                        try
-                        {
-                            await HandleUsageProbeAsync(git, probeCts.Token).ConfigureAwait(false);
-                        }
-                        finally
-                        {
-                            _ProbeCancellations.TryRemove(new KeyValuePair<string, CancellationTokenSource>(probeRequestId, probeCts));
-                            probeCts.Dispose();
-                        }
-                    });
-                }
-                else
-                {
-                    work = Task.Run(() => HandleGitAsync(git, commandToken));
-                }
+                        if (git.Kind == HostCommandKindEnum.UsageProbe) await HandleUsageProbeAsync(git, requestCts.Token).ConfigureAwait(false);
+                        else await HandleGitAsync(git, commandToken, requestCts.Token).ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        _RequestCancellations.TryRemove(new KeyValuePair<string, CancellationTokenSource>(requestId, requestCts));
+                        requestCts.Dispose();
+                    }
+                });
                 _CommandsInFlight.TryAdd(work, 0);
                 _ = work.ContinueWith(done => _CommandsInFlight.TryRemove(done, out byte _), TaskScheduler.Default);
                 return;
@@ -654,7 +658,7 @@ namespace Armada.Core.Services
             _Logging.Debug(_Header + "ignoring message " + message.GetType().Name);
         }
 
-        private async Task HandleGitAsync(HarborGitRequest git, CancellationToken token)
+        private async Task HandleGitAsync(HarborGitRequest git, CancellationToken linkToken, CancellationToken token)
         {
             string key = String.IsNullOrWhiteSpace(git.WorkingDirectory) ? String.Empty : git.WorkingDirectory.Trim().TrimEnd('/', '\\');
             SemaphoreSlim gate = _CommandLocks.GetOrAdd(key, _ => new SemaphoreSlim(1, 1));
@@ -665,6 +669,8 @@ namespace Armada.Core.Services
 
             try
             {
+                // The Admiral gave up on it while it waited for the command before it.
+                if (token.IsCancellationRequested && !linkToken.IsCancellationRequested) return;
                 LogEntry(_LogClassifier.GitRequest(git));
 
                 HostCommandResult result;

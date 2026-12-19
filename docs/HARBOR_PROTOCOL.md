@@ -42,7 +42,7 @@ message arrives. That first message must be a `handshake`; anything else gets an
   by `x-tenant-guid` (if any). The `x-user-guid` header is never read: a user comes only from a validated credential,
   so a credential-less Harbor does not count as any user's Harbor for `requireHarborForLaunch`.
 - A refused Harbor receives `handshakeAck { accepted: false, reason }` and the link closes. Where a credential is needed and
-  none is presented, that answer comes at once, before the handshake. A Harbor id already
+  none is presented, a peer that sends no handshake gets that answer after 2 seconds. A Harbor id already
   registered to a different tenant or user is refused the same way.
 
 The credential is checked once per link; it is not re-validated while the link stays open. Use TLS (`wss://`) for

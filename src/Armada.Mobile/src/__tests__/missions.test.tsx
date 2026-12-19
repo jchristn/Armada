@@ -3,6 +3,7 @@ import * as client from 'armada-ai-client';
 import type { Mission, MissionSummary } from 'armada-ai-client/types/models';
 import { StyleSheet } from 'react-native';
 import MissionRoute from '../app/(app)/(work)/missions/[id]';
+import { applyContract, contractProblemOf } from '../contract/serverContract';
 import { MissionDetail, missionDetailTab } from '../screens/operations/MissionDetail';
 import { MissionsHubScreen } from '../screens/operations/MissionsHubScreen';
 import { missionServerFilters, userScopeLabel } from '../screens/operations/MissionsList';
@@ -250,6 +251,21 @@ describe('Mission detail', () => {
     await act(async () => { socket.message({ type: 'mission.changed', data: { id: 'msn_1', status: 'Complete' } }); });
     await waitFor(() => expect(screen.getByText('Landed')).toBeTruthy());
     expect(screen.queryByTestId('mission-action-land')).toBeNull();
+  });
+
+  it('on a 1.x Admiral offers no link and no black box that would only say it needs 2.0', async () => {
+    // The provider starts without a contract, so it is known when the mission arrives, as after a sign-in.
+    api.getMission.mockImplementation(async () => {
+      applyContract(contractProblemOf({ status: 'healthy', version: '1.8.0', contractVersion: '1.0' }) ?? null);
+      return mission({ status: 'Failed', vesselId: 'vsl_1', captainId: 'cpt_1', voyageId: 'vyg_1', failureReason: 'It broke.' });
+    });
+    await renderScreen(<MissionDetail id="msn_1" />);
+    expect(await screen.findByText('It broke.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Voyage/ })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Vessel|Captain/ })).toBeNull();
+    expect(screen.queryByTestId('bbx-panel')).toBeNull();
+    expect(screen.queryByTestId('bbx-panel-error')).toBeNull();
+    applyContract(null);
   });
 
   it('shows a connection error, not "not found", when the mission cannot be loaded offline', async () => {

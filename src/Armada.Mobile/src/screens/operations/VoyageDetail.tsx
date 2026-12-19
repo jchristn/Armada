@@ -251,8 +251,8 @@ export function VoyageDetail({ id, embedded }: OperationsDetailProps) {
         </View>
       ) : null}
 
-      {voyageMayHaveBlackBox(voyage.status) ? <BlackBoxPanel source={{ kind: 'voyage', id: voyage.id }} /> : null}
-      {voyageMayHaveBlackBox(voyage.status) || failedCount > 0 ? <VoyageCascadeSection voyageId={voyage.id} /> : null}
+      {opensHere('/blackbox') && voyageMayHaveBlackBox(voyage.status) ? <BlackBoxPanel source={{ kind: 'voyage', id: voyage.id }} /> : null}
+      {opensHere('/blackbox') && (voyageMayHaveBlackBox(voyage.status) || failedCount > 0) ? <VoyageCascadeSection voyageId={voyage.id} /> : null}
       <VoyageBlockerSection
         report={blockerQuery.data}
         captains={lookups.captains}
@@ -289,7 +289,7 @@ export function VoyageDetail({ id, embedded }: OperationsDetailProps) {
                 key={`${o.employeeName}-${i}`}
                 label={o.employeeName}
                 value={assignmentText(o, t, targetNames)}
-                onPress={path ? () => router.push(path as Href) : undefined}
+                onPress={path && opensHere(path) ? () => router.push(path as Href) : undefined}
                 testID={`voyage-assignment-${i}`}
               />
             );

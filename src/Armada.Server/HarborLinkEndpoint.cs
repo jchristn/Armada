@@ -22,6 +22,7 @@ namespace Armada.Server
         #region Private-Members
 
         private const int HandshakeTimeoutMs = 15000;
+        private const int UnknownHandshakeTimeoutMs = 2000;
         private const int CloseTimeoutMs = 2000;
         private readonly string _Header = "[HarborLink] ";
         private readonly HarborConnectionManager _Manager;
@@ -75,6 +76,8 @@ namespace Armada.Server
             // Cancelled when the connection manager finds this link dead (no message for about three heartbeat
             // intervals), so a half-open socket stops being read and the Harbor's next dial replaces it.
             using CancellationTokenSource linkCts = CancellationTokenSource.CreateLinkedTokenSource(ctx.Token);
+            using CancellationTokenSource handshakeCts = new CancellationTokenSource();
+            Task unannounced = Task.CompletedTask;
             Action closeLink = () =>
             {
                 try { linkCts.Cancel(); }
@@ -83,16 +86,12 @@ namespace Armada.Server
 
             try
             {
-                // Nothing the peer sends can make a link without a credential acceptable, so it is answered before a handshake.
+                // A Harbor sends its handshake at once and gets its answer then. Nothing a silent peer sends later can make a
+                // link without a credential acceptable, so it is refused without a handshake.
                 string? refused = HasCredential(ctx) ? null : RefuseWithoutCredential(session.RemoteIp);
-                if (refused != null)
-                {
-                    _Logging.Warn(_Header + "refused link from " + session.RemoteIp + ": " + refused);
-                    await RefuseAsync(session, null, refused).ConfigureAwait(false);
-                    return;
-                }
+                if (refused != null) unannounced = RefuseSilentAsync(session, refused, handshakeCts.Token, closeLink);
+                else linkCts.CancelAfter(HandshakeTimeoutMs);
 
-                linkCts.CancelAfter(HandshakeTimeoutMs);
                 await foreach (WebSocketMessage message in session.ReadMessagesAsync(linkCts.Token))
                 {
                     if (message.MessageType != WebSocketMessageType.Text || String.IsNullOrEmpty(message.Text)) continue;
@@ -110,6 +109,7 @@ namespace Armada.Server
 
                     if (harborId == null)
                     {
+                        handshakeCts.Cancel();
                         if (parsed is not HarborHandshake handshake)
                         {
                             await SendAsync(session, new HarborError { Message = "The first message on a Harbor link must be a handshake." }).ConfigureAwait(false);
@@ -157,6 +157,9 @@ namespace Armada.Server
             }
             finally
             {
+                handshakeCts.Cancel();
+                await unannounced.ConfigureAwait(false);
+
                 // Pass this socket's link so a close that arrives after the Harbor already reconnected on a new socket
                 // does not tear down the new connection.
                 if (harborId != null)
@@ -172,6 +175,26 @@ namespace Armada.Server
         private static Task SendAsync(WebSocketSession session, HarborMessage message)
         {
             return session.SendTextAsync(HarborProtocol.Serialize(message));
+        }
+
+        private async Task RefuseSilentAsync(WebSocketSession session, string reason, CancellationToken handshakeSeen, Action closeLink)
+        {
+            try
+            {
+                await Task.Delay(UnknownHandshakeTimeoutMs, handshakeSeen).ConfigureAwait(false);
+                _Logging.Warn(_Header + "refused link from " + session.RemoteIp + ": " + reason);
+                await RefuseAsync(session, null, reason).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            catch (Exception e)
+            {
+                _Logging.Warn(_Header + "could not refuse a link: " + e.ToString());
+            }
+
+            closeLink();
         }
 
         // The reason goes to a Harbor as the answer to its handshake, and to anything else as the reason the socket closes.

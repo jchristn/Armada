@@ -142,7 +142,7 @@ describe('VoyagesList', () => {
     expect(api.purgeVoyage).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('voyages-confirm-confirm'));
     await waitFor(() => expect(api.purgeVoyage).toHaveBeenCalledTimes(2));
-    expect(screen.getByTestId('voyages-error')).toHaveTextContent('Deleted 1 voyages. 1 failed.');
+    expect(screen.getByTestId('voyages-error')).toHaveTextContent('Voyages deleted: 1. Failed: 1.');
     expect(screen.getByTestId('voyages-bulk-delete')).toHaveTextContent('Delete Multiple (1)');
   });
 
