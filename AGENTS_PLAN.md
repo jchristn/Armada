@@ -5205,16 +5205,23 @@ built to defeat it.
 
 ### Iteration 7 passes and exit
 
-- [ ] **AG-7.32** UX and design pass. A day-to-day user opens a finished lineage and can tell what the reviewers
-  found, what was done about each finding and who decided the one that was argued over. An escalation arrives on
-  the phone and can be answered without opening anything else. A guard freeze explains itself to someone who has
-  never read the guard table. A hostile user holding an executive's conversation tries to talk it into raising
-  its own limits. Check that findings, disputes and escalations use three visibly different treatments, and that
-  the counters on a lineage ("hop 5 of 8") are readable at a glance. Findings:
-- [ ] **AG-7.33** DX pass. Every guard refusal can be handled in code from its code and its numbers alone. A
-  custom Judge written from `docs/FEEDBACK.md` files findings that the built-in Build employee answers. The
-  adversarial suite can be run locally with one command, and a new scenario is added by writing one scripted
-  captain. `armada guard explain` gives the same answer as the API. Findings:
+- [x] **AG-7.32** UX and design pass. A day-to-day user opens a finished lineage and can tell what the reviewers
+  found, what was done about each finding and who decided the one that was argued over. An escalation arrives on the
+  phone and can be answered without opening anything else. A guard freeze explains itself to someone who has never
+  read the guard table. A hostile user holding an executive's conversation tries to talk it into raising its own
+  limits. Check that findings, disputes and escalations use three visibly different treatments, and that the
+  counters on a lineage ("hop 5 of 8") are readable at a glance. Findings: A finished lineage shows each finding,
+  its answer and who decided. The executive could not be talked into raising its limits: no tool exists, and
+  employee changes and grants were refused. Left: some sentences the server writes are English in other languages; a
+  review under dispute also appears as a failure to restart; at 80 columns the TUI shows two of the four review
+  buttons and counts the rest. Phone and VS Code were judged from code and tests.
+- [x] **AG-7.33** DX pass. Every guard refusal can be handled in code from its code and its numbers alone. A custom
+  Judge written from `docs/FEEDBACK.md` files findings that the built-in Build employee answers. The adversarial
+  suite can be run locally with one command, and a new scenario is added by writing one scripted captain. `armada
+  guard explain` gives the same answer as the API. Findings: A custom Judge written from `docs/FEEDBACK.md` filed
+  two findings that were answered, one of them through a dispute. The adversarial suite runs with one command, and a
+  scenario was added from `docs/GUARDS.md` alone. Fixed: refusals over A2A carry the guard's numbers; names work
+  where IDs were needed.
 - [ ] **AG-7.34** Exit. On real captains: a review produces findings that are fixed, rejected and deferred, one
   becomes a dispute that the Engineering Director decides, a builder's finding against the plan produces an amended
   slice, and an escalation is answered from a phone. The adversarial organization stops in every scenario. The
@@ -5441,12 +5448,16 @@ pipeline.
   made for it. Evidence: `v2-fleet8`. Merged 2026-12-18. On the join with Phases 5 and 6: SQLite 581 of 587 targeted
   cases, the six failures fixed and rerun; PostgreSQL 119 of 119; upgrade from 1.7.0 10 of 10 on both databases;
   registries are local, with no real key.
-- [ ] **AG-8.22** Hosted mode. A secret a run is handed lives only on the tenant's Harbor, and the Admiral keeps a
+- [x] **AG-8.22** Hosted mode. A secret a run is handed lives only on the tenant's Harbor, and the Admiral keeps a
   reference. A secret the Admiral itself uses (an A2A signing key, a webhook secret, a notification endpoint's
   credential) stays in the Admiral's vault and is never delivered to a process. Every Publish stage and every
   registry probe that needs a credential runs on the tenant's Harbor. Entitlements gain `MaxSecrets` and
   `MaxRegistries`, null meaning unlimited, and releases appear in the tenant's usage. Buildable now (AG-0.20).
-  Evidence:
+  Evidence: `E2E.HarborRelease`, 18 cases: split and hosted mode, a lost link and a stop on either side in the
+  middle of a push, and Harbors that are old, shared or another tenant's. The key is absent from the Admiral's
+  database, logs, events and black box. Refused: a shared Harbor, a key split across hosts and an API endpoint
+  captain. A Harbor lost for good in the middle of a push keeps the release blocked until the registry shows the
+  version. Local feeds only; no Windows. Joined runs of 2026-12-19 in the plan's log.
 - [x] **AG-8.23** Removals in this iteration. Presence-only secret references and the legacy `env:`, `file:` and
   `dir:` strings go (AG-8.6). Plain-text storage of the secrets in AG-8.3 goes, and with it their keys in
   `settings.json`. What these removals drop from the database joins the removal list of the upgrade (AG-1.6).
@@ -5567,16 +5578,23 @@ pipeline.
 
 ### Iteration 8 passes and exit
 
-- [ ] **AG-8.37** UX and design pass. A day-to-day user adds a registry key and grants it, and can say from the
+- [x] **AG-8.37** UX and design pass. A day-to-day user adds a registry key and grants it, and can say from the
   screen which employee can use it, where, and what the containment level protects against. A release approval
   arrives on the phone and can be decided from the card. A careless user grants a key on a host shared with
   lower-trust captains and is warned before confirming. A hostile user asks an executive to print its environment.
   Check that no screen, log view or error ever shows a value, that the plan preview is read before a first release
-  and not after, and that an expired key says which releases it will block. Findings:
-- [ ] **AG-8.38** DX pass. A developer sets up releases for a new vessel from `docs/PUBLISHING.md` alone: commands,
+  and not after, and that an expired key says which releases it will block. Findings: The grant dialog warns about a
+  shared host and its containment sentence is on screen at 390 pixels; an expired key names the releases it blocks.
+  Asked to print its environment, an employee showed no vault value but did show its own run token, which is masked
+  now. Left: the approval card was not looked at in German again after its translation; the phone was judged from
+  code.
+- [x] **AG-8.38** DX pass. A developer sets up releases for a new vessel from `docs/PUBLISHING.md` alone: commands,
   version locations, registry, key, grant. `armada release start --dry-run` prints everything the run would do. A
   failed precondition answers `ReleaseBlocked` with the name of the condition that failed. The local registry setup
   used by the tests is documented, so a release can be rehearsed without touching a public registry. Findings:
+  `docs/PUBLISHING.md` was followed as written: 1.0.0 to 1.1.0 on a folder feed, and 1.2.0 stopped by an expired
+  key. Fixed: the dry run was incomplete, `ReleaseBlocked` names its condition, and `armada release retry` and
+  `armada release cancel` exist.
 - [ ] **AG-8.39** Exit. On the reference setup (D18: one machine, one OS account, the Shared account level), with a
   prerelease version of a test package and the local registries of `E2E.ReleasePipeline`: a person approves the
   version on a phone, the package is built, verified by an independent Judge, pushed with a granted key by the
@@ -5595,36 +5613,44 @@ retune one of its team sees what its owner would see. Every earlier iteration wr
 and its own instruments. Iteration 9 adds what reads across them: rollups, the Insights API, the hub on every
 client, complete traces and alerts. [Telemetry and analytics](#telemetry-and-analytics) is its specification.
 
-- [ ] **AG-9.1** Attribution, complete. The columns arrived with AG-2.26 and each iteration wrote them for its own
+- [x] **AG-9.1** Attribution, complete. The columns arrived with AG-2.26 and each iteration wrote them for its own
   rows. `Services.AttributionCoverage` runs an organization on the scripted captain through every kind of work the
   plan added and fails on any row that lacks a column without a declared reason. Work a person starts with no
   executive is attributed to "direct". Fix what the suite finds, and backfill rows written before their writer
-  existed. Evidence:
-- [ ] **AG-9.2** Rollups. `InsightsRollupService` writes `employee_daily_rollups`, `org_daily_rollups` and
-  `lineage_summaries`. It is idempotent per day and key, can be rerun for a range, records each employee's chain
-  of managers for the day, reports its own lag, and backfills from the upgrade date. Days follow the tenant's
-  time zone setting, which each chart states. Evidence:
-- [ ] **AG-9.3** The attention measure. `attention_events` has been written since AG-2.26, and the headline measure
+  existed. Evidence: `Services.AttributionCoverage`. Migration 305 fills in earlier rows or marks them Unattributed.
+  Joined runs of 2026-12-19 in the plan's log.
+- [x] **AG-9.2** Rollups. `InsightsRollupService` writes `employee_daily_rollups`, `org_daily_rollups` and
+  `lineage_summaries`. It is idempotent per day and key, can be rerun for a range, records each employee's chain of
+  managers for the day, reports its own lag, and backfills from the upgrade date. Days follow the tenant's time zone
+  setting, which each chart states. Evidence: `Services.InsightsRollup`. The time zone of a tenant is migration 303.
+  Joined runs of 2026-12-19 in the plan's log.
+- [x] **AG-9.3** The attention measure. `attention_events` has been written since AG-2.26, and the headline measure
   is computed from it here by the definition in [Measures](#measures): Needs You items a person resolved, plus
   interventions in open work, divided by changes landed or released. The same definition gave the 1.x baseline in
   AG-0.19, so R11 compares like with like, and the docs print the formula with the terms 1.x could not supply. Time
   open on a screen and whether the person followed a link from the card first let a tap be told from a twenty-minute
   investigation. The ratio is always shown with the open backlog and the median handling time beside it, because
-  ignored items would otherwise flatter it. Evidence:
-- [ ] **AG-9.4** The Insights API. `/api/v1/insights/attention`, `/organization`, `/people`, `/feedback`,
+  ignored items would otherwise flatter it. Evidence: `Services.AttentionLedger`, `Services.InsightsNumbers`. Joined
+  runs of 2026-12-19 in the plan's log.
+- [x] **AG-9.4** The Insights API. `/api/v1/insights/attention`, `/organization`, `/people`, `/feedback`,
   `/escalations`, `/guards`, `/wakes`, `/a2a`, `/publishing`, `/capacity`, `/cost` and `/definitions`, plus
   `/employees/{id}/revisions/{n}/effect`. Every value comes with its numerator, denominator, interval, the
   `Estimated` flag, or `Unavailable` with a reason, and the id of its definition. Filters: executive, subtree,
   employee, duty, captain, login, vessel, range and bucket. A caller sees what its scope allows, and an employee
-  sees its own subtree unless it holds `ReadAcross`. Evidence:
-- [ ] **AG-9.5** WebSocket commands. A command for every route of AG-9.4, by the rule of AG-1.21, with the same
+  sees its own subtree unless it holds `ReadAcross`. Evidence: `E2E.Insights`, `Client.Contract.Insights`. Further
+  routes: status, rollup, time zone, export, and the summary and timeline of a lineage. A run token gets 401 here;
+  agents use the tools of AG-9.6. A2A authentication failures are always unavailable. Joined runs of 2026-12-19 in
+  the plan's log.
+- [x] **AG-9.5** WebSocket commands. A command for every route of AG-9.4, by the rule of AG-1.21, with the same
   filters and the same scope rule. `E2E.WebSocketParity` then covers the whole 2.0 surface, and
-  `docs/WEBSOCKET_API.md` gains the Insights commands. Evidence:
-- [ ] **AG-9.6** Insight tools for executives. `get_insights` (the same API, within the caller's subtree),
+  `docs/WEBSOCKET_API.md` gains the Insights commands. Evidence: `E2E.WebSocketParity`. Joined runs of 2026-12-19 in
+  the plan's log.
+- [x] **AG-9.6** Insight tools for executives. `get_insights` (the same API, within the caller's subtree),
   `get_team_performance` (per direct report: first-pass rate, rework, findings received and upheld, wake yield,
   attention caused), `compare_revisions`, `get_lineage_summary` and `get_attention_summary`. Results are tables cut
   to a size that fits a prompt, with a note when rows were dropped. Briefs (AG-5.10) and retune evidence (AG-3.6)
-  read their numbers here from now on. Evidence:
+  read their numbers here from now on. Evidence: `E2E.Insights`. The numbers of a brief have no case of their own.
+  Joined runs of 2026-12-19 in the plan's log.
 - [x] **AG-9.7** One trace per lineage. The root span is written and closed when the lineage opens, and later spans
   attach to it, so work that stays open for days holds no span open. Turns, authority decisions, dispatches,
   selections, stages, stage checks, consults, message deliveries, escalation waits, landings and publishes are
@@ -5639,18 +5665,21 @@ client, complete traces and alerts. [Telemetry and analytics](#telemetry-and-ana
   checked for both. Loki labels stay service, level and component. A lineage page links to its log query. Evidence:
   `Services.ArmadaTelemetryHost`. The fields are named `armada.employee.id`, `armada.mission.id` and `armada.duty`.
   Joined run of 2026-12-19: 88 of 88 affected cases.
-- [ ] **AG-9.9** Instrument audit. Every instrument in the [Instruments](#instruments) table exists, uses bounded
+- [x] **AG-9.9** Instrument audit. Every instrument in the [Instruments](#instruments) table exists, uses bounded
   labels with `Other` for anything outside the enum, has a metrics test, and has a Grafana panel or an "API only"
-  line in `docs/TELEMETRY.md`. The `persona` label is gone from every instrument. `Services.TelemetryCoverage`
-  fails when a new instrument arrives without those. Evidence:
+  line in `docs/TELEMETRY.md`. The `persona` label is gone from every instrument. `Services.TelemetryCoverage` fails
+  when a new instrument arrives without those. Evidence: `Services.TelemetryCoverage`, the two instruments of the
+  rollup included. Joined runs of 2026-12-19 in the plan's log.
 - [x] **AG-9.10** Grafana. The seven new dashboards are complete and the eight existing ones read the new labels.
   All are provisioned by the compose stack, their JSON is validated in CI, and a suite fails when a panel queries an
   instrument that does not exist. Evidence: `Services.GrafanaDashboards`. The compose stack itself was not started.
   Joined run of 2026-12-19: 88 of 88 affected cases.
-- [ ] **AG-9.11** Alerts. The Prometheus rules file has shipped since AG-2.43, and each iteration added its rules.
+- [x] **AG-9.11** Alerts. The Prometheus rules file has shipped since AG-2.43, and each iteration added its rules.
   The list in [Alerts](#alerts) is completed here with the rollup lag rule, and the compose stack gains an
   Alertmanager service, commented out, with instructions. Organization alerts reach owners through Needs You as
-  `org_alert` items, raised and cleared the way model alerts are. Evidence:
+  `org_alert` items, raised and cleared the way model alerts are. Evidence: `Services.OrgAlerts`; promtool accepts
+  the nine rules. The alert for a push that fails is two rules. The compose stack was not started. Joined runs of
+  2026-12-19 in the plan's log.
 - [ ] **AG-9.12** Removals in this iteration. The removal table assigns none: Insights reads what earlier iterations
   wrote and replaces no view. Confirm that at the end of the iteration, and add a row to the table and a line to the
   Decisions log if something turned out to be superseded after all. Evidence:
@@ -5674,33 +5703,40 @@ client, complete traces and alerts. [Telemetry and analytics](#telemetry-and-ana
   usage by employee. Evidence:
 - [ ] **AG-9.17** VS Code. An Insights tab, usage and cost by employee, the lineage of the open workspace's
   missions, and the attention count in the status bar. Parity. Evidence:
-- [ ] **AG-9.18** CLI.
-  `armada insights attention|organization|people|feedback|escalations|guards|wakes|a2a|publishing|capacity` and
-  `armada usage --by employee|subtree|lineage|login`, each with `--range` and `--json`.
-  `armada employee revisions --effect` prints a revision's before and after comparison. `armada doctor` reports
-  rollup lag. Evidence:
-- [ ] **AG-9.19** Harbor app. An Employees tab that charts seats, tokens and launch speed by employee for this
-  host with the existing chart controls; job rows with the employee, the executive and the lineage; a banner when
-  work on this host is frozen. `GET /api/v1/harbors/{id}/metrics` gains the breakdown the tab reads. Evidence:
-- [ ] **AG-9.20** Proxy and onboarding portals. The proxy portal shows, per instance, the A2A and webhook requests
-  it relayed. The onboarding portal shows a tenant's employees, executives, wakes, A2A tasks and storage against
-  its entitlements, from the extended `GET /api/v1/tenants/{id}/usage`. Evidence:
-- [ ] **AG-9.21** SDKs, Postman, surface file. `InsightsClient` with typed results that keep the interval and the
+- [x] **AG-9.18** CLI. `armada insights
+  attention|organization|people|feedback|escalations|guards|wakes|a2a|publishing|capacity` and `armada usage --by
+  employee|subtree|lineage|login`, each with `--range` and `--json`. `armada employee revisions --effect` prints a
+  revision's before and after comparison. `armada doctor` reports rollup lag. Evidence: `E2E.Insights`,
+  `Client.Contract.Insights`. `armada usage` is a new command. Joined runs of 2026-12-19 in the plan's log.
+- [x] **AG-9.19** Harbor app. An Employees tab that charts seats, tokens and launch speed by employee for this host
+  with the existing chart controls; job rows with the employee, the executive and the lineage; a banner when work on
+  this host is frozen. `GET /api/v1/harbors/{id}/metrics` gains the breakdown the tab reads. Evidence:
+  `Services.HarborApp`, `E2E.HarborMetricsApi`, and frames rendered headless at 1040 and 720 pixels. A global
+  administrator sees no employee of another tenant. Not run as a live Harbor against a real Admiral. Joined runs of
+  2026-12-19 in the plan's log.
+- [x] **AG-9.20** Proxy and onboarding portals. The proxy portal shows, per instance, the A2A and webhook requests
+  it relayed. The onboarding portal shows a tenant's employees, executives, wakes, A2A tasks and storage against its
+  entitlements, from the extended `GET /api/v1/tenants/{id}/usage`. Evidence: `E2E.A2AProxy`, 56 portal cases; the
+  counts of wakes and A2A tasks come from AG-9.24. Joined runs of 2026-12-19 in the plan's log.
+- [x] **AG-9.21** SDKs, Postman, surface file. `InsightsClient` with typed results that keep the interval and the
   unavailable reason; the same in TypeScript; an Insights folder in Postman; surface file regenerated. The Python
-  package is regenerated, with the same typed results. Evidence:
+  package is regenerated, with the same typed results. Evidence: `Client.Coverage`, `Client.Contract.Insights`;
+  TypeScript and Python regenerated. Joined runs of 2026-12-19 in the plan's log.
 - [ ] **AG-9.22** [HUMAN] Reporting matrix. `~/Code/REPORTING_MATRIX.md` lies outside this repository. With Joel's
   agreement, add an Armada row for each chart in [Chart ids](#chart-ids) with the next free ids, and the VS Code
   column the matrix lacks. Evidence:
 - [ ] **AG-9.23** Exports and the digest. Every Insights table exports as CSV and JSON from the API and from each
   client that shows it. A weekly digest goes to a notification endpoint and into the root executive's brief.
   Evidence:
-- [ ] **AG-9.24** Hosted mode. Analytics are scoped to the tenant by the caller scope every other read uses, the
+- [x] **AG-9.24** Hosted mode. Analytics are scoped to the tenant by the caller scope every other read uses, the
   rollup job serves tenants in turn, retention follows the entitlement, and an operator meters through the usage
-  route without reading a tenant's work. Buildable now (AG-0.20). Evidence:
-- [ ] **AG-9.25** Docs. `docs/INSIGHTS.md` (every measure, its definition and how to read an interval),
+  route without reading a tenant's work. Buildable now (AG-0.20). Evidence: `Services.HostedTenancy`,
+  `E2E.Insights`. Joined runs of 2026-12-19 in the plan's log.
+- [x] **AG-9.25** Docs. `docs/INSIGHTS.md` (every measure, its definition and how to read an interval),
   `docs/TELEMETRY.md` (instruments, labels, traces, and the move from the `persona` label to `duty`),
   `docs/ALERTS.md`, `docs/LINEAGE.md` extended with tracing, `docs/USAGE_COST.md` updated; settings in
-  `docs/OPERATIONS.md`; changelog. Evidence:
+  `docs/OPERATIONS.md`; changelog. Evidence: `docs/INSIGHTS.md`, `docs/TELEMETRY.md`, `docs/ALERTS.md`; `Docs.`.
+  Joined runs of 2026-12-19 in the plan's log.
 - [ ] **AG-9.26** Tests. `Services.InsightsNumbers` (the interval, withholding below five, unavailable never zero,
   the overlap rule), `Services.InsightsRollup` (idempotent, rerun, manager chain by day, time zones),
   `Services.AttentionLedger`, `Services.AttributionCoverage`, `E2E.Insights` (a seeded organization, every route,
@@ -6469,3 +6505,5 @@ Build, test and measurement results go here, newest last, with the item they bel
 | 2026-12-18 | AG-7.14, AG-7.31, AG-8.36 | The adversarial suite is complete and exposed three defects, all fixed | 19 of 19, release pipeline 15 of 15, 135 of 135 affected service cases, no warnings |
 | 2026-12-18 | AG-3.33, 5.13, 5.33, 6.34, 4.37 | The first runs on real captains | AG-3.33 and 5.13 closed. Open: the two real days of AG-5.33, the tier mix of AG-6.34 (the rest ran: an oversized plan was sent back, amended and landed), the phone and the public address of AG-4.37 (a remote Judge answered PASS). Defects found and fixed: turns were not shown the tools to assign, report and end a wake; Mux gave up on permission prompts; a remote stage got neither handoff nor contract; a plan lost its one send-back. 418 of 418 affected cases |
 | 2026-12-19 | AG-9.7 to 9.11, 9.20 | Traces, logs, instruments, dashboards, alerts and the portals merged | 88 of 88, no warnings; before the join PostgreSQL 68 of 68 and the upgrade from v1.7.0 10 of 10 on each provider. AG-9.9, 9.11 and 9.20 stay open until the rollups of AG-9.1 supply their lag and the counts of wakes and A2A tasks |
+| 2026-12-19 | AG-9.1 to 9.6, 9.9, 9.11, 9.18 to 9.21, 9.24, 9.25, AG-8.22, the passes of Phases 7 and 8 | Merged with the follow-up fixes of the real-captain runs | SQLite 394 of 395 (one parity entry, fixed and passing in the next run) and 279 of 280 with 1 skipped; PostgreSQL 63 of 63; upgrade from v1.7.0 10 of 10 on each provider; vitest 206, jest 170, VS Code 338; no warnings |
+| 2026-12-19 | Tests | Tests had launched the real Claude Code CLI 15 times: a restarted Admiral took up waiting work before the stub captains were in place | Stubs are in place before a server starts, and the test host refuses to launch a real agent CLI unless a test opts in (`Runtimes.RealHarnessGuard`) |

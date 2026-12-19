@@ -237,6 +237,18 @@ All notable changes to Armada are documented in this file.
   mission, turn and duty, and a lineage links to its trace and its logs in Grafana.
 - **Alerts for owners** in Needs You, new Prometheus rules and an optional Alertmanager. See `docs/ALERTS.md`.
 - New instruments and dashboards for publishing, the vault and other agents. No instrument has a `persona` label any more.
+- **Insights.** Eleven views of attention, the organization, people, feedback, escalations, limits, wakes, other agents,
+  publishing, capacity and cost, over REST, WebSocket, MCP, the CLI and the SDKs, with CSV export. A rate says how many samples it
+  rests on, and what is not known is said and never shown as zero. A weekly digest is sent to a notification endpoint. Every
+  record of work names its employee, organization, objective, trigger and login. See `docs/INSIGHTS.md`.
+- **Releases on a Harbor.** A release can be previewed, built, published and tagged on the computer that holds the registry key,
+  also with a hosted Admiral. The key never leaves it, and a lost link or a restart never publishes a version twice.
+- The Harbor app has an Employees tab with seats, tokens and launch speed by employee, and shows a banner while a freeze holds
+  work on the computer.
+- The CLI retries and cancels a release and takes names where it took only IDs. A blocked release names the condition.
+- A captain that works through a restart of the Admiral is no longer stopped as stalled. Files it left out of its commit are kept
+  under a ref and no longer block the landing, a resumed session is charged by turn, and a quiet wake cannot skip the backoff.
+- A run's own token is masked in output.
 - The proxy portal counts the agent and webhook requests it relayed, and the onboarding portal shows wakes and tasks beside
   their limits.
 - **Findings with a life of their own.** A reviewer's finding is a record: the employee it is addressed to fixes it, rejects
