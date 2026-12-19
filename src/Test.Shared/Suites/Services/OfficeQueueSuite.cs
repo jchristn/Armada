@@ -142,6 +142,28 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(TurnKindEnum.FollowUp, (await TurnsOfAsync(h, thread).ConfigureAwait(false)).Last().Kind);
             }));
 
+            cases.Add(CaseAsync("manager_reads_parts_together", "A manager reads every part of one piece of work that ended in one turn, whole, and the built-in executive reports one by one", async () =>
+            {
+                foreach (bool manages in new[] { true, false })
+                {
+                    using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
+                    AuthContext owner = AskTestHarness.User(Constants.DefaultUserId);
+                    Employee lead = await h.Db.Driver.Employees.CreateAsync(new Employee { TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId, Name = "Lead", HasOffice = true, Duties = new List<DutyEnum> { manages ? DutyEnum.Manage : DutyEnum.Converse } }).ConfigureAwait(false);
+                    Conversation thread = await h.Threads.CreateConversationAsync(owner, new ConversationCreateRequest { EmployeeId = lead.Id, CaptainId = (await NewCaptainAsync(h).ConfigureAwait(false)).Id }).ConfigureAwait(false);
+                    TaskCompletionSource<bool> gate = Hold(h);
+                    await SendAsync(h, owner, thread, "Look it up three times.").ConfigureAwait(false);
+                    await UntilCallsAsync(h, 1).ConfigureAwait(false);
+                    foreach (string part in new[] { "first", "second" })
+                        AssertTrue(await h.Db.Driver.EmployeeInbox.TryCreateAsync(new EmployeeInboxItem { TenantId = Constants.DefaultTenantId, EmployeeId = lead.Id, Kind = InboxItemKindEnum.CompletionNotice, ConversationId = thread.Id, LineageId = "lin_x", TrackedWorkId = "atw_" + part, AfterSequence = 1000, DedupeKey = part, Body = new string('a', 5000) + " the " + part + " source" }).ConfigureAwait(false));
+                    h.Runner.Gate = null;
+                    gate.SetResult(true);
+                    await UntilIdleAsync(h, thread).ConfigureAwait(false);
+                    AssertEqual(manages ? 2 : 3, h.Runner.Calls.Count, "turns when it manages: " + manages);
+                    AssertContains("the first source", h.Runner.Calls[1].Prompt, "the end of a long report is not cut");
+                    AssertEqual(manages, h.Runner.Calls[1].Prompt.Contains("the second source", StringComparison.Ordinal), "read together");
+                }
+            }));
+
             cases.Add(CaseAsync("parked_prompt_wakes_the_executive", "A turn that waits for a permission is stopped, its captain is free, and the answer wakes the executive", async () =>
             {
                 using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);

@@ -198,7 +198,8 @@ namespace Armada.Server.Ask
 
         /// <summary>
         /// Hand a running turn its items: the one it was started for, and the messages and notes that wait beside it, urgent
-        /// first and then oldest first, at most <see cref="InboxSection.MaxItems"/>. Hold the queue.
+        /// first and then oldest first, at most <see cref="InboxSection.MaxItems"/>. Hold the queue. Finished work is reported one
+        /// by one, except to a manager: it reads all parts of the same work that ended by now together, so it compares them once.
         /// </summary>
         /// <param name="conversation">Conversation.</param>
         /// <param name="turn">The running turn.</param>
@@ -211,12 +212,13 @@ namespace Armada.Server.Ask
             List<EmployeeInboxItem> held = new List<EmployeeInboxItem>();
             List<EmployeeInboxItem> waiting = InboxSection.Order(await WaitingAsync(conversation, token).ConfigureAwait(false));
             InboxTelemetry.Depth(waiting.Count);
+            bool together = turn.Kind == TurnKindEnum.Report && ExecutiveTurnBuilder.GoesOn(String.IsNullOrEmpty(turn.EmployeeId) ? null : await _Database.Employees.ReadAsync(turn.EmployeeId, token).ConfigureAwait(false));
             DateTime now = _Time.GetUtcNow().UtcDateTime;
             // The item the turn was started for comes first, whatever the cap.
             foreach (EmployeeInboxItem item in waiting.Where(i => String.Equals(i.TurnId, turn.Id, StringComparison.Ordinal)).Concat(waiting.Where(i => !String.Equals(i.TurnId, turn.Id, StringComparison.Ordinal))))
             {
                 bool own = String.Equals(item.TurnId, turn.Id, StringComparison.Ordinal);
-                if (!own && (item.TurnId != null || item.Kind == InboxItemKindEnum.CompletionNotice)) continue;
+                if (!own && (item.TurnId != null || (item.Kind == InboxItemKindEnum.CompletionNotice && !(together && item.LineageId == turn.LineageId)))) continue;
                 if (!own && held.Count >= InboxSection.MaxItems) break;
                 if (!await _Database.EmployeeInbox.TryDeliverAsync(item.Id, turn.Id, token).ConfigureAwait(false)) continue;
                 item.DeliveryCount++;

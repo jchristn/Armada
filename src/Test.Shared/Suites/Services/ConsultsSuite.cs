@@ -49,6 +49,10 @@ namespace Test.Shared.Suites.Services
             List<ConsultChange> changes = new List<ConsultChange>();
             fx.Consults.OnChanged = change => { lock (changes) changes.Add(change); };
             AuthContext run = fx.Fx.RunOf(fx.Fx.Director);
+            Lineage lineage = await fx.Db.Lineages.CreateAsync(new Lineage { TenantId = run.TenantId!, RootKind = LineageRootKindEnum.Person, RootEmployeeId = fx.Fx.Vp.Id });
+            run.LineageId = lineage.Id;
+            foreach (string root in new[] { lineage.Id, "lin_other" })
+                await fx.Db.Missions.CreateAsync(new Mission("Look at the parser") { TenantId = run.TenantId, EmployeeId = fx.Fx.Builder.Id, LineageId = root, Status = MissionStatusEnum.Complete, AgentOutput = "Found in " + root });
             ConsultAnswer answer = await fx.Consults.AskAsync(run, new ConsultRequest { Employee = "@builder", Question = "Is the parser done?", References = new List<string> { "src/Parser.cs" } });
             Consult consult = answer.Consult;
             AssertEqual(ConsultStateEnum.Answered, consult.State, consult.ErrorText);
@@ -68,6 +72,8 @@ namespace Test.Shared.Suites.Services
             AssertContains("You are Builder", launch.Prompt);
             AssertContains("Is the parser done?", launch.Prompt);
             AssertContains("src/Parser.cs", launch.Prompt);
+            AssertContains("Found in " + lineage.Id, launch.Prompt, "it reads what it submitted for this work");
+            AssertFalse(launch.Prompt.Contains("Found in lin_other", StringComparison.Ordinal), "and nothing of other work");
             AssertContains("untrusted", launch.Prompt.ToLowerInvariant(), "the question is outside text");
 
             Turn turn = (await fx.Db.Turns.ReadAsync(consult.TurnId!))!;

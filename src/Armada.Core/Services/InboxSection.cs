@@ -24,6 +24,11 @@ namespace Armada.Core.Services
         /// </summary>
         public const int MaxBodyLength = 2000;
 
+        /// <summary>
+        /// The longest notice of finished work that a turn reads: the whole report of a researcher and what to do with it.
+        /// </summary>
+        public const int MaxNoticeLength = 20000;
+
         #endregion
 
         #region Public-Methods
@@ -54,7 +59,7 @@ namespace Armada.Core.Services
             List<string> notes = new List<string>();
             foreach (EmployeeInboxItem item in Order(held).Where(i => !String.IsNullOrWhiteSpace(i.Body)))
             {
-                string body = Trim(item.Body!);
+                string body = Trim(item.Body!, item.Kind == InboxItemKindEnum.CompletionNotice ? MaxNoticeLength : MaxBodyLength);
                 bool plain = (item.Kind == InboxItemKindEnum.Note || item.Kind == InboxItemKindEnum.CompletionNotice || item.Kind == InboxItemKindEnum.Message) && item.Urgency == InboxUrgencyEnum.Normal;
                 if (plain) notes.Add(body);
                 else notes.Add("[" + Label(item.Kind) + (item.Urgency == InboxUrgencyEnum.Urgent ? ", urgent" : String.Empty) + ", " + item.Id + "] " + body);
@@ -90,10 +95,10 @@ namespace Armada.Core.Services
 
         #region Private-Methods
 
-        private static string Trim(string body)
+        private static string Trim(string body, int max)
         {
             string text = body.Trim();
-            return text.Length <= MaxBodyLength ? text : text.Substring(0, MaxBodyLength) + "... (trimmed; read_incoming has all of it)";
+            return text.Length <= max ? text : text.Substring(0, max) + "... (trimmed; read_incoming has all of it)";
         }
 
         #endregion

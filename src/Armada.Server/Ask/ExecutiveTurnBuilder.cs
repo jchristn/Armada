@@ -48,7 +48,7 @@ namespace Armada.Server.Ask
         public const string ReportInstructionsManager =
             "You gave this work out, so go on with what it was for, as your instructions say. If other parts of the same work still run, say so in one sentence and stop: you are told when they end. "
             + "If all of it is in, take the next step now, such as asking the employee about a point with consult_employee, drafting a reply, filing a report or giving out what comes next. "
-            + "Do not give out the same work again. If nothing is left to do, tell the outcome in two to four sentences, the result first.";
+            + "Do not give out the same work again, and do not file or say again what you already did. If nothing is left to do, tell the outcome in two to four sentences, the result first.";
 
         /// <summary>
         /// Memory settings, which size the pinned notes section. Never null; setting null restores the defaults.
@@ -193,8 +193,19 @@ namespace Armada.Server.Ask
             builder.AppendLine("Work this conversation started has finished. Results:");
             builder.AppendLine(AskWorkOutcomeFormatter.FormatReportContext(snapshot, result));
             builder.AppendLine();
-            builder.Append(employee != null && !employee.IsBuiltIn && employee.Duties.Contains(DutyEnum.Manage) ? ReportInstructionsManager : ReportInstructions);
+            builder.Append(GoesOn(employee) ? ReportInstructionsManager : ReportInstructions);
             return builder.ToString();
+        }
+
+        /// <summary>
+        /// Whether the employee takes the next step itself when work it gave out ends: it manages, and it is not the built-in
+        /// executive, which answers a person.
+        /// </summary>
+        /// <param name="employee">The employee, or null.</param>
+        /// <returns>True when finished work is a step of its own.</returns>
+        public static bool GoesOn(Employee? employee)
+        {
+            return employee != null && !employee.IsBuiltIn && employee.Duties.Contains(DutyEnum.Manage);
         }
 
         /// <summary>
