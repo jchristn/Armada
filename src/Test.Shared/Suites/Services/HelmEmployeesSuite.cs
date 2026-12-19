@@ -97,11 +97,24 @@ namespace Test.Shared.Suites.Services
                 ConversationCreateRequest created = Body<ConversationCreateRequest>(stub, "/api/v1/conversations");
                 AssertEqual("emp_worker", created.EmployeeId, "with the employee");
                 AssertEqual("vsl_app", created.VesselId, "on the vessel");
+                AssertNull(created.Shared, "private unless asked");
                 AssertEqual("Why do the tests fail?", Body<ConversationMessageSendRequest>(stub, "/api/v1/conversations/ath_worker/messages").Content, "the message");
                 AssertContains("ath_worker", run.StandardOutput, "the conversation is printed");
                 run = await HelmCliHarness.RunHandledAsync("employee", "say", "Worker", "Hello", "--vessel", "no-such-vessel", "--server", stub.BaseUrl, "--token", "employees-token").ConfigureAwait(false);
                 AssertTrue(run.ExitCode != 0, "an unknown vessel is refused");
                 AssertEqual(1, stub.Requests().Count(r => r.Method == "POST" && r.Path == "/api/v1/conversations"), "and starts nothing");
+                run = await HelmCliHarness.RunHandledAsync("employee", "say", "Worker", "Hello", "--shared", "--conversation", "ath_worker", "--server", stub.BaseUrl, "--token", "employees-token").ConfigureAwait(false);
+                AssertTrue(run.ExitCode != 0, "--shared is for a new conversation");
+            }));
+
+            cases.Add(CaseAsync("say_shared", "say --shared starts a shared conversation, the only kind an employee keeps notes of", TestTags.Positive, async () =>
+            {
+                using RecordingAdmiralStub stub = Stub();
+                stub.Replies["POST /api/v1/conversations"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new Conversation { Id = "ath_worker" }));
+                stub.Replies["POST /api/v1/conversations/ath_worker/messages"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new ConversationMessageSendResponse { MessageId = "cmg_1", TurnId = "trn_1" }));
+                HelmCliRun run = await RunAsync(stub, "employee", "say", "Worker", "Watch the page.", "--shared", "--json").ConfigureAwait(false);
+                AssertEqual(0, run.ExitCode, run.StandardError + run.Output);
+                AssertEqual(true, Body<ConversationCreateRequest>(stub, "/api/v1/conversations").Shared, "shared");
             }));
 
             cases.Add(CaseAsync("say_remote", "employee say sends a remote employee a task, prints the answer without its marks, and refuses a conversation or a vessel", TestTags.Positive, async () =>

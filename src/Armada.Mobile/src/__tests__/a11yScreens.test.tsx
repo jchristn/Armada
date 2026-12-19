@@ -68,7 +68,7 @@ interface SweepRoute {
 // Retired addresses whose redirect is worked out from the link (navigation/retiredRedirects), so the route table
 // names no target for them.
 // /ask/:conversationId goes on to /conversations/:conversationId, which the dashboard works out in a component as well.
-const RETIRED_REDIRECTS = ['(work)/planning/index', '(work)/planning/[id]', '(work)/personas/[name]', '(approvals)/approvals', '(ask)/ask/[conversationId]'];
+const RETIRED_REDIRECTS = ['(work)/planning/index', '(work)/planning/[id]', '(work)/personas/[name]', '(approvals)/approvals', '(ask)/ask/[conversationId]', '(work)/insights'];
 // Redirects unless the link names a tab of the executive's own page (swept by the executives tests).
 const SOMETIMES_REDIRECTS = ['(ask)/executives/[executiveId]'];
 const REDIRECTS = new Set([

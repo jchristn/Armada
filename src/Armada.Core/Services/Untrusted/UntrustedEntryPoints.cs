@@ -26,7 +26,7 @@ namespace Armada.Core.Services.Untrusted
             new UntrustedEntryPoint("fleet.categorization", "Armada.Core/Services/FleetCategorizationService.cs", UntrustedSourceEnum.RepositoryFile, "The start of each repository's README."),
             new UntrustedEntryPoint("blackbox.summary", "Armada.Core/BlackBox/ModelEndpointBlackBoxSummaryWriter.cs", UntrustedSourceEnum.BlackBoxEvidence, "The raw failure reason and exception message."),
             new UntrustedEntryPoint("blackbox.brief", "Armada.Core/BlackBox/BlackBoxBriefRenderer.cs", UntrustedSourceEnum.BlackBoxEvidence, "The raw failure reason, exception message, command output and git errors."),
-            new UntrustedEntryPoint("ask.work_report", "Armada.Core/Services/Ask/AskWorkOutcomeFormatter.cs", UntrustedSourceEnum.CommandOutput, "The output of a failed check in a mission's failure reason."),
+            new UntrustedEntryPoint("ask.work_report", "Armada.Core/Services/Ask/AskWorkOutcomeFormatter.cs", UntrustedSourceEnum.CommandOutput, "The output of a failed check in a mission's failure reason, and the report of a Research or Triage mission that ended."),
             new UntrustedEntryPoint("mcp.results", "Armada.Server/Mcp/McpUntrustedOutput.cs", UntrustedSourceEnum.GitHubIssue, "Imported backlog items, check and merge test output, failure reasons and black box evidence that a tool answers with."),
             new UntrustedEntryPoint("mcp.mission_log", "Armada.Server/Mcp/Tools/McpMissionTools.cs", UntrustedSourceEnum.CaptainLog, "A mission's session log."),
             new UntrustedEntryPoint("mcp.artifact", "Armada.Server/Mcp/McpUntrustedOutput.cs", UntrustedSourceEnum.Artifact, "The text of an artifact a run or a person stored."),

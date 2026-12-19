@@ -23,6 +23,9 @@ namespace Test.Shared.Infrastructure
         /// <summary>Landing resume, or null for false.</summary>
         public Func<string, CancellationToken, Task<bool>>? ResumeLanding { get; set; } = null;
 
+        /// <summary>Missions whose landing runs now.</summary>
+        public HashSet<string> Running { get; } = new HashSet<string>(StringComparer.Ordinal);
+
         #endregion
 
         #region Public-Methods
@@ -38,6 +41,9 @@ namespace Test.Shared.Infrastructure
         /// <inheritdoc />
         public Task<bool> ResumeLandingAsync(string missionId, CancellationToken token = default)
             => ResumeLanding?.Invoke(missionId, token) ?? Task.FromResult(false);
+
+        /// <inheritdoc />
+        public bool IsLanding(string missionId) => Running.Contains(missionId);
 
         #endregion
     }

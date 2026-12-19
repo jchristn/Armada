@@ -410,6 +410,7 @@ namespace Armada.Core.Services
             _Context.PlanAmendments = new PlanAmendmentService(_Context);
             _Context.Findings = new FindingService(_Database, _Logging) { Amendments = _Context.PlanAmendments, Guard = _Context.Lineages.Guard };
             _Context.ReviewResumption = new DecidedReviewResumption(_Context);
+            _Context.InterruptedCompletions = new InterruptedCompletions(this, _Context);
             _Context.Pass = _Pass;
             _Context.PromptTemplates = _PromptTemplates;
             _Context.Settings = _Settings;
@@ -503,6 +504,10 @@ namespace Armada.Core.Services
         /// <inheritdoc />
         public Task<bool> FinishWithoutLandingAsync(Mission mission, CancellationToken token = default)
             => _Context.StageCompletionHandler.FinishWithoutLandingAsync(mission, token);
+
+        /// <inheritdoc />
+        public Task<int> ResumeInterruptedCompletionsAsync(CancellationToken token = default)
+            => _Context.InterruptedCompletions.ResumeAsync(token);
 
         /// <inheritdoc />
         public Task<bool> TryAssignAsync(Mission mission, Vessel vessel, CancellationToken token = default)

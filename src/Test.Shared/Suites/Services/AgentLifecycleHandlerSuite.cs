@@ -549,6 +549,54 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("launch_whose_secrets_cannot_be_recorded_is_stopped", "A launch that fails after its process started stops the process and gives everything back", TestTags.Negative, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
+                {
+                    string? token = null;
+                    LoggingModule logging = CreateLogging();
+                    ScriptedLaunchRuntime runtime = new ScriptedLaunchRuntime(logging, value => token = value, null) { KeepsRunning = true };
+                    AgentRuntimeFactory runtimes = new AgentRuntimeFactory(logging);
+                    runtimes.Override(AgentRuntimeEnum.ClaudeCode, () => runtime);
+                    StubAdmiralService admiral = new StubAdmiralService();
+                    AgentLifecycleHandler handler = new AgentLifecycleHandler(
+                        logging, testDb.Driver, CreateSettings(), runtimes, admiral, new MessageTemplateService(logging), null, null,
+                        (eventType, message, entityType, entityId, captainId, missionId, vesselId, voyageId) => Task.CompletedTask);
+                    runtime.OnProcessExited += (processId, exitCode) => handler.HandleAgentProcessExited(processId, exitCode);
+                    UnrecordableSecretDelivery delivery = new UnrecordableSecretDelivery();
+                    handler.SecretDelivery = new MissionSecretDelivery(testDb.Driver, delivery, delivery, logging);
+                    RunTokenService tokens = new RunTokenService(testDb.Driver, logging);
+                    handler.SetRunTokenService(tokens);
+                    string worktreePath = Path.Combine(Path.GetTempPath(), "armada_unrecorded_launch_" + Guid.NewGuid().ToString("N"));
+                    Directory.CreateDirectory(worktreePath);
+                    try
+                    {
+                        Captain captain = new Captain("unrecorded-launch-captain", AgentRuntimeEnum.ClaudeCode);
+                        Mission mission = new Mission("Unrecorded launch mission")
+                        {
+                            TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId, CaptainId = captain.Id, EmployeeId = "emp_unrecorded",
+                            BranchName = "feature/unrecorded", Status = MissionStatusEnum.InProgress
+                        };
+                        await testDb.Driver.Captains.CreateAsync(captain).ConfigureAwait(false);
+                        await testDb.Driver.Missions.CreateAsync(mission).ConfigureAwait(false);
+                        Dock dock = new Dock { BranchName = "feature/unrecorded", WorktreePath = worktreePath };
+
+                        await AssertThrowsAsync<InvalidOperationException>(() => handler.HandleLaunchAgentAsync(captain, mission, dock), "the launch fails, so its caller gives the captain and the mission back").ConfigureAwait(false);
+                        AssertEqual(1, runtime.Stopped.Count, "the process was stopped");
+                        AssertFalse(handler.IsProcessTracked(ScriptedLaunchRuntime.ProcessId), "the process is not tracked");
+                        AssertEqual(0, admiral.ExitInfos.Count, "the stop is not taken for the end of the mission");
+                        AssertTrue(delivery.Released, "the files of the secrets are gone");
+                        AssertTrue(delivery.Ended.Contains(mission.Id), "the uses of the secrets are closed");
+                        AssertNotNull(token, "the launch was handed a run token");
+                        AssertEqual(RunTokenResolution.RunEndedCode, (await tokens.ResolveAsync(token!).ConfigureAwait(false)).Code, "the token ended with the launch");
+                    }
+                    finally
+                    {
+                        try { Directory.Delete(worktreePath, true); } catch { }
+                    }
+                }
+            }));
+
             cases.Add(CaseAsync("process_that_ended_before_the_launch_returned_is_not_tracked", "A process that ended before its launch returned is not tracked again", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))

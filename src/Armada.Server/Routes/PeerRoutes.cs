@@ -138,11 +138,12 @@ namespace Armada.Server.Routes
                 .WithResponse(200, OpenApiJson.For<RemoteEmployee>("Remote employee, with CardChanges when the card changed")));
 
             app.Post("/api/v1/remote-employees/{id}/accept-card", req => HandleAsync(req, authenticate, authz, async ctx =>
-                await _Remotes.AcceptCardAsync(ctx, RouteParameters.Get(req, "id"), req.Http.Token).ConfigureAwait(false)),
+                await _Remotes.AcceptCardAsync(ctx, RouteParameters.Get(req, "id"), ReadBody<RemoteCardAcceptRequest>(req)?.PendingCardHash, req.Http.Token).ConfigureAwait(false)),
                 api => Errors(EmployeeId(api.WithTag(_RemoteTag).WithSummary("Accept a changed Agent Card")
-                .WithDescription("Makes the changed card the one Armada uses, and the employee takes work again. A person's act.")))
+                .WithDescription("Makes the changed card the one Armada uses, and the employee takes work again. Send PendingCardHash as it was read with the changes: a card that changed again since is not accepted. A person's act.")
+                .WithRequestBody(OpenApiJson.BodyFor<RemoteCardAcceptRequest>("The card that was read", true))))
                 .WithResponse(200, OpenApiJson.For<RemoteEmployee>("Remote employee"))
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("No changed card waits")));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("No changed card waits, or it changed again after it was read")));
 
             app.Post("/api/v1/remote-employees/{id}/hire", req => HandleAsync(req, authenticate, authz, async ctx =>
             {

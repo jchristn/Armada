@@ -2106,6 +2106,7 @@ armada employee say <name> <message> [options]
 | `message` | The message |
 | `--conversation <ID>` | Go on with this conversation (ath_ prefix). Without it a new one starts |
 | `--follow` | Wait until the executive has answered, and print what it says |
+| `--shared` | Share the new conversation with the owner and the members of the office. Only then may the employee keep notes of what you say, for its later wakes |
 | `--vessel <VESSEL>` | Give a new conversation this vessel (id or name) to read, in a reading dock that lands nothing |
 
 ```bash
@@ -2384,6 +2385,7 @@ armada executive say <name> <message> [options]
 | `message` | The message |
 | `--conversation <ID>` | Go on with this conversation (ath_ prefix). Without it a new one starts |
 | `--follow` | Wait until the executive has answered, and print what it says |
+| `--shared` | Share the new conversation with the owner and the members of the office. Only then may the employee keep notes of what you say, for its later wakes |
 
 ```bash
 armada executive say Product "What is left for the release?" --follow
@@ -4419,6 +4421,7 @@ armada remote accept <employee> [options]
 | Argument or option | What it does |
 |---|---|
 | `employee` | Remote employee, by ID or name |
+| `--card <HASH>` | For accept, the changed card you read, as remote refresh names it. Without it, you are shown the changes and asked |
 | `--duty <DUTY>` | For an agent a peer announced: a duty; repeat for more |
 | `--manager <EMPLOYEE>` | For an agent a peer announced: the manager to accept it under, by ID or name |
 
@@ -4455,6 +4458,7 @@ armada remote refresh <employee> [options]
 | Argument or option | What it does |
 |---|---|
 | `employee` | Remote employee, by ID or name |
+| `--card <HASH>` | For accept, the changed card you read, as remote refresh names it. Without it, you are shown the changes and asked |
 | `--duty <DUTY>` | For an agent a peer announced: a duty; repeat for more |
 | `--manager <EMPLOYEE>` | For an agent a peer announced: the manager to accept it under, by ID or name |
 

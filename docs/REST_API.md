@@ -10061,7 +10061,7 @@ code `Frozen`, `ThreadClosed` or `GuardTripped`. The state filter of consults ta
 | POST | `/api/v1/remote-employees` | Fetch an agent's card and hire it as an employee (`RemoteEmployeeRequest`). Needs Hire for the manager |
 | GET | `/api/v1/remote-employees/{id}` | A `RemoteEmployee`: the employee, its agent and the changes of a card that waits |
 | POST | `/api/v1/remote-employees/{id}/refresh` | Fetch the card again |
-| POST | `/api/v1/remote-employees/{id}/accept-card` | Accept the changed card. A person's act; `409` when no card waits |
+| POST | `/api/v1/remote-employees/{id}/accept-card` | Accept the changed card that was read (`RemoteCardAcceptRequest`: the `PendingCardHash` of the `RemoteEmployee`). A person's act; `409` when no card waits or it changed again since |
 | POST | `/api/v1/remote-employees/{id}/hire` | Accept an announced draft into a tree (`RemoteHireRequest`) |
 | POST | `/api/v1/remote-employees/announcements` | A peer announces an agent with a lifetime (`RemoteAnnouncement`); its bearer token is the peer credential, `401` without one |
 | GET | `/api/v1/employees/{id}/mcp-tool` | The `EmployeeTool` the employee is offered as; `404` when it is not |
@@ -15040,7 +15040,7 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 | POST | `/api/v1/remote-employees` | Add a remote employee | `RemoteEmployeeRequest` | Authenticated |
 | POST | `/api/v1/remote-employees/announcements` | Announce an agent | `RemoteAnnouncement` | NoAuthRequired |
 | GET | `/api/v1/remote-employees/{id}` | Get a remote employee |  | Authenticated |
-| POST | `/api/v1/remote-employees/{id}/accept-card` | Accept a changed Agent Card |  | Authenticated |
+| POST | `/api/v1/remote-employees/{id}/accept-card` | Accept a changed Agent Card | `RemoteCardAcceptRequest` | Authenticated |
 | POST | `/api/v1/remote-employees/{id}/hire` | Accept an announced remote employee | `RemoteHireRequest` | Authenticated |
 | POST | `/api/v1/remote-employees/{id}/refresh` | Refresh a remote employee's Agent Card |  | Authenticated |
 | POST | `/api/v1/reports/enumerate` | Enumerate reports | `ReportEnumerateRequest` | Authenticated |

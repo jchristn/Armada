@@ -96,7 +96,7 @@ namespace Armada.Server
             components.Transitions.StatusChanged = async (mission, previous, message) =>
             {
                 if (told != null) await told(mission, previous, message).ConfigureAwait(false);
-                if (ReleaseMissions.Ended(mission)) _ = TryAsync(components, "mission " + mission.Id, () => releases.MissionChangedAsync(mission));
+                if (ReleaseMissions.Ended(mission) || mission.Status == MissionStatusEnum.Pending) _ = TryAsync(components, "mission " + mission.Id, () => releases.MissionChangedAsync(mission));
             };
 
             CancellationToken stop = components.TokenSource.Token;

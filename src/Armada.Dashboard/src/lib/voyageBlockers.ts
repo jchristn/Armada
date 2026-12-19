@@ -1,3 +1,5 @@
+import type { Translate } from './deploymentApprovalLabel';
+import { serverWords } from './serverWords';
 import type { VoyageBlocker, VoyageBlockerActionKind, VoyageBlockerReason, VoyageBlockerReport } from 'armada-ai-client/types/models';
 
 /** English labels (translation keys) per blocker reason; the TUI uses the same strings. */
@@ -27,6 +29,11 @@ export const BLOCKER_ACTION_LABEL: Record<VoyageBlockerActionKind, string> = {
   ChooseCaptain: 'Choose captain',
   RestartStage: 'Restart stage',
 };
+
+/** Why a stage waits, in the reader's language. Text that Armada stored, such as an error, is quoted as it was written. */
+export function blockerSummary(t: Translate, blocker: Pick<VoyageBlocker, 'summary' | 'summaryKey' | 'summaryParams'>): string {
+  return serverWords(t, { key: blocker.summaryKey, params: blocker.summaryParams }, blocker.summary);
+}
 
 /** Reasons that wait for a person rather than clearing by themselves. */
 export function blockerNeedsPerson(reason: VoyageBlockerReason): boolean {

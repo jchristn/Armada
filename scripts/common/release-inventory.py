@@ -98,6 +98,7 @@ ENTRIES = [
     ("Docs", "Migration guide of this release", r"docs/SDK_MIGRATION_2\.0\.md$", "AG-1.23", ""),
     ("Docs", "Results and validation records", r"docs/(HYBRID_DEVELOPMENT_RESULTS\.md$|SIMULATED_USER_TESTING_RESULTS|captain-usage-plan/|concurrency/|deployment/|runtime-logins/|usage-selection/)", "", HISTORY),
     ("Docs", "Walkthroughs, one for each reference organization", r"docs/walkthroughs/", "AG-10.7", ""),
+    ("Docs", "The tour of 2.0 for a reviewer", r"docs/REVIEW_2\.0\.md$", "AG-10.7", ""),
     ("Docs", "TUI screens shown in the docs", r"docs/tui-screens/", "AG-12.9", ""),
     ("Docs", "This inventory", r"docs/RELEASE_INVENTORY_2\.0\.md$", "", "Generated"),
 

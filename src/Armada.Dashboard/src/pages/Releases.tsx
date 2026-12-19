@@ -416,7 +416,7 @@ export default function Releases() {
         columns={columns}
         rows={filtered}
         rowKey={(release) => release.id}
-        onRowClick={(release) => (canManage ? openEdit(release) : navigate(`/releases/${release.id}`))}
+        onRowClick={(release) => navigate(`/releases/${release.id}`)}
         autoRefresh={{ seconds: refreshSeconds, onChange: setRefreshSeconds }}
         onRefresh={load}
         refreshTitle={t('Refresh releases')}

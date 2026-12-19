@@ -16,7 +16,7 @@ namespace Armada.Server.Mcp
         public string? Order { get; set; }
 
         /// <summary>
-        /// True to add Blockers (VoyageBlockerReport, R17-6.3): why the voyage is not finished.
+        /// True to add Blockers (VoyageBlockerReport): why the voyage is not finished.
         /// </summary>
         public bool? IncludeBlockers { get; set; }
     }

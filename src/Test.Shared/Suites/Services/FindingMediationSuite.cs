@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Interfaces;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
@@ -26,6 +27,7 @@ namespace Test.Shared.Suites.Services
             {
                 Case("upheld", "A rejected finding that is reopened goes to the common manager, whose decision binds both; the same finding is refused afterwards", TestTags.Positive, UpheldAsync),
                 Case("upheld_rework", "Upheld over a failed review: the work goes back to its builder with the finding to fix", TestTags.Positive, ReworkAsync),
+                Case("held_not_failed", "Needs You says which manager decides a dispute that stopped a review, not that the review failed", TestTags.Negative, HeldAsync),
                 Case("overruled_review", "Overruled over a failed review: the review runs again and reads the decision", TestTags.Positive, OverruledAsync),
                 Case("decided_early", "A decision made while the review still completes is carried out when the completion ends", TestTags.Positive, EarlyAsync),
                 Case("last_dispute_first", "Work goes on only when no other finding of the review is in dispute", TestTags.Negative, LastAsync),
@@ -35,10 +37,28 @@ namespace Test.Shared.Suites.Services
                 Case("rounds_spent", "Spent review rounds become disputes over the open findings, and a question when the review named none", TestTags.Positive, RoundsAsync),
                 Case("only_disputes_left", "A review that objects only to a rejected finding gets a dispute in place of another round", TestTags.Positive, OnlyDisputesAsync),
                 Case("stopped_halfway", "A dispute that was never opened and a decision that was not carried out are finished by the sweep", TestTags.Positive, SweepAsync),
+                Case("review_cut_off", "A review whose finding was decided goes on after an interruption between the two", TestTags.Positive, CutOffAsync),
                 Case("ping_pong", "Two employees that answer and reopen one finding are stopped at the limit; a person is not", TestTags.Negative, PingPongAsync),
                 Case("retrospective", "The retrospective counts findings by what became of them, with disputes and escalations", TestTags.Positive, FeedbackAsync),
                 Case("retention", "A plan's days delete closed findings, quiet threads and finished consults of that tenant only", TestTags.Positive, RetentionAsync)
             });
+        }
+
+        private static async Task HeldAsync(Rig rig)
+        {
+            List<Mission> chain = await rig.ChainAsync();
+            InboxService inbox = new InboxService(rig.Db, rig.Logging);
+            async Task<List<InboxItem>> ReadAsync() => (await inbox.EnumerateAsync(rig.Fx.Admin, new EnumerationQuery())).Objects;
+            AssertTrue((await ReadAsync()).Any(i => i.Kind == InboxItemKinds.Failed && i.EntityId == chain[3].Id), "without a dispute it failed");
+            Finding finding = await rig.DisputedAsync(chain);
+            List<InboxItem> items = await ReadAsync();
+            AssertFalse(items.Any(i => i.Kind == InboxItemKinds.Failed), "nothing failed while a manager decides");
+            InboxItem held = items.Single(i => i.Kind == InboxItemKinds.Dispute);
+            AssertEqual(finding.Id, held.EntityId);
+            AssertContains(rig.Fx.Director.Name, held.Title);
+            AssertEqual(InboxSeverityEnum.Info, held.Severity);
+            await rig.Disputes.DecideAsync(rig.Fx.Admin, finding.Id, new DisputeDecisionRequest { Decision = DisputeDecisionEnum.Overrule, Reason = "AC-2 allows it." });
+            AssertFalse((await ReadAsync()).Any(i => i.Kind == InboxItemKinds.Dispute || i.Kind == InboxItemKinds.Failed), "a person could decide it, and then nothing waits");
         }
 
         private static async Task UpheldAsync(Rig rig)
@@ -242,6 +262,28 @@ namespace Test.Shared.Suites.Services
             AssertEqual(FindingStateEnum.Disputed, (await rig.Db.Findings.ReadAsync(finding.Id))!.State, "and before it was carried out");
             AssertEqual(1, await rig.Mediation.SweepAsync());
             AssertEqual(FindingStateEnum.Closed, (await rig.Db.Findings.ReadAsync(finding.Id))!.State);
+            AssertEqual(0, await rig.Mediation.SweepAsync());
+        }
+
+        private static async Task CutOffAsync(Rig rig)
+        {
+            List<Mission> chain = await rig.ChainAsync();
+            Finding finding = await rig.DisputedAsync(chain);
+            IReviewResumption? reviews = rig.Mediation.Reviews;
+            rig.Mediation.Reviews = new InterruptedReviewResumption();
+            try
+            {
+                await rig.Disputes.DecideAsync(rig.Fx.Admin, finding.Id, new DisputeDecisionRequest { Decision = DisputeDecisionEnum.Overrule, Reason = "AC-2 allows it." });
+            }
+            catch (System.IO.IOException)
+            {
+            }
+
+            AssertEqual(FindingStateEnum.Closed, (await rig.Db.Findings.ReadAsync(finding.Id))!.State, "it is decided");
+            AssertEqual(MissionStatusEnum.Failed, (await rig.Db.Missions.ReadAsync(chain[3].Id))!.Status, "and the review did not go on");
+            rig.Mediation.Reviews = reviews;
+            AssertEqual(1, await rig.Mediation.SweepAsync());
+            AssertEqual(MissionStatusEnum.Pending, (await rig.Db.Missions.ReadAsync(chain[3].Id))!.Status, "the sweep starts it again");
             AssertEqual(0, await rig.Mediation.SweepAsync());
         }
 

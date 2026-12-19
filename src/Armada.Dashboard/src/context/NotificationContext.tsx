@@ -2,7 +2,7 @@ import { createContext, useContext, useState, useCallback, useEffect, useRef, ty
 import { useWebSocket } from './WebSocketContext';
 import { useLocale } from './LocaleContext';
 import type { WebSocketMessage } from 'armada-ai-client/types/models';
-import type { Severity } from '../lib/notificationSeverity';
+import { raisesToast, type Severity } from '../lib/notificationSeverity';
 import {
   MAX_NOTIFICATIONS,
   TOAST_TIMEOUT_MS,
@@ -97,7 +97,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
   const unreadCount = notifications.filter(n => !n.read).length;
 
-  // ── Subscribe to WebSocket state-change messages; each new state raises a notification and a toast ──
+  // ── Subscribe to WebSocket state-change messages; each new state raises a notification, and a toast when it concerns a person ──
 
   useEffect(() => {
     const unsubscribe = subscribe((msg: WebSocketMessage) => {
@@ -127,6 +127,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       const notification = buildEntityNotification(entry, t, newNotificationId(), notificationTimestamp(msg.timestamp));
       setNotifications(prev => prependNotification(prev, notification));
 
+      if (!raisesToast(entry.kind, entry.status, entry.verificationStatus)) return;
       const toastId = ++toastCounterRef.current;
       const toast: Toast = { id: toastId, severity: notification.severity, message: notification.message };
       setToasts(prev => [...prev, toast]);

@@ -161,7 +161,7 @@ namespace Armada.Core.Database
 
             if (!String.IsNullOrWhiteSpace(request.Search))
             {
-                conditions.Add("(LOWER(m.content) LIKE @search ESCAPE '!' OR LOWER(m.topic) LIKE @search ESCAPE '!'"
+                conditions.Add("(LOWER(m.content) LIKE @search ESCAPE '!' OR LOWER(m.topic) LIKE @search ESCAPE '!' OR LOWER(m.memory_key) LIKE @search ESCAPE '!' OR LOWER(m.summary) LIKE @search ESCAPE '!'"
                     + " OR EXISTS (SELECT 1 FROM memory_tags mt WHERE mt.memory_id = m.id AND LOWER(mt.tag) LIKE @search ESCAPE '!'))");
                 query.Parameters.Add(new QueryParameter("@search", VesselHealthQueryBuilder.ContainsPattern(request.Search!)));
             }

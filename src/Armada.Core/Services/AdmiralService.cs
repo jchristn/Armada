@@ -782,6 +782,12 @@ namespace Armada.Core.Services
 
             await RunHealthPhaseAsync("missions behind ended work", () => EndedDependencies.SweepAsync(token), token).ConfigureAwait(false);
 
+            await RunHealthPhaseAsync("interrupted completions", async () =>
+            {
+                int resumed = await _Missions.ResumeInterruptedCompletionsAsync(token).ConfigureAwait(false);
+                if (resumed > 0) _Logging.Info(_Header + "finished " + resumed + " completion(s) that were cut off");
+            }, token).ConfigureAwait(false);
+
             // Re-drive pipeline handoffs that dangled: WorkProduced missions whose downstream
             // Pending stage was never prepared and would otherwise never be dispatched.
             await RunHealthPhaseAsync("dangling handoff recovery", async () =>

@@ -160,6 +160,7 @@ namespace Test.Shared.Suites.Database
                 b.Topic = "billing";
                 b.Summary = "Webhook retries";
                 b.Salience = 0.9;
+                b.Key = "last-seen";
                 b.VesselId = "vsl_f";
                 b.SourceMissionId = "msn_f";
                 Memory c = Seeded("ten_f", "usr_f", ScopeEnum.TenantWide, 3);
@@ -183,6 +184,8 @@ namespace Test.Shared.Suites.Database
                 AssertEqual(Ids(a), Ids(await Page(testDb, new MemoryEnumerateRequest { VoyageId = "vyg_f" }).ConfigureAwait(false)), "voyage");
                 AssertEqual(Ids(b), Ids(await Page(testDb, new MemoryEnumerateRequest { MissionId = "msn_f" }).ConfigureAwait(false)), "mission");
                 AssertEqual(Ids(a), Ids(await Page(testDb, new MemoryEnumerateRequest { Search = "rollback" }).ConfigureAwait(false)), "search matches tags");
+                AssertEqual(Ids(b), Ids(await Page(testDb, new MemoryEnumerateRequest { Search = "last-seen" }).ConfigureAwait(false)), "search matches the key, which is how an employee finds its own note");
+                AssertEqual(Ids(b), Ids(await Page(testDb, new MemoryEnumerateRequest { Search = "webhook retries" }).ConfigureAwait(false)), "search matches the summary");
                 AssertEqual(Ids(c), Ids(await Page(testDb, new MemoryEnumerateRequest { Search = "%" }).ConfigureAwait(false)), "a literal % is not a wildcard");
                 AssertEqual(Ids(c), Ids(await Page(testDb, new MemoryEnumerateRequest { TopicContains = "_" }).ConfigureAwait(false)), "a literal _ is not a wildcard");
                 AssertEqual(Ids(a), Ids(await Page(testDb, new MemoryEnumerateRequest { Type = MemoryTypeEnum.Episodic }).ConfigureAwait(false)), "type");

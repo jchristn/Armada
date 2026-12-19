@@ -106,6 +106,25 @@ namespace Test.Shared.Suites.Services
                 AssertFalse((run.StandardError + run.Output).Contains("armada login", StringComparison.Ordinal), "not the Admiral's sign-in");
             }));
 
+            cases.Add(CaseAsync("accept_names_the_card_read", "remote accept shows the changes and accepts the card that was named; without a terminal it accepts none on its own", TestTags.Negative, async () =>
+            {
+                using RecordingAdmiralStub stub = new RecordingAdmiralStub();
+                RemoteEmployee remote = new RemoteEmployee { Employee = new Employee("Outside", "employee.worker") { Id = "emp_outside" }, PendingCardHash = "abc123" };
+                remote.Agent.AcceptedUtc = DateTime.UtcNow;
+                remote.Agent.State = RemoteAgentStateEnum.CardChanged;
+                remote.CardChanges.Add("description: was one thing, is another");
+                stub.Replies["GET /api/v1/remote-employees/emp_outside"] = StubAdmiralReply.Json(ArmadaJson.Serialize(remote));
+                stub.Replies["POST /api/v1/remote-employees/emp_outside/accept-card"] = StubAdmiralReply.Json(ArmadaJson.Serialize(remote));
+                HelmCliRun run = await RunAsync(stub, "remote", "accept", "emp_outside").ConfigureAwait(false);
+                AssertEqual(1, run.ExitCode, run.StandardError + run.Output);
+                AssertContains("is another", run.Output, "what changed");
+                AssertContains("--card abc123", run.Output.Replace("\n", " ").Replace("  ", " "), "how to accept it");
+                AssertEqual(0, stub.Requests().Count(r => r.Path.EndsWith("/accept-card", StringComparison.Ordinal)), "nothing was accepted");
+                run = await RunAsync(stub, "remote", "accept", "emp_outside", "--card", "abc123").ConfigureAwait(false);
+                AssertEqual(0, run.ExitCode, run.StandardError + run.Output);
+                AssertContains("abc123", stub.Requests().Single(r => r.Path.EndsWith("/accept-card", StringComparison.Ordinal)).Body, "the card that was read");
+            }));
+
             cases.Add(CaseAsync("closed_employee", "a2a send to an employee nobody may reach says so, and how it is opened", TestTags.Negative, async () =>
             {
                 using RecordingAdmiralStub stub = new RecordingAdmiralStub();

@@ -23,6 +23,13 @@ namespace Armada.Helm.Commands
         public string? Conversation { get; set; }
 
         /// <summary>
+        /// Whether the new conversation is shared, so that the employee may keep notes of what is said in it.
+        /// </summary>
+        [Description("Share the new conversation with the owner and the members of the office. Only then may the employee keep notes of what you say, for its later wakes")]
+        [CommandOption("--shared")]
+        public bool Shared { get; set; } = false;
+
+        /// <summary>
         /// Whether to wait for the answer and print it.
         /// </summary>
         [Description("Wait until the executive has answered, and print what it says")]

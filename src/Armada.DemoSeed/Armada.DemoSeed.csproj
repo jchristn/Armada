@@ -3,11 +3,17 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
-    <Description>Seeds an Armada data directory with representative, fictional content for the store reviewer demo Admiral and store screenshots (docs/DEMO_ADMIRAL.md).</Description>
+    <Description>Seeds an Armada data directory with representative, fictional content for the review environment (docs/REVIEW_2.0.md), the store reviewer demo Admiral and store screenshots (docs/DEMO_ADMIRAL.md).</Description>
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="..\..\examples\organizations\vp-of-product\manifest.yaml" LogicalName="vp-of-product.yaml" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Armada.Client\Armada.Client.csproj" />
     <ProjectReference Include="..\Armada.Core\Armada.Core.csproj" />
+    <ProjectReference Include="..\Armada.Runtimes\Armada.Runtimes.csproj" />
   </ItemGroup>
 
 </Project>

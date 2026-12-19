@@ -168,6 +168,11 @@ namespace Armada.Core.Services
             }, token).ConfigureAwait(false);
         }
 
+        internal bool IsWaitingForHarbor(Dock? dock)
+        {
+            return DockHostResolver.IsHarborDock(dock) && (_Service.DockHosts?.Harbors == null || !_Service.DockHosts.Harbors.IsConnected(dock!.HarborId!));
+        }
+
         internal DockHost? HarborHostFor(Dock? dock)
         {
             if (_Service.DockHosts == null || !DockHostResolver.IsHarborDock(dock)) return null;

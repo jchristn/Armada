@@ -1386,6 +1386,7 @@ if TYPE_CHECKING:
     from .remote_agent_state_enum import RemoteAgentStateEnum
     from .remote_announcement import RemoteAnnouncement
     from .remote_announcement_result import RemoteAnnouncementResult
+    from .remote_card_accept_request import RemoteCardAcceptRequest
     from .remote_control_settings import RemoteControlSettings
     from .remote_control_settings_input import RemoteControlSettingsInput
     from .remote_employee import RemoteEmployee
@@ -1828,6 +1829,8 @@ if TYPE_CHECKING:
     from .voyage_blocker_action_enum import VoyageBlockerActionEnum
     from .voyage_blocker_reason_enum import VoyageBlockerReasonEnum
     from .voyage_blocker_report import VoyageBlockerReport
+    from .voyage_blocker_report_summary_params_type_0 import VoyageBlockerReportSummaryParamsType0
+    from .voyage_blocker_summary_params_type_0 import VoyageBlockerSummaryParamsType0
     from .voyage_cancel_result import VoyageCancelResult
     from .voyage_delete_result import VoyageDeleteResult
     from .voyage_progress import VoyageProgress
@@ -3254,6 +3257,7 @@ _MODULES = {
     "RemoteAgentStateEnum": ".remote_agent_state_enum",
     "RemoteAnnouncement": ".remote_announcement",
     "RemoteAnnouncementResult": ".remote_announcement_result",
+    "RemoteCardAcceptRequest": ".remote_card_accept_request",
     "RemoteControlSettings": ".remote_control_settings",
     "RemoteControlSettingsInput": ".remote_control_settings_input",
     "RemoteEmployee": ".remote_employee",
@@ -3694,6 +3698,8 @@ _MODULES = {
     "VoyageBlockerActionEnum": ".voyage_blocker_action_enum",
     "VoyageBlockerReasonEnum": ".voyage_blocker_reason_enum",
     "VoyageBlockerReport": ".voyage_blocker_report",
+    "VoyageBlockerReportSummaryParamsType0": ".voyage_blocker_report_summary_params_type_0",
+    "VoyageBlockerSummaryParamsType0": ".voyage_blocker_summary_params_type_0",
     "VoyageCancelResult": ".voyage_cancel_result",
     "VoyageDeleteResult": ".voyage_delete_result",
     "VoyageProgress": ".voyage_progress",
@@ -5121,6 +5127,7 @@ __all__ = (
     "RemoteAgentStateEnum",
     "RemoteAnnouncement",
     "RemoteAnnouncementResult",
+    "RemoteCardAcceptRequest",
     "RemoteControlSettings",
     "RemoteControlSettingsInput",
     "RemoteEmployee",
@@ -5561,6 +5568,8 @@ __all__ = (
     "VoyageBlockerActionEnum",
     "VoyageBlockerReasonEnum",
     "VoyageBlockerReport",
+    "VoyageBlockerReportSummaryParamsType0",
+    "VoyageBlockerSummaryParamsType0",
     "VoyageCancelResult",
     "VoyageDeleteResult",
     "VoyageProgress",

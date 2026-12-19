@@ -2,6 +2,7 @@ namespace Armada.DemoSeed
 {
     using System;
     using System.Globalization;
+    using Armada.DemoSeed.Organization;
 
     /// <summary>
     /// Command-line options for the demo seeder. Passwords come from arguments or environment variables, never from
@@ -83,6 +84,16 @@ namespace Armada.DemoSeed
         /// </summary>
         public string? TunnelPassword { get; set; } = null;
 
+        /// <summary>
+        /// Who does new work. Default None: the demo stays as seeded.
+        /// </summary>
+        public DemoCaptainsEnum Captains { get; set; } = DemoCaptainsEnum.None;
+
+        /// <summary>
+        /// Whether the administrator owns the history. Default false: the reviewer does, who is no administrator.
+        /// </summary>
+        public bool AdministratorOwns { get; set; } = false;
+
         #endregion
 
         #region Public-Methods
@@ -115,6 +126,8 @@ namespace Armada.DemoSeed
                     case "--reviewer-password": options.ReviewerPassword = value; break;
                     case "--tunnel-url": options.TunnelUrl = value; break;
                     case "--instance-id": options.InstanceId = value; break;
+                    case "--captains": options.Captains = Enum.TryParse(value, true, out DemoCaptainsEnum captains) ? captains : throw new ArgumentException("--captains is none, scripted or real."); break;
+                    case "--owner": options.AdministratorOwns = value == "admin" || (value == "reviewer" ? false : throw new ArgumentException("--owner is admin or reviewer.")); break;
                     default: throw new ArgumentException("Unknown argument " + name + ".");
                 }
             }

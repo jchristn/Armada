@@ -10,6 +10,7 @@ namespace Armada.Core.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Localization;
 
     /// <summary>
     /// Why a voyage is not finished (R17-6.2): computes one blocker per unfinished stage from current state (mission
@@ -20,6 +21,7 @@ namespace Armada.Core.Services
     {
         #region Private-Members
 
+        private const int _MaxReason = 300;
         private readonly DatabaseDriver _Database;
         private readonly IMissionService? _Missions;
 
@@ -58,7 +60,8 @@ namespace Armada.Core.Services
             if (voyage.Status == VoyageStatusEnum.Complete || voyage.Status == VoyageStatusEnum.Failed || voyage.Status == VoyageStatusEnum.Cancelled)
             {
                 report.Finished = true;
-                report.Summary = "The voyage is finished (" + voyage.Status + ").";
+                report.Say(new ServerMessage(voyage.Status == VoyageStatusEnum.Complete ? ServerMessages.VoyageIsComplete
+                    : voyage.Status == VoyageStatusEnum.Failed ? ServerMessages.VoyageIsFailed : ServerMessages.VoyageIsCancelled));
                 return report;
             }
 
@@ -87,11 +90,8 @@ namespace Armada.Core.Services
                 blockers.Add(new VoyageBlocker
                 {
                     Reason = VoyageBlockerReasonEnum.Unknown,
-                    SinceUtc = voyage.LastUpdateUtc,
-                    Summary = missions.Count == 0
-                        ? "The voyage has no stages, so nothing will finish it; add a mission or cancel it."
-                        : "Every stage has finished; the voyage closes on the next dispatch pass."
-                });
+                    SinceUtc = voyage.LastUpdateUtc
+                }.Say(new ServerMessage(missions.Count == 0 ? ServerMessages.VoyageNoStages : ServerMessages.VoyageCloses)));
             }
 
             List<VoyageBlocker> ordered = VoyageBlockerRules.Order(blockers);
@@ -101,10 +101,13 @@ namespace Armada.Core.Services
             {
                 report.MainReason = report.Blockers[0].Reason;
                 report.Summary = report.Blockers[0].Summary;
+                report.SummaryKey = report.Blockers[0].SummaryKey;
+                report.SummaryParams = report.Blockers[0].SummaryParams;
             }
             else
             {
-                report.Summary = "Nothing blocks the voyage: " + report.RunningMissions + (report.RunningMissions == 1 ? " stage is" : " stages are") + " running.";
+                report.Say(report.RunningMissions == 1 ? new ServerMessage(ServerMessages.VoyageOneRuns)
+                    : new ServerMessage(ServerMessages.VoyageRuns, "count", report.RunningMissions.ToString(CultureInfo.InvariantCulture)));
             }
 
             return report;
@@ -140,7 +143,7 @@ namespace Armada.Core.Services
                 CaptainId = mission.CaptainId,
                 SinceUtc = mission.LastUpdateUtc
             };
-            string stage = "Stage \"" + mission.Title + "\"";
+            string stage = mission.Title;
             switch (mission.Status)
             {
                 case MissionStatusEnum.Pending:
@@ -159,78 +162,66 @@ namespace Armada.Core.Services
                         blocker.Reason = VoyageBlockerRules.ForMergeEntry(entry.Status);
                         blocker.DetailCode = entry.Status.ToString();
                         blocker.SinceUtc = blocker.Reason == VoyageBlockerReasonEnum.LandingInProgress ? (entry.TestStartedUtc ?? entry.LastUpdateUtc) : entry.CreatedUtc;
-                        blocker.Summary = blocker.Reason == VoyageBlockerReasonEnum.LandingInProgress
-                            ? stage + " is landing: the merge queue is " + (entry.Status == MergeStatusEnum.Testing ? "testing" : "merging") + " its work."
-                            : blocker.Reason == VoyageBlockerReasonEnum.LandingFailed
-                                ? stage + " could not land: its merge queue entry failed" + (entry.TestExitCode.HasValue ? " (tests exited " + entry.TestExitCode.Value.ToString(CultureInfo.InvariantCulture) + ")" : "") + "."
-                                : stage + " is waiting in the merge queue to land.";
-                        return blocker;
+                        return blocker.Say(entry.Status == MergeStatusEnum.Testing ? new ServerMessage(ServerMessages.StageTesting, "stage", stage)
+                            : blocker.Reason == VoyageBlockerReasonEnum.LandingInProgress ? new ServerMessage(ServerMessages.StageMerging, "stage", stage)
+                            : blocker.Reason != VoyageBlockerReasonEnum.LandingFailed ? new ServerMessage(ServerMessages.StageMergeQueued, "stage", stage)
+                            : entry.TestExitCode.HasValue ? new ServerMessage(ServerMessages.StageMergeTestsFailed, "stage", stage, "code", entry.TestExitCode.Value.ToString(CultureInfo.InvariantCulture))
+                            : new ServerMessage(ServerMessages.StageMergeFailed, "stage", stage));
                     }
                     blocker.Reason = VoyageBlockerReasonEnum.AwaitingLanding;
                     if (mission.Status == MissionStatusEnum.WorkProduced && EffectiveLanding.IsHeld(mission))
                     {
                         blocker.DetailCode = "LandingHeld";
-                        blocker.Summary = stage + " produced work that waits for someone to allow its landing, because the employee that asked for it may not land it.";
-                        return blocker;
+                        return blocker.Say(new ServerMessage(ServerMessages.StageLandingHeld, "stage", stage));
                     }
-                    blocker.Summary = mission.Status == MissionStatusEnum.PullRequestOpen
-                        ? stage + " is waiting for its pull request to merge" + (String.IsNullOrEmpty(mission.PrUrl) ? "." : " (" + mission.PrUrl + ").")
-                        : stage + " produced work that is waiting to land.";
-                    return blocker;
+                    return blocker.Say(mission.Status != MissionStatusEnum.PullRequestOpen ? new ServerMessage(ServerMessages.StageWaitsToLand, "stage", stage)
+                        : String.IsNullOrEmpty(mission.PrUrl) ? new ServerMessage(ServerMessages.StagePullRequest, "stage", stage)
+                        : new ServerMessage(ServerMessages.StagePullRequestUrl, "stage", stage, "url", mission.PrUrl));
 
                 case MissionStatusEnum.Review:
                     blocker.Reason = VoyageBlockerReasonEnum.HeldForReview;
                     blocker.SinceUtc = mission.ReviewRequestedUtc ?? mission.LastUpdateUtc;
                     blocker.EstimatedClearUtc = mission.ReviewDeadlineUtc;
-                    blocker.Summary = stage + " is held for review" + (mission.ReviewDeadlineUtc.HasValue
-                        ? "; its default answer applies at " + mission.ReviewDeadlineUtc.Value.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC."
-                        : " and waits for a person to approve or deny it.");
-                    return blocker;
+                    return blocker.Say(!mission.ReviewDeadlineUtc.HasValue ? new ServerMessage(ServerMessages.StageInReview, "stage", stage)
+                        : new ServerMessage(ServerMessages.StageInReviewUntil, "stage", stage, "time", mission.ReviewDeadlineUtc.Value.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)));
 
                 case MissionStatusEnum.WaitingForApproval:
                     blocker.Reason = VoyageBlockerReasonEnum.WaitingForApproval;
-                    blocker.Summary = stage + " waits for a person to answer a command prompt. Its work is kept, and the answer in Needs You starts it again.";
-                    return blocker;
+                    return blocker.Say(new ServerMessage(ServerMessages.StageWaitsForPrompt, "stage", stage));
 
                 case MissionStatusEnum.AwaitingAnswer:
                     blocker.Reason = VoyageBlockerReasonEnum.AwaitingAnswer;
-                    blocker.Summary = stage + " waits for the answer to a question it raised. Its work is kept, and the answer starts it again.";
-                    return blocker;
+                    return blocker.Say(new ServerMessage(ServerMessages.StageWaitsForAnswer, "stage", stage));
 
                 case MissionStatusEnum.AwaitingAmendment:
                     blocker.Reason = VoyageBlockerReasonEnum.AwaitingAmendment;
-                    blocker.Summary = stage + " waits for a change to the plan. Its work is kept, and the change, or its refusal, starts it again.";
-                    return blocker;
+                    return blocker.Say(new ServerMessage(ServerMessages.StageWaitsForPlan, "stage", stage));
 
                 case MissionStatusEnum.LandingFailed:
                     blocker.Reason = VoyageBlockerReasonEnum.LandingFailed;
-                    blocker.Summary = stage + " could not land" + Reason(mission.FailureReason);
-                    return blocker;
+                    return blocker.Say(Because(ServerMessages.StageLandingFailed, ServerMessages.StageLandingFailedWhy, stage, mission.FailureReason));
 
                 case MissionStatusEnum.Blocked:
                     if (mission.FailureKind == MissionFailureKindEnum.MaxRuntimeExceeded)
                     {
                         blocker.Reason = VoyageBlockerReasonEnum.OverBudget;
                         blocker.DetailCode = MissionFailureKindEnum.MaxRuntimeExceeded.ToString();
-                        blocker.Summary = stage + " used its time budget" + (mission.StageBudgetMinutes.HasValue ? " of " + mission.StageBudgetMinutes.Value.ToString(CultureInfo.InvariantCulture) + " min" : "")
-                            + " and no other captain can take it; it waits for you to extend the budget, choose a captain, or cancel.";
-                        return blocker;
+                        return blocker.Say(mission.StageBudgetMinutes.HasValue
+                            ? new ServerMessage(ServerMessages.StageBudgetSpent, "stage", stage, "minutes", mission.StageBudgetMinutes.Value.ToString(CultureInfo.InvariantCulture))
+                            : new ServerMessage(ServerMessages.StageBudgetSpentNoLimit, "stage", stage));
                     }
                     blocker.Reason = VoyageBlockerReasonEnum.PausedForPerson;
                     blocker.DetailCode = mission.FailureKind?.ToString();
-                    blocker.Summary = stage + " is blocked and needs a person" + Reason(mission.FailureReason);
-                    return blocker;
+                    return blocker.Say(Because(ServerMessages.StageBlocked, ServerMessages.StageBlockedWhy, stage, mission.FailureReason));
 
                 case MissionStatusEnum.Failed:
                     blocker.Reason = VoyageBlockerReasonEnum.PausedForPerson;
                     blocker.DetailCode = mission.FailureKind?.ToString();
-                    blocker.Summary = stage + " failed and needs a person to restart it or cancel the voyage" + Reason(mission.FailureReason);
-                    return blocker;
+                    return blocker.Say(Because(ServerMessages.StageFailed, ServerMessages.StageFailedWhy, stage, mission.FailureReason));
 
                 default:
                     blocker.Reason = VoyageBlockerReasonEnum.Unknown;
-                    blocker.Summary = stage + " is " + mission.Status + ", which no rule explains.";
-                    return blocker;
+                    return blocker.Say(new ServerMessage(ServerMessages.StageUnexplained, "stage", stage, "status", mission.Status.ToString()));
             }
         }
 
@@ -243,37 +234,29 @@ namespace Armada.Core.Services
             if (assignment == null)
             {
                 blocker.Reason = VoyageBlockerReasonEnum.WaitingForCapacity;
-                blocker.Summary = stage + " is ready and starts on the next dispatch pass.";
-                return blocker;
+                return blocker.Say(new ServerMessage(ServerMessages.StageReady, "stage", stage));
             }
 
             blocker.Reason = VoyageBlockerRules.ForAssignment(assignment.Reason);
             blocker.DetailCode = assignment.Reason.ToString();
             blocker.EstimatedClearUtc = assignment.UntilUtc ?? assignment.SelectionNextReconsiderUtc;
-            string detail = String.IsNullOrWhiteSpace(assignment.Summary) ? "" : ": " + assignment.Summary.Trim().TrimEnd('.') + ".";
+            string? why = assignment.Summary;
             switch (blocker.Reason)
             {
                 case VoyageBlockerReasonEnum.WaitingOnDependency:
                     string? upstreamId = assignment.DependsOnMissionId ?? mission.DependsOnMissionId ?? mission.ParentMissionId;
-                    blocker.Summary = upstreamId != null && byId.TryGetValue(upstreamId, out Mission? upstream)
-                        ? stage + " is waiting for stage \"" + upstream.Title + "\" to finish."
-                        : stage + " is waiting for an earlier stage" + detail;
-                    if (!blocker.Summary.EndsWith(".", StringComparison.Ordinal)) blocker.Summary += ".";
-                    break;
+                    return blocker.Say(upstreamId != null && byId.TryGetValue(upstreamId, out Mission? upstream)
+                        ? new ServerMessage(ServerMessages.StageAfterStage, "stage", stage, "upstream", upstream.Title)
+                        : Because(ServerMessages.StageAfterEarlier, ServerMessages.StageAfterEarlierWhy, stage, why));
                 case VoyageBlockerReasonEnum.NoEligibleCaptain:
-                    blocker.Summary = stage + " has no captain that can take it" + detail;
-                    break;
+                    return blocker.Say(Because(ServerMessages.StageNoCaptain, ServerMessages.StageNoCaptainWhy, stage, why));
                 case VoyageBlockerReasonEnum.BackingOff:
-                    blocker.Summary = stage + " is backing off after failed launches" + detail;
-                    break;
+                    return blocker.Say(Because(ServerMessages.StageBacksOff, ServerMessages.StageBacksOffWhy, stage, why));
                 case VoyageBlockerReasonEnum.PausedForPerson:
-                    blocker.Summary = stage + " needs a person" + detail;
-                    break;
+                    return blocker.Say(Because(ServerMessages.StageNeedsPerson, ServerMessages.StageNeedsPersonWhy, stage, why));
                 default:
-                    blocker.Summary = stage + " is waiting for capacity" + detail;
-                    break;
+                    return blocker.Say(Because(ServerMessages.StageWaitsForCapacity, ServerMessages.StageWaitsForCapacityWhy, stage, why));
             }
-            return blocker;
         }
 
         private async Task<VoyageBlocker?> ExplainRunningAsync(Mission mission, VoyageBlocker blocker, string stage, DateTime now, CancellationToken token)
@@ -288,10 +271,7 @@ namespace Armada.Core.Services
                     blocker.Reason = VoyageBlockerReasonEnum.RecoveryPending;
                     blocker.DetailCode = captain == null ? "CaptainMissing" : captain.State.ToString();
                     blocker.SinceUtc = captain?.LastUpdateUtc ?? mission.LastUpdateUtc;
-                    blocker.Summary = stage + (captain == null
-                        ? " lost its captain; recovery requeues it."
-                        : " has a captain that is " + captain.State.ToString().ToLowerInvariant() + "; recovery relaunches or reroutes it.");
-                    return blocker;
+                    return blocker.Say(new ServerMessage(captain == null ? ServerMessages.StageLostCaptain : ServerMessages.StageCaptainStopped, "stage", stage));
                 }
             }
 
@@ -303,21 +283,21 @@ namespace Armada.Core.Services
                 {
                     blocker.Reason = VoyageBlockerReasonEnum.OverBudget;
                     blocker.SinceUtc = now - (elapsed - budget);
-                    blocker.Summary = stage + " is past its " + mission.StageBudgetMinutes.Value.ToString(CultureInfo.InvariantCulture) + " min budget and still running ("
-                        + StageSpeedService.Describe((long)elapsed.TotalMilliseconds) + " so far).";
-                    return blocker;
+                    return blocker.Say(new ServerMessage(ServerMessages.StagePastBudget, "stage", stage, "minutes", mission.StageBudgetMinutes.Value.ToString(CultureInfo.InvariantCulture),
+                        "elapsed", StageSpeedService.Describe((long)elapsed.TotalMilliseconds)));
                 }
             }
 
             return null;
         }
 
-        private static string Reason(string? failureReason)
+        // Stored text is quoted as it was written, in the language it was written in.
+        private static ServerMessage Because(string key, string keyWithReason, string stage, string? reason)
         {
-            if (String.IsNullOrWhiteSpace(failureReason)) return ".";
-            string text = failureReason.Trim();
-            if (text.Length > 300) text = text.Substring(0, 300) + "...";
-            return ": " + text.TrimEnd('.') + ".";
+            if (String.IsNullOrWhiteSpace(reason)) return new ServerMessage(key, "stage", stage);
+            string text = reason.Trim();
+            if (text.Length > _MaxReason) text = text.Substring(0, _MaxReason) + "...";
+            return new ServerMessage(keyWithReason, "stage", stage, "reason", text.TrimEnd('.'));
         }
 
         #endregion

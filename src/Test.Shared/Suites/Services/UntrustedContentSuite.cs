@@ -67,6 +67,8 @@ namespace Test.Shared.Suites.Services
             ["Armada.Server/VesselContextService.cs"] = "The vessel's own context and the operator's notes.",
             ["Armada.Server/Ask/AskTurnCoordinator.cs"] = "The prompt of ExecutiveTurnBuilder.",
             ["Armada.Server/Ask/ExecutiveTurnBuilder.cs"] = "The conversation and the organization; reports of finished work come from AskWorkOutcomeFormatter.",
+            ["Armada.Server/ModelWindowReader.cs"] = "Counts the tokens of a finished prompt; sends nothing to a model.",
+            ["Armada.Core/Services/Localization/ServerMessages.cs"] = "Fixed messages that people read.",
             ["Armada.Runtimes/PiRuntime.cs"] = "Writes a finished prompt to a file.",
             ["Armada.Runtimes/ApiAgentRuntime.cs"] = "Fixed rules and the working directory."
         };
@@ -369,8 +371,13 @@ namespace Test.Shared.Suites.Services
                     AssertContains(UntrustedContent.Guidance, brief);
                     return Task.FromResult(brief);
                 },
-                ["ask.work_report"] = () => Task.FromResult(AskWorkOutcomeFormatter.FormatReportContext(
-                    new TrackedWorkSnapshot { EntityType = TrackedEntityTypeEnum.Mission, EntityId = "msn_x", Title = "t", State = TrackedWorkStateEnum.Failed, ErrorText = reason }, null)),
+                ["ask.work_report"] = () =>
+                {
+                    AskWorkResult result = new AskWorkResult();
+                    result.Missions.Add(new AskWorkMissionResult { MissionId = "msn_x", Title = "t", Status = "Complete", FinalMessage = _Hostile, FinalMessageSource = UntrustedSourceEnum.ResearchResult });
+                    return Task.FromResult(AskWorkOutcomeFormatter.FormatReportContext(
+                        new TrackedWorkSnapshot { EntityType = TrackedEntityTypeEnum.Mission, EntityId = "msn_x", Title = "t", State = TrackedWorkStateEnum.Failed, ErrorText = reason }, result));
+                },
                 ["mission.handoff"] = () =>
                 {
                     HandoffArtifact artifact = new HandoffArtifact { MissionId = "msn_x", Output = _Hostile, OutputLength = _Hostile.Length, OutputSource = UntrustedSourceEnum.ResearchResult };

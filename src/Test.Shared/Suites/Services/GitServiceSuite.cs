@@ -162,6 +162,28 @@ namespace Test.Shared.Suites.Services
                 await AssertThrowsAsync<ArgumentNullException>(() => service.CreatePullRequestAsync(null!, "title", "body"));
             }));
 
+            cases.Add(CaseAsync("create_pull_request_base_and_existing", "A pull request names its base branch, and an open one is used again", TestTags.Positive, async () =>
+            {
+                if (OperatingSystem.IsWindows()) return;
+                string dir = TestTemp.NewDirectory("gh_pr");
+                string gh = System.IO.Path.Combine(dir, "gh");
+                void Answer(string create, string state)
+                {
+                    System.IO.File.WriteAllText(gh, "#!/bin/sh\ncase \"$2\" in\n  create) echo \"$@\" >> calls; " + create + " ;;\n  view) echo '{\"url\":\"https://example.invalid/pulls/1\",\"state\":\"" + state + "\"}' ;;\nesac\n");
+                    System.IO.File.SetUnixFileMode(gh, System.IO.UnixFileMode.UserRead | System.IO.UnixFileMode.UserWrite | System.IO.UnixFileMode.UserExecute);
+                }
+
+                GitService service = CreateService();
+                service.GhExecutable = gh;
+                Answer("echo https://example.invalid/pulls/1", "OPEN");
+                await service.CreatePullRequestAsync(dir, "Title", "Body", "develop");
+                AssertContains("--base develop", System.IO.File.ReadAllText(System.IO.Path.Combine(dir, "calls")));
+                Answer("exit 1", "OPEN");
+                AssertEqual("https://example.invalid/pulls/1", await service.CreatePullRequestAsync(dir, "Title", "Body", "develop"), "the one that is open");
+                Answer("exit 1", "CLOSED");
+                await AssertThrowsAsync<GitCommandException>(() => service.CreatePullRequestAsync(dir, "Title", "Body", "develop"));
+            }));
+
             cases.Add(CaseAsync("create_pull_request_async_null_title_throws", "CreatePullRequestAsync NullTitle Throws", TestTags.Negative, async () =>
             {
                 GitService service = CreateService();

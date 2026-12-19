@@ -231,7 +231,7 @@ namespace Armada.Helm.Commands
             {
                 string reason = String.IsNullOrWhiteSpace(freeze.Reason) ? "" : ": " + freeze.Reason;
                 AnsiConsole.MarkupLine("[red bold]Frozen[/] " + freeze.Scope + " " + Markup.Escape(freeze.ScopeId ?? freeze.TenantId ?? "") + " since "
-                    + freeze.CreatedUtc.ToString("yyyy-MM-dd HH:mm") + " UTC" + Markup.Escape(reason) + ". Release it with [green]armada unfreeze " + Markup.Escape(freeze.Id) + "[/].");
+                    + freeze.CreatedUtc.ToString("yyyy-MM-dd HH:mm") + " UTC" + Markup.Escape(reason.TrimEnd('.')) + ". Release it with [green]armada unfreeze " + Markup.Escape(freeze.Id) + "[/].");
             }
 
             if (page.TotalRecords > page.Objects.Count) AnsiConsole.MarkupLine("[dim]More freezes:[/] [green]armada freeze list[/]");

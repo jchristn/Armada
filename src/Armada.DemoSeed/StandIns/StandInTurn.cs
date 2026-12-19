@@ -1,0 +1,184 @@
+namespace Armada.DemoSeed.StandIns
+{
+    using System;
+    using System.Text.Json.Nodes;
+    using System.Text.RegularExpressions;
+    using System.Threading.Tasks;
+    using Armada.Runtimes.Mcp;
+
+    /// <summary>
+    /// Plays one turn of a conversation, or one wake of a standing order.
+    /// </summary>
+    public sealed class StandInTurn
+    {
+        private static readonly Regex _Self = new Regex(@"You are (.+?), .*\(emp_", RegexOptions.Compiled);
+        private static readonly Regex _Issue = new Regex(@"Issue [^\s#]*#\d+(?: [a-z]+)?: (.+?)(?= \[/UNTRUSTED|\n|$)", RegexOptions.Compiled);
+        private static readonly Regex _Work = new Regex(@"^(please )?(fix|build|change|add|make|write|implement|repair)\b", RegexOptions.Compiled);
+
+        private static readonly Regex _Update = new Regex(@"^\s*Rewrite this status update .*?\nUpdate: (.+?)(?:\nWork: |$)", RegexOptions.Compiled | RegexOptions.Singleline);
+
+        private readonly string _Prompt;
+        private readonly StandInTools _Tools;
+        private readonly StandInVoice _Voice;
+
+        /// <summary>
+        /// Create the player.
+        /// </summary>
+        /// <param name="prompt">Prompt.</param>
+        /// <param name="tools">Tools.</param>
+        /// <param name="voice">Voice.</param>
+        public StandInTurn(string prompt, StandInTools tools, StandInVoice voice)
+        {
+            _Prompt = prompt ?? throw new ArgumentNullException(nameof(prompt));
+            _Tools = tools ?? throw new ArgumentNullException(nameof(tools));
+            _Voice = voice ?? throw new ArgumentNullException(nameof(voice));
+        }
+
+        /// <summary>
+        /// Play the turn.
+        /// </summary>
+        /// <returns>Task.</returns>
+        public async Task PlayAsync()
+        {
+            await Task.Delay(1200).ConfigureAwait(false);
+            Match update = _Update.Match(_Prompt);
+            if (update.Success)
+            {
+                _Voice.Say(update.Groups[1].Value.Trim());
+                return;
+            }
+
+            if (_Prompt.Contains("\nArmada: Work this conversation started has finished", StringComparison.Ordinal))
+            {
+                bool failed = _Prompt.LastIndexOf(": Failed (status", StringComparison.Ordinal) > _Prompt.LastIndexOf("has finished. Results:", StringComparison.Ordinal);
+                _Voice.Say(failed ? "It stopped before it was done. What happened is in the update above, and the failed mission is in Needs You." : "That work is done and landed. The update above says what changed and how long each part took.");
+                return;
+            }
+
+            string me = _Self.Match(_Prompt) is Match found && found.Success ? found.Groups[1].Value : "Ask Armada";
+            if (_Prompt.Contains("armada_submit_wake_outcome", StringComparison.Ordinal)) await WakeAsync().ConfigureAwait(false);
+            else await AnswerAsync(me, Request()).ConfigureAwait(false);
+        }
+
+        private async Task WakeAsync()
+        {
+            Match issue = _Issue.Match(_Prompt);
+            if (_Prompt.Contains("Weekly brief", StringComparison.Ordinal) && !issue.Success)
+            {
+                await _Tools.CallAsync("file_report", new { kind = "Brief", health = "Healthy", audience = "Owner", title = "A quiet day in the shop", body = "**Nothing is broken.** Partial refunds are built and reviewed, and two questions about them wait for you.\n\nNext: the empty cart." }).ConfigureAwait(false);
+                await OutcomeAsync("Acted", "Filed the brief.").ConfigureAwait(false);
+                return;
+            }
+
+            if (!issue.Success)
+            {
+                await OutcomeAsync("Quiet", "No new issue, and nothing waits.").ConfigureAwait(false);
+                return;
+            }
+
+            string title = issue.Groups[1].Value.Trim();
+            McpToolCallResult sent = await _Tools.CallAsync("create_mission", new { title = "Sort: " + title, description = "Sort this issue of the storefront: " + title, employee = "Triage Lead", duty = "Triage", workspaceKind = "None", vesselId = await VesselAsync("storefront").ConfigureAwait(false) }).ConfigureAwait(false);
+            bool asks = McpToolClient.RenderResultText(sent).Contains("aap_", StringComparison.Ordinal);
+            await OutcomeAsync("Acted", (asks ? "Asked whether the Triage Lead may sort the issue \"" : "The Triage Lead sorts the issue \"") + title + "\".").ConfigureAwait(false);
+        }
+
+        private async Task OutcomeAsync(string outcome, string summary)
+        {
+            await _Tools.CallAsync("armada_submit_wake_outcome", new { outcome, summary }).ConfigureAwait(false);
+            _Voice.Say(summary);
+        }
+
+        private async Task AnswerAsync(string me, string request)
+        {
+            string asked = request.ToLowerInvariant();
+            bool vp = me == "VP of Product";
+            if (me == "Product Lead" && !_Prompt.Contains("\nUser: ", StringComparison.Ordinal))
+            {
+                // A question of an agent outside Armada: it comes in the inbox, not as something a person says.
+                _Voice.Say("Version 2.4.0 of the design kit is ready and waits for a person to approve it. The newest one you can use today is 2.3.0.");
+                return;
+            }
+
+            if (request.Contains("aap_", StringComparison.Ordinal))
+            {
+                // Armada tells what became of a proposal. The same is never asked for a second time.
+                _Voice.Say(request.Contains("It ran successfully.", StringComparison.Ordinal)
+                        ? request.Contains("Dispatch voyage", StringComparison.Ordinal) ? "Thank you. The work has started, and each step shows here." : "Thank you. It is done, and you see the result above."
+                    : request.Contains("It failed:", StringComparison.Ordinal) ? "You agreed, but it did not work. The reason is above." : "Understood. I leave it as it is.");
+                return;
+            }
+
+            if (asked.Contains("issue 7", StringComparison.Ordinal) || asked.Contains("cart is empty", StringComparison.Ordinal))
+            {
+                await DispatchAsync("Empty cart", "The app closes when the cart is empty", "Opening the checkout with an empty cart closes the app. It should say that the cart is empty.", "FullPipeline", vp).ConfigureAwait(false);
+            }
+            else if (_Work.IsMatch(asked))
+            {
+                string title = request.Trim().TrimEnd('.', '!');
+                title = Char.ToUpperInvariant(title[0]) + title.Substring(1, Math.Min(title.Length, 80) - 1);
+                await DispatchAsync(title, title, request, "Reviewed", vp).ConfigureAwait(false);
+            }
+            else if (asked.Contains("hire", StringComparison.Ordinal))
+            {
+                McpToolCallResult hired = await _Tools.CallAsync("hire_employee", new { name = "Accessibility Tester", title = "Accessibility tester", duties = new[] { "ReviewUsability" }, instructions = "You use the shop with the keyboard and a screen reader only, and report what stops you.", reason = "Three issues this month came from people who shop with the keyboard." }).ConfigureAwait(false);
+                Report(hired, "The Accessibility Tester starts today.", "I may hire people who build, test and judge. An Accessibility Tester is none of these, so I asked you: the proposal is below.");
+            }
+            else if (asked.Contains("remember", StringComparison.Ordinal))
+            {
+                string note = request.Substring(asked.IndexOf("remember", StringComparison.Ordinal) + "remember".Length).Trim(' ', ':', '.');
+                note = note.StartsWith("that ", StringComparison.OrdinalIgnoreCase) ? note.Substring(5) : note;
+                McpToolCallResult saved = await _Tools.CallAsync("create_memory", new { memoryScope = "Employee", key = "note-" + Guid.NewGuid().ToString("N").Substring(0, 8), summary = note.Length > 80 ? note.Substring(0, 80) : note, content = note }).ConfigureAwait(false);
+                Report(saved, "I will remember: " + note + ".", "I asked you whether I may keep that. The proposal is below.");
+            }
+            else if (asked.Contains("small things", StringComparison.Ordinal) && vp)
+            {
+                McpToolCallResult given = await _Tools.CallAsync("assign_work", new { employee = "Engineering Director", kind = "Question", title = "Small things", instructions = "Have the small things done that wait in the backlog. Tell me who does what." }).ConfigureAwait(false);
+                Report(given, "The Engineering Director has them and tells me who does what.", "I asked you whether I may hand that over.");
+            }
+            else if (me == "Engineering Director")
+            {
+                string vessel = await VesselAsync("help-center").ConfigureAwait(false);
+                McpToolCallResult given = await _Tools.CallAsync("assign_work", new { employee = "Technical Writer", kind = "Mission", title = "Help page about the empty cart", vesselId = vessel, instructions = "Write in docs/changes what an empty cart does." }).ConfigureAwait(false);
+                Report(given, "The Technical Writer does the help page. The rest needs a decision of the product first.", "I asked whether I may hand that over.");
+            }
+            else
+            {
+                _Voice.Say("I am a stand-in for a model, so I understand only a few requests. Nothing I do costs tokens. Try one of these:\n\n- **Fix issue 7 properly.** The whole team works on it, and you decide whether it lands.\n- **Change the title of the page.** A small change with one review.\n- **Hire somebody for accessibility.** I have no authority for that, so you get a proposal.\n- **Have the small things done.** I hand work to a director, who hands it on.\n- **Remember that briefs are for Fridays.** I keep a note.\n\nTo talk to a real model, start the review environment with `--real-captains`.");
+            }
+        }
+
+        private async Task DispatchAsync(string voyage, string title, string description, string pipeline, bool may)
+        {
+            string vessel = await VesselAsync("storefront").ConfigureAwait(false);
+            McpToolCallResult sent = await _Tools.CallAsync("dispatch", new { title = voyage, vesselId = vessel, pipeline, missions = new[] { new { title, description } } }).ConfigureAwait(false);
+            Report(sent, "The team is on it" + (pipeline == "FullPipeline" ? ": specification, plan, build, usability, tests, lint and review" : ": one engineer and the Judge") + ". When it passed, you find it in Needs You and decide whether it lands.", may ? "I asked you whether I may start this." : "I prepared it. Approve the proposal below and the work starts.");
+        }
+
+        private void Report(McpToolCallResult result, string done, string proposed)
+        {
+            string answer = McpToolClient.RenderResultText(result);
+            if (answer.Contains("aap_", StringComparison.Ordinal)) _Voice.Say(proposed);
+            else _Voice.Say(result.IsError || answer.Contains("\"Error\"", StringComparison.Ordinal) ? "That did not work. Armada answered: " + answer : done);
+        }
+
+        private async Task<string> VesselAsync(string name)
+        {
+            string answer = McpToolClient.RenderResultText(await _Tools.CallAsync("enumerate", new { entityType = "vessels", maxResults = 50 }).ConfigureAwait(false));
+            JsonArray? vessels = JsonNode.Parse(answer)?["Objects"]?.AsArray() ?? JsonNode.Parse(answer)?["objects"]?.AsArray();
+            foreach (JsonNode? vessel in vessels ?? new JsonArray())
+                if (String.Equals((string?)(vessel?["Name"] ?? vessel?["name"]), name, StringComparison.Ordinal)) return (string?)(vessel?["Id"] ?? vessel?["id"]) ?? "";
+            throw new InvalidOperationException("The repository " + name + " was not found in: " + answer);
+        }
+
+        // The last thing somebody said, without what Armada adds after it.
+        private string Request()
+        {
+            int at = _Prompt.LastIndexOf("\nUser: ", StringComparison.Ordinal);
+            if (at < 0) return _Prompt;
+            string text = _Prompt.Substring(at + 7);
+            int end = text.IndexOf("\n## ", StringComparison.Ordinal);
+            text = (end < 0 ? text : text.Substring(0, end)).Trim();
+            return text.Length == 0 ? "?" : text;
+        }
+    }
+}

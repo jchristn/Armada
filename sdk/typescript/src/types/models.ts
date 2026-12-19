@@ -1573,6 +1573,9 @@ export interface VoyageBlocker {
   estimatedClearUtc: string | null;
   /** One sentence in English. */
   summary: string;
+  /** Catalog key of summary, and the values of its placeholders. */
+  summaryKey?: string | null;
+  summaryParams?: Record<string, string> | null;
   actions: VoyageBlockerAction[];
 }
 
@@ -1582,6 +1585,9 @@ export interface VoyageBlockerReport {
   voyageStatus: string;
   finished: boolean;
   summary: string;
+  /** Catalog key of summary, and the values of its placeholders. */
+  summaryKey?: string | null;
+  summaryParams?: Record<string, string> | null;
   mainReason: VoyageBlockerReason | null;
   runningMissions: number;
   blockers: VoyageBlocker[];
@@ -1597,6 +1603,9 @@ export interface VoyageBlockersChange {
   mainMissionId: string | null;
   blockerCount: number;
   summary: string;
+  /** Catalog key of summary, and the values of its placeholders. */
+  summaryKey?: string | null;
+  summaryParams?: Record<string, string> | null;
   computedUtc: string;
 }
 
@@ -9959,7 +9968,11 @@ export interface RemoteEmployee {
   agent: RemoteAgent;
   /** The changes of a refreshed card that waits for a person, one line each. */
   cardChanges: string[];
+  /** Names the changed card that waits. Send it back to accept that card. */
+  pendingCardHash?: string | null;
 }
+
+export interface RemoteCardAcceptRequest { pendingCardHash?: string | null }
 
 export interface RemoteEmployeeRequest {
   name?: string | null;

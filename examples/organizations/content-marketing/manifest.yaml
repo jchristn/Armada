@@ -42,6 +42,7 @@ employees:
 
   - name: Content Writer
     title: Writer
+    description: "Writes texts for one reader at a time, and shorter than the first draft."
     manager: Editor
     duties: [General]
     instructions: |
@@ -55,6 +56,7 @@ employees:
 
   - name: Fact Checker
     title: Fact checker
+    description: "Looks up every claim of a text and says which ones hold."
     manager: Editor
     duties: [Research]
     instructions: |

@@ -1065,7 +1065,7 @@ namespace Armada.Server
             AgentTaskWiring.Apply(_Components, missionService.Lineages);
             ContactWiring.Apply(_Components, missionService.Lineages, admiralService.Turns);
             EscalationWiring.Apply(_Components, admiralService, pushNotifications, missionService.Lineages.Guard, missionService.Lineages.Events as WebSocketLineageEvents);
-            FindingWiring.Apply(_Components, missionService);
+            FindingWiring.Apply(_Components, missionService, admiralService.Waiting);
             RemoteWiring.Apply(_Components, missionService);
             _Components.A2A = await Armada.Server.A2A.A2AWiring.ApplyAsync(_Components, Routes.AuthenticateRequestAsync).ConfigureAwait(false);
             VesselScaffoldWiring.Apply(_Components);

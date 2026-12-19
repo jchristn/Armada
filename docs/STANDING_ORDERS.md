@@ -83,7 +83,8 @@ Only one wake of an order is open at a time, and only one is claimed for each du
 
 A `Wake` order's wake is a turn of the employee: the scheduler files a note in the employee's management thread (dedupe key
 `wake:<wakeId>`) with the objective, what healthy looks like, what it may do, whom to escalate to, the last five wakes, what
-arrived since the last one, its pinned notes, and the tool to report with. The wake opens a lineage (root kind `Schedule`,
+arrived since the last one, what the enabled [triggers](TRIGGERS.md) of the employee deliver (so that an empty delivery list
+counts as a check, without access to the source), its pinned notes, and the tool to report with. The wake opens a lineage (root kind `Schedule`,
 whose root is the order; a trigger's wake belongs to the trigger's lineage, root kind `Trigger`, and uses only the authority
 the trigger names), so freezes and guards apply to everything it starts.
 

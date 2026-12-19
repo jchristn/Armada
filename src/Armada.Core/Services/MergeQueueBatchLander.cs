@@ -166,6 +166,8 @@ namespace Armada.Core.Services
                 }
 
                 MergeQueuePushResult push;
+                Dictionary<string, string?> commits = new Dictionary<string, string?>(StringComparer.Ordinal);
+                foreach (MergeEntry entry in merged) commits[entry.Id] = (await _Queue.ReadMissionAsync(entry.MissionId, entry.TenantId, token).ConfigureAwait(false))?.CommitHash;
                 try
                 {
                     await _Queue.Hosts.HostGit(host).ValidatePublishedAncestryAsync(integrationPath, host.RepoPath, first.TargetBranch, verifiedCommit, token).ConfigureAwait(false);
@@ -178,6 +180,7 @@ namespace Armada.Core.Services
                 }
                 catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
                 {
+                    foreach (MergeEntry entry in merged) await _Queue.RestoreCommitAsync(entry, commits[entry.Id], verifiedCommit, token).ConfigureAwait(false);
                     await FallBackToSingleAsync(StillTesting(merged), host, state, "publishing the batch failed: " + ex.Message, integrationPath, integrationBranch, worktreeCreated, token).ConfigureAwait(false);
                     worktreeCreated = false;
                     return;
@@ -185,6 +188,8 @@ namespace Armada.Core.Services
 
                 await _Queue.GitRunner.CleanupWorktreeAsync(host, host.RepoPath, integrationPath, integrationBranch, token).ConfigureAwait(false);
                 worktreeCreated = false;
+                if (push.Outcome != MergeQueuePushOutcomeEnum.Pushed)
+                    foreach (MergeEntry entry in merged) await _Queue.RestoreCommitAsync(entry, commits[entry.Id], verifiedCommit, token).ConfigureAwait(false);
                 if (push.Outcome == MergeQueuePushOutcomeEnum.NonFastForward && requeues < _Queue.Settings.MergeQueueRequeueLimit)
                 {
                     List<MergeEntry> requeued = new List<MergeEntry>();

@@ -113,6 +113,8 @@ namespace Armada.Core.Services
             foreach (Mission produced in workProduced)
             {
                 if (String.IsNullOrEmpty(produced.VoyageId)) continue;
+                // Its checks are not over: InterruptedCompletions runs them, and the handoff after them.
+                if (await _Context.InterruptedCompletions.IsOpenAsync(produced.Id, token).ConfigureAwait(false)) continue;
                 if (DutyResolver.Of(produced) == DutyEnum.Plan)
                 {
                     try
@@ -140,7 +142,9 @@ namespace Armada.Core.Services
 
                 // Recovery never bypasses the gates completion applies: a Judge's work moves on only with a substantiated PASS.
                 // The rework of a rejected review is no step forward: it is how the work goes back, and it needs the branch too.
+                // A person who approved the stage decided over its verdict.
                 if (DutyResolver.Of(produced) == DutyEnum.Judge
+                    && !(produced.RequiresReview && produced.ReviewedUtc.HasValue)
                     && !pendingDependents.All(m => m.ReworkRound > 0 && DutyResolver.Of(m) == DutyEnum.Build)
                     && (JudgeVerdictParser.Parse(StageSubmissionText.EffectiveOutput(produced)) != JudgeVerdictEnum.Pass || !_Context.StageCompletionHandler.TryValidateJudgePassOutput(StageSubmissionText.EffectiveOutput(produced), out _)))
                 {
@@ -416,7 +420,7 @@ namespace Armada.Core.Services
             if (String.IsNullOrEmpty(voyageId)) return;
 
             Voyage? voyage = await _Database.Voyages.ReadAsync(voyageId, token).ConfigureAwait(false);
-            if (voyage == null) return;
+            if (voyage == null || voyage.Status == VoyageStatusEnum.Cancelled) return;
 
             List<Mission> missions = await _Database.Missions.EnumerateByVoyageAsync(voyageId, token).ConfigureAwait(false);
             VoyageStatusEnum? settled = await VoyageSettlement.DecideAsync(missions, _Service.IsCompletionInFlight,

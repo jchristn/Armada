@@ -292,7 +292,7 @@ namespace Armada.Core.Services
                 {
                     try
                     {
-                        await _Database.CoordinationLeases.ReleaseAsync(_ProcessLeaseName, _InstanceId, token).ConfigureAwait(false);
+                        await _Database.CoordinationLeases.ReleaseAsync(_ProcessLeaseName, _InstanceId, CancellationToken.None).ConfigureAwait(false);
                     }
                     catch (Exception ex)
                     {
@@ -321,10 +321,15 @@ namespace Armada.Core.Services
                     return;
                 }
 
+                DateTime version = entry.LastUpdateUtc;
                 entry.Status = MergeStatusEnum.Cancelled;
-                entry.LastUpdateUtc = DateTime.UtcNow;
                 entry.CompletedUtc = DateTime.UtcNow;
-                await _Database.MergeEntries.UpdateAsync(entry, token).ConfigureAwait(false);
+                // An entry that moved on meanwhile is read again: one that landed keeps its status.
+                if (!await _Database.MergeEntries.TryUpdateIfUnchangedAsync(entry, version, token).ConfigureAwait(false))
+                {
+                    await CancelAsync(entryId, tenantId, token).ConfigureAwait(false);
+                    return;
+                }
                 _Logging.Info(_Header + "cancelled " + entryId);
             }
         }
@@ -1005,12 +1010,32 @@ namespace Armada.Core.Services
             return true;
         }
 
+        // A batch that was not published leaves no trace: its commit holds the work of every entry, and an entry that lands its
+        // mission's commit would take the others along.
+        internal async Task RestoreCommitAsync(MergeEntry entry, string? commit, string verifiedCommit, CancellationToken token)
+        {
+            Mission? mission = await ReadMissionAsync(entry.MissionId, entry.TenantId, token).ConfigureAwait(false);
+            if (mission == null || !String.Equals(mission.CommitHash, verifiedCommit, StringComparison.Ordinal)) return;
+            DateTime version = mission.LastUpdateUtc;
+            mission.CommitHash = commit;
+            mission.LastUpdateUtc = DateTime.UtcNow;
+            await _Database.Missions.TryUpdateIfUnchangedAsync(mission, version, new[] { mission.Status }, token).ConfigureAwait(false);
+        }
+
         internal async Task CompleteLandedEntryAsync(MergeEntry entry, CancellationToken token)
         {
             CrashPoints.Hit(CrashPointNames.MergeQueuePushed);
             entry.Status = MergeStatusEnum.Landed;
             entry.CompletedUtc = DateTime.UtcNow;
-            if (!await _Database.MergeEntries.TryUpdateIfUnchangedAsync(entry, entry.LastUpdateUtc, token).ConfigureAwait(false)) return;
+            if (!await _Database.MergeEntries.TryUpdateIfUnchangedAsync(entry, entry.LastUpdateUtc, token).ConfigureAwait(false))
+            {
+                // A cancel that came while the push ran was too late: the work is in the target branch.
+                MergeEntry? cancelled = await _Database.MergeEntries.ReadAsync(entry.Id, token).ConfigureAwait(false);
+                if (cancelled?.Status != MergeStatusEnum.Cancelled) return;
+                entry.LastUpdateUtc = cancelled.LastUpdateUtc;
+                if (!await _Database.MergeEntries.TryUpdateIfUnchangedAsync(entry, entry.LastUpdateUtc, token).ConfigureAwait(false)) return;
+                _Logging.Warn(_Header + "entry " + entry.Id + " was cancelled after its push had begun; it landed");
+            }
             ArmadaMetrics.MergeEntriesProcessed.Add(1);
             _Logging.Info(_Header + "landed " + entry.Id + " branch " + entry.BranchName);
 

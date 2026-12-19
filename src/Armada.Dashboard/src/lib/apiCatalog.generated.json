@@ -4838,7 +4838,7 @@
    "path": "/api/v1/remote-employees/{id}/accept-card",
    "summary": "Accept a changed Agent Card",
    "tag": "Remote Employees",
-   "requestType": "",
+   "requestType": "RemoteCardAcceptRequest",
    "auth": "Authenticated"
   },
   {

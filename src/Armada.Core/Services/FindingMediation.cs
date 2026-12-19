@@ -35,6 +35,7 @@ namespace Armada.Core.Services
         private readonly DisputeService _Disputes;
         private readonly ManagerEscalationService _Escalations;
         private readonly LoggingModule _Logging;
+        private readonly RecoveryStateStore _Unfinished;
 
         #endregion
 
@@ -56,6 +57,7 @@ namespace Armada.Core.Services
             _Disputes = disputes ?? throw new ArgumentNullException(nameof(disputes));
             _Escalations = escalations ?? throw new ArgumentNullException(nameof(escalations));
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
+            _Unfinished = new RecoveryStateStore(database, logging);
         }
 
         #endregion
@@ -124,8 +126,10 @@ namespace Armada.Core.Services
             {
                 case DisputeDecisionEnum.Uphold:
                 case DisputeDecisionEnum.Overrule:
+                    // Stored first: a decided finding is in dispute no more, so nothing else says that its review has to go on.
+                    if (Reviews != null) await _Unfinished.SaveAsync(RecoveryStateKinds.DecidedReview, finding.Id, new DecidedReviewMark { DisputeId = dispute.Id }, DateTime.UtcNow.AddYears(10), token).ConfigureAwait(false);
                     await _Findings.DecideAsync(finding.Id, dispute.Decision == DisputeDecisionEnum.Uphold, dispute.DecisionReason, actor, token).ConfigureAwait(false);
-                    if (Reviews != null) await Reviews.ResumeAsync(finding.Id, token).ConfigureAwait(false);
+                    await GoOnAsync(finding.Id, token).ConfigureAwait(false);
                     break;
                 case DisputeDecisionEnum.AmendPlan:
                     await _Findings.RedirectAsync(finding.Id, FindingSubjectKindEnum.Plan, dispute.DecisionReason, actor, token).ConfigureAwait(false);
@@ -160,6 +164,21 @@ namespace Armada.Core.Services
         public async Task<int> SweepAsync(CancellationToken token = default)
         {
             int finished = 0;
+            foreach (string decided in (await _Unfinished.LoadAsync<DecidedReviewMark>(RecoveryStateKinds.DecidedReview, token).ConfigureAwait(false)).Keys)
+            {
+                try
+                {
+                    Finding? finding = await _Database.Findings.ReadAsync(decided, token).ConfigureAwait(false);
+                    if (finding?.State == FindingStateEnum.Disputed) continue;
+                    await GoOnAsync(decided, token).ConfigureAwait(false);
+                    finished++;
+                }
+                catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+                {
+                    _Logging.Warn(_Header + "the review of decided finding " + decided + " does not go on: " + ex.Message);
+                }
+            }
+
             foreach (Finding finding in await _Database.Findings.EnumerateStrandedDisputesAsync(_MaxSweep, token).ConfigureAwait(false))
             {
                 try
@@ -176,6 +195,27 @@ namespace Armada.Core.Services
             }
 
             return finished;
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private async Task GoOnAsync(string findingId, CancellationToken token)
+        {
+            if (Reviews == null) return;
+            try
+            {
+                await Reviews.ResumeAsync(findingId, token).ConfigureAwait(false);
+            }
+            catch (InvalidOperationException)
+            {
+                // The review cannot go on at all, and the next sweep would find the same.
+                await _Unfinished.DeleteAsync(RecoveryStateKinds.DecidedReview, findingId, CancellationToken.None).ConfigureAwait(false);
+                throw;
+            }
+
+            await _Unfinished.DeleteAsync(RecoveryStateKinds.DecidedReview, findingId, CancellationToken.None).ConfigureAwait(false);
         }
 
         #endregion

@@ -10,6 +10,7 @@ namespace Test.Shared.Suites.E2E
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Push;
     using Armada.Core.Services.Secrets;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
@@ -30,6 +31,7 @@ namespace Test.Shared.Suites.E2E
             {
                 Case("four_registries", "One approval publishes a NuGet package, an npm package, two Python files and an image once each, then the tag", TestTags.Positive, FourRegistriesAsync),
                 Case("dry_run", "A dry run builds and verifies, and pushes no package, no tag and claims no version", TestTags.Positive, DryRunAsync),
+                Case("nothing_to_release", "A release with nothing new ends as done, publishes nothing and leaves the vessel free for the next", TestTags.Positive, NothingAsync),
                 Case("built_in_pipeline", "The built-in Release pipeline is seeded, its stages set who verifies and the time limits of a release, and a dispatch with it is refused", TestTags.Positive, BuiltInPipelineAsync),
                 Case("hosted", "A hosted Admiral refuses a release before it begins, says why, and starts no build", TestTags.Negative, HostedAsync),
                 Case("stale", "An approval goes stale when more lands before it is answered, and a new one is asked", TestTags.Negative, StaleAsync),
@@ -126,6 +128,20 @@ namespace Test.Shared.Suites.E2E
             List<string> linked = (await rig.Admin.Releases.GetAsync(release).ConfigureAwait(false))!.MissionIds;
             AssertTrue(linked.Contains(landed.Id), "the release carries what landed since the last one");
             AssertFalse(linked.Contains(earlier.Id), "and nothing from before it");
+        }
+
+        private static async Task NothingAsync(ReleaseRig rig)
+        {
+            await rig.RegistryAsync(RegistryKindEnum.Npm).ConfigureAwait(false);
+            rig.GitAtRemote("tag", "v1.0.1", "main");
+            foreach (string round in new[] { "once", "and again, so the first did not block it" })
+            {
+                ReleaseRun run = (await rig.Admin.Releases.StartAsync(new ReleaseStartRequest { VesselId = rig.Repository.Vessel.Id, EmployeeId = rig.Publisher.Id }).ConfigureAwait(false))!;
+                run = await rig.RestAsync(run.ReleaseId).ConfigureAwait(false);
+                AssertEqual("Completed Prepare", run.State + " " + run.Stage, round + ": " + run.Message);
+                AssertContains("nothing was released", run.Message ?? "");
+                AssertNull(PushNotificationService.FromReleaseRun(run, "rig"), "and nobody is told that something was published");
+            }
         }
 
         private static async Task BuiltInPipelineAsync(ReleaseRig rig)

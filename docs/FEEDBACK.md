@@ -57,6 +57,10 @@ Who decides a dispute and what a decision does is in [ESCALATIONS.md](ESCALATION
 A blocking finding about a slice holds that slice and those built on it (`AwaitingAmendment`). The planner gets a run in
 which it changes slices that have not started, with `armada_amend_plan`, or rejects the finding.
 
+When a builder raises it about its own slice, or about one its slice is built on, its run ends and its mission waits in the
+status `AwaitingAmendment`. The planner may change that slice too. The answer starts the builder again on its branch, with the
+answer in front of it ([waiting work](ESCALATIONS.md#waiting-work)).
+
 A plan is amended twice. The next blocking finding becomes an [escalation](ESCALATIONS.md) to the common manager of the
 planner and the finding's author, with two options: amend the plan once more, or keep it. The answer is carried out: the
 planner gets its run, or the finding is rejected and the slices go on.

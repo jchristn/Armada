@@ -11,6 +11,9 @@ type Step = 'email' | 'tenant' | 'password';
 type LoginMode = 'email' | 'code' | 'token';
 type RevealField = 'password' | 'code' | 'token';
 
+/** The Admiral answered and did not take what was entered. */
+class SignInRefusedError extends Error {}
+
 export default function LoginFlow() {
   const { login } = useAuth();
   const { t, locale } = useLocale();
@@ -78,12 +81,14 @@ export default function LoginFlow() {
     setBusy(true);
     try {
       const result = await authenticate({ email, password, tenantId: selectedTenant.id, locale, client: 'Dashboard' });
-      if (!result.success || !result.token) throw new Error(t('Authentication failed.'));
+      if (!result.success || !result.token) throw new SignInRefusedError();
       await login(result.token, result.generatedPassword ? password : undefined);
     } catch (err) {
       setError(err instanceof ApiError && err.status === 429
         ? t('Too many failed sign-in attempts. Wait a few minutes and try again.')
-        : t('Authentication failed.'));
+        : err instanceof ApiError || err instanceof SignInRefusedError
+          ? t('The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.')
+          : t('Could not reach the server. Check the address, the port, and your connection.'));
     } finally {
       setBusy(false);
     }
@@ -95,7 +100,7 @@ export default function LoginFlow() {
     setBusy(true);
     try {
       const result = await authenticate({ code: code.trim(), locale, client: 'Dashboard' });
-      if (!result.success || !result.token) throw new Error(t('Authentication failed.'));
+      if (!result.success || !result.token) throw new SignInRefusedError();
       await login(result.token);
     } catch (err) {
       setError(err instanceof ApiError && err.status === 429

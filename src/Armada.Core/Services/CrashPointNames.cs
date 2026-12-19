@@ -23,6 +23,9 @@ namespace Armada.Core.Services
         /// <summary>The agent process started; the captain's process id is not recorded yet.</summary>
         public const string LaunchBeforeProcessRecorded = "launch.before-process-recorded";
 
+        /// <summary>A finished run is WorkProduced; none of the checks of its work has run.</summary>
+        public const string CompletionRecorded = "completion.recorded";
+
         /// <summary>A stage handoff prepared its dependent stages in memory; none is written.</summary>
         public const string HandoffPlanned = "handoff.planned";
 

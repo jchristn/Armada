@@ -203,15 +203,17 @@ namespace Armada.Client
         /// POST /api/v1/remote-employees/{id}/accept-card: accept a changed Agent Card. A person's act.
         /// </summary>
         /// <param name="employeeId">Employee ID (emp_ prefix) or name.</param>
+        /// <param name="pendingCardHash"><see cref="RemoteEmployee.PendingCardHash"/> of the card that was read. 409 when the card changed again.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The answer.</returns>
-        /// <exception cref="ArgumentException">Thrown when <paramref name="employeeId"/> is null or empty.</exception>
+        /// <exception cref="ArgumentException">Thrown when an argument is null or empty.</exception>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
         [DashboardExport("acceptAgentCard")]
-        public Task<RemoteEmployee?> AcceptAgentCardAsync(string employeeId, CancellationToken token = default)
+        public Task<RemoteEmployee?> AcceptAgentCardAsync(string employeeId, string pendingCardHash, CancellationToken token = default)
         {
             ArgumentException.ThrowIfNullOrEmpty(employeeId);
-            return _Transport.PostAsync<RemoteEmployee>($"{Remote}/{ArmadaQueryString.Escape(employeeId)}/accept-card", null, null, token);
+            ArgumentException.ThrowIfNullOrEmpty(pendingCardHash);
+            return _Transport.PostAsync<RemoteEmployee>($"{Remote}/{ArmadaQueryString.Escape(employeeId)}/accept-card", new RemoteCardAcceptRequest { PendingCardHash = pendingCardHash }, null, token);
         }
 
         /// <summary>

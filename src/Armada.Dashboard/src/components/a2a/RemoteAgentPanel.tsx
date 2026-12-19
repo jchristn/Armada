@@ -43,6 +43,8 @@ export default function RemoteAgentPanel({ employee, canChange, onChanged }: { e
       onChanged?.();
     } catch (err: unknown) {
       setError(apiErrorMessage(err, t('The agent could not be changed.')));
+      // The card may have changed again, so show the one that waits now.
+      void load();
     } finally {
       setBusy(false);
     }
@@ -76,7 +78,7 @@ export default function RemoteAgentPanel({ employee, canChange, onChanged }: { e
               </tbody>
             </table>
           )}
-          {canChange && <div className="form-actions"><button type="button" className="btn btn-primary" disabled={busy} onClick={() => void run(() => acceptAgentCard(employee.id), () => t('The new card is in use.'))}>{t('Accept the new card')}</button></div>}
+          {canChange && <div className="form-actions"><button type="button" className="btn btn-primary" disabled={busy} onClick={() => void run(() => acceptAgentCard(employee.id, remote.pendingCardHash ?? ''), () => t('The new card is in use.'))}>{t('Accept the new card')}</button></div>}
         </section>
       )}
       {draft && (

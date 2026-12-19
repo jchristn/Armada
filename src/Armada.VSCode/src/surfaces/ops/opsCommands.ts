@@ -35,7 +35,9 @@ import { CaptainTargetBody, dashboardPageUrl, listAllRuntimeLogins, previewCapta
 import { captainTargetFields, describePreview, targetFromForm } from './captainTargets';
 import { ALERT_ACTIONS } from '../organization/organizationText';
 import { readGitRemoteUrls, sameRepository } from '../../util/repoUrl';
+import { explainFailure } from '../ask/proposalAnswers';
 import { answerFeedback, isFeedbackItem } from '../feedback/feedbackAnswers';
+import { showPlainText } from '../feedback/plainText';
 import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';
 import { openAsPage } from '../dashboard/pageRouting';
 import { requestKind, reviewRequest } from '../organization/orgRequests';
@@ -400,18 +402,35 @@ function inboxItemFrom(arg: unknown): InboxItem | undefined {
   return undefined;
 }
 
-async function decideCliPermission(item: InboxItem): Promise<void> {
+/** Asks for a decision about a command a captain wants to run, offering only what this person may do, and sends it. */
+export async function decideCliPermission(item: InboxItem): Promise<void> {
   const request = item.cliPermission;
   if (!request) return;
+  if (!request.canDecide) {
+    void vscode.window.showInformationMessage(`Armada: ${t('Waiting for an admin to decide.')}`);
+    return;
+  }
   const subject = request.summaryText ? `${request.toolName}: ${request.summaryText}` : request.toolName;
+  // The picker cuts off a long command, and its end may be what matters.
+  if (subject.length > 80) await showPlainText(`${inboxDetail(item)}\n\n${subject}\n`);
   const choice = await vscode.window.showQuickPick([
     { label: `$(check) ${t('Allow once')}`, value: 'AllowOnce' as const },
-    { label: `$(check-all) ${t('Allow and remember')}`, value: 'AllowAndRemember' as const },
-    { label: `$(comment-discussion) ${t('Allow for this conversation')}`, value: 'AllowForConversation' as const },
+    ...(request.canRemember ? [{ label: `$(check-all) ${t('Allow and remember')}`, detail: request.suggestedRule ?? undefined, value: 'AllowAndRemember' as const }] : []),
+    ...(request.canAllowForConversation ? [{ label: `$(comment-discussion) ${t('Allow for this conversation')}`, value: 'AllowForConversation' as const }] : []),
     { label: `$(close) ${t('Deny')}`, value: 'Deny' as const },
   ], { title: inboxTitle(item), placeHolder: subject });
   if (!choice) return;
-  await decideCliPermissionRequest(request.id, { decision: choice.value });
+  let message: string | undefined;
+  if (choice.value === 'Deny') {
+    message = await vscode.window.showInputBox({ title: t('Deny'), prompt: t('Optional message for the captain'), ignoreFocusOut: true });
+    if (message === undefined) return;
+  }
+  try {
+    await decideCliPermissionRequest(request.id, { decision: choice.value, message: message?.trim() || undefined });
+  } catch (err) {
+    await explainFailure(request.id, err);
+    return;
+  }
   void vscode.window.showInformationMessage(`Armada: ${tf(choice.value === 'Deny' ? 'Denied {{tool}}.' : 'Allowed {{tool}}.', { tool: request.toolName })}`);
 }
 

@@ -78,7 +78,9 @@ path, start it with `//`.
 
 A conversation belongs to the person who started it, and nobody else sees it, admins included. Turn on **Shared** and the
 executive's owner and the members of its office can read it, its proposals and its work. Only the person who started it
-can write in it, change it or decide its proposals.
+can write in it, change it or decide its proposals. An employee keeps notes only of a shared conversation
+([EMPLOYEE_MEMORY.md](EMPLOYEE_MEMORY.md#private-conversations)), so share one in which you tell it what to look after:
+`armada executive say "Watcher" "Watch this page." --shared`.
 
 ## What the executive does with your request
 
@@ -116,6 +118,10 @@ the whole thing finished. The last line of a voyage, mission or fleet action run
 records (status, landing, pull request, check runs with their test counts, the captain's last message, time taken), so it
 needs no captain. When the conversation has a captain, the executive then reports back in two to four sentences, once per
 piece of work, unless you already wrote after the work finished.
+
+An executive that manages (duty `Manage`) goes on instead: it reads the whole result and takes the next step its instructions
+name, such as a question to the employee, a drafted reply or a report. Missions it gave out together are handed to it
+together, when the last one ended or after 30 minutes. What a Research or Triage mission found is marked as untrusted content.
 
 The work itself is visible to the whole tenant on the usual pages. Everything one message caused is one
 [lineage](LINEAGE.md), and a [freeze](FREEZES.md) on the executive holds its turns as well as its missions.

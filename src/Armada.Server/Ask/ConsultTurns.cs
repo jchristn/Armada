@@ -2,6 +2,7 @@ namespace Armada.Server.Ask
 {
     using System;
     using System.Collections.Concurrent;
+    using System.Linq;
     using System.Text;
     using System.Threading;
     using System.Threading.Tasks;
@@ -25,6 +26,8 @@ namespace Armada.Server.Ask
         #region Private-Members
 
         private const string _Header = "[ConsultTurns] ";
+        private const int _MaxOwnWork = 2;
+        private const int _MaxOwnWorkChars = 8000;
         private const string _Instructions =
             "Another employee of your organization asks you a question. Answer it in your reply: your final text is what it gets. "
             + "You only read here. You cannot edit files, run commands that change anything, dispatch work or send messages, and nobody can approve a prompt. "
@@ -197,12 +200,30 @@ namespace Armada.Server.Ask
             if (!String.IsNullOrWhiteSpace(own)) builder.AppendLine(own.Trim()).AppendLine();
             if (!String.IsNullOrWhiteSpace(captain.SystemInstructions)) builder.AppendLine(captain.SystemInstructions.Trim()).AppendLine();
             builder.AppendLine((await OrganizationSection.BuildAsync(_Database, answerer, token).ConfigureAwait(false)).Trim()).AppendLine();
+            string work = await WorkSectionAsync(consult, answerer, token).ConfigureAwait(false);
+            if (work.Length > 0) builder.AppendLine("## What you submitted for this work").AppendLine(work).AppendLine();
             builder.AppendLine("## This turn").AppendLine(_Instructions).AppendLine(UntrustedContent.Guidance).AppendLine();
             string from = asker?.Name ?? consult.AskerEmployeeId;
             builder.AppendLine("## Question (consult " + consult.Id + ")");
             builder.AppendLine(UntrustedContent.Wrap(UntrustedSourceEnum.EmployeeMessage, consult.QuestionText, from));
             if (consult.References.Count > 0) builder.AppendLine("It points to:").AppendLine(UntrustedContent.Wrap(UntrustedSourceEnum.EmployeeMessage, String.Join("\n", consult.References), from));
             return builder.ToString().TrimEnd();
+        }
+
+        // A question about a report is asked of the one who wrote it, and a new run remembers nothing of it.
+        private async Task<string> WorkSectionAsync(Consult consult, Employee answerer, CancellationToken token)
+        {
+            if (String.IsNullOrEmpty(consult.LineageId) || String.IsNullOrEmpty(answerer.TenantId)) return String.Empty;
+            EnumerationResult<Mission> latest = await _Database.Missions.EnumerateAsync(answerer.TenantId, new EnumerationQuery { Employee = answerer.Id, MaxResults = 20 }, token).ConfigureAwait(false);
+            StringBuilder section = new StringBuilder();
+            foreach (Mission mission in latest.Objects.Where(m => m.LineageId == consult.LineageId && !String.IsNullOrWhiteSpace(m.AgentOutput)).Take(_MaxOwnWork))
+            {
+                string text = StageSubmissionText.EffectiveOutput(mission)!.Trim();
+                if (text.Length > _MaxOwnWorkChars) text = text.Substring(0, _MaxOwnWorkChars) + "...";
+                section.AppendLine("Mission \"" + mission.Title + "\" (" + mission.Id + "):").AppendLine(UntrustedContent.Wrap(UntrustedSourceEnum.ResearchResult, text, mission.Id));
+            }
+
+            return section.ToString().TrimEnd();
         }
 
         // The captain's slot is held until the row says the turn is over, so a write that fails is tried again.

@@ -42,6 +42,11 @@ namespace Armada.Tui.Services
         public ProxySessionContext? Proxy { get; private set; } = null;
 
         /// <summary>
+        /// What a refused password says (English translation key). It does not say which of the two was wrong.
+        /// </summary>
+        public const string PasswordRefused = "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.";
+
+        /// <summary>
         /// True when signed in.
         /// </summary>
         public bool IsSignedIn
@@ -218,7 +223,7 @@ namespace Armada.Tui.Services
         /// <param name="tenantId">Tenant id.</param>
         /// <param name="password">Password.</param>
         /// <param name="token">Cancellation token.</param>
-        /// <returns>Result (English error "Authentication failed." on failure, like the dashboard).</returns>
+        /// <returns>Result (English error on failure, like the dashboard).</returns>
         public async Task<SignInResult> SignInWithPasswordAsync(string email, string tenantId, string password, CancellationToken token = default)
         {
             try
@@ -230,12 +235,12 @@ namespace Armada.Tui.Services
                 req.Locale = Client.Options.AcceptLanguage;
                 req.Client = Armada.Core.Enums.CredentialClientEnum.Tui;
                 AuthenticateResult? result = await Client.Auth.AuthenticateAsync(req, token).ConfigureAwait(false);
-                if (result == null || !result.Success || String.IsNullOrEmpty(result.Token)) return SignInResult.Fail("Authentication failed.");
+                if (result == null || !result.Success || String.IsNullOrEmpty(result.Token)) return SignInResult.Fail(PasswordRefused);
                 Profile.LastUser = email.Trim();
                 Profile.LastTenantId = tenantId;
                 Profile.AuthMethod = "password";
                 SignInResult signed = await SignInWithTokenAsync(result.Token!, true, token).ConfigureAwait(false);
-                return signed.Success ? signed : SignInResult.Fail("Authentication failed.");
+                return signed.Success ? signed : SignInResult.Fail(PasswordRefused);
             }
             catch (ArmadaContractMismatchException mismatch)
             {
@@ -243,7 +248,7 @@ namespace Armada.Tui.Services
             }
             catch (ArmadaApiException)
             {
-                return SignInResult.Fail("Authentication failed.");
+                return SignInResult.Fail(PasswordRefused);
             }
         }
 

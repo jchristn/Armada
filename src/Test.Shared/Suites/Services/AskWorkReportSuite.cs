@@ -9,7 +9,9 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Armada.Core.Services.Ask;
+    using Armada.Core.Services.Untrusted;
     using Armada.Server.Ask;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
@@ -49,6 +51,14 @@ namespace Test.Shared.Suites.Services
                     + "- Mission \"Run Test.Automated\" on DocConverter: complete, landed. Took 3m 05s.\n"
                     + "  - Captain's final message: \"All 412 tests passed in DocConverter. Nothing else changed.\"",
                     outcome);
+
+                string block = "\n\n" + StageSubmissionText.BoundaryMarker + " result sbm_1 (submitted)\n```" + StageSubmissionText.FenceInfo + "\n{\"kind\":\"Result\"}\n```\n";
+                AssertEqual("Read it.", StageSubmissionText.SpokenText("Read it.\n[ARMADA:RESULT] COMPLETE" + block), "a person does not read the markers");
+                AssertEqual("Read it.", StageSubmissionText.SpokenText("Read it.\n[ARMADA:VERDICT] PASS" + block.Substring(0, block.Length - 12)), "nor a block that was cut off");
+                AssertNull(StageSubmissionText.SpokenText("[ARMADA:RESULT] COMPLETE" + block), "no words, no message");
+                result.Missions[0].FinalMessage = "[ARMADA:RESULT] COMPLETE" + block;
+                AssertFalse(AskWorkOutcomeFormatter.FormatOutcome(snapshot, result).Contains("final message", StringComparison.Ordinal), "the line is left out when the captain said nothing");
+                result.Missions[0].FinalMessage = "All 412 tests passed in DocConverter.\n\nNothing else changed.";
 
                 string milestone = AskWorkOutcomeFormatter.AppendOutcome("Voyage \"Tests\" finished (1 of 1 missions done).", snapshot, result);
                 AssertStartsWith("Voyage \"Tests\" finished (1 of 1 missions done).\n\n**Outcome**", milestone, "outcome follows the milestone sentence");
@@ -92,6 +102,24 @@ namespace Test.Shared.Suites.Services
                 AssertContains("Failure reason: Captain exited with code 1", context);
                 AssertContains("I could not get the parser tests to pass.", context);
                 AssertContains("Suggest one next step only if something failed", context, "report instructions");
+                return Task.CompletedTask;
+            }));
+
+            cases.Add(Case("manager_goes_on", "A manager reads a researcher's whole report, marked as outside text, and is told to take the next step; the built-in executive only tells the outcome", TestTags.Positive, () =>
+            {
+                TrackedWorkSnapshot snapshot = VoyageSnapshot(TrackedWorkStateEnum.Succeeded, Row("msn_1", "Look it up", "Complete", null));
+                AskWorkMissionResult mission = MissionResult("msn_1", "Look it up", "Complete", null, null, new string('a', 5000) + " https://example.com/last-source");
+                mission.FinalMessageSource = UntrustedSourceEnum.ResearchResult;
+                Employee lead = new Employee { Name = "Lead", Duties = new List<DutyEnum> { DutyEnum.Manage, DutyEnum.Converse } };
+                string note = ExecutiveTurnBuilder.BuildReportNote(snapshot, Result(null, mission), lead);
+                AssertContains("https://example.com/last-source", note, "the sources at the end of a long report");
+                AssertTrue(UntrustedContent.HasBlock(note), "what it read outside is data");
+                AssertContains("consult_employee", note, "it may settle a point");
+                AssertFalse(note.Contains("Do not start new work", StringComparison.Ordinal), "nothing stops its next step");
+                lead.IsBuiltIn = true;
+                AssertContains(ExecutiveTurnBuilder.ReportInstructions, ExecutiveTurnBuilder.BuildReportNote(snapshot, Result(null, mission), lead));
+                mission.FinalMessage = new string('a', AskWorkOutcomeFormatter.MaxReportContextChars + 1);
+                AssertContains("Read the rest with mission_status msn_1", ExecutiveTurnBuilder.BuildReportNote(snapshot, Result(null, mission), lead));
                 return Task.CompletedTask;
             }));
 

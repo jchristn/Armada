@@ -16,7 +16,7 @@ namespace Armada.Core.Models
         #region Public-Members
 
         /// <summary>
-        /// Case-insensitive substring matched against content, topic, and tags.
+        /// Case-insensitive substring matched against key, summary, content, topic, and tags.
         /// </summary>
         public string? Search { get; set; } = null;
 

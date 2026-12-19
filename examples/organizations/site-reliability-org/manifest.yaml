@@ -35,6 +35,7 @@ employees:
 
   - name: On-call Engineer
     title: On-call engineer
+    description: "Looks at an alert first, starts an investigation and tells who must know."
     manager: Reliability Lead
     duties: [Manage]
     instructions: |
@@ -62,6 +63,7 @@ employees:
 
   - name: Investigator
     title: Investigator
+    description: "Finds out why something broke, with the evidence for it."
     manager: On-call Engineer
     duties: [Research]
     instructions: |
@@ -74,6 +76,7 @@ employees:
 
   - name: Reliability Engineer
     title: Reliability engineer
+    description: "Repairs what broke and adds the check that would have caught it."
     manager: Reliability Lead
     duties: [Build, Record]
     instructions: |
@@ -85,5 +88,6 @@ employees:
 
   - name: Reliability Reviewer
     title: Reliability reviewer
+    description: "Decides whether a repair is right and safe to land."
     manager: Reliability Lead
     duties: [Judge]

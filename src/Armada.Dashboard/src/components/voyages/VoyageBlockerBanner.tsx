@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { approveMissionReview, restartMission, retryMissionLanding, transitionMission } from 'armada-ai-client';
 import { useLocale } from '../../context/LocaleContext';
-import { BLOCKER_ACTION_LABEL, BLOCKER_REASON_LABEL, blockerNeedsPerson, parseBudgetMinutes } from '../../lib/voyageBlockers';
+import { BLOCKER_ACTION_LABEL, BLOCKER_REASON_LABEL, blockerNeedsPerson, blockerSummary, parseBudgetMinutes } from '../../lib/voyageBlockers';
 import type { Captain, VoyageBlocker, VoyageBlockerAction, VoyageBlockerReport } from 'armada-ai-client/types/models';
 
 interface VoyageBlockerBannerProps {
@@ -71,7 +71,7 @@ export default function VoyageBlockerBanner({ report, captains, onChanged, onErr
                 </span>
               );
             }
-            return <button key={action.kind} className="btn-sm" disabled={busy} title={action.summary} onClick={() => { setBudgetFor(key); setBudgetText(''); }}>{t(BLOCKER_ACTION_LABEL[action.kind])}</button>;
+            return <button key={action.kind} className="btn-sm" disabled={busy} onClick={() => { setBudgetFor(key); setBudgetText(''); }}>{t(BLOCKER_ACTION_LABEL[action.kind])}</button>;
           }
           if (action.kind === 'ChooseCaptain') {
             if (captainFor === key) {
@@ -86,9 +86,9 @@ export default function VoyageBlockerBanner({ report, captains, onChanged, onErr
                 </span>
               );
             }
-            return <button key={action.kind} className="btn-sm" disabled={busy} title={action.summary} onClick={() => { setCaptainFor(key); setCaptainId(''); }}>{t(BLOCKER_ACTION_LABEL[action.kind])}</button>;
+            return <button key={action.kind} className="btn-sm" disabled={busy} onClick={() => { setCaptainFor(key); setCaptainId(''); }}>{t(BLOCKER_ACTION_LABEL[action.kind])}</button>;
           }
-          return <button key={action.kind} className="btn-sm" disabled={busy} title={action.summary} onClick={() => run(blocker, action)}>{t(BLOCKER_ACTION_LABEL[action.kind])}</button>;
+          return <button key={action.kind} className="btn-sm" disabled={busy} onClick={() => run(blocker, action)}>{t(BLOCKER_ACTION_LABEL[action.kind])}</button>;
         })}
       </div>
     );
@@ -103,7 +103,7 @@ export default function VoyageBlockerBanner({ report, captains, onChanged, onErr
           <span className="text-muted" style={{ fontSize: 12, marginLeft: 8 }}>{t('since {{time}}', { time: formatRelativeTime(blocker.sinceUtc) })}</span>
           {blocker.estimatedClearUtc && <span className="text-muted" style={{ fontSize: 12, marginLeft: 8 }}>{t('expected to clear {{time}}', { time: formatRelativeTime(blocker.estimatedClearUtc) })}</span>}
         </div>
-        <div style={{ fontSize: 13 }}>{blocker.summary}</div>
+        <div style={{ fontSize: 13 }}>{blockerSummary(t, blocker)}</div>
         {renderActions(blocker)}
       </div>
     );

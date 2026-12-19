@@ -94,7 +94,7 @@ namespace Armada.Core.Services
 
             Mission run = new Mission("[" + planner.EmployeeName + "] Amend plan: " + finding.Id,
                 "The plan you made in mission " + planner.Id + " is in progress, and one of the employees working from it found a problem. Read the findings below and the plan, then change the slices that have not started, or reject the finding.\n\n"
-                + "The plan, as it stands:\n" + Describe(planner, missions))
+                + "The plan, as it stands:\n" + Describe(planner, missions, finding.AuthorMissionId))
             {
                 TenantId = planner.TenantId,
                 UserId = planner.UserId,
@@ -150,7 +150,7 @@ namespace Armada.Core.Services
                 Mission? slice = missions.Where(m => m.ArchitectSourceMissionId == finding.SubjectMissionId && m.ArchitectPlanIndex == change.Slice - 1 && m.Status != MissionStatusEnum.Cancelled)
                     .OrderByDescending(m => m.CreatedUtc).FirstOrDefault();
                 if (slice == null) throw new ArgumentException("The plan has no slice " + change.Slice + ".");
-                if (slice.Status != MissionStatusEnum.Pending) throw new ArgumentException("Slice " + change.Slice + " is " + slice.Status + ". Only slices that have not started can change.");
+                if (!MayChange(slice)) throw new ArgumentException("Slice " + change.Slice + " is " + slice.Status + ". Only slices that have not started can change.");
                 if (String.IsNullOrWhiteSpace(change.Title) && String.IsNullOrWhiteSpace(change.Description) && change.OwnedPaths == null && change.ReadsPaths == null)
                     throw new ArgumentException("The change of slice " + change.Slice + " is empty.");
                 // Only the build of a slice carries the outline of the whole plan.
@@ -181,6 +181,21 @@ namespace Armada.Core.Services
         #region Internal-Methods
 
         /// <summary>
+        /// The numbers of a slice and of the slices it builds on.
+        /// </summary>
+        internal static HashSet<int> BuildsOn(Mission slice, List<Mission> missions)
+        {
+            HashSet<int> numbers = new HashSet<int>();
+            for (Mission? cursor = slice; cursor?.ArchitectPlanIndex != null && numbers.Add(cursor.ArchitectPlanIndex.Value + 1);)
+            {
+                string? parentId = cursor.ParentMissionId;
+                cursor = parentId == null ? null : missions.FirstOrDefault(m => m.Id == parentId);
+            }
+
+            return numbers;
+        }
+
+        /// <summary>
         /// What holds a slice that has not started: a blocking finding about the plan, about a slice it builds on, or about
         /// itself, that its planner has not answered.
         /// </summary>
@@ -191,14 +206,7 @@ namespace Armada.Core.Services
                 .Where(f => f.SubjectKind == FindingSubjectKindEnum.Plan && f.Severity == HandoffFindingSeverityEnum.Blocking && f.State != FindingStateEnum.Answered && f.SubjectMissionId == mission.ArchitectSourceMissionId).ToList();
             if (about.Count == 0) return null;
             List<Mission> missions = await _Database.Missions.EnumerateByVoyageAsync(mission.VoyageId, token).ConfigureAwait(false);
-            HashSet<int> buildsOn = new HashSet<int> { mission.ArchitectPlanIndex.Value + 1 };
-            for (Mission? cursor = mission; cursor != null;)
-            {
-                string? parentId = cursor.ParentMissionId;
-                cursor = parentId == null ? null : missions.FirstOrDefault(m => m.Id == parentId);
-                if (cursor?.ArchitectPlanIndex == null || !buildsOn.Add(cursor.ArchitectPlanIndex.Value + 1)) break;
-            }
-
+            HashSet<int> buildsOn = BuildsOn(mission, missions);
             Finding? hold = about.FirstOrDefault(f => f.SubjectSlice == null || mission.WaitForVoyageWorkers || buildsOn.Contains(f.SubjectSlice.Value));
             if (hold == null) return null;
             Mission? run = hold.AmendmentMissionId == null ? null : missions.FirstOrDefault(m => m.Id == hold.AmendmentMissionId);
@@ -217,10 +225,16 @@ namespace Armada.Core.Services
 
         #region Private-Methods
 
-        private static string Describe(Mission planner, List<Mission> missions)
+        // Only the build that raised the finding waits like this, and its work is kept on its branch.
+        private static bool MayChange(Mission slice)
+        {
+            return slice.Status == MissionStatusEnum.Pending || slice.Status == MissionStatusEnum.AwaitingAmendment;
+        }
+
+        private static string Describe(Mission planner, List<Mission> missions, string? authorMissionId)
         {
             return String.Join("\n", missions.Where(m => m.ArchitectSourceMissionId == planner.Id && m.ArchitectPlanIndex != null && m.Status != MissionStatusEnum.Cancelled)
-                .OrderBy(m => m.ArchitectPlanIndex).Select(m => "Slice " + (m.ArchitectPlanIndex + 1) + " (" + (m.Status == MissionStatusEnum.Pending ? "not started" : m.Status.ToString()) + ", mission " + m.Id + "): " + m.Title));
+                .OrderBy(m => m.ArchitectPlanIndex).Select(m => "Slice " + (m.ArchitectPlanIndex + 1) + " (" + (m.Status == MissionStatusEnum.Pending ? "not started" : m.Status == MissionStatusEnum.AwaitingAmendment || m.Id == authorMissionId ? "its builder waits for this change, and it can be changed" : m.Status.ToString()) + ", mission " + m.Id + "): " + m.Title));
         }
 
         private static string? Paths(List<string> paths)

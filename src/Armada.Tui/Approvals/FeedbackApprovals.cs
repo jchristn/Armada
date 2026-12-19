@@ -191,6 +191,7 @@ namespace Armada.Tui.Approvals
 
             if (inbox.Dispute != null)
             {
+                if (inbox.Dispute.HolderEmployeeId != null) lines.Add(ServerWords.Detail(_Context.Loc, inbox));
                 lines.Add(Says(inbox.Dispute.Author));
                 lines.Add(Says(inbox.Dispute.Addressee));
             }

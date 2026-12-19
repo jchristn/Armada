@@ -38,6 +38,7 @@ employees:
 
   - name: Publisher
     title: Release engineer
+    description: "Prepares a release and publishes it after a person approved the version."
     manager: Release Desk
     duties: [Release]
     routing:

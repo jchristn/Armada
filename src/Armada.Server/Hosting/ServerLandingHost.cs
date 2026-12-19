@@ -65,6 +65,12 @@ namespace Armada.Server.Hosting
             return service == null ? Task.FromResult(false) : service.RetryLandingAsync(missionId, null, token);
         }
 
+        /// <inheritdoc />
+        public bool IsLanding(string missionId)
+        {
+            return _Landing()?.IsLanding(missionId) ?? false;
+        }
+
         #endregion
     }
 }

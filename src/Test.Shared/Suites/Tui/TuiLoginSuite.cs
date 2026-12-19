@@ -111,7 +111,7 @@ namespace Test.Shared.Suites.Tui
                 }
             }, TestTags.Negative));
 
-            cases.Add(TuiCase.Sync(Suite, "wrong_password", "A wrong password shows Authentication failed and clears the field", () =>
+            cases.Add(TuiCase.Sync(Suite, "wrong_password", "A wrong password says what to do and clears the field", () =>
             {
                 using (TuiTestHost host = new TuiTestHost(120, 40, TuiFixtures.SignedInServer(1)))
                 {
@@ -119,7 +119,7 @@ namespace Test.Shared.Suites.Tui
                     host.Type("admin@armada").Press("enter");
                     host.PumpUntil(() => host.Tui.Shell.Login.Step == LoginStepEnum.Password);
                     host.Type("nope").Press("enter");
-                    AssertTrue(host.WaitForText("Authentication failed."), "error");
+                    AssertTrue(host.WaitForText("The email or password is not right."), "error");
                     AssertFalse(host.Tui.Context.Session.IsSignedIn, "not signed in");
                     AssertEqual("", host.Tui.Shell.Login.Password.Value, "password cleared");
                     TuiCase.NotContains(host.Screen(), "nope", "password never shown");
