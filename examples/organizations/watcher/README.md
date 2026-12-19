@@ -36,7 +36,10 @@ armada org apply examples/organizations/watcher/manifest.yaml --reason "Try Watc
    ```bash
    armada executive say "Watcher" "Watch https://example.com/status. The line that says All systems operational." --shared --follow
    ```
-3. **A page that needs a sign-in, or a system without a page.** Grant it the tools it reads with: the system it should look at. The command and its arguments are those of the server you use. Probe it
+3. **Let it read the page without you.** Its first look waits in Needs You, because reading a web page is a command of the captain. Allow it
+   and remember it for this employee, with the rule `WebFetch(domain:example.com)`. Without a saved rule each look waits for you, and
+   a wake in the night ends as Failed.
+4. **A page that needs a sign-in, or a system without a page.** Grant it the tools it reads with: the system it should look at. The command and its arguments are those of the server you use. Probe it
    before you grant it.
 
    ```bash
@@ -44,7 +47,7 @@ armada org apply examples/organizations/watcher/manifest.yaml --reason "Try Watc
    armada toolserver probe NAME
    armada toolserver grant NAME "Watcher"
    ```
-4. **The rhythm.** It looks every hour to every day, and chooses in between. Change it under **Standing Orders**.
+5. **The rhythm.** It looks every hour to every day, and chooses in between. Change it under **Standing Orders**.
 
 ## The example run
 

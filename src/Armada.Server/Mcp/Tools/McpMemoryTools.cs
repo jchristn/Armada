@@ -44,7 +44,7 @@ namespace Armada.Server.Mcp.Tools
                     type = "object",
                     properties = new
                     {
-                        search = new { type = "string", description = "Case-insensitive substring across content, topic, and tags" },
+                        search = new { type = "string", description = "Case-insensitive substring across key, summary, content, topic, and tags" },
                         type = new { type = "string", description = "Filter by memory type: Episodic, Semantic, or Procedural" },
                         topic = new { type = "string", description = "Filter by exact topic/grouping" },
                         vesselId = new { type = "string", description = "Filter by associated or originating vessel id (vsl_ prefix)" },
