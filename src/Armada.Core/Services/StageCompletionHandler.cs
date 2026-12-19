@@ -514,6 +514,7 @@ namespace Armada.Core.Services
                 && VerifierContract.Applies(DutyResolver.Of(mission)) && VerifierContract.IsBlocked(StageSubmissionText.EffectiveOutput(mission)))
             {
                 string? reworkUnavailableReason = null;
+                bool reworkScheduled = false;
                 // RS-6.4: a block without an affected case first gets a format-only turn that restates it from the stage's
                 // own output; only when that is rejected does the stage run again.
                 string verifierProblem = mission.EmployeeName + " reported " + VerifierContract.BlockedMarker + " without a concrete affected case; a block must cite a real affected file, line, or scenario";
@@ -532,9 +533,13 @@ namespace Armada.Core.Services
                 else if (!mission.RequiresReview
                     && await _Context.MissionReworkService.TryScheduleReworkAsync(mission, token, reason => reworkUnavailableReason = reason).ConfigureAwait(false))
                 {
+                    reworkScheduled = true;
                     _Logging.Info(_Header + mission.EmployeeName + " mission " + mission.Id + " reported a blocking defect; sent back to the Worker for rework");
                 }
-                else
+
+                // A block that can be neither repaired nor sent back fails the stage. A review-gated stage whose block shows no
+                // case goes to its person instead, as before; with no repair left an ungated one never passes on as finished.
+                if (!reworkScheduled && (verifierCaseShown || !mission.RequiresReview))
                 {
                     mission.CompletedUtc = DateTime.UtcNow;
                     mission.FailureReason = mission.EmployeeName + " reported a blocking defect (see its Affected Case)."

@@ -82,6 +82,7 @@ namespace Armada.Core.Services
             GitProcessEnvironment.Apply(startInfo);
             foreach (string arg in args) startInfo.ArgumentList.Add(arg);
 
+            using (SharedCloneLockHandle? held = await LockCloneIfWritingRefsAsync(workingDir, args, token).ConfigureAwait(false))
             using (CancellationTokenSource cts = CancellationTokenSource.CreateLinkedTokenSource(token))
             {
                 cts.CancelAfter(MergeQueueService.OperationTimeout);
@@ -99,9 +100,11 @@ namespace Armada.Core.Services
                         local.StandardError = await stderrTask.ConfigureAwait(false);
                         return local;
                     }
-                    catch (OperationCanceledException) when (!token.IsCancellationRequested)
+                    catch (OperationCanceledException)
                     {
+                        // A cancel of the caller (shutdown) kills git too, so it cannot keep a ref or index lock.
                         try { process.Kill(entireProcessTree: true); } catch { }
+                        if (token.IsCancellationRequested) throw;
                         throw new TimeoutException("git " + display + " timed out after " +
                             MergeQueueService.OperationTimeout.TotalSeconds.ToString("0") + "s and was killed");
                     }
@@ -152,6 +155,7 @@ namespace Armada.Core.Services
 
             string argsDisplay = String.Join(" ", args);
 
+            using (SharedCloneLockHandle? held = await LockCloneIfWritingRefsAsync(workingDir, args, token).ConfigureAwait(false))
             using (CancellationTokenSource cts = CancellationTokenSource.CreateLinkedTokenSource(token))
             {
                 cts.CancelAfter(MergeQueueService.OperationTimeout);
@@ -172,9 +176,11 @@ namespace Armada.Core.Services
                             throw new InvalidOperationException("git " + argsDisplay + " failed: " + stderr);
                         }
                     }
-                    catch (OperationCanceledException) when (!token.IsCancellationRequested)
+                    catch (OperationCanceledException)
                     {
+                        // A cancel of the caller (shutdown) kills git too, so it cannot keep a ref or index lock.
                         try { process.Kill(entireProcessTree: true); } catch { }
+                        if (token.IsCancellationRequested) throw;
                         throw new TimeoutException("git " + argsDisplay + " timed out after " +
                             MergeQueueService.OperationTimeout.TotalSeconds.ToString("0") + "s and was killed");
                     }
@@ -467,6 +473,19 @@ namespace Armada.Core.Services
             if (String.IsNullOrEmpty(output)) return "";
             if (output.Length > 4096) return output.Substring(0, 4096) + "\n... (truncated)";
             return output;
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        // A command on the Admiral's host that writes the clone's refs holds the clone's lock, as GitService's do (R17-1.1):
+        // the queue's push, fetch, prune and branch deletion never race a dock's fetch on the same shared clone.
+        private async Task<SharedCloneLockHandle?> LockCloneIfWritingRefsAsync(string workingDir, string[] args, CancellationToken token)
+        {
+            if (!GitRefWriteClassifier.WritesSharedRefs(args) || _Queue.Git is not GitService git) return null;
+            string clonePath = await git.Processes.ResolveClonePathAsync(workingDir, token).ConfigureAwait(false);
+            return await git.CloneLock.AcquireAsync(clonePath, "git " + String.Join(" ", args.Take(2)), token).ConfigureAwait(false);
         }
 
         #endregion

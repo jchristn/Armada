@@ -177,6 +177,35 @@ namespace Test.Shared.Suites.Services
                 await git.FetchBranchAsync(fixture.DockPaths[0], "main").ConfigureAwait(false);
             }));
 
+            cases.Add(CaseAsync("merge_queue_git_takes_the_clone_lock", "The merge queue's own git on the Admiral's host (push, fetch, prune, branch deletion) waits for the clone's lock; its reads do not", TestTags.Negative, async () =>
+            {
+                SharedCloneGitFixture fixture = await SharedCloneGitFixture.CreateAsync(1).ConfigureAwait(false);
+                fixture.CloneLock.WaitTimeout = TimeSpan.FromSeconds(1);
+                GitService git = fixture.CreateGitService();
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                SyslogLogging.LoggingModule logging = new SyslogLogging.LoggingModule();
+                logging.Settings.EnableConsole = false;
+                MergeQueueService queue = new MergeQueueService(logging, testDb.Driver, new Armada.Core.Settings.ArmadaSettings(), git);
+                MergeQueueHost host = new MergeQueueHost(fixture.ClonePath, TestTemp.NewDirectory("mq-integration"), null, null, OperatingSystem.IsWindows());
+                using (SharedCloneLockHandle held = await fixture.CloneLock.AcquireAsync(fixture.CanonicalClonePath, "test holder").ConfigureAwait(false))
+                {
+                    bool captureWaited = false;
+                    try { await queue.GitRunner.RunGitCaptureAsync(host, fixture.DockPaths[0], CancellationToken.None, "branch", "-D", "armada/merge-queue/none").ConfigureAwait(false); }
+                    catch (SharedCloneLockTimeoutException) { captureWaited = true; }
+                    AssertTrue(captureWaited, "a captured branch deletion waits on the clone's lock");
+
+                    bool runWaited = false;
+                    try { await queue.GitRunner.RunGitAsync(fixture.ClonePath, CancellationToken.None, "worktree", "prune").ConfigureAwait(false); }
+                    catch (SharedCloneLockTimeoutException) { runWaited = true; }
+                    AssertTrue(runWaited, "a worktree prune waits on the clone's lock");
+
+                    HostCommandResult read = await queue.GitRunner.RunGitCaptureAsync(host, fixture.ClonePath, CancellationToken.None, "rev-parse", "HEAD").ConfigureAwait(false);
+                    AssertEqual(0, read.ExitCode, "a read runs while the lock is held");
+                }
+
+                await queue.GitRunner.RunGitAsync(fixture.ClonePath, CancellationToken.None, "worktree", "prune").ConfigureAwait(false);
+            }));
+
             return new TestSuiteDescriptor(
                 suiteId: SuiteId,
                 displayName: "Shared clone lock",
