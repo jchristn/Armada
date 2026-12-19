@@ -9,8 +9,8 @@ namespace Armada.Core.Services
     /// <summary>
     /// Pages a view made of several sources, each read in its own order and placed one after the other (for example the
     /// inbox's kinds, or InProgress voyages before Open ones), without loading any source in full. Each source pages
-    /// itself (SQL LIMIT/OFFSET with COUNT, or an external API page); a page of the view reads each source's count with
-    /// a one-row page and then at most two pages from each source it overlaps. Thread safe: stateless.
+    /// itself (SQL LIMIT/OFFSET with COUNT, or an external API page). A section the page reaches is read once, which gives its
+    /// rows and its count; every other section is asked for its count with a one-row page. Thread safe: stateless.
     /// </summary>
     public static class SectionedPaging
     {
@@ -30,30 +30,33 @@ namespace Armada.Core.Services
             if (query == null) throw new ArgumentNullException(nameof(query));
             if (sections == null) throw new ArgumentNullException(nameof(sections));
 
-            long[] counts = new long[sections.Count];
-            long total = 0;
-            for (int i = 0; i < sections.Count; i++)
-            {
-                token.ThrowIfCancellationRequested();
-                EnumerationResult<T> probe = await sections[i].Fetch(new PagedQuery { MaxResults = CollectionLimits.MinPageSize }, token).ConfigureAwait(false);
-                counts[i] = Math.Max(0, probe.TotalRecords);
-                total += counts[i];
-            }
-
             long start = query.Offset;
             long end = start + query.Limit;
             List<T> objects = new List<T>();
-            long running = 0;
-            for (int i = 0; i < sections.Count && running < end; i++)
+            long total = 0;
+            foreach (PagedSection<T> section in sections)
             {
-                long sectionStart = running;
-                long sectionEnd = running + counts[i];
-                running = sectionEnd;
-                long from = Math.Max(start, sectionStart);
-                long to = Math.Min(end, sectionEnd);
-                if (to <= from) continue;
-                List<T> rows = await ReadWindowAsync(sections[i].Fetch, from - sectionStart, (int)(to - from), sections[i].MaxPageSize, token).ConfigureAwait(false);
-                objects.AddRange(rows);
+                token.ThrowIfCancellationRequested();
+
+                // The rows before this section are known by now, so its own window is too.
+                long from = Math.Max(start, total) - total;
+                long wanted = end - Math.Max(start, total);
+                bool reached = wanted > 0 && from <= Int32.MaxValue;
+                PagedQuery window = new PagedQuery
+                {
+                    Skip = reached ? (int)from : 0,
+                    MaxResults = reached ? (int)Math.Min(wanted, section.MaxPageSize) : CollectionLimits.MinPageSize
+                };
+                EnumerationResult<T> read = await section.Fetch(window, token).ConfigureAwait(false);
+                long count = Math.Max(0, read.TotalRecords);
+                total += count;
+                long due = Math.Min(wanted, count - from);
+                if (!reached || due <= 0) continue;
+                objects.AddRange(read.Objects);
+
+                // A source whose pages are smaller than the window is read further.
+                if (due > read.Objects.Count && read.Objects.Count >= window.Limit)
+                    objects.AddRange(await ReadWindowAsync(section.Fetch, from + read.Objects.Count, (int)(due - read.Objects.Count), section.MaxPageSize, token).ConfigureAwait(false));
             }
 
             return EnumerationResult<T>.Create(query, objects, total);

@@ -686,6 +686,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     foreach (SqliteParameter p in parameters) cmd.Parameters.Add(new SqliteParameter(p.ParameterName, p.Value));
                     totalCount = (long)(await cmd.ExecuteScalarAsync(token).ConfigureAwait(false))!;
                 }
+                if (totalCount <= query.Offset) return EnumerationResult<Mission>.Create(query, new List<Mission>(), totalCount);
 
                 // Query
                 List<Mission> results = new List<Mission>();
@@ -873,6 +874,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     foreach (SqliteParameter p in parameters) cmd.Parameters.Add(new SqliteParameter(p.ParameterName, p.Value));
                     totalCount = (long)(await cmd.ExecuteScalarAsync(token).ConfigureAwait(false))!;
                 }
+                if (totalCount <= query.Offset) return EnumerationResult<Mission>.Create(query, new List<Mission>(), totalCount);
                 List<Mission> results = new List<Mission>();
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
@@ -1158,6 +1160,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     foreach (SqliteParameter p in parameters) cmd.Parameters.Add(new SqliteParameter(p.ParameterName, p.Value));
                     totalCount = (long)(await cmd.ExecuteScalarAsync(token).ConfigureAwait(false))!;
                 }
+                if (totalCount <= query.Offset) return EnumerationResult<Mission>.Create(query, new List<Mission>(), totalCount);
                 List<Mission> results = new List<Mission>();
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {

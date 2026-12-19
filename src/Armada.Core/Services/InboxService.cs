@@ -618,14 +618,13 @@ namespace Armada.Core.Services
             if (item.Options.Count == 0) item.Options = kind?.Options.Select(o => o.Name).ToList() ?? new List<string>();
         }
 
-        // Reads each employee of the page once.
+        // Reads the names of the page in one query.
         private async Task NameAskersAsync(List<InboxItem> items, CancellationToken token)
         {
-            foreach (IGrouping<string?, InboxItem> group in items.Where(i => i.AskedBy == null && i.EmployeeId != null).GroupBy(i => i.EmployeeId).ToList())
-            {
-                string? name = (await _Database.Employees.ReadAsync(group.Key!, token).ConfigureAwait(false))?.Name;
-                foreach (InboxItem item in group) item.AskedBy = name;
-            }
+            List<InboxItem> unnamed = items.Where(i => i.AskedBy == null && i.EmployeeId != null).ToList();
+            if (unnamed.Count == 0) return;
+            Dictionary<string, string> names = await _Database.Employees.ReadNamesAsync(unnamed.Select(i => i.EmployeeId!).ToList(), token).ConfigureAwait(false);
+            foreach (InboxItem item in unnamed) item.AskedBy = names.GetValueOrDefault(item.EmployeeId!);
         }
 
         private async Task<string> EmployeeNameAsync(string? employeeId, CancellationToken token)

@@ -140,7 +140,7 @@ namespace Armada.Core.Database
                 if (!String.IsNullOrEmpty(query.UserId)) _Sql.Add(cmd, "@user_id", query.UserId);
             };
             long total = await _Sql.ScalarLongAsync("SELECT COUNT(*) FROM " + _Table + where + ";", bind, token).ConfigureAwait(false);
-            List<Propagation> page = await _Sql.QueryAsync("SELECT * FROM " + _Table + where + " ORDER BY created_utc " + direction + ", id " + direction + _Sql.Page(query.Offset, query.Limit) + ";", bind, FromReader, token).ConfigureAwait(false);
+            List<Propagation> page = total <= query.Offset ? new List<Propagation>() : await _Sql.QueryAsync("SELECT * FROM " + _Table + where + " ORDER BY created_utc " + direction + ", id " + direction + _Sql.Page(query.Offset, query.Limit) + ";", bind, FromReader, token).ConfigureAwait(false);
             foreach (Propagation propagation in page) propagation.Packages = await PackagesAsync(propagation.Id, token).ConfigureAwait(false);
             return EnumerationResult<Propagation>.Create(query, page, total);
         }
@@ -162,7 +162,7 @@ namespace Armada.Core.Database
                 foreach (KeyValuePair<string, string> id in excluded) _Sql.Add(cmd, id.Key, id.Value);
             };
             long total = await _Sql.ScalarLongAsync("SELECT COUNT(*) FROM " + _Table + where + ";", bind, token).ConfigureAwait(false);
-            List<Propagation> page = await _Sql.QueryAsync("SELECT * FROM " + _Table + where + " ORDER BY created_utc DESC, id DESC" + _Sql.Page(query.Offset, query.Limit) + ";", bind, FromReader, token).ConfigureAwait(false);
+            List<Propagation> page = total <= query.Offset ? new List<Propagation>() : await _Sql.QueryAsync("SELECT * FROM " + _Table + where + " ORDER BY created_utc DESC, id DESC" + _Sql.Page(query.Offset, query.Limit) + ";", bind, FromReader, token).ConfigureAwait(false);
             foreach (Propagation propagation in page) await FillAsync(propagation, token).ConfigureAwait(false);
             return EnumerationResult<Propagation>.Create(query, page, total);
         }

@@ -187,6 +187,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     foreach (NpgsqlParameter parameter in parameters) countCmd.Parameters.Add(CloneParameter(parameter));
                     totalCount = Convert.ToInt64(await countCmd.ExecuteScalarAsync(token).ConfigureAwait(false));
                 }
+                if (totalCount <= query.Offset) return EnumerationResult<Deployment>.Create(query, new List<Deployment>(), totalCount);
 
                 List<Deployment> results = new List<Deployment>();
                 using (NpgsqlCommand cmd = conn.CreateCommand())

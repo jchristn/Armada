@@ -319,6 +319,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     foreach (SqliteParameter p in parameters) cmd.Parameters.Add(new SqliteParameter(p.ParameterName, p.Value));
                     totalCount = (long)(await cmd.ExecuteScalarAsync(token).ConfigureAwait(false))!;
                 }
+                if (totalCount <= query.Offset) return EnumerationResult<MergeEntry>.Create(query, new List<MergeEntry>(), totalCount);
 
                 // Query
                 List<MergeEntry> results = new List<MergeEntry>();
@@ -496,6 +497,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     foreach (SqliteParameter p in parameters) cmd.Parameters.Add(new SqliteParameter(p.ParameterName, p.Value));
                     totalCount = (long)(await cmd.ExecuteScalarAsync(token).ConfigureAwait(false))!;
                 }
+                if (totalCount <= query.Offset) return EnumerationResult<MergeEntry>.Create(query, new List<MergeEntry>(), totalCount);
                 List<MergeEntry> results = new List<MergeEntry>();
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
@@ -676,6 +678,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     foreach (SqliteParameter p in parameters) cmd.Parameters.Add(new SqliteParameter(p.ParameterName, p.Value));
                     totalCount = (long)(await cmd.ExecuteScalarAsync(token).ConfigureAwait(false))!;
                 }
+                if (totalCount <= query.Offset) return EnumerationResult<MergeEntry>.Create(query, new List<MergeEntry>(), totalCount);
                 List<MergeEntry> results = new List<MergeEntry>();
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
