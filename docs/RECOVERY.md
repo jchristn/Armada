@@ -32,6 +32,9 @@ every place that used to decide.
 | No-op | The stage finished without changing anything it was asked to change | `MaxNoOpRedispatchAttempts` | 1 | 0 to 5 | Work stage: tiers up; otherwise no action |
 | Remote unavailable | The agent of a remote employee could not be reached, or did not finish in its time budget | `RemoteEmployees.MaxRecoveries` | 3 | 0 to 10 | Fails |
 
+The first five are counted on the mission. Unreachable remote employees are counted from the tasks sent for the stage, for
+each remote employee apart, so the count survives a restart and giving the stage to another remote employee starts a new one.
+
 Set them in `settings.json` or with `PUT /api/v1/settings`; a value outside its range is refused (400) before
 anything changes. Tier-up itself is limited by `MaxTierUps` (default 2, 0 to
 5). Model-timeout and host-lost recoveries also stay within the captain's own relaunch allowance (3), and a strict

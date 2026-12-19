@@ -91,8 +91,8 @@ namespace Armada.Core.Services.Untrusted
             ArgumentNullException.ThrowIfNull(turn);
             if (sources == null || sources.Count == 0) return;
             ArmadaEvent evt = new ArmadaEvent(TurnEventType, Text(where, sources));
-            evt.TenantId = turn.TenantId;
-            evt.UserId = turn.UserId;
+            evt.TenantId = String.IsNullOrEmpty(turn.TenantId) ? null : turn.TenantId;
+            evt.UserId = String.IsNullOrEmpty(turn.UserId) ? null : turn.UserId;
             evt.EntityType = "turn";
             evt.EntityId = turn.Id;
             evt.CaptainId = turn.CaptainId;

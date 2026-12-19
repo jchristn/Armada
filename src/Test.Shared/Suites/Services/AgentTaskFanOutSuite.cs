@@ -66,6 +66,7 @@ namespace Test.Shared.Suites.Services
             AssertEqual(3, result.Tasks.Count);
             AssertTrue(result.Tasks.All(t => t.FanOutId == fanOut.Id), "every task names its fan-out");
             AssertEqual(3, rig.Turns.Filed.Count, "one note for each report");
+            AssertTrue(rig.Turns.Filed.All(n => n.Kind == InboxItemKindEnum.ConsultTicket), "a question is filed as a consult ticket");
             for (int i = 0; i < 3; i++)
             {
                 AssertEqual(0, rig.Notices().Count, "no notice before the join");

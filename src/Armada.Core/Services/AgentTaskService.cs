@@ -996,6 +996,7 @@ namespace Armada.Core.Services
             {
                 TenantId = report.TenantId ?? Constants.DefaultTenantId,
                 EmployeeId = report.Id,
+                Kind = task.Kind == AgentTaskKindEnum.Question ? InboxItemKindEnum.ConsultTicket : InboxItemKindEnum.Assignment,
                 SenderEmployeeId = task.CallerEmployeeId,
                 SenderUserId = task.CallerUserId,
                 LineageId = task.LineageId,

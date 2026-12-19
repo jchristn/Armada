@@ -371,6 +371,7 @@ namespace Test.Shared.Suites.Services
             AssertTrue(await rig.Runner.TryTakeAsync(requeued!, default));
             Mission? failed = await rig.WaitAsync(mission.Id, m => m.Status == MissionStatusEnum.Failed);
             AssertEqual(MissionStatusEnum.Failed, failed?.Status, "failed when it is used up");
+            AssertContains("Unreachable remote employees used up (1 of 1)", failed?.FailureReason ?? "");
             AssertContains("not reached", (failed?.FailureReason ?? "").ToLowerInvariant());
         }
 

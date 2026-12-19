@@ -77,9 +77,7 @@ namespace Armada.Core.Services
                 case RecoveryCauseEnum.AdmiralRestart: return mission.AdmiralRestartRecoveries;
                 case RecoveryCauseEnum.HostLost: return mission.HostLostRecoveries;
                 case RecoveryCauseEnum.NoOp: return mission.NoOpRedispatchAttempts;
-
-                // Counted by RemoteStageRunner from the tasks it sent, not on the mission.
-                case RecoveryCauseEnum.RemoteUnavailable: return 0;
+                case RecoveryCauseEnum.RemoteUnavailable: return mission.RemoteUnavailableRecoveries;
                 default: return 0;
             }
         }
@@ -100,6 +98,7 @@ namespace Armada.Core.Services
                 case RecoveryCauseEnum.AdmiralRestart: mission.AdmiralRestartRecoveries++; break;
                 case RecoveryCauseEnum.HostLost: mission.HostLostRecoveries++; break;
                 case RecoveryCauseEnum.NoOp: mission.NoOpRedispatchAttempts++; break;
+                case RecoveryCauseEnum.RemoteUnavailable: mission.RemoteUnavailableRecoveries++; break;
             }
         }
 

@@ -36,7 +36,9 @@ a `Mission`, `Turn`, `Report`, `Finding` or `A2AFilePart`. A later stage finds t
 those attached to it, in its instructions: the id, name, type and size of each, never the content.
 
 A run reads the artifacts of its own lineage and those attached to its mission. It can attach one only within its lineage, so
-one agent cannot put content in front of another that it does not work with.
+one agent cannot put content in front of another that it does not work with. The mission, turn, report or task it is attached
+to must exist in the same tenant, or the call is refused. Whoever may read a report, a manager above its writer included, may
+read the artifacts attached to it.
 
 ## Files over A2A
 
