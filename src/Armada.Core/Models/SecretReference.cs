@@ -98,6 +98,7 @@ namespace Armada.Core.Models
                 case WorkflowInputReferenceProviderEnum.AwsSecretsManager: provider = SecretProviderEnum.AwsSecretsManager; break;
                 case WorkflowInputReferenceProviderEnum.AzureKeyVaultSecret: provider = SecretProviderEnum.AzureKeyVaultSecret; break;
                 case WorkflowInputReferenceProviderEnum.HashiCorpVault: provider = SecretProviderEnum.HashiCorpVault; break;
+                case WorkflowInputReferenceProviderEnum.VaultSecret: return new SecretReference { Provider = SecretProviderEnum.Stored, Name = input.Key };
                 case WorkflowInputReferenceProviderEnum.OnePassword: provider = SecretProviderEnum.OnePassword; break;
                 default: return null;
             }

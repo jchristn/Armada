@@ -527,6 +527,16 @@ namespace Armada.Core.Database
         public IOutboundAllowedNetworkMethods OutboundAllowedNetworks { get; protected set; } = null!;
 
         /// <summary>
+        /// Secret grants (AG-8.4).
+        /// </summary>
+        public ISecretGrantMethods SecretGrants { get; protected set; } = null!;
+
+        /// <summary>
+        /// The deliveries of secrets to runs (AG-8.5).
+        /// </summary>
+        public ISecretUseMethods SecretUses { get; protected set; } = null!;
+
+        /// <summary>
         /// Registered tool servers (AG-6.10).
         /// </summary>
         public IToolServerMethods ToolServers { get; protected set; } = null!;

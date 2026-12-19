@@ -41,6 +41,11 @@ namespace Armada.Core.Enums
         /// <summary>
         /// Secret reference resolved through 1Password.
         /// </summary>
-        OnePassword = 6
+        OnePassword = 6,
+
+        /// <summary>
+        /// A secret of Armada's vault, by name.
+        /// </summary>
+        VaultSecret = 7
     }
 }

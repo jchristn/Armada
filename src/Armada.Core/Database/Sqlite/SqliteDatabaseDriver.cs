@@ -157,6 +157,8 @@ namespace Armada.Core.Database.Sqlite
             Artifacts = new ArtifactMethods(new SqliteBlackBoxSqlDialect(this));
             OutboundAllowedNetworks = new OutboundAllowedNetworkMethods(new SqliteBlackBoxSqlDialect(this));
             ToolServers = new ToolServerMethods(new SqliteBlackBoxSqlDialect(this));
+            SecretGrants = new SecretGrantMethods(new SqliteBlackBoxSqlDialect(this));
+            SecretUses = new SecretUseMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeToolGrants = new EmployeeToolGrantMethods(new SqliteBlackBoxSqlDialect(this));
             ManifestApplies = new ManifestApplyMethods(new SqliteBlackBoxSqlDialect(this));
             Organization = new OrganizationReadMethods(new SqliteBlackBoxSqlDialect(this));
@@ -297,6 +299,8 @@ namespace Armada.Core.Database.Sqlite
             Artifacts = new ArtifactMethods(new SqliteBlackBoxSqlDialect(this));
             OutboundAllowedNetworks = new OutboundAllowedNetworkMethods(new SqliteBlackBoxSqlDialect(this));
             ToolServers = new ToolServerMethods(new SqliteBlackBoxSqlDialect(this));
+            SecretGrants = new SecretGrantMethods(new SqliteBlackBoxSqlDialect(this));
+            SecretUses = new SecretUseMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeToolGrants = new EmployeeToolGrantMethods(new SqliteBlackBoxSqlDialect(this));
             ManifestApplies = new ManifestApplyMethods(new SqliteBlackBoxSqlDialect(this));
             Organization = new OrganizationReadMethods(new SqliteBlackBoxSqlDialect(this));

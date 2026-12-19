@@ -837,6 +837,16 @@ namespace Armada.Core
         public static readonly string SecretIdPrefix = "sec_";
 
         /// <summary>
+        /// ID prefix for secret grants (AG-8.4).
+        /// </summary>
+        public static readonly string SecretGrantIdPrefix = "sgr_";
+
+        /// <summary>
+        /// ID prefix for uses of a secret: its deliveries to runs (AG-8.5).
+        /// </summary>
+        public static readonly string SecretUseIdPrefix = "sus_";
+
+        /// <summary>
         /// ID prefix for registered tool servers (AG-6.10).
         /// </summary>
         public static readonly string ToolServerIdPrefix = "tls_";
