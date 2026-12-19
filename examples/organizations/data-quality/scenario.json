@@ -1,0 +1,87 @@
+{
+  "story": "The daily check finds orders missing. Data Quality hands it across the team connection to the data platform team, whose engineer repairs the job. A person lands it, and the next check is quiet.",
+  "fleets": ["Data"],
+  "vessels": [{"name": "warehouse", "fleet": "Data"}],
+  "captains": [
+    {"name": "quality", "runtime": "ClaudeCode"},
+    {"name": "checks", "runtime": "Codex"},
+    {"name": "platform", "runtime": "ClaudeCode"},
+    {"name": "engineer", "runtime": "ClaudeCode"}
+  ],
+  "steps": [
+    {
+      "title": "The daily check fails",
+      "wake": "Daily checks",
+      "parts": [
+        {
+          "who": "Data Quality Lead",
+          "do": [
+            {"call": "create_mission", "with": {"title": "Checks of the day", "description": "Run: orders are complete, orders are fresh, amounts are positive.", "employee": "Data Checker", "duty": "Research", "workspaceKind": "None"}},
+            {"call": "armada_submit_wake_outcome", "with": {"outcome": "Acted", "summary": "The checks of the day run."}},
+            {"say": "The checks run."}
+          ]
+        },
+        {
+          "who": "Data Checker",
+          "when": "Checks of the day",
+          "do": [
+            {"call": "armada_submit_report", "with": {"summary": "Orders of store 14 are missing since the 12th. The other checks pass.", "body": "orders are complete: 0 rows for store 14, usually 300 to 400. Query: select count(*) from orders where store = 14.", "sources": [{"title": "orders table", "url": "https://warehouse.example.com/orders"}], "confidence": "high"}},
+            {"say": "Submitted."}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The problem goes to the team that owns the data",
+      "ask": "Data Quality Lead",
+      "text": "What did the checks find?",
+      "answer": "I handed it to the data platform team.",
+      "parts": [
+        {
+          "who": "Data Quality Lead",
+          "do": [
+            {"call": "send_message", "with": {"to": ["Data Platform Lead"], "subject": "Orders of store 14 are missing", "body": "No orders of store 14 since the 12th, usually 300 to 400 a day. Query: select count(*) from orders where store = 14."}},
+            {"say": "Orders of store 14 are missing. I handed it to the data platform team."}
+          ]
+        },
+        {
+          "who": "Data Platform Lead",
+          "when": "Orders of store 14 are missing",
+          "do": [
+            {"call": "assign_work", "with": {"employee": "Data Engineer", "kind": "Mission", "title": "Load store 14 again", "vesselId": "{{vessel:warehouse}}", "instructions": "The loader skips store 14. Make it load every store in stores.txt and add a check for a store with no rows."}},
+            {"say": "The Data Engineer repairs the loader."}
+          ]
+        },
+        {
+          "who": "Data Engineer",
+          "when": "Load store 14 again",
+          "do": [
+            {"commit": "jobs/load_orders.txt", "content": "stores: all\n"},
+            {"call": "armada_submit_result", "with": {"status": "complete", "summary": "The loader reads every store again."}},
+            {"say": "Done."}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "A person lands the repair",
+      "decide": {"kind": "proposal", "contains": null, "option": "approve"},
+      "parts": []
+    },
+    {
+      "title": "The next check passes",
+      "wake": "Daily checks",
+      "parts": [
+        {
+          "who": "Data Quality Lead",
+          "do": [
+            {"call": "file_report", "with": {"kind": "Status", "health": "Healthy", "audience": "Owner", "title": "Orders of store 14 arrive again", "body": "The loader skipped store 14 since the 12th. It is repaired, and the check passes."}},
+            {"call": "armada_submit_wake_outcome", "with": {"outcome": "Quiet", "summary": "Every check passes."}},
+            {"say": "All good."}
+          ]
+        }
+      ]
+    }
+  ],
+  "end": {"missions": {"Data Checker": 1, "Data Engineer": 1}, "wakes": {"Acted": 1, "Quiet": 1}, "reports": ["Orders of store 14 arrive again"]}
+}

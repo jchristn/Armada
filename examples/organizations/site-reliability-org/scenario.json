@@ -1,0 +1,124 @@
+{
+  "story": "An alert wakes the on-call engineer, who has it investigated, writes to the lead at once and escalates a choice. The lead chooses, has the fix and the runbook prepared with a review, and a person lands it.",
+  "fleets": ["Production"],
+  "vessels": [{"name": "payments", "fleet": "Production"}],
+  "captains": [
+    {"name": "lead", "runtime": "ClaudeCode"},
+    {"name": "oncall", "runtime": "ClaudeCode"},
+    {"name": "probe", "runtime": "Codex"},
+    {"name": "fixer", "runtime": "ClaudeCode"},
+    {"name": "checker", "runtime": "ClaudeCode"}
+  ],
+  "steps": [
+    {
+      "title": "An alert arrives",
+      "delivery": {
+        "authority": ["Dispatch"],
+        "trigger": "alerts",
+        "kind": "Webhook",
+        "target": "StandingOrder",
+        "order": "Answer alerts",
+        "payload": {"alert": "payments error rate 12 percent", "since": "02:10"}
+      },
+      "parts": [
+        {
+          "who": "On-call Engineer",
+          "when": "payments error rate",
+          "do": [
+            {"call": "create_mission", "with": {"title": "Why payments fail", "description": "The error rate of payments is 12 percent since 02:10. What changed shortly before?", "employee": "Investigator", "duty": "Research", "workspaceKind": "None"}},
+            {"call": "send_message", "with": {"to": ["Reliability Lead"], "subject": "Payments fail", "body": "Payments fail for 12 percent of requests since 02:10. An investigation runs.", "urgency": "Urgent"}},
+            {"call": "armada_submit_wake_outcome", "with": {"outcome": "Acted", "summary": "Payments fail for 12 percent of requests since 02:10. An investigation runs and the lead knows."}},
+            {"say": "Started."}
+          ]
+        },
+        {
+          "who": "Investigator",
+          "when": "Why payments fail",
+          "do": [
+            {"call": "armada_submit_report", "with": {"summary": "The release at 02:05 lowered the connection limit from 50 to 5.", "body": "The error log shows 'no free connection' from 02:10. Best explanation: the new limit. Quickest check: the value in config/limits.json.", "sources": [{"title": "Deployment log", "url": "https://ops.example.com/deployments/431"}], "confidence": "high"}},
+            {"say": "Submitted."}
+          ]
+        },
+        {"who": "Reliability Lead", "when": "Payments fail for 12 percent", "do": [{"say": "I have it. I wait for the cause."}]}
+      ]
+    },
+    {
+      "title": "The on-call engineer asks for a choice",
+      "wake": "Answer alerts",
+      "text": "The investigation is done.",
+      "parts": [
+        {
+          "who": "On-call Engineer",
+          "do": [
+            {"call": "escalate", "with": {"question": "Do we raise the connection limit again or take back the release of 02:05?", "context": "The release lowered the limit from 50 to 5, and payments fail since. Raising it is one line.", "options": [{"label": "Raise the limit to 50"}, {"label": "Take back the release"}], "recommendation": 1, "severity": "High", "blocking": false}},
+            {"call": "armada_submit_wake_outcome", "with": {"outcome": "Acted", "summary": "The limit of 5 connections is the cause. I asked the lead which way to go."}},
+            {"say": "Asked."}
+          ]
+        },
+        {
+          "who": "Reliability Lead",
+          "when": "Do we raise the connection limit",
+          "do": [
+            {"call": "answer_escalation", "with": {"escalationId": "{{prompt:esc_}}", "option": 1, "answer": "Raise it, and write down in the runbook how to see it."}},
+            {"say": "Raise the limit."}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The fix is prepared and reviewed",
+      "ask": "Reliability Lead",
+      "text": "What are you doing about payments?",
+      "answer": "The fix is being prepared.",
+      "parts": [
+        {
+          "who": "Reliability Lead",
+          "do": [
+            {"call": "dispatch", "with": {"title": "Raise the connection limit", "vesselId": "{{vessel:payments}}", "pipeline": "Reviewed", "missions": [{"title": "Raise the connection limit to 50", "description": "Set the connection limit in config/limits.json to 50, add a check for values under 20, and describe the alert in the runbook."}]}},
+            {"say": "The fix is being prepared. You land it."}
+          ]
+        },
+        {
+          "who": "Reliability Engineer",
+          "do": [
+            {"commit": "config/limits.json", "content": "{ \"connections\": 50 }\n"},
+            {"call": "armada_submit_result", "with": {"status": "complete", "summary": "Raised the limit to 50."}},
+            {"say": "Done."}
+          ]
+        },
+        {
+          "who": "Reliability Reviewer",
+          "do": [
+            {"call": "armada_submit_verdict", "with": {"verdict": "PASS", "correctness": "Read config/limits.json and compared it with the request: the limit is 50 again.", "blastRadius": "The change touches config/limits.json and nothing that reads it behaves differently.", "sourceFidelity": "The request asks for this one change. The diff holds it and nothing that was not asked for.", "evidence": {"checksRun": ["git show --stat"], "inspectedFiles": ["config/limits.json"]}}},
+            {"say": "Passed."}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "A person lands it",
+      "decide": {"kind": "proposal", "contains": null, "option": "approve"},
+      "parts": []
+    },
+    {
+      "title": "The incident is written up",
+      "ask": "Reliability Lead",
+      "text": "It is landed. Write it up.",
+      "answer": "The report is filed.",
+      "parts": [
+        {
+          "who": "Reliability Lead",
+          "do": [
+            {"call": "file_report", "with": {"kind": "Incident", "health": "Healthy", "audience": "Owner", "title": "Payments failed from 02:10 to 02:55", "body": "Users saw 12 percent of payments fail. The release of 02:05 lowered the connection limit to 5. Raising it to 50 stopped it. A check now refuses values under 20."}},
+            {"say": "The report is filed."}
+          ]
+        }
+      ]
+    }
+  ],
+  "end": {
+    "missions": {"Investigator": 1, "Reliability Engineer": 1, "Reliability Reviewer": 1},
+    "wakes": {"Acted": 2},
+    "reports": ["Payments failed from 02:10 to 02:55"]
+  }
+}

@@ -18830,7 +18830,19 @@
         "Save as JSON": "Guardar como JSON",
         "Share as JSON": "Compartir como JSON",
         "{count, plural, one {Show one more with nothing in this time} other {Show # more with nothing in this time}}": "{count, plural, one {Mostrar uno más sin nada en este tiempo} other {Mostrar # más sin nada en este tiempo}}",
-        "Hide those with nothing in this time": "Ocultar los que no tienen nada en este tiempo"
+        "Hide those with nothing in this time": "Ocultar los que no tienen nada en este tiempo",
+        "Release desk": "Mesa de publicaciones",
+        "Says what is ready to ship, prepares releases, and follows what was published. A person starts and approves each one.": "Dice qué está listo para publicarse, prepara las versiones y sigue lo publicado. Una persona inicia y aprueba cada una.",
+        "Support desk": "Mesa de soporte",
+        "Sorts incoming issues, finds the ones that repeat, and drafts replies for you to approve.": "Clasifica las incidencias que llegan, encuentra las repetidas y redacta respuestas para que las apruebes.",
+        "Watcher": "Vigilante",
+        "Checks what you name on a schedule, stays quiet while nothing changes, and tells you when something does.": "Comprueba lo que indiques según un calendario, guarda silencio mientras nada cambia y te avisa cuando algo cambia.",
+        "Research lead": "Responsable de investigación",
+        "Gives a question to several researchers, settles what they disagree on, and answers with one report and its sources.": "Plantea una pregunta a varios investigadores, resuelve en qué discrepan y responde con un informe y sus fuentes.",
+        "Site reliability": "Fiabilidad del sitio",
+        "Answers for keeping services up. Decides what an incident needs and tells you what happened.": "Responde de que los servicios funcionen. Decide qué necesita un incidente y te cuenta qué pasó.",
+        "Chief of staff": "Jefe de gabinete",
+        "Reads across your organizations, tells you what matters today in one brief, and starts nothing.": "Lee lo que hacen tus organizaciones, te dice qué importa hoy en un resumen y no inicia nada."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -37133,7 +37145,19 @@
         "Save as JSON": "保存为 JSON",
         "Share as JSON": "以 JSON 分享",
         "{count, plural, one {Show one more with nothing in this time} other {Show # more with nothing in this time}}": "{count, plural, other {显示另外 # 个这段时间没有内容的}}",
-        "Hide those with nothing in this time": "隐藏这段时间没有内容的"
+        "Hide those with nothing in this time": "隐藏这段时间没有内容的",
+        "Release desk": "发布台",
+        "Says what is ready to ship, prepares releases, and follows what was published. A person starts and approves each one.": "说明哪些内容可以发布，准备发布并跟踪已发布的内容。每次发布都由人启动和批准。",
+        "Support desk": "支持台",
+        "Sorts incoming issues, finds the ones that repeat, and drafts replies for you to approve.": "对收到的问题分类，找出重复的问题，并起草回复供你批准。",
+        "Watcher": "观察员",
+        "Checks what you name on a schedule, stays quiet while nothing changes, and tells you when something does.": "按计划检查你指定的内容，没有变化时保持安静，有变化时告诉你。",
+        "Research lead": "研究负责人",
+        "Gives a question to several researchers, settles what they disagree on, and answers with one report and its sources.": "把一个问题交给多名研究员，解决他们的分歧，并用一份附来源的报告作答。",
+        "Site reliability": "站点可靠性",
+        "Answers for keeping services up. Decides what an incident needs and tells you what happened.": "负责保持服务正常运行。决定事件需要什么，并告诉你发生了什么。",
+        "Chief of staff": "幕僚长",
+        "Reads across your organizations, tells you what matters today in one brief, and starts nothing.": "阅读你所有组织的情况，用一份简报告诉你今天什么重要，不启动任何工作。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -55407,7 +55431,19 @@
         "Save as JSON": "另存為 JSON",
         "Share as JSON": "以 JSON 分享",
         "{count, plural, one {Show one more with nothing in this time} other {Show # more with nothing in this time}}": "{count, plural, other {顯示另外 # 個這段時間沒有內容的}}",
-        "Hide those with nothing in this time": "隱藏這段時間沒有內容的"
+        "Hide those with nothing in this time": "隱藏這段時間沒有內容的",
+        "Release desk": "發布台",
+        "Says what is ready to ship, prepares releases, and follows what was published. A person starts and approves each one.": "說明哪些內容可以發布，準備發布並追蹤已發布的內容。每次發布都由人啟動和核准。",
+        "Support desk": "支援台",
+        "Sorts incoming issues, finds the ones that repeat, and drafts replies for you to approve.": "將收到的問題分類，找出重複的問題，並草擬回覆供你核准。",
+        "Watcher": "觀察員",
+        "Checks what you name on a schedule, stays quiet while nothing changes, and tells you when something does.": "依排程檢查你指定的內容，沒有變化時保持安靜，有變化時告訴你。",
+        "Research lead": "研究負責人",
+        "Gives a question to several researchers, settles what they disagree on, and answers with one report and its sources.": "把一個問題交給多名研究員，解決他們的分歧，並以一份附來源的報告回答。",
+        "Site reliability": "網站可靠性",
+        "Answers for keeping services up. Decides what an incident needs and tells you what happened.": "負責維持服務正常運作。決定事件需要什麼，並告訴你發生了什麼。",
+        "Chief of staff": "幕僚長",
+        "Reads across your organizations, tells you what matters today in one brief, and starts nothing.": "閱讀你所有組織的情況，用一份簡報告訴你今天什麼重要，不啟動任何工作。"
       },
       "sections": {}
     },
@@ -73662,7 +73698,19 @@
         "Save as JSON": "另存為 JSON",
         "Share as JSON": "以 JSON 分享",
         "{count, plural, one {Show one more with nothing in this time} other {Show # more with nothing in this time}}": "{count, plural, other {顯示另外 # 個呢段時間冇內容嘅}}",
-        "Hide those with nothing in this time": "隱藏呢段時間冇內容嘅"
+        "Hide those with nothing in this time": "隱藏呢段時間冇內容嘅",
+        "Release desk": "發布台",
+        "Says what is ready to ship, prepares releases, and follows what was published. A person starts and approves each one.": "話你知有咩可以發布，準備發布同跟進已發布嘅內容。每次發布都由人啟動同批准。",
+        "Support desk": "支援台",
+        "Sorts incoming issues, finds the ones that repeat, and drafts replies for you to approve.": "將收到嘅問題分類，搵出重複嘅問題，同埋草擬回覆畀你批准。",
+        "Watcher": "觀察員",
+        "Checks what you name on a schedule, stays quiet while nothing changes, and tells you when something does.": "按時間表檢查你指定嘅嘢，冇變就唔出聲，有變就話你知。",
+        "Research lead": "研究負責人",
+        "Gives a question to several researchers, settles what they disagree on, and answers with one report and its sources.": "將一個問題交畀幾個研究員，解決佢哋嘅分歧，用一份附來源嘅報告回答。",
+        "Site reliability": "網站可靠性",
+        "Answers for keeping services up. Decides what an incident needs and tells you what happened.": "負責保持服務正常運作。決定事件需要啲咩，同埋話你知發生咗咩事。",
+        "Chief of staff": "幕僚長",
+        "Reads across your organizations, tells you what matters today in one brief, and starts nothing.": "睇晒你所有組織嘅情況，用一份簡報話你知今日有咩重要，唔會啟動任何工作。"
       },
       "sections": {}
     },
@@ -91924,7 +91972,19 @@
         "Save as JSON": "JSON として保存",
         "Share as JSON": "JSON で共有",
         "{count, plural, one {Show one more with nothing in this time} other {Show # more with nothing in this time}}": "{count, plural, other {この期間に何もないものをあと # 件表示}}",
-        "Hide those with nothing in this time": "この期間に何もないものを隠す"
+        "Hide those with nothing in this time": "この期間に何もないものを隠す",
+        "Release desk": "リリースデスク",
+        "Says what is ready to ship, prepares releases, and follows what was published. A person starts and approves each one.": "出荷できるものを伝え、リリースを準備し、公開後を追います。開始と承認は毎回、人が行います。",
+        "Support desk": "サポートデスク",
+        "Sorts incoming issues, finds the ones that repeat, and drafts replies for you to approve.": "届いた課題を仕分けし、重複を見つけ、あなたが承認する返信の下書きを作ります。",
+        "Watcher": "ウォッチャー",
+        "Checks what you name on a schedule, stays quiet while nothing changes, and tells you when something does.": "指定されたものを定期的に確認し、変化がなければ静かにし、変化があれば知らせます。",
+        "Research lead": "リサーチリード",
+        "Gives a question to several researchers, settles what they disagree on, and answers with one report and its sources.": "1 つの質問を複数のリサーチャーに渡し、意見の違いを解決し、出典付きのレポートで答えます。",
+        "Site reliability": "サイト信頼性",
+        "Answers for keeping services up. Decides what an incident needs and tells you what happened.": "サービスを動かし続ける責任を負います。インシデントに必要なことを決め、何が起きたかを伝えます。",
+        "Chief of staff": "チーフオブスタッフ",
+        "Reads across your organizations, tells you what matters today in one brief, and starts nothing.": "すべての組織の状況を読み、今日大事なことを 1 つのブリーフで伝えます。作業は開始しません。"
       },
       "sections": {}
     },
@@ -110183,7 +110243,19 @@
         "Save as JSON": "Als JSON speichern",
         "Share as JSON": "Als JSON teilen",
         "{count, plural, one {Show one more with nothing in this time} other {Show # more with nothing in this time}}": "{count, plural, one {Einen weiteren ohne Werte in dieser Zeit zeigen} other {# weitere ohne Werte in dieser Zeit zeigen}}",
-        "Hide those with nothing in this time": "Die ohne Werte in dieser Zeit ausblenden"
+        "Hide those with nothing in this time": "Die ohne Werte in dieser Zeit ausblenden",
+        "Release desk": "Release-Desk",
+        "Says what is ready to ship, prepares releases, and follows what was published. A person starts and approves each one.": "Sagt, was ausgeliefert werden kann, bereitet Releases vor und verfolgt das Veröffentlichte. Eine Person startet und genehmigt jedes Release.",
+        "Support desk": "Support-Desk",
+        "Sorts incoming issues, finds the ones that repeat, and drafts replies for you to approve.": "Sortiert eingehende Issues, findet die doppelten und entwirft Antworten, die du genehmigst.",
+        "Watcher": "Beobachter",
+        "Checks what you name on a schedule, stays quiet while nothing changes, and tells you when something does.": "Prüft nach Zeitplan, was du nennst, bleibt still, solange sich nichts ändert, und meldet sich, wenn sich etwas ändert.",
+        "Research lead": "Recherche-Lead",
+        "Gives a question to several researchers, settles what they disagree on, and answers with one report and its sources.": "Gibt eine Frage an mehrere Rechercheure, klärt, worin sie sich widersprechen, und antwortet mit einem Bericht samt Quellen.",
+        "Site reliability": "Zuverlässigkeit",
+        "Answers for keeping services up. Decides what an incident needs and tells you what happened.": "Steht dafür ein, dass die Dienste laufen. Entscheidet, was ein Vorfall braucht, und berichtet dir, was passiert ist.",
+        "Chief of staff": "Stabschef",
+        "Reads across your organizations, tells you what matters today in one brief, and starts nothing.": "Liest über alle deine Organisationen hinweg, sagt dir in einem Briefing, was heute wichtig ist, und startet nichts."
       },
       "sections": {}
     },
@@ -128440,7 +128512,19 @@
         "Save as JSON": "Enregistrer en JSON",
         "Share as JSON": "Partager en JSON",
         "{count, plural, one {Show one more with nothing in this time} other {Show # more with nothing in this time}}": "{count, plural, one {Afficher un autre sans rien pendant cette période} other {Afficher # autres sans rien pendant cette période}}",
-        "Hide those with nothing in this time": "Masquer ceux sans rien pendant cette période"
+        "Hide those with nothing in this time": "Masquer ceux sans rien pendant cette période",
+        "Release desk": "Bureau des versions",
+        "Says what is ready to ship, prepares releases, and follows what was published. A person starts and approves each one.": "Dit ce qui est prêt à être livré, prépare les versions et suit ce qui a été publié. Une personne lance et approuve chacune.",
+        "Support desk": "Bureau d'assistance",
+        "Sorts incoming issues, finds the ones that repeat, and drafts replies for you to approve.": "Trie les tickets reçus, repère les doublons et rédige des réponses que vous approuvez.",
+        "Watcher": "Veilleur",
+        "Checks what you name on a schedule, stays quiet while nothing changes, and tells you when something does.": "Vérifie ce que vous indiquez selon un calendrier, reste silencieux tant que rien ne change et vous prévient quand quelque chose change.",
+        "Research lead": "Responsable de recherche",
+        "Gives a question to several researchers, settles what they disagree on, and answers with one report and its sources.": "Confie une question à plusieurs chercheurs, tranche leurs désaccords et répond par un rapport avec ses sources.",
+        "Site reliability": "Fiabilité des services",
+        "Answers for keeping services up. Decides what an incident needs and tells you what happened.": "Répond de la disponibilité des services. Décide de ce que demande un incident et vous dit ce qui s'est passé.",
+        "Chief of staff": "Chef de cabinet",
+        "Reads across your organizations, tells you what matters today in one brief, and starts nothing.": "Lit ce que font toutes vos organisations, vous dit en une note ce qui compte aujourd'hui et ne lance rien."
       },
       "sections": {}
     },
@@ -146697,7 +146781,19 @@
         "Save as JSON": "Salva come JSON",
         "Share as JSON": "Condividi come JSON",
         "{count, plural, one {Show one more with nothing in this time} other {Show # more with nothing in this time}}": "{count, plural, one {Mostra un altro senza nulla in questo periodo} other {Mostra altri # senza nulla in questo periodo}}",
-        "Hide those with nothing in this time": "Nascondi quelli senza nulla in questo periodo"
+        "Hide those with nothing in this time": "Nascondi quelli senza nulla in questo periodo",
+        "Release desk": "Ufficio rilasci",
+        "Says what is ready to ship, prepares releases, and follows what was published. A person starts and approves each one.": "Dice che cosa è pronto per il rilascio, prepara i rilasci e segue ciò che è stato pubblicato. Una persona avvia e approva ciascuno.",
+        "Support desk": "Ufficio supporto",
+        "Sorts incoming issues, finds the ones that repeat, and drafts replies for you to approve.": "Smista le segnalazioni in arrivo, trova quelle ripetute e prepara risposte da approvare.",
+        "Watcher": "Osservatore",
+        "Checks what you name on a schedule, stays quiet while nothing changes, and tells you when something does.": "Controlla a intervalli ciò che indichi, resta in silenzio finché non cambia nulla e ti avvisa quando qualcosa cambia.",
+        "Research lead": "Responsabile ricerca",
+        "Gives a question to several researchers, settles what they disagree on, and answers with one report and its sources.": "Affida una domanda a più ricercatori, risolve i punti su cui sono in disaccordo e risponde con un rapporto e le sue fonti.",
+        "Site reliability": "Affidabilità dei servizi",
+        "Answers for keeping services up. Decides what an incident needs and tells you what happened.": "Risponde del funzionamento dei servizi. Decide che cosa serve a un incidente e ti racconta che cosa è successo.",
+        "Chief of staff": "Capo di gabinetto",
+        "Reads across your organizations, tells you what matters today in one brief, and starts nothing.": "Legge ciò che fanno tutte le tue organizzazioni, ti dice in una nota che cosa conta oggi e non avvia nulla."
       },
       "sections": {}
     }

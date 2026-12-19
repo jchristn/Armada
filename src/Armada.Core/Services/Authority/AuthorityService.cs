@@ -188,7 +188,7 @@ namespace Armada.Core.Services.Authority
                 coverage = await CoverAsync(employee, needs, token).ConfigureAwait(false);
                 facts.Target = needs.Target;
                 facts.IsFreeze = act.Name == AuthorityNeedsReader.FreezeTool;
-                facts.IsDutyTool = IsDutyTool(employee, act.Name);
+                facts.IsDutyTool = IsDutyTool(employee, act.Name) || await OwnNoteActs.IsAsync(_Database, employee, act, token).ConfigureAwait(false);
                 facts.Directs = employee.Directs;
                 facts.Coverage = coverage.State;
                 facts.PersonBehindCan = await PersonBehindCanAsync(actor, employee.TenantId, requirement!.Level, needs.Demands.Select(d => d.Kind).ToList(), token).ConfigureAwait(false);

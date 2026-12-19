@@ -7,6 +7,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Resources\UsageSelectionMessages.json" LogicalName="Armada.Core.UsageSelectionMessages.json" />
     <EmbeddedResource Include="..\..\examples\employee-templates\*.md" LogicalName="Armada.Core.EmployeeTemplates.%(Filename).md" />
+    <EmbeddedResource Include="..\..\examples\organizations\**\manifest.yaml" LogicalName="Armada.Core.Organizations/%(RecursiveDir)manifest.yaml" />
     <EmbeddedResource Include="Prompts\employee-improvements.json" />
     <EmbeddedResource Include="Prompts\employee-briefs.json" />
     <EmbeddedResource Include="Prompts\employee-briefs-v1.json" />

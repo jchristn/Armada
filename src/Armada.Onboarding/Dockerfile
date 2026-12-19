@@ -26,6 +26,7 @@ RUN dotnet restore src/Armada.Onboarding/Armada.Onboarding.csproj
 # Build. The portal build output goes in portal/dist, which the project publishes to /app/portal.
 COPY src/Armada.Core/ src/Armada.Core/
 COPY examples/employee-templates/ examples/employee-templates/
+COPY examples/organizations/ examples/organizations/
 COPY src/Armada.Client/ src/Armada.Client/
 COPY src/Armada.Onboarding/ src/Armada.Onboarding/
 RUN rm -rf src/Armada.Onboarding/portal
