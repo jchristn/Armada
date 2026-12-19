@@ -38,6 +38,7 @@ namespace Armada.Server
                     id = change.Id, state = change.State.ToString(), askerEmployeeId = change.AskerEmployeeId, employeeId = change.EmployeeId, lineageId = change.LineageId
                 })
             };
+            components.AgentTasks.StopConsult = components.Consults.StopAsync;
             components.AgentMessages = new AgentMessageService(components.Database, lineages, components.Logging)
             {
                 Turns = components.AgentTasks.Turns,

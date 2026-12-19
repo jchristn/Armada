@@ -79,12 +79,13 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
-        public async Task<bool> ExistsSinceAsync(GuardEnum guard, string? employeeId, DateTime sinceUtc, CancellationToken token = default)
+        public async Task<bool> ExistsSinceAsync(GuardEnum guard, string? employeeId, DateTime sinceUtc, string? subject = null, CancellationToken token = default)
         {
-            return await _Sql.ScalarLongAsync("SELECT COUNT(*) FROM guard_events WHERE guard = @guard AND employee_id = @employee_id AND created_utc >= @since;", cmd =>
+            return await _Sql.ScalarLongAsync("SELECT COUNT(*) FROM guard_events WHERE guard = @guard AND employee_id = @employee_id AND created_utc >= @since" + (subject == null ? "" : " AND subject = @subject") + ";", cmd =>
             {
                 _Sql.Add(cmd, "@guard", guard.ToString());
                 _Sql.Add(cmd, "@employee_id", employeeId);
+                if (subject != null) _Sql.Add(cmd, "@subject", subject);
                 _Sql.AddDate(cmd, "@since", sinceUtc);
             }, token).ConfigureAwait(false) > 0;
         }

@@ -105,7 +105,7 @@ namespace Armada.Core.Services
                 Detail = "The organization opened " + used + " lineages by itself today and its limit is " + guard.Limit + ". It opens no more until the day ends (UTC)."
             };
             // The first refusal of the day is the trip; the others repeat it.
-            if (!await _Database.GuardEvents.ExistsSinceAsync(GuardEnum.RootsOpened, rootEmployeeId, today, token).ConfigureAwait(false)) await WriteAsync(trip, token).ConfigureAwait(false);
+            if (!await _Database.GuardEvents.ExistsSinceAsync(GuardEnum.RootsOpened, rootEmployeeId, today, null, token).ConfigureAwait(false)) await WriteAsync(trip, token).ConfigureAwait(false);
             throw new GuardTrippedException(trip);
         }
 
@@ -287,9 +287,10 @@ namespace Armada.Core.Services
             Lineage? lineage = String.IsNullOrEmpty(check.LineageId) ? null : await _Database.Lineages.ReadAsync(check.LineageId, token).ConfigureAwait(false);
             GuardSettings limits = await Policy.EffectiveAsync(check.TenantId, check.EmployeeId, lineage?.RootLineageId, token).ConfigureAwait(false);
             GuardLimitSettings limit = GuardSettingCatalog.Read(limits, setting);
-            if (!limit.Enabled || !(check.Always || rule.Trips(limit.Limit, check.Used))) return null;
-            GuardEvent trip = Trip(check, rule, limit.Limit, lineage?.RootLineageId, GuardSettingCatalog.Find(setting)!.Unit);
-            bool repeated = check.OncePerSinceUtc.HasValue && await _Database.GuardEvents.ExistsSinceAsync(check.Guard, check.EmployeeId, check.OncePerSinceUtc.Value, token).ConfigureAwait(false);
+            long bound = check.OwnLimit < limit.Limit ? check.OwnLimit.Value : limit.Limit;
+            if (!limit.Enabled || !(check.Always || rule.Trips(bound, check.Used))) return null;
+            GuardEvent trip = Trip(check, rule, bound, lineage?.RootLineageId, GuardSettingCatalog.Find(setting)!.Unit);
+            bool repeated = check.OncePerSinceUtc.HasValue && await _Database.GuardEvents.ExistsSinceAsync(check.Guard, check.EmployeeId, check.OncePerSinceUtc.Value, check.Subject, token).ConfigureAwait(false);
             if (repeated)
             {
                 LineageTelemetry.Tripped(trip);

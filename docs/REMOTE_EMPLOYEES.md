@@ -13,6 +13,7 @@ Exposing an employee over A2A (its Agent Card, `/employees/{id}/exposure`) is de
 
 A peer has a name, a scope and rates. Its scope names the employees it may address, by ID or name, and the duties it
 may ask for. A peer whose scope is empty reaches no one. Its rates default to 60 tasks an hour, 5 at once and 500 a day.
+The guard `InboundPeerRate` ([GUARDS.md](GUARDS.md)) bounds every peer, so the stricter of the two holds.
 
 ```
 armada a2a peer add partner --duty Judge --per-hour 20

@@ -46,11 +46,15 @@ with `get_consult` only.
 | `Answered` | `AnswerText` has the answer |
 | `Unanswered` | The consult time ran out, and the answering turn was stopped |
 | `Failed` | The turn failed, or the Admiral restarted. `ErrorText` says why |
-| `Cancelled` | A person stopped the answering turn |
+| `Cancelled` | Somebody stopped the answering turn, or cancelled the task of the consult |
 
 Only Claude Code and Codex can be held to reading, so an employee takes consults only when one of those captains may run
 it. On a hosted Admiral the captain has to run on a Harbor. Otherwise the answer is `ConsultUnsupported`: send a message
 instead.
+
+A consult of a [remote employee](REMOTE_EMPLOYEES.md) is a task at its agent: Armada sends the question and its references and
+runs no turn. The asker needs the authority `ConsultOutside` for that employee (`AuthorityRequired` without it), and an agent
+that takes no work now answers `RemoteUnavailable`.
 
 The answering turn needs a free slot on a captain. When the asker holds the only slot there is, the consult waits until the
 asker's turn ends, and the answer comes as a ticket. Give the captain more slots or add another captain to get answers

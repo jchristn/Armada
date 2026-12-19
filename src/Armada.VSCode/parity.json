@@ -617,14 +617,6 @@
     },
     {
       "kind": "tab",
-      "key": "Activity:signals",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V5",
-      "notes": "Signals"
-    },
-    {
-      "kind": "tab",
       "key": "Activity:tasks",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -1105,6 +1097,14 @@
     },
     {
       "kind": "api",
+      "key": "answerEscalation",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Escalations and disputes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "answerInboxItem",
       "status": "implemented",
       "surface": "command:armada.inbox.approve",
@@ -1337,11 +1337,27 @@
     },
     {
       "kind": "api",
+      "key": "clearBudget",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Budgets (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "clearCaptainLogin",
       "status": "implemented",
       "surface": "command:armada.resource.edit",
       "milestone": "V1",
       "notes": "Runtime logins (1.6.0): the captain edit form's Runtime login select; Host default login sends an explicit null LoginId (captain spec update), the same request as clearCaptainLogin"
+    },
+    {
+      "kind": "api",
+      "key": "clearGuardLimit",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Guards (2.0.0)"
     },
     {
       "kind": "api",
@@ -1689,6 +1705,14 @@
     },
     {
       "kind": "api",
+      "key": "decideDispute",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Escalations and disputes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "deleteBatteryPack",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -1985,14 +2009,6 @@
     },
     {
       "kind": "api",
-      "key": "deleteSignalsBatch",
-      "status": "not-applicable",
-      "surface": "",
-      "milestone": "",
-      "notes": "Bulk delete: the tree views allow selecting several records and delete each through the single delete"
-    },
-    {
-      "kind": "api",
       "key": "deleteSkill",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2121,11 +2137,27 @@
     },
     {
       "kind": "api",
+      "key": "dismissInboxNotices",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Escalations and disputes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "dispatchMission",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Missions"
+    },
+    {
+      "kind": "api",
+      "key": "disposeFinding",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -2273,11 +2305,27 @@
     },
     {
       "kind": "api",
+      "key": "enumerateBudgets",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Budgets (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateCliPermissionRules",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "CLI tool permissions; the same records through listCliPermissionRules"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateConsults",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -2310,6 +2358,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Deployments; the same records through listDeployments"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateDisputes",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Escalations and disputes (2.0.0)"
     },
     {
       "kind": "api",
@@ -2353,11 +2409,27 @@
     },
     {
       "kind": "api",
+      "key": "enumerateEscalations",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Escalations and disputes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateExecutives",
       "status": "implemented",
       "surface": "command:armada.executive.pick",
       "milestone": "AG-2.41",
       "notes": "Executives: the picker, a page at a time"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateFindings",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -2390,6 +2462,14 @@
       "surface": "view:armadaNav",
       "milestone": "AG-2.41",
       "notes": "Lineages and freezes (2.0.0): the frozen status bar item; the list is the embedded Server > Guards page"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateGuardEvents",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Guards (2.0.0)"
     },
     {
       "kind": "api",
@@ -2446,6 +2526,22 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Memories; the same records through listMemories"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateMessageThreads",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Consults and messages"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateMessages",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -2825,6 +2921,14 @@
     },
     {
       "kind": "api",
+      "key": "getBudget",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Budgets (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getCaptain",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2929,6 +3033,14 @@
     },
     {
       "kind": "api",
+      "key": "getConsult",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Consults and messages"
+    },
+    {
+      "kind": "api",
       "key": "getConversation",
       "status": "implemented",
       "surface": "view:armadaConversations",
@@ -2961,6 +3073,14 @@
     },
     {
       "kind": "api",
+      "key": "getDispute",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Escalations and disputes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getDock",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2974,6 +3094,14 @@
       "surface": "command:armada.home",
       "milestone": "",
       "notes": "Status / Health"
+    },
+    {
+      "kind": "api",
+      "key": "getEffectiveGuards",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Guards (2.0.0)"
     },
     {
       "kind": "api",
@@ -3065,6 +3193,14 @@
     },
     {
       "kind": "api",
+      "key": "getEscalation",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Escalations and disputes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getEvent",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -3086,6 +3222,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Stage outcomes and failure-cause rules"
+    },
+    {
+      "kind": "api",
+      "key": "getFinding",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -3150,6 +3294,14 @@
       "surface": "view:armadaNav",
       "milestone": "V1",
       "notes": "Reliability (1.5.0): dashboard Reliability, Battery Runs and mission pages in editor tabs"
+    },
+    {
+      "kind": "api",
+      "key": "getGuards",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Guards (2.0.0)"
     },
     {
       "kind": "api",
@@ -3233,6 +3385,14 @@
     },
     {
       "kind": "api",
+      "key": "getLineageRetrospective",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Lineages and freezes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getManifestApply",
       "status": "not-applicable",
       "surface": "",
@@ -3254,6 +3414,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Merge Queue"
+    },
+    {
+      "kind": "api",
+      "key": "getMessageThread",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -3598,14 +3766,6 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Settings"
-    },
-    {
-      "kind": "api",
-      "key": "getSignal",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "",
-      "notes": "Signals"
     },
     {
       "kind": "api",
@@ -4473,14 +4633,6 @@
     },
     {
       "kind": "api",
-      "key": "listSignals",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "",
-      "notes": "Signals"
-    },
-    {
-      "kind": "api",
       "key": "listSkills",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4633,14 +4785,6 @@
     },
     {
       "kind": "api",
-      "key": "markSignalRead",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "",
-      "notes": "Signals"
-    },
-    {
-      "kind": "api",
       "key": "markUpgradeReportSeen",
       "status": "not-applicable",
       "surface": "",
@@ -4694,6 +4838,14 @@
       "surface": "command:armada.vessel.openWorkspace",
       "milestone": "",
       "notes": "Workspace"
+    },
+    {
+      "kind": "api",
+      "key": "passUpEscalation",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Escalations and disputes (2.0.0)"
     },
     {
       "kind": "api",
@@ -5001,6 +5153,14 @@
     },
     {
       "kind": "api",
+      "key": "reopenFinding",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Consults and messages"
+    },
+    {
+      "kind": "api",
       "key": "reorderObjectives",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -5305,11 +5465,19 @@
     },
     {
       "kind": "api",
-      "key": "sendSignal",
-      "status": "implemented",
-      "surface": "view:armadaNav",
+      "key": "sendMessage",
+      "status": "planned",
+      "surface": "",
       "milestone": "",
-      "notes": "Signals"
+      "notes": "Consults and messages"
+    },
+    {
+      "kind": "api",
+      "key": "setBudget",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Budgets (2.0.0)"
     },
     {
       "kind": "api",
@@ -5353,6 +5521,14 @@
     },
     {
       "kind": "api",
+      "key": "setGuardLimit",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Guards (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "setOfficeMember",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -5390,6 +5566,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Vessel Health"
+    },
+    {
+      "kind": "api",
+      "key": "settleFreeze",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Lineages and freezes (2.0.0)"
     },
     {
       "kind": "api",
@@ -5862,6 +6046,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Deployments"
+    },
+    {
+      "kind": "api",
+      "key": "verifyFinding",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",

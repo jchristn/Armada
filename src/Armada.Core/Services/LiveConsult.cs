@@ -1,6 +1,7 @@
 namespace Armada.Core.Services
 {
     using System;
+    using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Models;
 
@@ -11,6 +12,7 @@ namespace Armada.Core.Services
     internal sealed class LiveConsult
     {
         private readonly object _Lock = new object();
+        private readonly CancellationTokenSource _Stop = new CancellationTokenSource();
         private bool _Finished = false;
         private bool _Ticketed = false;
 
@@ -25,6 +27,16 @@ namespace Armada.Core.Services
         internal string AnswererName { get; }
 
         internal Task Work { get; set; } = Task.CompletedTask;
+
+        internal CancellationToken Stopped => _Stop.Token;
+
+        internal string? StopReason { get; private set; } = null;
+
+        internal Task StopAsync(string reason)
+        {
+            StopReason ??= reason;
+            return _Stop.CancelAsync();
+        }
 
         /// <summary>
         /// The asker stops waiting. True when the answer has to come as a ticket.

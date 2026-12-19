@@ -162,6 +162,15 @@ namespace Test.Shared.Suites.Services
             AssertEqual(3, refusals.Count, "each refusal is audited");
             AssertTrue(refusals.All(a => a.PeerId == peer.Id && a.ErrorCode == "SlowDown"));
             AssertNotNull(Armada.Core.Errors.ErrorCodeRegistry.Find("SlowDown"), "a registered code");
+            List<GuardEvent> trips = (await rig.Db.GuardEvents.EnumeratePageAsync(new EnumerationQuery(), new ScopedEnumerationFilter(), new GuardEventCriteria { Guard = GuardEnum.InboundPeerRate })).Objects;
+            AssertEqual(1, trips.Count, "the refusals of one hour are one trip of the guard; the plan's limit is no guard");
+            AssertEqual(peer.Id, trips[0].Subject);
+            AssertEqual(2L, trips[0].Limit, "the peer's own rate, which was stricter");
+
+            await rig.Db.Tenants.UpsertEntitlementsAsync(new TenantEntitlements { TenantId = EmployeeFixture.TenantA });
+            AssertTrue((await rig.Peers.AdmitAsync(peer, judge, DutyEnum.Judge)).Allowed);
+            rig.Settings.Guards.InboundPeerRate = new GuardLimitSettings(2);
+            AssertEqual("SlowDown", (await rig.Peers.AdmitAsync(peer, judge, DutyEnum.Judge)).Code, "a stricter guard bounds every peer");
         }
 
         private static async Task LineageAsync(Rig rig)
@@ -240,6 +249,8 @@ namespace Test.Shared.Suites.Services
 
             internal Armada.Core.Database.DatabaseDriver Db => Fx.Db;
 
+            internal ArmadaSettings Settings { get; } = new ArmadaSettings();
+
             internal PeerService Peers { get; }
 
             internal Armada.Core.Services.Interfaces.ISecretStore Vault { get; }
@@ -250,7 +261,7 @@ namespace Test.Shared.Suites.Services
                 LoggingModule logging = new LoggingModule();
                 logging.Settings.EnableConsole = false;
                 Vault = RemoteVault.Store(fx.Db);
-                Peers = new PeerService(fx.Db, Vault, new LineageContext(fx.Db, new ArmadaSettings(), logging), logging);
+                Peers = new PeerService(fx.Db, Vault, new LineageContext(fx.Db, Settings, logging), logging);
             }
 
             internal async Task<Employee> HireAsync(string name, DutyEnum duty)

@@ -1530,7 +1530,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-562 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+578 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -2004,14 +2004,6 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `get_agent_task` | `GET /api/v1/agent-tasks/{id}` | `id` |  | Authenticated |
 | `cancel_agent_task` | `POST /api/v1/agent-tasks/{id}/cancel` | `id` |  | Authenticated |
 
-### A2A
-
-| Command | Route | Fields | Body | Who |
-|---|---|---|---|---|
-| `set_employee_exposure` | `PUT /api/v1/employees/{id}/exposure` | `id` | `EmployeeExposureRequest` | Authenticated |
-| `list_a2a_signing_keys` | `GET /api/v1/a2a/signing-keys` |  |  | TenantAdmin |
-| `rotate_a2a_signing_key` | `POST /api/v1/a2a/signing-keys/rotate` |  |  | TenantAdmin |
-
 ### Escalations
 
 | Command | Route | Fields | Body | Who |
@@ -2035,6 +2027,14 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `dispose_finding` | `POST /api/v1/findings/{id}/dispose` | `id` | `FindingDisposeRequest` | Authenticated |
 | `verify_finding` | `POST /api/v1/findings/{id}/verify` | `id` | `FindingVerifyRequest` | Authenticated |
 | `reopen_finding` | `POST /api/v1/findings/{id}/reopen` | `id` | `FindingVerifyRequest` | Authenticated |
+
+### A2A
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `set_employee_exposure` | `PUT /api/v1/employees/{id}/exposure` | `id` | `EmployeeExposureRequest` | Authenticated |
+| `list_a2a_signing_keys` | `GET /api/v1/a2a/signing-keys` |  |  | TenantAdmin |
+| `rotate_a2a_signing_key` | `POST /api/v1/a2a/signing-keys/rotate` |  |  | TenantAdmin |
 
 ### Budgets
 

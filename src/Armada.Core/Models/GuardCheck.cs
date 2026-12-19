@@ -54,6 +54,11 @@ namespace Armada.Core.Models
         public string? ThreadId { get; set; } = null;
 
         /// <summary>
+        /// A stricter limit set on the subject itself, such as a peer's own rate, or null.
+        /// </summary>
+        public long? OwnLimit { get; set; } = null;
+
+        /// <summary>
         /// What happened in a sentence, or null for the guard's own words.
         /// </summary>
         public string? Detail { get; set; } = null;

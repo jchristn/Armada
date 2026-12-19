@@ -53,6 +53,7 @@ namespace Test.Shared.Suites.Services
                 Case("cancel_reaches_agent", "Cancelling a question, or the stage a remote employee has, cancels the task at the agent", TestTags.Positive, CancelReachesAgentAsync),
                 Case("consult_outside", "Sending work to a remote employee needs ConsultOutside for it, and an unavailable one refuses with RemoteUnavailable", TestTags.Negative, ConsultOutsideAsync),
                 Case("question_task", "A question to a remote report is sent to its agent and its task completes with the wrapped answer", TestTags.Positive, QuestionAsync),
+                Case("consult_remote", "A consult of a remote employee is a task at its agent: it needs ConsultOutside, comes back as the answer, and cancelling its task ends both", TestTags.Positive, ConsultRemoteAsync),
                 Case("tree_guards", "Hiring a remote employee goes through the hiring service: a manager at the Span limit or one at the TreeDepth limit is refused, for an added agent and an accepted draft", TestTags.Negative, TreeGuardsAsync),
                 Case("announcement_lifetime", "A peer's announcement makes a draft a person accepts into a tree, a renewal keeps it, and a lapsed one is unavailable", TestTags.Positive, AnnouncementAsync),
                 Case("remote_stage", "A stage of a remote employee goes to its agent and completes with the wrapped report; an unavailable one waits with RemoteUnavailable", TestTags.Positive, RemoteStageAsync),
@@ -249,6 +250,45 @@ namespace Test.Shared.Suites.Services
             await rig.Db.RemoteAgents.UpdateAsync(stored);
             AssertEqual("RemoteUnavailable", (await sender.RefuseAsync(rig.Fx.Admin, remote.Employee, default))?.Code);
             AssertNotNull(Armada.Core.Errors.ErrorCodeRegistry.Find("RemoteUnavailable"), "a registered code");
+        }
+
+        private static async Task ConsultRemoteAsync(Rig rig)
+        {
+            using StandInRemoteAgent agent = await StandInRemoteAgent.StartAsync("Outside Reviewer");
+            agent.AnswerText = "Use the public API.";
+            RemoteEmployee remote = await rig.AddAsync(agent, DutyEnum.Judge);
+            LineageContext lineages = new LineageContext(rig.Db, rig.Settings, rig.Logging);
+            ConsultService consults = new ConsultService(rig.Db, lineages, rig.Tasks, rig.Logging) { Answerers = new RemoteConsultTurns(rig.Db, new NoConsultTurns(), rig.Sender, rig.Consult) };
+            rig.Tasks.StopConsult = consults.StopAsync;
+            AuthContext run = rig.Fx.RunOf(rig.Fx.Director);
+            ConsultRequest request = new ConsultRequest { Employee = remote.Employee.Id, Question = "The public API or the internal one?", References = new List<string> { "src/Api.cs" } };
+            OrganizationRefusedException refused = await ContactFixture.RefusedAsync<OrganizationRefusedException>(() => consults.AskAsync(run, request));
+            AssertEqual("AuthorityRequired", refused.Code, "without ConsultOutside");
+            AssertEqual(0, agent.Received.Count, "nothing went out");
+
+            await rig.Fx.GrantAsync(rig.Fx.Director, AuthorityKindEnum.ConsultOutside, null, new AuthorityScope(AuthorityScopeKindEnum.RemoteEmployee, remote.Employee.Id));
+            Consult answered = (await consults.AskAsync(run, request)).Consult;
+            AssertEqual(ConsultStateEnum.Answered, answered.State, answered.ErrorText);
+            AssertEqual("Use the public API.", answered.AnswerText, "the agent's own words; whoever reads them wraps them");
+            AssertNull(answered.TurnId, "no turn of Armada's");
+            AssertNotNull(answered.StartedUtc);
+            AssertContains("src/Api.cs", agent.Received.Single());
+            AgentTask task = (await rig.Db.AgentTasks.ReadAsync(answered.TaskId!))!;
+            AssertEqual(AgentTaskStateEnum.Completed, task.State);
+
+            agent.Hang = true;
+            consults.Wait = _ => TimeSpan.FromMilliseconds(50);
+            Consult open = (await consults.AskAsync(run, new ConsultRequest { Employee = remote.Employee.Id, Question = "Is it done?" })).Consult;
+            await WaitAsync(async () => (await rig.Db.Consults.ReadAsync(open.Id))!.State == ConsultStateEnum.Running, "the agent took it");
+            AgentTask cancelled = await rig.Tasks.CancelAsync(rig.Fx.Admin, open.TaskId);
+            AssertEqual(AgentTaskStateEnum.Canceled, cancelled.State, cancelled.ErrorText);
+            AssertEqual(ConsultStateEnum.Cancelled, (await rig.Db.Consults.ReadAsync(open.Id))!.State);
+            await WaitAsync(() => Task.FromResult(agent.Cancelled.Count == 1), "the agent is told");
+
+            RemoteAgent stored = (await rig.Db.RemoteAgents.ReadAsync(remote.Employee.Id))!;
+            stored.State = RemoteAgentStateEnum.Unavailable;
+            await rig.Db.RemoteAgents.UpdateAsync(stored);
+            AssertEqual("RemoteUnavailable", (await ContactFixture.RefusedAsync<OrganizationRefusedException>(() => consults.AskAsync(run, new ConsultRequest { Employee = remote.Employee.Id, Question = "And now?" }))).Code);
         }
 
         private static async Task QuestionAsync(Rig rig)

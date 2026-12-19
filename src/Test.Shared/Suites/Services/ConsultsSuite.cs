@@ -29,6 +29,7 @@ namespace Test.Shared.Suites.Services
                 Case("slow_answer_is_a_ticket", "An answer after the wait is filed for the asker as outside text, once", TestTags.Positive, TicketAsync),
                 Case("mission_reads_its_answer", "An asker in a mission gets no ticket and reads the answer", TestTags.Positive, MissionAsync),
                 Case("consult_time_closes", "A consult past its time is closed as Unanswered with a guard event, and its turn is stopped", TestTags.Negative, TimeAsync),
+                Case("stopped_consult", "A consult that is stopped ends Cancelled with its task and its turn, and tells its asker", TestTags.Negative, StoppedAsync),
                 Case("stack_is_refused", "A consult inside a consult is allowed once, not twice", TestTags.Negative, StackAsync),
                 Case("cycle_is_refused", "Nobody in the chain is asked again", TestTags.Negative, CycleAsync),
                 Case("needs_a_read_only_runtime", "An employee whose captains cannot be held to reading takes no consults", TestTags.Negative, UnsupportedAsync),
@@ -124,6 +125,20 @@ namespace Test.Shared.Suites.Services
             await Task.Delay(100);
             AssertEqual(0, fx.Turns.Filed.Count);
             AssertEqual("The answer is 42.", (await fx.Consults.ReadAsync(run, open.Consult.Id)).AnswerText);
+        }
+
+        private static async Task StoppedAsync(ContactFixture fx)
+        {
+            fx.Runner.Gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            fx.Consults.Wait = _ => _NoWait;
+            Consult open = (await fx.AskAsync(fx.Fx.Director, "Builder")).Consult;
+            AssertTrue(await fx.Consults.StopAsync(open.Id, "Nobody needs it."));
+            Consult ended = (await fx.Db.Consults.ReadAsync(open.Id))!;
+            AssertEqual(ConsultStateEnum.Cancelled, ended.State);
+            AssertEqual("Nobody needs it.", ended.ErrorText);
+            AssertEqual(AgentTaskStateEnum.Canceled, (await fx.Db.AgentTasks.ReadAsync(ended.TaskId!))!.State);
+            AssertEqual(TurnStateEnum.Cancelled, (await fx.Db.Turns.ReadAsync(ended.TurnId!))!.State);
+            AssertFalse(await fx.Consults.StopAsync(open.Id, "Again."), "it has ended");
         }
 
         private static async Task TimeAsync(ContactFixture fx)

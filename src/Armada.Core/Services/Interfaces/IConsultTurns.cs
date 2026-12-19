@@ -23,10 +23,10 @@ namespace Armada.Core.Services.Interfaces
         /// Run the turn and wait for its end.
         /// </summary>
         /// <param name="consult">The consult.</param>
-        /// <param name="onTurn">Called with the turn when it is stored, and again when it starts.</param>
+        /// <param name="onTurn">Called with the turn when it is stored, and again when it starts. Called with null when an agent outside Armada, which has no turn, began to answer.</param>
         /// <param name="token">Stops the turn.</param>
         /// <returns>The answer, or why there is none.</returns>
         /// <exception cref="OperationCanceledException">The token stopped the turn.</exception>
-        Task<ConsultTurnResult> RunAsync(Consult consult, Func<Turn, Task> onTurn, CancellationToken token = default);
+        Task<ConsultTurnResult> RunAsync(Consult consult, Func<Turn?, Task> onTurn, CancellationToken token = default);
     }
 }

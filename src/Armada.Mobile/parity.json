@@ -689,14 +689,6 @@
     },
     {
       "kind": "tab",
-      "key": "Activity:signals",
-      "status": "implemented",
-      "mobile": "/activity?source=signals",
-      "workstream": "W4.3",
-      "notes": "Signals"
-    },
-    {
-      "kind": "tab",
       "key": "Activity:tasks",
       "status": "not-applicable",
       "mobile": "",
@@ -1177,6 +1169,14 @@
     },
     {
       "kind": "api",
+      "key": "answerEscalation",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.21",
+      "notes": "Escalations and disputes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "answerInboxItem",
       "status": "implemented",
       "mobile": "src/components/approvals/ApprovalCard.tsx",
@@ -1409,11 +1409,27 @@
     },
     {
       "kind": "api",
+      "key": "clearBudget",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "Budgets (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "clearCaptainLogin",
       "status": "implemented",
       "mobile": "CaptainFormSheet",
       "workstream": "ML-10.4",
       "notes": "Host default login in the Login field sends an explicit null LoginId through the shared captain payload builder"
+    },
+    {
+      "kind": "api",
+      "key": "clearGuardLimit",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.33",
+      "notes": "Guards (2.0.0)"
     },
     {
       "kind": "api",
@@ -1761,6 +1777,14 @@
     },
     {
       "kind": "api",
+      "key": "decideDispute",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.21",
+      "notes": "Escalations and disputes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "deleteBatteryPack",
       "status": "not-applicable",
       "mobile": "",
@@ -2057,14 +2081,6 @@
     },
     {
       "kind": "api",
-      "key": "deleteSignalsBatch",
-      "status": "implemented",
-      "mobile": "SignalsList",
-      "workstream": "W2.4",
-      "notes": "Signals"
-    },
-    {
-      "kind": "api",
       "key": "deleteSkill",
       "status": "implemented",
       "mobile": "src/screens/configuration/SkillsTab, SkillDetail",
@@ -2193,11 +2209,27 @@
     },
     {
       "kind": "api",
+      "key": "dismissInboxNotices",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.21",
+      "notes": "Escalations and disputes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "dispatchMission",
       "status": "implemented",
       "mobile": "src/screens/system/SetupWizard.tsx",
       "workstream": "W4.4",
       "notes": "called by the Setup wizard (W4.4); the Operations screens create missions with createMission and voyages with createVoyage"
+    },
+    {
+      "kind": "api",
+      "key": "disposeFinding",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -2345,11 +2377,27 @@
     },
     {
       "kind": "api",
+      "key": "enumerateBudgets",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "Budgets (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateCliPermissionRules",
       "status": "implemented",
       "mobile": "src/screens/system/CliPermissionsHub.tsx",
       "workstream": "W1.2",
       "notes": "CLI rules list: one bounded page with a truncation note"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateConsults",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -2382,6 +2430,14 @@
       "mobile": "",
       "workstream": "W4.1",
       "notes": "no dashboard page calls it; the Deployments tab uses listDeployments"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateDisputes",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.21",
+      "notes": "Escalations and disputes (2.0.0)"
     },
     {
       "kind": "api",
@@ -2425,11 +2481,27 @@
     },
     {
       "kind": "api",
+      "key": "enumerateEscalations",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.21",
+      "notes": "Escalations and disputes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateExecutives",
       "status": "implemented",
       "mobile": "src/components/executives/ExecutiveSheet.tsx",
       "workstream": "AG-2.40",
       "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateFindings",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -2462,6 +2534,14 @@
       "mobile": "src/screens/system/FreezesTab.tsx",
       "workstream": "AG-2.40",
       "notes": "Lineages and freezes (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateGuardEvents",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.33",
+      "notes": "Guards (2.0.0)"
     },
     {
       "kind": "api",
@@ -2518,6 +2598,22 @@
       "mobile": "",
       "workstream": "W4.2",
       "notes": "the Memories tab already pages, filters and searches on the server through listMemories (GET /api/v1/memories takes the same query fields); it has no sortable column headers, the dashboard table uses this enumerate twin"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateMessageThreads",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "Consults and messages"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateMessages",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -2897,6 +2993,14 @@
     },
     {
       "kind": "api",
+      "key": "getBudget",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "Budgets (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getCaptain",
       "status": "implemented",
       "mobile": "src/screens/captains",
@@ -3001,6 +3105,14 @@
     },
     {
       "kind": "api",
+      "key": "getConsult",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "Consults and messages"
+    },
+    {
+      "kind": "api",
       "key": "getConversation",
       "status": "implemented",
       "mobile": "useAskConversation",
@@ -3033,6 +3145,14 @@
     },
     {
       "kind": "api",
+      "key": "getDispute",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.21",
+      "notes": "Escalations and disputes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getDock",
       "status": "implemented",
       "mobile": "DockDetail",
@@ -3046,6 +3166,14 @@
       "mobile": "src/screens/system/DiagnosticsTab.tsx",
       "workstream": "W4.4",
       "notes": "Server hub Diagnostics tab; Home links to /server?tab=diagnostics as the dashboard does"
+    },
+    {
+      "kind": "api",
+      "key": "getEffectiveGuards",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.33",
+      "notes": "Guards (2.0.0)"
     },
     {
       "kind": "api",
@@ -3137,6 +3265,14 @@
     },
     {
       "kind": "api",
+      "key": "getEscalation",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.21",
+      "notes": "Escalations and disputes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getEvent",
       "status": "implemented",
       "mobile": "EventDetail",
@@ -3158,6 +3294,14 @@
       "mobile": "",
       "workstream": "W4.3",
       "notes": "no dashboard page calls it yet: stage outcomes and failure-cause rules have REST, MCP, .NET and dashboard client calls only (MODEL_HETEROGENEITY.md); the app adds a screen when the dashboard does"
+    },
+    {
+      "kind": "api",
+      "key": "getFinding",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -3222,6 +3366,14 @@
       "mobile": "ReliabilityTab",
       "workstream": "W4.3",
       "notes": "latest gate report on the Reliability tab"
+    },
+    {
+      "kind": "api",
+      "key": "getGuards",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.33",
+      "notes": "Guards (2.0.0)"
     },
     {
       "kind": "api",
@@ -3305,6 +3457,14 @@
     },
     {
       "kind": "api",
+      "key": "getLineageRetrospective",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Lineages and freezes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getManifestApply",
       "status": "not-applicable",
       "mobile": "",
@@ -3326,6 +3486,14 @@
       "mobile": "MergeEntryDetail",
       "workstream": "W2.4",
       "notes": "also row actions in MergeQueueList"
+    },
+    {
+      "kind": "api",
+      "key": "getMessageThread",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -3670,14 +3838,6 @@
       "mobile": "src/screens/system/ServerSettingsTab.tsx (Server*Sections)",
       "workstream": "W4.4",
       "notes": "Settings"
-    },
-    {
-      "kind": "api",
-      "key": "getSignal",
-      "status": "implemented",
-      "mobile": "SignalDetail",
-      "workstream": "W2.4",
-      "notes": "mark read also from SignalsList"
     },
     {
       "kind": "api",
@@ -4545,14 +4705,6 @@
     },
     {
       "kind": "api",
-      "key": "listSignals",
-      "status": "implemented",
-      "mobile": "SignalsList",
-      "workstream": "W2.4",
-      "notes": "Signals"
-    },
-    {
-      "kind": "api",
       "key": "listSkills",
       "status": "implemented",
       "mobile": "src/screens/configuration/SkillsTab, SkillDetail",
@@ -4705,14 +4857,6 @@
     },
     {
       "kind": "api",
-      "key": "markSignalRead",
-      "status": "implemented",
-      "mobile": "SignalDetail",
-      "workstream": "W2.4",
-      "notes": "mark read also from SignalsList"
-    },
-    {
-      "kind": "api",
       "key": "markUpgradeReportSeen",
       "status": "implemented",
       "mobile": "src/screens/system/WhatChangedTab.tsx",
@@ -4798,6 +4942,14 @@
       "mobile": "",
       "workstream": "W3.1",
       "notes": "Opening an operating-system terminal on a Harbor is a desktop-host action. Mobile workspace execution remains available through the existing workspace command surface."
+    },
+    {
+      "kind": "api",
+      "key": "passUpEscalation",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.21",
+      "notes": "Escalations and disputes (2.0.0)"
     },
     {
       "kind": "api",
@@ -5105,6 +5257,14 @@
     },
     {
       "kind": "api",
+      "key": "reopenFinding",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "Consults and messages"
+    },
+    {
+      "kind": "api",
       "key": "reorderObjectives",
       "status": "not-applicable",
       "mobile": "",
@@ -5409,11 +5569,19 @@
     },
     {
       "kind": "api",
-      "key": "sendSignal",
-      "status": "implemented",
-      "mobile": "SignalsList",
-      "workstream": "W2.4",
-      "notes": "Signals"
+      "key": "sendMessage",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "Consults and messages"
+    },
+    {
+      "kind": "api",
+      "key": "setBudget",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "Budgets (2.0.0)"
     },
     {
       "kind": "api",
@@ -5457,6 +5625,14 @@
     },
     {
       "kind": "api",
+      "key": "setGuardLimit",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.33",
+      "notes": "Guards (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "setOfficeMember",
       "status": "implemented",
       "mobile": "src/screens/executives/ExecutiveDetailScreen.tsx",
@@ -5494,6 +5670,14 @@
       "mobile": "src/screens/vessels/health",
       "workstream": "W3.1",
       "notes": "Vessel Health"
+    },
+    {
+      "kind": "api",
+      "key": "settleFreeze",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Lineages and freezes (2.0.0)"
     },
     {
       "kind": "api",
@@ -5966,6 +6150,14 @@
       "mobile": "src/screens/delivery/DeploymentsTab.tsx, DeploymentDetail.tsx",
       "workstream": "W4.1",
       "notes": "Deployments"
+    },
+    {
+      "kind": "api",
+      "key": "verifyFinding",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",

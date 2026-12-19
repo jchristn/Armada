@@ -204,6 +204,21 @@ namespace Armada.Core.Services
             return closed;
         }
 
+        /// <summary>
+        /// Stop a consult that is being answered, and wait until it has ended.
+        /// </summary>
+        /// <param name="id">Consult id.</param>
+        /// <param name="reason">Why, told to the asker.</param>
+        /// <param name="token">Stops the waiting, not the consult.</param>
+        /// <returns>False when the consult is not being answered here.</returns>
+        public async Task<bool> StopAsync(string id, string reason, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(id) || !_Live.TryGetValue(id, out LiveConsult? live)) return false;
+            await live.StopAsync(reason).ConfigureAwait(false);
+            await live.Work.WaitAsync(token).ConfigureAwait(false);
+            return true;
+        }
+
         #endregion
 
         #region Private-Methods
@@ -315,9 +330,10 @@ namespace Armada.Core.Services
             TimeSpan? limit = minutes == null ? null : _TimeLimit ?? TimeSpan.FromMinutes(minutes.Value);
             using CancellationTokenSource over = new CancellationTokenSource();
             if (limit != null) over.CancelAfter(limit.Value);
+            using CancellationTokenSource ends = CancellationTokenSource.CreateLinkedTokenSource(over.Token, live.Stopped);
             try
             {
-                ConsultTurnResult result = await answerers.RunAsync(consult, turn => OnTurnAsync(consult, turn), over.Token).ConfigureAwait(false);
+                ConsultTurnResult result = await answerers.RunAsync(consult, turn => OnTurnAsync(consult, turn), ends.Token).ConfigureAwait(false);
                 consult.LoginId = result.LoginId;
                 if (!String.IsNullOrWhiteSpace(result.AnswerText))
                 {
@@ -340,7 +356,7 @@ namespace Armada.Core.Services
             catch (OperationCanceledException)
             {
                 consult.State = ConsultStateEnum.Cancelled;
-                consult.ErrorText = "The answering turn was stopped.";
+                consult.ErrorText = live.StopReason ?? "The answering turn was stopped.";
             }
             catch (Exception ex)
             {
@@ -366,10 +382,10 @@ namespace Armada.Core.Services
             }
         }
 
-        private async Task OnTurnAsync(Consult consult, Turn turn)
+        private async Task OnTurnAsync(Consult consult, Turn? turn)
         {
-            consult.TurnId = turn.Id;
-            if (turn.State == TurnStateEnum.Running && consult.State == ConsultStateEnum.Queued)
+            if (turn != null) consult.TurnId = turn.Id;
+            if ((turn == null || turn.State == TurnStateEnum.Running) && consult.State == ConsultStateEnum.Queued)
             {
                 consult.State = ConsultStateEnum.Running;
                 consult.StartedUtc = DateTime.UtcNow;

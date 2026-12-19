@@ -81,7 +81,7 @@ namespace Armada.Server.Ask
         }
 
         /// <inheritdoc />
-        public async Task<ConsultTurnResult> RunAsync(Consult consult, Func<Turn, Task> onTurn, CancellationToken token = default)
+        public async Task<ConsultTurnResult> RunAsync(Consult consult, Func<Turn?, Task> onTurn, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(consult);
             ArgumentNullException.ThrowIfNull(onTurn);
@@ -136,7 +136,7 @@ namespace Armada.Server.Ask
             catch (OperationCanceledException)
             {
                 end = TurnStateEnum.Cancelled;
-                error = token.IsCancellationRequested ? "The consult ran out of time." : "Stopped.";
+                error = token.IsCancellationRequested ? "The consult ran out of time or was cancelled." : "Stopped.";
                 throw;
             }
             catch (Exception ex)

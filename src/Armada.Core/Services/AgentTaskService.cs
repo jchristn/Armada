@@ -72,6 +72,12 @@ namespace Armada.Core.Services
         /// </summary>
         public IRemoteTaskSender? Remote { get; set; } = null;
 
+        /// <summary>
+        /// Stops the consult a task stands for, by its id and with a reason; false when it is not being answered. Null when no
+        /// consults run here.
+        /// </summary>
+        public Func<string, string, CancellationToken, Task<bool>>? StopConsult { get; set; } = null;
+
         #endregion
 
         #region Private-Members
@@ -444,6 +450,9 @@ namespace Armada.Core.Services
         {
             ArgumentNullException.ThrowIfNull(task);
             if (AgentTaskStates.IsFinal(task.State)) return task;
+            // A consult ends its own task and tells its asker.
+            if (task.Kind == AgentTaskKindEnum.Consult && task.ContextId != null && StopConsult != null && await StopConsult(task.ContextId, text, token).ConfigureAwait(false))
+                return await _Database.AgentTasks.ReadAsync(task.Id, token).ConfigureAwait(false) ?? task;
             if (!String.IsNullOrEmpty(task.VoyageId) && _Admiral != null)
             {
                 Voyage? voyage = await _Database.Voyages.ReadAsync(task.VoyageId, token).ConfigureAwait(false);
