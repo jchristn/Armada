@@ -140,6 +140,7 @@ namespace Test.Shared.Suites.E2E
                 run = await rig.RestAsync(run.ReleaseId).ConfigureAwait(false);
                 AssertEqual("Completed Prepare", run.State + " " + run.Stage, round + ": " + run.Message);
                 AssertContains("nothing was released", run.Message ?? "");
+                AssertEqual(ReleaseStatusEnum.NothingToRelease, (await rig.Admin.Releases.GetAsync(run.ReleaseId).ConfigureAwait(false))!.Status, "it is no draft that waits for somebody");
                 AssertNull(PushNotificationService.FromReleaseRun(run, "rig"), "and nobody is told that something was published");
             }
         }

@@ -25,7 +25,7 @@ namespace Test.Shared.Suites.Tui
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
-            cases.Add(TuiCase.Sync(Suite, "list", "Lists voyages, filters locally, views status, cancels, purges, and bulk cancels", () =>
+            cases.Add(TuiCase.Sync(Suite, "list", "Lists voyages, searches on the server, views status, cancels, purges, and bulk cancels", () =>
             {
                 StubHttpHandler stub = Stub();
                 using (TuiTestHost host = TuiCase.SignedIn(150, 45, "/missions?tab=voyages", stub))
@@ -39,10 +39,10 @@ namespace Test.Shared.Suites.Tui
                     TuiCase.NotContains(frame, "Auto Push", "no legacy Auto Push column");
                     TuiCase.NotContains(frame, "Auto Create PRs", "no legacy Auto Create PRs column");
                     VoyagesScreen screen = (VoyagesScreen)((HubScreen)host.Tui.Shell.Screen!).Content;
-                    host.Press("/").Press("tab").Type("Greet");
-                    AssertTrue(host.PumpUntil(() => !host.Screen().Contains("Billing cleanup")), "title filter");
+                    host.Press("/").Press("tab").Press("tab").Type("Greet");
+                    AssertTrue(host.PumpUntil(() => stub.Saw("GET", "/api/v1/voyages", r => r.QueryValue("search") == "Greet")), "the server searches every page: " + String.Join(" | ", stub.Requests));
                     host.Press("ctrl+u");
-                    AssertTrue(host.PumpUntil(() => host.Screen().Contains("Billing cleanup")), "filter cleared");
+                    AssertTrue(host.WaitForText("Billing cleanup"), "search cleared");
                     host.Press("esc");
                     host.Press("home");
                     AssertEqual("vyg_g", screen.Grid.Current!.Id, "first row");

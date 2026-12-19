@@ -37,7 +37,7 @@ export const VERIFICATION_STATUSES: DeploymentVerificationStatus[] = [
 ];
 
 /** Release statuses in the order the Releases pages offer them. */
-export const RELEASE_STATUSES: ReleaseStatus[] = ['Draft', 'Candidate', 'Shipped', 'Failed', 'RolledBack'];
+export const RELEASE_STATUSES: ReleaseStatus[] = ['Draft', 'Candidate', 'Shipped', 'Failed', 'RolledBack', 'NothingToRelease'];
 
 /** Incident statuses and severities in the order the Incidents pages offer them. */
 export const INCIDENT_STATUSES: IncidentStatus[] = ['Open', 'Monitoring', 'Mitigated', 'RolledBack', 'Closed'];

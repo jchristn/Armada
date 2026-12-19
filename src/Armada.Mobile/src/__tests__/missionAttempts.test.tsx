@@ -4,7 +4,7 @@ import type { MissionAttempt, MissionAttemptHistory, ModelProfile, StageSubmissi
 import catalog from '../../../Armada.Core/Resources/i18n/armada.json';
 import { CaptainsHubScreen } from '../screens/captains/CaptainsHubScreen';
 import { ModelProfileDetailScreen, recoveryValue, timeoutValue } from '../screens/captains/ModelProfileDetailScreen';
-import { filterModelProfiles, modelProfileName } from '../screens/captains/ModelProfilesTab';
+import { modelProfileName } from '../screens/captains/ModelProfilesTab';
 import { MissionAttemptsSection, MissionFindingsSection } from '../screens/operations/mission/MissionAttemptsSection';
 import {
   attemptFacts,
@@ -187,8 +187,6 @@ describe('model profiles', () => {
     expect(modelProfileName(profile())).toBe('qwen3.8 (ollama, OpenCode)');
     expect(modelProfileName(profile({ identity: { runtime: '', provider: null, model: null, servedContextTokens: null } }))).toBe('mpf_1');
     const rows = [profile(), profile({ id: 'mpf_2', identity: { runtime: 'ClaudeCode', provider: 'anthropic', model: 'claude-opus-5-5', servedContextTokens: null } })];
-    expect(filterModelProfiles(rows, 'OPUS').map(p => p.id)).toEqual(['mpf_2']);
-    expect(filterModelProfiles(rows, '').map(p => p.id)).toEqual(['mpf_1', 'mpf_2']);
   });
 
   it('describes recovery and timeouts in effect with their source', () => {
@@ -219,6 +217,7 @@ describe('model profiles', () => {
     api.listModelProfiles.mockResolvedValue(page([profile()]));
     await renderScreen(<CaptainsHubScreen />);
     expect(await screen.findByTestId('model-profile-row-mpf_1')).toBeTruthy();
+    api.listModelProfiles.mockResolvedValue(page([]));
     await fireEvent.changeText(screen.getByTestId('model-profile-search'), 'nothing');
     expect(await screen.findByText('No model profiles match the current filters.')).toBeTruthy();
   });

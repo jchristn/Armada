@@ -1,5 +1,6 @@
 import { cancelVoyage, getVoyageStatus, listVoyages, purgeVoyage } from 'armada-ai-client';
 import { findLandingMode, getVoyageLandingModes } from '@dashboard/lib/vesselForm';
+import { listFilters, VOYAGE_STATUSES } from '@dashboard/lib/listFilters';
 import type { Voyage, VoyageCancelResult } from 'armada-ai-client/types/models';
 import { useRouter, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -13,6 +14,7 @@ import { UserScopeSelect } from '../../components/app/UserScopeSelect';
 import { ActionSheet, AppText, Button, ListRow, SearchField } from '../../components/ui';
 import { SelectField } from '../../components/ui/SelectField';
 import { useLiveRefresh } from '../../data/useLiveRefresh';
+import { useDebounced } from '../../data/useDebounced';
 import { usePagedList } from '../../data/usePagedList';
 import { opensHere } from '../../contract/legacy/server';
 import { useLocale } from '../../i18n/LocaleContext';
@@ -20,7 +22,7 @@ import { tellRemainder } from './voyageRemainder';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { spacing } from '../../theme/typography';
 import type { OperationsListProps } from './listTypes';
-import { DEFAULT_VOYAGE_SORT, filterAndSortVoyages, VOYAGE_STATUSES, type VoyageSort } from './voyage/voyageListFilters';
+import { DEFAULT_VOYAGE_SORT, sortVoyages, type VoyageSort } from './voyage/voyageListFilters';
 import { useHardwareBack } from '../../navigation/useHardwareBack';
 
 const SORTS: { value: VoyageSort; label: string }[] = [
@@ -44,6 +46,7 @@ export function VoyagesList({ onSelect, selectedId }: OperationsListProps) {
   const landingModes = getVoyageLandingModes(t);
   const [userScope, setUserScope] = useState('');
   const [search, setSearch] = useState('');
+  const wanted = useDebounced(search.trim());
   const [status, setStatus] = useState('');
   const [sort, setSort] = useState<VoyageSort>(DEFAULT_VOYAGE_SORT);
   const [selected, setSelected] = useState<string[]>([]);
@@ -53,15 +56,15 @@ export function VoyagesList({ onSelect, selectedId }: OperationsListProps) {
   const [confirmElement, confirm] = useConfirm('voyages-confirm');
 
   const list = usePagedList(
-    (page) => listVoyages({ ...page, filters: userScope ? { userId: userScope } : undefined }),
+    (page) => listVoyages({ ...page, filters: listFilters({ search: wanted, status, userId: userScope }) }),
     (v: Voyage) => v.id,
-    [userScope],
+    [wanted, status, userScope],
     25,
     t('Failed to load voyages.'),
   );
   useLiveRefresh(['voyage.', 'mission.'], () => { void list.reload(); });
 
-  const rows = useMemo(() => filterAndSortVoyages(list.items, { search, status, sort }), [list.items, search, status, sort]);
+  const rows = useMemo(() => sortVoyages(list.items, sort), [list.items, sort]);
   const shownState = useMemo(() => ({ ...list, items: rows }), [list, rows]);
   const selecting = selected.length > 0;
   useHardwareBack(selecting, () => setSelected([]));
@@ -202,7 +205,7 @@ export function VoyagesList({ onSelect, selectedId }: OperationsListProps) {
         header={header}
         keyExtractor={(v) => v.id}
         loadingLabel={t('Loading...')}
-        emptyTitle={list.items.length > 0 ? t('No voyages match the current filters.') : t('No voyages found.')}
+        emptyTitle={wanted || status ? t('No voyages match the current filters.') : t('No voyages found.')}
         renderItem={({ item: v }) => {
           const checked = selected.includes(v.id);
           const mode = findLandingMode(landingModes, v.landingMode);

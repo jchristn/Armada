@@ -347,6 +347,16 @@ namespace Armada.Server.Routes
                 EnumerationQuery page = new EnumerationQuery();
                 page.CopyPagingFrom(lookupReq);
                 EnumerationResult<TenantListEntry> tenants = await _database.Users.EnumerateTenantsByEmailAsync(lookupReq.Email.ToLowerInvariant(), page).ConfigureAwait(false);
+                if (tenants.TotalRecords == 0)
+                {
+                    // An address without an account is answered like one of the default tenant. The password step then fails
+                    // with the words for a wrong password, so this step does not tell which addresses exist.
+                    TenantMetadata? standard = await _database.Tenants.ReadAsync(Constants.DefaultTenantId).ConfigureAwait(false);
+                    List<TenantListEntry> one = new List<TenantListEntry>();
+                    if (standard != null && page.Offset == 0) one.Add(new TenantListEntry(standard.Id, standard.Name));
+                    tenants = EnumerationResult<TenantListEntry>.Create(page, one, standard == null ? 0 : 1);
+                }
+
                 TenantLookupResult lookup = new TenantLookupResult();
                 lookup.Tenants = lookup.TakePage(tenants);
                 return (object)lookup;
@@ -354,7 +364,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Authentication")
                 .WithSummary("Look up tenants by email")
-                .WithDescription("Unauthenticated and rate-limited. Returns one page of the active tenants in which a user with the email exists, ordered by tenant name then id, with ContinuationToken and TotalRecords. Paging comes from the body (MaxResults 1 to 1000, default 10, Skip or ContinuationToken) or the querystring, which overrides it.")
+                .WithDescription("Unauthenticated and rate-limited. Returns one page of the active tenants in which a user with the email exists, ordered by tenant name then id, with ContinuationToken and TotalRecords. An email without an account is answered with the default tenant, so the answer does not tell whether the email exists. Paging comes from the body (MaxResults 1 to 1000, default 10, Skip or ContinuationToken) or the querystring, which overrides it.")
                 .WithRequestBody(OpenApiJson.BodyFor<TenantLookupRequest>("Email and paging", false))
                 .WithResponse(200, OpenApiJson.For<TenantLookupResult>("One page of tenants"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest()));

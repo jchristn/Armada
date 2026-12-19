@@ -275,6 +275,11 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 List<string> conditions = new List<string>();
                 List<SqliteParameter> parameters = new List<SqliteParameter>();
 
+                if (!String.IsNullOrWhiteSpace(query.Search))
+                {
+                    conditions.Add(EnumerationSearch.Condition(EnumerationSearch.MergeEntries));
+                    parameters.Add(new SqliteParameter(EnumerationSearch.Parameter, EnumerationSearch.Pattern(query.Search)));
+                }
                 if (query.CreatedAfter.HasValue)
                 {
                     conditions.Add("created_utc > @created_after");
@@ -450,6 +455,11 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 List<string> conditions = new List<string> { "tenant_id = @tenantId" };
                 List<SqliteParameter> parameters = new List<SqliteParameter> { new SqliteParameter("@tenantId", tenantId) };
+                if (!String.IsNullOrWhiteSpace(query.Search))
+                {
+                    conditions.Add(EnumerationSearch.Condition(EnumerationSearch.MergeEntries));
+                    parameters.Add(new SqliteParameter(EnumerationSearch.Parameter, EnumerationSearch.Pattern(query.Search)));
+                }
                 if (query.CreatedAfter.HasValue)
                 {
                     conditions.Add("created_utc > @created_after");
@@ -625,6 +635,11 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 List<string> conditions = new List<string> { "tenant_id = @tenantId", "user_id = @userId" };
                 List<SqliteParameter> parameters = new List<SqliteParameter> { new SqliteParameter("@tenantId", tenantId), new SqliteParameter("@userId", userId) };
+                if (!String.IsNullOrWhiteSpace(query.Search))
+                {
+                    conditions.Add(EnumerationSearch.Condition(EnumerationSearch.MergeEntries));
+                    parameters.Add(new SqliteParameter(EnumerationSearch.Parameter, EnumerationSearch.Pattern(query.Search)));
+                }
                 if (query.CreatedAfter.HasValue)
                 {
                     conditions.Add("created_utc > @created_after");

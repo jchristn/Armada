@@ -22,6 +22,7 @@ def _get_kwargs(
     order: GetDocksOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
     created_before: datetime.datetime | Unset = UNSET,
+    search: str | Unset = UNSET,
     captain_id: str | Unset = UNSET,
 ) -> dict[str, Any]:
 
@@ -54,6 +55,8 @@ def _get_kwargs(
     if not isinstance(created_before, Unset):
         json_created_before = utc_text(created_before)
     params["createdBefore"] = json_created_before
+
+    params["search"] = search
 
     params["captainId"] = captain_id
 
@@ -89,6 +92,7 @@ def sync(
     order: GetDocksOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
     created_before: datetime.datetime | Unset = UNSET,
+    search: str | Unset = UNSET,
     captain_id: str | Unset = UNSET,
 ) -> EnumerationResultOfDock:
     """List docks
@@ -108,6 +112,7 @@ def sync(
         created_after (datetime.datetime | Unset): Only records created after this time (ISO 8601)
         created_before (datetime.datetime | Unset): Only records created before this time (ISO
             8601)
+        search (str | Unset): Filter: search
         captain_id (str | Unset): Filter: captainId
 
     """
@@ -123,6 +128,7 @@ def sync(
             order=order,
             created_after=created_after,
             created_before=created_before,
+            search=search,
             captain_id=captain_id,
         ),
         _parse_response,
@@ -141,6 +147,7 @@ async def asyncio(
     order: GetDocksOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
     created_before: datetime.datetime | Unset = UNSET,
+    search: str | Unset = UNSET,
     captain_id: str | Unset = UNSET,
 ) -> EnumerationResultOfDock:
     """List docks
@@ -160,6 +167,7 @@ async def asyncio(
         created_after (datetime.datetime | Unset): Only records created after this time (ISO 8601)
         created_before (datetime.datetime | Unset): Only records created before this time (ISO
             8601)
+        search (str | Unset): Filter: search
         captain_id (str | Unset): Filter: captainId
 
     """
@@ -175,6 +183,7 @@ async def asyncio(
             order=order,
             created_after=created_after,
             created_before=created_before,
+            search=search,
             captain_id=captain_id,
         ),
         _parse_response,

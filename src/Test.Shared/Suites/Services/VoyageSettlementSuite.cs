@@ -9,6 +9,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Settings;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
@@ -135,6 +136,27 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(0, cancelledEvents.Count(evt => evt.EventType == "voyage.completed"));
                 },
                 tags: new List<string> { TestTags.Negative }));
+
+            cases.Add(CaseAsync("repaired_landing_completes_a_failed_voyage", "A Failed voyage whose failed landing is landed after all becomes Complete, and one that still has a failed mission stays Failed", TestTags.Positive, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver database = testDb.Driver;
+                Voyage voyage = await database.Voyages.CreateAsync(new Voyage("repaired") { Status = VoyageStatusEnum.Failed }).ConfigureAwait(false);
+                Mission first = await database.Missions.CreateAsync(new Mission("first") { VoyageId = voyage.Id, Status = MissionStatusEnum.LandingFailed }).ConfigureAwait(false);
+                Mission second = await database.Missions.CreateAsync(new Mission("second") { VoyageId = voyage.Id, Status = MissionStatusEnum.LandingFailed }).ConfigureAwait(false);
+                LoggingModule logging = new LoggingModule();
+                logging.Settings.EnableConsole = false;
+                ArmadaSettings settings = new ArmadaSettings();
+                StubGitService git = new StubGitService();
+                MissionService service = new MissionService(logging, database, settings, new DockService(logging, database, settings, git), new CaptainService(logging, database, settings, git, new DockService(logging, database, settings, git)), git: git);
+
+                AssertTrue(await service.Transitions.TryTransitionAsync(first, new[] { MissionStatusEnum.LandingFailed }, MissionStatusEnum.Complete, null).ConfigureAwait(false), "the first lands");
+                AssertEqual(VoyageStatusEnum.Failed, (await database.Voyages.ReadAsync(voyage.Id).ConfigureAwait(false))!.Status, "the second is still failed");
+                AssertTrue(await service.Transitions.TryTransitionAsync(second, new[] { MissionStatusEnum.LandingFailed }, MissionStatusEnum.Complete, null).ConfigureAwait(false), "the second lands");
+                AssertEqual(VoyageStatusEnum.Complete, (await database.Voyages.ReadAsync(voyage.Id).ConfigureAwait(false))!.Status, "nothing is failed any more");
+                List<ArmadaEvent> events = await database.Events.EnumerateByVoyageAsync(voyage.Id, 100).ConfigureAwait(false);
+                AssertEqual(1, events.Count(evt => evt.EventType == "voyage.completed"), "completed once");
+            }));
 
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Voyage Settlement", cases: cases);
         }

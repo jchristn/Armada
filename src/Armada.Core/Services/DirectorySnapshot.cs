@@ -112,7 +112,7 @@ namespace Armada.Core.Services
                     Kind = DirectoryReachEnum.ThroughManager,
                     ViaEmployeeId = common.Id,
                     ViaEmployeeName = common.Name,
-                    Text = "No line joins you. Ask " + common.Name + ", your common manager, or ask your manager to have the teams connected."
+                    Text = "No line joins you. Go through " + common.Name + ", your common manager, or ask your manager to have the teams connected."
                 };
             }
 

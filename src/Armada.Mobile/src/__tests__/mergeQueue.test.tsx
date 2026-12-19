@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as client from 'armada-ai-client';
 import type { MergeEntry } from 'armada-ai-client/types/models';
 import { MergeEntryDetail } from '../screens/operations/MergeEntryDetail';
-import { MergeQueueList, filterMergeEntries } from '../screens/operations/MergeQueueList';
+import { MergeQueueList } from '../screens/operations/MergeQueueList';
 import { page } from '../test/operationsClient';
 import { mockRouter, setMockParams } from '../test/routerMock';
 import { renderScreen } from '../test/screen';
@@ -57,13 +57,6 @@ beforeEach(() => {
 });
 
 describe('merge queue list', () => {
-  it('filters like the dashboard columns', () => {
-    const rows = [entry('a', { branchName: 'feat/x' }), entry('b', { branchName: 'fix/y', status: 'Landed', vesselId: 'vsl_2' })];
-    expect(filterMergeEntries(rows, { search: 'fix', status: '', vesselId: '' }).map((e) => e.id)).toEqual(['b']);
-    expect(filterMergeEntries(rows, { search: '', status: 'land', vesselId: '' }).map((e) => e.id)).toEqual(['b']);
-    expect(filterMergeEntries(rows, { search: '', status: '', vesselId: 'vsl_1' }).map((e) => e.id)).toEqual(['a']);
-  });
-
   it('lists entries, opens one, and runs row actions with confirmation', async () => {
     const onSelect = jest.fn();
     await renderScreen(<MergeQueueList onSelect={onSelect} />);

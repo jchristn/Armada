@@ -320,7 +320,7 @@ namespace Armada.Tui.Screens.Ask
             block.Lines.Add(StyledText.Empty);
             Captain? captain = ask.ActiveCaptain;
             string sub = captain != null
-                ? loc.T("Ask {{name}} anything about your fleet, or start work with a quick action.", LocalizationArgs.Of("name", captain.Name))
+                ? loc.T("{{name}} answers questions about your fleet. Type one, or start work with a quick action.", LocalizationArgs.Of("name", captain.Name))
                 : loc.T("Choose a captain to chat, or start work with a quick action.");
             block.Lines.AddRange(AskCardRenderer.Para(sub, theme.Muted, w));
             block.Lines.Add(StyledText.Empty);

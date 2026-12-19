@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as client from 'armada-ai-client';
 import type { Dock } from 'armada-ai-client/types/models';
 import { DockDetail } from '../screens/operations/DockDetail';
-import { DocksList, filterDocks } from '../screens/operations/DocksList';
+import { DocksList } from '../screens/operations/DocksList';
 import { page } from '../test/operationsClient';
 import { mockRouter, setMockParams } from '../test/routerMock';
 import { renderScreen } from '../test/screen';
@@ -36,13 +36,6 @@ beforeEach(() => {
 });
 
 describe('docks', () => {
-  it('filters by branch or path and sorts newest first', () => {
-    const rows = [dock('a', { createdUtc: '2026-01-01T00:00:00Z' }), dock('b', { createdUtc: '2026-02-01T00:00:00Z', branchName: 'fix/z' })];
-    expect(filterDocks(rows, '').map((d) => d.id)).toEqual(['b', 'a']);
-    expect(filterDocks(rows, 'FIX').map((d) => d.id)).toEqual(['b']);
-    expect(filterDocks(rows, '/docks/a').map((d) => d.id)).toEqual(['a']);
-  });
-
   it('lists docks and deletes one and a selection', async () => {
     const onSelect = jest.fn();
     await renderScreen(<DocksList onSelect={onSelect} />);
