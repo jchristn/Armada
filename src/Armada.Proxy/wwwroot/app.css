@@ -312,7 +312,7 @@ h2 {
 
 .instance-table {
   width: 100%;
-  min-width: 860px;
+  min-width: 980px;
   border-collapse: separate;
   border-spacing: 0;
 }
@@ -637,7 +637,8 @@ h2 {
 
   .instance-ip,
   .instance-version,
-  .instance-last-seen {
+  .instance-last-seen,
+  .instance-relayed {
     white-space: normal;
     text-align: right;
     overflow-wrap: anywhere;

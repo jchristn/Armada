@@ -121,5 +121,15 @@ namespace Armada.Onboarding.Admiral
         /// Releases created in the range.
         /// </summary>
         public long ReleasesInRange { get; set; } = 0;
+
+        /// <summary>
+        /// Wakes of standing orders in range.
+        /// </summary>
+        public long WakesInRange { get; set; } = 0;
+
+        /// <summary>
+        /// Tasks from peers and tasks to remote agents in range.
+        /// </summary>
+        public long A2ATasksInRange { get; set; } = 0;
     }
 }
