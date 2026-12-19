@@ -18,6 +18,7 @@ import { say } from '../executive/executivePages';
 import { escapeMarkdown, relative, RecordTree, speak, toneIcon, type MessageRow, type RecordTreeText } from '../executive/recordTree';
 import type { DetailPage } from '../ops/detailHtml';
 import { packageItems, releaseApprovalPage, releasePage, type ReleaseProgress } from './releasePages';
+import { titleView } from '../nav/viewTitles';
 
 /** View id (package.json contributes.views.armada). */
 export const RELEASES_VIEW_ID = 'armadaReleases';
@@ -168,7 +169,7 @@ async function pickVersion(approval: Awaited<ReturnType<typeof getReleaseApprova
 
 /** Registers the Releases view and its commands. */
 export function registerReleases(tree: ReleasesTreeProvider, hooks: ReleaseHooks): vscode.Disposable[] {
-  const view = vscode.window.createTreeView(RELEASES_VIEW_ID, { treeDataProvider: tree, showCollapseAll: true });
+  const view = titleView(RELEASES_VIEW_ID, vscode.window.createTreeView(RELEASES_VIEW_ID, { treeDataProvider: tree, showCollapseAll: true }));
   const changed = async (done: string): Promise<void> => {
     void vscode.window.showInformationMessage(`Armada: ${done}`);
     hooks.onChanged();

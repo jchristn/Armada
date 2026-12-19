@@ -1,5 +1,6 @@
 namespace Test.Shared.Infrastructure
 {
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Services;
 
@@ -44,5 +45,8 @@ namespace Test.Shared.Infrastructure
 
         /// <summary>Mission mode. Default Implementation.</summary>
         public MissionModeEnum Mode { get; set; } = MissionModeEnum.Implementation;
+
+        /// <summary>Employee name of the stage. Default Worker.</summary>
+        public string EmployeeName { get; set; } = LegacyPersonaDuties.Worker;
     }
 }

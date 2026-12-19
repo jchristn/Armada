@@ -231,6 +231,30 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(Directory.Exists(Path.Combine(git.AdmiralData, "repos")), "no Admiral-side clone was used");
             }));
 
+            cases.Add(CaseAsync("merge_queue_waits_when_harbor_drops_after_its_check", "A Harbor that drops between the merge queue's Harbor check and host resolution leaves the entry queued, not failed", TestTags.Negative, async () =>
+            {
+                using HarborDockGitFixture git = await HarborDockGitFixture.CreateAsync().ConfigureAwait(false);
+                using Scenario s = await Scenario.CreateAsync(git).ConfigureAwait(false);
+                InProcessHarbor harbor = await s.ConnectMappedAsync("hbr_queue_window").ConfigureAwait(false);
+                try
+                {
+                    LandingRun run = await s.RunLandingAsync("hbr_queue_window", LandingModeEnum.MergeQueue).ConfigureAwait(false);
+                    MergeEntry entry = (await s.MergeQueue.ListAsync().ConfigureAwait(false)).Single(e => e.MissionId == run.Mission.Id);
+                    s.MergeQueue.Hosts.AfterHarborCheck = async (CancellationToken token) => await harbor.DisconnectAsync().ConfigureAwait(false);
+                    MergeEntry? waiting = await s.MergeQueue.ProcessSingleAsync(entry.Id).ConfigureAwait(false);
+                    s.MergeQueue.Hosts.AfterHarborCheck = null;
+                    AssertNotNull(waiting, "processed");
+                    AssertEqual(MergeStatusEnum.Queued, waiting!.Status, "left queued while the Harbor is away: " + waiting.TestOutput);
+                    AssertContains("Waiting for Harbor", waiting.TestOutput ?? "");
+                    Mission? stillProduced = await s.Db.Driver.Missions.ReadAsync(run.Mission.Id).ConfigureAwait(false);
+                    AssertEqual(MissionStatusEnum.WorkProduced, stillProduced!.Status, "the mission is not failed while it waits");
+                }
+                finally
+                {
+                    harbor.Dispose();
+                }
+            }));
+
             cases.Add(CaseAsync("merge_queue_waits_for_disconnected_harbor", "A merge queue entry whose branch is on a Harbor that is not connected stays queued with a reason naming the Harbor, and lands once it reconnects", TestTags.Negative, async () =>
             {
                 using HarborDockGitFixture git = await HarborDockGitFixture.CreateAsync().ConfigureAwait(false);

@@ -23,7 +23,8 @@ namespace Armada.Core.Enums
         ProcessLost,
 
         /// <summary>
-        /// A work stage completed with no changes, or ended its run unfinished.
+        /// A work stage completed with no changes, or ended its run unfinished. Decided by UnlandedWorkRecovery, not by
+        /// RecoveryPolicyEngine.
         /// </summary>
         [EnumMember(Value = "NoOpCompletion")]
         NoOpCompletion,

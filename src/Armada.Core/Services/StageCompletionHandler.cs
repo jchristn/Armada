@@ -514,6 +514,7 @@ namespace Armada.Core.Services
                 && VerifierContract.Applies(DutyResolver.Of(mission)) && VerifierContract.IsBlocked(StageSubmissionText.EffectiveOutput(mission)))
             {
                 string? reworkUnavailableReason = null;
+                bool reworkScheduled = false;
                 // RS-6.4: a block without an affected case first gets a format-only turn that restates it from the stage's
                 // own output; only when that is rejected does the stage run again.
                 string verifierProblem = mission.EmployeeName + " reported " + VerifierContract.BlockedMarker + " without a concrete affected case; a block must cite a real affected file, line, or scenario";
@@ -532,9 +533,13 @@ namespace Armada.Core.Services
                 else if (!mission.RequiresReview
                     && await _Context.MissionReworkService.TryScheduleReworkAsync(mission, token, reason => reworkUnavailableReason = reason).ConfigureAwait(false))
                 {
+                    reworkScheduled = true;
                     _Logging.Info(_Header + mission.EmployeeName + " mission " + mission.Id + " reported a blocking defect; sent back to the Worker for rework");
                 }
-                else
+
+                // A block that can be neither repaired nor sent back fails the stage. A review-gated stage whose block shows no
+                // case goes to its person instead, as before; with no repair left an ungated one never passes on as finished.
+                if (!reworkScheduled && (verifierCaseShown || !mission.RequiresReview))
                 {
                     mission.CompletedUtc = DateTime.UtcNow;
                     mission.FailureReason = mission.EmployeeName + " reported a blocking defect (see its Affected Case)."
@@ -1217,6 +1222,12 @@ namespace Armada.Core.Services
             if (!unfinished && !NoOpCompletionDetector.IsNoOp(changeEvidence, StageSubmissionText.EffectiveOutput(mission), mission.TotalRuntimeMs))
                 return false;
 
+            // UnlandedWorkRecovery owns the decision (rows no_op_*): a work stage is re-dispatched while its no-op allowance
+            // lasts, then tiered up, then failed. A review, planning or release stage that changed nothing is not a no-op
+            // (a release may already have published, so it is never started again here).
+            WorkRecoveryVerdict noOpVerdict = new UnlandedWorkRecovery(_Settings).Decide(mission, RecoveryCauseEnum.NoOp);
+            if (noOpVerdict.Action == WorkRecoveryActionEnum.NoAction) return false;
+
             // Release the dock/captain before re-dispatching or failing.
             if (dock != null)
             {
@@ -1224,20 +1235,14 @@ namespace Armada.Core.Services
                 catch (Exception ex) { _Logging.Warn(_Header + "no-op reclaim error for mission " + mission.Id + ": " + ex.ToString()); }
             }
 
-            // RS-5.10: re-dispatch while the budget lasts, then tier up, then fail.
-            int maxAttempts = _Settings.MaxNoOpRedispatchAttempts;
-            RecoveryDecision noOpDecision = RecoveryPolicyEngine.Decide(new RecoveryFacts(RecoverySiteEnum.NoOpCompletion)
-            {
-                Redispatches = mission.NoOpRedispatchAttempts,
-                RedispatchLimit = maxAttempts
-            });
-            if (noOpDecision.First.Action == RecoveryActionEnum.Redispatch)
+            int maxAttempts = noOpVerdict.Limit;
+            if (noOpVerdict.Action == WorkRecoveryActionEnum.Requeue)
             {
                 // The retry takes over this attempt's usage reservation instead of adding a second one (in memory only:
                 // after a restart the retry simply reserves again, which over-reserves but never under-reserves).
                 if (!String.IsNullOrEmpty(mission.UsageAdmissionExecutionKey)) _UsageSelection.SetCarry(mission.Id, mission.UsageAdmissionExecutionKey);
                 MissionStatusEnum noOpRetryFrom = mission.Status;
-                mission.NoOpRedispatchAttempts++;
+                UnlandedWorkRecovery.Spend(mission, RecoveryCauseEnum.NoOp);
                 mission.CaptainId = null;
                 mission.DockId = null;
                 mission.ProcessId = null;
@@ -1266,7 +1271,7 @@ namespace Armada.Core.Services
             // which gets its own re-dispatches; past the last hop it fails to the operator inbox.
             string? noOpCaptainId = mission.CaptainId;
             Captain? noOpCaptain = String.IsNullOrEmpty(noOpCaptainId) ? null : await _Database.Captains.ReadAsync(noOpCaptainId!, token).ConfigureAwait(false);
-            TierUpChoice? noOpTierUp = noOpCaptain == null || !noOpDecision.Includes(RecoveryActionEnum.TierUp) ? null : await _Context.MissionTierUpService.ChooseTierUpAsync(mission, noOpCaptainId, token).ConfigureAwait(false);
+            TierUpChoice? noOpTierUp = noOpCaptain == null || noOpVerdict.Action != WorkRecoveryActionEnum.TierUp ? null : await _Context.MissionTierUpService.ChooseTierUpAsync(mission, noOpCaptainId, token).ConfigureAwait(false);
             if (noOpCaptain != null && noOpTierUp != null)
             {
                 int spent = mission.NoOpRedispatchAttempts;

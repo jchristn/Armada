@@ -7,6 +7,7 @@ namespace Armada.Core.BlackBox
     using System.Linq;
     using System.Reflection;
     using System.Text;
+    using System.Text.Json;
     using System.Text.RegularExpressions;
     using Armada.Core.Models;
     using Armada.Core.Services.Secrets;
@@ -44,6 +45,8 @@ namespace Armada.Core.BlackBox
         private static readonly RegexOptions _Options = RegexOptions.Compiled | RegexOptions.CultureInvariant;
         private static readonly TimeSpan _Timeout = TimeSpan.FromMilliseconds(250);
         private readonly List<BlackBoxRedactionRule> _Rules;
+        // \u002B, \u0026, \u003C, \u003E or \u0027 that is an escape (not preceded by an escaped backslash).
+        private static readonly Regex _HtmlSafeEscape = new Regex(@"(?<=(?<!\\)(?:\\\\)*)\\u00(?<hex>2[Bb]|26|3[CcEe]|27)", RegexOptions.Compiled | RegexOptions.CultureInvariant);
         private readonly ConcurrentDictionary<string, byte> _KnownSecrets = new ConcurrentDictionary<string, byte>(StringComparer.Ordinal);
 
         #endregion
@@ -58,6 +61,9 @@ namespace Armada.Core.BlackBox
             _Rules = new List<BlackBoxRedactionRule>
             {
                 Rule("PrivateKeyBlock", @"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?(-----END [A-Z0-9 ]*PRIVATE KEY-----|$)"),
+                // The body of a key whose BEGIN line was cut off (evidence keeps the tail of a log): the base64 lines right
+                // before an END line. Read right to left, so it starts from the END line and stays linear.
+                Rule("PrivateKeyTail", @"(?m)(?:^[A-Za-z0-9+/=]+\r?\n)+-----END [A-Z0-9 ]*PRIVATE KEY-----", RegexOptions.RightToLeft),
                 Rule("AuthorizationHeader", @"(?i)(?<keep>\bauthorization[""']?\s*[:=]\s*[""']?(?:bearer|basic|token|bot)?\s*)[^\s""',;]+"),
                 Rule("UrlCredentials", @"(?i)(?<keep>\b[a-z][a-z0-9+.\-]*://)[^\s/:@""']+:[^\s/@""']+(?=@)"),
                 Rule("GitHubToken", @"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})"),
@@ -71,6 +77,15 @@ namespace Armada.Core.BlackBox
                 Rule("JsonWebToken", @"\beyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}"),
                 Rule("SecretPair", @"(?i)(?<keep>\b(?:password|passwd|pwd|secret|client_secret|token|access_token|refresh_token|api[_\-]?key|apikey|access[_\-]?key|secret[_\-]?key)[""']?\s*[:=]\s*)(?:""[^""\r\n]*""|'[^'\r\n]*'|[^\s&,;""']+)")
             };
+        }
+
+        /// <summary>
+        /// Instantiate with the built-in rules followed by more (a seam for tests of a rule that runs out of time).
+        /// </summary>
+        /// <param name="extraRules">Rules applied after the built-in ones.</param>
+        internal BlackBoxRedactor(IEnumerable<BlackBoxRedactionRule> extraRules) : this()
+        {
+            _Rules.AddRange(extraRules ?? throw new ArgumentNullException(nameof(extraRules)));
         }
 
         #endregion
@@ -101,13 +116,19 @@ namespace Armada.Core.BlackBox
             if (String.IsNullOrEmpty(text)) return text;
             string result = DeliveredSecrets.Redact(text, out bool delivered, Armada.Core.Enums.RedactionStreamEnum.BlackBox);
             if (delivered) Record(report, KnownSecretRule, 1);
-            foreach (string secret in _KnownSecrets.Keys)
+            // Longest first: a registered value that is the start of a longer one would otherwise leave the longer one's rest.
+            foreach (string secret in _KnownSecrets.Keys.OrderByDescending(k => k.Length).ThenBy(k => k, StringComparer.Ordinal))
             {
-                int count = Count(result, secret);
-                if (count > 0)
+                // Serialized evidence (events.json) holds a secret as JSON writes it: '+' as \u002B, for example.
+                string escaped = JsonEncodedText.Encode(secret).ToString();
+                foreach (string form in String.Equals(escaped, secret, StringComparison.Ordinal) ? new[] { secret } : new[] { secret, escaped })
                 {
-                    result = result.Replace(secret, Marker, StringComparison.Ordinal);
-                    Record(report, KnownSecretRule, count);
+                    int count = Count(result, form);
+                    if (count > 0)
+                    {
+                        result = result.Replace(form, Marker, StringComparison.Ordinal);
+                        Record(report, KnownSecretRule, count);
+                    }
                 }
             }
             foreach (BlackBoxRedactionRule rule in _Rules)
@@ -124,8 +145,9 @@ namespace Armada.Core.BlackBox
                 }
                 catch (RegexMatchTimeoutException)
                 {
+                    // Fail closed: text a rule could not finish reading may still hold what it looks for, so none of it is kept.
                     Record(report, rule.Name + "Timeout", 1);
-                    continue;
+                    return Marker;
                 }
                 if (count > 0) Record(report, rule.Name, count);
             }
@@ -146,6 +168,22 @@ namespace Armada.Core.BlackBox
         }
 
         /// <summary>
+        /// Redact serialized JSON (UTF-8). The characters JSON writers escape for HTML safety ('+', '&amp;', '&lt;', '&gt;', '\'')
+        /// are written back as themselves first, so a rule or a registered secret that contains one still matches. The
+        /// result is the same JSON.
+        /// </summary>
+        /// <param name="data">Bytes.</param>
+        /// <param name="report">Report, or null.</param>
+        /// <returns>The redacted bytes.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when data is null.</exception>
+        public byte[] RedactJsonUtf8(byte[] data, BlackBoxRedaction? report = null)
+        {
+            if (data == null) throw new ArgumentNullException(nameof(data));
+            string json = _HtmlSafeEscape.Replace(Encoding.UTF8.GetString(data), m => ((char)Convert.ToInt32(m.Groups["hex"].Value, 16)).ToString());
+            return Encoding.UTF8.GetBytes(Redact(json, report) ?? String.Empty);
+        }
+
+        /// <summary>
         /// Redact every string in a black box model graph in place (string properties, string lists, string dictionary
         /// values, and nested Armada models and lists of them). The record's own Redaction section is updated.
         /// </summary>
@@ -163,9 +201,9 @@ namespace Armada.Core.BlackBox
 
         #region Private-Methods
 
-        private static BlackBoxRedactionRule Rule(string name, string pattern)
+        private static BlackBoxRedactionRule Rule(string name, string pattern, RegexOptions extra = RegexOptions.None)
         {
-            return new BlackBoxRedactionRule(name, new Regex(pattern, _Options, _Timeout));
+            return new BlackBoxRedactionRule(name, new Regex(pattern, _Options | extra, _Timeout));
         }
 
         private static int Count(string text, string value)
@@ -192,7 +230,13 @@ namespace Armada.Core.BlackBox
         private void Walk(object? node, BlackBoxRedaction report, int depth, HashSet<object> seen)
         {
             if (node == null || depth > 12 || !seen.Add(node)) return;
-            if (node is BlackBoxRedaction || node is BlackBoxTruncation) return;
+            if (node is BlackBoxRedaction) return;
+            if (node is BlackBoxTruncation truncation)
+            {
+                // Its counters are not text, but its notes carry exception messages (a git URL with a token, for one).
+                for (int i = 0; i < truncation.Notes.Count; i++) truncation.Notes[i] = Redact(truncation.Notes[i], report) ?? String.Empty;
+                return;
+            }
             foreach (PropertyInfo prop in node.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
             {
                 if (prop.GetIndexParameters().Length > 0 || !prop.CanRead) continue;

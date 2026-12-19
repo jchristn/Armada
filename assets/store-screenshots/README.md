@@ -1,6 +1,6 @@
 # Armada mobile store screenshots
 
-Screenshots of the Armada mobile app for the App Store and Google Play listings, captured 2026-12-19 for 2.0.0. They
+Screenshots of the Armada mobile app for the App Store and Google Play listings, captured 2026-12-19 for 2.0.0 (again after the chat screens of AG-16.21). They
 are files in the repository only: the images attached in both stores are still those of 1.7.0, until someone uploads
 these.
 
@@ -10,6 +10,16 @@ and Android. The app reached the server through a local HTTPS proxy under the ma
 `https://armada.example.com`, so the "Not encrypted" mark of a plain local address does not show. The server is
 saved in the app as "Larkspur". To replace them with
 device captures before submission, use the sizes and slots below.
+
+**How to take them again.** Start a throwaway review environment (`ARMADA_REVIEW_DIR=<folder>
+scripts/common/start-review.sh`), build the web version of the app with
+`scripts/mobile/build-web-for-screenshots.sh <work folder> <web folder>`, and run
+`scripts/mobile/capture-web-store-screenshots.cjs` (its first lines name the settings: the review folder, the web
+folder and a `playwright-core`). The build works on a copy, so the repository is not changed; the copy gets
+react-native-web, a stand-in for the secure store and a handle on the router. Before the shots, the capture walks the
+tour's first step in Needs You: it releases the seeded freeze, so the line "Work is frozen" does not cover every screen.
+On the tablets, 04 opens the VP of Product beside the org chart and 09 the `reviews` login beside the list (a login of
+the host's default sign-in, whose detail names no folder of the host).
 
 Every screen is signed in as the admin of the review organization, a VP of Product and its team, which
 `scripts/common/start-review.sh` seeds (`docs/REVIEW_2.0.md`). All names, repositories and accounts are fictional; the
