@@ -37,6 +37,9 @@ namespace Armada.Tui.Widgets
         private readonly List<DetailRow> _Rows = new List<DetailRow>();
         private int _Cursor = 0;
         private int _Scroll = 0;
+        private int _ViewRows = 0;
+        private int _CursorTop = 0;
+        private List<int> _ValueRows = new List<int>();
         private readonly Dictionary<DetailRow, KeyValuePair<int, IReadOnlyList<StyledText>>> _Markdown = new Dictionary<DetailRow, KeyValuePair<int, IReadOnlyList<StyledText>>>();
 
         #endregion
@@ -101,10 +104,20 @@ namespace Armada.Tui.Widgets
             switch (key.Code)
             {
                 case KeyCode.Up:
-                    _Cursor = Math.Max(0, _Cursor - 1);
+                    if (Tall() && _Scroll > _CursorTop) _Scroll--;
+                    else _Cursor = Math.Max(0, _Cursor - 1);
                     return true;
                 case KeyCode.Down:
-                    _Cursor = Math.Min(Math.Max(0, count - 1), _Cursor + 1);
+                    if (Below() > 0) _Scroll++;
+                    else _Cursor = Math.Min(Math.Max(0, count - 1), _Cursor + 1);
+                    return true;
+                case KeyCode.PageUp:
+                    if (Tall() && _Scroll > _CursorTop) _Scroll = Math.Max(_CursorTop, _Scroll - Math.Max(1, _ViewRows - 1));
+                    else for (int moved = 0; _Cursor > 0 && moved < _ViewRows - 1 && (moved == 0 || !Tall()); _Cursor--) moved += RowsOf(_Cursor);
+                    return true;
+                case KeyCode.PageDown:
+                    if (Below() > 0) _Scroll += Math.Min(Below(), Math.Max(1, _ViewRows - 1));
+                    else for (int moved = 0; _Cursor < count - 1 && moved < _ViewRows - 1 && (moved == 0 || !Tall()); _Cursor++) moved += RowsOf(_Cursor);
                     return true;
                 case KeyCode.Home:
                     _Cursor = 0;
@@ -134,7 +147,7 @@ namespace Armada.Tui.Widgets
             int height = surface.Size.Height;
             SurfaceText.FillRect(surface, new Rect(0, 0, width, height), Theme.Text);
             if (width < 4 || height < 1) return;
-            int labelWidth = Math.Min(Math.Max(10, _Rows.Where(r => !r.IsSection).Select(r => TextCells.Width(T(r.Label))).DefaultIfEmpty(8).Max() + 2), Math.Max(8, width / 3));
+            int labelWidth = Math.Min(Math.Max(10, _Rows.Where(r => !r.IsSection).Select(r => TextCells.Width(T(r.Label))).DefaultIfEmpty(8).Max() + 2), Math.Max(8, width * 2 / 5));
             int valueWidth = Math.Max(1, width - labelWidth);
 
             List<KeyValuePair<DetailRow, List<string>>> laid = new List<KeyValuePair<DetailRow, List<string>>>();
@@ -147,6 +160,8 @@ namespace Armada.Tui.Widgets
                 laid.Add(new KeyValuePair<DetailRow, List<string>>(row, lines));
             }
 
+            _ValueRows = new List<int>();
+            _ViewRows = height;
             int cursorTop = 0;
             int y = 0;
             int valueIndex = 0;
@@ -155,14 +170,19 @@ namespace Armada.Tui.Widgets
                 if (!entry.Key.IsSection)
                 {
                     if (valueIndex == _Cursor) cursorTop = y;
+                    _ValueRows.Add(entry.Value.Count);
                     valueIndex++;
                 }
 
                 y += entry.Value.Count + (entry.Key.IsSection ? 1 : 0);
             }
 
-            if (cursorTop < _Scroll) _Scroll = cursorTop;
-            if (cursorTop >= _Scroll + height) _Scroll = cursorTop - height + 1;
+            // A value taller than the pane scrolls by rows; any other one is shown whole.
+            _CursorTop = cursorTop;
+            int rows = RowsOf(_Cursor);
+            if (rows > height) _Scroll = Math.Clamp(_Scroll, cursorTop, cursorTop + rows - height);
+            else if (cursorTop < _Scroll) _Scroll = cursorTop;
+            else if (cursorTop + rows > _Scroll + height) _Scroll = cursorTop + rows - height;
 
             y = -_Scroll;
             valueIndex = 0;
@@ -209,6 +229,22 @@ namespace Armada.Tui.Widgets
         #endregion
 
         #region Private-Methods
+
+        private int RowsOf(int index)
+        {
+            return index >= 0 && index < _ValueRows.Count ? Math.Max(1, _ValueRows[index]) : 1;
+        }
+
+        private bool Tall()
+        {
+            return RowsOf(_Cursor) > _ViewRows;
+        }
+
+        // Rows of the value under the cursor that are still below the pane.
+        private int Below()
+        {
+            return Tall() ? Math.Max(0, _CursorTop + RowsOf(_Cursor) - _Scroll - _ViewRows) : 0;
+        }
 
         private IReadOnlyList<StyledText>? MarkdownLines(DetailRow row, int width)
         {

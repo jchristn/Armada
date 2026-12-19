@@ -11,6 +11,9 @@ namespace Armada.Tui.Screens.Organization
     using Armada.Tui.Screens.Entities;
     using Armada.Tui.Services;
     using Armada.Tui.Widgets;
+    using TUIKit;
+    using TUIKit.Input;
+    using TUIKit.Widgets;
 
     /// <summary>
     /// One standing order (<c>/standing-orders/{id}</c>): when it looks next and why, what it asks for, how often it woke
@@ -50,6 +53,7 @@ namespace Armada.Tui.Screens.Organization
 
         #region Private-Members
 
+        private readonly StackPanel _WakesPanel = new StackPanel();
         private IDisposable? _Changes = null;
 
         #endregion
@@ -85,6 +89,15 @@ namespace Armada.Tui.Screens.Organization
         }
 
         /// <inheritdoc />
+        public override void Render(ISurface surface)
+        {
+            ArgumentNullException.ThrowIfNull(surface);
+            // On a small screen the drawing gives up two rows to the list, which says what happened.
+            _WakesPanel.SetHeight(Chart, surface.Size.Height < 28 ? WakeIntervalChart.Rows - 2 : WakeIntervalChart.Rows);
+            base.Render(surface);
+        }
+
+        /// <inheritdoc />
         public override void OnDeactivated()
         {
             _Changes?.Dispose();
@@ -113,10 +126,9 @@ namespace Armada.Tui.Screens.Organization
         {
             Overview.CopyRequested += (s, v) => Context.Clipboard.Copy(v, "Value");
             AddPanel("overview", "Overview", Overview);
-            StackPanel wakes = new StackPanel();
-            wakes.Add(Chart, WakeIntervalChart.Rows);
-            wakes.Add(Wakes);
-            AddPanel("wakes", "Wakes", wakes);
+            _WakesPanel.Add(Chart, WakeIntervalChart.Rows);
+            _WakesPanel.Add(Wakes);
+            AddPanel("wakes", "Wakes", _WakesPanel);
             AddPanel("revisions", "Revisions", Revisions.Grid);
             if (Route.Query.TryGetValue("tab", out string? tab)) ShowPanel(tab);
         }

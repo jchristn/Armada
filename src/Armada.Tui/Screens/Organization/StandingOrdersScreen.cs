@@ -64,8 +64,8 @@ namespace Armada.Tui.Screens.Organization
             StateFilter.Options = new List<SelectOption<string>> { new SelectOption<string>("", context.Loc.T("All")) };
             StateFilter.Options.AddRange(Enum.GetValues<StandingOrderStateEnum>().Select(s => new SelectOption<string>(s.ToString(), context.Loc.T(s.ToString()))));
             StateFilter.SetValue("");
-            StateFilter.ValueChanged += (s, e) => Grid.GoToPage(1);
-            EmployeeFilter.ValueChanged += (s, e) => Grid.GoToPage(1);
+            StateFilter.ValueChanged += (s, e) => Again();
+            EmployeeFilter.ValueChanged += (s, e) => Again();
             Filters.Add("State", StateFilter, 12);
             Filters.Add("Employee", EmployeeFilter, 18);
             AddFixed(Filters, w => Filters.HeightFor(w));
@@ -161,7 +161,8 @@ namespace Armada.Tui.Screens.Organization
             {
                 Command(ScreenKey + ".edit", "Edit", () => { if (Grid.Current != null) new StandingOrderDialogs(Context).Open(Grid.Current, _ => Refresh()); }, () => Grid.Current != null, "e"),
                 Command(ScreenKey + ".wake", "Wake now", () => { if (Grid.Current != null) new StandingOrderDialogs(Context).Wake(Grid.Current, Refresh); }, () => Grid.Current != null && CanWake(Grid.Current), "k"),
-                Command(ScreenKey + ".pause", "Pause or let it go on", PauseOrResume, () => Grid.Current != null, "p")
+                Command(ScreenKey + ".pause", "Pause or let it go on", PauseOrResume, () => Grid.Current != null, "p"),
+                Command(ScreenKey + ".wakes", "Wakes", () => Context.Navigate(TabLinks.WakesPath), null, "w")
             };
         }
 
@@ -204,6 +205,13 @@ namespace Armada.Tui.Screens.Organization
             request.Status = String.IsNullOrEmpty(StateFilter.Value) ? null : StateFilter.Value;
             EnumerationResult<StandingOrder>? page = await Context.Client.StandingOrders.EnumerateAsync(request, token).ConfigureAwait(false);
             return page == null ? new GridPage<StandingOrder>() : new GridPage<StandingOrder>(page.Objects, page.TotalRecords);
+        }
+
+        // A filter changed: page one with the new answer.
+        private void Again()
+        {
+            if (Grid.PageNumber == 1) Grid.Reload();
+            else Grid.GoToPage(1);
         }
 
         #endregion

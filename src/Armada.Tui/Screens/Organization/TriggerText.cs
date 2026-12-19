@@ -81,6 +81,8 @@ namespace Armada.Tui.Screens.Organization
             switch (outcome)
             {
                 case null: return "Nothing yet";
+                case TriggerFireOutcomeEnum.Accepted: return "Taken";
+                case TriggerFireOutcomeEnum.Ignored: return "Passed over";
                 case TriggerFireOutcomeEnum.BadSignature: return "Wrong signature";
                 case TriggerFireOutcomeEnum.Replayed: return "Sent twice";
                 case TriggerFireOutcomeEnum.TooLarge: return "Too large";

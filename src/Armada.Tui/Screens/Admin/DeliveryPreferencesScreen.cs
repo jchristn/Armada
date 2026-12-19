@@ -166,7 +166,7 @@ namespace Armada.Tui.Screens.Admin
         /// <inheritdoc />
         public override Action? RefreshAction()
         {
-            return Load;
+            return () => { if (_Stored == null || !Form.IsDirty) Load(); };
         }
 
         /// <summary>
@@ -209,7 +209,7 @@ namespace Armada.Tui.Screens.Admin
 
         private void Load()
         {
-            ScreenOps.Run(Context, () => Context.Client.Inbox.GetPreferencesAsync(), stored => Fill(stored ?? new DeliveryPreferences()), "The details could not be loaded.", ex => Say(Context.Loc.T("The details could not be loaded.") + " " + ex.Message, true));
+            ScreenOps.Run(Context, () => Context.Client.Inbox.GetPreferencesAsync(), stored => { if (_Stored == null || !Form.IsDirty) Fill(stored ?? new DeliveryPreferences()); }, "The details could not be loaded.", ex => Say(Context.Loc.T("The details could not be loaded.") + " " + ex.Message, true));
         }
 
         private void Fill(DeliveryPreferences stored)

@@ -56,7 +56,7 @@ namespace Armada.Tui.Screens.Organization
             KindFilter.Options = new List<SelectOption<string>> { new SelectOption<string>("", context.Loc.T("All")) };
             foreach (TriggerKindEnum kind in Enum.GetValues<TriggerKindEnum>()) KindFilter.Options.Add(new SelectOption<string>(kind.ToString(), context.Loc.T(TriggerText.Kind(kind))));
             KindFilter.SetValue("");
-            KindFilter.ValueChanged += (s, e) => Grid.GoToPage(1);
+            KindFilter.ValueChanged += (s, e) => Again();
             Filters.Add("Listens to", KindFilter, 16);
             AddFixed(Filters, w => Filters.HeightFor(w));
             Grid.AddColumn(new GridColumn<Trigger>("name", "Name", t => t.Name) { Weight = 3, MinWidth = 14, Primary = true, Style = (t, c) => c.Link });
@@ -189,6 +189,13 @@ namespace Armada.Tui.Screens.Organization
             request.CopyPagingFrom(query.Paging);
             EnumerationResult<Trigger>? page = await Context.Client.Triggers.EnumerateAsync(request, token).ConfigureAwait(false);
             return page == null ? new GridPage<Trigger>() : new GridPage<Trigger>(page.Objects, page.TotalRecords);
+        }
+
+        // A filter changed: page one with the new answer.
+        private void Again()
+        {
+            if (Grid.PageNumber == 1) Grid.Reload();
+            else Grid.GoToPage(1);
         }
 
         #endregion

@@ -8,6 +8,7 @@ namespace Armada.Tui.Screens.Organization
     using Armada.Client.Socket;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Tui.Input;
     using Armada.Tui.Routing;
     using Armada.Tui.Screens.Kit;
     using Armada.Tui.Services;
@@ -66,8 +67,8 @@ namespace Armada.Tui.Screens.Organization
             Fill(HealthFilter, "How things are", Enum.GetValues<ReportHealthEnum>(), ReportText.Health);
             if (route.Query.TryGetValue("kind", out string? kind) && Enum.TryParse(kind, true, out ReportKindEnum known)) KindFilter.SetValue(known.ToString());
             if (route.Query.TryGetValue("employee", out string? employee)) EmployeeFilter.Value = employee;
-            foreach (SelectField<string> field in new[] { KindFilter, HealthFilter }) field.ValueChanged += (s, e) => Grid.GoToPage(1);
-            EmployeeFilter.ValueChanged += (s, e) => Grid.GoToPage(1);
+            foreach (SelectField<string> field in new[] { KindFilter, HealthFilter }) field.ValueChanged += (s, e) => Again();
+            EmployeeFilter.ValueChanged += (s, e) => Again();
             Filters.Add("Kind", KindFilter, 16);
             Filters.Add("How things are", HealthFilter, 12);
             Filters.Add("Employee", EmployeeFilter, 16);
@@ -123,6 +124,12 @@ namespace Armada.Tui.Screens.Organization
         #region Protected-Methods
 
         /// <inheritdoc />
+        protected override IEnumerable<ArmadaCommand> ExtraCommands()
+        {
+            return new List<ArmadaCommand> { Command(ScreenKey + ".brief", "Newest brief", OpenBrief, null, "b") };
+        }
+
+        /// <inheritdoc />
         protected override void OnActivate(Report row)
         {
             Context.Navigate(TabLinks.Report(row.Id));
@@ -170,6 +177,13 @@ namespace Armada.Tui.Screens.Organization
             request.CopyPagingFrom(query.Paging);
             EnumerationResult<Report>? page = await Context.Client.Reports.EnumerateAsync(request, token).ConfigureAwait(false);
             return page == null ? new GridPage<Report>() : new GridPage<Report>(page.Objects, page.TotalRecords);
+        }
+
+        // A filter changed: page one with the new answer.
+        private void Again()
+        {
+            if (Grid.PageNumber == 1) Grid.Reload();
+            else Grid.GoToPage(1);
         }
 
         #endregion

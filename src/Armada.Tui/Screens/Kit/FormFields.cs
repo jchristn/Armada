@@ -15,7 +15,7 @@ namespace Armada.Tui.Screens.Kit
         /// <summary>
         /// The form.
         /// </summary>
-        public FormView Form { get; } = new FormView();
+        public FormView Form { get; } = new FormView { WrapLabels = true };
 
         #endregion
 
@@ -51,7 +51,7 @@ namespace Armada.Tui.Screens.Kit
         /// <returns>The field.</returns>
         public InputField Line(string label, string? value, string? hint = null, string placeholder = "")
         {
-            return Form.AddField(label, new InputField { Value = value ?? "", Placeholder = placeholder }, hint);
+            return Wrapped(Form.AddField(label, new InputField { Value = value ?? "", Placeholder = placeholder }, hint));
         }
 
         /// <summary>
@@ -64,7 +64,7 @@ namespace Armada.Tui.Screens.Kit
         /// <returns>The field.</returns>
         public TextAreaField Area(string label, string? value, int height, string? hint = null)
         {
-            return Form.AddField(label, new TextAreaField(value ?? "") { ShowFooter = false }, hint, height);
+            return Wrapped(Form.AddField(label, new TextAreaField(value ?? "") { ShowFooter = false }, hint, height));
         }
 
         /// <summary>
@@ -76,7 +76,7 @@ namespace Armada.Tui.Screens.Kit
         /// <returns>The field.</returns>
         public ToggleField Toggle(string label, bool value, string caption = "")
         {
-            return Form.AddField(label, new ToggleField(value, caption));
+            return Wrapped(Form.AddField(label, new ToggleField(value), caption.Length > 0 ? caption : null));
         }
 
         /// <summary>
@@ -89,7 +89,7 @@ namespace Armada.Tui.Screens.Kit
         /// <returns>The field.</returns>
         public SelectField<string> Choose(string label, string? value, IEnumerable<SelectOption<string>> options, string? hint = null)
         {
-            SelectField<string> field = Form.AddField(label, new SelectField<string>(), hint);
+            SelectField<string> field = Wrapped(Form.AddField(label, new SelectField<string>(), hint));
             field.ModalHost = _Context.Modals;
             field.PickerTitle = label;
             field.Options = options.ToList();
@@ -107,7 +107,7 @@ namespace Armada.Tui.Screens.Kit
         /// <returns>The field.</returns>
         public MultiSelectField<string> ChooseMany(string label, IEnumerable<string>? values, IEnumerable<SelectOption<string>> options, string? hint = null)
         {
-            MultiSelectField<string> field = Form.AddField(label, new MultiSelectField<string>(), hint);
+            MultiSelectField<string> field = Wrapped(Form.AddField(label, new MultiSelectField<string>(), hint));
             field.ModalHost = _Context.Modals;
             field.PickerTitle = label;
             field.Placeholder = "None";
@@ -154,6 +154,17 @@ namespace Armada.Tui.Screens.Kit
             Form.MarkClean();
             Form.Scope.FocusFirst();
             return new FormModal(title, Form, _Context, submitLabel) { Intro = intro };
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        // What a field means is said whole, on as many rows as it needs.
+        private T Wrapped<T>(T field)
+        {
+            Form.Rows[Form.Rows.Count - 1].HintRows = 4;
+            return field;
         }
 
         #endregion

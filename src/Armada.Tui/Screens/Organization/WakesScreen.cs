@@ -7,6 +7,7 @@ namespace Armada.Tui.Screens.Organization
     using Armada.Client.Socket;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Tui.Input;
     using Armada.Tui.Routing;
     using Armada.Tui.Screens.Kit;
     using Armada.Tui.Widgets;
@@ -68,8 +69,8 @@ namespace Armada.Tui.Screens.Organization
             Fill(OutcomeFilter, "Found", Enum.GetValues<WakeOutcomeEnum>(), o => WakeText.Outcome(o));
             if (route.Query.TryGetValue("outcome", out string? outcome) && Enum.TryParse(outcome, true, out WakeOutcomeEnum known)) OutcomeFilter.SetValue(known.ToString());
             Fill(SourceFilter, "Why it woke", Enum.GetValues<WakeSourceEnum>(), WakeText.Source);
-            foreach (SelectField<string> field in new[] { OutcomeFilter, SourceFilter }) field.ValueChanged += (s, e) => Grid.GoToPage(1);
-            EmployeeFilter.ValueChanged += (s, e) => Grid.GoToPage(1);
+            foreach (SelectField<string> field in new[] { OutcomeFilter, SourceFilter }) field.ValueChanged += (s, e) => Again();
+            EmployeeFilter.ValueChanged += (s, e) => Again();
             Filters.Add("Found", OutcomeFilter, 16);
             Filters.Add("Why it woke", SourceFilter, 18);
             Filters.Add("Employee", EmployeeFilter, 16);
@@ -108,6 +109,12 @@ namespace Armada.Tui.Screens.Organization
         #endregion
 
         #region Protected-Methods
+
+        /// <inheritdoc />
+        protected override IEnumerable<ArmadaCommand> ExtraCommands()
+        {
+            return new List<ArmadaCommand> { Command(ScreenKey + ".orders", "Standing Orders", () => Context.Navigate(TabLinks.StandingOrdersPath), null, "o") };
+        }
 
         /// <inheritdoc />
         protected override void OnActivate(Wake row)
@@ -163,6 +170,13 @@ namespace Armada.Tui.Screens.Organization
             }
 
             return new GridPage<Wake>(page.Objects, page.TotalRecords);
+        }
+
+        // A filter changed: page one with the new answer.
+        private void Again()
+        {
+            if (Grid.PageNumber == 1) Grid.Reload();
+            else Grid.GoToPage(1);
         }
 
         #endregion

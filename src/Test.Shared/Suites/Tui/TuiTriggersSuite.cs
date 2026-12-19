@@ -1,0 +1,150 @@
+namespace Test.Shared.Suites.Tui
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+    using Armada.Client;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+    using Armada.Tui.Screens.Kit;
+    using Armada.Tui.Screens.Organization;
+    using Armada.Tui.Widgets;
+    using Test.Shared.Infrastructure;
+    using Touchstone.Core;
+    using static Test.Shared.Infrastructure.Asserts;
+
+    /// <summary>
+    /// Triggers in the TUI (AG-5.23): a GitHub trigger from nothing to its first delivery, the fire log with why something was
+    /// refused, and trying one.
+    /// </summary>
+    public sealed class TuiTriggersSuite : IArmadaTestSuite
+    {
+        private const string Suite = "Tui.Triggers";
+        private const string Triggers = "/api/v1/triggers";
+        private const string One = "/api/v1/triggers/trg_1";
+
+        /// <inheritdoc />
+        public TestSuiteDescriptor Build()
+        {
+            List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
+
+            cases.Add(TuiCase.Sync(Suite, "github_from_nothing", "An administrator makes a GitHub trigger: it says what it will do, shows the secret once and then how GitHub is set up", () =>
+            {
+                StubHttpHandler stub = TuiStandingFixtures.Server();
+                using TuiTestHost host = TuiEntityFixtures.Open(stub, "/organization?tab=triggers");
+                AssertTrue(host.WaitForText("Storefront issues"), "listed\n" + host.Screen());
+                host.Press("n");
+                FormModal form = TuiOutsideFixtures.Form(host);
+                Choose(form, "What should it listen to?", "GitHub");
+                TuiOutsideFixtures.Field<InputField>(form, "Name").Value = "Storefront issues";
+                TuiOutsideFixtures.Field<MultiSelectField<string>>(form, "Which GitHub events?").SetValues(new[] { "issues" });
+                TuiOutsideFixtures.Field<InputField>(form, "Only this repository (optional)").Value = "contoso/storefront";
+                Choose(form, "What should it do?", "IntakeRule");
+                Choose(form, "Employee", "emp_ada");
+                TextAreaField labels = TuiOutsideFixtures.Field<TextAreaField>(form, "Labels that set a kind or priority (optional)");
+                labels.Value = "urgent is important";
+                host.Press("ctrl+s");
+                AssertTrue(host.PumpUntil(() => (form.Error ?? "").Contains("does not read as a label", StringComparison.Ordinal)), "labels: " + form.Error);
+                labels.Value = "bug = Bug, P1";
+                host.Press("ctrl+s");
+                AssertTrue(host.WaitForText("Create this trigger?"), "confirmation\n" + host.Screen());
+                string asked = TuiOutsideFixtures.Flat(host);
+                TuiCase.Contains(asked, "contoso/storefront", "where");
+                TuiCase.Contains(asked, "Read and report. Everything else waits for a person.", "what it may do");
+                AssertEqual(0, stub.CountFor("POST", Triggers), "nothing sent yet");
+                host.Press("y");
+                AssertTrue(host.WaitForText("whsec_once_only"), "the secret\n" + host.Screen());
+                TriggerWriteRequest sent = stub.LastBody<TriggerWriteRequest>("POST", Triggers);
+                AssertEqual("contoso/storefront", sent.Filter, "repository");
+                AssertEqual(TriggerIntakeActionEnum.CreateObjective, sent.IntakeAction, "what it does");
+                AssertEqual(ObjectivePriorityEnum.P1, sent.LabelMappings!.Single().Priority, "label");
+                AssertEqual(0, sent.AuthorityKinds!.Count, "nothing without asking");
+                host.Press("esc");
+                AssertTrue(host.PumpUntil(() => host.Tui.Shell.Screen is TriggerScreen), "its page");
+                AssertTrue(host.WaitForText("application/json"), "how GitHub is set up\n" + host.Screen());
+                TuiCase.NotContains(host.Screen(), "whsec_once_only", "the secret is gone");
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "fire_log", "The log says what arrived, what came of it and, for a refused one, what to do", () =>
+            {
+                StubHttpHandler stub = TuiStandingFixtures.Server();
+                using TuiTestHost host = TuiEntityFixtures.Open(stub, "/triggers/trg_1?tab=fires");
+                AssertTrue(host.WaitForText("Checkout fails on an empty cart"), "listed\n" + host.Screen());
+                TuiCase.Contains(host.Screen(), "Wrong signature", "refused one");
+                TuiCase.Contains(host.Screen(), "Sent twice", "replayed one");
+                TriggerScreen screen = TuiEntityFixtures.Screen<TriggerScreen>(host);
+                host.Press("down").Press("enter");
+                AssertTrue(host.WaitForText("Make a new signing secret and enter it at the sender."), "advice\n" + host.Screen());
+                host.Press("esc").Press("up");
+                AssertTrue(screen.VisibleActions().Contains("Open what it started"), "the first one started something");
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "try_shows_the_payload", "Trying a trigger shows what the employee would read and starts nothing unless asked", () =>
+            {
+                StubHttpHandler stub = TuiStandingFixtures.Server();
+                using TuiTestHost host = TuiEntityFixtures.Open(stub, "/triggers/trg_1");
+                AssertTrue(host.WaitForText("Listens to"), "page\n" + host.Screen());
+                host.Press("t");
+                TuiOutsideFixtures.Form(host);
+                host.Press("ctrl+s");
+                AssertTrue(host.WaitForText("What would start"), "answer\n" + host.Screen());
+                TuiCase.Contains(host.Screen(), "outside text", "what the employee would read");
+                AssertFalse(stub.LastBody<TriggerTestRequest>("POST", One + "/test").Fire, "only tried");
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "switch_rotate_delete", "Turning off, a new secret and deleting each ask first and say what stops", () =>
+            {
+                StubHttpHandler stub = TuiStandingFixtures.Server();
+                using TuiTestHost host = TuiEntityFixtures.Open(stub, "/triggers/trg_1");
+                AssertTrue(host.WaitForText("Listens to"), "page");
+                host.Press("p");
+                AssertTrue(host.WaitForText("Turn this trigger off?"), "off");
+                host.Press("y");
+                TuiEntityFixtures.WaitFor(host, () => stub.CountFor("PUT", One) == 1, "sent");
+                AssertEqual(false, stub.LastBody<TriggerWriteRequest>("PUT", One).Enabled, "off");
+                host.SettleRequests();
+                stub.Json("PUT", One, ArmadaJson.Serialize(new TriggerWriteResult { Trigger = TuiStandingFixtures.Trigger(), SigningSecret = "whsec_second" }));
+                host.Press("s");
+                AssertTrue(host.WaitForText("Make a new signing secret?"), "rotate");
+                host.Press("y");
+                AssertTrue(host.WaitForText("whsec_second"), "shown once\n" + host.Screen());
+                AssertTrue(stub.LastBody<TriggerWriteRequest>("PUT", One).RotateSecret, "asked for a new one");
+                host.Press("esc");
+                host.SettleRequests();
+                host.Press("del");
+                AssertTrue(host.WaitForText("Delete this trigger?"), "delete\n" + host.Screen());
+                host.Press("n");
+                host.SettleRequests();
+                AssertEqual(0, stub.CountFor("DELETE", One), "kept");
+                host.Press("del");
+                AssertTrue(host.WaitForText("Delete this trigger?"), "again");
+                host.Press("y");
+                TuiEntityFixtures.WaitFor(host, () => stub.CountFor("DELETE", One) == 1, "deleted");
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "administrators_only", "Somebody who administers nothing reads the triggers and is offered no change", () =>
+            {
+                using TuiTestHost host = TuiEntityFixtures.Open(TuiStandingFixtures.Server(true), "/organization?tab=triggers");
+                AssertTrue(host.WaitForText("Storefront issues"), "listed\n" + host.Screen());
+                foreach (string key in new[] { "n", "e", "t", "p", "del" })
+                {
+                    host.Press(key);
+                    host.SettleRequests();
+                    AssertNull(host.App.Modals.Top, key + " does nothing");
+                }
+
+                host.Tui.Context.Navigate("/triggers/trg_1");
+                AssertTrue(host.PumpUntil(() => host.Tui.Shell.Screen is TriggerScreen s && s.Entity != null), "page");
+                AssertFalse(TuiEntityFixtures.Screen<TriggerScreen>(host).VisibleActions().Any(a => a == "Edit" || a == "Turn off" || a == "New signing secret" || a == "Delete" || a == "Try it"), "no acts");
+            }, TestTags.Negative));
+
+            return new TestSuiteDescriptor(suiteId: Suite, displayName: "TUI triggers", cases: cases);
+        }
+
+        private static void Choose(FormModal form, string label, string value)
+        {
+            SelectField<string> field = TuiOutsideFixtures.Field<SelectField<string>>(form, label);
+            field.Choose(field.Options.First(o => o.Value == value));
+        }
+    }
+}

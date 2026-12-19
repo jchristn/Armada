@@ -11570,7 +11570,6 @@
         "Not known": "No se sabe",
         "The person it answers to": "La persona a la que responde",
         "Every manager above it": "Todos los responsables por encima",
-        "Done without asking you since the last brief": "Hecho sin preguntarte desde el último resumen",
         "Decisions that wait for you": "Decisiones que te esperan",
         "Notices for you": "Avisos para ti",
         "It has no text beyond its title.": "No tiene más texto que el título.",
@@ -11826,7 +11825,10 @@
         "A mission failed.": "Falló una misión.",
         "Armada gave up recovering a mission and opened an incident.": "Armada dejó de intentar recuperar una misión y abrió un incidente.",
         "A mission has run longer than notificationEndpoints.missionOverdueMinutes.": "Una misión lleva más tiempo que notificationEndpoints.missionOverdueMinutes.",
-        "Missions wait and no captain is free to take them.": "Hay misiones en espera y ningún capitán libre para tomarlas."
+        "Missions wait and no captain is free to take them.": "Hay misiones en espera y ningún capitán libre para tomarlas.",
+        "Passed over": "Pasado por alto",
+        "More below: press Tab": "Hay más abajo: pulsa Tab",
+        "Done without asking you": "Hecho sin preguntarte"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -22463,7 +22465,6 @@
         "Not known": "未知",
         "The person it answers to": "它所负责的人",
         "Every manager above it": "它的所有上级",
-        "Done without asking you since the last brief": "自上次简报以来未经询问你而完成",
         "Decisions that wait for you": "等待你的决定",
         "Notices for you": "给你的通知",
         "It has no text beyond its title.": "除标题外没有其他文字。",
@@ -22720,7 +22721,10 @@
         "A mission failed.": "一项任务失败。",
         "Armada gave up recovering a mission and opened an incident.": "Armada 放弃恢复某项任务并创建了事件。",
         "A mission has run longer than notificationEndpoints.missionOverdueMinutes.": "某项任务的运行时间超过 notificationEndpoints.missionOverdueMinutes。",
-        "Missions wait and no captain is free to take them.": "任务在等待，但没有空闲的船长可接手。"
+        "Missions wait and no captain is free to take them.": "任务在等待，但没有空闲的船长可接手。",
+        "Passed over": "已忽略",
+        "More below: press Tab": "下方还有更多：按 Tab",
+        "Done without asking you": "未经询问你而完成"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -33324,7 +33328,6 @@
         "Not known": "未知",
         "The person it answers to": "它所負責的人",
         "Every manager above it": "它的所有上級",
-        "Done without asking you since the last brief": "自上次簡報以來未經詢問你而完成",
         "Decisions that wait for you": "等待你的決定",
         "Notices for you": "給你的通知",
         "It has no text beyond its title.": "除標題外沒有其他文字。",
@@ -33581,7 +33584,10 @@
         "A mission failed.": "一項任務失敗。",
         "Armada gave up recovering a mission and opened an incident.": "Armada 放棄復原某項任務並建立了事件。",
         "A mission has run longer than notificationEndpoints.missionOverdueMinutes.": "某項任務的執行時間超過 notificationEndpoints.missionOverdueMinutes。",
-        "Missions wait and no captain is free to take them.": "任務在等待，但沒有空閒的船長可接手。"
+        "Missions wait and no captain is free to take them.": "任務在等待，但沒有空閒的船長可接手。",
+        "Passed over": "已忽略",
+        "More below: press Tab": "下方還有更多：按 Tab",
+        "Done without asking you": "未經詢問你而完成"
       },
       "sections": {}
     },
@@ -44147,7 +44153,6 @@
         "Not known": "未知",
         "The person it answers to": "佢要交代嘅人",
         "Every manager above it": "佢所有上級",
-        "Done without asking you since the last brief": "由上次簡報起冇問你就做咗",
         "Decisions that wait for you": "等緊你嘅決定",
         "Notices for you": "俾你嘅通知",
         "It has no text beyond its title.": "除咗標題之外冇其他文字。",
@@ -44404,7 +44409,10 @@
         "A mission failed.": "有個任務失敗。",
         "Armada gave up recovering a mission and opened an incident.": "Armada 放棄咗恢復某個任務，開咗個事件。",
         "A mission has run longer than notificationEndpoints.missionOverdueMinutes.": "有個任務行得耐過 notificationEndpoints.missionOverdueMinutes。",
-        "Missions wait and no captain is free to take them.": "有任務等緊，但冇船長得閒接。"
+        "Missions wait and no captain is free to take them.": "有任務等緊，但冇船長得閒接。",
+        "Passed over": "冇理會",
+        "More below: press Tab": "下面仲有：按 Tab",
+        "Done without asking you": "冇問你就做咗"
       },
       "sections": {}
     },
@@ -54986,7 +54994,6 @@
         "Not known": "不明",
         "The person it answers to": "責任を負う相手",
         "Every manager above it": "すべての上司",
-        "Done without asking you since the last brief": "前回のブリーフ以降に確認なしで行ったこと",
         "Decisions that wait for you": "あなたの判断を待っているもの",
         "Notices for you": "お知らせ",
         "It has no text beyond its title.": "タイトル以外の本文はありません。",
@@ -55243,7 +55250,10 @@
         "A mission failed.": "ミッションが失敗しました。",
         "Armada gave up recovering a mission and opened an incident.": "Armada はミッションの復旧を断念し、インシデントを作成しました。",
         "A mission has run longer than notificationEndpoints.missionOverdueMinutes.": "ミッションの実行時間が notificationEndpoints.missionOverdueMinutes を超えました。",
-        "Missions wait and no captain is free to take them.": "ミッションが待機していますが、空いているキャプテンがいません。"
+        "Missions wait and no captain is free to take them.": "ミッションが待機していますが、空いているキャプテンがいません。",
+        "Passed over": "見送り",
+        "More below: press Tab": "下に続きがあります: Tab を押してください",
+        "Done without asking you": "確認なしで行ったこと"
       },
       "sections": {}
     },
@@ -65816,7 +65826,6 @@
         "Not known": "Nicht bekannt",
         "The person it answers to": "Die Person, der er untersteht",
         "Every manager above it": "Alle Vorgesetzten über ihm",
-        "Done without asking you since the last brief": "Seit dem letzten Briefing ohne Rückfrage erledigt",
         "Decisions that wait for you": "Entscheidungen, die auf Sie warten",
         "Notices for you": "Hinweise für Sie",
         "It has no text beyond its title.": "Es enthält außer dem Titel keinen Text.",
@@ -66073,7 +66082,10 @@
         "A mission failed.": "Eine Mission ist fehlgeschlagen.",
         "Armada gave up recovering a mission and opened an incident.": "Armada hat die Wiederherstellung einer Mission aufgegeben und einen Vorfall eröffnet.",
         "A mission has run longer than notificationEndpoints.missionOverdueMinutes.": "Eine Mission läuft länger als notificationEndpoints.missionOverdueMinutes.",
-        "Missions wait and no captain is free to take them.": "Missionen warten, und kein Captain ist frei."
+        "Missions wait and no captain is free to take them.": "Missionen warten, und kein Captain ist frei.",
+        "Passed over": "Übergangen",
+        "More below: press Tab": "Unten geht es weiter: Tab drücken",
+        "Done without asking you": "Ohne Rückfrage erledigt"
       },
       "sections": {}
     },
@@ -76646,7 +76658,6 @@
         "Not known": "Inconnu",
         "The person it answers to": "La personne dont il dépend",
         "Every manager above it": "Tous ses responsables",
-        "Done without asking you since the last brief": "Fait sans vous demander depuis le dernier brief",
         "Decisions that wait for you": "Décisions qui vous attendent",
         "Notices for you": "Avis pour vous",
         "It has no text beyond its title.": "Il n'y a pas d'autre texte que le titre.",
@@ -76903,7 +76914,10 @@
         "A mission failed.": "Une mission a échoué.",
         "Armada gave up recovering a mission and opened an incident.": "Armada a renoncé à récupérer une mission et a ouvert un incident.",
         "A mission has run longer than notificationEndpoints.missionOverdueMinutes.": "Une mission dure plus longtemps que notificationEndpoints.missionOverdueMinutes.",
-        "Missions wait and no captain is free to take them.": "Des missions attendent et aucun capitaine n'est libre."
+        "Missions wait and no captain is free to take them.": "Des missions attendent et aucun capitaine n'est libre.",
+        "Passed over": "Ignorée",
+        "More below: press Tab": "Suite plus bas : appuyez sur Tab",
+        "Done without asking you": "Fait sans vous demander"
       },
       "sections": {}
     },
@@ -87476,7 +87490,6 @@
         "Not known": "Non noto",
         "The person it answers to": "La persona a cui risponde",
         "Every manager above it": "Tutti i responsabili sopra di lui",
-        "Done without asking you since the last brief": "Fatto senza chiederti dall'ultimo riepilogo",
         "Decisions that wait for you": "Decisioni che ti aspettano",
         "Notices for you": "Avvisi per te",
         "It has no text beyond its title.": "Non ha testo oltre al titolo.",
@@ -87733,7 +87746,10 @@
         "A mission failed.": "Una missione è fallita.",
         "Armada gave up recovering a mission and opened an incident.": "Armada ha rinunciato a recuperare una missione e ha aperto un incidente.",
         "A mission has run longer than notificationEndpoints.missionOverdueMinutes.": "Una missione dura più di notificationEndpoints.missionOverdueMinutes.",
-        "Missions wait and no captain is free to take them.": "Ci sono missioni in attesa e nessun capitano libero."
+        "Missions wait and no captain is free to take them.": "Ci sono missioni in attesa e nessun capitano libero.",
+        "Passed over": "Ignorata",
+        "More below: press Tab": "Altro più in basso: premi Tab",
+        "Done without asking you": "Fatto senza chiederti"
       },
       "sections": {}
     }

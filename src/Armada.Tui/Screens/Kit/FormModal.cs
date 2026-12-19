@@ -193,21 +193,7 @@ namespace Armada.Tui.Screens.Kit
         /// <inheritdoc />
         protected override int MeasureContentHeight(int contentWidth)
         {
-            int rows = 0;
-            foreach (FormRow row in Form.Rows)
-            {
-                if (FormView.IsHidden(row)) continue;
-                if (row.IsSection)
-                {
-                    rows += 2;
-                    continue;
-                }
-
-                rows += row.Height;
-                if (!String.IsNullOrEmpty(row.Hint)) rows++;
-                if ((row.Field as IFormField)?.FieldError != null) rows++;
-            }
-
+            int rows = Form.ContentRows(contentWidth);
             int intro = Intro.Length > 0 ? TextCells.Wrap(Intro, contentWidth).Count + 1 : 0;
             int total = intro + rows + 2 + 1 + StatusLines(contentWidth, _ScreenHeight - 6).Count;
             return Math.Max(4, Math.Min(total, Math.Max(6, _ScreenHeight - 6)));
@@ -234,7 +220,8 @@ namespace Armada.Tui.Screens.Kit
             List<string> status = StatusLines(width, height - y);
             int formHeight = Math.Max(1, height - y - 1 - status.Count);
             Form.Render(new SurfaceView(content, new Rect(0, y, width, formHeight)));
-            CellStyle style = Busy ? Dim() : On(Theme.Error);
+            if (!Busy && Error == null && Form.MoreBelow) status = new List<string> { T("More below: press Tab") };
+            CellStyle style = Busy || Error == null ? Dim() : On(Theme.Error);
             for (int i = 0; i < status.Count; i++) SurfaceText.Draw(content, 0, height - status.Count + i, status[i], style, width);
         }
 

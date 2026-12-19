@@ -85,7 +85,7 @@ namespace Armada.Tui.Screens.Organization
             if (!metric.Counted) return String.IsNullOrEmpty(metric.Label) ? metric.Name : metric.Label;
             switch (metric.Name)
             {
-                case "acts_without_asking": return loc.T("Done without asking you since the last brief");
+                case "acts_without_asking": return loc.T("Done without asking you");
                 case "waiting_decision": return loc.T("Decisions that wait for you");
                 case "waiting_problem": return loc.T("Problems that stopped work");
                 case "waiting_notice": return loc.T("Notices for you");
