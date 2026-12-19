@@ -22,6 +22,7 @@ import { captainLook, elapsed, humanize, inboxLook, mergeLook, missionLook, Stat
 import { BLOCKER_REASON_LABEL } from '@dashboard/lib/voyageBlockers';
 import { inboxDetail, inboxTitle } from './inboxWords';
 import { REQUEST_TEXT } from '../organization/organizationText';
+import { FEEDBACK_KIND_TEXT, isFeedbackKind, type FeedbackKind } from '@dashboard/lib/feedbackWords';
 import { requestKind } from '../organization/orgRequests';
 
 /** View ids (package.json contributes.views.armada). */
@@ -488,13 +489,23 @@ function mergeItem(entry: MergeEntry, idPrefix: string, store: OpsStore, now: Da
   return item;
 }
 
+/** A question, a dispute and a freeze each with an icon and a color of their own. */
+const FEEDBACK_ICONS: Record<FeedbackKind, { icon: string; color: string }> = {
+  escalation: { icon: 'question', color: 'charts.blue' },
+  dispute: { icon: 'git-compare', color: 'charts.yellow' },
+  guard_freeze: { icon: 'stop-circle', color: 'charts.red' },
+  lineage_renewal: { icon: 'watch', color: 'charts.purple' },
+};
+
 function inboxItem(entry: InboxItem, index: number, idPrefix: string, now: Date): vscode.TreeItem {
   const request = requestKind(entry);
   const item = new vscode.TreeItem(inboxTitle(entry), vscode.TreeItemCollapsibleState.None);
   item.id = `${idPrefix}:inbox:${entry.kind}:${entry.entityId ?? index}`;
   // A hire or retune request says so first; opening it shows the proposed definition or the diff.
   item.iconPath = request ? new vscode.ThemeIcon(request === 'hire' ? 'person-add' : 'edit', new vscode.ThemeColor('list.warningForeground')) : themeIcon(inboxLook(entry.severity));
-  item.description = [request ? t(request === 'hire' ? REQUEST_TEXT.hireRequest : REQUEST_TEXT.retuneRequest) : undefined, entry.entityName ?? undefined, entry.expiresUtc ? tf('expires {{time}}', { time: formatAge(entry.expiresUtc, now) }) : undefined].filter(Boolean).join(' · ') || humanize(entry.kind);
+  const feedback = isFeedbackKind(entry.kind) ? FEEDBACK_ICONS[entry.kind] : undefined;
+  if (feedback) item.iconPath = new vscode.ThemeIcon(feedback.icon, new vscode.ThemeColor(feedback.color));
+  item.description = [isFeedbackKind(entry.kind) ? t(FEEDBACK_KIND_TEXT[entry.kind]) : undefined, request ? t(request === 'hire' ? REQUEST_TEXT.hireRequest : REQUEST_TEXT.retuneRequest) : undefined, entry.entityName ?? undefined, entry.expiresUtc ? tf('expires {{time}}', { time: formatAge(entry.expiresUtc, now) }) : undefined].filter(Boolean).join(' · ') || humanize(entry.kind);
   item.tooltip = md([`$(${inboxLook(entry.severity).icon}) **${escapeMd(inboxTitle(entry))}**`, escapeMd(inboxDetail(entry)), entry.entityId && code(entry.entityId)]);
   item.contextValue = `armadaInbox armadaInbox.${entry.kind}${entry.entityType ? ` armadaInbox.entity.${entry.entityType}` : ''}${entry.id ? ' armadaInbox.answerable' : ''}${request ? ` armadaInbox.request.${request}` : ''}`;
   item.command = { command: OPEN_INBOX_ITEM_COMMAND, title: t('Open'), arguments: [entry] };

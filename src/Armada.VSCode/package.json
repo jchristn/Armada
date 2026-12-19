@@ -66,6 +66,11 @@
           "default": true,
           "description": "%setting.armada.fixThis.openPreview%"
         },
+        "armada.findings.showInProblems": {
+          "type": "boolean",
+          "default": true,
+          "description": "%setting.armada.findings.showInProblems%"
+        },
         "armada.failures.showInExplorer": {
           "type": "boolean",
           "default": false,
@@ -1207,6 +1212,16 @@
         "category": "Armada"
       },
       {
+        "command": "armada.findings.open",
+        "title": "%command.armada.findings.open%",
+        "category": "Armada"
+      },
+      {
+        "command": "armada.employee.leaveMessage",
+        "title": "%command.armada.employee.leaveMessage%",
+        "category": "Armada"
+      },
+      {
         "command": "armada.employee.talk",
         "title": "%command.armada.employee.talk%",
         "category": "Armada",
@@ -1782,6 +1797,14 @@
         },
         {
           "command": "armada.employee.trials",
+          "when": "armada.connected"
+        },
+        {
+          "command": "armada.findings.open",
+          "when": "armada.connected"
+        },
+        {
+          "command": "armada.employee.leaveMessage",
           "when": "armada.connected"
         },
         {
@@ -2570,6 +2593,11 @@
         },
         {
           "command": "armada.employee.talk",
+          "when": "view == armadaOrganization && viewItem =~ /armadaEmployee\\.active\\b/",
+          "group": "1_open@2"
+        },
+        {
+          "command": "armada.employee.leaveMessage",
           "when": "view == armadaOrganization && viewItem =~ /armadaEmployee\\.active\\b/",
           "group": "1_open@2"
         },

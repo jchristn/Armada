@@ -29,6 +29,8 @@ import { registerLocalCommands, watchNeedsYou } from './surfaces/ops/localComman
 import { registerLoginCommands } from './surfaces/ops/loginCommands';
 import { registerVesselWorkspace } from './surfaces/workspace/vesselFileSystem';
 import { ARMADA_DOCUMENT_SCHEME, ArmadaDocumentProvider } from './surfaces/ops/opsDocuments';
+import { registerFindings } from './surfaces/feedback/findingCommands';
+import { FindingDiagnostics } from './surfaces/feedback/findingDiagnostics';
 import { registerOpsCommands, workspaceVessel } from './surfaces/ops/opsCommands';
 import { OpsStatusBar } from './surfaces/ops/opsStatusBar';
 import { OpsStore } from './surfaces/ops/opsStore';
@@ -282,6 +284,22 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
 
   const decorations = new BlackBoxDecorationProvider(store);
   context.subscriptions.push(decorations, vscode.window.registerFileDecorationProvider(decorations));
+
+  // What reviewers found in the work on the open folders, as problems on their lines.
+  const findings = new FindingDiagnostics({
+    isConnected: () => connection.connected,
+    folders: () => store.matches,
+    isEnabled: () => vscode.workspace.getConfiguration('armada').get<boolean>('findings.showInProblems', true),
+    log: (line) => output.warn(line),
+  });
+  context.subscriptions.push(
+    ...registerFindings(findings, async () => !!(await requireConnection())),
+    store.onDidChange(() => findings.onFolders()),
+    bus.subscribe((event) => findings.onEvent(event.type)),
+    bus.onPoll(() => findings.schedule()),
+    connection.onDidChange(() => findings.schedule()),
+    vscode.workspace.onDidChangeConfiguration((event) => { if (event.affectsConfiguration('armada.findings')) findings.schedule(); }),
+  );
 
   const entryViews = new EntryViewManager(requireConnection);
   context.subscriptions.push(entryViews);
