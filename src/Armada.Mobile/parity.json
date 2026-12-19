@@ -665,14 +665,6 @@
     },
     {
       "kind": "tab",
-      "key": "Activity:signals",
-      "status": "implemented",
-      "mobile": "/activity?source=signals",
-      "workstream": "W4.3",
-      "notes": "Signals"
-    },
-    {
-      "kind": "tab",
       "key": "Activity:tokens",
       "status": "implemented",
       "mobile": "/activity?source=tokens",
@@ -1985,14 +1977,6 @@
     },
     {
       "kind": "api",
-      "key": "deleteSignalsBatch",
-      "status": "implemented",
-      "mobile": "SignalsList",
-      "workstream": "W2.4",
-      "notes": "Signals"
-    },
-    {
-      "kind": "api",
       "key": "deleteSkill",
       "status": "implemented",
       "mobile": "src/screens/configuration/SkillsTab, SkillDetail",
@@ -2134,6 +2118,14 @@
       "mobile": "src/screens/system/SetupWizard.tsx",
       "workstream": "W4.4",
       "notes": "called by the Setup wizard (W4.4); the Operations screens create missions with createMission and voyages with createVoyage"
+    },
+    {
+      "kind": "api",
+      "key": "disposeFinding",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -2398,6 +2390,14 @@
       "mobile": "src/components/executives/ExecutiveSheet.tsx",
       "workstream": "AG-2.40",
       "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateFindings",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -3177,6 +3177,14 @@
     },
     {
       "kind": "api",
+      "key": "getFinding",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "Consults and messages"
+    },
+    {
+      "kind": "api",
       "key": "getFleet",
       "status": "implemented",
       "mobile": "src/screens/fleets",
@@ -3694,14 +3702,6 @@
       "mobile": "src/screens/system/ServerSettingsTab.tsx (Server*Sections)",
       "workstream": "W4.4",
       "notes": "Settings"
-    },
-    {
-      "kind": "api",
-      "key": "getSignal",
-      "status": "implemented",
-      "mobile": "SignalDetail",
-      "workstream": "W2.4",
-      "notes": "mark read also from SignalsList"
     },
     {
       "kind": "api",
@@ -4553,14 +4553,6 @@
     },
     {
       "kind": "api",
-      "key": "listSignals",
-      "status": "implemented",
-      "mobile": "SignalsList",
-      "workstream": "W2.4",
-      "notes": "Signals"
-    },
-    {
-      "kind": "api",
       "key": "listSkills",
       "status": "implemented",
       "mobile": "src/screens/configuration/SkillsTab, SkillDetail",
@@ -4710,14 +4702,6 @@
       "mobile": "",
       "workstream": "W1.1",
       "notes": "Native automatically marks an opened thread read; the manual mark-unread action belongs to the dashboard conversation menu."
-    },
-    {
-      "kind": "api",
-      "key": "markSignalRead",
-      "status": "implemented",
-      "mobile": "SignalDetail",
-      "workstream": "W2.4",
-      "notes": "mark read also from SignalsList"
     },
     {
       "kind": "api",
@@ -5089,6 +5073,14 @@
     },
     {
       "kind": "api",
+      "key": "reopenFinding",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "Consults and messages"
+    },
+    {
+      "kind": "api",
       "key": "reorderObjectives",
       "status": "not-applicable",
       "mobile": "",
@@ -5390,14 +5382,6 @@
       "mobile": "",
       "workstream": "AG-7.26",
       "notes": "Consults and messages"
-    },
-    {
-      "kind": "api",
-      "key": "sendSignal",
-      "status": "implemented",
-      "mobile": "SignalsList",
-      "workstream": "W2.4",
-      "notes": "Signals"
     },
     {
       "kind": "api",
@@ -5950,6 +5934,14 @@
       "mobile": "src/screens/delivery/DeploymentsTab.tsx, DeploymentDetail.tsx",
       "workstream": "W4.1",
       "notes": "Deployments"
+    },
+    {
+      "kind": "api",
+      "key": "verifyFinding",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",

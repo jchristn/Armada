@@ -593,14 +593,6 @@
     },
     {
       "kind": "tab",
-      "key": "Activity:signals",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V5",
-      "notes": "Signals"
-    },
-    {
-      "kind": "tab",
       "key": "Activity:tokens",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -1913,14 +1905,6 @@
     },
     {
       "kind": "api",
-      "key": "deleteSignalsBatch",
-      "status": "not-applicable",
-      "surface": "",
-      "milestone": "",
-      "notes": "Bulk delete: the tree views allow selecting several records and delete each through the single delete"
-    },
-    {
-      "kind": "api",
       "key": "deleteSkill",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2062,6 +2046,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Missions"
+    },
+    {
+      "kind": "api",
+      "key": "disposeFinding",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -2326,6 +2318,14 @@
       "surface": "command:armada.executive.pick",
       "milestone": "AG-2.41",
       "notes": "Executives: the picker, a page at a time"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateFindings",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -3105,6 +3105,14 @@
     },
     {
       "kind": "api",
+      "key": "getFinding",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Consults and messages"
+    },
+    {
+      "kind": "api",
       "key": "getFleet",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -3622,14 +3630,6 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Settings"
-    },
-    {
-      "kind": "api",
-      "key": "getSignal",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "",
-      "notes": "Signals"
     },
     {
       "kind": "api",
@@ -4481,14 +4481,6 @@
     },
     {
       "kind": "api",
-      "key": "listSignals",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "",
-      "notes": "Signals"
-    },
-    {
-      "kind": "api",
       "key": "listSkills",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4638,14 +4630,6 @@
       "surface": "view:armadaConversations",
       "milestone": "",
       "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
-    },
-    {
-      "kind": "api",
-      "key": "markSignalRead",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "",
-      "notes": "Signals"
     },
     {
       "kind": "api",
@@ -4985,6 +4969,14 @@
     },
     {
       "kind": "api",
+      "key": "reopenFinding",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Consults and messages"
+    },
+    {
+      "kind": "api",
       "key": "reorderObjectives",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -5286,14 +5278,6 @@
       "surface": "",
       "milestone": "",
       "notes": "Consults and messages"
-    },
-    {
-      "kind": "api",
-      "key": "sendSignal",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "",
-      "notes": "Signals"
     },
     {
       "kind": "api",
@@ -5846,6 +5830,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Deployments"
+    },
+    {
+      "kind": "api",
+      "key": "verifyFinding",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",

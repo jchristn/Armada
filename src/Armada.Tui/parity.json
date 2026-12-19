@@ -599,14 +599,6 @@
     },
     {
       "kind": "tab",
-      "key": "Activity:signals",
-      "status": "implemented",
-      "tui": "SignalsScreen",
-      "workstream": "W7.4",
-      "notes": "Signals"
-    },
-    {
-      "kind": "tab",
       "key": "Activity:tokens",
       "status": "implemented",
       "tui": "TokenUsageScreen",
@@ -1919,14 +1911,6 @@
     },
     {
       "kind": "api",
-      "key": "deleteSignalsBatch",
-      "status": "implemented",
-      "tui": "ArmadaClient.Signals.DeleteBatchAsync",
-      "workstream": "W0.2",
-      "notes": "Signals | used by SignalsScreen"
-    },
-    {
-      "kind": "api",
       "key": "deleteSkill",
       "status": "implemented",
       "tui": "ArmadaClient.Skills.DeleteAsync",
@@ -2068,6 +2052,14 @@
       "tui": "ArmadaClient.Missions.DispatchAsync",
       "workstream": "W0.2",
       "notes": "Missions | used by SetupWizardScreen"
+    },
+    {
+      "kind": "api",
+      "key": "disposeFinding",
+      "status": "implemented",
+      "tui": "ArmadaClient.Findings.DisposeAsync",
+      "workstream": "W0.2",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -2332,6 +2324,14 @@
       "tui": "ArmadaClient.Executives.EnumerateAsync",
       "workstream": "W0.2",
       "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateFindings",
+      "status": "implemented",
+      "tui": "ArmadaClient.Findings.EnumerateAsync",
+      "workstream": "W0.2",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -3111,6 +3111,14 @@
     },
     {
       "kind": "api",
+      "key": "getFinding",
+      "status": "implemented",
+      "tui": "ArmadaClient.Findings.GetAsync",
+      "workstream": "W0.2",
+      "notes": "Consults and messages"
+    },
+    {
+      "kind": "api",
       "key": "getFleet",
       "status": "implemented",
       "tui": "ArmadaClient.Fleets.GetAsync",
@@ -3628,14 +3636,6 @@
       "tui": "ArmadaClient.Server.GetSettingsAsync",
       "workstream": "W0.2",
       "notes": "Settings | used by ServerSettingsScreen"
-    },
-    {
-      "kind": "api",
-      "key": "getSignal",
-      "status": "implemented",
-      "tui": "ArmadaClient.Signals.GetAsync",
-      "workstream": "W0.2",
-      "notes": "Signals | used by SignalsScreen"
     },
     {
       "kind": "api",
@@ -4487,14 +4487,6 @@
     },
     {
       "kind": "api",
-      "key": "listSignals",
-      "status": "implemented",
-      "tui": "ArmadaClient.Signals.ListAsync",
-      "workstream": "W0.2",
-      "notes": "Signals | used by SignalsScreen"
-    },
-    {
-      "kind": "api",
       "key": "listSkills",
       "status": "implemented",
       "tui": "ArmadaClient.Skills.ListAsync",
@@ -4644,14 +4636,6 @@
       "tui": "ArmadaClient.Conversations.MarkUnreadAsync",
       "workstream": "W0.2",
       "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
-    },
-    {
-      "kind": "api",
-      "key": "markSignalRead",
-      "status": "implemented",
-      "tui": "ArmadaClient.Signals.MarkReadAsync",
-      "workstream": "W0.2",
-      "notes": "Signals | used by SignalsScreen"
     },
     {
       "kind": "api",
@@ -4991,6 +4975,14 @@
     },
     {
       "kind": "api",
+      "key": "reopenFinding",
+      "status": "implemented",
+      "tui": "ArmadaClient.Findings.ReopenAsync",
+      "workstream": "W0.2",
+      "notes": "Consults and messages"
+    },
+    {
+      "kind": "api",
       "key": "reorderObjectives",
       "status": "implemented",
       "tui": "ArmadaClient.Objectives.ReorderAsync",
@@ -5292,14 +5284,6 @@
       "tui": "ArmadaClient.Messages.SendAsync",
       "workstream": "W0.2",
       "notes": "Consults and messages"
-    },
-    {
-      "kind": "api",
-      "key": "sendSignal",
-      "status": "implemented",
-      "tui": "ArmadaClient.Signals.SendAsync",
-      "workstream": "W0.2",
-      "notes": "Signals | used by SignalsScreen"
     },
     {
       "kind": "api",
@@ -5876,6 +5860,14 @@
       "tui": "ArmadaClient.Deployments.VerifyAsync",
       "workstream": "W0.2",
       "notes": "Deployments"
+    },
+    {
+      "kind": "api",
+      "key": "verifyFinding",
+      "status": "implemented",
+      "tui": "ArmadaClient.Findings.VerifyAsync",
+      "workstream": "W0.2",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",

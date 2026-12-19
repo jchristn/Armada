@@ -32,6 +32,7 @@ _WIRE_NAMES = camel_names(
     "RootLineageId",
     "EmployeeId",
     "FreezeId",
+    "BudgetId",
     "Subject",
     "OtherEmployeeId",
     "EscalationId",
@@ -55,6 +56,7 @@ class GuardEvent:
         root_lineage_id (None | str | Unset):
         employee_id (None | str | Unset):
         freeze_id (None | str | Unset):
+        budget_id (None | str | Unset):
         subject (None | str | Unset):
         other_employee_id (None | str | Unset):
         escalation_id (None | str | Unset):
@@ -73,6 +75,7 @@ class GuardEvent:
     root_lineage_id: None | str | Unset = UNSET
     employee_id: None | str | Unset = UNSET
     freeze_id: None | str | Unset = UNSET
+    budget_id: None | str | Unset = UNSET
     subject: None | str | Unset = UNSET
     other_employee_id: None | str | Unset = UNSET
     escalation_id: None | str | Unset = UNSET
@@ -128,6 +131,12 @@ class GuardEvent:
         else:
             freeze_id = self.freeze_id
 
+        budget_id: None | str | Unset
+        if isinstance(self.budget_id, Unset):
+            budget_id = UNSET
+        else:
+            budget_id = self.budget_id
+
         subject: None | str | Unset
         if isinstance(self.subject, Unset):
             subject = UNSET
@@ -170,6 +179,8 @@ class GuardEvent:
             field_dict["EmployeeId"] = employee_id
         if freeze_id is not UNSET:
             field_dict["FreezeId"] = freeze_id
+        if budget_id is not UNSET:
+            field_dict["BudgetId"] = budget_id
         if subject is not UNSET:
             field_dict["Subject"] = subject
         if other_employee_id is not UNSET:
@@ -250,6 +261,15 @@ class GuardEvent:
 
         freeze_id = _parse_freeze_id(d.pop("FreezeId", UNSET))
 
+        def _parse_budget_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        budget_id = _parse_budget_id(d.pop("BudgetId", UNSET))
+
         def _parse_subject(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -291,6 +311,7 @@ class GuardEvent:
             root_lineage_id=root_lineage_id,
             employee_id=employee_id,
             freeze_id=freeze_id,
+            budget_id=budget_id,
             subject=subject,
             other_employee_id=other_employee_id,
             escalation_id=escalation_id,

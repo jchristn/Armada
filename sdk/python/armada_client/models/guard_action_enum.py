@@ -13,3 +13,4 @@ class GuardActionEnum(OpenStrEnum):
     RETURN_OPEN = "ReturnOpen"
     SKIP = "Skip"
     STOP = "Stop"
+    WARN = "Warn"

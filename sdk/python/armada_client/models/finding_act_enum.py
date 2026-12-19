@@ -6,6 +6,7 @@ class FindingActEnum(OpenStrEnum):
     AMENDMENT_STARTED = "AmendmentStarted"
     DECIDED = "Decided"
     DISPOSED = "Disposed"
+    ESCALATED = "Escalated"
     FILED = "Filed"
     REOPENED = "Reopened"
     VERIFIED = "Verified"

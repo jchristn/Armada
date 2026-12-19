@@ -51,7 +51,7 @@ namespace Test.Shared.Suites.Services
 
         private static void Settings()
         {
-            // A budget has amounts of its own (AG-7.13) and no limit here.
+            // A budget has amounts of its own (AG-7.16) and no limit here.
             foreach (GuardRule rule in GuardDecisionTable.Rows) AssertEqual(rule.Guard != GuardEnum.Budget, rule.Settings.Count > 0, rule.Guard + " has a limit");
             AssertEqual(String.Join(",", GuardSettingCatalog.All.Select(s => s.Name).OrderBy(n => n, StringComparer.Ordinal)),
                 String.Join(",", GuardDecisionTable.Rows.SelectMany(r => r.Settings).OrderBy(n => n, StringComparer.Ordinal)), "limits of the rows");

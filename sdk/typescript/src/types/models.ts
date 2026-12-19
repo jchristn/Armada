@@ -6824,7 +6824,7 @@ export type FreezeState = 'Active' | 'Released';
 export type FreezePlacer = 'Person' | 'Manager' | 'Guard';
 export type FreezableWorkKind = 'Mission' | 'Turn' | 'CheckRun' | 'FleetActionRun' | 'BatteryRun';
 export type GuardName = 'LineageWork' | 'LineageAge' | 'RootsOpened' | 'RunsPerDay' | 'DelegationDepth' | 'RetuneInterval' | 'RetuneOscillation' | 'ShadowReplays' | 'HopLimit' | 'ConsultStack' | 'ConsultTime' | 'ThreadSize' | 'SendRate' | 'TreeDepth' | 'Span' | 'Headcount' | 'HireRate' | 'HopLimit' | 'ConsultStack' | 'ConsultTime' | 'FanOutWidth' | 'RepeatEscalation' | 'ReviewRounds' | 'NoProgress' | 'PingPong' | 'ThreadSize' | 'SendRate' | 'WakeRate' | 'EscalationServiceTime' | 'ReEscalation' | 'InboundPeerRate' | 'Budget' | 'Budget';
-export type GuardAction = 'Refuse' | 'FreezeLineage' | 'FreezeOrganization' | 'RequestApproval' | 'Skip' | 'Escalate' | 'Stop' | 'FreezeThread' | 'CloseThread' | 'ReturnOpen' | 'FreezeScope';
+export type GuardAction = 'Refuse' | 'FreezeLineage' | 'FreezeOrganization' | 'RequestApproval' | 'Skip' | 'Escalate' | 'Stop' | 'FreezeThread' | 'CloseThread' | 'ReturnOpen' | 'FreezeScope' | 'Warn';
 export type GuardLimitScope = 'Server' | 'Tenant' | 'Subtree' | 'Lineage';
 
 /** A person that a lineage runs for. */
@@ -7077,7 +7077,7 @@ export interface ConsultQuery extends PageParams {
 /** Urgent wakes the recipient; Normal waits for its next turn. */
 export type InboxUrgency = 'Normal' | 'Urgent';
 
-export type MessageThreadState = 'Open' | 'Closed';
+export type MessageThreadState = 'Open' | 'Frozen' | 'Closed';
 
 /** A thread of messages between employees and people. */
 export interface MessageThread {
@@ -7430,7 +7430,7 @@ export type FindingDisposition = 'Fixed' | 'Rejected' | 'Deferred' | 'Duplicate'
 
 export type FindingVerification = 'Verified' | 'Reopened';
 
-export type FindingAct = 'Filed' | 'Disposed' | 'Verified' | 'Reopened' | 'Decided' | 'AmendmentStarted' | 'AmendmentRefused';
+export type FindingAct = 'Filed' | 'Disposed' | 'Verified' | 'Reopened' | 'Decided' | 'AmendmentStarted' | 'AmendmentRefused' | 'Escalated';
 
 /** One finding. */
 export interface Finding {

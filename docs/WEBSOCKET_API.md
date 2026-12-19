@@ -1530,7 +1530,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-547 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+562 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -1988,7 +1988,6 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `send_message` | `POST /api/v1/messages` |  | `MessageSendRequest` | Authenticated |
 | `get_message_thread` | `GET /api/v1/message-threads/{id}` | `id` |  | Authenticated |
 
-
 ### Guards
 
 | Command | Route | Fields | Body | Who |
@@ -2019,16 +2018,6 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `get_dispute` | `GET /api/v1/disputes/{id}` | `id` |  | Authenticated |
 | `decide_dispute` | `POST /api/v1/disputes/{id}/decide` | `id` | `DisputeDecisionRequest` | Authenticated |
 
-
-### Budgets
-
-| Command | Route | Fields | Body | Who |
-|---|---|---|---|---|
-| `set_budget` | `POST /api/v1/budgets` |  | `BudgetRequest` | Authenticated |
-| `get_budget` | `GET /api/v1/budgets/{id}` | `id` |  | Authenticated |
-| `clear_budget` | `DELETE /api/v1/budgets/{id}` | `id` |  | Authenticated |
-
-
 ### Findings
 
 | Command | Route | Fields | Body | Who |
@@ -2037,6 +2026,14 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `dispose_finding` | `POST /api/v1/findings/{id}/dispose` | `id` | `FindingDisposeRequest` | Authenticated |
 | `verify_finding` | `POST /api/v1/findings/{id}/verify` | `id` | `FindingVerifyRequest` | Authenticated |
 | `reopen_finding` | `POST /api/v1/findings/{id}/reopen` | `id` | `FindingVerifyRequest` | Authenticated |
+
+### Budgets
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `set_budget` | `POST /api/v1/budgets` |  | `BudgetRequest` | Authenticated |
+| `get_budget` | `GET /api/v1/budgets/{id}` | `id` |  | Authenticated |
+| `clear_budget` | `DELETE /api/v1/budgets/{id}` | `id` |  | Authenticated |
 
 ### Directory and cards
 
