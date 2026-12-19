@@ -34,6 +34,7 @@ _WIRE_NAMES = camel_names(
     "Packages",
     "UserId",
     "LineageId",
+    "HarborId",
     "EmployeeId",
     "VerifierEmployeeId",
     "BranchName",
@@ -79,6 +80,7 @@ class ReleaseRun:
         packages (list[ReleasePackage]):
         user_id (None | str | Unset):
         lineage_id (None | str | Unset):
+        harbor_id (None | str | Unset):
         employee_id (None | str | Unset):
         verifier_employee_id (None | str | Unset):
         branch_name (None | str | Unset):
@@ -119,6 +121,7 @@ class ReleaseRun:
     packages: list[ReleasePackage]
     user_id: None | str | Unset = UNSET
     lineage_id: None | str | Unset = UNSET
+    harbor_id: None | str | Unset = UNSET
     employee_id: None | str | Unset = UNSET
     verifier_employee_id: None | str | Unset = UNSET
     branch_name: None | str | Unset = UNSET
@@ -184,6 +187,12 @@ class ReleaseRun:
             lineage_id = UNSET
         else:
             lineage_id = self.lineage_id
+
+        harbor_id: None | str | Unset
+        if isinstance(self.harbor_id, Unset):
+            harbor_id = UNSET
+        else:
+            harbor_id = self.harbor_id
 
         employee_id: None | str | Unset
         if isinstance(self.employee_id, Unset):
@@ -361,6 +370,8 @@ class ReleaseRun:
             field_dict["UserId"] = user_id
         if lineage_id is not UNSET:
             field_dict["LineageId"] = lineage_id
+        if harbor_id is not UNSET:
+            field_dict["HarborId"] = harbor_id
         if employee_id is not UNSET:
             field_dict["EmployeeId"] = employee_id
         if verifier_employee_id is not UNSET:
@@ -463,6 +474,15 @@ class ReleaseRun:
             return cast(None | str | Unset, data)
 
         lineage_id = _parse_lineage_id(d.pop("LineageId", UNSET))
+
+        def _parse_harbor_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        harbor_id = _parse_harbor_id(d.pop("HarborId", UNSET))
 
         def _parse_employee_id(data: object) -> None | str | Unset:
             if data is None:
@@ -735,6 +755,7 @@ class ReleaseRun:
             packages=packages,
             user_id=user_id,
             lineage_id=lineage_id,
+            harbor_id=harbor_id,
             employee_id=employee_id,
             verifier_employee_id=verifier_employee_id,
             branch_name=branch_name,

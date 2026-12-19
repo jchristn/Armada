@@ -33,6 +33,7 @@ _WIRE_NAMES = camel_names(
     "Conditions",
     "Dependents",
     "ReleaseId",
+    "HarborId",
     "EmployeeId",
     "VerifierEmployeeId",
     "TagName",
@@ -56,6 +57,7 @@ class ReleasePreview:
         conditions (list[ReleaseConditionResult]):
         dependents (list[ReleaseDependent]):
         release_id (None | str | Unset):
+        harbor_id (None | str | Unset):
         employee_id (None | str | Unset):
         verifier_employee_id (None | str | Unset):
         tag_name (None | str | Unset):
@@ -74,6 +76,7 @@ class ReleasePreview:
     conditions: list[ReleaseConditionResult]
     dependents: list[ReleaseDependent]
     release_id: None | str | Unset = UNSET
+    harbor_id: None | str | Unset = UNSET
     employee_id: None | str | Unset = UNSET
     verifier_employee_id: None | str | Unset = UNSET
     tag_name: None | str | Unset = UNSET
@@ -129,6 +132,12 @@ class ReleasePreview:
         else:
             release_id = self.release_id
 
+        harbor_id: None | str | Unset
+        if isinstance(self.harbor_id, Unset):
+            harbor_id = UNSET
+        else:
+            harbor_id = self.harbor_id
+
         employee_id: None | str | Unset
         if isinstance(self.employee_id, Unset):
             employee_id = UNSET
@@ -174,6 +183,8 @@ class ReleasePreview:
         )
         if release_id is not UNSET:
             field_dict["ReleaseId"] = release_id
+        if harbor_id is not UNSET:
+            field_dict["HarborId"] = harbor_id
         if employee_id is not UNSET:
             field_dict["EmployeeId"] = employee_id
         if verifier_employee_id is not UNSET:
@@ -256,6 +267,15 @@ class ReleasePreview:
 
         release_id = _parse_release_id(d.pop("ReleaseId", UNSET))
 
+        def _parse_harbor_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        harbor_id = _parse_harbor_id(d.pop("HarborId", UNSET))
+
         def _parse_employee_id(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -313,6 +333,7 @@ class ReleasePreview:
             conditions=conditions,
             dependents=dependents,
             release_id=release_id,
+            harbor_id=harbor_id,
             employee_id=employee_id,
             verifier_employee_id=verifier_employee_id,
             tag_name=tag_name,

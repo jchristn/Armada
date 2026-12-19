@@ -50,8 +50,6 @@ namespace Test.Shared.Suites.E2E
             foreach (string point in new[] { CrashPointNames.PublishPushStarted, CrashPointNames.PublishPushed })
                 cases.Add(Case("admiral_" + point.Replace('.', '_').Replace('-', '_'), "An Admiral that stops at " + point + " while a Harbor publishes lets it publish once", TestTags.Negative, rig => AdmiralCrashAsync(rig, point)));
             cases.Add(Case("agent_link", "A link that closes while the captain on the Harbor publishes lets it publish once", TestTags.Negative, AgentLinkAsync));
-            string? only = Environment.GetEnvironmentVariable("HREL8_CASE"); // TEMP
-            if (only != null) cases = cases.Where(c => only.Split(',').Any(o => c.CaseId.EndsWith("." + o, StringComparison.Ordinal))).ToList(); // TEMP
             return new TestSuiteDescriptor(SuiteId, "Releases on a Harbor", cases);
         }
 
@@ -407,8 +405,6 @@ namespace Test.Shared.Suites.E2E
         {
             List<Mission> missions = rig.Server.Server!.Database.Missions.EnumerateAsync().GetAwaiter().GetResult();
             string work = String.Join("; ", missions.Select(m => m.Title + " " + m.Status + " on " + (m.AssignedHarborId ?? "no host") + " " + m.FailureReason));
-List<ArmadaEvent> events = rig.Server.Server!.Database.Events.EnumerateRecentAsync(12).GetAwaiter().GetResult(); string log = String.Join("\n", events.Select(e => e.EventType + " " + e.Message)) + "\n" + String.Join("\n", Directory.GetFiles(Path.Combine(rig.DataDirectory, "logs"), "*", SearchOption.AllDirectories).Select(f => f + " " + new FileInfo(f).Length)) + "\n" + Environment.GetEnvironmentVariable("HREL8_LOG"); // TEMP
-            work += "\n" + log; // TEMP
             return work + " | " + run.Stage + " " + run.State + ": " + run.Message + " | " + String.Join("; ", rig.Asked) + " | " + String.Join("; ", rig.Captains.Errors) + " | " + String.Join(", ", rig.Host.Taken);
         }
 
