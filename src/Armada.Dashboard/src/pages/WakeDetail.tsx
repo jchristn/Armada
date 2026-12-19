@@ -66,11 +66,11 @@ export default function WakeDetail() {
         <div className="authority-sections-head"><h3 id="wake-outcome">{t('What came of it')}</h3><OutcomeBadge wake={wake} /></div>
         <p>{wake.summary ? <span className="task-text">{wake.summary}</span> : t(wake.outcome ? WAKE_OUTCOME_TEXT[wake.outcome] ?? '' : WAKE_STATE_TEXT[wake.state] ?? '')}</p>
         {wake.condition && <p><strong>{t('What it found')}:</strong> {wake.condition}</p>}
-        <p className="act-permission">
+        {(wake.voyageId || wake.lineageId) && <p className="act-permission">
           {wake.voyageId && <Link to={`/voyages/${encodeURIComponent(wake.voyageId)}`}>{t('The work it sent out')}</Link>}
           {wake.lineageId && <Link to={lineageHref(wake.lineageId)}>{t('Everything it set in motion')}</Link>}
           {wake.lineageId && <Link to={`/activity?source=agent-acts&lineage=${encodeURIComponent(wake.lineageId)}`}>{t('What it did without asking')}</Link>}
-        </p>
+        </p>}
       </section>
       <section className="card" aria-labelledby="wake-why">
         <h3 id="wake-why">{t('Why it woke')}</h3>

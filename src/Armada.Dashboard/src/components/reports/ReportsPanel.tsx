@@ -4,6 +4,7 @@ import { ApiError, apiErrorMessage, enumerateReports, getReport } from 'armada-a
 import type { Employee, PageParams, Report, ReportKind } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { REPORT_KIND_TEXT, reportHref } from '../../lib/reports';
+import { useEmployeeNames } from '../../lib/useEmployeeNames';
 import { useLiveRefresh } from '../../lib/useLiveRefresh';
 import { useServerTable } from '../../lib/useServerTable';
 import EmployeeRef from '../employees/EmployeeRef';
@@ -24,6 +25,8 @@ export default function ReportsPanel({ executive }: { executive: Employee }) {
   const [problem, setProblem] = useState('');
   const read = useCallback((page: PageParams) => enumerateReports({ ...page, ...(team ? { belowEmployeeId: executive.id } : { employeeId: executive.id }), ...(kind ? { kind } : {}) }), [executive.id, kind, team]);
   const table = useServerTable(read, 'reports', t('The reports could not be read.'));
+
+  const employeeName = useEmployeeNames(table.rows.filter((row) => !row.employeeName).map((row) => row.employeeId));
 
   const load = useCallback(async () => {
     try {
@@ -46,7 +49,7 @@ export default function ReportsPanel({ executive }: { executive: Employee }) {
     { key: 'title', label: t('Title'), required: true, cellClassName: 'truncate-cell', render: (row) => <Link className="truncate-text" to={reportHref(row)} title={row.title} aria-current={row.id === shown?.id || undefined} onClick={(event) => event.stopPropagation()}>{row.title}</Link> },
     { key: 'kind', label: t('Kind'), render: (row) => t(REPORT_KIND_TEXT[row.kind] ?? row.kind) },
     { key: 'health', label: t('Health'), render: (row) => <ReportHealth health={row.health} /> },
-    ...(team ? [{ key: 'employee', label: t('Employee'), interactive: true, render: (row: Report) => <EmployeeRef name={row.employeeName ?? row.employeeId} id={row.employeeId} /> }] : []),
+    ...(team ? [{ key: 'employee', label: t('Employee'), interactive: true, render: (row: Report) => <EmployeeRef name={row.employeeName ?? employeeName(row.employeeId) ?? row.employeeId} id={row.employeeId} /> }] : []),
     { key: 'when', label: t('When'), cellClassName: 'text-dim cell-nowrap', cellTitle: (row) => formatDateTime(row.createdUtc), render: (row) => formatRelativeTime(row.createdUtc) },
   ];
 

@@ -7,7 +7,7 @@ import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { executivePath } from '../../lib/askNavigation';
 import { canRelease, FREEZE_SCOPE_TEXT, FREEZES_PATH } from '../../lib/freezes';
-import { reportHref } from '../../lib/reports';
+import { healthReasonText, reportHref } from '../../lib/reports';
 import { WAKE_OUTCOME_TEXT, wakeHref } from '../../lib/standingOrders';
 import { useLiveRefresh } from '../../lib/useLiveRefresh';
 import PendingApprovals, { isCardItem } from '../approvals/PendingApprovals';
@@ -93,7 +93,7 @@ export default function ExecutiveDesk({ executive }: { executive: Employee }) {
       </Panel>
       {desk.own && (
         <Panel title={t('How it goes')} action={<ReportHealth health={desk.own.health} />}>
-          <ul>{desk.own.healthReasons.map((reason, index) => <li key={index}>{reason}</li>)}</ul>
+          <ul>{desk.own.healthReasons.map((reason, index) => <li key={index}>{healthReasonText(t, reason)}</li>)}</ul>
           <p>{desk.own.lastBrief ? <>{t('Latest brief')}: <Link to={reportHref({ id: desk.own.lastBrief.id, employeeId: executive.id })}>{desk.own.lastBrief.text}</Link> <span className="text-dim">{formatRelativeTime(desk.own.lastBrief.utc)}</span></> : <span className="text-dim">{t('No brief yet')}</span>}</p>
         </Panel>
       )}

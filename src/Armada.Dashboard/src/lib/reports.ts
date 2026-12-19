@@ -36,6 +36,25 @@ export function metricLabel(t: Translate, metric: ReportMetric): string {
   return counted ? t(counted) : metric.label || metric.name;
 }
 
+/** The reasons the server gives for the health of an employee, in the client's language. An unknown one stays as written. */
+export function healthReasonText(t: Translate, reason: string): string {
+  const said = /^Its latest report \(\S+\) says (\w+)\.$/.exec(reason);
+  if (said) return t('Its latest report says: {{health}}.', { health: t(REPORT_HEALTH_TEXT[said[1] as ReportHealth] ?? said[1]) });
+  const wake = /^Its last wake ended (\w+)\.$/.exec(reason);
+  if (wake) return t('Its last wake ended: {{outcome}}.', { outcome: t(wake[1]) });
+  const waiting = /^(\d+) escalations? waits? for it\.$/.exec(reason);
+  if (waiting) return t('{count, plural, one {# problem was passed up to it.} other {# problems were passed up to it.}}', { count: Number(waiting[1]) });
+  const below = /^(\d+) employees? below it reports? Unhealthy\.$/.exec(reason);
+  if (below) return t('{count, plural, one {# employee below it is unhealthy.} other {# employees below it are unhealthy.}}', { count: Number(below[1]) });
+  return t(HEALTH_REASON_TEXT[reason] ?? reason);
+}
+
+const HEALTH_REASON_TEXT: Record<string, string> = {
+  'A freeze holds it.': 'A freeze holds it.',
+  'A freeze holds one of its direct reports.': 'A freeze holds one of its direct reports.',
+  'Nothing measured is wrong, and no recent report says otherwise.': 'Nothing measured is wrong, and no recent report says otherwise.',
+};
+
 /** Record ids and the page each opens. Only records that have a page of their own. */
 const RECORD_PATHS: Record<string, string> = {
   msn: '/missions', vyg: '/voyages', obj: '/objectives', vsl: '/vessels', emp: '/employees', wak: '/wakes', sor: '/standing-orders', trg: '/triggers',

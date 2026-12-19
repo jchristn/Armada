@@ -5,7 +5,7 @@ import { listAll } from 'armada-ai-client/paging';
 import type { Employee, Memory, MemoryScope, PageParams } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';
-import { NOTE_SCOPE_TEXT, noteAuthorText, noteBody, noteForm, TRUSTED_TEXT, UNTRUSTED_TEXT, type NoteForm } from '../../lib/employeeNotes';
+import { NOTE_SCOPE_TEXT, noteAuthorText, noteBody, noteForm, noteReadersText, TRUSTED_TEXT, UNTRUSTED_TEXT, type NoteForm } from '../../lib/employeeNotes';
 import { lineageHref } from '../../lib/lineages';
 import { useEmployeeNames } from '../../lib/useEmployeeNames';
 import { useServerTable } from '../../lib/useServerTable';
@@ -140,7 +140,7 @@ export default function EmployeeNotes({ employee }: { employee: Employee }) {
     { label: 'Edit', onClick: () => setEditing(note) },
     { label: 'Delete', danger: true, onClick: () => setDeleting(note) },
   ];
-  const owner = (note: Memory) => (!note.employeeId || note.employeeId === employee.id ? t(NOTE_SCOPE_TEXT[note.memoryScope ?? 'Employee'].name) : t('{{scope}} of {{name}}', { scope: t(NOTE_SCOPE_TEXT[note.memoryScope ?? 'Employee'].name), name: employeeName(note.employeeId) ?? note.employeeId }));
+  const owner = (note: Memory) => noteReadersText(t, note, !note.employeeId || note.employeeId === employee.id ? null : employeeName(note.employeeId) ?? note.employeeId);
 
   const columns: DataTableColumn<Memory>[] = [
     { key: 'note', label: t('Note'), required: true, cellClassName: 'truncate-cell', render: (row) => <><button type="button" className="btn-link truncate-text" onClick={(event) => { event.stopPropagation(); setShown(row); }}>{titleOf(row)}</button>{row.pinned && <span className="tag">{t('Pinned')}</span>}</> },
@@ -164,7 +164,7 @@ export default function EmployeeNotes({ employee }: { employee: Employee }) {
               <li key={note.id} className="card">
                 {note.topic && <h4>{note.topic}</h4>}
                 <p className="task-text">{note.content}</p>
-                <div className="act-permission text-dim"><TrustTag note={note} /> <span>{t('Written by')}: {author(note)}</span> {'\u00b7'} <span>{owner(note)}</span> {'\u00b7'} <span title={formatDateTime(note.lastUpdateUtc)}>{formatRelativeTime(note.lastUpdateUtc)}</span> {note.lineageId && <Link to={lineageHref(note.lineageId)}>{t('Where it comes from')}</Link>} <ActionMenu id={`pinned-${note.id}`} items={actionsOf(note)} triggerLabel={t('Actions for {{name}}', { name: titleOf(note).slice(0, 60) })} /></div>
+                <div className="act-permission text-dim"><TrustTag note={note} /> <span>{t('Written by')}: {author(note)}</span> {'\u00b7'} <span>{t('Who reads it')}: {owner(note)}</span> {'\u00b7'} <span title={formatDateTime(note.lastUpdateUtc)}>{formatRelativeTime(note.lastUpdateUtc)}</span> {note.lineageId && <Link to={lineageHref(note.lineageId)}>{t('Where it comes from')}</Link>} <ActionMenu id={`pinned-${note.id}`} items={actionsOf(note)} triggerLabel={t('Actions for {{name}}', { name: titleOf(note).slice(0, 60) })} /></div>
               </li>
             ))}
           </ul>

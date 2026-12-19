@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { Report, ReportMetric } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { metricLabel, REPORT_KIND_TEXT, sourceLink } from '../../lib/reports';
+import { useEmployeeName } from '../../lib/useEmployeeNames';
 import { wakeHref } from '../../lib/standingOrders';
 import EmployeeRef from '../employees/EmployeeRef';
 import Markdown from '../shared/Markdown';
@@ -24,7 +25,8 @@ function Metric({ metric, author }: { metric: ReportMetric; author: string }) {
 /** A brief or a report as its reader gets it: what it says, then the numbers, each with the way to its source. */
 export default function ReportView({ report, heading, actions }: { report: Report; heading?: ReactNode; actions?: ReactNode }) {
   const { t, formatDateTime } = useLocale();
-  const author = report.employeeName ?? report.employeeId;
+  const readName = useEmployeeName(report.employeeName ? null : report.employeeId);
+  const author = report.employeeName ?? readName ?? report.employeeId;
   return (
     <article className="card report" aria-labelledby={`report-${report.id}`}>
       <div className="authority-sections-head">

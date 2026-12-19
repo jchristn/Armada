@@ -117,7 +117,7 @@ export default function StandingOrderDetail() {
       <section className="card" aria-labelledby="order-text">
         <h3 id="order-text">{t('The order')}</h3>
         <dl className="revision-definition">
-          {orderFields(definition, t, (vessel) => placeName({ kind: 'Vessel', value: vessel })).map(({ field, text, long }) => <div key={field} className={long ? 'revision-definition-long' : undefined}><dt>{t(field)}</dt><dd className={long ? 'task-text' : undefined}>{text}</dd></div>)}
+          {orderFields(definition, t, (vessel) => placeName({ kind: 'Vessel', value: vessel })).filter(({ field }) => field !== 'Title').map(({ field, text, long }) => <div key={field} className={long ? 'revision-definition-long' : undefined}><dt>{t(field)}</dt><dd className={long ? 'task-text' : undefined}>{text}</dd></div>)}
           <div><dt>{t('Set by')}</dt><dd>{order.origin === 'Person' ? userName(order.requestedByUserId) ?? t(ORDER_ORIGIN_TEXT.Person) : t(ORDER_ORIGIN_TEXT[order.origin] ?? order.origin)}, {formatDateTime(order.createdUtc)}</dd></div>
         </dl>
       </section>

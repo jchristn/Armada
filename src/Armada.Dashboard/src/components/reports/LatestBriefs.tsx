@@ -23,7 +23,7 @@ export default function LatestBriefs() {
   const [briefs, setBriefs] = useState<Report[]>([]);
   const load = useCallback(async () => {
     const executives = await listAll(enumerateExecutives);
-    const latest = await Promise.all(executives.objects.map((executive) => enumerateReports({ employeeId: executive.id, kind: 'Brief', maxResults: 1 }).then((page) => page.objects[0] ?? null).catch(() => null)));
+    const latest = await Promise.all(executives.objects.map((executive): Promise<Report | null> => enumerateReports({ employeeId: executive.id, kind: 'Brief', maxResults: 1 }).then((page) => (page.objects[0] ? { ...page.objects[0], employeeName: executive.name } : null)).catch(() => null)));
     setBriefs(latest.filter((brief): brief is Report => !!brief).sort((a, b) => Date.parse(b.createdUtc) - Date.parse(a.createdUtc)));
   }, []);
   // The card is extra: Home works without it, so a failed read only leaves it out.

@@ -4,11 +4,18 @@ import type { Translate } from './deploymentApprovalLabel';
 /** The notes and the incoming items of an employee: words and the note form. No React and no DOM. */
 
 export const NOTE_SCOPE_TEXT: Record<MemoryScope, { name: string; detail: string }> = {
-  Employee: { name: 'Its own', detail: 'Only this employee and its managers read it.' },
+  Employee: { name: 'This employee', detail: 'Only this employee and its managers read it.' },
   Team: { name: 'Its team', detail: 'Everyone below this employee reads it too.' },
   Organization: { name: 'The organization', detail: 'Everyone in the organization of this employee reads it.' },
   Tenant: { name: 'The tenant', detail: 'Every employee of the tenant can find it.' },
 };
+
+/** Who reads a note, in a few words: `owner` is the name of the employee it belongs to when that is another one. */
+export function noteReadersText(t: Translate, note: Memory, owner: string | null): string {
+  const scope = note.memoryScope ?? 'Employee';
+  if (!owner || scope === 'Organization' || scope === 'Tenant') return t(NOTE_SCOPE_TEXT[scope].name);
+  return scope === 'Team' ? t('The team of {{name}}', { name: owner }) : owner;
+}
 
 /** Who wrote a note: a person, an employee, or Armada for a lesson. */
 export function noteAuthorText(t: Translate, note: Memory, names: { employee?: string | null; person?: string | null; requester?: string | null }): string {

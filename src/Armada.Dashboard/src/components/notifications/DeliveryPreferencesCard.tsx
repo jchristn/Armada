@@ -19,7 +19,7 @@ export default function DeliveryPreferencesCard() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
-    getDeliveryPreferences().then((read) => { setSaved(read); setDraft(read); setError(''); }).catch((err: unknown) => setError(apiErrorMessage(err, t('Your choices could not be read.'))));
+    getDeliveryPreferences().then((stored) => { const read = { ...stored, quietHours: stored.quietHours ?? null }; setSaved(read); setDraft(read); setError(''); }).catch((err: unknown) => setError(apiErrorMessage(err, t('Your choices could not be read.'))));
   }, [t]);
   useEffect(() => { load(); }, [load]);
   if (!draft) return <section className="card"><h3>{t('What reaches you')}</h3>{error ? <ErrorState message={error} onRetry={load} /> : <LoadingState />}</section>;
@@ -34,7 +34,8 @@ export default function DeliveryPreferencesCard() {
     try {
       setBusy(true);
       setSaveError('');
-      const result = await setDeliveryPreferences(draft);
+      const stored = await setDeliveryPreferences(draft);
+      const result = { ...stored, quietHours: stored.quietHours ?? null };
       setSaved(result);
       setDraft(result);
       pushToast('success', t('Your choices are saved.'));

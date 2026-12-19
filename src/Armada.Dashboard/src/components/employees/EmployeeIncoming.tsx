@@ -43,12 +43,12 @@ export default function EmployeeIncoming({ employee }: { employee: Employee }) {
         toolbarExtra={(
           <label className="table-toolbar-check">{t('Show')}{' '}
             <select className="filter-select" value={state} onChange={(event) => setState(event.target.value as EmployeeInboxState | '')}>
-              <option value="">{t('All')}</option>
+              <option value="">{t('Not handled yet')}</option>
               {(Object.keys(INCOMING_STATE_TEXT) as EmployeeInboxState[]).map((value) => <option key={value} value={value}>{t(INCOMING_STATE_TEXT[value].name)}</option>)}
             </select>
           </label>
         )}
-        emptyMessage={state ? t('Nothing matches this filter.') : t('Nothing came in yet.')} />
+        emptyMessage={state ? t('Nothing matches this filter.') : t('Nothing waits for this employee.')} />
       {shown && (
         <DialogShell open title={t(INCOMING_KIND_TEXT[shown.kind] ?? shown.kind)} subtitle={formatDateTime(shown.createdUtc)} onClose={() => setShown(null)} footer={<button type="button" className="btn" onClick={() => setShown(null)}>{t('Close')}</button>}>
           <dl className="approval-facts">

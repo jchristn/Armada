@@ -7,8 +7,8 @@ import OrderList from './OrderList';
 export default function StandingOrdersPanel({ employee }: { employee?: Employee }) {
   return (
     <Tabs param="view" ariaLabel="Standing Orders and Triggers" tabs={[
-      { key: 'list', label: 'Standing Orders', tooltip: 'Duties that employees keep without being asked.', render: () => <OrderList employee={employee} /> },
-      { key: 'triggers', label: 'Triggers', tooltip: 'What starts work when something happens: a webhook, GitHub or an event in Armada.', render: () => <TriggerList employee={employee} /> },
+      { key: 'list', label: 'Orders', tooltip: 'Duties that employees keep without being asked.', render: () => <OrderList employee={employee} /> },
+      { key: 'triggers', label: 'Triggers', tooltip: 'What starts work when something happens, so that nobody has to look for it.', render: () => <TriggerList employee={employee} /> },
     ]} />
   );
 }

@@ -8,7 +8,7 @@ const SOURCES = import.meta.glob<string>([
   '/src/components/employees/EmployeeNotes.tsx', '/src/components/executives/ExecutiveDesk.tsx', '/src/components/activity/AgentActs.tsx', '/src/components/settings/RetentionSettings.tsx',
   '/src/pages/StandingOrderDetail.tsx', '/src/pages/WakeDetail.tsx', '/src/pages/TriggerDetail.tsx', '/src/pages/NotificationSettings.tsx', '/src/pages/Inbox.tsx', '/src/pages/Executives.tsx',
   '/src/pages/OrganizationHub.tsx', '/src/pages/ServerHub.tsx', '/src/pages/EmployeeDetail.tsx', '/src/lib/standingOrders.ts', '/src/lib/triggers.ts', '/src/lib/reports.ts', '/src/lib/deliveryPreferences.ts',
-  '/src/lib/employeeNotes.ts', '!/src/**/*.test.ts', '!/src/**/*.test.tsx',
+  '/src/lib/employeeNotes.ts', '/src/lib/navModel.ts', '!/src/**/*.test.ts', '!/src/**/*.test.tsx',
 ], { eager: true, query: '?raw', import: 'default' });
 
 /** States and outcomes that arrive as values, and the action of the menu that is chosen at run time. */
@@ -36,7 +36,9 @@ function keys(): string[] {
     for (const pattern of PATTERNS) for (const match of source.matchAll(pattern)) match.slice(1).forEach(add);
     for (const table of source.matchAll(TABLE)) for (const match of table[1].matchAll(new RegExp(`:\\s*${S}`, 'g'))) add(match[1]);
   }
+  // A time zone id and a value in the sample payload are not text.
   found.delete('UTC');
+  found.delete('Sample title');
   return [...found].sort();
 }
 

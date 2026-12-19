@@ -9909,6 +9909,14 @@ textarea.is-masked { -webkit-text-security: disc; }
 }
 
 /* Standing orders, wakes, triggers, reports and notifications (2.0.0) */
+.agent-card-tab .card > p, .report > p { margin: 0 0 0.5rem; }
+.agent-card-tab .card > h4, .report h4 { margin: 0.9rem 0 0.35rem; }
+.agent-card-tab .card > ol, .report > section > ul, .executive-desk .card > ul:not([class]) { margin: 0 0 0.5rem; padding-inline-start: 1.25rem; }
+.agent-card-tab .card > ol li { margin-bottom: 0.2rem; }
+span.wake-strip { flex-wrap: nowrap; }
+.pinned-notes > p, .delivery-preferences > p { margin: 0 0 0.75rem; }
+pre.text-diff { margin: 0.35rem 0 0.75rem; padding: 0.6rem 0.75rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.btn-link.truncate-text { text-align: left; }
 .tag.acted, .tag.trusted, .tag.health-healthy, .tag.delivered, .tag.fire-accepted { background: var(--tag-complete-bg); color: var(--tag-complete-fg); }
 .tag.attention, .tag.escalated, .tag.urgent, .tag.untrusted, .tag.health-atrisk, .tag.unreported { background: var(--tag-review-bg); color: var(--tag-review-fg); }
 .tag.health-unhealthy, .tag.fire-badsignature { background: var(--tag-failed-bg); color: var(--tag-failed-fg); }
@@ -9948,7 +9956,9 @@ a.wake-mark:hover { border-color: var(--accent); }
 .pinned-notes { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
 .pinned-notes h4 { margin: 0 0 0.3rem; }
 .delivery-tier { display: grid; gap: 0.4rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border); }
+.delivery-tier select { max-width: 28rem; }
 .delivery-tier summary { cursor: pointer; font-size: 0.85rem; }
 @media (max-width: 760px) {
+  .interval-chart-scale { font-size: 0.7rem; }
   .label-mapping { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
