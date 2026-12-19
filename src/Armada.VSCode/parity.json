@@ -6265,14 +6265,6 @@
     },
     {
       "kind": "event",
-      "key": "captain.stalled",
-      "status": "planned",
-      "surface": "",
-      "milestone": "V1",
-      "notes": ""
-    },
-    {
-      "kind": "event",
       "key": "conversation.changed",
       "status": "implemented",
       "surface": "view:armadaConversations",
@@ -6361,30 +6353,6 @@
     },
     {
       "kind": "event",
-      "key": "mission.complete",
-      "status": "planned",
-      "surface": "",
-      "milestone": "V1",
-      "notes": ""
-    },
-    {
-      "kind": "event",
-      "key": "mission.failed",
-      "status": "planned",
-      "surface": "",
-      "milestone": "V1",
-      "notes": ""
-    },
-    {
-      "kind": "event",
-      "key": "mission.overdue",
-      "status": "planned",
-      "surface": "",
-      "milestone": "V1",
-      "notes": ""
-    },
-    {
-      "kind": "event",
       "key": "mission.repaired",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -6417,14 +6385,6 @@
     },
     {
       "kind": "event",
-      "key": "proposal.waiting",
-      "status": "planned",
-      "surface": "",
-      "milestone": "V2",
-      "notes": ""
-    },
-    {
-      "kind": "event",
       "key": "turn.changed",
       "status": "implemented",
       "surface": "view:armadaAsk",
@@ -6436,14 +6396,6 @@
       "key": "voyage.changed",
       "status": "implemented",
       "surface": "view:armadaNav",
-      "milestone": "V1",
-      "notes": ""
-    },
-    {
-      "kind": "event",
-      "key": "voyage.completed",
-      "status": "planned",
-      "surface": "",
       "milestone": "V1",
       "notes": ""
     },

@@ -6369,14 +6369,6 @@
     },
     {
       "kind": "event",
-      "key": "captain.stalled",
-      "status": "planned",
-      "mobile": "",
-      "workstream": "W1.4",
-      "notes": ""
-    },
-    {
-      "kind": "event",
       "key": "conversation.changed",
       "status": "implemented",
       "mobile": "AskContext, useAskConversation",
@@ -6465,30 +6457,6 @@
     },
     {
       "kind": "event",
-      "key": "mission.complete",
-      "status": "planned",
-      "mobile": "",
-      "workstream": "W1.4",
-      "notes": ""
-    },
-    {
-      "kind": "event",
-      "key": "mission.failed",
-      "status": "planned",
-      "mobile": "",
-      "workstream": "W1.4",
-      "notes": ""
-    },
-    {
-      "kind": "event",
-      "key": "mission.overdue",
-      "status": "planned",
-      "mobile": "",
-      "workstream": "W1.4",
-      "notes": ""
-    },
-    {
-      "kind": "event",
       "key": "mission.repaired",
       "status": "implemented",
       "mobile": "MissionAttemptsSection",
@@ -6521,14 +6489,6 @@
     },
     {
       "kind": "event",
-      "key": "proposal.waiting",
-      "status": "planned",
-      "mobile": "",
-      "workstream": "W1.1",
-      "notes": ""
-    },
-    {
-      "kind": "event",
       "key": "turn.changed",
       "status": "implemented",
       "mobile": "AskContext, useAskConversation",
@@ -6542,14 +6502,6 @@
       "mobile": "NotificationContext",
       "workstream": "W0.6",
       "notes": "notification center and toast (shared lib/notificationEvents)"
-    },
-    {
-      "kind": "event",
-      "key": "voyage.completed",
-      "status": "planned",
-      "mobile": "",
-      "workstream": "W1.4",
-      "notes": ""
     },
     {
       "kind": "setting",
