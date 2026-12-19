@@ -304,6 +304,7 @@ namespace Armada.Core.Authorization
             // InboxRoutes
             Add("POST", "/api/v1/inbox/enumerate", "Inbox", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/inbox/{id}", "Inbox", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/inbox/dismiss", "Inbox", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/inbox/{id}/answer", "Inbox", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/inbox/{id}/snooze", "Inbox", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
 
@@ -448,6 +449,17 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/freezes/enumerate", "Freeze", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/freezes/{id}", "Freeze", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/freezes/{id}/release", "Freeze", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            // GuardRoutes (AG-7.10): GuardService lets a signed-in person change a limit, for the tenant or a team.
+            Add("GET", "/api/v1/guards", "Guard", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("PUT", "/api/v1/guards", "Guard", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("DELETE", "/api/v1/guards/{setting}", "Guard", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/guards/effective", "Guard", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/guards/events/enumerate", "Guard", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            // BudgetRoutes: BudgetService decides who may set, see and clear one.
+            Add("POST", "/api/v1/budgets", "Budget", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/budgets/enumerate", "Budget", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/budgets/{id}", "Budget", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("DELETE", "/api/v1/budgets/{id}", "Budget", ResourceOperationEnum.Delete, PermissionLevel.Authenticated);
             // Hiring (AG-3.1): a person hires as with create employee; approving a hire request runs it as the approver.
             Add("POST", "/api/v1/employees/hire", "Employee", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/employees/hire/preview", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
@@ -468,10 +480,35 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/lineages/enumerate", "Lineage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/lineages/{id}", "Lineage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
 
+            // ConsultRoutes and AgentMessageRoutes: ConsultService and AgentMessageService decide who may see one and who may send.
+            Add("POST", "/api/v1/consults/enumerate", "Consult", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/consults/{id}", "Consult", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/messages", "AgentMessage", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/messages/enumerate", "AgentMessage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/message-threads/enumerate", "AgentMessage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/message-threads/{id}", "AgentMessage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+
+            // EscalationRoutes and DisputeRoutes: their services decide who may see one and who may answer.
+            Add("POST", "/api/v1/escalations/enumerate", "Escalation", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/escalations/{id}", "Escalation", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/escalations/{id}/answer", "Escalation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/escalations/{id}/pass-up", "Escalation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/disputes/enumerate", "Dispute", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/disputes/{id}", "Dispute", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/disputes/{id}/decide", "Dispute", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+
             // AgentTaskRoutes: AgentTaskService decides who may see a task, and whom a person may ask.
             Add("POST", "/api/v1/agent-tasks", "AgentTask", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/agent-tasks/enumerate", "AgentTask", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/agent-tasks/{id}", "AgentTask", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/lineages/{id}/retrospective", "Lineage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+
+            // FindingRoutes: FindingService decides who may see a finding, answer it and check the answer.
+            Add("POST", "/api/v1/findings/enumerate", "Finding", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/findings/{id}", "Finding", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/findings/{id}/dispose", "Finding", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/findings/{id}/verify", "Finding", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/findings/{id}/reopen", "Finding", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/agent-tasks/{id}/cancel", "AgentTask", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
 
             // A2AManagementRoutes: EmployeeExposureService holds a change to the owner and admins, and a raise to a person.
@@ -648,13 +685,6 @@ namespace Armada.Core.Authorization
             Add("GET", "/api/v1/runtimes/mux/endpoints/{name}", "Runtime", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
 
             // SignalRoutes
-            Add("GET", "/api/v1/signals", "Signal", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/signals/enumerate", "Signal", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/signals", "Signal", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
-            Add("GET", "/api/v1/signals/{id}", "Signal", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("PUT", "/api/v1/signals/{id}/read", "Signal", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
-            Add("DELETE", "/api/v1/signals/{id}", "Signal", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
-            Add("POST", "/api/v1/signals/delete/multiple", "Signal", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
 
             // SkillRoutes
             Add("GET", "/api/v1/skills", "Skill", ResourceOperationEnum.Read, PermissionLevel.Authenticated);

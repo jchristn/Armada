@@ -55,6 +55,27 @@ namespace Armada.Tui.Routing
             new HubTab("wakes", "Wakes", "WakesScreen", "AG-5.23"),
             new HubTab("triggers", "Triggers", "TriggersScreen", "AG-5.23"));
 
+        /// <summary>
+        /// The sections of Missions, Feedback (query parameter <c>view</c>): what reviewers found, what is argued over, what
+        /// was asked of a manager or a person, and what employees asked and told each other.
+        /// </summary>
+        public static HubDefinition FeedbackSections { get; } = new HubDefinition(FeedbackLinks.ViewParam,
+            new HubTab("findings", "Findings", "FindingsScreen", "AG-7.24"),
+            new HubTab("disputes", "Disputes", "DisputesScreen", "AG-7.24"),
+            new HubTab("escalations", "Escalations", "EscalationsScreen", "AG-7.24"),
+            new HubTab("consults", "Consults", "ConsultsScreen", "AG-7.24"),
+            new HubTab("messages", "Messages", "MessageThreadsScreen", "AG-7.24"));
+
+        /// <summary>
+        /// The sections of Settings, Guards (query parameter <c>view</c>): the limits in force, what they stopped, what is
+        /// frozen, and the budgets people set.
+        /// </summary>
+        public static HubDefinition GuardSections { get; } = new HubDefinition(FeedbackLinks.ViewParam,
+            new HubTab("freezes", "Freezes", "FreezesScreen", "AG-2.38"),
+            new HubTab("limits", "Limits", "GuardsScreen", "AG-7.24"),
+            new HubTab("trips", "Limits reached", "GuardTripsScreen", "AG-7.24"),
+            new HubTab("budgets", "Budgets", "BudgetsScreen", "AG-7.24"));
+
         #endregion
 
         #region Public-Methods
@@ -96,12 +117,12 @@ namespace Armada.Tui.Routing
                 new HubTab("missions", "Missions", "MissionsScreen", "W3.8"),
                 new HubTab("voyages", "Voyages", "VoyagesScreen", "W3.9"),
                 new HubTab("merge-queue", "Merge Queue", "MergeQueueScreen", "W3.10"),
-                new HubTab("blackbox", "Black Box", "BlackBoxScreen", "BB"));
+                new HubTab("blackbox", "Black Box", "BlackBoxScreen", "BB"),
+                new HubTab("feedback", "Feedback", "FeedbackScreen", "AG-7.24"));
             HubDefinition activity = new HubDefinition("source",
                 new HubTab("history", "All Activity", "ActivityScreen", "W7.1"),
                 new HubTab("requests", "API Requests", "RequestHistoryScreen", "W7.2"),
                 new HubTab("events", "Events", "EventsScreen", "W7.3"),
-                new HubTab("signals", "Signals", "SignalsScreen", "W7.4"),
                 new HubTab("agent-acts", "Agent Acts", "AgentActsScreen", "AG-2.38"),
                 new HubTab("tasks", "Tasks", "AgentTasksScreen", "AG-4.27"),
                 new HubTab("lineages", "Lineages", "LineagesScreen", "AG-2.38"),
@@ -147,7 +168,7 @@ namespace Armada.Tui.Routing
                 new HubTab("vault", "Vault", "VaultScreen", "AG-4.27"),
                 new HubTab("a2a", "A2A", "A2AScreen", "AG-4.27", false, true),
                 new HubTab("notifications", "Notifications", "NotificationsScreen", "AG-5.23"),
-                new HubTab("guards", "Freezes", "FreezesScreen", "AG-2.38"),
+                new HubTab("guards", "Guards", "GuardSectionsScreen", "AG-7.24"),
                 new HubTab("what-changed", "What Changed", "WhatChangedScreen", "AG-2.31") { UpgradedOnly = true });
 
             r.Add(Screen("/", "Dashboard", "HomeScreen", "W3.1"));
@@ -186,10 +207,18 @@ namespace Armada.Tui.Routing
             r.Add(Redirect("/voyages", "/missions?tab=voyages"));
             r.Add(Screen("/voyages/create", "Create Voyage", "VoyageCreateScreen", "W3.9"));
             r.Add(Screen("/voyages/:id", "Voyage", "VoyageScreen", "W3.9"));
+            r.Add(Redirect("/findings", FeedbackLinks.FeedbackPath));
+            r.Add(Screen("/findings/:id", "Finding", "FindingScreen", "AG-7.24"));
+            r.Add(Redirect("/disputes", FeedbackLinks.FeedbackPath + "&view=disputes"));
+            r.Add(Redirect("/disputes/:id", "/findings/:id"));
+            r.Add(Redirect("/escalations", FeedbackLinks.FeedbackPath + "&view=escalations"));
+            r.Add(Screen("/escalations/:id", "Escalation", "EscalationScreen", "AG-7.24"));
+            r.Add(Redirect("/consults", FeedbackLinks.FeedbackPath + "&view=consults"));
+            r.Add(Screen("/consults/:id", "Consult", "ConsultScreen", "AG-7.24"));
+            r.Add(Redirect("/message-threads", FeedbackLinks.FeedbackPath + "&view=messages"));
+            r.Add(Screen("/message-threads/:id", "Message thread", "MessageThreadScreen", "AG-7.24"));
             r.Add(Hub("/activity", "Activity", activity));
-            r.Add(Redirect("/signals", "/activity?source=signals"));
             r.Add(Redirect("/history", "/activity?source=history"));
-            r.Add(Screen("/signals/:id", "Signal", "SignalScreen", "W7.4"));
             r.Add(Redirect("/events", "/activity?source=events"));
             r.Add(Redirect("/lineages", TabLinks.LineagesPath));
             r.Add(Screen("/lineages/:id", "Lineage", "LineageScreen", "AG-2.38"));

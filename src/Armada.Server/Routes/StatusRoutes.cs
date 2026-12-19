@@ -72,6 +72,11 @@ namespace Armada.Server.Routes
         public Armada.Core.Services.Triggers.TriggerService? Triggers { get; set; } = null;
 
         /// <summary>
+        /// Lists the budgets in force for the doctor, or null to leave that row out.
+        /// </summary>
+        public BudgetService? Budgets { get; set; } = null;
+
+        /// <summary>
         /// Called after a settings update replaced <c>RuntimeLogins</c>, so the host can rebuild its login planner and
         /// Antigravity probe. Null does nothing.
         /// </summary>
@@ -164,7 +169,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Status")
                 .WithSummary("Get Armada status")
-                .WithDescription("Returns aggregate status including captain counts, mission breakdown, active voyages, and recent signals. A global administrator sees every tenant; any other caller sees only its own tenant.")
+                .WithDescription("Returns aggregate status including captain counts, mission breakdown, active voyages, and recent events. A global administrator sees every tenant; any other caller sees only its own tenant.")
                 .WithResponse(200, OpenApiJson.For<ArmadaStatus>("Armada status dashboard")));
 
             app.Get("/api/v1/status/health", async (ApiRequest req) =>
@@ -490,7 +495,30 @@ namespace Armada.Server.Routes
                     }
                 }
 
-                // 20. The address Agent Cards name.
+                // 20. The budgets in force. Nobody needs one, so without one there is no row.
+                try
+                {
+                    if (Budgets != null)
+                    {
+                        EnumerationResult<Budget> budgets = await Budgets.EnumerateAsync(ctx, new BudgetEnumerateRequest { MaxResults = 20 }, req.Http.Token).ConfigureAwait(false);
+                        if (budgets.TotalRecords > 0)
+                        {
+                            results.Add(new DoctorCheckResult
+                            {
+                                Name = DoctorCheckNames.Budgets,
+                                Status = budgets.Objects.Exists(b => b.Status?.Reached == true) ? DoctorCheckStatusEnum.Warn : DoctorCheckStatusEnum.Pass,
+                                Message = String.Join("; ", budgets.Objects.ConvertAll(b => BudgetText.Line(b) + (b.Status?.FreezeId != null ? ", frozen by " + b.Status.FreezeId : b.Status?.Reached == true ? ", used up" : "")))
+                                    + (budgets.TotalRecords > budgets.Objects.Count ? "; and " + (budgets.TotalRecords - budgets.Objects.Count) + " more" : "") + "."
+                            });
+                        }
+                    }
+                }
+                catch (Exception ex) when (!(ex is OperationCanceledException))
+                {
+                    results.Add(new DoctorCheckResult { Name = DoctorCheckNames.Budgets, Status = DoctorCheckStatusEnum.Fail, Message = "Error reading budgets: " + ex.Message });
+                }
+
+                // 21. The address Agent Cards name.
                 if (ctx.IsAdmin && _settings.A2A.Enabled && A2AAddress != null)
                     results.Add(await A2AAddress.InspectAsync(req.Http.Token).ConfigureAwait(false));
 
@@ -499,7 +527,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Status")
                 .WithSummary("Run system health diagnostics")
-                .WithDescription("Runs up to 30 system health checks (settings, git, database, server, stalled captains, failed missions, the eight agent runtimes Claude Code, Codex, Gemini CLI, Cursor, Mux, OpenCode, Pi and Antigravity, black box storage, the migration ledger, the containment level harness entries in the profile of a captain that cannot be kept away from them, the tokens that may approve for their owner, for admins the readers of the master key and the executives no captain can run, whether an Admiral holds the wake scheduler's lease, how late the oldest due wake is, scratch workspaces near their storage limits, the granted tool servers, triggers that need a person: no signing secret, or their last deliveries all refused or unable to start, and for admins the address Agent Cards name) and returns results as a JSON array. Containment adds a line for authority that should wait for a separate account and one for wide authority on a shared Harbor, when it finds any.")
+                .WithDescription("Runs up to 30 system health checks (settings, git, database, server, stalled captains, failed missions, the eight agent runtimes Claude Code, Codex, Gemini CLI, Cursor, Mux, OpenCode, Pi and Antigravity, black box storage, the migration ledger, the containment level harness entries in the profile of a captain that cannot be kept away from them, the tokens that may approve for their owner, for admins the readers of the master key and the executives no captain can run, whether an Admiral holds the wake scheduler's lease, how late the oldest due wake is, scratch workspaces near their storage limits, the granted tool servers, triggers that need a person: no signing secret, or their last deliveries all refused or unable to start, and for admins the address Agent Cards name) and returns results as a JSON array. Budgets in force add a row that lists them. Containment adds a line for authority that should wait for a separate account and one for wide authority on a shared Harbor, when it finds any.")
                 .WithResponse(200, OpenApiJson.For<List<DoctorCheckResult>>("The checks")));
 
             app.Post("/api/v1/server/stop", async (ApiRequest req) =>

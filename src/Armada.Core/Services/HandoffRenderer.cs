@@ -279,7 +279,7 @@ namespace Armada.Core.Services
 
             List<string> parts = new List<string>();
             if (artifact.RequiredActions.Count > 0) parts.Add("Required actions:\n" + ListOrNone(artifact.RequiredActions));
-            foreach (HandoffFinding finding in artifact.Findings.Where(f => !f.Resolved)
+            foreach (HandoffFinding finding in artifact.Findings
                 .OrderBy(f => f.Severity == HandoffFindingSeverityEnum.Blocking ? 0 : 1).ThenBy(f => f.Number))
                 parts.Add(FindingText(finding));
             foreach (string part in parts)
@@ -347,7 +347,7 @@ namespace Armada.Core.Services
             if (artifact.RequiredActions.Count > 0)
                 units.Add(new Unit("required actions", "#### Required actions\n" + ListOrNone(artifact.RequiredActions), false));
 
-            IEnumerable<HandoffFinding> open = artifact.Findings.Where(f => !f.Resolved)
+            IEnumerable<HandoffFinding> open = artifact.Findings
                 .OrderBy(f => f.Severity == HandoffFindingSeverityEnum.Blocking ? 0 : 1).ThenBy(f => f.Number);
             foreach (HandoffFinding finding in open)
                 units.Add(new Unit("finding " + finding.Number + (finding.File != null ? " (" + finding.File + ")" : ""), FindingText(finding) + "\n", false) { Finding = finding });

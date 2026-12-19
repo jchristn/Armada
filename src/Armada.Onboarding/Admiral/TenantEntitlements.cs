@@ -53,6 +53,16 @@ namespace Armada.Onboarding.Admiral
         public int? MaxShadowReplaysPerDay { get; set; } = null;
 
         /// <summary>
+        /// Days findings are kept once settled.
+        /// </summary>
+        public int? FindingRetentionDays { get; set; } = null;
+
+        /// <summary>
+        /// Days messages between employees are kept.
+        /// </summary>
+        public int? MessageRetentionDays { get; set; } = null;
+
+        /// <summary>
         /// Peers that are not removed (AG-4.20).
         /// </summary>
         public int? MaxPeers { get; set; } = null;

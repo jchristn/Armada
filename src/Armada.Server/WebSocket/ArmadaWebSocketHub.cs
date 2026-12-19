@@ -616,6 +616,16 @@ namespace Armada.Server.WebSocket
         }
 
         /// <summary>
+        /// Broadcast a guard that tripped (<c>guard.tripped</c>) to its tenant. The reason stays in the stored event.
+        /// </summary>
+        /// <param name="trip">The trip.</param>
+        public void BroadcastGuardTripped(GuardTripped trip)
+        {
+            if (trip == null) return;
+            BroadcastToTenant(trip.TenantId, GuardTripped.EventType, new { id = trip.Id, guard = trip.Guard.ToString(), action = trip.Action.ToString(), lineageId = trip.LineageId, employeeId = trip.EmployeeId, freezeId = trip.FreezeId, limit = trip.Limit, used = trip.Used });
+        }
+
+        /// <summary>
         /// Tell the admins of a tenant and the owner of a credential that its value was revealed
         /// (<c>credential.revealed</c>). The value is not in it.
         /// </summary>

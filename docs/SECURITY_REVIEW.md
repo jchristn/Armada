@@ -598,8 +598,13 @@ only within the caller's tenant (tenant admins) or the caller's own records (reg
 | POST | `/api/v1/freezes/enumerate` | FreezeRoutes | Freeze:Read | Authenticated | caller tenant; the service decides who (handler) | typed JSON body | - |
 | GET | `/api/v1/freezes/{id}` | FreezeRoutes | Freeze:Read | Authenticated | caller tenant; the service decides who (handler) | path | - |
 | POST | `/api/v1/freezes/{id}/release` | FreezeRoutes | Freeze:Update | Authenticated | caller tenant; the service decides who (handler) | typed JSON body | - |
+| POST | `/api/v1/budgets` | BudgetRoutes | Budget:Create | Authenticated | caller tenant; person only; the service decides who (handler) | typed JSON body | - |
+| POST | `/api/v1/budgets/enumerate` | BudgetRoutes | Budget:Read | Authenticated | caller tenant; the service decides who (handler) | typed JSON body | - |
+| GET | `/api/v1/budgets/{id}` | BudgetRoutes | Budget:Read | Authenticated | caller tenant; the service decides who (handler) | path | - |
+| DELETE | `/api/v1/budgets/{id}` | BudgetRoutes | Budget:Delete | Authenticated | caller tenant; person only; the service decides who (handler) | path | - |
 | POST | `/api/v1/lineages/enumerate` | LineageRoutes | Lineage:Read | Authenticated | caller tenant; the service decides who (handler) | typed JSON body | - |
 | GET | `/api/v1/lineages/{id}` | LineageRoutes | Lineage:Read | Authenticated | caller tenant; the service decides who (handler) | path | - |
+| GET | `/api/v1/lineages/{id}/retrospective` | LineageRoutes | Lineage:Read | Authenticated | caller tenant; the service decides who (handler) | path | - |
 | POST | `/api/v1/lineages/{id}/close` | LineageRoutes | Lineage:Update | Authenticated | caller tenant; the service decides who (handler) | path | - |
 | POST | `/api/v1/employees` | EmployeeRoutes | Employee:Create | Authenticated | caller tenant/user (handler) | typed JSON body | - |
 | POST | `/api/v1/employees/enumerate` | EmployeeRoutes | Employee:Read | Authenticated | caller tenant/user (handler) | typed JSON body | - |

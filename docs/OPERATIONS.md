@@ -273,7 +273,7 @@ fills a disk.
 
 | What | Setting | Default |
 |------|---------|---------|
-| Completed voyages, missions, signals, events | `dataRetentionDays` (0 disables) | 30 days |
+| Completed voyages, missions, events | `dataRetentionDays` (0 disables) | 30 days |
 | Request history | `requestHistoryRetentionDays` (0 disables); `requestHistoryMaxBodyBytes` caps stored bodies | 30 days; 32 KB per body |
 | Fleet action runs | `fleetActions.runRetentionDays` (1 to 3650) | 30 days |
 | Scratch workspaces ([WORKSPACES.md](WORKSPACES.md)); `scratch.maxBytes` is the size each should stay under | `scratch.retentionDays` (0 to 365), from the day the lineage closes | 7 days; 1 GiB each |
@@ -295,7 +295,7 @@ fills a disk.
 | Black box entries (pinned entries are kept; see [Black box retention and storage](#black-box-retention-and-storage)) | `blackBox.retention.*` | 180 days; 30 days after resolution; 1000 per vessel; 1 GB in total |
 
 Vessel health findings history is not pruned today and grows with the evaluation schedule. Completed voyages,
-missions, merge entries, read signals, events, and inactive docks expire on every database provider (`dataRetentionDays`).
+missions, merge entries, events, and inactive docks expire on every database provider (`dataRetentionDays`).
 Expiry never removes an active or recent mission, or anything a remaining record points at: a mission stays while a
 remaining mission names it as parent, rescue original or dependency, while it holds a captain slot or session, has an
 open wait interval or an unfinished merge entry, or is referenced by a deployment, an incident, or a black box entry or
@@ -711,9 +711,8 @@ are set on the model profile, described in [REST_API.md](REST_API.md#model-profi
 A freeze holds work until a person releases it, and guards place freezes by themselves when agents keep causing more work.
 `armada freeze tenant --cancel --reason "..."` stops everything in the tenant now and holds the rest, also across a restart;
 `armada unfreeze <freeze>` lets it go. The Stop All buttons of the clients do the same. What a freeze does to each kind of
-work, who may place and release one, and the `guards.*` settings are in [FREEZES.md](FREEZES.md). The retune guards
-(`guards.retuneInterval`, `guards.retuneEvidence`, `guards.retuneOscillation`, `guards.shadowReplays`) are in
-[RETUNING.md](RETUNING.md#guards).
+work, and who may place and release one, is in [FREEZES.md](FREEZES.md). Every guard, its limit and how to change it is in
+[GUARDS.md](GUARDS.md).
 
 ## Work breakdown
 

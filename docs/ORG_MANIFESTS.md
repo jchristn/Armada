@@ -84,20 +84,21 @@ Each employee:
 | `skills` | The skills attached to it, by name or id. The list replaces what is attached. See [SKILLS.md](SKILLS.md). |
 | `card` | What is written over its Agent Card: `description`, `documentationUrl`, `iconUrl`, `providerOrganization`, `providerUrl`, and `defaultInputModes` and `defaultOutputModes` comma-separated. The fields replace those written before; what is written over the card's skills stays. See [AGENT_CARDS.md](AGENT_CARDS.md). |
 | `handle` | The handle on its Agent Card. Set when the employee is hired; a handle does not change, so for an employee that exists it must be the one it has. |
-
-Fields of later releases (`standingOrders`, `envelope`) are refused with the item that brings them, so that a file never
-seems to apply something this Admiral ignores.
+| `standingOrders` | The standing orders it follows, matched by `title`: `objective`, `healthy`, `mayDo`, `escalateTo`, `schedule`, `minIntervalMinutes`, `maxIntervalMinutes`, `cronExpression`, `timeZone`, `action`, `vessel`, `pipeline`, `instructions`, `catchUp` and, for an order the apply creates, `state` (`Active` or `Draft`). See [STANDING_ORDERS.md](STANDING_ORDERS.md). |
+| `envelope` | The largest task it does reliably, one entry per `duty` and `tier`: `maxFiles`, `maxSteps`, `maxContextTokens`, `capabilities`, `reason`. An envelope for a captain target is not written to a file. |
 
 ## What an apply does
 
 - **Names are the keys.** An employee in the file that the organization does not have is hired; one it has is changed
   to match. An employee the file leaves out is not touched.
 - **A field left out keeps its value.** Only the fields you write are compared. To clear a title, write `title: ""`.
-- **Order.** Templates first, then hires (managers before their reports), changes, moves, skills and cards, retirements,
-  team connections, and grants last.
+- **Order.** Templates first, then hires (managers before their reports), changes, moves, skills and cards, standing orders and
+  envelopes, retirements, team connections, and grants last.
 - **Through the same checks.** Skills, cards and team connections are written by the services the directory uses, and a
   retirement is the same as `armada employee retire`: the inbox closes, the card is withdrawn, the direct reports move up
   and the employee's authority is revoked.
+- **Standing orders and envelopes.** An order or envelope the file leaves out is not touched. An order that exists keeps
+  its state. A paused order is exported as a `Draft`, so it does not start by itself where the file is applied.
 - **Revisions.** Every change to an employee writes a revision with origin `Manifest`, the reason you gave, and the apply
   id as evidence, so the employee's history says where it came from.
 - **Authority is a request.** The file says what each employee asks for. An apply grants it only when a signed-in person
@@ -123,7 +124,7 @@ armada org revert mfa_...
 
 A revert undoes the steps that ran, last first: it retires the employees the apply hired, rolls back the definitions it
 changed, moves employees back, restores the employees it retired (under their old manager when that one is still there),
-puts back the skills and card overrides they had, removes the team connections it made, revokes what it granted and
+puts back the skills, card overrides, standing orders and envelopes they had, pauses the standing orders it made, removes the team connections it made, revokes what it granted and
 restores template text. A restored employee does not get back the reports that moved up or the authority that was
 revoked when it retired. A step whose employee or template
 changed again since the apply is left as it is, with the reason, so a revert never throws away a later change. A revert

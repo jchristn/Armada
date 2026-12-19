@@ -132,11 +132,11 @@ namespace Test.Shared.Suites.E2E
             new NameTableRow("Lineage")
             {
                 Word = "lineage",
-                Routes = new List<string> { "POST /api/v1/lineages/enumerate", "GET /api/v1/lineages/{id}", "POST /api/v1/lineages/{id}/close" },
+                Routes = new List<string> { "POST /api/v1/lineages/enumerate", "GET /api/v1/lineages/{id}", "GET /api/v1/lineages/{id}/retrospective", "POST /api/v1/lineages/{id}/close" },
                 Tools = new List<string> { "get_lineage" },
-                SocketCommands = new List<string> { "close_lineage" },
+                SocketCommands = new List<string> { "close_lineage", "get_lineage_retrospective" },
                 EntityTypes = new List<string> { "lineages" },
-                Commands = new List<string> { "lineage list", "lineage show" },
+                Commands = new List<string> { "lineage list", "lineage show", "lineage retro" },
                 Client = "LineagesClient",
                 Events = new List<string> { "lineage.changed" },
                 IdPrefix = "lin_"
@@ -151,6 +151,63 @@ namespace Test.Shared.Suites.E2E
                 Client = "AgentTasksClient",
                 Events = new List<string> { "task.changed" },
                 IdPrefix = "tsk_"
+            },
+            new NameTableRow("Consult")
+            {
+                Word = "consult",
+                Routes = new List<string> { "POST /api/v1/consults/enumerate", "GET /api/v1/consults/{id}" },
+                Tools = new List<string> { "consult_employee", "get_consult" },
+                EntityTypes = new List<string> { "consults" },
+                Commands = new List<string> { "consult list", "consult show" },
+                Client = "ConsultsClient",
+                Events = new List<string> { "consult.changed" },
+                IdPrefix = "cns_"
+            },
+            new NameTableRow("Message")
+            {
+                Word = "message-thread",
+                Routes = new List<string> { "POST /api/v1/messages", "POST /api/v1/messages/enumerate", "POST /api/v1/message-threads/enumerate", "GET /api/v1/message-threads/{id}" },
+                Tools = new List<string> { "send_message" },
+                SocketCommands = new List<string> { "get_message_thread" },
+                EntityTypes = new List<string> { "messages", "message_threads" },
+                Commands = new List<string> { "message send", "message thread" },
+                Client = "MessagesClient",
+                Events = new List<string> { "message.sent" },
+                IdPrefix = "emg_"
+            },
+            new NameTableRow("Escalation")
+            {
+                Word = "escalation",
+                Routes = new List<string> { "POST /api/v1/escalations/enumerate", "GET /api/v1/escalations/{id}", "POST /api/v1/escalations/{id}/answer", "POST /api/v1/escalations/{id}/pass-up" },
+                Tools = new List<string> { "escalate", "get_escalation", "answer_escalation" },
+                SocketCommands = new List<string> { "pass_up_escalation" },
+                EntityTypes = new List<string> { "escalations" },
+                Commands = new List<string> { "escalation list", "escalation answer" },
+                Client = "EscalationsClient",
+                Events = new List<string> { "escalation.changed" },
+                IdPrefix = "esc_"
+            },
+            new NameTableRow("Dispute")
+            {
+                Word = "dispute",
+                Routes = new List<string> { "POST /api/v1/disputes/enumerate", "GET /api/v1/disputes/{id}", "POST /api/v1/disputes/{id}/decide" },
+                Tools = new List<string> { "get_dispute", "decide_dispute" },
+                EntityTypes = new List<string> { "disputes" },
+                Commands = new List<string> { "dispute list", "dispute decide" },
+                Client = "DisputesClient",
+                Events = new List<string> { "dispute.changed" }
+            },
+            new NameTableRow("Finding")
+            {
+                Word = "finding",
+                Routes = new List<string> { "POST /api/v1/findings/enumerate", "GET /api/v1/findings/{id}", "POST /api/v1/findings/{id}/dispose", "POST /api/v1/findings/{id}/verify", "POST /api/v1/findings/{id}/reopen" },
+                Tools = new List<string> { "file_finding", "dispose_finding", "verify_finding" },
+                SocketCommands = new List<string> { "get_finding", "reopen_finding" },
+                EntityTypes = new List<string> { "findings" },
+                Commands = new List<string> { "finding list", "finding show", "finding dispose", "finding verify" },
+                Client = "FindingsClient",
+                Events = new List<string> { "finding.changed" },
+                IdPrefix = "fnd_"
             },
             new NameTableRow("A2A exposure")
             {
@@ -223,6 +280,30 @@ namespace Test.Shared.Suites.E2E
                 Client = "FreezesClient",
                 Events = new List<string> { "freeze.changed" },
                 IdPrefix = "frz_"
+            },
+            new NameTableRow("Guard")
+            {
+                Word = "guard",
+                Routes = new List<string> { "GET /api/v1/guards", "PUT /api/v1/guards", "DELETE /api/v1/guards/{setting}", "GET /api/v1/guards/effective", "POST /api/v1/guards/events/enumerate" },
+                Tools = new List<string> { "explain_guard" },
+                SocketCommands = new List<string> { "get_guards", "set_guard", "clear_guard" },
+                EntityTypes = new List<string> { "guard_events" },
+                Commands = new List<string> { "guard show", "guard set", "guard events", "guard explain" },
+                Client = "GuardsClient",
+                Events = new List<string> { "guard.tripped" },
+                IdPrefix = "gev_"
+            },
+            new NameTableRow("Budget")
+            {
+                Word = "budget",
+                Routes = new List<string> { "POST /api/v1/budgets", "POST /api/v1/budgets/enumerate", "GET /api/v1/budgets/{id}", "DELETE /api/v1/budgets/{id}" },
+                SocketCommands = new List<string> { "set_budget", "get_budget", "clear_budget" },
+                EntityTypes = new List<string> { "budgets" },
+                Commands = new List<string> { "budget list", "budget set", "budget clear" },
+                Client = "BudgetsClient",
+                // Shipped in 1.7.0 for the time budget of a stage, which is another thing; the name stays.
+                Events = new List<string> { "mission.stage_over_budget" },
+                IdPrefix = "bdg_"
             },
             new NameTableRow("Hiring")
             {
@@ -486,6 +567,11 @@ namespace Test.Shared.Suites.E2E
                 Commands = new List<string> { "inbox", "inbox answer", "inbox snooze" },
                 Client = "InboxClient",
                 IdPrefix = "aap_"
+            },
+            new NameTableRow("Consult of an employee")
+            {
+                Word = "employee",
+                Tools = new List<string> { "consult_employee" }
             },
             new NameTableRow("Employee inbox")
             {

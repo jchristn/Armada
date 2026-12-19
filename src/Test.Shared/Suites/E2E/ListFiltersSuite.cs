@@ -181,11 +181,11 @@ namespace Test.Shared.Suites.E2E
                     AssertEqual(HttpStatusCode.OK, response.StatusCode, "a whole EnumerationQuery with its defaults is read: " + await response.Content.ReadAsStringAsync(token).ConfigureAwait(false));
                 }
 
-                using (HttpResponseMessage response = await fx.AuthClient.PostAsync("/api/v1/fleets/enumerate", JsonHelper.ToJsonContent(new EnumerationQuery { UnreadOnly = true }), token).ConfigureAwait(false))
+                using (HttpResponseMessage response = await fx.AuthClient.PostAsync("/api/v1/fleets/enumerate", JsonHelper.ToJsonContent(new EnumerationQuery { EventType = "mission.created" }), token).ConfigureAwait(false))
                 {
                     List<string> problems = new List<string>();
-                    await RequireRefusalAsync(response, "fleets unreadOnly", ListFilterCatalog.Find("POST", "/api/v1/fleets/enumerate")!.BodyNames(), problems, token).ConfigureAwait(false);
-                    AssertEqual("", String.Join("\n", problems), "a fleet has no unreadOnly filter");
+                    await RequireRefusalAsync(response, "fleets eventType", ListFilterCatalog.Find("POST", "/api/v1/fleets/enumerate")!.BodyNames(), problems, token).ConfigureAwait(false);
+                    AssertEqual("", String.Join("\n", problems), "a fleet has no eventType filter");
                 }
             }));
 

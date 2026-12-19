@@ -56,6 +56,21 @@ namespace Armada.Core.Enums
         /// <summary>
         /// Remove the team connection the apply made.
         /// </summary>
-        Disconnect
+        Disconnect,
+
+        /// <summary>
+        /// Pause a standing order the apply set.
+        /// </summary>
+        PauseStandingOrder,
+
+        /// <summary>
+        /// Put back a standing order as it was.
+        /// </summary>
+        RestoreStandingOrder,
+
+        /// <summary>
+        /// Put back an envelope as it was.
+        /// </summary>
+        RestoreEnvelope
     }
 }

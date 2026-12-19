@@ -877,7 +877,7 @@ namespace Armada.Core.Settings
         };
 
         /// <summary>
-        /// Data retention period in days for completed voyages, missions, signals, and events.
+        /// Data retention period in days for completed voyages, missions, and events.
         /// Records older than this are purged by the background expiry task.
         /// Set to 0 to disable automatic expiry. Must be >= 0.
         /// </summary>
@@ -1153,6 +1153,17 @@ namespace Armada.Core.Settings
         /// Limits on the work that employees hand to each other. Each one can be turned off.
         /// </summary>
         public GuardSettings Guards { get; set; } = new GuardSettings();
+
+        /// <summary>
+        /// Missions that wait for an answer: how long a dock is kept and when the manager is told.
+        /// </summary>
+        public WaitingSettings Waiting
+        {
+            get => _Waiting;
+            set => _Waiting = value ?? new WaitingSettings();
+        }
+
+        private WaitingSettings _Waiting = new WaitingSettings();
 
         /// <summary>
         /// Remote employees and peers (AG-4.12 to AG-4.15).

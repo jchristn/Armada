@@ -13,7 +13,7 @@ namespace Test.Shared.Suites.Tui
 
     /// <summary>
     /// Home (W3.1) and Needs You (W3.2) against a stubbed client: KPIs, alert banners, health tiles, the history chart,
-    /// Voyage Progress, Recent Missions with filters and row actions, Recent Signals, socket-driven reloads, and the
+    /// Voyage Progress, Recent Missions with filters and row actions, Recent Events, socket-driven reloads, and the
     /// inbox list, KPIs, and recent alerts.
     /// </summary>
     public sealed class TuiOpsHomeSuite : IArmadaTestSuite
@@ -44,7 +44,7 @@ namespace Test.Shared.Suites.Tui
                     TuiCase.Contains(frame, "5 Complete", "history stats");
                     TuiCase.Contains(frame, "Release train", "voyage progress");
                     TuiCase.Contains(frame, "1/2 done", "voyage missions");
-                    TuiCase.Contains(frame, "[Nudge] hello captain", "signals");
+                    TuiCase.Contains(frame, "[captain.progress] hello captain", "events");
                     TuiCase.Contains(frame, "DemoRepo", "vessel name");
                     HomeScreen home = (HomeScreen)host.Tui.Shell.Screen!;
                     AssertTrue(home.Chart.Buckets.Count == 2, "chart buckets");
@@ -119,7 +119,7 @@ namespace Test.Shared.Suites.Tui
             stub.Json("GET", "/api/v1/captains", "{\"Success\":true,\"Objects\":[{\"Id\":\"cpt_1\",\"Name\":\"claude-1\",\"Runtime\":\"ClaudeCode\",\"State\":\"Idle\"}],\"TotalRecords\":1}");
             stub.Json("GET", "/api/v1/status", "{\"TotalCaptains\":3,\"IdleCaptains\":1,\"WorkingCaptains\":1,\"StalledCaptains\":1,\"ActiveVoyages\":1,\"MemoryPressureDeferrals\":3," +
                 "\"MissionsByStatus\":{\"Failed\":2,\"Complete\":5,\"Pending\":1}," +
-                "\"RecentSignals\":[{\"Id\":\"sig_1\",\"Type\":\"Nudge\",\"Payload\":\"hello captain\",\"CreatedUtc\":\"2026-10-04T10:00:00Z\"}]}");
+                "\"RecentEvents\":[{\"Id\":\"evt_1\",\"EventType\":\"captain.progress\",\"Message\":\"hello captain\",\"CreatedUtc\":\"2026-10-04T10:00:00Z\"}]}");
             stub.Json("POST", "/api/v1/voyages/progress/enumerate", "{\"Success\":true,\"MaxResults\":8,\"TotalRecords\":1,\"Objects\":[{\"Voyage\":{\"Id\":\"vyg_1\",\"Title\":\"Release train\",\"Status\":\"InProgress\"},\"TotalMissions\":2,\"CompletedMissions\":1,\"FailedMissions\":0,\"VesselId\":\"vsl_demo\",\"VesselCount\":1}]}");
             stub.Json("GET", "/api/v1/missions/summaries", "{\"Success\":true,\"Objects\":[" +
                 "{\"Id\":\"msn_f\",\"Title\":\"Fix tables\",\"Status\":\"InProgress\",\"Priority\":100,\"VesselId\":\"vsl_demo\",\"CaptainId\":\"cpt_1\",\"CreatedUtc\":\"2026-10-04T10:00:00Z\",\"LastUpdateUtc\":\"2026-10-04T10:00:00Z\"}," +

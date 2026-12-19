@@ -20,7 +20,6 @@ const RuntimeLoginDetail = lazy(() => import('./pages/RuntimeLoginDetail'));
 const MissionDetail = lazy(() => import('./pages/MissionDetail'));
 const VoyageDetail = lazy(() => import('./pages/VoyageDetail'));
 const VoyageCreate = lazy(() => import('./pages/VoyageCreate'));
-const SignalDetail = lazy(() => import('./pages/SignalDetail'));
 const EventDetail = lazy(() => import('./pages/EventDetail'));
 const DockDetail = lazy(() => import('./pages/DockDetail'));
 const MergeQueueDetail = lazy(() => import('./pages/MergeQueueDetail'));
@@ -34,6 +33,10 @@ const ProjectProfileDetail = lazy(() => import('./pages/ProjectProfileDetail'));
 const SkillDetail = lazy(() => import('./pages/SkillDetail'));
 const Executives = lazy(() => import('./pages/Executives'));
 const LineageDetail = lazy(() => import('./pages/LineageDetail'));
+const FindingDetail = lazy(() => import('./pages/FindingDetail'));
+const EscalationDetail = lazy(() => import('./pages/EscalationDetail'));
+const ConsultDetail = lazy(() => import('./pages/ConsultDetail'));
+const MessageThreadDetail = lazy(() => import('./pages/MessageThreadDetail'));
 const AgentTaskDetail = lazy(() => import('./pages/AgentTaskDetail'));
 const PeerDetail = lazy(() => import('./pages/PeerDetail'));
 const StandingOrderDetail = lazy(() => import('./pages/StandingOrderDetail'));
@@ -121,12 +124,16 @@ export default function AppRoutes({ layout }: { layout: ReactNode }) {
         <Route path="voyages/:id" element={<VoyageDetail />} />
 
         <Route path="activity" element={<Activity />} />
-        <Route path="signals" element={<LegacyPageRedirect to="/activity?source=signals" />} />
-        <Route path="signals/:id" element={<SignalDetail />} />
+        <Route path="signals" element={<LegacyPageRedirect to="/activity?source=events" />} />
+        <Route path="signals/:id" element={<LegacyPageRedirect to="/activity?source=events" />} />
 
         <Route path="events/:id" element={<EventDetail />} />
 
         <Route path="lineages/:id" element={<LineageDetail />} />
+        <Route path="findings/:id" element={<FindingDetail />} />
+        <Route path="escalations/:id" element={<EscalationDetail />} />
+        <Route path="consults/:id" element={<ConsultDetail />} />
+        <Route path="message-threads/:id" element={<MessageThreadDetail />} />
         <Route path="agent-tasks/:id" element={<AgentTaskDetail />} />
         <Route path="artifacts/:id" element={<ArtifactDetail />} />
         <Route path="tool-servers/:id" element={<ToolServerDetail />} />

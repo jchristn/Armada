@@ -151,6 +151,22 @@
     },
     {
       "kind": "route",
+      "key": "/consults",
+      "status": "extension",
+      "tui": "ConsultsScreen",
+      "workstream": "AG-7.24",
+      "notes": "Opens the Consults list of Missions, Feedback"
+    },
+    {
+      "kind": "route",
+      "key": "/consults/:id",
+      "status": "implemented",
+      "tui": "ConsultScreen",
+      "workstream": "AG-7.24",
+      "notes": "One question between employees and its answer"
+    },
+    {
+      "kind": "route",
       "key": "/conversations/:conversationId",
       "status": "implemented",
       "tui": "AskScreen",
@@ -183,6 +199,22 @@
     },
     {
       "kind": "route",
+      "key": "/disputes",
+      "status": "extension",
+      "tui": "DisputesScreen",
+      "workstream": "AG-7.24",
+      "notes": "Opens the Disputes list of Missions, Feedback"
+    },
+    {
+      "kind": "route",
+      "key": "/disputes/:id",
+      "status": "extension",
+      "tui": "FindingScreen",
+      "workstream": "AG-7.24",
+      "notes": "Opens the finding in dispute, whose page shows the dispute"
+    },
+    {
+      "kind": "route",
       "key": "/docks/:id",
       "status": "implemented",
       "tui": "DockScreen",
@@ -212,6 +244,22 @@
       "tui": "EnvironmentScreen",
       "workstream": "W5.2",
       "notes": "detail with verification definitions"
+    },
+    {
+      "kind": "route",
+      "key": "/escalations",
+      "status": "extension",
+      "tui": "EscalationsScreen",
+      "workstream": "AG-7.24",
+      "notes": "Opens the Escalations list of Missions, Feedback"
+    },
+    {
+      "kind": "route",
+      "key": "/escalations/:id",
+      "status": "implemented",
+      "tui": "EscalationScreen",
+      "workstream": "AG-7.24",
+      "notes": "One question that went up: its options, the levels it passed and the answer"
     },
     {
       "kind": "route",
@@ -260,6 +308,22 @@
       "tui": "ExecutiveCreateScreen",
       "workstream": "AG-2.38",
       "notes": "template, starting point or single permissions, places and captains, with a live preview and a confirmation"
+    },
+    {
+      "kind": "route",
+      "key": "/findings",
+      "status": "extension",
+      "tui": "FindingsScreen",
+      "workstream": "AG-7.24",
+      "notes": "Opens the Findings list of Missions, Feedback"
+    },
+    {
+      "kind": "route",
+      "key": "/findings/:id",
+      "status": "implemented",
+      "tui": "FindingScreen",
+      "workstream": "AG-7.24",
+      "notes": "One finding: what is wrong, what was done, its dispute and its history"
     },
     {
       "kind": "route",
@@ -316,6 +380,22 @@
       "tui": "MergeEntryScreen",
       "workstream": "W3.10",
       "notes": "fields, landing preview, test output, actions"
+    },
+    {
+      "kind": "route",
+      "key": "/message-threads",
+      "status": "extension",
+      "tui": "MessageThreadsScreen",
+      "workstream": "AG-7.24",
+      "notes": "Opens the Messages list of Missions, Feedback"
+    },
+    {
+      "kind": "route",
+      "key": "/message-threads/:id",
+      "status": "implemented",
+      "tui": "MessageThreadScreen",
+      "workstream": "AG-7.24",
+      "notes": "One thread: its messages, who read them, and writing into it"
     },
     {
       "kind": "route",
@@ -531,15 +611,15 @@
       "status": "implemented",
       "tui": "Router",
       "workstream": "W1.12",
-      "notes": "redirect to /activity?source=signals"
+      "notes": "redirect to /activity?source=events"
     },
     {
       "kind": "route",
       "key": "/signals/:id",
       "status": "implemented",
-      "tui": "SignalScreen",
+      "tui": "Router",
       "workstream": "W7.4",
-      "notes": ""
+      "notes": "redirect to /activity?source=events"
     },
     {
       "kind": "route",
@@ -756,14 +836,6 @@
       "tui": "RequestHistoryScreen",
       "workstream": "W7.2",
       "notes": "API Requests"
-    },
-    {
-      "kind": "tab",
-      "key": "Activity:signals",
-      "status": "implemented",
-      "tui": "SignalsScreen",
-      "workstream": "W7.4",
-      "notes": "Signals"
     },
     {
       "kind": "tab",
@@ -1031,6 +1103,14 @@
     },
     {
       "kind": "tab",
+      "key": "MissionsHub:feedback",
+      "status": "implemented",
+      "tui": "FeedbackScreen",
+      "workstream": "AG-7.24",
+      "notes": "Feedback: findings, disputes, escalations, consults and messages"
+    },
+    {
+      "kind": "tab",
       "key": "MissionsHub:merge-queue",
       "status": "implemented",
       "tui": "MergeQueueScreen",
@@ -1145,9 +1225,9 @@
       "kind": "tab",
       "key": "ServerHub:guards",
       "status": "implemented",
-      "tui": "FreezesScreen",
-      "workstream": "AG-2.38",
-      "notes": "Freezes"
+      "tui": "GuardSectionsScreen",
+      "workstream": "AG-7.24",
+      "notes": "Guards: freezes, the limits in force, what they stopped, and budgets"
     },
     {
       "kind": "tab",
@@ -1276,6 +1356,14 @@
       "tui": "ArmadaClient.A2AManagement.AnnounceRemoteAgentAsync",
       "workstream": "W0.2",
       "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
+      "key": "answerEscalation",
+      "status": "implemented",
+      "tui": "ArmadaClient.Escalations.AnswerAsync",
+      "workstream": "W0.2",
+      "notes": "Escalations and disputes (2.0.0)"
     },
     {
       "kind": "api",
@@ -1519,6 +1607,14 @@
     },
     {
       "kind": "api",
+      "key": "clearBudget",
+      "status": "implemented",
+      "tui": "ArmadaClient.Budgets.ClearAsync",
+      "workstream": "W0.2",
+      "notes": "Budgets (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "cleanScratchWorkspace",
       "status": "implemented",
       "tui": "ArmadaClient.ScratchWorkspaces.CleanAsync",
@@ -1532,6 +1628,14 @@
       "tui": "ArmadaClient.Captains.ClearLoginAsync",
       "workstream": "W0.2",
       "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
+      "key": "clearGuardLimit",
+      "status": "implemented",
+      "tui": "ArmadaClient.Guards.ClearAsync",
+      "workstream": "W0.2",
+      "notes": "Guards (2.0.0)"
     },
     {
       "kind": "api",
@@ -1927,6 +2031,14 @@
     },
     {
       "kind": "api",
+      "key": "decideDispute",
+      "status": "implemented",
+      "tui": "ArmadaClient.Disputes.DecideAsync",
+      "workstream": "W0.2",
+      "notes": "Escalations and disputes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "deleteArtifact",
       "status": "implemented",
       "tui": "ArmadaClient.Artifacts.DeleteAsync",
@@ -2247,14 +2359,6 @@
     },
     {
       "kind": "api",
-      "key": "deleteSignalsBatch",
-      "status": "implemented",
-      "tui": "ArmadaClient.Signals.DeleteBatchAsync",
-      "workstream": "W0.2",
-      "notes": "Signals | used by SignalsScreen"
-    },
-    {
-      "kind": "api",
       "key": "deleteSkill",
       "status": "implemented",
       "tui": "ArmadaClient.Skills.DeleteAsync",
@@ -2391,11 +2495,27 @@
     },
     {
       "kind": "api",
+      "key": "dismissInboxNotices",
+      "status": "implemented",
+      "tui": "ArmadaClient.Inbox.DismissAsync",
+      "workstream": "W0.2",
+      "notes": "Escalations and disputes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "dispatchMission",
       "status": "implemented",
       "tui": "ArmadaClient.Missions.DispatchAsync",
       "workstream": "W0.2",
       "notes": "Missions | used by SetupWizardScreen"
+    },
+    {
+      "kind": "api",
+      "key": "disposeFinding",
+      "status": "implemented",
+      "tui": "ArmadaClient.Findings.DisposeAsync",
+      "workstream": "W0.2",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -2559,11 +2679,27 @@
     },
     {
       "kind": "api",
+      "key": "enumerateBudgets",
+      "status": "implemented",
+      "tui": "ArmadaClient.Budgets.EnumerateAsync",
+      "workstream": "W0.2",
+      "notes": "Budgets (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateCliPermissionRules",
       "status": "implemented",
       "tui": "ArmadaClient.CliPermissions.EnumerateRulesAsync",
       "workstream": "W0.2",
       "notes": "CLI permissions | one page with the exact total"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateConsults",
+      "status": "implemented",
+      "tui": "ArmadaClient.Consults.EnumerateAsync",
+      "workstream": "W0.2",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -2596,6 +2732,14 @@
       "tui": "ArmadaClient.Deployments.EnumerateAsync",
       "workstream": "W0.2",
       "notes": "Deployments"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateDisputes",
+      "status": "implemented",
+      "tui": "ArmadaClient.Disputes.EnumerateAsync",
+      "workstream": "W0.2",
+      "notes": "Escalations and disputes (2.0.0)"
     },
     {
       "kind": "api",
@@ -2647,11 +2791,27 @@
     },
     {
       "kind": "api",
+      "key": "enumerateEscalations",
+      "status": "implemented",
+      "tui": "ArmadaClient.Escalations.EnumerateAsync",
+      "workstream": "W0.2",
+      "notes": "Escalations and disputes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateExecutives",
       "status": "implemented",
       "tui": "ArmadaClient.Executives.EnumerateAsync",
       "workstream": "W0.2",
       "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateFindings",
+      "status": "implemented",
+      "tui": "ArmadaClient.Findings.EnumerateAsync",
+      "workstream": "W0.2",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -2684,6 +2844,14 @@
       "tui": "ArmadaClient.Freezes.EnumerateAsync",
       "workstream": "W0.2",
       "notes": "Lineages and freezes (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateGuardEvents",
+      "status": "implemented",
+      "tui": "ArmadaClient.Guards.EnumerateEventsAsync",
+      "workstream": "W0.2",
+      "notes": "Guards (2.0.0)"
     },
     {
       "kind": "api",
@@ -2740,6 +2908,22 @@
       "tui": "ArmadaClient.Memories.EnumerateAsync",
       "workstream": "W0.2",
       "notes": "Memories"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateMessageThreads",
+      "status": "implemented",
+      "tui": "ArmadaClient.Messages.EnumerateThreadsAsync",
+      "workstream": "W0.2",
+      "notes": "Consults and messages"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateMessages",
+      "status": "implemented",
+      "tui": "ArmadaClient.Messages.EnumerateAsync",
+      "workstream": "W0.2",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -3215,6 +3399,14 @@
     },
     {
       "kind": "api",
+      "key": "getBudget",
+      "status": "implemented",
+      "tui": "ArmadaClient.Budgets.GetAsync",
+      "workstream": "W0.2",
+      "notes": "Budgets (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getCaptain",
       "status": "implemented",
       "tui": "ArmadaClient.Captains.GetAsync",
@@ -3319,6 +3511,14 @@
     },
     {
       "kind": "api",
+      "key": "getConsult",
+      "status": "implemented",
+      "tui": "ArmadaClient.Consults.GetAsync",
+      "workstream": "W0.2",
+      "notes": "Consults and messages"
+    },
+    {
+      "kind": "api",
       "key": "getConversation",
       "status": "implemented",
       "tui": "ArmadaClient.Conversations.GetAsync",
@@ -3359,6 +3559,14 @@
     },
     {
       "kind": "api",
+      "key": "getDispute",
+      "status": "implemented",
+      "tui": "ArmadaClient.Disputes.GetAsync",
+      "workstream": "W0.2",
+      "notes": "Escalations and disputes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getDock",
       "status": "implemented",
       "tui": "ArmadaClient.Docks.GetAsync",
@@ -3372,6 +3580,14 @@
       "tui": "ArmadaClient.Status.GetDoctorAsync",
       "workstream": "W0.2",
       "notes": "Status / Health | used by DiagnosticsScreen"
+    },
+    {
+      "kind": "api",
+      "key": "getEffectiveGuards",
+      "status": "implemented",
+      "tui": "ArmadaClient.Guards.ExplainAsync",
+      "workstream": "W0.2",
+      "notes": "Guards (2.0.0)"
     },
     {
       "kind": "api",
@@ -3487,6 +3703,14 @@
     },
     {
       "kind": "api",
+      "key": "getEscalation",
+      "status": "implemented",
+      "tui": "ArmadaClient.Escalations.GetAsync",
+      "workstream": "W0.2",
+      "notes": "Escalations and disputes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getEvent",
       "status": "implemented",
       "tui": "ArmadaClient.Events.GetAsync",
@@ -3508,6 +3732,14 @@
       "tui": "ArmadaClient.StageOutcomes.GetFailureCauseRuleAsync",
       "workstream": "W0.2",
       "notes": "Stage outcomes and failure-cause rules"
+    },
+    {
+      "kind": "api",
+      "key": "getFinding",
+      "status": "implemented",
+      "tui": "ArmadaClient.Findings.GetAsync",
+      "workstream": "W0.2",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -3572,6 +3804,14 @@
       "tui": "ArmadaClient.Reliability.GetGateReportAsync",
       "workstream": "W0.2",
       "notes": "Reliability (1.5.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getGuards",
+      "status": "implemented",
+      "tui": "ArmadaClient.Guards.GetAsync",
+      "workstream": "W0.2",
+      "notes": "Guards (2.0.0)"
     },
     {
       "kind": "api",
@@ -3655,6 +3895,14 @@
     },
     {
       "kind": "api",
+      "key": "getLineageRetrospective",
+      "status": "implemented",
+      "tui": "ArmadaClient.Lineages.GetRetrospectiveAsync",
+      "workstream": "W0.2",
+      "notes": "Lineages and freezes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getManifestApply",
       "status": "implemented",
       "tui": "ArmadaClient.Manifest.GetApplyAsync",
@@ -3676,6 +3924,14 @@
       "tui": "ArmadaClient.MergeQueue.GetAsync",
       "workstream": "W0.2",
       "notes": "Merge Queue"
+    },
+    {
+      "kind": "api",
+      "key": "getMessageThread",
+      "status": "implemented",
+      "tui": "ArmadaClient.Messages.GetThreadAsync",
+      "workstream": "W0.2",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -4068,14 +4324,6 @@
       "tui": "ArmadaClient.Server.GetSettingsAsync",
       "workstream": "W0.2",
       "notes": "Settings | used by ServerSettingsScreen"
-    },
-    {
-      "kind": "api",
-      "key": "getSignal",
-      "status": "implemented",
-      "tui": "ArmadaClient.Signals.GetAsync",
-      "workstream": "W0.2",
-      "notes": "Signals | used by SignalsScreen"
     },
     {
       "kind": "api",
@@ -5039,14 +5287,6 @@
     },
     {
       "kind": "api",
-      "key": "listSignals",
-      "status": "implemented",
-      "tui": "ArmadaClient.Signals.ListAsync",
-      "workstream": "W0.2",
-      "notes": "Signals | used by SignalsScreen"
-    },
-    {
-      "kind": "api",
       "key": "listSkills",
       "status": "implemented",
       "tui": "ArmadaClient.Skills.ListAsync",
@@ -5215,14 +5455,6 @@
     },
     {
       "kind": "api",
-      "key": "markSignalRead",
-      "status": "implemented",
-      "tui": "ArmadaClient.Signals.MarkReadAsync",
-      "workstream": "W0.2",
-      "notes": "Signals | used by SignalsScreen"
-    },
-    {
-      "kind": "api",
       "key": "markUpgradeReportSeen",
       "status": "implemented",
       "tui": "ArmadaClient.Status.MarkUpgradeReportSeenAsync",
@@ -5276,6 +5508,14 @@
       "tui": "ArmadaClient.Workspace.OpenTerminalAsync",
       "workstream": "W0.2",
       "notes": "Workspace"
+    },
+    {
+      "kind": "api",
+      "key": "passUpEscalation",
+      "status": "implemented",
+      "tui": "ArmadaClient.Escalations.PassUpAsync",
+      "workstream": "W0.2",
+      "notes": "Escalations and disputes (2.0.0)"
     },
     {
       "kind": "api",
@@ -5631,6 +5871,14 @@
     },
     {
       "kind": "api",
+      "key": "reopenFinding",
+      "status": "implemented",
+      "tui": "ArmadaClient.Findings.ReopenAsync",
+      "workstream": "W0.2",
+      "notes": "Consults and messages"
+    },
+    {
+      "kind": "api",
       "key": "reorderObjectives",
       "status": "implemented",
       "tui": "ArmadaClient.Objectives.ReorderAsync",
@@ -5975,11 +6223,19 @@
     },
     {
       "kind": "api",
-      "key": "sendSignal",
+      "key": "sendMessage",
       "status": "implemented",
-      "tui": "ArmadaClient.Signals.SendAsync",
+      "tui": "ArmadaClient.Messages.SendAsync",
       "workstream": "W0.2",
-      "notes": "Signals | used by SignalsScreen"
+      "notes": "Consults and messages"
+    },
+    {
+      "kind": "api",
+      "key": "setBudget",
+      "status": "implemented",
+      "tui": "ArmadaClient.Budgets.SetAsync",
+      "workstream": "W0.2",
+      "notes": "Budgets (2.0.0)"
     },
     {
       "kind": "api",
@@ -6039,6 +6295,14 @@
     },
     {
       "kind": "api",
+      "key": "setGuardLimit",
+      "status": "implemented",
+      "tui": "ArmadaClient.Guards.SetAsync",
+      "workstream": "W0.2",
+      "notes": "Guards (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "setOfficeMember",
       "status": "implemented",
       "tui": "ArmadaClient.Executives.SetMemberAsync",
@@ -6084,6 +6348,14 @@
       "tui": "ArmadaClient.VesselHealth.SetOverrideAsync",
       "workstream": "W0.2",
       "notes": "Vessel Health"
+    },
+    {
+      "kind": "api",
+      "key": "settleFreeze",
+      "status": "implemented",
+      "tui": "ArmadaClient.Freezes.SettleAsync",
+      "workstream": "W0.2",
+      "notes": "Lineages and freezes (2.0.0)"
     },
     {
       "kind": "api",
@@ -6652,6 +6924,14 @@
       "tui": "ArmadaClient.Deployments.VerifyAsync",
       "workstream": "W0.2",
       "notes": "Deployments"
+    },
+    {
+      "kind": "api",
+      "key": "verifyFinding",
+      "status": "implemented",
+      "tui": "ArmadaClient.Findings.VerifyAsync",
+      "workstream": "W0.2",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",

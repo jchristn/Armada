@@ -301,6 +301,7 @@ namespace Armada.Tui.Screens.Entities
                 }));
             }
 
+            Context.Names.Changed += OnNames;
             if (IsCreateMode) OnCreateMode();
             else Reload();
         }
@@ -308,6 +309,7 @@ namespace Armada.Tui.Screens.Entities
         /// <inheritdoc />
         public override void OnDeactivated()
         {
+            Context.Names.Changed -= OnNames;
             foreach (IDisposable sub in _Subscriptions) sub.Dispose();
             _Subscriptions.Clear();
         }
@@ -553,6 +555,12 @@ namespace Armada.Tui.Screens.Entities
         #endregion
 
         #region Private-Methods
+
+        // Rows hold their text, so names that arrive after the record are written by reading it again.
+        private void OnNames()
+        {
+            if (Entity != null) Reload();
+        }
 
         private bool ShowActionMenu()
         {

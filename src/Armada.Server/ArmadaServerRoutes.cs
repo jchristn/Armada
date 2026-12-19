@@ -109,6 +109,7 @@ namespace Armada.Server
                 BlackBox = _Components.BlackBox,
                 Containment = _Components.Containment,
                 ToolServers = _Components.ToolServers,
+                Budgets = _Components.Budgets,
                 A2AAddress = new A2AAddressDoctor(new A2APublishedReader(_Components.Database, _Components.Settings, _Components.RemoteTunnel)),
                 UsageSelectionConfiguration = _Components.UsageSelectionConfiguration,
                 RuntimeLoginsChanged = settings => Armada.Runtimes.Logins.RuntimeLoginHost.Configure(settings, _Components.Settings.DataDirectory),
@@ -309,10 +310,6 @@ namespace Armada.Server
             new DockRoutes(_Components.Database, _Components.Docks, _Server.Events.EmitEventAsync, ArmadaServer.JsonOptions)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
-            // Signals
-            new SignalRoutes(_Components.Database, _Server.Events.EmitEventAsync, ArmadaServer.JsonOptions)
-                .Register(_Components.App, authenticate, _Components.AuthorizationService);
-
             // Events
             new EventRoutes(_Components.Database, _Server.Events.EmitEventAsync, ArmadaServer.JsonOptions)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
@@ -363,7 +360,12 @@ namespace Armada.Server
 
             // Lineages and freezes
             new LineageRoutes(_Components.Lineages, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new ConsultRoutes(_Components.Consults, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new AgentMessageRoutes(_Components.AgentMessages, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new AgentTaskRoutes(_Components.AgentTasks, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new EscalationRoutes(_Components.Escalations, _Components.Disputes, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new GuardRoutes(_Components.Guards, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new FindingRoutes(_Components.Findings, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new A2AManagementRoutes(new EmployeeExposureService(_Components.Database), () => _Components.A2A?.Signing, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new VesselScaffoldRoutes(_Components.VesselScaffolds, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             // Desks, inboxes, reports, notification endpoints and delivery preferences (AG-5.3, AG-5.4, AG-5.10 to AG-5.12)
@@ -373,6 +375,7 @@ namespace Armada.Server
             new StandingOrderRoutes(_Components.StandingOrders, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new TriggerRoutes(_Components.Triggers, _Components.TriggerReceiver, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new FreezeRoutes(_Components.Freezes, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new BudgetRoutes(_Components.Budgets, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new DirectoryRoutes(_Components.Directory, _Components.AgentCards, _Components.TeamConnections, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new OrganizationManifestRoutes(_Components.OrganizationManifests, _Components.OrganizationAdvice, new Armada.Core.Services.Organization.StageResolutionPreviewService(_Components.Database), ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new RoutingRoutes(new Armada.Core.Services.Routing.AssignmentExplainer(_Components.Database), new Armada.Core.Services.Routing.PipelineComposer(_Components.Database),
@@ -496,7 +499,7 @@ namespace Armada.Server
             if (ctx.Request.Method == WatsonWebserver.Core.HttpMethod.OPTIONS) return;
 
             // Removed routes answer 410 Gone with a removal notice, before a parameter route such as
-            // GET /api/v1/signals/{id} could take the request.
+            // GET /api/v1/events/{id} could take the request.
             Armada.Core.ApiSurface.RetiredSurfaceEntry? retired = Armada.Core.ApiSurface.RetiredSurface.MatchRoute(ctx.Request.Method.ToString(), ctx.Request.Url.RawWithoutQuery);
             Armada.Core.ApiSurface.RetiredSurfaceEntry? retiredQuery = retired == null ? RemovedRequestNames.FindInQuery(ctx.Request.Url.RawWithQuery) : null;
             retired ??= retiredQuery;

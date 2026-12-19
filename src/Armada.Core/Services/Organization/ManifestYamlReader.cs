@@ -146,7 +146,7 @@ namespace Armada.Core.Services.Organization
         private static ManifestEmployee ReadEmployee(ManifestDocument document, YamlMappingNode node, string path)
         {
             ManifestEmployee employee = new ManifestEmployee();
-            Dictionary<string, YamlNode> fields = Fields(document, node, path, ManifestFields.Employee, ManifestFields.Later);
+            Dictionary<string, YamlNode> fields = Fields(document, node, path, ManifestFields.Employee);
             employee.Name = (Text(document, fields, path, "name") ?? "").Trim();
             if (employee.Name.Length == 0) document.Error(path, "The employee has no name. Every employee needs name.");
             employee.Handle = Text(document, fields, path, "handle");
@@ -196,9 +196,80 @@ namespace Armada.Core.Services.Organization
                     employee.Authority.Add(ReadAuthority(document, entries[index], path + ".authority[" + index + "]"));
             }
 
+            if (fields.TryGetValue("standingOrders", out YamlNode? orders))
+            {
+                List<YamlMappingNode> entries = Items(document, orders, path + ".standingOrders");
+                for (int index = 0; index < entries.Count; index++)
+                    employee.StandingOrders.Add(ReadStandingOrder(document, entries[index], path + ".standingOrders[" + index + "]"));
+            }
+
+            if (fields.TryGetValue("envelope", out YamlNode? envelopes))
+            {
+                List<YamlMappingNode> entries = Items(document, envelopes, path + ".envelope");
+                for (int index = 0; index < entries.Count; index++)
+                    employee.Envelopes.Add(ReadEnvelope(document, entries[index], path + ".envelope[" + index + "]"));
+            }
+
             if (employee.Executive && !String.IsNullOrEmpty(employee.Manager))
                 document.Error(path + ".manager", "An executive answers to a person, not to a manager. Remove manager, or executive.");
             return employee;
+        }
+
+        private static ManifestStandingOrder ReadStandingOrder(ManifestDocument document, YamlMappingNode node, string path)
+        {
+            Dictionary<string, YamlNode> fields = Fields(document, node, path, ManifestFields.StandingOrder);
+            ManifestStandingOrder order = new ManifestStandingOrder
+            {
+                Title = (Text(document, fields, path, "title") ?? "").Trim(),
+                Objective = Text(document, fields, path, "objective"),
+                Healthy = Text(document, fields, path, "healthy"),
+                MayDo = Text(document, fields, path, "mayDo"),
+                EscalateTo = Text(document, fields, path, "escalateTo"),
+                Schedule = FieldEnum<StandingOrderScheduleEnum>(document, fields, path, "schedule"),
+                MinIntervalMinutes = Int(document, fields, path, "minIntervalMinutes"),
+                MaxIntervalMinutes = Int(document, fields, path, "maxIntervalMinutes"),
+                CronExpression = Text(document, fields, path, "cronExpression"),
+                TimeZone = Text(document, fields, path, "timeZone"),
+                Action = FieldEnum<StandingOrderActionEnum>(document, fields, path, "action"),
+                Vessel = Text(document, fields, path, "vessel"),
+                Pipeline = Text(document, fields, path, "pipeline"),
+                Instructions = Text(document, fields, path, "instructions"),
+                CatchUp = FieldEnum<WakeCatchUpEnum>(document, fields, path, "catchUp"),
+                State = FieldEnum<StandingOrderStateEnum>(document, fields, path, "state")
+            };
+            if (order.Title.Length == 0) document.Error(path, "The standing order has no title. An apply matches orders by title.");
+            if (String.IsNullOrWhiteSpace(order.Objective)) document.Error(path, "The standing order has no objective: what the employee looks after.");
+            if (order.State.HasValue && order.State != StandingOrderStateEnum.Draft && order.State != StandingOrderStateEnum.Active) document.Error(path + ".state", "state is Draft or Active.");
+            return order;
+        }
+
+        private static ManifestEnvelope ReadEnvelope(ManifestDocument document, YamlMappingNode node, string path)
+        {
+            Dictionary<string, YamlNode> fields = Fields(document, node, path, ManifestFields.Envelope);
+            ManifestEnvelope envelope = new ManifestEnvelope
+            {
+                Duty = FieldEnum<DutyEnum>(document, fields, path, "duty"),
+                Tier = FieldEnum<CaptainTierEnum>(document, fields, path, "tier"),
+                MaxFiles = Int(document, fields, path, "maxFiles"),
+                MaxSteps = Int(document, fields, path, "maxSteps"),
+                MaxContextTokens = Int(document, fields, path, "maxContextTokens"),
+                Reason = Text(document, fields, path, "reason")
+            };
+            if (fields.TryGetValue("capabilities", out YamlNode? capabilities))
+                envelope.Capabilities = Scalars(document, capabilities, path + ".capabilities").Select(c => (c.Value ?? "").Trim().ToLowerInvariant()).Where(c => c.Length > 0).ToList();
+            if (envelope.MaxFiles == null && envelope.MaxSteps == null && envelope.MaxContextTokens == null && envelope.Capabilities.Count == 0)
+                document.Error(path, "The envelope sets no limit. Give it maxFiles, maxSteps, maxContextTokens or capabilities.");
+            Range(document, envelope.MaxFiles, WorkerEnvelopeRules.MaxCount, path, "maxFiles");
+            Range(document, envelope.MaxSteps, WorkerEnvelopeRules.MaxCount, path, "maxSteps");
+            Range(document, envelope.MaxContextTokens, WorkerEnvelopeRules.MaxContextTokens, path, "maxContextTokens");
+            foreach (string capability in envelope.Capabilities.Where(c => !WorkerEnvelopeRules.KnownTools.Contains(c)))
+                document.Error(path + ".capabilities", "Unknown capability " + capability + ". Use " + String.Join(" or ", WorkerEnvelopeRules.KnownTools) + ".");
+            return envelope;
+        }
+
+        private static void Range(ManifestDocument document, int? value, int max, string path, string name)
+        {
+            if (value.HasValue && (value.Value < 1 || value.Value > max)) document.Error(path + "." + name, name + " is between 1 and " + max + ".");
         }
 
         private static ManifestRouting? ReadRouting(ManifestDocument document, YamlNode node, string path)
@@ -328,7 +399,7 @@ namespace Armada.Core.Services.Organization
             }
         }
 
-        private static Dictionary<string, YamlNode> Fields(ManifestDocument document, YamlMappingNode node, string path, IReadOnlyList<string> known, IReadOnlyDictionary<string, string>? later = null)
+        private static Dictionary<string, YamlNode> Fields(ManifestDocument document, YamlMappingNode node, string path, IReadOnlyList<string> known)
         {
             Mark(document, node, path);
             Dictionary<string, YamlNode> fields = new Dictionary<string, YamlNode>(StringComparer.Ordinal);
@@ -340,12 +411,6 @@ namespace Armada.Core.Services.Organization
                 if (known.Contains(key, StringComparer.Ordinal))
                 {
                     fields[key] = pair.Value;
-                    continue;
-                }
-
-                if (later != null && later.TryGetValue(key, out string? item))
-                {
-                    document.Error(at, key + " holds " + item + ", which this Admiral cannot apply yet. Remove the field, or apply the manifest on an Admiral that has them.");
                     continue;
                 }
 

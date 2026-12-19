@@ -1,0 +1,201 @@
+namespace Test.Shared.Suites.Services
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+    using System.Reflection;
+    using System.Text.Json;
+    using System.Threading.Tasks;
+    using Armada.Core;
+    using Armada.Core.Authorization;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+    using Armada.Core.Services;
+    using Armada.Core.Services.Ask;
+    using Armada.Server.Ask;
+    using Armada.Server.Mcp.Tools;
+    using Test.Shared.Infrastructure;
+    using Touchstone.Core;
+    using static Test.Shared.Infrastructure.Asserts;
+
+    /// <summary>
+    /// Needs You kinds and tiers (AG-7.9): every kind has a row, the kinds of this phase say who asks, what they recommend and what
+    /// waits, items of one lineage form a group, notices go together, and an answer writes an attention event.
+    /// </summary>
+    public sealed class InboxKindsSuite : IArmadaTestSuite
+    {
+        private const string SuiteId = "Services.InboxKinds";
+
+        /// <inheritdoc />
+        public TestSuiteDescriptor Build()
+        {
+            return new TestSuiteDescriptor(SuiteId, "Needs You kinds (AG-7.9)", new List<TestCaseDescriptor>
+            {
+                Case("every_kind_has_a_row", "Every kind has a row with a tier, an id prefix and options whose tools are authorized", TestTags.Positive, RowsAsync),
+                Case("escalation_item", "An escalation that reached a person says who asks, what they recommend and what waits, and is answered in place", TestTags.Positive, EscalationAsync),
+                Case("dispute_item", "A dispute shows both positions and is decided in place", TestTags.Positive, DisputeAsync),
+                Case("guard_freeze_item", "The freeze of a guard waits for someone who may release it; a lineage that ran too long is a renewal", TestTags.Positive, FreezeAsync),
+                Case("groups", "Items of one kind from one lineage share a group", TestTags.Positive, GroupsAsync),
+                Case("notices_dismissed_together", "Notices go together and nothing that needs an answer goes with them", TestTags.Positive, DismissAsync)
+            });
+        }
+
+        private static Task RowsAsync(EscalationRig rig)
+        {
+            List<string> names = typeof(InboxItemKinds).GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => f.IsLiteral).Select(f => (string)f.GetRawConstantValue()!).ToList();
+            AssertTrue(names.Count >= 17, "the kinds were read");
+            foreach (string name in names)
+            {
+                InboxKind? row = InboxKindCatalog.Find(name);
+                AssertNotNull(row, "a row for " + name);
+                AssertTrue(row!.IdPrefix.Length > 2, name + " has an id prefix");
+                AssertEqual(row.Options.Count > 0, row.AnsweredIn.Count > 0, name + " says where it is answered");
+                if (row.Tier == InboxTierEnum.Decision) AssertEqual(InboxDeliveryEnum.Push, row.Delivery, name + " is work or a request that waits");
+                foreach (InboxOption option in row.Options) AssertTrue(McpToolAuthorizationRegistry.TryGet(option.Tool, out _), name + "." + option.Name);
+            }
+
+            AssertEqual(names.Count, InboxKindCatalog.All.Count, "no row without a kind");
+            return Task.CompletedTask;
+        }
+
+        private static InboxAnswers Answers(EscalationRig rig)
+        {
+            AskActionService actions = new AskActionService(rig.Db, new ConversationService(rig.Db, rig.Settings, rig.Logging), rig.Settings, rig.Logging);
+            McpEscalationTools.Register(Armada.Server.Mcp.McpToolRegistrar.MapToolExceptions((name, description, schema, handler) => actions.WrapTool(name, handler)), rig.Escalations, rig.Disputes);
+            FreezeService freezes = new FreezeService(rig.Db, rig.Logging, new LineageContext(rig.Db, rig.Settings, rig.Logging));
+            McpFreezeTools.Register((name, description, schema, handler) => actions.WrapTool(name, handler), freezes);
+            actions.WrapTool("ignore_model_alert", _ => Task.FromResult<object>(new { Ignored = true }));
+            return new InboxAnswers(rig.Db, actions, rig.Logging);
+        }
+
+        private static async Task<List<InboxItem>> ItemsAsync(EscalationRig rig, AuthContext caller)
+        {
+            return (await new InboxService(rig.Db, rig.Logging, rig.Settings).EnumerateAsync(caller, new EnumerationQuery { MaxResults = 100 })).Objects;
+        }
+
+        private static async Task EscalationAsync(EscalationRig rig)
+        {
+            Escalation held = await rig.Escalations.RaiseAsync(rig.Fx.RunOf(rig.Fx.Builder), new EscalateRequest { Question = "Held by a manager?" });
+            AssertNotNull(held.HolderEmployeeId);
+            Escalation raised = await rig.Escalations.RaiseAsync(rig.Fx.RunOf(rig.Fx.Vp), new EscalateRequest
+            {
+                Question = "May we spend more?", Recommendation = 1, Options = new List<EscalationOption> { new EscalationOption { Label = "Yes, double it" }, new EscalationOption { Label = "No" } }
+            });
+            InboxItem item = (await ItemsAsync(rig, rig.Fx.Admin)).Single(i => i.Kind == InboxItemKinds.Escalation);
+            AssertEqual(raised.Id, item.Id, "what a manager holds is not a person's yet");
+            AssertEqual(InboxTierEnum.Decision, item.Tier);
+            AssertEqual(rig.Fx.Vp.Name, item.AskedBy);
+            AssertEqual("Yes, double it", item.Recommendation);
+            AssertEqual("choose,answer", String.Join(",", item.Options));
+            AssertTrue(item.Waits.Length > 0);
+            AssertContains("May we spend more?", item.Title);
+            AssertEqual(2, item.Escalation!.Options.Count);
+            AssertEqual(0, (await ItemsAsync(rig, AuthorityFixture.AsPerson(rig.Fx.Employees.OtherA))).Count);
+
+            InboxAnswers answers = Answers(rig);
+            AttentionSignals signals = AttentionSignals.Read(_ => null, null);
+            AssertEqual(2, (await answers.ReadAsync(rig.Fx.Admin, raised.Id)).Value!.Options.Count);
+            AssertEqual(400, (await answers.AnswerAsync(rig.Fx.Admin, raised.Id, new InboxAnswerRequest { Option = "choose" }, signals)).StatusCode, "a choice is needed");
+            AssertEqual(400, (await answers.AnswerAsync(rig.Fx.Admin, raised.Id, new InboxAnswerRequest { Option = "answer" }, signals)).StatusCode, "words are needed");
+            InboxAnswerResult<InboxAnswer> result = await answers.AnswerAsync(rig.Fx.Admin, raised.Id, new InboxAnswerRequest { Option = "choose", Choice = "1", Reason = "Until May" }, signals);
+            AssertNotNull(result.Value, result.Message ?? "");
+            Escalation answered = (await rig.Db.Escalations.ReadAsync(raised.Id))!;
+            AssertEqual(1, answered.AnswerOption);
+            AssertEqual("Until May", answered.AnswerText);
+            AttentionEvent attention = (await rig.Db.AttentionEvents.EnumerateAsync(EmployeeFixture.TenantA, DateTime.UtcNow.AddHours(-1), DateTime.UtcNow.AddHours(1))).Single();
+            AssertEqual(AttentionItemKindEnum.Escalation, attention.ItemKind);
+            AssertEqual(AttentionActEnum.Answered, attention.Act);
+            AssertEqual(409, (await answers.AnswerAsync(rig.Fx.Admin, raised.Id, new InboxAnswerRequest { Option = "choose", Choice = "2" }, signals)).StatusCode, "once");
+        }
+
+        private static async Task DisputeAsync(EscalationRig rig)
+        {
+            await rig.Disputes.OpenAsync(new DisputeOpening
+            {
+                FindingId = "fnd_item", TenantId = EmployeeFixture.TenantA, Subject = "No test", UserId = rig.Fx.Admin.UserId, MissionId = rig.Run.Mission.Id, Blocking = true,
+                Author = new DisputePosition { EmployeeId = rig.Fx.Vp.Id, Text = "There is none." }, Addressee = new DisputePosition { EmployeeId = rig.Fx.Builder.Id, Text = "It cannot be tested." }
+            });
+            InboxItem item = (await ItemsAsync(rig, rig.Fx.Admin)).Single(i => i.Kind == InboxItemKinds.Dispute);
+            AssertEqual("uphold,overrule,amend_plan,amend_specification", String.Join(",", item.Options));
+            AssertEqual("It cannot be tested.", item.Dispute!.Addressee.Text);
+            AssertContains("mission waits", item.Waits);
+            InboxAnswerResult<InboxAnswer> result = await Answers(rig).AnswerAsync(rig.Fx.Admin, "fnd_item", new InboxAnswerRequest { Option = "overrule", Reason = "Covered elsewhere" }, AttentionSignals.Read(_ => null, null));
+            AssertNotNull(result.Value, result.Message ?? "");
+            AssertEqual(DisputeDecisionEnum.Overrule, (await rig.Db.Disputes.ReadAsync("fnd_item"))!.Decision);
+            AssertEqual(0, (await ItemsAsync(rig, rig.Fx.Admin)).Count(i => i.Kind == InboxItemKinds.Dispute));
+        }
+
+        private static async Task<Freeze> GuardAsync(EscalationRig rig, GuardEnum guard, FreezeScopeEnum scope, string scopeId)
+        {
+            Freeze freeze = new Freeze { TenantId = EmployeeFixture.TenantA, Scope = scope, ScopeId = scopeId, Guard = guard, PlacedBy = FreezePlacerEnum.Guard, Reason = "Guard " + guard + " tripped" };
+            return await new LineageContext(rig.Db, rig.Settings, rig.Logging).Freezes.PlaceAsync(freeze);
+        }
+
+        private static async Task FreezeAsync(EscalationRig rig)
+        {
+            Lineage lineage = new Lineage { TenantId = EmployeeFixture.TenantA, RootKind = LineageRootKindEnum.Schedule, RootEmployeeId = rig.Fx.Vp.Id };
+            lineage.RootLineageId = lineage.Id;
+            await rig.Db.Lineages.CreateAsync(lineage);
+            Freeze age = await GuardAsync(rig, GuardEnum.LineageAge, FreezeScopeEnum.Lineage, lineage.Id);
+            Freeze work = await GuardAsync(rig, GuardEnum.RunsPerDay, FreezeScopeEnum.Employee, rig.Fx.Vp.Id);
+            List<InboxItem> items = await ItemsAsync(rig, rig.Fx.Admin);
+            InboxItem renewal = items.Single(i => i.Kind == InboxItemKinds.LineageRenewal);
+            AssertEqual(age.Id, renewal.Id);
+            AssertEqual(lineage.Id, renewal.LineageId);
+            AssertEqual("lineage_renewal:" + lineage.Id, renewal.GroupKey);
+            InboxItem frozen = items.Single(i => i.Kind == InboxItemKinds.GuardFreeze);
+            AssertEqual(work.Id, frozen.Id);
+            AssertEqual(rig.Fx.Vp.Name, frozen.AskedBy);
+            AssertEqual("Guard RunsPerDay tripped", frozen.Detail);
+            AuthContext member = AuthorityFixture.AsPerson(rig.Fx.Employees.UserA);
+            AssertEqual(0, (await ItemsAsync(rig, member)).Count);
+            Employee vp = (await rig.Db.Employees.ReadAsync(rig.Fx.Vp.Id))!;
+            vp.HasOffice = true;
+            await rig.Db.Employees.UpdateAsync(vp, null, null);
+            await rig.Db.OfficeMembers.SetAsync(new OfficeMember { TenantId = EmployeeFixture.TenantA, EmployeeId = rig.Fx.Vp.Id, UserId = member.UserId!, CanApprove = true });
+            AssertEqual(2, (await ItemsAsync(rig, member)).Count, "an approver of the office");
+            InboxAnswerResult<InboxAnswer> result = await Answers(rig).AnswerAsync(rig.Fx.Admin, work.Id, new InboxAnswerRequest { Option = "release", Reason = "Checked" }, AttentionSignals.Read(_ => null, null));
+            AssertNotNull(result.Value, result.Message ?? "");
+            AssertEqual(FreezeStateEnum.Released, (await rig.Db.Freezes.ReadAsync(work.Id))!.State);
+            AttentionEvent attention = (await rig.Db.AttentionEvents.EnumerateAsync(EmployeeFixture.TenantA, DateTime.UtcNow.AddHours(-1), DateTime.UtcNow.AddHours(1))).Single();
+            AssertEqual(AttentionActEnum.Released, attention.Act);
+        }
+
+        private static async Task GroupsAsync(EscalationRig rig)
+        {
+            foreach (string title in new[] { "one", "two" })
+                await rig.Db.Missions.CreateAsync(new Mission(title) { TenantId = EmployeeFixture.TenantA, UserId = rig.Fx.Admin.UserId, Status = MissionStatusEnum.Failed, EmployeeId = rig.Fx.Builder.Id, LineageId = "lin_group" });
+            List<InboxItem> items = (await ItemsAsync(rig, rig.Fx.Admin)).Where(i => i.Kind == InboxItemKinds.Failed).ToList();
+            AssertEqual(2, items.Count);
+            AssertEqual("failed:lin_group", items.Select(i => i.GroupKey).Distinct().Single());
+            AssertTrue(items.All(i => i.GroupAnswer && i.AskedBy == rig.Fx.Builder.Name));
+        }
+
+        private static async Task DismissAsync(EscalationRig rig)
+        {
+            ModelAlert alert = await rig.Db.ModelAlerts.CreateAsync(new ModelAlert { TenantId = EmployeeFixture.TenantA, Model = "m", ProfileId = "p" }, "alert-key");
+            Escalation raised = await rig.Escalations.RaiseAsync(rig.Fx.RunOf(rig.Fx.Vp), new EscalateRequest { Question = "Stay?" });
+            InboxAnswers answers = Answers(rig);
+            InboxService inbox = new InboxService(rig.Db, rig.Logging, rig.Settings);
+            AttentionSignals signals = AttentionSignals.Read(_ => null, null);
+            AssertEqual(403, (await answers.DismissAsync(rig.Fx.RunOf(rig.Fx.Vp), inbox, new InboxDismissRequest(), signals)).StatusCode, "no run");
+            InboxDismissResult named = (await answers.DismissAsync(rig.Fx.Admin, inbox, new InboxDismissRequest { Ids = new List<string> { raised.Id, "esc_none" } }, signals)).Value!;
+            AssertEqual(0, named.Dismissed.Count);
+            AssertEqual(2, named.Kept.Count, "a decision is not dismissed");
+            AssertEqual(1L, await inbox.CountAsync(rig.Fx.Admin, new[] { InboxItemKinds.ModelAlert }), "the notice stays until it is named or all go");
+            InboxDismissResult all = (await answers.DismissAsync(rig.Fx.Admin, inbox, new InboxDismissRequest(), signals)).Value!;
+            AssertEqual(alert.Id, all.Dismissed.Single());
+            AssertEqual(0, all.Kept.Count, "only notices were taken");
+            AssertEqual(EscalationStateEnum.Open, (await rig.Db.Escalations.ReadAsync(raised.Id))!.State);
+        }
+
+        private static TestCaseDescriptor Case(string id, string name, string tag, Func<EscalationRig, Task> body)
+        {
+            return new TestCaseDescriptor(SuiteId, id, name, async ct =>
+            {
+                using EscalationRig rig = await EscalationRig.CreateAsync().ConfigureAwait(false);
+                await body(rig).ConfigureAwait(false);
+            }, tags: new List<string> { tag });
+        }
+    }
+}

@@ -84,7 +84,7 @@ namespace Test.Shared.Suites.E2E
                     (await client.CallToolResultAsync("enumerate", "{\"entityType\":\"missions\"}").ConfigureAwait(false)).Text);
                 AssertEqual(String.Join(",", new[] { _MissionId, _VoyageMissionId }.OrderBy(i => i, StringComparer.Ordinal)), String.Join(",", page.Objects.Select(o => o.Id).OrderBy(i => i, StringComparer.Ordinal)), "the list holds its voyage's missions");
 
-                foreach (string type in new[] { "captains", "vessels", "events", "signals", "model_endpoints", "runtime_logins", "harbors", "inbox", "cli_permission_rules" })
+                foreach (string type in new[] { "captains", "vessels", "events", "model_endpoints", "runtime_logins", "harbors", "inbox", "cli_permission_rules" })
                     AssertEqual(McpToolErrorCodeEnum.Forbidden, McpToolResultProbe.From(await client.CallToolResultAsync("enumerate", JsonHelper.Serialize(new { entityType = type })).ConfigureAwait(false)).ErrorCode, "listing " + type);
                 McpToolCallResult employees = await client.CallToolResultAsync("enumerate", "{\"entityType\":\"employees\"}").ConfigureAwait(false);
                 AssertFalse(employees.IsError, "what is shared: " + employees.Text);
@@ -100,6 +100,8 @@ namespace Test.Shared.Suites.E2E
                 HashSet<string> open = new HashSet<string>(McpRunScope.FinishTools.Concat(McpRunScope.ReadTools).Concat(McpRunScope.RecordTools), StringComparer.Ordinal);
                 // A run may say why it proposed something; a mission run proposes when its employee directs others.
                 open.Add("explain_proposal");
+                // Every employee may ask another, tell it something and ask its manager (AG-7.4, AG-7.5, AG-7.7).
+                open.UnionWith(new[] { "consult_employee", "send_message", "escalate" });
                 List<string> shown = (await client.ListToolsAsync().ConfigureAwait(false)).Select(t => t.Name).ToList();
                 AssertEqual("", String.Join(", ", shown.Where(name => !open.Contains(name))), "tools a mission is shown and cannot call");
                 AssertTrue(shown.Contains("mission_status"), "it is shown what it may call");
@@ -112,7 +114,9 @@ namespace Test.Shared.Suites.E2E
                 foreach (McpRemoteTool tool in tools.Where(t => !open.Contains(t.Name)))
                 {
                     McpToolCallResult result = await client.CallToolResultAsync(tool.Name, RequiredArguments(tool)).ConfigureAwait(false);
-                    if (McpToolResultProbe.From(result).ErrorCode != McpToolErrorCodeEnum.Forbidden) failures.Add(tool.Name + ": " + result.Text);
+                    // Only the manager a question or a dispute waits for answers it; to another employee there is none.
+                    bool holders = McpToolAuthorizationRegistry.GetOrDefault(tool.Name).Audience == ToolAudienceEnum.Holder;
+                    if (McpToolResultProbe.From(result).ErrorCode != (holders ? McpToolErrorCodeEnum.NotFound : McpToolErrorCodeEnum.Forbidden)) failures.Add(tool.Name + ": " + result.Text);
                 }
 
                 AssertEqual("", String.Join("\n", failures), "tools that were not refused");

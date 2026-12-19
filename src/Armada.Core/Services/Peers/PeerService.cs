@@ -384,17 +384,31 @@ namespace Armada.Core.Services.Peers
             if (!scope.Allowed) return scope;
 
             DateTime now = DateTime.UtcNow;
-            if (await _Database.A2APeers.CountOpenTasksAsync(peer.Id, token).ConfigureAwait(false) >= peer.TasksAtOnce)
-                return PeerAdmission.Refuse("SlowDown", "This peer has " + peer.TasksAtOnce + " unfinished tasks, as many as it may have at once.", 30);
-            if (await _Database.A2APeers.CountTasksSinceAsync(peer.Id, now.AddHours(-1), token).ConfigureAwait(false) >= peer.TasksPerHour)
-                return PeerAdmission.Refuse("SlowDown", "This peer sent " + peer.TasksPerHour + " tasks in the last hour, as many as it may.", 300);
-            if (await _Database.A2APeers.CountTasksSinceAsync(peer.Id, now.AddDays(-1), token).ConfigureAwait(false) >= peer.TasksPerDay)
-                return PeerAdmission.Refuse("SlowDown", "This peer sent " + peer.TasksPerDay + " tasks in the last day, as many as it may.", 3600);
+            long open = await _Database.A2APeers.CountOpenTasksAsync(peer.Id, token).ConfigureAwait(false);
+            if (await IsOverAsync(peer, employee, "inboundPeerConcurrent", open, peer.TasksAtOnce, token).ConfigureAwait(false))
+                return PeerAdmission.Refuse("SlowDown", "This peer has " + open + " unfinished tasks, as many as it may have at once.", 30);
+            long hour = await _Database.A2APeers.CountTasksSinceAsync(peer.Id, now.AddHours(-1), token).ConfigureAwait(false);
+            if (await IsOverAsync(peer, employee, "inboundPeerRate", hour, peer.TasksPerHour, token).ConfigureAwait(false))
+                return PeerAdmission.Refuse("SlowDown", "This peer sent " + hour + " tasks in the last hour, as many as it may.", 300);
+            long day = await _Database.A2APeers.CountTasksSinceAsync(peer.Id, now.AddDays(-1), token).ConfigureAwait(false);
+            if (await IsOverAsync(peer, employee, "inboundPeerDaily", day, peer.TasksPerDay, token).ConfigureAwait(false))
+                return PeerAdmission.Refuse("SlowDown", "This peer sent " + day + " tasks in the last day, as many as it may.", 3600);
             TenantEntitlements? entitlements = await _Database.Tenants.ReadEntitlementsAsync(peer.TenantId!, token).ConfigureAwait(false);
             if (entitlements?.MaxPeerTasksPerHour != null
                 && await _Database.A2APeers.CountTenantTasksSinceAsync(peer.TenantId!, now.AddHours(-1), token).ConfigureAwait(false) >= entitlements.MaxPeerTasksPerHour.Value)
                 return PeerAdmission.Refuse("SlowDown", "The tenant took " + entitlements.MaxPeerTasksPerHour.Value + " tasks from peers in the last hour, as many as its plan allows.", 300);
             return PeerAdmission.Allow();
+        }
+
+        // The stricter of the peer's own rate and the InboundPeerRate guard. The peer's own rate holds when the guard is off.
+        private async Task<bool> IsOverAsync(A2APeer peer, Employee employee, string setting, long taken, int own, CancellationToken token)
+        {
+            GuardEvent? trip = _Lineages == null ? null : await _Lineages.Guard.TestAsync(new GuardCheck
+            {
+                Guard = GuardEnum.InboundPeerRate, Setting = setting, TenantId = peer.TenantId, EmployeeId = employee.Id, Subject = peer.Id, Used = taken + 1, OwnLimit = own,
+                OncePerSinceUtc = DateTime.UtcNow.AddHours(-1), Detail = "Peer " + peer.Name + " sent more tasks than it may."
+            }, token).ConfigureAwait(false);
+            return trip != null || taken >= own;
         }
 
         private async Task ApplyAsync(A2APeer peer, A2APeerRequest request, string tenantId, CancellationToken token)

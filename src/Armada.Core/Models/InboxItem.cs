@@ -126,5 +126,55 @@ namespace Armada.Core.Models
 
         /// <summary>Default answer at expiry for timed tool or mission review approvals.</summary>
         public ApprovalTimeoutDecisionEnum? TimeoutDecision { get; set; } = null;
+
+        /// <summary>
+        /// The employee that asks or whose work it is, or null.
+        /// </summary>
+        public string? EmployeeId { get; set; } = null;
+
+        /// <summary>
+        /// Who is asking: the name of that employee, or null when the Admiral itself reports something.
+        /// </summary>
+        public string? AskedBy { get; set; } = null;
+
+        /// <summary>
+        /// What the one who asks recommends, as written, or null.
+        /// </summary>
+        public string? Recommendation { get; set; } = null;
+
+        /// <summary>
+        /// What waits until it is answered, in English; <see cref="WaitsKey"/> is the same text as a catalog key.
+        /// </summary>
+        public string Waits { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Catalog key of <see cref="Waits"/>. It takes no values.
+        /// </summary>
+        public string WaitsKey { get; set; } = string.Empty;
+
+        /// <summary>
+        /// The lineage it belongs to, or null.
+        /// </summary>
+        public string? LineageId { get; set; } = null;
+
+        /// <summary>
+        /// Items with the same key show as one group: one kind from one lineage. Null for an item without a lineage.
+        /// </summary>
+        public string? GroupKey { get; set; } = null;
+
+        /// <summary>
+        /// Whether the items of its group can be answered together with the same option.
+        /// </summary>
+        public bool GroupAnswer { get; set; } = false;
+
+        /// <summary>
+        /// The question with its context and options, for an escalation.
+        /// </summary>
+        public Escalation? Escalation { get; set; } = null;
+
+        /// <summary>
+        /// Both positions, for a dispute.
+        /// </summary>
+        public Dispute? Dispute { get; set; } = null;
     }
 }

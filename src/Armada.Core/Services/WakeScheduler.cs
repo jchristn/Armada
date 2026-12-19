@@ -20,7 +20,7 @@ namespace Armada.Core.Services
     /// came due, applying catch-up after a gap. A wake starts its employee's turn through the office queue (Wake orders) or
     /// dispatches a voyage (Dispatch orders), after the freeze, the wake rate and the roots-opened guard allow it.
     /// </summary>
-    public sealed class WakeScheduler : IWakeScheduler
+    public sealed class WakeScheduler : IWakeScheduler, IMessageWakes
     {
         #region Public-Members
 
@@ -245,6 +245,31 @@ namespace Armada.Core.Services
             {
                 return Skipped(ex.Message);
             }
+        }
+
+        /// <summary>
+        /// Wake the recipient of an urgent message (AG-7.5) through its standing order in force. An employee without one has
+        /// the turn that filing the message started, and nothing else to wake.
+        /// </summary>
+        /// <param name="recipient">The employee.</param>
+        /// <param name="message">The message.</param>
+        /// <param name="inboxItemId">Where it was filed.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when recipient or message is null.</exception>
+        /// <exception cref="GuardTrippedException">The wake rate is reached. The message stays in the inbox.</exception>
+        public async Task WakeAsync(Employee recipient, AgentMessage message, string inboxItemId, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(recipient);
+            ArgumentNullException.ThrowIfNull(message);
+            string tenantId = recipient.TenantId ?? Constants.DefaultTenantId;
+            if (recipient.Status == EmployeeStatusEnum.Retired || recipient.Status == EmployeeStatusEnum.Frozen || RemoteWakeRule.Refusal(recipient) != null) return;
+            if (await _Lineages.Gate.FindHoldAsync(tenantId, recipient.Id, null, token).ConfigureAwait(false) != null) return;
+            StandingOrder? order = await WakeTarget.FindAsync(_Database, tenantId, null, recipient.Id, token).ConfigureAwait(false);
+            if (order == null || order.State != StandingOrderStateEnum.Active || await _Database.Wakes.ReadOpenAsync(order.Id, token).ConfigureAwait(false) != null) return;
+            await _Lineages.Guard.CheckWakeRateAsync(tenantId, recipient.Id, false, token).ConfigureAwait(false);
+            string note = "Message " + message.Id + " in thread " + message.MessageThreadId + " is urgent. It is in your inbox.";
+            await WakeOrderAsync(order, WakeSourceEnum.Manual, message.Id, note, null, message.LineageId, true, token).ConfigureAwait(false);
         }
 
         /// <summary>

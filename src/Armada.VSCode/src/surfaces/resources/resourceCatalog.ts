@@ -1,7 +1,7 @@
 /*
  * Every kind of Armada record the native resource views cover, grouped by sidebar view: Backlog, Fleet Actions,
  * Delivery (releases, deployments, environments, incidents, runbooks, checks), the organization (employees,
- * organization/employeeSpec.ts), Configuration (pipelines, playbooks, prompt templates, workflow and project profiles, skills, model endpoints), Activity (events, signals) and
+ * organization/employeeSpec.ts), Configuration (pipelines, playbooks, prompt templates, workflow and project profiles, skills, model endpoints), Activity (events) and
  * System (Harbors, docks, CLI permission rules, tenants, users, credentials, battery packs). Calls go through the
  * shared dashboard client.
  */
@@ -698,15 +698,6 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       describe: (r) => join(str(r, 'eventType'), str(r, 'createdUtc').replace('T', ' ').slice(0, 19)),
       route: (r) => `/events/${id(r)}`,
     },
-    {
-      key: 'signal', label: 'Signal', plural: 'Signals', icon: 'broadcast', view: 'activity',
-      list: async () => rowsOf(await api.listSignals({ maxResults: 200 })),
-      get: async (i) => asRecord(await api.getSignal(i)),
-      describe: (r) => join(str(r, 'type'), r.read === false ? 'unread' : '', str(r, 'createdUtc').replace('T', ' ').slice(0, 19)),
-      actions: [{ label: 'Mark Read', when: (r) => r.read === false, run: (r) => api.markSignalRead(id(r)) }],
-      route: (r) => `/signals/${id(r)}`,
-    },
-
     {
       key: 'requestHistory', label: 'Request', plural: 'Request History', icon: 'history', view: 'activity',
       list: async () => rowsOf(await api.listRequestHistory({ maxResults: 200 })),

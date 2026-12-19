@@ -90,7 +90,6 @@ namespace Armada.Core.Database.Sqlite
             Objectives = new ObjectiveMethods(this, _Settings, _Logging);
             Jobs = new JobMethods(this, _Settings, _Logging);
             Docks = new DockMethods(this, _Settings, _Logging);
-            Signals = new SignalMethods(this, _Settings, _Logging);
             Events = new EventMethods(this, _Settings, _Logging);
             RequestHistory = new RequestHistoryMethods(this, _Settings, _Logging);
             MergeEntries = new MergeEntryMethods(this, _Settings, _Logging);
@@ -111,6 +110,12 @@ namespace Armada.Core.Database.Sqlite
             Turns = new TurnMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeInbox = new EmployeeInboxMethods(new SqliteBlackBoxSqlDialect(this));
             AgentTasks = new AgentTaskMethods(new SqliteBlackBoxSqlDialect(this));
+            Consults = new ConsultMethods(new SqliteBlackBoxSqlDialect(this));
+            AgentMessages = new AgentMessageMethods(new SqliteBlackBoxSqlDialect(this));
+            Escalations = new EscalationMethods(new SqliteBlackBoxSqlDialect(this));
+            Disputes = new DisputeMethods(new SqliteBlackBoxSqlDialect(this));
+            MissionWaits = new MissionWaitMethods(new SqliteBlackBoxSqlDialect(this));
+            Findings = new FindingMethods(new SqliteBlackBoxSqlDialect(this));
             A2A = new A2AMethods(new SqliteBlackBoxSqlDialect(this));
             AgentTaskFanOuts = new AgentTaskFanOutMethods(new SqliteBlackBoxSqlDialect(this));
             VesselScaffolds = new VesselScaffoldMethods(new SqliteBlackBoxSqlDialect(this));
@@ -155,6 +160,8 @@ namespace Armada.Core.Database.Sqlite
             TeamConnections = new TeamConnectionMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeEnvelopes = new EmployeeEnvelopeMethods(new SqliteBlackBoxSqlDialect(this));
             PlanSlices = new PlanSliceMethods(new SqliteBlackBoxSqlDialect(this));
+            Budgets = new BudgetMethods(new SqliteBlackBoxSqlDialect(this));
+            LineageRetrospectives = new LineageRetrospectiveMethods(new SqliteBlackBoxSqlDialect(this));
             VaultSecrets = new SecretMethods(new SqliteBlackBoxSqlDialect(this));
             Triggers = new TriggerMethods(new SqliteBlackBoxSqlDialect(this));
             TriggerFires = new TriggerFireMethods(new SqliteBlackBoxSqlDialect(this));
@@ -172,6 +179,7 @@ namespace Armada.Core.Database.Sqlite
             EmployeeTools = new EmployeeToolMethods(new SqliteBlackBoxSqlDialect(this));
             DispatchTerms = new DispatchTermsMethods(new SqliteBlackBoxSqlDialect(this));
             GuardEvents = new GuardEventMethods(new SqliteBlackBoxSqlDialect(this));
+            GuardLimits = new GuardLimitMethods(new SqliteBlackBoxSqlDialect(this));
             AuthorityItems = new AuthorityItemMethods(new SqliteBlackBoxSqlDialect(this));
             RetuneTrials = new RetuneTrialMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeLocks = new EmployeeLockMethods(new SqliteBlackBoxSqlDialect(this));
@@ -236,7 +244,6 @@ namespace Armada.Core.Database.Sqlite
             Objectives = new ObjectiveMethods(this, _Settings, _Logging);
             Jobs = new JobMethods(this, _Settings, _Logging);
             Docks = new DockMethods(this, _Settings, _Logging);
-            Signals = new SignalMethods(this, _Settings, _Logging);
             Events = new EventMethods(this, _Settings, _Logging);
             RequestHistory = new RequestHistoryMethods(this, _Settings, _Logging);
             MergeEntries = new MergeEntryMethods(this, _Settings, _Logging);
@@ -257,6 +264,12 @@ namespace Armada.Core.Database.Sqlite
             Turns = new TurnMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeInbox = new EmployeeInboxMethods(new SqliteBlackBoxSqlDialect(this));
             AgentTasks = new AgentTaskMethods(new SqliteBlackBoxSqlDialect(this));
+            Consults = new ConsultMethods(new SqliteBlackBoxSqlDialect(this));
+            AgentMessages = new AgentMessageMethods(new SqliteBlackBoxSqlDialect(this));
+            Escalations = new EscalationMethods(new SqliteBlackBoxSqlDialect(this));
+            Disputes = new DisputeMethods(new SqliteBlackBoxSqlDialect(this));
+            MissionWaits = new MissionWaitMethods(new SqliteBlackBoxSqlDialect(this));
+            Findings = new FindingMethods(new SqliteBlackBoxSqlDialect(this));
             A2A = new A2AMethods(new SqliteBlackBoxSqlDialect(this));
             AgentTaskFanOuts = new AgentTaskFanOutMethods(new SqliteBlackBoxSqlDialect(this));
             VesselScaffolds = new VesselScaffoldMethods(new SqliteBlackBoxSqlDialect(this));
@@ -301,6 +314,8 @@ namespace Armada.Core.Database.Sqlite
             TeamConnections = new TeamConnectionMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeEnvelopes = new EmployeeEnvelopeMethods(new SqliteBlackBoxSqlDialect(this));
             PlanSlices = new PlanSliceMethods(new SqliteBlackBoxSqlDialect(this));
+            Budgets = new BudgetMethods(new SqliteBlackBoxSqlDialect(this));
+            LineageRetrospectives = new LineageRetrospectiveMethods(new SqliteBlackBoxSqlDialect(this));
             VaultSecrets = new SecretMethods(new SqliteBlackBoxSqlDialect(this));
             Triggers = new TriggerMethods(new SqliteBlackBoxSqlDialect(this));
             TriggerFires = new TriggerFireMethods(new SqliteBlackBoxSqlDialect(this));
@@ -318,6 +333,7 @@ namespace Armada.Core.Database.Sqlite
             EmployeeTools = new EmployeeToolMethods(new SqliteBlackBoxSqlDialect(this));
             DispatchTerms = new DispatchTermsMethods(new SqliteBlackBoxSqlDialect(this));
             GuardEvents = new GuardEventMethods(new SqliteBlackBoxSqlDialect(this));
+            GuardLimits = new GuardLimitMethods(new SqliteBlackBoxSqlDialect(this));
             AuthorityItems = new AuthorityItemMethods(new SqliteBlackBoxSqlDialect(this));
             RetuneTrials = new RetuneTrialMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeLocks = new EmployeeLockMethods(new SqliteBlackBoxSqlDialect(this));
@@ -1108,26 +1124,6 @@ namespace Armada.Core.Database.Sqlite
             try { dock.RepositoryPath = NullableString(reader["repository_path"]); } catch { }
             try { dock.CheckoutPath = NullableString(reader["checkout_path"]); } catch { }
             return dock;
-        }
-
-        /// <summary>
-        /// Convert a SqliteDataReader row to a Signal model.
-        /// </summary>
-        /// <param name="reader">Data reader positioned on a row.</param>
-        /// <returns>Signal instance.</returns>
-        internal static Signal SignalFromReader(SqliteDataReader reader)
-        {
-            Signal signal = new Signal();
-            signal.Id = reader["id"].ToString()!;
-            signal.TenantId = NullableString(reader["tenant_id"]);
-            signal.UserId = NullableString(reader["user_id"]);
-            signal.FromCaptainId = NullableString(reader["from_captain_id"]);
-            signal.ToCaptainId = NullableString(reader["to_captain_id"]);
-            signal.Type = Enum.Parse<SignalTypeEnum>(reader["type"].ToString()!);
-            signal.Payload = NullableString(reader["payload"]);
-            signal.Read = Convert.ToInt64(reader["read"]) == 1;
-            signal.CreatedUtc = FromIso8601(reader["created_utc"].ToString()!);
-            return signal;
         }
 
         /// <summary>

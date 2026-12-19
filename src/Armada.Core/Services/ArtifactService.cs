@@ -66,6 +66,7 @@ namespace Armada.Core.Services
         private readonly BlackBoxStoreFactory? _Stores;
         private TimeProvider _Time = TimeProvider.System;
         private ReportService? _Reports = null;
+        private readonly FindingService _Findings;
 
         private static readonly Dictionary<string, string> _MediaTypes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -96,6 +97,7 @@ namespace Armada.Core.Services
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
             _Redactor = redactor ?? new BlackBoxRedactor();
             _Stores = stores;
+            _Findings = new FindingService(_Database, _Logging);
         }
 
         #endregion
@@ -510,6 +512,8 @@ namespace Armada.Core.Services
             foreach (ArtifactAttachment attachment in artifact.Attachments ?? new List<ArtifactAttachment>())
             {
                 if (attachment.Kind == ArtifactAttachmentKindEnum.A2AFilePart && await DoesTaskAsync(caller, artifact.TenantId, attachment.TargetId, token).ConfigureAwait(false)) return true;
+                // Evidence attached to a finding is for its author, its addressee and the runs of its lineage.
+                if (attachment.Kind == ArtifactAttachmentKindEnum.Finding && await _Findings.MayReadAsync(caller, artifact.TenantId, attachment.TargetId, token).ConfigureAwait(false)) return true;
                 if (attachment.Kind != ArtifactAttachmentKindEnum.Report) continue;
                 // What a report below it refers to is for the manager that reads the report.
                 Report? report = await _Database.Reports.ReadAsync(attachment.TargetId, token).ConfigureAwait(false);
@@ -533,6 +537,9 @@ namespace Armada.Core.Services
                 case ArtifactAttachmentKindEnum.Turn:
                     if (isRun && !String.Equals(caller.TurnId, targetId, StringComparison.Ordinal)) throw new KeyNotFoundException("Turn " + targetId + " is not the one this run is.");
                     if (await _Database.Turns.ReadAsync(tenantId, targetId, token).ConfigureAwait(false) == null) throw new KeyNotFoundException("Turn " + targetId + " not found.");
+                    break;
+                case ArtifactAttachmentKindEnum.Finding:
+                    if (!await _Findings.MayReadAsync(caller, tenantId, targetId, token).ConfigureAwait(false)) throw new KeyNotFoundException("Finding " + targetId + " not found.");
                     break;
                 case ArtifactAttachmentKindEnum.Report:
                     // A manager reads what a report refers to, so an employee attaches only to what it filed itself.

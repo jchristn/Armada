@@ -40,7 +40,7 @@ describe('navConfig', () => {
     expect(byKey.system).toEqual(['/api-explorer', '/server']);
     const operations = navSections.find((s) => s.key === 'operations')!;
     // Old Activity and Delivery child routes still highlight the section that now hosts them.
-    for (const route of ['/activity', '/jobs', '/events', '/signals', '/requests', '/history', '/planning', '/blackbox']) {
+    for (const route of ['/activity', '/jobs', '/events', '/requests', '/history', '/planning', '/blackbox']) {
       expect(operations.matchers).toContain(route);
     }
     expect(navSections.find((s) => s.key === 'fleet')!.matchers).toEqual(expect.arrayContaining(['/delivery', '/deployments', '/checks']));
@@ -58,7 +58,7 @@ describe('navConfig', () => {
   });
 
   it('keeps the folded pages searchable in the command palette, pointing at their new tabs', () => {
-    expect(commands.slice(-16)).toEqual([
+    expect(commands.slice(-18)).toEqual([
       { to: '/missions?tab=blackbox', label: 'Black Box', section: 'OPERATIONS' },
       { to: '/server?tab=storage', label: 'Storage', section: 'SYSTEM' },
       { to: '/activity?source=agent-acts', label: 'Agent Acts', section: 'OPERATIONS' },
@@ -70,6 +70,8 @@ describe('navConfig', () => {
       { to: '/organization?tab=orders&view=triggers', label: 'Triggers', section: 'BUILD' },
       { to: '/server?tab=notifications', label: 'Notifications', section: 'SYSTEM' },
       { to: '/activity?source=tasks', label: 'Tasks', section: 'OPERATIONS' },
+      { to: '/missions?tab=feedback', label: 'Feedback', section: 'OPERATIONS' },
+      { to: '/server?tab=guards&view=limits', label: 'Guards', section: 'SYSTEM' },
       { to: '/server?tab=guards', label: 'Freezes', section: 'SYSTEM' },
       { to: '/server?tab=cli-permissions', label: 'CLI Tool Permissions', section: 'SYSTEM' },
       { to: '/organization?tab=employees', label: 'Employees', section: 'BUILD' },
@@ -84,7 +86,7 @@ describe('navConfig', () => {
   it('no longer surfaces the folded-away pages as nav items', () => {
     const removed = [
       '/notifications', '/docks', '/doctor', '/fleets', '/workspace',
-      '/history', '/requests', '/events', '/signals',
+      '/history', '/requests', '/events',
       '/workflow-profiles', '/project-profiles', '/skills', '/employees',
       '/pipelines', '/prompt-templates', '/playbooks',
       '/voyages', '/merge-queue', '/backlog',

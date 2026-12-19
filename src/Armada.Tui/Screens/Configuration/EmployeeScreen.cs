@@ -12,6 +12,7 @@ namespace Armada.Tui.Screens.Configuration
     using Armada.Tui.Freezes;
     using Armada.Tui.Routing;
     using Armada.Tui.Screens.Entities;
+    using Armada.Tui.Screens.Feedback;
     using Armada.Tui.Screens.Kit;
     using Armada.Tui.Screens.Organization;
     using Armada.Tui.Services;
@@ -217,6 +218,8 @@ namespace Armada.Tui.Screens.Configuration
         {
             // What a person comes for first; the open tab puts its own acts before the ones every tab has.
             AddAction("edit", "Edit", () => { if (Entity != null) EmployeeForms.OpenDetailForm(Context, Entity, _Templates, _Captains, Reload); }, () => Entity != null && CanEditEmployee(), "e");
+            AddAction("talk", "Talk", () => new MessageDialogs(Context).Talk(Entity!.Id, Entity.Name, Entity.HasOffice), CanReach, "k");
+            AddAction("message", "Leave A Message", () => new MessageDialogs(Context).Leave(Entity!.Id, Entity.Name), CanReach, "m");
             AddAction("send-task", "Send a task", () => new RemoteEmployeeDialogs(Context).SendTask(Entity!), () => OnOverview() && Entity?.RuntimeKind == EmployeeRuntimeKindEnum.Remote && Entity.Status == EmployeeStatusEnum.Active && _Remote?.Agent.State == RemoteAgentStateEnum.Available, "s");
             AddAction("accept-remote", "Accept into the organization", () => new RemoteEmployeeDialogs(Context).Hire(_Remote!, Reload), () => OnOverview() && CanEditEmployee() && _Remote?.Agent.State == RemoteAgentStateEnum.Draft, "a");
             AddAction("accept-card", "Accept the changed card", () => new RemoteEmployeeDialogs(Context).AcceptCard(_Remote!, Reload), () => OnOverview() && CanEditEmployee() && _Remote?.Agent.State == RemoteAgentStateEnum.CardChanged, "a");
@@ -365,6 +368,11 @@ namespace Armada.Tui.Screens.Configuration
         #endregion
 
         #region Private-Methods
+
+        private bool CanReach()
+        {
+            return Entity != null && Entity.RuntimeKind != EmployeeRuntimeKindEnum.Remote && Entity.Status != EmployeeStatusEnum.Retired;
+        }
 
         private bool OnOverview()
         {

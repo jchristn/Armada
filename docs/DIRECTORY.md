@@ -74,3 +74,6 @@ The employee that made a connection, or anyone who could make it, removes it.
 
 IDs start with `tcn_`. A shared employee can be given work by any organization; the work belongs to the lineage of the
 organization that gave it.
+
+An employee asks and writes to the employees it reaches with `consult_employee` and `send_message`. See
+[CONSULTS_AND_MESSAGES.md](CONSULTS_AND_MESSAGES.md).

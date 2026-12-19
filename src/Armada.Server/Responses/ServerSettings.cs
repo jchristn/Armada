@@ -10,7 +10,7 @@ namespace Armada.Server.Responses
     public class ServerSettings
     {
         /// <summary>
-        /// Data retention period in days for completed voyages, missions, signals, and events.
+        /// Data retention period in days for completed voyages, missions, and events.
         /// </summary>
         public int DataRetentionDays { get; set; } = 0;
 

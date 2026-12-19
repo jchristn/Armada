@@ -17,6 +17,15 @@ namespace Armada.Core.Services
     /// </summary>
     public static class ExecutiveCaptainRouter
     {
+        #region Public-Members
+
+        /// <summary>
+        /// Runtimes with a read-only mode that Armada can enforce at launch and that still reach Armada's tools.
+        /// </summary>
+        public static IReadOnlyCollection<AgentRuntimeEnum> ReadOnlyRuntimes { get; } = new HashSet<AgentRuntimeEnum> { AgentRuntimeEnum.ClaudeCode, AgentRuntimeEnum.Codex };
+
+        #endregion
+
         #region Public-Methods
 
         /// <summary>
@@ -56,6 +65,8 @@ namespace Armada.Core.Services
             ArgumentNullException.ThrowIfNull(turn);
             ArgumentNullException.ThrowIfNull(captains);
             ArgumentNullException.ThrowIfNull(settings);
+            // A consult reads and never writes, so only a harness that can be held to reading answers it, and on a hosted Admiral only on a Harbor.
+            if (turn.Kind == TurnKindEnum.Consult) captains = captains.Where(c => ReadOnlyRuntimes.Contains(c.Runtime) && !(settings.HostedMode && c.LaunchesOnAdmiral));
             List<Captain> usable = captains.Where(c => c.Active && CaptainThreadMcpPlanner.SupportsApprovalGating(c.Runtime)
                     && String.Equals(c.TenantId, turn.TenantId, StringComparison.Ordinal)
                     && (String.IsNullOrEmpty(c.UserId) || c.UserId == turn.UserId || c.UserId == executive?.OwnerUserId))

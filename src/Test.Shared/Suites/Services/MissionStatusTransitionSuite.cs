@@ -67,7 +67,8 @@ namespace Test.Shared.Suites.Services
                 string[] expected = new[]
                 {
                     "Pending", "Assigned", "InProgress", "WorkProduced", "PullRequestOpen",
-                    "Testing", "Review", "Complete", "Failed", "LandingFailed", "Cancelled", "Blocked", "Verifying", "WaitingForApproval"
+                    "Testing", "Review", "Complete", "Failed", "LandingFailed", "Cancelled", "Blocked", "Verifying", "WaitingForApproval",
+                    "AwaitingAnswer", "AwaitingAmendment"
                 };
 
                 string[] actual = Enum.GetNames(typeof(MissionStatusEnum));

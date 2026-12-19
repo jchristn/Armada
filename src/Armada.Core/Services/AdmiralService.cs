@@ -199,6 +199,13 @@ namespace Armada.Core.Services
         /// </summary>
         public IProposalParking ProposalParking { get; }
 
+        /// <summary>
+        /// Puts missions into a waiting status and starts them again.
+        /// </summary>
+        public IMissionWaiting Waiting => WaitingMissions;
+
+        internal MissionWaiting WaitingMissions { get; }
+
         internal UnlandedWorkRecovery WorkRecovery { get; }
 
         /// <summary>Shared with the Admiral collaborators.</summary>
@@ -388,7 +395,7 @@ namespace Armada.Core.Services
             _VoyageCreation = new VoyageCreationService(_Logging, _Database, _Settings, _Missions, _Playbooks);
             _PoolExhaustion = new PoolExhaustionWatcher(_Database);
             // DockHosts is assigned after construction, so the provenance probe resolves the host on each probe.
-            _StageOutcomes = new StageOutcomeService(_Database, _Logging, new StageProvenanceProbe(_Logging, ProvenanceCommandsFor) { OutboundGuard = new OutboundUrlGuard(_Settings) }, () => (_Missions as MissionService)?.DockHosts);
+            _StageOutcomes = new StageOutcomeService(_Database, _Logging, new StageProvenanceProbe(_Logging, ProvenanceCommandsFor) { OutboundGuard = new OutboundUrlGuard(_Settings) }, () => (_Missions as MissionService)?.DockHosts, (_Missions as MissionService)?.Findings);
             if (_Missions is MissionService wired) wired.DispatchRequested = RequestDispatch;
             _VoyageCreation.DispatchRequested = RequestDispatch;
             _Hosts = hosts ?? new AdmiralHosts();
@@ -404,7 +411,8 @@ namespace Armada.Core.Services
             StaleCaptains = new AdmiralStaleCaptainCleanup(this);
             WorkRecovery = new UnlandedWorkRecovery(_Settings);
             StageOverruns = new StageOverrunHandler(this);
-            MissionApprovalParking parking = new MissionApprovalParking(this);
+            WaitingMissions = new MissionWaiting(this);
+            MissionApprovalParking parking = new MissionApprovalParking(Database, WaitingMissions);
             ApprovalParking = parking;
             ProposalParking = parking;
             if (_Notifications != null)
@@ -929,10 +937,9 @@ namespace Armada.Core.Services
             status.ActiveVoyages = status.InProgressVoyages + status.OpenVoyages;
             status.MemoryPressureDeferrals = System.Threading.Interlocked.Read(ref _MemoryPressureDeferrals);
 
-            // Recent signals
-            status.RecentSignals = scoped
-                ? await _Database.Signals.EnumerateRecentAsync(tenantId!, ArmadaStatus.RecentSignalCount, token).ConfigureAwait(false)
-                : await _Database.Signals.EnumerateRecentAsync(ArmadaStatus.RecentSignalCount, token).ConfigureAwait(false);
+            status.RecentEvents = scoped
+                ? await _Database.Events.EnumerateRecentAsync(tenantId!, ArmadaStatus.RecentEventCount, token).ConfigureAwait(false)
+                : await _Database.Events.EnumerateRecentAsync(ArmadaStatus.RecentEventCount, token).ConfigureAwait(false);
 
             if (_RemoteTunnel != null)
             {

@@ -43,7 +43,7 @@ namespace Armada.Core.Services
             bool anyActive = missions.Any(m =>
                 m.Status == MissionStatusEnum.Pending ||
                 m.Status == MissionStatusEnum.Blocked ||
-                m.Status == MissionStatusEnum.WaitingForApproval ||
+                MissionStateMachine.IsWaiting(m.Status) ||
                 m.Status == MissionStatusEnum.Assigned ||
                 m.Status == MissionStatusEnum.InProgress ||
                 m.Status == MissionStatusEnum.Testing ||

@@ -144,6 +144,7 @@ namespace Armada.Core.Services
         {
             StageVerdictSubmission verdict = envelope.Verdict!;
             verdict.Findings ??= new List<StageFinding>();
+            verdict.Verifications ??= new List<StageVerification>();
             verdict.Evidence = Normalize(verdict.Evidence);
             List<string> accepted = StageOutputContract.AcceptedVerdicts.Select(StageOutputContract.VerdictToken).ToList();
             if (!accepted.Contains(verdict.Verdict, StringComparer.Ordinal))
@@ -175,6 +176,8 @@ namespace Armada.Core.Services
         {
             StageResultSubmission result = envelope.Result!;
             result.Findings ??= new List<StageFinding>();
+            result.Dispositions ??= new List<StageDisposition>();
+            result.Verifications ??= new List<StageVerification>();
             result.Sections ??= new List<StageReportSection>();
             result.Evidence = Normalize(result.Evidence);
             bool blocked = String.Equals(result.Status, StageResultSubmission.StatusBlocked, StringComparison.Ordinal);

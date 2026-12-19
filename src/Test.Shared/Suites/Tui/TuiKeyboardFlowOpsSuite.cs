@@ -77,11 +77,6 @@ namespace Test.Shared.Suites.Tui
             events.NewKey = null;
             specs.Add(events);
 
-            TuiFlowSpec signals = TuiFlowSpec.Create("signals", "/activity?source=signals", "/api/v1/signals", "sig_1", "Alpha signal", "/signals/sig_1",
-                "{\"Id\":\"sig_1\",\"Type\":\"Nudge\",\"Payload\":\"Alpha signal\",\"ToCaptainId\":\"cpt_1\",\"Read\":false,\"CreatedUtc\":\"2026-10-04T10:00:00Z\"}");
-            signals.NewKey = null;
-            specs.Add(signals);
-
             TuiFlowSpec requests = TuiFlowSpec.Create("api_requests", "/activity?source=requests", "/api/v1/request-history", "req_x", "/api/v1/alpha", null,
                 "{\"Id\":\"req_x\",\"Method\":\"GET\",\"Route\":\"/api/v1/alpha\",\"StatusCode\":200,\"DurationMs\":3,\"IsSuccess\":true,\"CreatedUtc\":\"" + DateTime.UtcNow.ToString("o") + "\"}");
             requests.ExtraRoutes.Add(new[] { "GET", "/api/v1/request-history/req_x", "{\"Entry\":" + requests.RowJson + ",\"Detail\":null}" });

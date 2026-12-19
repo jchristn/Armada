@@ -47,7 +47,6 @@ namespace Test.Shared.Suites.E2E
         private string _VesselAId = null!;
         private string _MissionAId = null!;
         private string _VoyageAId = null!;
-        private string _SignalAId = null!;
         private string _MergeEntryAId = null!;
 
         #endregion
@@ -581,56 +580,6 @@ namespace Test.Shared.Suites.E2E
                 HttpResponseMessage onVoyage = await _ClientB!.PostAsync("/api/v1/missions",
                     JsonHelper.ToJsonContent(new { Title = "xt-mission-cross", Description = "must not reach tenant A", VoyageId = _VoyageAId })).ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.NotFound, onVoyage.StatusCode, "another tenant's voyage is not found (RS-2.9)");
-            }));
-
-            cases.Add(CaseAsync("signal_create_in_tenant_a_returns_201", "Signal_CreateInTenantA_Returns201", TestTags.Positive, async () =>
-            {
-                await E2EServerFixture.AcquireAsync(this);
-
-                HttpResponseMessage response = await _ClientA!.PostAsync("/api/v1/signals",
-                    JsonHelper.ToJsonContent(new
-                    {
-                        Type = "Nudge",
-                        Payload = "xt-signal-payload",
-                        ToCaptainId = _CaptainAId
-                    })).ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.Created, response.StatusCode);
-
-                Signal signal = await JsonHelper.DeserializeAsync<Signal>(response).ConfigureAwait(false);
-                AssertNotNull(signal.Id, "Signal ID");
-                _SignalAId = signal.Id;
-            }));
-
-            cases.Add(CaseAsync("signal_list_from_tenant_a_contains_signal", "Signal_ListFromTenantA_ContainsSignal", TestTags.Positive, async () =>
-            {
-                await E2EServerFixture.AcquireAsync(this);
-
-                HttpResponseMessage response = await _ClientA!.GetAsync("/api/v1/signals?toCaptainId=" + _CaptainAId).ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.OK, response.StatusCode);
-
-                EnumerationResult<Signal> result = await JsonHelper.DeserializeAsync<EnumerationResult<Signal>>(response).ConfigureAwait(false);
-                bool found = result.Objects.Any(s => s.Id == _SignalAId);
-                AssertTrue(found, "Expected signal " + _SignalAId + " to appear in tenant-A list");
-            }));
-
-            cases.Add(CaseAsync("signal_list_from_tenant_b_does_not_contain_signal", "Signal_ListFromTenantB_DoesNotContainSignal", TestTags.Negative, async () =>
-            {
-                await E2EServerFixture.AcquireAsync(this);
-
-                HttpResponseMessage response = await _ClientB!.GetAsync("/api/v1/signals").ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.OK, response.StatusCode);
-
-                EnumerationResult<Signal> result = await JsonHelper.DeserializeAsync<EnumerationResult<Signal>>(response).ConfigureAwait(false);
-                bool found = result.Objects.Any(s => s.Id == _SignalAId);
-                AssertFalse(found, "Expected signal " + _SignalAId + " NOT to appear in tenant-B list");
-            }));
-
-            cases.Add(CaseAsync("signal_read_from_tenant_b_returns_404", "Signal_ReadFromTenantB_Returns404", TestTags.Negative, async () =>
-            {
-                await E2EServerFixture.AcquireAsync(this);
-
-                HttpResponseMessage response = await _ClientB!.GetAsync("/api/v1/signals/" + _SignalAId).ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.NotFound, response.StatusCode);
             }));
 
             cases.Add(CaseAsync("merge_queue_enqueue_in_tenant_a_returns_201", "MergeQueue_EnqueueInTenantA_Returns201", TestTags.Positive, async () =>

@@ -38,6 +38,10 @@ namespace Armada.Core.Services.Untrusted
             new UntrustedEntryPoint("mcp.captain_log", "Armada.Server/Mcp/Tools/McpCaptainTools.cs", UntrustedSourceEnum.CaptainLog, "A captain's current log."),
             new UntrustedEntryPoint("mission.handoff", "Armada.Core/Services/HandoffRenderer.cs", UntrustedSourceEnum.ResearchResult, "The result of an earlier Research or Triage stage, which repeats what it read outside."),
             new UntrustedEntryPoint("a2a.request_files", "Armada.Server/A2A/A2AFileParts.cs", UntrustedSourceEnum.Artifact, "The names of the files and the links that came with an A2A request."),
+            new UntrustedEntryPoint("message.inbox", "Armada.Core/Services/AgentMessageService.cs", UntrustedSourceEnum.EmployeeMessage, "The subject and body of a message another employee or a person sent."),
+            new UntrustedEntryPoint("consult.ticket", "Armada.Core/Services/ConsultService.cs", UntrustedSourceEnum.EmployeeMessage, "The late answer to a consult."),
+            new UntrustedEntryPoint("mcp.contacts", "Armada.Server/Mcp/McpUntrustedOutput.cs", UntrustedSourceEnum.EmployeeMessage, "Questions, answers, subjects and bodies of consults and messages that a tool answers with."),
+            new UntrustedEntryPoint("consult.question", "Armada.Server/Ask/ConsultTurns.cs", UntrustedSourceEnum.EmployeeMessage, "The question and references of a consult, in the prompt of the employee that answers."),
             new UntrustedEntryPoint("remote.result", "Armada.Core/Services/Remote/RemoteResultText.cs", UntrustedSourceEnum.RemoteEmployee, "What a remote employee's agent answers: the text and data of a task's result, which become a stage's output or a task's result.")
         };
 

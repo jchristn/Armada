@@ -192,6 +192,16 @@ namespace Armada.Core.Services
                     blocker.Summary = stage + " waits for a person to answer a command prompt. Its work is kept, and the answer in Needs You starts it again.";
                     return blocker;
 
+                case MissionStatusEnum.AwaitingAnswer:
+                    blocker.Reason = VoyageBlockerReasonEnum.AwaitingAnswer;
+                    blocker.Summary = stage + " waits for the answer to a question it raised. Its work is kept, and the answer starts it again.";
+                    return blocker;
+
+                case MissionStatusEnum.AwaitingAmendment:
+                    blocker.Reason = VoyageBlockerReasonEnum.AwaitingAmendment;
+                    blocker.Summary = stage + " waits for a change to the plan. Its work is kept, and the change, or its refusal, starts it again.";
+                    return blocker;
+
                 case MissionStatusEnum.LandingFailed:
                     blocker.Reason = VoyageBlockerReasonEnum.LandingFailed;
                     blocker.Summary = stage + " could not land" + Reason(mission.FailureReason);

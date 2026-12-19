@@ -33,6 +33,8 @@ namespace Armada.Core.Services
 
             Rule("POST", "/api/v1/standing-orders/{id}/resume", "id", "resume_standing_order", "standingOrderId", AttentionItemKindEnum.StandingOrder, AttentionActEnum.Released),
             Rule("POST", "/api/v1/standing-orders/{id}/pause", "id", "pause_standing_order", "standingOrderId", AttentionItemKindEnum.StandingOrder, AttentionActEnum.Dismissed),
+            Rule("POST", "/api/v1/escalations/{id}/answer", "id", "answer_escalation", "escalationId", AttentionItemKindEnum.Escalation, AttentionActEnum.Answered),
+            Rule("POST", "/api/v1/disputes/{id}/decide", "id", "decide_dispute", "findingId", AttentionItemKindEnum.Dispute, AttentionActEnum.Answered),
 
             // Interventions in open work
             Rule("POST", "/api/v1/missions/{id}/restart", "id", "restart_mission", "missionId", AttentionItemKindEnum.Mission, AttentionActEnum.Retried),
@@ -52,9 +54,12 @@ namespace Armada.Core.Services
             // A changed Agent Card and an announced draft wait for a person (AG-4.13, AG-4.14).
             Rule("POST", "/api/v1/remote-employees/{id}/accept-card", "id", null, null, AttentionItemKindEnum.Employee, AttentionActEnum.Approved),
             Rule("POST", "/api/v1/remote-employees/{id}/hire", "id", null, null, AttentionItemKindEnum.Employee, AttentionActEnum.Approved),
-            // Placing a freeze has no item yet; the freeze itself records who placed it, when and why.
+            // Only the release of a guard's freeze answers an item; the freeze itself records who placed it, when and why.
             Rule("POST", "/api/v1/freezes/{id}/release", "id", "unfreeze", "freezeId", AttentionItemKindEnum.Freeze, AttentionActEnum.Released),
-            Rule("POST", "/api/v1/lineages/{id}/close", "id", null, null, AttentionItemKindEnum.Lineage, AttentionActEnum.Closed)
+            Rule("POST", "/api/v1/lineages/{id}/close", "id", null, null, AttentionItemKindEnum.Lineage, AttentionActEnum.Closed),
+            Rule("POST", "/api/v1/findings/{id}/dispose", "id", "dispose_finding", "findingId", AttentionItemKindEnum.Finding, AttentionActEnum.Edited),
+            Rule("POST", "/api/v1/findings/{id}/verify", "id", "verify_finding", "findingId", AttentionItemKindEnum.Finding, AttentionActEnum.Approved),
+            Rule("POST", "/api/v1/findings/{id}/reopen", "id", null, null, AttentionItemKindEnum.Finding, AttentionActEnum.Rejected)
         };
 
         #endregion

@@ -230,9 +230,39 @@ namespace Armada.Client
         public LineagesClient Lineages { get; }
 
         /// <summary>
+        /// Guards: limits, which apply, and trips.
+        /// </summary>
+        public GuardsClient Guards { get; }
+
+        /// <summary>
         /// Agent tasks: the work managers assigned to their direct reports.
         /// </summary>
         public AgentTasksClient AgentTasks { get; }
+
+        /// <summary>
+        /// Consults: questions employees asked each other.
+        /// </summary>
+        public ConsultsClient Consults { get; }
+
+        /// <summary>
+        /// Messages to employees and their threads.
+        /// </summary>
+        public MessagesClient Messages { get; }
+
+        /// <summary>
+        /// Escalations: questions employees cannot settle.
+        /// </summary>
+        public EscalationsClient Escalations { get; }
+
+        /// <summary>
+        /// Disputes over findings.
+        /// </summary>
+        public DisputesClient Disputes { get; }
+
+        /// <summary>
+        /// Findings.
+        /// </summary>
+        public FindingsClient Findings { get; }
 
         /// <summary>
         /// A2A management: peers, remote employees and employees offered as MCP tools.
@@ -268,6 +298,11 @@ namespace Armada.Client
         /// Freezes: placed, previewed and released.
         /// </summary>
         public FreezesClient Freezes { get; }
+
+        /// <summary>
+        /// Budgets: limits that people set on what work uses.
+        /// </summary>
+        public BudgetsClient Budgets { get; }
 
         /// <summary>
         /// Hiring: hires, previews and hire requests.
@@ -399,11 +434,6 @@ namespace Armada.Client
         /// Server API calls.
         /// </summary>
         public ServerClient Server { get; }
-
-        /// <summary>
-        /// Signals API calls.
-        /// </summary>
-        public SignalsClient Signals { get; }
 
         /// <summary>
         /// Skills API calls.
@@ -572,7 +602,13 @@ namespace Armada.Client
             AgentCards = new AgentCardsClient(_Transport);
             Manifest = new ManifestClient(_Transport);
             Lineages = new LineagesClient(_Transport);
+            Guards = new GuardsClient(_Transport);
             AgentTasks = new AgentTasksClient(_Transport);
+            Consults = new ConsultsClient(_Transport);
+            Messages = new MessagesClient(_Transport);
+            Escalations = new EscalationsClient(_Transport);
+            Disputes = new DisputesClient(_Transport);
+            Findings = new FindingsClient(_Transport);
             A2AManagement = new A2AManagementClient(_Transport);
             EmployeeInbox = new EmployeeInboxClient(_Transport);
             Reports = new ReportsClient(_Transport);
@@ -580,6 +616,7 @@ namespace Armada.Client
             StandingOrders = new StandingOrdersClient(_Transport);
             Wakes = new WakesClient(_Transport);
             Freezes = new FreezesClient(_Transport);
+            Budgets = new BudgetsClient(_Transport);
             Hiring = new HiringClient(_Transport);
             EmployeeTemplates = new EmployeeTemplatesClient(_Transport);
             Pipelines = new PipelinesClient(_Transport);
@@ -593,7 +630,6 @@ namespace Armada.Client
             Runbooks = new RunbooksClient(_Transport);
             RuntimeLogins = new RuntimeLoginsClient(_Transport);
             Server = new ServerClient(_Transport);
-            Signals = new SignalsClient(_Transport);
             Skills = new SkillsClient(_Transport);
             StageOutcomes = new StageOutcomesClient(_Transport);
             StageSubmissions = new StageSubmissionsClient(_Transport);

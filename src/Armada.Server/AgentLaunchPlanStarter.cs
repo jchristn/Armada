@@ -54,10 +54,10 @@ namespace Armada.Server
 
         #endregion
 
-        #region Private-Methods
+        #region Internal-Methods
 
-        // A shadow run never starts on a harness that cannot hold itself to reading.
-        private static void RequireReadOnly(IAgentRuntime runtime)
+        // A shadow run and a consult never start on a harness that cannot hold itself to reading.
+        internal static void RequireReadOnly(IAgentRuntime runtime)
         {
             if (runtime is RemoteAgentRuntime remote)
             {
@@ -71,8 +71,12 @@ namespace Armada.Server
                 return;
             }
 
-            throw new NotSupportedException(runtime.Name + " has no read-only mode, so it cannot run a shadow run.");
+            throw new NotSupportedException(runtime.Name + " has no read-only mode, so it cannot run a shadow run or answer a consult.");
         }
+
+        #endregion
+
+        #region Private-Methods
 
         private static void Configure(BaseAgentRuntime runtime, AgentLaunchPlan plan)
         {

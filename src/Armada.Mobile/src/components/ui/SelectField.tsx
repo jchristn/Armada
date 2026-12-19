@@ -73,6 +73,7 @@ export function SelectField({
         ) : null}
         <FlatList
           scrollEnabled={false}
+          initialNumToRender={Math.max(all.length, 1)}
           data={shown}
           keyExtractor={(o) => o.value || '__empty'}
           renderItem={({ item }) => {

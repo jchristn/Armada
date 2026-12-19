@@ -21,7 +21,7 @@ namespace Armada.Client
 
         private static readonly HashSet<string> _EntityEndpoints = new HashSet<string>(StringComparer.Ordinal)
         {
-            "fleets", "vessels", "captains", "missions", "voyages", "signals", "events", "docks", "merge-queue",
+            "fleets", "vessels", "captains", "missions", "voyages", "events", "docks", "merge-queue",
             "playbooks", "objectives", "releases", "environments", "deployments"
         };
 
@@ -39,7 +39,7 @@ namespace Armada.Client
         #region Public-Methods
 
         /// <summary>
-        /// Dashboard <c>getEntity</c>: GET /api/v1/{type}/{id} for the generic entity lookup (fleets, vessels, captains, missions, voyages, signals, events, docks, merge-queue, playbooks, objectives, releases, environments, deployments).
+        /// Dashboard <c>getEntity</c>: GET /api/v1/{type}/{id} for the generic entity lookup (fleets, vessels, captains, missions, voyages, events, docks, merge-queue, playbooks, objectives, releases, environments, deployments).
         /// </summary>
         /// <param name="type">Entity type, for example missions.</param>
         /// <param name="id">Entity id.</param>

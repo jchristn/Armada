@@ -173,13 +173,22 @@ namespace Armada.Helm
             HelpRow("captain stop <id|name>", "Recall a captain");
             HelpRow("captain remove <id|name>", "Remove a captain");
 
-            HelpHeading("Freezes");
+            HelpHeading("Freezes and guards");
             HelpRow("freeze tenant --cancel", "Stop all work and hold the rest");
             HelpRow("freeze <employee|subtree|lineage> <id>", "Hold part of the work (--reason, --cancel, --dry-run)");
             HelpRow("freeze list", "What is frozen and what it holds");
             HelpRow("unfreeze <id>", "Release a freeze; held work starts again");
+            HelpRow("unfreeze <id> --limit <n> | --close", "Settle a guard's freeze: go on up to a limit, or cancel the rest");
+            HelpRow("guard show", "Limits that stop runaway work, and where each comes from");
+            HelpRow("guard explain [guard]", "What a guard does and how much is used (--employee, --lineage)");
+            HelpRow("guard events", "What the guards stopped (--guard, --employee, --lineage)");
+            HelpRow("guard set <limit> <value>", "Change a limit (--off, --on, --default, --employee)");
+            HelpRow("budget set <scope> [id]", "Limit what work uses (--tokens, --cost or --allowance; --period; --action)");
+            HelpRow("budget list", "The budgets you set and how much is used");
+            HelpRow("budget clear <id>", "Remove a budget");
             HelpRow("lineage list", "What each piece of work caused");
             HelpRow("lineage show <id>", "Its missions and the freeze that holds it");
+            HelpRow("lineage retro <id>", "What it took, from start to close");
             HelpRow("a2a tasks [id]", "Work managers assigned to their reports (--status, --employee)");
 
             HelpHeading("Runtime logins (armada runtime-login ...)");
@@ -879,6 +888,21 @@ namespace Armada.Helm
                 freeze.AddCommand<FreezeCommand>("lineage")
                     .WithDescription("Freeze everything one piece of work caused");
             });
+            config.AddBranch("guard", guard =>
+            {
+                guard.SetDescription("The limits that stop agents from keeping each other busy");
+                guard.AddCommand<GuardShowCommand>("show")
+                    .WithDescription("Show every limit and where it comes from");
+                guard.AddCommand<GuardSetCommand>("set")
+                    .WithDescription("Change a limit for the tenant, or with --employee for an executive's team")
+                    .WithExample("guard", "set", "lineageWork", "400")
+                    .WithExample("guard", "set", "lineageWork", "--default");
+                guard.AddCommand<GuardEventsCommand>("events")
+                    .WithDescription("List guard trips, newest first");
+                guard.AddCommand<GuardExplainCommand>("explain")
+                    .WithDescription("Which limits apply, how much is used, and what happens at the limit")
+                    .WithExample("guard", "explain", "--lineage", "lin_abc123");
+            });
             config.AddBranch("lineage", lineage =>
             {
                 lineage.SetDescription("What one piece of work caused");
@@ -886,6 +910,36 @@ namespace Armada.Helm
                     .WithDescription("List lineages");
                 lineage.AddCommand<LineageShowCommand>("show")
                     .WithDescription("Show a lineage with its missions and the freeze that holds it");
+                lineage.AddCommand<LineageRetroCommand>("retro")
+                    .WithDescription("Show what a lineage took, from start to close");
+            });
+            config.AddBranch("budget", budget =>
+            {
+                budget.SetDescription("Limit what work uses; nothing is limited until you set one");
+                budget.AddCommand<BudgetListCommand>("list")
+                    .WithDescription("List the budgets people set, with how much is used");
+                budget.AddCommand<BudgetSetCommand>("set")
+                    .WithDescription("Set a budget, or change the limit of one that is there")
+                    .WithExample("budget", "set", "tenant", "--cost", "200", "--period", "month", "--action", "warn")
+                    .WithExample("budget", "set", "subtree", "emp_abc123", "--tokens", "5000000", "--period", "week", "--action", "freeze");
+                budget.AddCommand<BudgetClearCommand>("clear")
+                    .WithDescription("Remove a budget");
+            });
+            config.AddBranch("escalation", escalation =>
+            {
+                escalation.SetDescription("Questions employees could not settle");
+                escalation.AddCommand<EscalationListCommand>("list")
+                    .WithDescription("List escalations, or show one with its history");
+                escalation.AddCommand<EscalationAnswerCommand>("answer")
+                    .WithDescription("Answer an escalation");
+            });
+            config.AddBranch("dispute", dispute =>
+            {
+                dispute.SetDescription("Findings two employees disagree about");
+                dispute.AddCommand<DisputeListCommand>("list")
+                    .WithDescription("List disputes, or show both positions of one");
+                dispute.AddCommand<DisputeDecideCommand>("decide")
+                    .WithDescription("Decide a dispute");
             });
             config.AddBranch("remote", remote =>
             {
@@ -924,6 +978,35 @@ namespace Armada.Helm
                     .WithDescription("List wakes");
                 wake.AddCommand<WakeListCommand>("show")
                     .WithDescription("Show a wake");
+            });
+            config.AddBranch("consult", consult =>
+            {
+                consult.SetDescription("Questions employees ask each other");
+                consult.AddCommand<ConsultListCommand>("list")
+                    .WithDescription("List consults, newest first");
+                consult.AddCommand<ConsultShowCommand>("show")
+                    .WithDescription("Show a consult with its answer");
+            });
+            config.AddBranch("message", message =>
+            {
+                message.SetDescription("Messages to employees");
+                message.AddCommand<MessageSendCommand>("send")
+                    .WithDescription("Send a message to employees, or answer a thread")
+                    .WithExample("message", "send", "\"Hold the release until Friday\"", "--to", "Director", "--urgent");
+                message.AddCommand<MessageThreadCommand>("thread")
+                    .WithDescription("List threads, or show one with its messages");
+            });
+            config.AddBranch("finding", finding =>
+            {
+                finding.SetDescription("What employees found wrong with each other's work");
+                finding.AddCommand<FindingListCommand>("list")
+                    .WithDescription("List findings that are not closed; --all lists closed ones too");
+                finding.AddCommand<FindingShowCommand>("show")
+                    .WithDescription("Show a finding with its history");
+                finding.AddCommand<FindingDisposeCommand>("dispose")
+                    .WithDescription("Answer a finding: Fixed, Rejected, Deferred or Duplicate");
+                finding.AddCommand<FindingVerifyCommand>("verify")
+                    .WithDescription("Agree with the answer to a finding, or reopen it with --reopen");
             });
             config.AddCommand<UnfreezeCommand>("unfreeze")
                 .WithDescription("Release a freeze");

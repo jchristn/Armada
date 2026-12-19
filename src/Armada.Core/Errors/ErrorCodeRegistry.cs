@@ -190,16 +190,19 @@ namespace Armada.Core.Errors
             Refusal("PayloadTooLarge", "The body posted to a trigger is larger than 256 KiB.", "Send less, or send a link to the rest."),
             Refusal("TriggerDisabled", "The trigger is turned off.", "Turn it on, or send to another trigger."),
             Refusal("AuthorityNotHeld", "A trigger may name only authority its employee holds.", "Grant the authority to the employee first, or leave it out."),
-            Planned("NoLine", ErrorCodeKindEnum.Refusal, "The caller has no line to the employee it addressed.", "Go through the common manager the answer names.", "AG-7.5"),
-            Planned("DisputeDecided", ErrorCodeKindEnum.Refusal, "A manager already decided the finding.", "Follow the decision.", "AG-7.6"),
+            Refusal("NoLine", "The caller has no line to the employee it addressed.", "Go through the common manager the answer names."),
+            Refusal("ConsultUnsupported", "No captain that may run the employee can hold itself to reading, so it takes no consults.", "Give the employee a Claude Code or Codex captain, or send it a message."),
+            Refusal("ConsultReadOnly", "A turn that answers a consult called a tool that writes.", "Put what you found in the answer."),
+            Refusal("ThreadClosed", "The message thread is closed.", "Start a new thread."),
+            Refusal("DisputeDecided", "A manager already decided the finding.", "Follow the decision."),
             Planned("ReleaseBlocked", ErrorCodeKindEnum.Refusal, "A release precondition does not hold. The answer names the condition.", "Fix the condition named, or ask the person who can.", "AG-8.38"),
             Wait("WaitingForApprover", "The person who asked could not do the act, so it waits for somebody who can.", "Ask one of the approvers the proposal names."),
             Wait("NoCaptainInAllowedSet", "No captain the employee is allowed to use can take the work.", "Restart the mission with a captain you choose, or dispatch it again after widening the allowed captains."),
             Wait("LoginSignedOut", "The login of every captain that could run the work is signed out, expired or unreachable.", "Sign the login in again, or verify it."),
             Wait("DispatchParallelLimit", "The employee that dispatched the work already runs as much work as its Dispatch authority allows at once.", "Wait. It starts when one of the employee's voyages or missions finishes, or raise the parallel limit."),
             Wait("AllowanceExhausted", "The vendor allowance of every captain that could run the work is used up.", "Wait for the reset, or add a captain on another login."),
-            Planned("AwaitingAmendment", ErrorCodeKindEnum.Wait, "The work waits for a change to the plan.", "Wait. It starts by itself.", "AG-7.3"),
-            Planned("AwaitingAnswer", ErrorCodeKindEnum.Wait, "The work waits for the answer to an escalation.", "Answer the escalation.", "AG-7.7")
+            Wait("AwaitingAmendment", "The work waits for a change to the plan.", "Wait. It starts when the finding about the plan is answered."),
+            Wait("AwaitingAnswer", "The work waits for the answer to an escalation.", "Answer the escalation.")
         };
 
         private static readonly Dictionary<string, ErrorCodeEntry> _ByCode = Entries.ToDictionary(e => e.Code, StringComparer.Ordinal);

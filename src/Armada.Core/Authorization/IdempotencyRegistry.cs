@@ -34,7 +34,12 @@ namespace Armada.Core.Authorization
             Stores("POST /api/v1/conversations/{id}/actions");
             Stores("POST /api/v1/conversations/{id}/proposals/{pid}/approve");
             Stores("POST /api/v1/conversations/{id}/proposals/{pid}/reject");
+            Stores("POST /api/v1/messages");
             Stores("POST /api/v1/inbox/{id}/answer");
+            Stores("POST /api/v1/inbox/dismiss");
+            Stores("POST /api/v1/escalations/{id}/answer");
+            Stores("POST /api/v1/escalations/{id}/pass-up");
+            Stores("POST /api/v1/disputes/{id}/decide");
             Stores("POST /api/v1/inbox/{id}/snooze");
             Stores("POST /api/v1/cli-permissions/requests/{id}/decide");
             Stores("POST /api/v1/cli-permissions/rules");
@@ -65,6 +70,7 @@ namespace Armada.Core.Authorization
             Stores("POST /api/v1/captains/{id}/unquarantine");
             Stores("POST /api/v1/captains/{id}/stop");
             Stores("POST /api/v1/freezes");
+            Stores("POST /api/v1/budgets");
             Stores("POST /api/v1/employees/hire");
             Stores("POST /api/v1/hire-requests/{id}/approve");
             Stores("POST /api/v1/hire-requests/{id}/deny");
@@ -78,6 +84,9 @@ namespace Armada.Core.Authorization
             None("POST /api/v1/standing-orders/{id}/pause", "Pausing a paused order again leaves it as it is.");
             None("POST /api/v1/standing-orders/{id}/resume", "Resuming an active order again leaves it as it is.");
             Stores("POST /api/v1/lineages/{id}/close");
+            Stores("POST /api/v1/findings/{id}/dispose");
+            Stores("POST /api/v1/findings/{id}/verify");
+            Stores("POST /api/v1/findings/{id}/reopen");
             Stores("POST /api/v1/employees/{id}/authority");
             Stores("POST /api/v1/employees/{id}/retune");
             Stores("POST /api/v1/employees/{id}/trials");
@@ -153,7 +162,6 @@ namespace Armada.Core.Authorization
             Stores("POST /api/v1/releases/{id}/refresh");
             Stores("POST /api/v1/runbooks");
             Stores("POST /api/v1/runbooks/{id}/executions");
-            Stores("POST /api/v1/signals");
             Stores("POST /api/v1/skills");
             Stores("POST /api/v1/team-connections");
             Stores("POST /api/v1/a2a/peers");
@@ -270,7 +278,6 @@ namespace Armada.Core.Authorization
             Stores("cancel_voyage");
             Stores("repair_dock");
             Stores("unstick_dock");
-            Stores("send_signal");
             Stores("enqueue_merge");
             Stores("cancel_merge");
             Stores("process_merge_entry");
@@ -318,6 +325,15 @@ namespace Armada.Core.Authorization
             Stores("assign_work");
             Stores("scaffold_vessel");
             Stores("create_standing_order");
+            Stores("consult_employee");
+            Stores("send_message");
+            Stores("escalate");
+            Stores("answer_escalation");
+            Stores("decide_dispute");
+            Stores("file_finding");
+            Stores("dispose_finding");
+            Stores("verify_finding");
+            Stores("armada_amend_plan");
             Stores("deny_deployment");
             None("stop_server", "It stops or replaces the Admiral, which could then not answer a repeat.");
         }

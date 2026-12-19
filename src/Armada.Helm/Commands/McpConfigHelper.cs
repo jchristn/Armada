@@ -1103,11 +1103,10 @@ namespace Armada.Helm.Commands
                 - **Mission** - An atomic work unit assigned to a captain
                 - **Voyage** - A batch of related missions dispatched together
                 - **Dock** - A git worktree where a captain does its work
-                - **Signal** - A message between the user/admiral and a captain
 
                 ## ID Prefixes
 
-                All entity IDs have prefixes: `flt_` (fleet), `vsl_` (vessel), `cpt_` (captain), `msn_` (mission), `vyg_` (voyage), `dck_` (dock), `sig_` (signal), `mrg_` (merge entry).
+                All entity IDs have prefixes: `flt_` (fleet), `vsl_` (vessel), `cpt_` (captain), `msn_` (mission), `vyg_` (voyage), `dck_` (dock), `mrg_` (merge entry).
 
                 ## How to Behave
 
@@ -1154,7 +1153,7 @@ namespace Armada.Helm.Commands
 
                 - When the user asks about Armada state or operations, prefer Armada MCP tools over shell commands or local file inspection.
                 - Start with `status` for broad "what is happening?" questions.
-                - Use `enumerate` to browse fleets, vessels, captains, missions, voyages, docks, signals, events, merge queue entries, employees, prompt templates, and pipelines.
+                - Use `enumerate` to browse fleets, vessels, captains, missions, voyages, docks, events, merge queue entries, employees, prompt templates, and pipelines.
                 - Use `voyage_status` and `mission_status` for status checks.
                 - Use `get_mission_log`, `get_captain_log`, and `get_mission_diff` when investigating progress or failures.
                 - Confirm destructive actions before deleting, purging, cancelling, stopping captains, or stopping the server.
@@ -1174,7 +1173,6 @@ namespace Armada.Helm.Commands
                 - `msn_` mission
                 - `vyg_` voyage
                 - `dck_` dock
-                - `sig_` signal
                 - `mrg_` merge queue entry
                 """;
         }
@@ -1190,7 +1188,7 @@ namespace Armada.Helm.Commands
 
                 - When the user asks about Armada state or operations, prefer Armada MCP tools over shell commands or local file inspection.
                 - Start with `status` for broad "what is happening?" questions.
-                - Use `enumerate` to browse fleets, vessels, captains, missions, voyages, docks, signals, events, merge queue entries, employees, prompt templates, and pipelines.
+                - Use `enumerate` to browse fleets, vessels, captains, missions, voyages, docks, events, merge queue entries, employees, prompt templates, and pipelines.
                 - Use `voyage_status` and `mission_status` for status checks.
                 - Use `get_mission_log`, `get_captain_log`, and `get_mission_diff` when investigating progress or failures.
                 - Confirm destructive actions before deleting, purging, cancelling, stopping captains, or stopping the server.
@@ -1210,7 +1208,6 @@ namespace Armada.Helm.Commands
                 - `msn_` mission
                 - `vyg_` voyage
                 - `dck_` dock
-                - `sig_` signal
                 - `mrg_` merge queue entry
                 """;
         }

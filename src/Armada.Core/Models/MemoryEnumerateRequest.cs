@@ -138,9 +138,6 @@ namespace Armada.Core.Models
             request.VoyageId = query.VoyageId;
             request.MissionId = query.MissionId;
             request.EventType = query.EventType;
-            request.SignalType = query.SignalType;
-            request.ToCaptainId = query.ToCaptainId;
-            request.UnreadOnly = query.UnreadOnly;
             request.UserId = query.UserId;
             request.TenantId = query.TenantId;
             return request;

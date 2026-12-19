@@ -18,7 +18,7 @@ import { elapsed, humanize } from './presentation';
 export function statusTone(status: string): Tone {
   if (['Complete', 'Landed', 'Passed'].includes(status)) return 'ok';
   if (['Failed', 'LandingFailed', 'Quarantined'].includes(status)) return 'error';
-  if (['Review', 'WaitingForApproval', 'Blocked', 'Stalled', 'Stopping', 'Frozen'].includes(status)) return 'warn';
+  if (['Review', 'WaitingForApproval', 'AwaitingAnswer', 'AwaitingAmendment', 'Blocked', 'Stalled', 'Stopping', 'Frozen'].includes(status)) return 'warn';
   if (['Cancelled', 'Idle', 'Pending', 'Queued', 'Open', 'Retired'].includes(status)) return 'muted';
   return 'info';
 }

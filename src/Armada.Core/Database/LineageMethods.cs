@@ -21,7 +21,14 @@ namespace Armada.Core.Database
 
         private static readonly string _Unfinished = "(EXISTS (SELECT 1 FROM missions m WHERE m.lineage_id = l.id AND m.status IN (" + _UnfinishedStatuses + "))"
             + " OR EXISTS (SELECT 1 FROM voyages v WHERE v.lineage_id = l.id AND v.status IN ('Open', 'InProgress', 'Building'))"
+            + " OR EXISTS (SELECT 1 FROM escalations e WHERE e.lineage_id = l.id AND e.state = 'Open')"
+            + " OR EXISTS (SELECT 1 FROM disputes d WHERE d.lineage_id = l.id AND d.state = 'Open')"
             + " OR EXISTS (SELECT 1 FROM lineages c WHERE c.caused_by_lineage_id = l.id AND c.state <> 'Closed'))";
+
+        // A finding somebody still has to answer or decide keeps a lineage from closing by itself. One in work that failed or
+        // was cancelled has nobody left to answer it. A person can always close the lineage.
+        private const string _HeldByFinding = "EXISTS (SELECT 1 FROM findings f WHERE f.lineage_id = l.id AND (f.state = 'Disputed' OR (f.severity = 'Blocking' AND f.state IN ('Open', 'Reopened')"
+            + " AND NOT EXISTS (SELECT 1 FROM voyages w WHERE w.id = f.voyage_id AND w.status IN ('Failed', 'Cancelled')))))";
 
         private readonly BlackBoxSqlDialect _Sql;
 
@@ -175,6 +182,27 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public Task<List<string>> EnumerateUnfinishedMissionsAsync(string id, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(id)) throw new ArgumentNullException(nameof(id));
+            return _Sql.QueryAsync("SELECT id FROM missions WHERE lineage_id = @id AND status IN (" + _UnfinishedStatuses + ") ORDER BY created_utc, id;", cmd => _Sql.Add(cmd, "@id", id), reader => reader["id"].ToString()!, token);
+        }
+
+        /// <inheritdoc />
+        public async Task<int> CancelVoyagesAsync(string id, DateTime nowUtc, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(id)) throw new ArgumentNullException(nameof(id));
+            int changed = 0;
+            await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) => changed = await _Sql.ExecuteAsync(conn, tx,
+                "UPDATE voyages SET status = 'Cancelled', completed_utc = @now, last_update_utc = @now WHERE lineage_id = @id AND status IN ('Open', 'InProgress', 'Building');", cmd =>
+                {
+                    _Sql.Add(cmd, "@id", id);
+                    _Sql.AddDate(cmd, "@now", nowUtc);
+                }, token).ConfigureAwait(false), token).ConfigureAwait(false);
+            return changed;
+        }
+
+        /// <inheritdoc />
         public Task<List<string>> SetFrozenAsync(string rootLineageId, bool frozen, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(rootLineageId)) throw new ArgumentNullException(nameof(rootLineageId));
@@ -185,7 +213,7 @@ namespace Armada.Core.Database
         /// <inheritdoc />
         public Task<List<Lineage>> EnumerateFinishedAsync(DateTime quietSinceUtc, int limit, CancellationToken token = default)
         {
-            return ReadManyAsync("WHERE l.state = 'Open' AND l.last_activity_utc < @quiet AND NOT " + _Unfinished, " ORDER BY l.created_utc, l.id" + _Sql.Page(0, limit),
+            return ReadManyAsync("WHERE l.state = 'Open' AND l.last_activity_utc < @quiet AND NOT " + _Unfinished + " AND NOT " + _HeldByFinding, " ORDER BY l.created_utc, l.id" + _Sql.Page(0, limit),
                 cmd => _Sql.AddDate(cmd, "@quiet", quietSinceUtc), token);
         }
 
@@ -223,6 +251,13 @@ namespace Armada.Core.Database
             }
 
             return ids;
+        }
+
+        /// <inheritdoc />
+        public Task<List<string>> EnumerateIdsUnderRootAsync(string rootLineageId, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(rootLineageId)) throw new ArgumentNullException(nameof(rootLineageId));
+            return _Sql.QueryAsync("SELECT id FROM lineages WHERE root_lineage_id = @root ORDER BY id;", cmd => _Sql.Add(cmd, "@root", rootLineageId), reader => reader["id"].ToString()!, token);
         }
 
         /// <inheritdoc />

@@ -52,9 +52,24 @@ namespace Armada.Core.Database
             "employee_id", "revision_id", "duty", "executive_id", "objective_id", "lineage_id"
         };
 
+        /// <summary>
+        /// Tenant and user of a record about a mission, as insert values: what the record says, else the mission's. Without them
+        /// the people of the tenant would not see it.
+        /// </summary>
+        internal const string OwnerValues = "COALESCE(@own_tenant, (SELECT tenant_id FROM missions WHERE id = @attr_mission)), COALESCE(@own_user, (SELECT user_id FROM missions WHERE id = @attr_mission))";
+
         #endregion
 
         #region Internal-Methods
+
+        /// <summary>
+        /// Adds the parameters of <see cref="OwnerValues"/>, beside those of <see cref="Bind"/>.
+        /// </summary>
+        internal static void BindOwner(DbCommand command, string? tenantId, string? userId)
+        {
+            AddText(command, "@own_tenant", tenantId);
+            AddText(command, "@own_user", userId);
+        }
 
         /// <summary>
         /// The columns as the tail of an insert's column list, with a leading comma.

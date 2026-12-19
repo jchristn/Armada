@@ -317,6 +317,9 @@ namespace Armada.Core.Services
                     Summary = "Freeze " + hold.FreezeId + " holds this mission" + (String.IsNullOrWhiteSpace(hold.Reason) ? "." : ": " + hold.Reason!.Trim().TrimEnd('.') + ".") + " It starts when the freeze is released."
                 });
 
+            MissionAssignmentBlocker? amendment = await _Context.PlanAmendments.FindHoldAsync(mission, token).ConfigureAwait(false);
+            if (amendment != null) return new ReadinessAdmissionOutcome(amendment);
+
             if (!String.IsNullOrEmpty(mission.DependsOnMissionId))
             {
                 Mission? dependency = await _Database.Missions.ReadAsync(mission.DependsOnMissionId, token).ConfigureAwait(false);

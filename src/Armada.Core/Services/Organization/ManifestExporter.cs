@@ -19,6 +19,7 @@ namespace Armada.Core.Services.Organization
 
         private readonly DatabaseDriver _Database;
         private readonly ManifestDirectoryServices _Directory;
+        private readonly ManifestWorkPlanner _Work;
 
         #endregion
 
@@ -28,6 +29,7 @@ namespace Armada.Core.Services.Organization
         {
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _Directory = directory ?? throw new ArgumentNullException(nameof(directory));
+            _Work = new ManifestWorkPlanner(database);
         }
 
         #endregion
@@ -61,6 +63,7 @@ namespace Armada.Core.Services.Organization
                     export.Notes.Add(employee.Name + " is written at the top of a tree: its manager " + manager.Name + " is outside what was exported.");
                 ManifestEmployee entry = await EntryAsync(employee, managerName, context, token).ConfigureAwait(false);
                 await AddDirectoryFieldsAsync(entry, employee, skills, export, token).ConfigureAwait(false);
+                await _Work.ExportAsync(entry, employee, context, export, token).ConfigureAwait(false);
                 manifest.Employees.Add(entry);
             }
 

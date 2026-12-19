@@ -654,7 +654,9 @@ export type MissionStatus =
   | 'LandingFailed'
   | 'Cancelled'
   | 'Blocked'
-  | 'WaitingForApproval';
+  | 'WaitingForApproval'
+  | 'AwaitingAnswer'
+  | 'AwaitingAmendment';
 
 /** Wire values of VoyageStatusEnum. */
 /** Building: the voyage's missions are still being written; none starts until it is Open. */
@@ -904,6 +906,7 @@ export type MissionAssignmentBlockerReason =
   | 'ParentNotFinished'
   | 'SliceParallelLimit'
   | 'SliceOverlap'
+  | 'AwaitingAmendment'
   | 'NoCaptainInAllowedSet'
   | 'LoginSignedOut'
   | 'AllowanceExhausted'
@@ -1329,7 +1332,7 @@ export interface VoyageProgress {
 
 /** Why a stage keeps its voyage from finishing (R17-6.1). */
 export type VoyageBlockerReason =
-  | 'WaitingForCapacity' | 'WaitingOnDependency' | 'HeldForReview' | 'WaitingForApproval' | 'AwaitingLanding' | 'LandingInProgress' | 'LandingFailed'
+  | 'WaitingForCapacity' | 'WaitingOnDependency' | 'HeldForReview' | 'WaitingForApproval' | 'AwaitingAnswer' | 'AwaitingAmendment' | 'AwaitingLanding' | 'LandingInProgress' | 'LandingFailed'
   | 'BackingOff' | 'OverBudget' | 'PausedForPerson' | 'RecoveryPending' | 'NoEligibleCaptain' | 'Unknown';
 
 /** A suggested action for a voyage blocker; each names an existing mission endpoint. */
@@ -2215,6 +2218,24 @@ export interface InboxItem {
   expiresUtc?: string | null;
   /** model_alert items: the scorecard alert with its suggested actions (Armada.Core.Models.ModelAlert). */
   modelAlert?: ModelAlert | null;
+  /** The employee that asks or whose work it is. */
+  employeeId?: string | null;
+  /** Name of that employee. */
+  askedBy?: string | null;
+  /** What the one who asks recommends, as written. */
+  recommendation?: string | null;
+  /** What waits until it is answered, in English; waitsKey is the same text as a catalog key. */
+  waits?: string;
+  waitsKey?: string;
+  lineageId?: string | null;
+  /** Items with the same key show as one group. */
+  groupKey?: string | null;
+  /** Whether the items of its group can be answered together with the same option. */
+  groupAnswer?: boolean;
+  /** escalation items: the question with its context and options. */
+  escalation?: Escalation | null;
+  /** dispute items: both positions. */
+  dispute?: Dispute | null;
   href: string;
 }
 
@@ -2982,17 +3003,6 @@ export interface MergeEntry {
   completedUtc: string | null;
 }
 
-export interface Signal {
-  id: string;
-  tenantId: string | null;
-  fromCaptainId: string | null;
-  toCaptainId: string | null;
-  type: string;
-  payload: string | null;
-  read: boolean;
-  createdUtc: string;
-}
-
 export interface Dock {
   id: string;
   tenantId: string | null;
@@ -3465,12 +3475,6 @@ export interface VoyageCreateRequest {
 
 export interface TransitionRequest {
   status: string;
-}
-
-export interface SendSignalRequest {
-  toCaptainId?: string;
-  type: string;
-  payload?: string;
 }
 
 export type CaptainSelectionStrategy = 'FirstAvailable' | 'MostRemainingAllowance' | 'MostUsedAllowance' | 'Fastest';
@@ -4014,7 +4018,7 @@ export interface StageSpeedReport {
   computedUtc: string;
 }
 
-export type EntityType = 'fleets' | 'vessels' | 'captains' | 'missions' | 'voyages' | 'signals' | 'events' | 'docks' | 'merge-queue' | 'employees' | 'prompt-templates' | 'pipelines' | 'playbooks' | 'releases' | 'environments' | 'deployments' | 'incidents' | 'runbooks';
+export type EntityType = 'fleets' | 'vessels' | 'captains' | 'missions' | 'voyages' | 'events' | 'docks' | 'merge-queue' | 'employees' | 'prompt-templates' | 'pipelines' | 'playbooks' | 'releases' | 'environments' | 'deployments' | 'incidents' | 'runbooks';
 
 export type HarborConnectionStatus = 'Unknown' | 'Connected' | 'Degraded' | 'Disconnected';
 
@@ -5035,6 +5039,8 @@ export interface InboxItemDetail {
   kind: string;
   options: InboxOption[];
   proposal?: Proposal | null;
+  escalation?: Escalation | null;
+  dispute?: Dispute | null;
   /** Name of the peer whose task waits for this answer, or null when no peer does. */
   waitingPeerName?: string | null;
 }
@@ -7276,8 +7282,10 @@ export type LineageState = 'Open' | 'Frozen' | 'Closed';
 export type FreezeScope = 'Employee' | 'Subtree' | 'Lineage' | 'Tenant' | 'Server';
 export type FreezeState = 'Active' | 'Released';
 export type FreezePlacer = 'Person' | 'Manager' | 'Guard';
-export type GuardName = 'LineageWork' | 'LineageAge' | 'RootsOpened' | 'RunsPerDay' | 'DelegationDepth' | 'RetuneInterval' | 'RetuneOscillation' | 'ShadowReplays' | 'TreeDepth' | 'Span' | 'Headcount' | 'HireRate' | 'WakeRate' | 'FanOutWidth' | 'HopLimit';
+export type GuardName = 'LineageWork' | 'LineageAge' | 'RootsOpened' | 'RunsPerDay' | 'DelegationDepth' | 'RetuneInterval' | 'RetuneOscillation' | 'ShadowReplays' | 'HopLimit' | 'ConsultStack' | 'ConsultTime' | 'ThreadSize' | 'SendRate' | 'TreeDepth' | 'Span' | 'Headcount' | 'HireRate' | 'FanOutWidth' | 'RepeatEscalation' | 'ReviewRounds' | 'NoProgress' | 'PingPong' | 'WakeRate' | 'EscalationServiceTime' | 'ReEscalation' | 'InboundPeerRate' | 'Budget';
 export type FreezableWorkKind = 'Mission' | 'Turn' | 'CheckRun' | 'FleetActionRun' | 'BatteryRun';
+export type GuardAction = 'Refuse' | 'FreezeLineage' | 'FreezeOrganization' | 'RequestApproval' | 'Skip' | 'Escalate' | 'Stop' | 'FreezeThread' | 'CloseThread' | 'ReturnOpen' | 'FreezeScope' | 'Warn';
+export type GuardLimitScope = 'Server' | 'Tenant' | 'Subtree' | 'Lineage';
 
 /** A person that a lineage runs for. */
 export interface LineagePerson {
@@ -7342,7 +7350,9 @@ export interface GuardEvent {
   id: string;
   tenantId: string | null;
   guard: GuardName;
-  action: 'Refuse' | 'FreezeLineage' | 'FreezeOrganization' | 'RequestApproval';
+  action: GuardAction;
+  /** Budget that was used up, when the guard is Budget. */
+  budgetId: string | null;
   lineageId: string | null;
   rootLineageId: string | null;
   employeeId: string | null;
@@ -7350,7 +7360,99 @@ export interface GuardEvent {
   limit: number;
   used: number;
   detail: string;
+  /** What the two employees exchanged messages about, for a guard that counts by subject. */
+  subject: string | null;
+  otherEmployeeId: string | null;
+  escalationId: string | null;
+  /** The acts that led to the trip, the root first. */
+  chain: GuardAct[];
   createdUtc: string;
+}
+
+/** One act in the chain that led to a guard trip. */
+export interface GuardAct {
+  kind: 'Lineage' | 'Mission' | 'Turn';
+  id: string;
+  title: string;
+  employeeId: string | null;
+  hop: number | null;
+  createdUtc: string;
+}
+
+/** A limit as it applies to one subject, and where it comes from. */
+export interface GuardLimitInForce {
+  setting: string;
+  unit: string;
+  enabled: boolean;
+  limit: number;
+  source: GuardLimitScope;
+  sourceId: string | null;
+  used: number | null;
+}
+
+/** What a guard counts, what it does, and the limits that apply. */
+export interface GuardExplanation {
+  guard: GuardName;
+  counts: string;
+  action: GuardAction;
+  escalates: boolean;
+  tripsAtLimit: boolean;
+  advice: string;
+  limits: GuardLimitInForce[];
+}
+
+export interface GuardsInForce {
+  employeeId: string | null;
+  lineageId: string | null;
+  guards: GuardExplanation[];
+}
+
+/** A limit that a person set for a tenant, a team or one lineage. */
+export interface GuardLimit {
+  tenantId: string;
+  scope: GuardLimitScope;
+  scopeId: string;
+  setting: string;
+  enabled: boolean;
+  limit: number;
+  setByUserId: string | null;
+  setUtc: string;
+}
+
+/** The server's limits and what was set over them. */
+export interface GuardTable {
+  server: GuardExplanation[];
+  set: GuardLimit[];
+  /** True on a hosted server, where a tenant may only be stricter. */
+  stricterOnly: boolean;
+}
+
+export interface GuardSetRequest {
+  setting: string;
+  limit?: number | null;
+  enabled?: boolean | null;
+  employeeId?: string | null;
+}
+
+export interface GuardSubject {
+  guard?: GuardName | null;
+  employeeId?: string | null;
+  lineageId?: string | null;
+}
+
+export interface GuardEventQuery extends PageParams {
+  guard?: GuardName | null;
+  employeeId?: string | null;
+  lineageId?: string | null;
+  rootLineageId?: string | null;
+  freezeId?: string | null;
+}
+
+/** How a freeze is settled. `limit` and `CloseLineage` are for a lineage that a guard froze. */
+export interface FreezeReleaseRequest {
+  reason?: string | null;
+  action?: 'Release' | 'CloseLineage';
+  limit?: number | null;
 }
 
 export interface LineageDetail {
@@ -7540,11 +7642,328 @@ export interface WakeQuery extends PageParams {
   lineageId?: string | null;
 }
 
+// ==================== Consults and messages (2.0.0) ====================
+/** Where a consult stands. Unanswered: the consult time ran out. */
+export type ConsultState = 'Queued' | 'Running' | 'Answered' | 'Unanswered' | 'Failed' | 'Cancelled';
+
+/** A question one employee asked another with the MCP tool consult_employee, answered in a read-only turn. */
+export interface Consult {
+  id: string;
+  tenantId: string | null;
+  state: ConsultState;
+  askerEmployeeId: string;
+  askerName: string | null;
+  /** Name of the employee that answers. */
+  employeeName: string | null;
+  askerUserId: string | null;
+  askerConversationId: string | null;
+  askerTurnId: string | null;
+  askerMissionId: string | null;
+  questionText: string;
+  references: string[];
+  /** The consult whose answerer asked this one. */
+  parentConsultId: string | null;
+  depth: number;
+  hop: number;
+  taskId: string | null;
+  /** The answerer's turn. */
+  turnId: string | null;
+  answerText: string | null;
+  /** Why there is no answer. */
+  errorText: string | null;
+  inboxItemId: string | null;
+  /** When the asker stopped waiting, so that the answer comes as a ticket. */
+  ticketedUtc: string | null;
+  /** The employee that answers. */
+  employeeId: string | null;
+  revisionId: string | null;
+  executiveId: string | null;
+  lineageId: string | null;
+  objectiveId: string | null;
+  duty: Duty | null;
+  triggerKind: string | null;
+  loginId: string | null;
+  createdUtc: string;
+  startedUtc: string | null;
+  completedUtc: string | null;
+  lastUpdateUtc: string;
+}
+
+export interface ConsultQuery extends PageParams {
+  order?: 'CreatedAscending' | 'CreatedDescending';
+  createdAfter?: string | null;
+  createdBefore?: string | null;
+  status?: ConsultState | null;
+  /** Employee that asked or answered. */
+  employeeId?: string | null;
+  lineageId?: string | null;
+  parentConsultId?: string | null;
+}
+
+/** Urgent wakes the recipient; Normal waits for its next turn. */
+export type InboxUrgency = 'Normal' | 'Urgent';
+
+export type MessageThreadState = 'Open' | 'Frozen' | 'Closed';
+
+/** A thread of messages between employees and people. */
+export interface MessageThread {
+  id: string;
+  tenantId: string | null;
+  subject: string;
+  state: MessageThreadState;
+  closedReason: string | null;
+  messageCount: number;
+  /** Null when a person started it. */
+  createdByEmployeeId: string | null;
+  createdByUserId: string | null;
+  lineageId: string | null;
+  createdUtc: string;
+  lastMessageUtc: string;
+  lastUpdateUtc: string;
+}
+
+/** One recipient of a message: an employee or a person. */
+export interface AgentMessageRecipient {
+  id: string;
+  messageId: string;
+  employeeId: string | null;
+  userId: string | null;
+  name: string | null;
+  inboxItemId: string | null;
+  /** When a turn of the employee took it up. */
+  deliveredUtc: string | null;
+}
+
+/** A message from an employee or a person. */
+export interface AgentMessage {
+  id: string;
+  tenantId: string | null;
+  messageThreadId: string;
+  sequence: number;
+  /** Null when a person sent it. */
+  senderEmployeeId: string | null;
+  senderUserId: string | null;
+  senderName: string | null;
+  subject: string | null;
+  bodyText: string;
+  urgency: InboxUrgency;
+  hop: number;
+  recipients: AgentMessageRecipient[];
+  employeeId: string | null;
+  revisionId: string | null;
+  executiveId: string | null;
+  lineageId: string | null;
+  objectiveId: string | null;
+  duty: Duty | null;
+  triggerKind: string | null;
+  loginId: string | null;
+  createdUtc: string;
+}
+
+export interface MessageSendRequest {
+  /** Employees by ID, name or handle. Leave it out in an answer to reach everybody else in the thread. */
+  to?: string[] | null;
+  messageThreadId?: string | null;
+  subject?: string | null;
+  body: string;
+  urgency?: InboxUrgency;
+}
+
+/** A thread with its messages, oldest first, at most the latest 200. */
+export interface MessageThreadDetail {
+  thread: MessageThread;
+  messages: AgentMessage[];
+}
+
+export interface AgentMessageQuery extends PageParams {
+  order?: 'CreatedAscending' | 'CreatedDescending';
+  createdAfter?: string | null;
+  createdBefore?: string | null;
+  messageThreadId?: string | null;
+  /** Employee that sent or got it. */
+  employeeId?: string | null;
+  urgency?: InboxUrgency | null;
+  lineageId?: string | null;
+}
+
+export interface MessageThreadQuery extends PageParams {
+  order?: 'CreatedAscending' | 'CreatedDescending';
+  createdAfter?: string | null;
+  createdBefore?: string | null;
+  status?: MessageThreadState | null;
+  /** Employee that takes part in it. */
+  employeeId?: string | null;
+  lineageId?: string | null;
+}
+
 // ==================== Agent tasks (2.0.0) ====================
 /** The states of a task, as A2A names them. */
+/** Who holds an escalation or a dispute (Armada.Core.Enums.EscalationLevelEnum). */
+export type EscalationLevel = 'Manager' | 'Executive' | 'Person';
+
+export type EscalationState = 'Open' | 'Answered' | 'Cancelled';
+
+export type EscalationSeverity = 'Normal' | 'High' | 'Critical';
+
+export type EscalationStepKind = 'Raised' | 'RaisedAgain' | 'SkippedLevel' | 'PassedUp' | 'TimedOut' | 'Answered' | 'Cancelled';
+
+/** One choice of an escalation. Its number is its place in the list, from 1. */
+export interface EscalationOption {
+  label: string;
+  detail?: string | null;
+}
+
+/** A question an employee could not settle (Armada.Core.Models.Escalation). */
+export interface Escalation {
+  id: string;
+  tenantId?: string | null;
+  state: EscalationState;
+  question: string;
+  context?: string | null;
+  options: EscalationOption[];
+  /** Number of the option the employee recommends. */
+  recommendation?: number | null;
+  severity: EscalationSeverity;
+  /** Whether the work that raised it waits for the answer. */
+  blocking: boolean;
+  language?: string | null;
+  level: EscalationLevel;
+  /** The manager that holds it, or null when a person does. */
+  holderEmployeeId?: string | null;
+  heldSinceUtc: string;
+  missionId?: string | null;
+  voyageId?: string | null;
+  conversationId?: string | null;
+  turnId?: string | null;
+  userId?: string | null;
+  questionKey?: string;
+  answerOption?: number | null;
+  answerText?: string | null;
+  answeredByEmployeeId?: string | null;
+  answeredByUserId?: string | null;
+  answeredUtc?: string | null;
+  createdUtc: string;
+  lastUpdateUtc: string;
+  /** The employee that raised it. */
+  employeeId?: string | null;
+  revisionId?: string | null;
+  executiveId?: string | null;
+  lineageId?: string | null;
+  objectiveId?: string | null;
+  duty?: string | null;
+  triggerKind?: string | null;
+  loginId?: string | null;
+}
+
+export interface EscalationStep {
+  id: string;
+  escalationId: string;
+  step: EscalationStepKind;
+  byEmployeeId?: string | null;
+  byUserId?: string | null;
+  toEmployeeId?: string | null;
+  text?: string | null;
+  createdUtc: string;
+}
+
+export interface EscalationDetail {
+  escalation: Escalation;
+  steps: EscalationStep[];
+}
+
+export interface EscalationQuery extends PageParams {
+  status?: EscalationState | null;
+  level?: EscalationLevel | null;
+  employeeId?: string | null;
+  lineageId?: string | null;
+  voyageId?: string | null;
+  missionId?: string | null;
+}
+
+export interface EscalationAnswerRequest {
+  option?: number | null;
+  answer?: string | null;
+}
+
+export interface EscalationPassUpRequest {
+  reason: string;
+  question?: string | null;
+  options?: EscalationOption[] | null;
+  recommendation?: number | null;
+  language?: string | null;
+}
+
+export type DisputeState = 'Open' | 'Decided' | 'Cancelled';
+
+export type DisputeDecision = 'Uphold' | 'Overrule' | 'AmendPlan' | 'AmendSpecification' | 'Escalate';
+
+export interface DisputePosition {
+  employeeId?: string | null;
+  text: string;
+  evidence?: string | null;
+}
+
+/** A finding two employees disagree about; its id is the id of the finding (Armada.Core.Models.Dispute). */
+export interface Dispute {
+  id: string;
+  tenantId?: string | null;
+  state: DisputeState;
+  subject: string;
+  blocking: boolean;
+  /** The one who raised the finding. */
+  author: DisputePosition;
+  /** The one who rejects it. */
+  addressee: DisputePosition;
+  level: EscalationLevel;
+  holderEmployeeId?: string | null;
+  heldSinceUtc: string;
+  missionId?: string | null;
+  voyageId?: string | null;
+  userId?: string | null;
+  findingKey?: string | null;
+  decision?: DisputeDecision | null;
+  decisionReason?: string | null;
+  decidedByEmployeeId?: string | null;
+  decidedByUserId?: string | null;
+  decidedUtc?: string | null;
+  createdUtc: string;
+  lastUpdateUtc: string;
+  employeeId?: string | null;
+  revisionId?: string | null;
+  executiveId?: string | null;
+  lineageId?: string | null;
+  objectiveId?: string | null;
+  duty?: string | null;
+  triggerKind?: string | null;
+  loginId?: string | null;
+}
+
+export interface DisputeQuery extends PageParams {
+  status?: DisputeState | null;
+  level?: EscalationLevel | null;
+  employeeId?: string | null;
+  lineageId?: string | null;
+  voyageId?: string | null;
+  missionId?: string | null;
+}
+
+export interface DisputeDecisionRequest {
+  decision: DisputeDecision;
+  reason: string;
+}
+
+export interface InboxDismissRequest {
+  ids?: string[];
+}
+
+export interface InboxDismissResult {
+  dismissed: string[];
+  kept: string[];
+}
+
 export type AgentTaskState = 'Submitted' | 'Working' | 'InputRequired' | 'AuthRequired' | 'Completed' | 'Failed' | 'Canceled' | 'Rejected';
 /** What a task asks for. */
-export type AgentTaskKind = 'Objective' | 'Voyage' | 'Mission' | 'Question';
+export type AgentTaskKind = 'Objective' | 'Voyage' | 'Mission' | 'Question' | 'Consult';
 /** Who asked for a task. */
 export type AgentTaskCallerKind = 'Employee' | 'Person' | 'Peer';
 
@@ -7792,6 +8211,132 @@ export interface AgentTaskQuery extends PageParams {
   objectiveId?: string | null;
 }
 
+/* Findings (AG-7.1): what one employee found wrong with the work of another. */
+
+/** Open and Reopened wait for the addressee, Answered for the author, Disputed for somebody who decides. */
+export type FindingState = 'Open' | 'Answered' | 'Reopened' | 'Disputed' | 'Closed';
+
+export type FindingSubjectKind = 'Change' | 'Plan' | 'Specification' | 'Instructions' | 'Report' | 'Release';
+
+export type FindingSeverity = 'Blocking' | 'NonBlocking';
+
+export type FindingDisposition = 'Fixed' | 'Rejected' | 'Deferred' | 'Duplicate';
+
+export type FindingVerification = 'Verified' | 'Reopened';
+
+export type FindingAct = 'Filed' | 'Disposed' | 'Verified' | 'Reopened' | 'Decided' | 'AmendmentStarted' | 'AmendmentRefused' | 'Escalated';
+
+/** One finding. */
+export interface Finding {
+  /** fnd_... */
+  id: string;
+  tenantId: string | null;
+  state: FindingState;
+  subjectKind: FindingSubjectKind;
+  severity: FindingSeverity;
+  /** The situation, what it breaks, and the expected and actual behavior. */
+  scenario: string;
+  requiredFix: string | null;
+  evidence: string | null;
+  file: string | null;
+  line: number | null;
+  /** The mission that made what the finding is about. */
+  subjectMissionId: string | null;
+  /** For a plan: the slice, counted from 1. */
+  subjectSlice: number | null;
+  subjectArtifactId: string | null;
+  authorEmployeeId: string | null;
+  authorEmployeeName: string | null;
+  authorMissionId: string | null;
+  authorUserId: string | null;
+  addresseeEmployeeId: string | null;
+  addresseeEmployeeName: string | null;
+  /** The person who must answer, when no employee made the subject. */
+  addresseeUserId: string | null;
+  voyageId: string | null;
+  vesselId: string | null;
+  disposition: FindingDisposition | null;
+  dispositionReason: string | null;
+  commitHash: string | null;
+  /** For Deferred: the objective that holds it. */
+  deferredObjectiveId: string | null;
+  duplicateOfFindingId: string | null;
+  disposedMissionId: string | null;
+  disposedUtc: string | null;
+  verification: FindingVerification | null;
+  verificationEvidence: string | null;
+  verifiedUtc: string | null;
+  disputeUpheld: boolean | null;
+  /** Whether the finding turned out right, or null while that is open. */
+  upheld: boolean | null;
+  /** For a plan: the planner's run that answers it. */
+  amendmentMissionId: string | null;
+  revisionId: string | null;
+  executiveId: string | null;
+  lineageId: string | null;
+  objectiveId: string | null;
+  duty: string | null;
+  triggerKind: string | null;
+  loginId: string | null;
+  createdUtc: string;
+  lastUpdateUtc: string;
+  closedUtc: string | null;
+}
+
+/** One step in the history of a finding. */
+export interface FindingEvent {
+  /** fne_... */
+  id: string;
+  findingId: string;
+  act: FindingAct;
+  state: FindingState;
+  disposition: FindingDisposition | null;
+  text: string | null;
+  actorEmployeeId: string | null;
+  actorUserId: string | null;
+  missionId: string | null;
+  createdUtc: string;
+}
+
+/** A finding and its history, oldest step first. */
+export interface FindingDetail {
+  finding: Finding;
+  events: FindingEvent[];
+}
+
+export interface FindingQuery extends PageParams {
+  /** Keep only findings in this state. */
+  status?: FindingState | null;
+  /** Leave out the closed ones. */
+  unsettledOnly?: boolean;
+  subjectKind?: FindingSubjectKind | null;
+  severity?: FindingSeverity | null;
+  /** Findings this employee raised or must answer. */
+  employeeId?: string | null;
+  lineageId?: string | null;
+  voyageId?: string | null;
+  missionId?: string | null;
+  vesselId?: string | null;
+}
+
+/** The answer to a finding. */
+export interface FindingDisposeRequest {
+  disposition: FindingDisposition;
+  /** Required unless it is fixed. */
+  reason?: string | null;
+  /** For Fixed on a change: the commit. */
+  commitHash?: string | null;
+  /** For Deferred: an objective that already holds it. Left out, one is created. */
+  objectiveId?: string | null;
+  /** For Duplicate: the finding that says the same. */
+  duplicateOfFindingId?: string | null;
+}
+
+/** What was checked about an answer. Required when reopening. */
+export interface FindingVerifyRequest {
+  evidence?: string | null;
+}
+
 /** What to hold. `scopeId` is an employee or a lineage; the scopes Tenant and Server take none. */
 export interface FreezeRequest {
   scope: FreezeScope;
@@ -7814,6 +8359,8 @@ export interface Freeze {
   placedByUserId: string | null;
   placedByEmployeeId: string | null;
   guard: GuardName | null;
+  /** Budget that placed it, when the guard is Budget. */
+  budgetId: string | null;
   placedFrom: string | null;
   createdUtc: string;
   releasedUtc: string | null;
@@ -7866,6 +8413,107 @@ export interface FreezeQuery extends PageParams {
   scope?: FreezeScope | null;
   scopeId?: string | null;
   placedBy?: FreezePlacer | null;
+}
+
+/** What became of the findings of a lineage. `recorded` is false when the server records none. */
+export interface RetrospectiveFindings {
+  recorded: boolean;
+  total: number;
+  fixed: number;
+  rejected: number;
+  deferred: number;
+  duplicate: number;
+  open: number;
+  upheld: number;
+}
+
+/** What a lineage took. The one of a root counts every lineage under it. */
+export interface LineageRetrospective {
+  id: string;
+  tenantId: string | null;
+  lineageId: string;
+  rootLineageId: string;
+  rootEmployeeId: string | null;
+  /** False while the lineage is open: counted now and not stored. */
+  final: boolean;
+  lineages: number;
+  missions: number;
+  missionsFailed: number;
+  turns: number;
+  reworkRounds: number;
+  findings: RetrospectiveFindings;
+  disputes: number;
+  escalations: number;
+  guardTrips: number;
+  /** Decisions by people, and how long they waited in all. */
+  attentionActs: number;
+  attentionWaitedMs: number;
+  tokens: number;
+  employeeIds: string[];
+  openedUtc: string;
+  closedUtc: string;
+  elapsedMs: number;
+  createdUtc: string;
+}
+
+// ==================== Budgets (2.0.0) ====================
+export type BudgetScope = 'Employee' | 'Subtree' | 'Lineage' | 'Tenant';
+export type BudgetMeasure = 'Tokens' | 'Cost' | 'Allowance';
+export type BudgetPeriod = 'FiveHours' | 'Day' | 'Week' | 'Month' | 'Total';
+export type BudgetAction = 'Warn' | 'Freeze';
+
+/** Every value is required but `scopeId` (none for Tenant), `loginId` (only for Allowance) and `reason`. Armada suggests no limit. */
+export interface BudgetRequest {
+  scope: BudgetScope;
+  scopeId?: string | null;
+  measure: BudgetMeasure;
+  loginId?: string | null;
+  period: BudgetPeriod;
+  /** Tokens, US dollars, or percent of the login's window. */
+  limit: number;
+  action: BudgetAction;
+  reason?: string | null;
+}
+
+export interface BudgetStatus {
+  /** Null while it cannot be measured; `note` says why. */
+  used: number | null;
+  /** The limit in force: higher than the budget's own after a release of its freeze. */
+  limit: number;
+  estimated: boolean;
+  note: string | null;
+  periodStartUtc: string | null;
+  periodEndUtc: string | null;
+  reached: boolean;
+  /** The freeze it placed that nobody has released. */
+  freezeId: string | null;
+}
+
+export interface Budget {
+  id: string;
+  tenantId: string;
+  scope: BudgetScope;
+  scopeId: string | null;
+  measure: BudgetMeasure;
+  loginId: string | null;
+  period: BudgetPeriod;
+  limit: number;
+  action: BudgetAction;
+  reason: string | null;
+  setByUserId: string | null;
+  warnedUtc: string | null;
+  createdUtc: string;
+  lastUpdateUtc: string;
+  status: BudgetStatus | null;
+}
+
+export interface BudgetQuery extends PageParams {
+  order?: 'CreatedAscending' | 'CreatedDescending';
+  createdAfter?: string | null;
+  createdBefore?: string | null;
+  scope?: BudgetScope | null;
+  scopeId?: string | null;
+  measure?: BudgetMeasure | null;
 }
 
 // ==================== Directory, Agent Cards, skills and team connections (2.0.0) ====================

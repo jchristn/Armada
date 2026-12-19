@@ -17,6 +17,10 @@ namespace Armada.Core.Enums
         HeldForReview,
         /// <summary>The stage was stopped with its work kept and waits for a person to answer a command prompt (2.0.0).</summary>
         WaitingForApproval,
+        /// <summary>The stage ended its run with its work kept and waits for the answer to an escalation (2.0.0).</summary>
+        AwaitingAnswer,
+        /// <summary>The stage ended its run with its work kept and waits for a change to the plan (2.0.0).</summary>
+        AwaitingAmendment,
         /// <summary>The stage produced work that waits in the merge queue or for its pull request to merge.</summary>
         AwaitingLanding,
         /// <summary>The stage's work is landing: the merge queue is testing or merging it.</summary>

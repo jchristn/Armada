@@ -71,6 +71,12 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns a lineage with its missions, the lineages it opened, the totals of its root, the freeze that holds it and the guards that tripped, at most 100 of each.")))
                 .WithResponse(200, OpenApiJson.For<LineageDetail>("Lineage")));
 
+            app.Get("/api/v1/lineages/{id}/retrospective", req => HandleAsync(req, authenticate, authz, async ctx =>
+                await _Lineages.ReadRetrospectiveAsync(ctx, RouteParameters.Get(req, "id"), req.Http.Token).ConfigureAwait(false)),
+                api => Errors(Id(api.WithTag(_Tag).WithSummary("Get the retrospective of a lineage")
+                .WithDescription("What a lineage took: missions, turns, rework rounds, findings and what became of them, guard trips, decisions by people and how long they waited, tokens and elapsed time. Armada stores it when the lineage closes; the one of a root counts every lineage under it. For an open lineage it is counted now, with Final false. Findings.Recorded is false when this server records no findings.")))
+                .WithResponse(200, OpenApiJson.For<LineageRetrospective>("Retrospective")));
+
             app.Post("/api/v1/lineages/{id}/close", req => HandleAsync(req, authenticate, authz, async ctx =>
                 await _Lineages.CloseAsync(ctx, RouteParameters.Get(req, "id"), req.Http.Token).ConfigureAwait(false)),
                 api => Errors(Id(api.WithTag(_Tag).WithSummary("Close a lineage")

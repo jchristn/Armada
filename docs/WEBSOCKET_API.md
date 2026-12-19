@@ -51,7 +51,9 @@ If the selected deployment disconnects or the tunnel drops, the proxy closes the
   - [voyage.blockers_changed](#voyageblockers_changed)
   - [captain.changed](#captainchanged)
   - [employee.changed](#employeechanged)
+  - [finding.changed](#findingchanged)
   - [lineage.changed and freeze.changed](#lineagechanged-and-freezechanged)
+  - [guard.tripped](#guardtripped)
   - [employee.retuned and trial.changed](#employeeretuned-and-trialchanged)
   - [employee.hired](#employeehired)
   - [task.changed](#taskchanged)
@@ -59,6 +61,7 @@ If the selected deployment disconnects or the tunnel drops, the proxy closes the
   - [artifact.created](#artifactcreated)
   - [wake.changed, trigger.fired and report.filed](#wakechanged-triggerfired-and-reportfiled)
   - [peer.changed](#peerchanged)
+  - [escalation.changed and dispute.changed](#escalationchanged-and-disputechanged)
   - [login.changed](#loginchanged)
   - [login.renewal_failed](#loginrenewal_failed)
   - [objective.changed](#objectivechanged)
@@ -132,8 +135,8 @@ entitled to:
 
 | Event family | Delivered to |
 |---|---|
-| Record events (`mission.changed`, `mission.activity`, `captain-selection.changed`, `approval-needed`, `voyage.changed`, `voyage.blockers_changed`, `captain.changed`, `employee.changed`, `login.changed`, `login.renewal_failed`, `check-run.changed`) | The owning user, a tenant administrator of the record's tenant, and a global administrator who already receives that tenant (the socket's own tenant, or every tenant after `{ "Route": "subscribe", "AllTenants": true }`). A record with no user id still reaches that tenant's tenant administrators and those global administrators. A record with no tenant id reaches global administrators only. |
-| Other entity changes (`objective.changed`, `lineage.changed`, `freeze.changed`, `wake.changed`, `trigger.fired`, `report.filed`, `peer.changed`, `deployment.*`, `incident.changed`, `runbook-execution.changed`, generic events) | Sockets of the entity's tenant. Global admins may opt in to every tenant with `{ "Route": "subscribe", "AllTenants": true }`. Events whose tenant cannot be resolved go to global admins only. |
+| Record events (`mission.changed`, `mission.activity`, `captain-selection.changed`, `approval-needed`, `voyage.changed`, `voyage.blockers_changed`, `captain.changed`, `employee.changed`, `finding.changed`, `login.changed`, `login.renewal_failed`, `check-run.changed`) | The owning user, a tenant administrator of the record's tenant, and a global administrator who already receives that tenant (the socket's own tenant, or every tenant after `{ "Route": "subscribe", "AllTenants": true }`). A record with no user id still reaches that tenant's tenant administrators and those global administrators. A record with no tenant id reaches global administrators only. |
+| Other entity changes (`objective.changed`, `lineage.changed`, `freeze.changed`, `guard.tripped`, `wake.changed`, `trigger.fired`, `report.filed`, `peer.changed`, `deployment.*`, `incident.changed`, `runbook-execution.changed`, generic events) | Sockets of the entity's tenant. Global admins may opt in to every tenant with `{ "Route": "subscribe", "AllTenants": true }`. Events whose tenant cannot be resolved go to global admins only. |
 | Black box events (`blackbox.*`) | Sockets of the entry's tenant, plus global admins opted in to all tenants (not narrowed to the entry's owner). `blackbox.gc_completed` has no tenant and goes to global admins only. |
 | Ask Armada events (`conversation.*`, `turn.*` and `proposal.*`) | Only the sockets of the thread owner (same tenant and user). The all-tenants opt-in does not apply. |
 | CLI permission events (`cli_permission.*`) | The request's approvers and owner: global admins of the request's tenant or opted in to all tenants, the tenant's tenant admins, and the owner of the conversation or mission. Each copy carries that recipient's own `canDecide` and `canRemember`. |
@@ -339,7 +342,7 @@ aggregate that `GET /api/v1/status` returns for the socket's identity: a global 
       "Complete": 10,
       "Failed": 1
     },
-    "recentSignals": [],
+    "recentEvents": [],
     "remoteTunnel": {
       "enabled": false,
       "state": "Disabled",
@@ -745,6 +748,29 @@ hired (null for a person), and `payload` holds `EmployeeId`, `HirerEmployeeId`, 
 and `AuthorityItemIds`. A hire that becomes a hire request has hired nobody yet, so it raises no event. See
 [HIRING.md](HIRING.md).
 
+### finding.changed
+
+Sent when a [finding](REST_API.md#findings) is raised, answered, checked or decided (2.0.0). It carries ids and states only; read
+the finding with `get_finding`.
+
+```json
+{
+  "type": "finding.changed",
+  "data": {
+    "id": "fnd_abc123",
+    "state": "Answered",
+    "subjectKind": "Change",
+    "severity": "Blocking",
+    "disposition": "Fixed",
+    "authorEmployeeId": "emp_judge",
+    "addresseeEmployeeId": "emp_worker",
+    "lineageId": "lin_abc123",
+    "voyageId": "vyg_abc123",
+    "missionId": "msn_abc123"
+  }
+}
+```
+
 ### task.changed
 
 Broadcast (2.0.0) to the sockets of the tenant when a manager assigns work with `assign_work` and when the task changes state.
@@ -780,6 +806,28 @@ the payload of a delivery. See [STANDING_ORDERS.md](STANDING_ORDERS.md), [TRIGGE
 Broadcast (2.0.0) to the sockets of the tenant when a peer or its remote agent changes, with `id`, `change`, `peerState` and
 `agentState`. See [REMOTE_EMPLOYEES.md](REMOTE_EMPLOYEES.md).
 
+### consult.changed and message.sent
+
+Broadcast (2.0.0) to the sockets of the tenant: `consult.changed` when an employee asks another one and at each state of the
+consult, `message.sent` for each message to an employee. The payloads carry ids and the state only, never the text: read
+`GET /api/v1/consults/{id}` or `GET /api/v1/message-threads/{id}` for it. See
+[CONSULTS_AND_MESSAGES.md](CONSULTS_AND_MESSAGES.md).
+
+```json
+{ "type": "consult.changed", "data": { "id": "cns_abc123", "state": "Answered", "askerEmployeeId": "emp_abc123", "employeeId": "emp_def456", "lineageId": "lin_abc123" }, "timestamp": "2026-12-18T09:00:00Z" }
+{ "type": "message.sent", "data": { "id": "emg_abc123", "messageThreadId": "mth_abc123", "senderEmployeeId": "emp_abc123", "urgency": "Normal", "lineageId": "lin_abc123" }, "timestamp": "2026-12-18T09:00:00Z" }
+```
+
+### escalation.changed and dispute.changed
+
+Broadcast (2.0.0) to the sockets of the tenant when an escalation or a dispute opens, goes up a level, or ends. `level` is who
+holds it now: `Manager`, `Executive` or `Person`. `holderEmployeeId` is null for a person. The payload carries ids and the state
+only: read `GET /api/v1/escalations/{id}` or `GET /api/v1/disputes/{id}` for the rest. See [ESCALATIONS.md](ESCALATIONS.md).
+
+```json
+{ "type": "escalation.changed", "data": { "id": "esc_abc123", "state": "Open", "level": "Person", "holderEmployeeId": null, "lineageId": "lin_abc123", "missionId": "msn_abc123" }, "timestamp": "2026-12-18T09:00:00Z" }
+```
+
 ### lineage.changed and freeze.changed
 
 Broadcast (2.0.0) to the sockets of the tenant when a lineage opens, is frozen, is released or closes, and when a freeze is
@@ -802,6 +850,15 @@ The `freeze` and `unfreeze` commands run as their routes, so the rules of
 [FREEZES.md](FREEZES.md#who-may-freeze-and-release) decide who may place and release a freeze, and a refusal carries the same
 status and message as on REST. A member of an executive's office may freeze it; releasing takes an approver of the office, a
 tenant admin, or for a freeze of the server a global admin.
+
+### guard.tripped
+
+Broadcast (2.0.0) to the sockets of the tenant each time a [guard](GUARDS.md) trips. Read the whole trip, with the acts that led
+to it, with the `guard_events` enumeration.
+
+```json
+{ "type": "guard.tripped", "data": { "id": "gev_abc123", "guard": "LineageWork", "action": "FreezeLineage", "lineageId": "lin_abc123", "employeeId": "emp_abc123", "freezeId": "frz_abc123", "limit": 200, "used": 201 }, "timestamp": "2026-12-18T09:00:00Z" }
+```
 
 ---
 
@@ -1408,7 +1465,6 @@ same payload. The generic event types in 1.0 (also listed in [API_SURFACE_2.0.md
 | Fleet | `fleet.batch_deleted` |
 | Merge queue | `merge.purged`, `merge.batch_purged` |
 | Mission | `mission.completed`, `mission.deleted`, `mission.landing_failed`, `mission.manual_complete_no_dock`, `mission.pull_request_open`, `mission.restarted`, `mission.review_approved`, `mission.review_denied`, `mission.work_produced`, `mission.batch_deleted`, the 1.7.0 stage time events `mission.stage_over_budget`, `mission.stage_rerouted` and `mission.stage_tiered_up_for_time` (see below), and [`mission.status_changed`](#missionstatus_changed) (which adds `status` and `previousStatus`) |
-| Signal | `signal.batch_deleted` |
 | Vessel | `vessel.batch_deleted` |
 | Voyage | `voyage.deleted`, `voyage.batch_deleted` |
 
@@ -1837,12 +1893,10 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `update_cli_permission_rule` | `PUT /api/v1/cli-permissions/rules/{id}` | `id` | `CliPermissionRule` | TenantAdmin |
 | `delete_cli_permission_rule` | `DELETE /api/v1/cli-permissions/rules/{id}` | `id` |  | TenantAdmin |
 
-### Signals and events
+### Events and history
 
 | Command | Route | Fields | Body | Who |
 |---|---|---|---|---|
-| `list_signals` | `POST /api/v1/signals/enumerate` |  | `EnumerationQuery` | Authenticated |
-| `send_signal` | `POST /api/v1/signals` |  | `Signal` | TenantAdmin |
 | `list_events` | `POST /api/v1/events/enumerate` |  | `EnumerationQuery` | Authenticated |
 | `get_event` | `GET /api/v1/events/{id}` | `id` |  | Authenticated |
 | `delete_event` | `DELETE /api/v1/events/{id}` | `id` |  | TenantAdmin |
@@ -1936,6 +1990,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `snooze_inbox_item` | `POST /api/v1/inbox/{id}/snooze` | `id` | `InboxSnoozeRequest` | Authenticated |
 | `get_delivery_preferences` | `GET /api/v1/inbox/preferences` |  |  | Authenticated |
 | `set_delivery_preferences` | `PUT /api/v1/inbox/preferences` |  | `DeliveryPreferences` | Authenticated |
+| `dismiss_inbox_notices` | `POST /api/v1/inbox/dismiss` |  | `InboxDismissRequest` | Authenticated |
 
 ### Employees and the organization
 
@@ -2007,11 +2062,29 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | Command | Route | Fields | Body | Who |
 |---|---|---|---|---|
 | `get_lineage` | `GET /api/v1/lineages/{id}` | `id` |  | Authenticated |
+| `get_lineage_retrospective` | `GET /api/v1/lineages/{id}/retrospective` | `id` |  | Authenticated |
 | `close_lineage` | `POST /api/v1/lineages/{id}/close` | `id` |  | Authenticated |
 | `freeze` | `POST /api/v1/freezes` |  | `FreezeRequest` | Authenticated |
 | `preview_freeze` | `POST /api/v1/freezes/preview` |  | `FreezeRequest` | Authenticated |
 | `get_freeze` | `GET /api/v1/freezes/{id}` | `id` |  | Authenticated |
 | `unfreeze` | `POST /api/v1/freezes/{id}/release` | `id` | `FreezeReleaseRequest` | Authenticated |
+
+### Consults and messages
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `get_consult` | `GET /api/v1/consults/{id}` | `id` |  | Authenticated |
+| `send_message` | `POST /api/v1/messages` |  | `MessageSendRequest` | Authenticated |
+| `get_message_thread` | `GET /api/v1/message-threads/{id}` | `id` |  | Authenticated |
+
+### Guards
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `get_guards` | `GET /api/v1/guards` |  |  | Authenticated |
+| `set_guard` | `PUT /api/v1/guards` |  | `GuardSetRequest` | Authenticated |
+| `clear_guard` | `DELETE /api/v1/guards/{setting}` | `id` |  | Authenticated |
+| `explain_guard` | `GET /api/v1/guards/effective` |  |  | Authenticated |
 
 ### Agent tasks
 
@@ -2020,6 +2093,30 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `create_agent_task` | `POST /api/v1/agent-tasks` |  | `AgentTaskCreateRequest` | Authenticated |
 | `get_agent_task` | `GET /api/v1/agent-tasks/{id}` | `id` |  | Authenticated |
 | `cancel_agent_task` | `POST /api/v1/agent-tasks/{id}/cancel` | `id` |  | Authenticated |
+
+### Escalations
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `get_escalation` | `GET /api/v1/escalations/{id}` | `id` |  | Authenticated |
+| `answer_escalation` | `POST /api/v1/escalations/{id}/answer` | `id` | `EscalationAnswerRequest` | Authenticated |
+| `pass_up_escalation` | `POST /api/v1/escalations/{id}/pass-up` | `id` | `EscalationPassUpRequest` | Authenticated |
+
+### Disputes
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `get_dispute` | `GET /api/v1/disputes/{id}` | `id` |  | Authenticated |
+| `decide_dispute` | `POST /api/v1/disputes/{id}/decide` | `id` | `DisputeDecisionRequest` | Authenticated |
+
+### Findings
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `get_finding` | `GET /api/v1/findings/{id}` | `id` |  | Authenticated |
+| `dispose_finding` | `POST /api/v1/findings/{id}/dispose` | `id` | `FindingDisposeRequest` | Authenticated |
+| `verify_finding` | `POST /api/v1/findings/{id}/verify` | `id` | `FindingVerifyRequest` | Authenticated |
+| `reopen_finding` | `POST /api/v1/findings/{id}/reopen` | `id` | `FindingVerifyRequest` | Authenticated |
 
 ### A2A
 
@@ -2061,6 +2158,14 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `wake_standing_order` | `POST /api/v1/standing-orders/{id}/wake` | `id` | `StandingOrderActRequest` | Authenticated |
 | `enumerate_standing_order_revisions` | `POST /api/v1/standing-orders/{id}/revisions/enumerate` | `id` | `EnumerationQuery` | Authenticated |
 | `get_wake` | `GET /api/v1/wakes/{id}` | `id` |  | Authenticated |
+
+### Budgets
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `set_budget` | `POST /api/v1/budgets` |  | `BudgetRequest` | Authenticated |
+| `get_budget` | `GET /api/v1/budgets/{id}` | `id` |  | Authenticated |
+| `clear_budget` | `DELETE /api/v1/budgets/{id}` | `id` |  | Authenticated |
 
 ### Directory and cards
 
@@ -2390,7 +2495,6 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `missions` | `mission` | `POST /api/v1/missions/enumerate` |  |
 | `voyages` | `voyage` | `POST /api/v1/voyages/enumerate` |  |
 | `docks` | `dock` | `POST /api/v1/docks/enumerate` |  |
-| `signals` | `signal` | `POST /api/v1/signals/enumerate` |  |
 | `events` | `event` | `POST /api/v1/events/enumerate` |  |
 | `merge_queue` | `mergequeue`, `merge_entries` | `POST /api/v1/merge-queue/enumerate` |  |
 | `objectives` | `objective` | `POST /api/v1/objectives/enumerate` |  |
@@ -2416,12 +2520,20 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `conversation_tool_calls` | `conversation_tool_call` | `POST /api/v1/conversations/{id}/tool-calls/enumerate` | `id` |
 | `proposals` | `proposal` | `POST /api/v1/conversations/{id}/proposals/enumerate` | `id` |
 | `lineages` | `lineage` | `POST /api/v1/lineages/enumerate` |  |
+| `consults` | `consult` | `POST /api/v1/consults/enumerate` |  |
+| `messages` | `message` | `POST /api/v1/messages/enumerate` |  |
+| `message_threads` | `message_thread` | `POST /api/v1/message-threads/enumerate` |  |
 | `agent_tasks` | `agent_task` | `POST /api/v1/agent-tasks/enumerate` |  |
 | `reports` | `report` | `POST /api/v1/reports/enumerate` |  |
 | `notification_endpoints` | `notification_endpoint` | `POST /api/v1/notification-endpoints/enumerate` |  |
 | `standing_orders` | `standing_order` | `POST /api/v1/standing-orders/enumerate` |  |
 | `wakes` | `wake` | `POST /api/v1/wakes/enumerate` |  |
+| `escalations` | `escalation` | `POST /api/v1/escalations/enumerate` |  |
+| `disputes` | `dispute` | `POST /api/v1/disputes/enumerate` |  |
+| `findings` | `finding` | `POST /api/v1/findings/enumerate` |  |
 | `freezes` | `freeze` | `POST /api/v1/freezes/enumerate` |  |
+| `guard_events` | `guard_event` | `POST /api/v1/guards/events/enumerate` |  |
+| `budgets` | `budget` | `POST /api/v1/budgets/enumerate` |  |
 | `team_connections` | `team_connection`, `connections` | `POST /api/v1/team-connections/enumerate` |  |
 | `trials` | `trial` | `POST /api/v1/trials/enumerate` |  |
 | `employee_templates` | `employee_template` | `POST /api/v1/employee-templates/enumerate` |  |
@@ -2518,9 +2630,6 @@ All `list_*` actions and the `enumerate` action support an optional `query` obje
 | `voyageId` | string | null | Filter by voyage ID |
 | `missionId` | string | null | Filter by mission ID |
 | `eventType` | string | null | Filter events by type |
-| `signalType` | string | null | Filter signals by [SignalTypeEnum](#signaltypeenum) |
-| `toCaptainId` | string | null | Filter signals by recipient captain |
-| `unreadOnly` | bool | false | Filter signals to unread only |
 
 ### Enumeration Response Format
 
@@ -2684,7 +2793,7 @@ recognize.
 | `openVoyages` | int | Number of Open voyages |
 | `memoryPressureDeferrals` | int | Cumulative dispatch attempts deferred because the host was under memory pressure |
 | `missionsByStatus` | object | Map of status string to count (e.g., `{"Pending": 3, "InProgress": 2}`) |
-| `recentSignals` | array | List of recent [Signal](#signal) objects |
+| `recentEvents` | array | The 10 most recent [ArmadaEvent](#armadaevent) objects, newest first |
 | `remoteTunnel` | [RemoteTunnelStatus](#remotetunnelstatus) | Current outbound remote tunnel status |
 | `timestampUtc` | string | ISO 8601 UTC timestamp of the snapshot |
 
@@ -2802,18 +2911,6 @@ mission or a voyage's missions are read; WebSocket commands and events do not co
 | `createdUtc` | string | ISO 8601 creation timestamp |
 | `lastUpdateUtc` | string | ISO 8601 last update timestamp |
 
-#### Signal
-
-| Field | Type | Description |
-|---|---|---|
-| `id` | string | Signal ID (prefix `sig_`) |
-| `fromCaptainId` | string \| null | Sender captain ID (null = Admiral) |
-| `toCaptainId` | string \| null | Recipient captain ID (null = Admiral) |
-| `type` | string | [SignalTypeEnum](#signaltypeenum) value |
-| `payload` | string \| null | JSON payload string |
-| `read` | bool | Whether the signal has been read |
-| `createdUtc` | string | ISO 8601 creation timestamp |
-
 #### ArmadaEvent
 
 | Field | Type | Description |
@@ -2917,18 +3014,6 @@ mission or a voyage's missions are read; WebSocket commands and events do not co
 | `Stopping` | In process of stopping |
 | `Quarantined` | Excluded from dispatch until its quarantine expires (usage-limit or auth failure, or crash loop) |
 | `Analyzing` | Reserved for a one-off analysis job (for example fleet categorization of imported repositories) |
-
-#### SignalTypeEnum
-
-| Value | Description |
-|---|---|
-| `Assignment` | Mission assignment notification |
-| `Progress` | Progress update from captain |
-| `Completion` | Mission completion notification |
-| `Error` | Error notification |
-| `Heartbeat` | Heartbeat signal |
-| `Nudge` | Ephemeral nudge message |
-| `Mail` | Persistent mail message |
 
 #### AgentRuntimeEnum
 

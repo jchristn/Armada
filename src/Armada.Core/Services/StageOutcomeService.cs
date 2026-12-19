@@ -57,15 +57,16 @@ namespace Armada.Core.Services
         /// <param name="provenance">Reads the runtime version and model digest, or null to leave them null.</param>
         /// <param name="dockHosts">Resolves the hosts whose git compares a tiered-up attempt's commit with the finished
         /// work, or null to leave <see cref="StageOutcome.PriorWorkKept"/> null.</param>
+        /// <param name="findings">Stores the findings of a recorded review and tells its listeners, or null for one without listeners.</param>
         /// <exception cref="ArgumentNullException">Thrown when database or logging is null.</exception>
-        public StageOutcomeService(DatabaseDriver database, LoggingModule logging, StageProvenanceProbe? provenance = null, Func<DockHostResolver?>? dockHosts = null)
+        public StageOutcomeService(DatabaseDriver database, LoggingModule logging, StageProvenanceProbe? provenance = null, Func<DockHostResolver?>? dockHosts = null, FindingService? findings = null)
         {
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _SliceFit = new Armada.Core.Services.Routing.PlanSliceFitSource(database);
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
             _Provenance = provenance;
             _DockHosts = dockHosts;
-            _HandoffArtifacts = new HandoffArtifactService(database, logging);
+            _HandoffArtifacts = new HandoffArtifactService(database, logging, findings);
             _ModelProfiles = new ModelProfileService(database, logging);
         }
 

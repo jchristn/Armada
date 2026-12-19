@@ -57,6 +57,13 @@ namespace Armada.Core.Services.Organization
         /// </summary>
         internal ManifestTeamConnection? Connection { get; set; } = null;
 
+        // The standing order to set, and the one it changes, or null when it is new.
+        internal StandingOrderRequest? Order { get; set; } = null;
+
+        internal string? OrderId { get; set; } = null;
+
+        internal EmployeeEnvelopeRequest? Envelope { get; set; } = null;
+
         internal ManifestPlannedStep(ManifestStep step, ManifestEmployee entry)
         {
             Step = step;

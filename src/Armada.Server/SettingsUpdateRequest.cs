@@ -48,7 +48,7 @@ namespace Armada.Server
         public long? ExpectedConcurrencyRevision { get; set; }
 
 
-        /// <summary>Optional completed mission/event/signal retention in days; zero disables expiry.</summary>
+        /// <summary>Optional completed mission/event retention in days; zero disables expiry.</summary>
         public int? DataRetentionDays { get; set; }
 
         /// <summary>Optional API request-history retention in days; zero disables expiry.</summary>

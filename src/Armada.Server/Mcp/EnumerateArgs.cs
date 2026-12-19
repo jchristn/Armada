@@ -10,7 +10,7 @@ namespace Armada.Server.Mcp
     public class EnumerateArgs : PagingArgs
     {
         /// <summary>
-        /// Entity type to enumerate: fleets, vessels, captains, missions, voyages, docks, signals, events.
+        /// Entity type to enumerate: fleets, vessels, captains, missions, voyages, docks, events.
         /// </summary>
         public string EntityType { get; set; } = "";
 
@@ -73,12 +73,12 @@ namespace Armada.Server.Mcp
         public string? DecisionId { get; set; }
 
         /// <summary>
-        /// Scope of the freeze (freezes only).
+        /// Scope of the freeze or the budget (freezes and budgets only).
         /// </summary>
         public Armada.Core.Enums.FreezeScopeEnum? Scope { get; set; }
 
         /// <summary>
-        /// Employee or lineage that the freeze is placed on (freezes only).
+        /// Employee or lineage that the freeze or the budget is set on (freezes and budgets only).
         /// </summary>
         public string? ScopeId { get; set; }
 
@@ -86,6 +86,16 @@ namespace Armada.Server.Mcp
         /// Who placed the freeze (freezes only).
         /// </summary>
         public Armada.Core.Enums.FreezePlacerEnum? PlacedBy { get; set; }
+
+        /// <summary>
+        /// The guard that tripped (guard_events only).
+        /// </summary>
+        public Armada.Core.Enums.GuardEnum? Guard { get; set; }
+
+        /// <summary>
+        /// The lineage it tripped in (guard_events), or the lineage of a wake (wakes).
+        /// </summary>
+        public string? LineageId { get; set; }
 
         /// <summary>
         /// What started the work (lineages only).
@@ -98,7 +108,7 @@ namespace Armada.Server.Mcp
         public string? RootEmployeeId { get; set; }
 
         /// <summary>
-        /// Only the lineages under this root (lineages only).
+        /// Only the lineages under this root (lineages), or the trips in them (guard_events).
         /// </summary>
         public string? RootLineageId { get; set; }
 
@@ -123,9 +133,19 @@ namespace Armada.Server.Mcp
         public Armada.Core.Enums.StandingOrderActionEnum? Action { get; set; }
 
         /// <summary>
-        /// Only the wakes of this lineage (wakes only).
+        /// Only the messages of this thread (messages only).
         /// </summary>
-        public string? LineageId { get; set; }
+        public string? MessageThreadId { get; set; }
+
+        /// <summary>
+        /// What a finding is about (findings only).
+        /// </summary>
+        public FindingSubjectKindEnum? SubjectKind { get; set; }
+
+        /// <summary>
+        /// Severity of a finding (findings only).
+        /// </summary>
+        public HandoffFindingSeverityEnum? Severity { get; set; }
 
         /// <summary>
         /// Employee whose revisions to list (employee_revisions), or whose team connections (team_connections).
@@ -154,21 +174,6 @@ namespace Armada.Server.Mcp
         /// Filter by event type string.
         /// </summary>
         public string? EventType { get; set; }
-
-        /// <summary>
-        /// Filter by signal type.
-        /// </summary>
-        public string? SignalType { get; set; }
-
-        /// <summary>
-        /// Filter by recipient captain ID.
-        /// </summary>
-        public string? ToCaptainId { get; set; }
-
-        /// <summary>
-        /// Return only unread signals.
-        /// </summary>
-        public bool? UnreadOnly { get; set; }
 
         /// <summary>
         /// Return the direct children of this logical mission (missions only).
@@ -209,11 +214,6 @@ namespace Armada.Server.Mcp
         /// Include full Payload on event entities (default false). When false, a PayloadLength hint is returned instead.
         /// </summary>
         public bool? IncludePayload { get; set; }
-
-        /// <summary>
-        /// Include full Message body on signal entities (default false). When false, a MessageLength hint is returned instead.
-        /// </summary>
-        public bool? IncludeMessage { get; set; }
 
         /// <summary>
         /// Fleet action run ID (far_ prefix). Required for entityType fleet_action_run_target.
@@ -333,9 +333,6 @@ namespace Armada.Server.Mcp
             query.VoyageId = VoyageId;
             query.MissionId = MissionId;
             query.EventType = EventType;
-            query.SignalType = SignalType;
-            query.ToCaptainId = ToCaptainId;
-            query.UnreadOnly = UnreadOnly;
             query.ParentMissionId = ParentMissionId;
             query.Employee = Employee;
             query.RootsOnly = RootsOnly;

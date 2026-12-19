@@ -147,6 +147,11 @@ predates them ignores them.
 | `reconnectCount` | How many times this Harbor process re-established its link after its first accepted session. The Harbor app keeps the count across sessions (one `HarborLinkStatistics` shared by every session's `HarborLinkClient`). |
 | `lastReconnectUtc` | When this Harbor process last re-established its link (UTC, the Harbor's clock), or null when it has not reconnected. |
 
+A `heartbeatAck` also carries `heldJobIds`: the Harbor's running jobs whose work a freeze holds. It is the state as of the
+heartbeat before, so the lookup does not delay the acknowledgement, and it replaces what the Harbor knew. The Harbor only shows
+it; the Admiral enforces the freeze. It is absent before the first lookup and from an Admiral that does not send it, and a Harbor
+that does not know it ignores it.
+
 The Admiral accumulates heartbeats per Harbor per minute (heartbeat count, round-trip count, total, and largest, and the
 latest reconnect counters) and writes one `harbor_link_samples` row per Harbor per minute. It also records the link's
 transitions in `harbor_link_events`: `Connected` when it accepts a handshake, `Reconnecting` when an open link closes,
@@ -195,7 +200,7 @@ label the job on the Harbor.
 | `streamJsonOutput` | Run a Claude Code captain with `--output-format stream-json --include-partial-messages`, or a Codex captain with `codex exec --json` (chat turns: streaming and per-turn telemetry). Ignored for other runtimes; a Harbor that predates the Codex case runs Codex in plain text, which the Admiral also reads. |
 | `showThinking` | Ask the runtime to surface the model's reasoning (Mux `--show-thinking`). |
 | `returnFinalMessage` | Have the runtime write its final-message artifact (Codex `--output-last-message`, Mux) to a Harbor-side file outside the working directory, and send its content back as one `output` message on the `FinalMessage` stream just before `exited`. |
-| `jobKind` | What the launch is for, as a string: `Mission`, `AskTurn`, `Planning`, `Refinement`, `ContextBuild`, or `Other`. Informational: the Harbor shows it in its job list and names its job logs with it. A value the Harbor does not know is treated as unknown, never refused. |
+| `jobKind` | What the launch is for, as a string: `Mission`, `AskTurn`, `Consult`, `ContextBuild`, `ModelProbe`, or `Other`. Informational: the Harbor shows it in its job list and names its job logs with it. A value the Harbor does not know is treated as unknown, never refused. |
 | `missionId` | The mission a `Mission` launch runs. Informational. |
 | `captainId` | The captain the launch runs as. Informational. |
 | `structuredProgress` | Run a mission with the runtime's structured output (Claude Code `--output-format stream-json`, Codex `exec --json`) and decode it on the Harbor: the readable output the CLI prints in text mode (Claude Code's final reply, Codex's last agent message) goes out on the `Stdout` stream as before, and the captain's latest activity as `activity` messages. Ignored for other runtimes, which stay plain text. A Harbor that predates it ignores it and runs plain text, which the Admiral reads the same way; an Admiral that predates it never sets it, so it never receives `activity`. See [Mission progress streaming](CAPTAINS.md#mission-progress-streaming). |

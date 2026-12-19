@@ -102,6 +102,23 @@ namespace Armada.Client
             return _Transport.PostAsync<Freeze>(Item(id) + "/release", new FreezeReleaseRequest { Reason = reason }, null, token);
         }
 
+        /// <summary>
+        /// POST /api/v1/freezes/{id}/release: settle a guard's freeze of a lineage, with a higher limit or by closing the lineage.
+        /// Takes a signed-in person.
+        /// </summary>
+        /// <param name="id">Freeze id (frz_ prefix).</param>
+        /// <param name="request">The action, the limit and the reason.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The released freeze.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="id"/> or <paramref name="request"/> is null.</exception>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("settleFreeze")]
+        public Task<Freeze?> SettleAsync(string id, FreezeReleaseRequest request, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(request);
+            return _Transport.PostAsync<Freeze>(Item(id) + "/release", request, null, token);
+        }
+
         #endregion
 
         #region Private-Methods

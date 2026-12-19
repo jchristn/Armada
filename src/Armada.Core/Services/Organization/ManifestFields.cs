@@ -19,7 +19,7 @@ namespace Armada.Core.Services.Organization
         public static readonly IReadOnlyList<string> Employee = new[]
         {
             "name", "handle", "template", "title", "description", "executive", "manager", "shared", "retired", "duties", "promptTemplate", "instructions",
-            "skills", "routing", "card", "authority"
+            "skills", "routing", "card", "authority", "standingOrders", "envelope"
         };
 
         /// <summary>
@@ -52,12 +52,17 @@ namespace Armada.Core.Services.Organization
         public static readonly IReadOnlyList<string> TeamConnection = new[] { "between", "reason" };
 
         /// <summary>
-        /// Fields that later releases add to an employee, with the item that brings each. This Admiral refuses them by name.
+        /// Of a standing order. The title is the key an apply matches the employee's orders by.
         /// </summary>
-        public static readonly IReadOnlyDictionary<string, string> Later = new Dictionary<string, string>
+        public static readonly IReadOnlyList<string> StandingOrder = new[]
         {
-            { "standingOrders", "standing orders (AG-5.1)" },
-            { "envelope", "envelopes (AG-6.1)" }
+            "title", "objective", "healthy", "mayDo", "escalateTo", "schedule", "minIntervalMinutes", "maxIntervalMinutes", "cronExpression", "timeZone",
+            "action", "vessel", "pipeline", "instructions", "catchUp", "state"
         };
+
+        /// <summary>
+        /// Of an envelope. The duty and tier are the key an apply matches the employee's envelopes by.
+        /// </summary>
+        public static readonly IReadOnlyList<string> Envelope = new[] { "duty", "tier", "maxFiles", "maxSteps", "maxContextTokens", "capabilities", "reason" };
     }
 }

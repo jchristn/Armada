@@ -95,6 +95,18 @@ namespace Armada.Core.Enums
         /// it to Pending.
         /// </summary>
         [EnumMember(Value = "WaitingForApproval")]
-        WaitingForApproval
+        WaitingForApproval,
+
+        /// <summary>
+        /// The run ended and the mission waits for the answer to an escalation (AG-7.7). The answer starts it again.
+        /// </summary>
+        [EnumMember(Value = "AwaitingAnswer")]
+        AwaitingAnswer,
+
+        /// <summary>
+        /// The run ended and the mission waits for an amended plan (AG-7.3). The amendment, or its refusal, starts it again.
+        /// </summary>
+        [EnumMember(Value = "AwaitingAmendment")]
+        AwaitingAmendment
     }
 }

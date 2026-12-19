@@ -16,7 +16,7 @@ namespace Test.Shared.Suites.Services
             const string suite = "Services.JobActivity";
             return new(suite, "Background work activity", new List<TestCaseDescriptor>
             {
-                new(suite, "terminal_outcomes", "Only winning terminal transitions record scoped events; failures signal without copying opaque results", async ct =>
+                new(suite, "terminal_outcomes", "Only winning terminal transitions record scoped events; a failure says why without copying opaque results", async ct =>
                 {
                     using TestDatabase f = await TestDatabaseHelper.CreateDatabaseAsync(); await Owners(f);
                     LoggingModule log = Log(); JobService service = new(f.Driver, log);
@@ -30,10 +30,8 @@ namespace Test.Shared.Suites.Services
                         AssertEqual("ten_a", events[0].TenantId); AssertEqual("usr_a", events[0].UserId);
                         AssertFalse(events[0].Payload!.Contains("opaque-private-result"));
                     }
-                    var signals = await f.Driver.Signals.EnumerateAsync(new EnumerationQuery(), ct);
-                    AssertEqual(1L, signals.TotalRecords); AssertEqual(SignalTypeEnum.Error, signals.Objects[0].Type);
-                    AssertEqual("ten_a", signals.Objects[0].TenantId); AssertEqual("usr_a", signals.Objects[0].UserId);
-                    AssertContains("Disk full", signals.Objects[0].Payload!);
+                    ArmadaEvent failure = (await f.Driver.Events.EnumerateByTypeAsync("job.failed", token: ct)).Single();
+                    AssertContains("Disk full", failure.Message + failure.Payload, "the failure says why");
                 }),
                 new(suite, "usage_probe_noise", "Successful probes and discarded captures stay out of Needs You; actual capture failures are actionable", async ct =>
                 {
@@ -47,7 +45,6 @@ namespace Test.Shared.Suites.Services
                     await jobs.TryFinishAsync(ok.Id, JobStatusEnum.Succeeded, null, null, ct);
                     InboxService inbox = new(f.Driver, Log()); AuthContext admin = AuthContext.Authenticated("ten_a", "admin", false, true, "Test");
                     AssertEqual(0L, (await inbox.EnumerateAsync(admin, new EnumerationQuery(), ct)).TotalRecords);
-                    AssertEqual(0L, (await f.Driver.Signals.EnumerateAsync(new EnumerationQuery(), ct)).TotalRecords);
                     Job failed = await jobs.EnqueueAsync(UsageAccountResolver.JobName(UsageAccountResolver.GroupKey("ten_a", "hbr_fixture", AgentRuntimeEnum.ClaudeCode, null)), JobKindEnum.UsageProbe, "ten_a", null, ct);
                     await jobs.TryFinishAsync(failed.Id, JobStatusEnum.Failed, null, "HarborUnavailable", ct);
                     var result = await inbox.EnumerateAsync(admin, new EnumerationQuery(), ct);
@@ -88,7 +85,6 @@ namespace Test.Shared.Suites.Services
                     Job cancelled = await jobs.EnqueueAsync("cancel", JobKindEnum.Generic, "ten_a", "usr_a", ct);
                     await jobs.CancelAsync(cancelled, ct);
                     AssertEqual("job.cancelled", (await f.Driver.Events.EnumerateByEntityAsync("job", cancelled.Id, token: ct)).Single().EventType);
-                    AssertEqual(1L, (await f.Driver.Signals.EnumerateAsync(new EnumerationQuery(), ct)).TotalRecords);
                 })
             });
         }

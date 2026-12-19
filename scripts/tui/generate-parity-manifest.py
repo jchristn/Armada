@@ -130,6 +130,16 @@ def main():
             ("/reports/:id", "ReportScreen", "AG-5.23", "One report or brief, with the records behind each figure" + executives)]:
         if not any(e["kind"] == "route" and e["key"] == key for e in entries):
             add("route", key, "extension", screen, workstream, notes)
+    # Short addresses of the Feedback lists; the dashboard has the records' pages and the tab.
+    for key, screen, notes in [
+            ("/findings", "FindingsScreen", "Opens the Findings list of Missions, Feedback"),
+            ("/disputes", "DisputesScreen", "Opens the Disputes list of Missions, Feedback"),
+            ("/disputes/:id", "FindingScreen", "Opens the finding in dispute, whose page shows the dispute"),
+            ("/escalations", "EscalationsScreen", "Opens the Escalations list of Missions, Feedback"),
+            ("/consults", "ConsultsScreen", "Opens the Consults list of Missions, Feedback"),
+            ("/message-threads", "MessageThreadsScreen", "Opens the Messages list of Missions, Feedback")]:
+        if not any(e["kind"] == "route" and e["key"] == key for e in entries):
+            add("route", key, "extension", screen, "AG-7.24", notes)
     for key, screen, workstream, notes in [
             ("OrganizationHub:directory", "DirectoryScreen", "AG-3.23", "Directory: find employees by words, duty, skill or tag, with how to reach each (the dashboard tab comes with AG-3.24)"),
             ("OrganizationHub:peers", "PeersScreen", "AG-4.27", "Peers: agent systems of others that may send tasks, what each may ask for" + tab),

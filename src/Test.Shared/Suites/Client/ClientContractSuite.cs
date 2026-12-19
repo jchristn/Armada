@@ -130,7 +130,7 @@ namespace Test.Shared.Suites.Client
                 }
             }));
 
-            cases.Add(Case("work_lists", "Captains, missions, voyages, merge queue, docks, planning, events, signals", async c =>
+            cases.Add(Case("work_lists", "Captains, missions, voyages, merge queue, docks, planning, events", async c =>
             {
                 AssertNotNull(await c.Captains.ListAsync(), "captains");
                 AssertNotNull(await c.Missions.ListSummariesAsync(new ArmadaPageQuery(10)), "mission summaries");
@@ -139,7 +139,6 @@ namespace Test.Shared.Suites.Client
                 AssertNotNull(await c.MergeQueue.ListAsync(), "merge queue");
                 AssertNotNull(await c.Docks.ListAsync(), "docks");
                 AssertNotNull(await c.Events.ListAsync(new ArmadaPageQuery(10)), "events");
-                AssertNotNull(await c.Signals.ListAsync(), "signals");
                 AssertNotNull(await c.Inbox.GetAsync(), "inbox");
                 AssertNotNull(await c.Jobs.ListAsync(), "jobs");
             }));

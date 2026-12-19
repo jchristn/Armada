@@ -802,6 +802,38 @@
    "auth": "Authenticated"
   },
   {
+   "method": "post",
+   "path": "/api/v1/budgets",
+   "summary": "Set a budget",
+   "tag": "Budgets",
+   "requestType": "BudgetRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/budgets/enumerate",
+   "summary": "Enumerate budgets",
+   "tag": "Budgets",
+   "requestType": "BudgetEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "delete",
+   "path": "/api/v1/budgets/{id}",
+   "summary": "Clear a budget",
+   "tag": "Budgets",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/budgets/{id}",
+   "summary": "Get a budget",
+   "tag": "Budgets",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
    "method": "get",
    "path": "/api/v1/captain-selection-decisions/{id}",
    "summary": "Read captain selection detail",
@@ -1144,6 +1176,22 @@
    "tag": "CliPermissions",
    "requestType": "CliPermissionRule",
    "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/consults/enumerate",
+   "summary": "Enumerate consults",
+   "tag": "Consults",
+   "requestType": "ConsultEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/consults/{id}",
+   "summary": "Get a consult",
+   "tag": "Consults",
+   "requestType": "",
+   "auth": "Authenticated"
   },
   {
    "method": "post",
@@ -1567,6 +1615,30 @@
    "summary": "Search the directory",
    "tag": "Directory",
    "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/disputes/enumerate",
+   "summary": "Enumerate disputes",
+   "tag": "Disputes",
+   "requestType": "DisputeEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/disputes/{id}",
+   "summary": "Get a dispute",
+   "tag": "Disputes",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/disputes/{id}/decide",
+   "summary": "Decide a dispute",
+   "tag": "Disputes",
+   "requestType": "DisputeDecisionRequest",
    "auth": "Authenticated"
   },
   {
@@ -2042,6 +2114,38 @@
    "auth": "TenantAdmin"
   },
   {
+   "method": "post",
+   "path": "/api/v1/escalations/enumerate",
+   "summary": "Enumerate escalations",
+   "tag": "Escalations",
+   "requestType": "EscalationEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/escalations/{id}",
+   "summary": "Get an escalation",
+   "tag": "Escalations",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/escalations/{id}/answer",
+   "summary": "Answer an escalation",
+   "tag": "Escalations",
+   "requestType": "EscalationAnswerRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/escalations/{id}/pass-up",
+   "summary": "Pass an escalation up",
+   "tag": "Escalations",
+   "requestType": "EscalationPassUpRequest",
+   "auth": "Authenticated"
+  },
+  {
    "method": "get",
    "path": "/api/v1/events",
    "summary": "List events",
@@ -2331,6 +2435,46 @@
   },
   {
    "method": "post",
+   "path": "/api/v1/findings/enumerate",
+   "summary": "Enumerate findings",
+   "tag": "Findings",
+   "requestType": "FindingEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/findings/{id}",
+   "summary": "Get a finding",
+   "tag": "Findings",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/findings/{id}/dispose",
+   "summary": "Answer a finding",
+   "tag": "Findings",
+   "requestType": "FindingDisposeRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/findings/{id}/reopen",
+   "summary": "Object to the answer to a finding",
+   "tag": "Findings",
+   "requestType": "FindingVerifyRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/findings/{id}/verify",
+   "summary": "Agree with the answer to a finding",
+   "tag": "Findings",
+   "requestType": "FindingVerifyRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
    "path": "/api/v1/fleet-action-runs/enumerate",
    "summary": "Enumerate fleet action runs",
    "tag": "FleetActions",
@@ -2523,6 +2667,46 @@
   },
   {
    "method": "get",
+   "path": "/api/v1/guards",
+   "summary": "Get the guards",
+   "tag": "Guards",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/guards",
+   "summary": "Set a guard's limit",
+   "tag": "Guards",
+   "requestType": "GuardSetRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/guards/effective",
+   "summary": "Explain the guards in force",
+   "tag": "Guards",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/guards/events/enumerate",
+   "summary": "Enumerate guard trips",
+   "tag": "Guards",
+   "requestType": "GuardEventEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "delete",
+   "path": "/api/v1/guards/{setting}",
+   "summary": "Remove a guard's limit",
+   "tag": "Guards",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
    "path": "/api/v1/handoff-artifacts/{id}",
    "summary": "Get a handoff artifact",
    "tag": "HandoffArtifacts",
@@ -2607,6 +2791,14 @@
    "summary": "Enumerate historical timeline entries",
    "tag": "History",
    "requestType": "HistoricalTimelineQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/inbox/dismiss",
+   "summary": "Dismiss notices",
+   "tag": "Inbox",
+   "requestType": "InboxDismissRequest",
    "auth": "Authenticated"
   },
   {
@@ -2763,6 +2955,14 @@
   },
   {
    "method": "get",
+   "path": "/api/v1/lineages/{id}/retrospective",
+   "summary": "Get the retrospective of a lineage",
+   "tag": "Lineages",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
    "path": "/api/v1/memories",
    "summary": "List/search memories",
    "tag": "Memories",
@@ -2880,6 +3080,38 @@
    "tag": "MergeQueue",
    "requestType": "",
    "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/message-threads/enumerate",
+   "summary": "Enumerate message threads",
+   "tag": "Messages",
+   "requestType": "MessageThreadEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/message-threads/{id}",
+   "summary": "Get a message thread",
+   "tag": "Messages",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/messages",
+   "summary": "Send a message",
+   "tag": "Messages",
+   "requestType": "MessageSendRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/messages/enumerate",
+   "summary": "Enumerate messages",
+   "tag": "Messages",
+   "requestType": "AgentMessageEnumerateRequest",
+   "auth": "Authenticated"
   },
   {
    "method": "get",
@@ -4544,62 +4776,6 @@
    "tag": "Settings",
    "requestType": "SettingsUpdateRequest",
    "auth": "AdminOnly"
-  },
-  {
-   "method": "get",
-   "path": "/api/v1/signals",
-   "summary": "List recent signals",
-   "tag": "Signals",
-   "requestType": "",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/signals",
-   "summary": "Send a signal",
-   "tag": "Signals",
-   "requestType": "Signal",
-   "auth": "TenantAdmin"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/signals/delete/multiple",
-   "summary": "Batch delete multiple signals",
-   "tag": "Signals",
-   "requestType": "DeleteMultipleRequest",
-   "auth": "TenantAdmin"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/signals/enumerate",
-   "summary": "Enumerate signals",
-   "tag": "Signals",
-   "requestType": "EnumerationQuery",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "delete",
-   "path": "/api/v1/signals/{id}",
-   "summary": "Delete a signal",
-   "tag": "Signals",
-   "requestType": "",
-   "auth": "TenantAdmin"
-  },
-  {
-   "method": "get",
-   "path": "/api/v1/signals/{id}",
-   "summary": "Get a signal",
-   "tag": "Signals",
-   "requestType": "",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "put",
-   "path": "/api/v1/signals/{id}/read",
-   "summary": "Mark a signal as read",
-   "tag": "Signals",
-   "requestType": "",
-   "auth": "TenantAdmin"
   },
   {
    "method": "get",

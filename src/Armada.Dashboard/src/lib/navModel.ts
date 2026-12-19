@@ -52,14 +52,15 @@ export const navModelSections: NavModelSection[] = [
     label: 'OPERATIONS',
     matchers: [
       '/inbox', '/dispatch', '/fleet-actions', '/planning', '/backlog', '/objectives', '/voyages', '/missions', '/merge-queue',
-      '/activity', '/history', '/requests', '/events', '/signals', '/jobs', '/blackbox', '/lineages', '/agent-tasks', '/artifacts',
+      '/activity', '/history', '/requests', '/events', '/jobs', '/blackbox', '/lineages', '/agent-tasks', '/artifacts',
+      '/findings', '/escalations', '/consults', '/message-threads',
     ],
     items: [
       { to: '/inbox', label: 'Needs You', tooltip: 'Reviews, failures, and stalls awaiting your attention', icon: 'needsYou' },
       { to: '/dispatch', label: 'Dispatch', tooltip: 'Send work to vessels, and capture and order backlog on the Backlog tab', icon: 'dispatch' },
       { to: '/fleet-actions', label: 'Fleet Actions', tooltip: 'Run a command or mission across many vessels and watch each run', icon: 'fleetActions' },
-      { to: '/missions', label: 'Missions', tooltip: 'Work units, plus Voyages, the full Merge Queue, and the Black Box of failures as tabs', icon: 'missions' },
-      { to: '/activity', label: 'Activity', tooltip: 'One log across requests, events, signals, history, usage, what employees did on their own, their tasks, and lineages.', icon: 'activity' },
+      { to: '/missions', label: 'Missions', tooltip: 'Work units, plus Voyages, the full Merge Queue, Feedback, and the Black Box of failures as tabs', icon: 'missions' },
+      { to: '/activity', label: 'Activity', tooltip: 'One log across requests, events, history, usage, what employees did on their own, their tasks, and lineages.', icon: 'activity' },
     ],
   },
   {
@@ -87,7 +88,7 @@ export const navModelSections: NavModelSection[] = [
     matchers: ['/storage', '/server', '/doctor', '/settings', '/admin', '/api-explorer', '/cli-permissions'],
     items: [
       { to: '/api-explorer', label: 'API Explorer', tooltip: 'Browse the live OpenAPI document, execute requests, and inspect responses', icon: 'apiExplorer' },
-      { to: '/server', label: 'Settings', tooltip: 'Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens, the vault, outside agents and freezes as tabs', icon: 'server' },
+      { to: '/server', label: 'Settings', tooltip: 'Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens, the vault, outside agents and guards as tabs', icon: 'server' },
     ],
   },
 ];
@@ -117,6 +118,8 @@ export const navShortcuts: Array<NavModelItem & { section: string }> = [
   { to: '/organization?tab=orders&view=triggers', label: 'Triggers', section: 'BUILD', tooltip: 'What starts work when something happens, so that nobody has to look for it.', icon: 'organization' },
   { to: '/server?tab=notifications', label: 'Notifications', section: 'SYSTEM', tooltip: 'What is pushed to your phone and when, and the addresses that Armada tells what happens.', icon: 'server' },
   { to: '/activity?source=tasks', label: 'Tasks', section: 'OPERATIONS', tooltip: 'What people, employees and outside agents asked your employees for', icon: 'activity' },
+  { to: '/missions?tab=feedback', label: 'Feedback', section: 'OPERATIONS', tooltip: 'What reviewers found, what employees argued over, and the questions that went up', icon: 'missions' },
+  { to: '/server?tab=guards&view=limits', label: 'Guards', section: 'SYSTEM', tooltip: 'The limits that stop work, the number in force for anybody, and the way to change it', icon: 'server' },
   { to: '/server?tab=guards', label: 'Freezes', section: 'SYSTEM', tooltip: 'What is frozen, who froze it and why, and the way to release it', icon: 'server' },
   { to: '/server?tab=cli-permissions', label: 'CLI Tool Permissions', section: 'SYSTEM', tooltip: 'Approve CLI tool requests from captains and manage allow and deny rules', icon: 'cliPermissions' },
   { to: '/organization?tab=employees', label: 'Employees', section: 'BUILD', tooltip: 'Everyone who can be given work, with duties, manager and status', icon: 'employees' },

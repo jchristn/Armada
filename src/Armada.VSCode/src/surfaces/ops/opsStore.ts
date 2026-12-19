@@ -39,7 +39,7 @@ export function domainsForEvent(type: string): OpsDomain[] {
   if (t.startsWith('captain.')) return ['captains', 'inbox'];
   if (t.startsWith('merge')) return ['merge', 'missions'];
   if (t.startsWith('vessel.') || t.startsWith('fleet.')) return ['fleet'];
-  if (t.startsWith('cli-permission') || t.startsWith('deployment.') || t.startsWith('model-alert') || t.startsWith('inbox') || t.startsWith('proposal.')) return ['inbox'];
+  if (t.startsWith('cli-permission') || t.startsWith('deployment.') || t.startsWith('model-alert') || t.startsWith('inbox') || t.startsWith('proposal.') || t.startsWith('escalation.') || t.startsWith('dispute.') || t.startsWith('guard.')) return ['inbox'];
   if (t.startsWith('freeze.')) return ['freezes', 'inbox'];
   return [];
 }

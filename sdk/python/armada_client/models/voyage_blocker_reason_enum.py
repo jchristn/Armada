@@ -2,6 +2,8 @@ from ..enums import OpenStrEnum
 
 
 class VoyageBlockerReasonEnum(OpenStrEnum):
+    AWAITING_AMENDMENT = "AwaitingAmendment"
+    AWAITING_ANSWER = "AwaitingAnswer"
     AWAITING_LANDING = "AwaitingLanding"
     BACKING_OFF = "BackingOff"
     HELD_FOR_REVIEW = "HeldForReview"

@@ -60,7 +60,7 @@ namespace Armada.Tui.Screens.Operations
                 ApprovalItem? item = Current();
                 if (item != null)
                 {
-                    hints.Add(new KeyValuePair<string, string>("Enter", "Open"));
+                    hints.Add(new KeyValuePair<string, string>("Enter", FeedbackApprovals.OpenLabel(item.Inbox)));
                     hints.AddRange(ApprovalKeys.For(item));
                 }
 
@@ -78,6 +78,8 @@ namespace Armada.Tui.Screens.Operations
         private readonly InlineButtonStyle _ButtonStyle = new InlineButtonStyle();
         private readonly HashSet<string> _Read = new HashSet<string>(StringComparer.Ordinal);
         private readonly Dictionary<int, int> _RowItems = new Dictionary<int, int>();
+        private readonly FeedbackApprovals _Feedback;
+        private string? _Wanted = null;
         private string? _CursorKey = null;
         private int _Top = 0;
 
@@ -95,6 +97,8 @@ namespace Armada.Tui.Screens.Operations
         {
             Actions = new ApprovalActions(context);
             Answers = new InboxAnswers(context);
+            _Feedback = new FeedbackApprovals(context, Answers);
+            _Wanted = route.Query.TryGetValue("item", out string? wanted) ? wanted : null;
             DecisionsOnly = route.Query.TryGetValue("tier", out string? tier) && String.Equals(tier, "decision", StringComparison.OrdinalIgnoreCase);
             _Buttons.Invoked += OnButton;
             context.Status.RefreshInbox();
@@ -153,6 +157,7 @@ namespace Armada.Tui.Screens.Operations
                 return true;
             }
 
+            if (FeedbackApprovals.Handles(item.Inbox)) return _Feedback.Decide(item, key);
             switch (item.Kind)
             {
                 case ApprovalKindEnum.Proposal:
@@ -350,6 +355,14 @@ namespace Armada.Tui.Screens.Operations
 
         private void SyncCursor(List<ApprovalItem> items)
         {
+            // The address of a notification names one item. It is selected once, as soon as the list holds it.
+            ApprovalItem? wanted = _Wanted == null ? null : items.FirstOrDefault(i => i.EntityId == _Wanted || i.Inbox?.EntityId == _Wanted);
+            if (wanted != null)
+            {
+                _CursorKey = wanted.Key;
+                _Wanted = null;
+            }
+
             int known = _CursorKey == null ? -1 : items.FindIndex(i => i.Key == _CursorKey);
             Cursor = known >= 0 ? known : Math.Clamp(Cursor, 0, Math.Max(0, items.Count - 1));
             _CursorKey = Cursor < items.Count ? items[Cursor].Key : null;
@@ -494,6 +507,7 @@ namespace Armada.Tui.Screens.Operations
             lines.Add(Tr(ApprovalKeys.Label(item)) + ": " + (item.EntityName ?? item.Title) + "   (" + item.EntityId + ")");
             if (item.Proposal != null) lines.AddRange(ProposalText.Lines(Context, item.Proposal, item.WaitingPeerName));
             else if (!String.IsNullOrEmpty(item.Detail) && item.CliPermission == null) lines.Add(item.Detail);
+            if (item.Inbox != null && FeedbackApprovals.Handles(item.Inbox)) lines.AddRange(_Feedback.Lines(item.Inbox));
             if (item.CliPermission?.ParkedUtc != null) lines.Add(CliPermissionText.Remaining(Context.Loc, item.CliPermission, Context.Clock.UtcNow));
             else if (item.ExpiresUtc != null) lines.Add(Expiry(item, item.ExpiresUtc.Value));
             if (item.CliPermission != null)

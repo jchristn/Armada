@@ -251,6 +251,7 @@ namespace Armada.Core.Services.Untrusted
                 UntrustedSourceEnum.CaptainLog => "captain log",
                 UntrustedSourceEnum.RepositoryFile => "repository file",
                 UntrustedSourceEnum.BlackBoxEvidence => "failure evidence",
+                UntrustedSourceEnum.EmployeeMessage => "written by",
                 UntrustedSourceEnum.RemoteEmployee => "remote employee",
                 UntrustedSourceEnum.FetchedPage => "fetched page",
                 UntrustedSourceEnum.Artifact => "artifact",

@@ -148,6 +148,15 @@ namespace Armada.Server
         /// <summary>The server's freeze service.</summary>
         internal FreezeService Freezes { get; set; } = null!;
 
+        /// <summary>The server's budget service (AG-7.16).</summary>
+        internal BudgetService Budgets { get; set; } = null!;
+
+        /// <summary>Counts what a lineage took (AG-7.13).</summary>
+        internal LineageRetrospectiveService Retrospectives { get; set; } = null!;
+
+        /// <summary>Records with a retention of their own in a tenant's entitlements (AG-7.17).</summary>
+        internal System.Collections.Generic.List<Armada.Core.Services.Interfaces.ITenantRetainedRecords> TenantRetained { get; } = new System.Collections.Generic.List<Armada.Core.Services.Interfaces.ITenantRetainedRecords>();
+
         /// <summary>The directory: employees finding each other (AG-3.9).</summary>
         internal EmployeeDirectoryService Directory { get; set; } = null!;
 
@@ -163,6 +172,9 @@ namespace Armada.Server
         /// <summary>Skills of employees (AG-3.8).</summary>
         internal EmployeeSkillService EmployeeSkills { get; set; } = null!;
 
+        /// <summary>The guard limits, which apply, and their trips (AG-7.10).</summary>
+        internal GuardService Guards { get; set; } = null!;
+
         /// <summary>The server's lineage service.</summary>
         internal LineageService Lineages { get; set; } = null!;
 
@@ -170,6 +182,36 @@ namespace Armada.Server
         /// Agent tasks: assigning work and the task record.
         /// </summary>
         internal AgentTaskService AgentTasks { get; set; } = null!;
+
+        /// <summary>
+        /// Consults between employees.
+        /// </summary>
+        internal ConsultService Consults { get; set; } = null!;
+
+        /// <summary>
+        /// Messages between employees and people.
+        /// </summary>
+        internal AgentMessageService AgentMessages { get; set; } = null!;
+
+        /// <summary>
+        /// Escalations: questions employees cannot settle.
+        /// </summary>
+        internal ManagerEscalationService Escalations { get; set; } = null!;
+
+        /// <summary>
+        /// Disputes over findings. The findings service opens them and sets <see cref="DisputeService.Outcomes"/>.
+        /// </summary>
+        internal DisputeService Disputes { get; set; } = null!;
+
+        /// <summary>
+        /// Takes over what the two sides of a finding cannot settle.
+        /// </summary>
+        internal FindingMediation? Mediation { get; set; } = null;
+
+        /// <summary>
+        /// Findings.
+        /// </summary>
+        internal FindingService Findings { get; set; } = null!;
 
         /// <summary>
         /// The A2A binding (AG-4.4): agents at /a2a/{tenant}/{handle}, answered in PreRouting.

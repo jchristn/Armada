@@ -332,7 +332,7 @@ namespace Armada.Core.Services
 
             // RS-6.9: the completed stage's handoff artifact is created once, here, in the transaction that prepares the
             // stages reading it, so none of them can launch before it exists.
-            HandoffArtifact? handoffArtifact = await new HandoffArtifactService(_Database, _Logging).PrepareForHandoffAsync(completedMission, token).ConfigureAwait(false);
+            HandoffArtifact? handoffArtifact = await new HandoffArtifactService(_Database, _Logging, _Context.Findings).PrepareForHandoffAsync(completedMission, token).ConfigureAwait(false);
             if (handoffArtifact != null) batch.HandoffArtifacts.Add(handoffArtifact);
 
             CrashPoints.Hit(CrashPointNames.HandoffPlanned);
@@ -367,7 +367,7 @@ namespace Armada.Core.Services
                  m.Status == MissionStatusEnum.Assigned ||
                  m.Status == MissionStatusEnum.InProgress ||
                  m.Status == MissionStatusEnum.Testing ||
-                 m.Status == MissionStatusEnum.WaitingForApproval ||
+                 MissionStateMachine.IsWaiting(m.Status) ||
                  m.Status == MissionStatusEnum.Review)).ToList();
 
             bool block = _Settings.BlockDependentsOfFailedStages;

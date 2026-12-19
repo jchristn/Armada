@@ -235,7 +235,9 @@ namespace Armada.Onboarding.Admiral
                     RetentionDays = entitlements.RetentionDays,
                     MaxArtifactStorageBytes = entitlements.MaxArtifactStorageBytes,
                     MaxScratchStorageBytes = entitlements.MaxScratchStorageBytes,
-                    MaxToolServers = entitlements.MaxToolServers
+                    MaxToolServers = entitlements.MaxToolServers,
+                    FindingRetentionDays = entitlements.FindingRetentionDays,
+                    MessageRetentionDays = entitlements.MessageRetentionDays
                 };
                 CoreModels.TenantEntitlements? saved = await CallAsync(() => client.Tenants.SetEntitlementsAsync(tenantId, body, token)).ConfigureAwait(false);
                 if (saved == null) throw new AdmiralGatewayException(502, "The Admiral returned no entitlements.");
@@ -257,6 +259,8 @@ namespace Armada.Onboarding.Admiral
                     MaxArtifactStorageBytes = saved.MaxArtifactStorageBytes,
                     MaxScratchStorageBytes = saved.MaxScratchStorageBytes,
                     MaxToolServers = saved.MaxToolServers,
+                    FindingRetentionDays = saved.FindingRetentionDays,
+                    MessageRetentionDays = saved.MessageRetentionDays,
                     LastUpdateUtc = saved.LastUpdateUtc
                 };
             }

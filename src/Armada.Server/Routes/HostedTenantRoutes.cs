@@ -193,7 +193,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Tenants")
                 .WithSummary("Start a tenant data export")
-                .WithDescription("Starts writing the tenant's data to a zip (users without password hashes, credentials without tokens, fleets, vessels, captains, Harbors, voyages, missions, signals, events, employees, pipelines, entitlements, and manifest.json). Returns 202 with the export; one runs per tenant at a time. Kept 7 days after it completes. Global admins, or tenant admins of the tenant.")
+                .WithDescription("Starts writing the tenant's data to a zip (users without password hashes, credentials without tokens, fleets, vessels, captains, Harbors, voyages, missions, events, employees, pipelines, entitlements, and manifest.json). Returns 202 with the export; one runs per tenant at a time. Kept 7 days after it completes. Global admins, or tenant admins of the tenant.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Tenant ID (ten_ prefix)"))
                 .WithResponse(202, OpenApiJson.For<TenantExport>("The export"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound()));

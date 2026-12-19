@@ -496,15 +496,6 @@ namespace Armada.Core.Services
             await _Database.Captains.TryReleaseFromMissionAsync(captain.Id, missionId, token,
                 emptyState: captainUnavailable ? CaptainStateEnum.Stalled : null).ConfigureAwait(false);
 
-            string signalMessage = "Mission " + missionId + " failed: " + failureReason;
-            if (captainUnavailable)
-            {
-                signalMessage += " (captain stalled)";
-            }
-
-            Signal signal = new Signal(SignalTypeEnum.Error, signalMessage);
-            signal.FromCaptainId = captain.Id;
-            await _Database.Signals.CreateAsync(signal, token).ConfigureAwait(false);
         }
 
         internal async Task<RecoveryDecision> DecideRuntimeExitAsync(Captain captain, Mission? mission, string missionId, int? exitCode,

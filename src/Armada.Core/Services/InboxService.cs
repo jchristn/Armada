@@ -2,9 +2,11 @@ namespace Armada.Core.Services
 {
     using System;
     using System.Collections.Generic;
+    using System.Globalization;
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Authorization;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -15,7 +17,7 @@ namespace Armada.Core.Services
 
     /// <summary>
     /// Builds the operator's inbox: a single consolidated list of items across the fleet that require a
-    /// human's attention or action, read one page at a time (see <see cref="EnumerateAsync"/>). Two kinds of item qualify:
+    /// human's attention or action, read one page at a time (see <see cref="EnumerateAsync(AuthContext, EnumerationQuery, CancellationToken)"/>). Two kinds of item qualify:
     ///
     /// - Awaiting your decision (human-in-the-loop): a mission in Review, a deployment pending approval, or an
     ///   proposal that you may approve.
@@ -94,6 +96,23 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Read one page of the items of the given kinds.
+        /// </summary>
+        /// <param name="auth">Caller authentication context.</param>
+        /// <param name="query">Paging query.</param>
+        /// <param name="kinds">Kinds to read (InboxItemKinds values).</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>One page of inbox items.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public async Task<EnumerationResult<InboxItem>> EnumerateAsync(AuthContext auth, EnumerationQuery query, IEnumerable<string> kinds, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(auth);
+            ArgumentNullException.ThrowIfNull(query);
+            ArgumentNullException.ThrowIfNull(kinds);
+            return await SectionedPaging.PageAsync(query, await BuildSectionsAsync(auth, new HashSet<string>(kinds, StringComparer.Ordinal), token).ConfigureAwait(false), token).ConfigureAwait(false);
+        }
+
+        /// <summary>
         /// Count the caller's inbox items of the given kinds without reading them (each source is counted with a
         /// one-row page).
         /// </summary>
@@ -154,11 +173,25 @@ namespace Armada.Core.Services
                     case InboxItemKinds.WakeAttention:
                         sections.Add(MemorySection(snoozed, kind, t => WakeAttentionItemsAsync(auth, t)));
                         break;
+                    case InboxItemKinds.Escalation:
+                        sections.Add(EscalationSection(auth, snoozed));
+                        break;
+                    case InboxItemKinds.Dispute:
+                        sections.Add(DisputeSection(auth, snoozed));
+                        break;
+                    case InboxItemKinds.GuardFreeze:
+                    case InboxItemKinds.LineageRenewal:
+                        // Few freezes hold at a time, so they are read together and paged here.
+                        sections.Add(MemorySection(snoozed, kind, t => GuardFreezesAsync(auth, kind, t)));
+                        break;
                     case InboxItemKinds.BackgroundJobFailed:
                         sections.Add(BackgroundJobSection(auth, snoozed));
                         break;
                     case InboxItemKinds.ModelAlert:
                         sections.Add(ModelAlertSection(auth, snoozed));
+                        break;
+                    case InboxItemKinds.BudgetWarning:
+                        sections.Add(MemorySection(snoozed, kind, t => BudgetWarningsAsync(auth, t)));
                         break;
                     case InboxItemKinds.SelectionBlocked:
                         sections.Add(SelectionBlockedSection(auth, snoozed));
@@ -269,6 +302,34 @@ namespace Armada.Core.Services
             });
         }
 
+        // A budget gives one notice in its period. It goes when the period ends, when the budget is changed or cleared, or when it
+        // is snoozed. A window of a login starts again when the vendor says so, so its notice stays for the window's length.
+        private async Task<List<InboxItem>> BudgetWarningsAsync(AuthContext auth, CancellationToken token)
+        {
+            DateTime now = DateTime.UtcNow;
+            List<Budget> warned = (await _Database.Budgets.EnumerateAsync(auth.IsAdmin ? null : auth.TenantId ?? Constants.DefaultTenantId, token).ConfigureAwait(false)).Where(b => b.Action == BudgetActionEnum.Warn && b.WarnedUtc != null
+                && b.WarnedUtc >= (b.Measure == BudgetMeasureEnum.Allowance ? now - (b.Period == BudgetPeriodEnum.FiveHours ? TimeSpan.FromHours(5) : TimeSpan.FromDays(7)) : BudgetMeter.CalendarStart(b.Period, now) ?? DateTime.MinValue)).ToList();
+            List<InboxItem> items = new List<InboxItem>();
+            if (warned.Count == 0) return items;
+            LineageContext lineages = new LineageContext(_Database, _Settings ?? new ArmadaSettings(), _Logging);
+            BudgetService budgets = new BudgetService(_Database, _Logging, lineages.Guard.Meter, new FreezeService(_Database, _Logging, lineages));
+            foreach (Budget budget in warned.OrderByDescending(b => b.WarnedUtc).ThenBy(b => b.Id, StringComparer.Ordinal))
+            {
+                if (!await budgets.IsVisibleAsync(auth, budget, token).ConfigureAwait(false)) continue;
+                bool employee = budget.Scope == BudgetScopeEnum.Employee || budget.Scope == BudgetScopeEnum.Subtree;
+                string name = employee ? (await _Database.Employees.ReadAsync(budget.ScopeId!, token).ConfigureAwait(false))?.Name ?? budget.ScopeId!
+                    : budget.ScopeId ?? (await _Database.Tenants.ReadAsync(budget.TenantId, token).ConfigureAwait(false))?.Name ?? budget.TenantId;
+                string detail = budget.Measure == BudgetMeasureEnum.Tokens ? ServerMessages.InboxBudgetTokensDetail : budget.Measure == BudgetMeasureEnum.Cost ? ServerMessages.InboxBudgetCostDetail : ServerMessages.InboxBudgetAllowanceDetail;
+                items.Add(new InboxItem
+                {
+                    Kind = InboxItemKinds.BudgetWarning, Severity = InboxSeverityEnum.Info, EntityName = name, EntityType = "budget", EntityId = budget.Id,
+                    Href = employee ? "/employees/" + Uri.EscapeDataString(budget.ScopeId!) : budget.Scope == BudgetScopeEnum.Lineage ? "/lineages/" + Uri.EscapeDataString(budget.ScopeId!) : "/server?tab=guards&view=budgets"
+                }.Say(new ServerMessage(ServerMessages.InboxBudgetWarning, "scope", name), new ServerMessage(detail, "limit", budget.Limit.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))));
+            }
+
+            return items;
+        }
+
         /// <summary>Minutes an operator-actionable selection wait lasts before it becomes a Needs You item.</summary>
         public const int SelectionBlockedMinutes = 15;
 
@@ -296,6 +357,7 @@ namespace Armada.Core.Services
                 EntityName = wait.MissionTitle,
                 EntityType = "mission",
                 EntityId = wait.MissionId,
+                WaitsKey = ServerMessages.InboxWaitsMission,
                 Href = "/missions/" + Uri.EscapeDataString(wait.MissionId)
             }.Say(new ServerMessage(ServerMessages.InboxSelectionBlocked, "mission", wait.MissionTitle), new ServerMessage(UsageSelectionText.ReasonKey(wait.ReasonCode)));
         }
@@ -362,6 +424,7 @@ namespace Armada.Core.Services
                 {
                     EnumerationResult<InboxItem> page = await fetch(window, token).ConfigureAwait(false);
                     foreach (InboxItem item in page.Objects) Declare(item);
+                    await NameAskersAsync(page.Objects, token).ConfigureAwait(false);
                     return page;
                 }
                 catch (Exception ex) when (!(ex is OperationCanceledException))
@@ -377,7 +440,143 @@ namespace Armada.Core.Services
             InboxKind? kind = InboxKindCatalog.Find(item.Kind);
             item.Id = item.EntityId ?? "";
             item.Tier = kind?.Tier ?? InboxTierEnum.Problem;
+            item.GroupKey = item.LineageId == null ? null : item.Kind + ":" + item.LineageId;
+            item.GroupAnswer = kind?.GroupAnswer ?? false;
+            if (item.WaitsKey.Length == 0) item.WaitsKey = ServerMessages.InboxWaitsNothing;
+            item.Waits = item.WaitsKey;
             if (item.Options.Count == 0) item.Options = kind?.Options.Select(o => o.Name).ToList() ?? new List<string>();
+        }
+
+        // Reads each employee of the page once.
+        private async Task NameAskersAsync(List<InboxItem> items, CancellationToken token)
+        {
+            foreach (IGrouping<string?, InboxItem> group in items.Where(i => i.AskedBy == null && i.EmployeeId != null).GroupBy(i => i.EmployeeId).ToList())
+            {
+                string? name = (await _Database.Employees.ReadAsync(group.Key!, token).ConfigureAwait(false))?.Name;
+                foreach (InboxItem item in group) item.AskedBy = name;
+            }
+        }
+
+        private async Task<string> EmployeeNameAsync(string? employeeId, CancellationToken token)
+        {
+            return (String.IsNullOrEmpty(employeeId) ? null : await _Database.Employees.ReadAsync(employeeId, token).ConfigureAwait(false))?.Name ?? employeeId ?? "?";
+        }
+
+        private PagedSection<InboxItem> EscalationSection(AuthContext auth, HashSet<string> snoozed)
+        {
+            return Guarded(InboxItemKinds.Escalation, async (window, token) =>
+            {
+                if (CallerKinds.IsRun(auth)) return EnumerationResult<InboxItem>.Create(window, new List<InboxItem>(), 0);
+                EnumerationQuery query = new EnumerationQuery();
+                query.CopyPagingFrom(window);
+                EscalationCriteria criteria = new EscalationCriteria { State = EscalationStateEnum.Open, Level = EscalationLevelEnum.Person, AnswerableOnly = true, ExcludeIds = snoozed };
+                EnumerationResult<Escalation> page = await _Database.Escalations.EnumeratePageAsync(query, ScopedEnumerationFilter.ForScopedEntity(auth), criteria, token).ConfigureAwait(false);
+                List<InboxItem> items = new List<InboxItem>();
+                foreach (Escalation escalation in page.Objects)
+                {
+                    string employee = await EmployeeNameAsync(escalation.EmployeeId, token).ConfigureAwait(false);
+                    items.Add(new InboxItem
+                    {
+                        Kind = InboxItemKinds.Escalation,
+                        Severity = escalation.Severity == EscalationSeverityEnum.Critical ? InboxSeverityEnum.Critical : escalation.Blocking || escalation.Severity == EscalationSeverityEnum.High ? InboxSeverityEnum.Warning : InboxSeverityEnum.Info,
+                        EntityName = escalation.Question,
+                        EntityType = "escalation",
+                        EntityId = escalation.Id,
+                        EmployeeId = escalation.EmployeeId,
+                        AskedBy = employee,
+                        ExecutiveId = escalation.ExecutiveId,
+                        LineageId = escalation.LineageId,
+                        Recommendation = escalation.Recommendation is int number && number >= 1 && number <= escalation.Options.Count ? escalation.Options[number - 1].Label : null,
+                        Options = InboxKindCatalog.ForEscalation(escalation.Options.Count).Select(o => o.Name).ToList(),
+                        WaitsKey = escalation.Blocking && escalation.MissionId != null ? ServerMessages.InboxWaitsMission : ServerMessages.InboxWaitsNothing,
+                        Escalation = escalation,
+                        Href = "/inbox?item=" + escalation.Id
+                    }.Say(new ServerMessage(ServerMessages.InboxEscalation, "employee", employee, "question", Clip(escalation.Question, 200)), new ServerMessage(ServerMessages.InboxEscalationDetail, "employee", employee)));
+                }
+
+                return EnumerationResult<InboxItem>.Create(window, items, page.TotalRecords);
+            });
+        }
+
+        private PagedSection<InboxItem> DisputeSection(AuthContext auth, HashSet<string> snoozed)
+        {
+            return Guarded(InboxItemKinds.Dispute, async (window, token) =>
+            {
+                if (CallerKinds.IsRun(auth)) return EnumerationResult<InboxItem>.Create(window, new List<InboxItem>(), 0);
+                EnumerationQuery query = new EnumerationQuery();
+                query.CopyPagingFrom(window);
+                DisputeCriteria criteria = new DisputeCriteria { State = DisputeStateEnum.Open, Level = EscalationLevelEnum.Person, AnswerableOnly = true, ExcludeIds = snoozed };
+                EnumerationResult<Dispute> page = await _Database.Disputes.EnumeratePageAsync(query, ScopedEnumerationFilter.ForScopedEntity(auth), criteria, token).ConfigureAwait(false);
+                List<InboxItem> items = new List<InboxItem>();
+                foreach (Dispute dispute in page.Objects)
+                {
+                    string author = await EmployeeNameAsync(dispute.Author.EmployeeId, token).ConfigureAwait(false);
+                    string addressee = await EmployeeNameAsync(dispute.Addressee.EmployeeId, token).ConfigureAwait(false);
+                    items.Add(new InboxItem
+                    {
+                        Kind = InboxItemKinds.Dispute,
+                        Severity = InboxSeverityEnum.Warning,
+                        EntityName = dispute.Subject,
+                        EntityType = "dispute",
+                        EntityId = dispute.Id,
+                        EmployeeId = dispute.Author.EmployeeId,
+                        AskedBy = author,
+                        ExecutiveId = dispute.ExecutiveId,
+                        LineageId = dispute.LineageId,
+                        WaitsKey = dispute.Blocking && dispute.MissionId != null ? ServerMessages.InboxWaitsMission : ServerMessages.InboxWaitsNothing,
+                        Dispute = dispute,
+                        Href = "/inbox?item=" + dispute.Id
+                    }.Say(new ServerMessage(ServerMessages.InboxDispute, "author", author, "addressee", addressee, "subject", Clip(dispute.Subject, 200)), new ServerMessage(ServerMessages.InboxDisputeDetail)));
+                }
+
+                return EnumerationResult<InboxItem>.Create(window, items, page.TotalRecords);
+            });
+        }
+
+        // The freezes of guards that the caller may settle: FreezeService decides it again when they do.
+        private async Task<List<InboxItem>> GuardFreezesAsync(AuthContext auth, string kind, CancellationToken token)
+        {
+            List<InboxItem> items = new List<InboxItem>();
+            if (CallerKinds.IsRun(auth)) return items;
+            FreezeApprovers approvers = new FreezeApprovers(_Database);
+            List<Freeze> active = await _Database.Freezes.EnumerateActiveAsync(auth.IsAdmin ? null : auth.TenantId, token).ConfigureAwait(false);
+            foreach (Freeze freeze in active.Where(f => f.PlacedBy == FreezePlacerEnum.Guard && InboxKindCatalog.ForGuard(f.Guard) == kind).OrderByDescending(f => f.CreatedUtc).ThenBy(f => f.Id, StringComparer.Ordinal))
+            {
+                if (await approvers.WhyNotAsync(auth, freeze, token).ConfigureAwait(false) != null) continue;
+                items.Add(await GuardFreezeItemAsync(freeze, kind, token).ConfigureAwait(false));
+            }
+
+            return items;
+        }
+
+        private async Task<InboxItem> GuardFreezeItemAsync(Freeze freeze, string kind, CancellationToken token)
+        {
+            string? lineageId = freeze.Scope == FreezeScopeEnum.Lineage ? freeze.ScopeId : null;
+            string? employeeId = freeze.Scope == FreezeScopeEnum.Employee || freeze.Scope == FreezeScopeEnum.Subtree ? freeze.ScopeId : null;
+            if (lineageId != null) employeeId = (await _Database.Lineages.ReadAsync(lineageId, token).ConfigureAwait(false))?.RootEmployeeId;
+            Employee? employee = String.IsNullOrEmpty(employeeId) ? null : await _Database.Employees.ReadAsync(employeeId, token).ConfigureAwait(false);
+            string subject = employee?.Name ?? freeze.ScopeId ?? "";
+            InboxItem item = new InboxItem
+            {
+                Kind = kind,
+                Severity = InboxSeverityEnum.Critical,
+                EntityName = subject,
+                EntityType = "freeze",
+                EntityId = freeze.Id,
+                EmployeeId = employeeId,
+                ExecutiveId = await new ManagerLine(_Database).ExecutiveAsync(freeze.TenantId, employeeId, null, token).ConfigureAwait(false),
+                LineageId = lineageId,
+                WaitsKey = ServerMessages.InboxWaitsFreeze,
+                Href = lineageId == null ? "/inbox?item=" + freeze.Id : "/lineages/" + Uri.EscapeDataString(lineageId),
+                Options = InboxKindCatalog.ForGuardFreeze(freeze).Select(o => o.Name).ToList()
+            };
+            ServerMessage title = kind == InboxItemKinds.LineageRenewal ? new ServerMessage(ServerMessages.InboxLineageRenewal)
+                : new ServerMessage(lineageId != null ? ServerMessages.InboxGuardFroze : ServerMessages.InboxGuardFrozeOrganization, "subject", subject);
+            EnumerationResult<GuardEvent> trips = await _Database.GuardEvents.EnumeratePageAsync(new EnumerationQuery { MaxResults = 1 }, new ScopedEnumerationFilter { TenantId = freeze.TenantId }, new GuardEventCriteria { FreezeId = freeze.Id }, token).ConfigureAwait(false);
+            GuardEvent? trip = trips.Objects.FirstOrDefault();
+            if (trip == null) return item.SayOrQuote(title, freeze.Reason, new ServerMessage(ServerMessages.InboxFreezeDetail));
+            return item.Say(title, new ServerMessage(lineageId != null ? ServerMessages.InboxGuardFrozeDetail : ServerMessages.InboxGuardFrozeOrganizationDetail,
+                "guard", trip.Guard.ToString(), "used", trip.Used.ToString(CultureInfo.InvariantCulture), "limit", trip.Limit.ToString(CultureInfo.InvariantCulture)));
         }
 
         private async Task<InboxItem> ReviewItemAsync(Mission mission, CancellationToken token)
@@ -394,6 +593,9 @@ namespace Armada.Core.Services
                 EntityName = mission.Title,
                 EntityType = "mission",
                 EntityId = mission.Id,
+                EmployeeId = mission.EmployeeId,
+                LineageId = mission.LineageId,
+                WaitsKey = mission.Status == MissionStatusEnum.Review ? ServerMessages.InboxWaitsMission : mission.VoyageId == null ? ServerMessages.InboxWaitsNothing : ServerMessages.InboxWaitsVoyage,
                 Href = "/missions/" + mission.Id
             }.Say(new ServerMessage(ServerMessages.InboxReview, "mission", mission.Title),
                 new ServerMessage(overdue ? ServerMessages.InboxReviewOverdueDetail : ServerMessages.InboxReviewDetail));
@@ -408,6 +610,9 @@ namespace Armada.Core.Services
                 EntityName = mission.Title,
                 EntityType = "mission",
                 EntityId = mission.Id,
+                EmployeeId = mission.EmployeeId,
+                LineageId = mission.LineageId,
+                WaitsKey = mission.Status == MissionStatusEnum.Review ? ServerMessages.InboxWaitsMission : mission.VoyageId == null ? ServerMessages.InboxWaitsNothing : ServerMessages.InboxWaitsVoyage,
                 Href = "/missions/" + mission.Id
             }.SayOrQuote(new ServerMessage(ServerMessages.InboxLandingFailed, "mission", mission.Title), mission.FailureReason, new ServerMessage(ServerMessages.InboxLandingFailedDetail));
         }
@@ -421,6 +626,9 @@ namespace Armada.Core.Services
                 EntityName = mission.Title,
                 EntityType = "mission",
                 EntityId = mission.Id,
+                EmployeeId = mission.EmployeeId,
+                LineageId = mission.LineageId,
+                WaitsKey = mission.Status == MissionStatusEnum.Review ? ServerMessages.InboxWaitsMission : mission.VoyageId == null ? ServerMessages.InboxWaitsNothing : ServerMessages.InboxWaitsVoyage,
                 Href = "/missions/" + mission.Id
             }.SayOrQuote(new ServerMessage(ServerMessages.InboxFailed, "mission", mission.Title), mission.FailureReason, new ServerMessage(ServerMessages.InboxFailedDetail));
         }
@@ -472,6 +680,7 @@ namespace Armada.Core.Services
                 DeploymentTitle = String.IsNullOrWhiteSpace(deployment.Title) ? null : deployment.Title,
                 EntityType = "deployment",
                 EntityId = deployment.Id,
+                WaitsKey = ServerMessages.InboxWaitsDeployment,
                 Href = "/deployments/" + deployment.Id
             }.Say(DeploymentApprovalTitle(deployment), new ServerMessage(ServerMessages.InboxDeploymentApprovalDetail));
         }
@@ -492,6 +701,12 @@ namespace Armada.Core.Services
                 new ServerMessage(deployment.Status == DeploymentStatusEnum.VerificationFailed ? ServerMessages.InboxVerificationFailedDetail : ServerMessages.InboxDeploymentFailedDetail));
         }
 
+        private static string WaitsOn(string? missionId, string? conversationId)
+        {
+            if (!String.IsNullOrEmpty(missionId)) return ServerMessages.InboxWaitsMission;
+            return String.IsNullOrEmpty(conversationId) ? ServerMessages.InboxWaitsNothing : ServerMessages.InboxWaitsConversation;
+        }
+
         private static InboxItem AskProposalItem(Proposal proposal)
         {
             string summary = String.IsNullOrWhiteSpace(proposal.SummaryText) ? proposal.ToolName : proposal.SummaryText;
@@ -502,6 +717,10 @@ namespace Armada.Core.Services
                 EntityName = summary,
                 EntityType = "proposal",
                 EntityId = proposal.Id,
+                EmployeeId = proposal.EmployeeId,
+                LineageId = proposal.LineageId,
+                Recommendation = String.IsNullOrWhiteSpace(proposal.ReasonText) ? null : proposal.ReasonText,
+                WaitsKey = WaitsOn(proposal.MissionId, proposal.ConversationId),
                 ExecutiveId = proposal.ExecutiveId ?? proposal.EmployeeId,
                 Href = ProposalRules.HrefOf(proposal),
                 MissingKind = proposal.MissingKind,
@@ -520,6 +739,8 @@ namespace Armada.Core.Services
                 EntityName = request.ToolName,
                 EntityType = "cli_permission_request",
                 EntityId = request.Id,
+                EmployeeId = request.EmployeeId,
+                WaitsKey = WaitsOn(request.MissionId, request.ConversationId),
                 Href = ownThread ? "/ask/" + request.ConversationId : "/server?tab=cli-permissions&request=" + request.Id,
                 CliPermission = request,
                 ExecutiveId = request.ExecutiveId,

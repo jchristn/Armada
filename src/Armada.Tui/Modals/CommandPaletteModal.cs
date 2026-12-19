@@ -34,7 +34,7 @@ namespace Armada.Tui.Modals
         public static IReadOnlyDictionary<string, string> EntityRoutes { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["msn_"] = "/missions/", ["vyg_"] = "/voyages/", ["vsl_"] = "/vessels/", ["cpt_"] = "/captains/",
-            ["flt_"] = "/fleets/", ["dck_"] = "/docks/", ["sig_"] = "/signals/", ["evt_"] = "/events/",
+            ["flt_"] = "/fleets/", ["dck_"] = "/docks/", ["evt_"] = "/events/",
             ["mrg_"] = "/merge-queue/", ["far_"] = "/fleet-actions/runs/", ["ath_"] = "/conversations/", ["obj_"] = "/backlog/",
             ["dpl_"] = "/deployments/", ["env_"] = "/environments/", ["rel_"] = "/releases/", ["inc_"] = "/incidents/",
             ["chk_"] = "/checks/", ["rbk_"] = "/runbooks/", ["rbd_"] = "/runbooks/", ["req_"] = "/requests/",

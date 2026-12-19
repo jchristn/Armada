@@ -1,11 +1,12 @@
+import userEvent from '@testing-library/user-event';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import Inbox from './Inbox';
-import { answerInboxItem, applyModelAlertAction, decideCliPermissionRequest, getInbox, getInboxItem, getMissionBlackBox, getMissionBlackBoxBrief, ignoreModelAlert, retryMissionLanding } from 'armada-ai-client';
+import { answerInboxItem, applyModelAlertAction, decideCliPermissionRequest, dismissInboxNotices, getInbox, getInboxItem, getMissionBlackBox, getMissionBlackBoxBrief, ignoreModelAlert, retryMissionLanding } from 'armada-ai-client';
 import type { CliPermissionRequest, InboxItem, ModelAlert, WebSocketMessage } from 'armada-ai-client/types/models';
 import type { BlackBoxEntry } from 'armada-ai-client/types/blackbox';
 
-vi.mock('armada-ai-client', () => ({ ApiError: class ApiError extends Error { status = 0; }, getInboxItem: vi.fn(), getEmployee: vi.fn(() => Promise.reject(new Error('not read'))), answerInboxItem: vi.fn(), snoozeInboxItem: vi.fn(), getInbox: vi.fn(), decideCliPermissionRequest: vi.fn(), retryMissionLanding: vi.fn(), getMissionBlackBoxBrief: vi.fn(), getMissionBlackBox: vi.fn(), applyModelAlertAction: vi.fn(), ignoreModelAlert: vi.fn(), apiErrorMessage: (_e: unknown, f: string) => f }));
+vi.mock('armada-ai-client', () => ({ ApiError: class ApiError extends Error { status = 0; }, getInboxItem: vi.fn(), dismissInboxNotices: vi.fn(() => Promise.resolve({})), getFreeze: vi.fn(() => Promise.reject(new Error('not read'))), enumerateGuardEvents: vi.fn(() => Promise.reject(new Error('not read'))), settleFreeze: vi.fn(() => Promise.resolve({})),  getEmployee: vi.fn(() => Promise.reject(new Error('not read'))), answerInboxItem: vi.fn(), snoozeInboxItem: vi.fn(), getInbox: vi.fn(), decideCliPermissionRequest: vi.fn(), retryMissionLanding: vi.fn(), getMissionBlackBoxBrief: vi.fn(), getMissionBlackBox: vi.fn(), applyModelAlertAction: vi.fn(), ignoreModelAlert: vi.fn(), apiErrorMessage: (_e: unknown, f: string) => f }));
 const handlers = new Set<(msg: WebSocketMessage) => void>();
 vi.mock('../context/WebSocketContext', () => ({
   useWebSocket: () => ({
@@ -472,5 +473,26 @@ describe('Needs You loading', () => {
     expect(screen.queryByText('You are all caught up.')).not.toBeInTheDocument();
     await act(async () => { resolve([item('failed', 'Failed: Append line', '/missions/msn_1', 'Critical')]); });
     await waitFor(() => expect(cards().map((card) => card.textContent)).toEqual(['1', '1', '0']));
+  });
+});
+
+describe('Needs You tiers and links', () => {
+  const freeze = { ...item('guard_freeze', 'Stopped', '/server?tab=guards', 'Critical'), entityId: 'frz_1', messageParams: { guard: 'HopLimit', used: '9', limit: '8' }, options: ['release'] };
+
+  it('keeps what needs no answer apart, and dismisses it', async () => {
+    vi.mocked(getInbox).mockResolvedValue([{ ...item('budget_warning', 'A budget is nearly used up', '/server?tab=guards&view=budgets'), id: 'ntc_1', tier: 'Notice' } as InboxItem]);
+    render(<MemoryRouter><Inbox /></MemoryRouter>);
+    const notices = await screen.findByRole('region', { name: 'Good to know' });
+    expect(screen.queryByRole('region', { name: 'Needs intervention' })).toBeNull();
+    await userEvent.click(within(notices).getByRole('button', { name: 'Dismiss' }));
+    expect(dismissInboxNotices).toHaveBeenCalledWith({ ids: ['ntc_1'] });
+  });
+
+  it('marks the item a link points at, and moves the focus on when its card goes away', async () => {
+    vi.mocked(getInbox).mockResolvedValueOnce([freeze as InboxItem]).mockResolvedValue([]);
+    render(<MemoryRouter initialEntries={['/inbox?item=frz_1']}><Inbox /></MemoryRouter>);
+    await userEvent.click(await screen.findByRole('button', { name: 'Let it go on' }));
+    await waitFor(() => expect(screen.getByText('You are all caught up.')).toHaveFocus());
+    expect(screen.getByRole('note')).toHaveTextContent('no longer waits for you');
   });
 });

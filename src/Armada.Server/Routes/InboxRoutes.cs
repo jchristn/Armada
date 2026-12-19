@@ -49,9 +49,26 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Inbox")
                 .WithSummary("Enumerate the needs-you inbox")
-                .WithDescription("One page of the items awaiting operator attention, paged at each source (missions, merge entries, and deployments are paged and counted in the database). Kinds are listed in a fixed urgency order (review, landing_failed, merge_failed, deployment_failed, deployment_approval, proposal, cli_permission, wake_attention, failed, stalled_captain, selection_blocked, card_changed, background_job_failed, model_alert), newest first within a kind; TotalRecords is the exact count. Paging and filters come from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken).")
+                .WithDescription("One page of the items awaiting operator attention, paged at each source (missions, merge entries, and deployments are paged and counted in the database). Kinds are listed in a fixed urgency order (review, landing_failed, merge_failed, deployment_failed, deployment_approval, proposal, cli_permission, wake_attention, dispute, guard_freeze, escalation, lineage_renewal, failed, stalled_captain, selection_blocked, card_changed, background_job_failed, model_alert, budget_warning), newest first within a kind; TotalRecords is the exact count. Paging and filters come from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken).")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and filters", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<InboxItem>>("One page")));
+
+            app.Post("/api/v1/inbox/dismiss", async (ApiRequest req) =>
+            {
+                AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);
+                ApiErrorResponse? denied = Deny(req, ctx, authz);
+                if (denied != null) return denied;
+                AttentionSignals signals = AttentionSignals.Read(name => Records.RequestRecords.QueryValue(req.Http, name), req.Http.Request.Headers.Get("User-Agent"));
+                InboxAnswerResult<InboxDismissResult> result = await _answers.DismissAsync(ctx, _inbox, Body<InboxDismissRequest>(req) ?? new InboxDismissRequest(), signals).ConfigureAwait(false);
+                return result.Value ?? (object)Refused(req, result);
+            },
+            api => api
+                .WithTag("Inbox")
+                .WithSummary("Dismiss notices")
+                .WithDescription("Dismisses the notices named in Ids, or every notice the caller has (Tier Notice) when Ids is empty. A model alert is ignored as its own answer does; any other notice is hidden from the caller for 30 days. Items that need an answer are never dismissed and come back in Kept.")
+                .WithRequestBody(OpenApiJson.BodyFor<InboxDismissRequest>("Which notices", false))
+                .WithResponse(200, OpenApiJson.For<InboxDismissResult>("What was dismissed and what stays"))
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Get("/api/v1/inbox/{id}", async (ApiRequest req) =>
             {
@@ -82,7 +99,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Inbox")
                 .WithSummary("Answer an inbox item")
-                .WithDescription("Answers an item of any kind with one of its options, through the same service as the kind's own route. review and deployment_approval take approve and deny; proposal takes approve, approve_and_allow and deny; cli_permission takes allow_once, allow_for_conversation, allow_and_remember and deny; landing_failed takes retry_landing; failed takes restart; wake_attention takes resume and pause, which answer the standing order the wake holds; model_alert takes apply (with Choice, the suggested action) and ignore. approve_and_allow also gives the employee the authority StandingAllow states: it needs an elevated session and Confirm true, and takes ExpiresUtc. 400 for an option the kind does not declare, 409 when the item no longer waits.")
+                .WithDescription("Answers an item of any kind with one of its options, through the same service as the kind's own route. review and deployment_approval take approve and deny; proposal takes approve, approve_and_allow and deny; cli_permission takes allow_once, allow_for_conversation, allow_and_remember and deny; landing_failed takes retry_landing; failed takes restart; wake_attention takes resume and pause, which answer the standing order the wake holds; model_alert takes apply (with Choice, the suggested action) and ignore; escalation takes choose (with Choice, the number of one of its options) and answer (with Reason, the answer); dispute takes uphold, overrule, amend_plan and amend_specification with a Reason; guard_freeze and lineage_renewal take release. approve_and_allow also gives the employee the authority StandingAllow states: it needs an elevated session and Confirm true, and takes ExpiresUtc. 400 for an option the kind does not declare, 409 when the item no longer waits.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Item ID: the ID of the thing behind it"))
                 .WithRequestBody(OpenApiJson.BodyFor<InboxAnswerRequest>("The answer", true))
                 .WithResponse(200, OpenApiJson.For<InboxAnswer>("What became of it"))

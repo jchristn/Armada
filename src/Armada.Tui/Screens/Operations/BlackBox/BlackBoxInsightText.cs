@@ -189,7 +189,7 @@ namespace Armada.Tui.Screens.Operations
 
         /// <summary>
         /// The TUI route of an entity id by its prefix (mission, voyage, black box entry, dock, merge entry, captain,
-        /// vessel, event, signal), or null when the TUI has no screen for it.
+        /// vessel, event), or null when the TUI has no screen for it.
         /// </summary>
         /// <param name="id">Id, or null.</param>
         /// <returns>Route, or null.</returns>
@@ -199,7 +199,7 @@ namespace Armada.Tui.Screens.Operations
             string[][] map = new string[][]
             {
                 new[] { "msn_", "/missions/" }, new[] { "vyg_", "/voyages/" }, new[] { "bbx_", "/blackbox/" }, new[] { "dck_", "/docks/" },
-                new[] { "mrg_", "/merge-queue/" }, new[] { "cpt_", "/captains/" }, new[] { "vsl_", "/vessels/" }, new[] { "evt_", "/events/" }, new[] { "sig_", "/signals/" }
+                new[] { "mrg_", "/merge-queue/" }, new[] { "cpt_", "/captains/" }, new[] { "vsl_", "/vessels/" }, new[] { "evt_", "/events/" }
             };
             foreach (string[] m in map)
             {

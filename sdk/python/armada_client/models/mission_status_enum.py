@@ -3,6 +3,8 @@ from ..enums import OpenStrEnum
 
 class MissionStatusEnum(OpenStrEnum):
     ASSIGNED = "Assigned"
+    AWAITING_AMENDMENT = "AwaitingAmendment"
+    AWAITING_ANSWER = "AwaitingAnswer"
     BLOCKED = "Blocked"
     CANCELLED = "Cancelled"
     COMPLETE = "Complete"

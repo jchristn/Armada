@@ -51,7 +51,6 @@ vi.mock('armada-ai-client', () => ({
   listMissionSummaries: vi.fn(),
   listVessels: vi.fn(),
   listCaptains: vi.fn(),
-  listSignals: vi.fn(),
   listFleets: vi.fn(),
   deleteMission: vi.fn(),
   restartMission: vi.fn(),
@@ -160,7 +159,7 @@ function statusBody() {
     activeVoyages: 0,
     missionsByStatus: { Complete: 1 },
     voyages: [],
-    recentSignals: [],
+    recentEvents: [],
   };
 }
 
@@ -207,6 +206,15 @@ describe('Dashboard home refresh', () => {
     localStorage.removeItem(AUTO_REFRESH_KEY);
     vi.clearAllMocks();
     vi.useRealTimers();
+  });
+
+  it('lists the five newest events, each linking to its page, and says the type when one has no message', async () => {
+    const events = [1, 2, 3, 4, 5, 6].map((n) => ({ id: `evt_${n}`, eventType: 'mission.assigned', message: n === 2 ? '' : `Event ${n}`, createdUtc: '2026-12-18T10:00:00Z' }));
+    vi.mocked(getStatus).mockResolvedValue({ ...statusBody(), recentEvents: events } as never);
+    renderDashboard();
+    expect(await screen.findByRole('link', { name: 'Event 1' })).toHaveAttribute('href', '/events/evt_1');
+    expect(screen.getByRole('link', { name: 'mission.assigned' })).toHaveAttribute('href', '/events/evt_2');
+    expect(screen.queryByRole('link', { name: 'Event 6' })).not.toBeInTheDocument();
   });
 
   it('runs one follow-up home load after a socket burst and keeps the later missions', async () => {

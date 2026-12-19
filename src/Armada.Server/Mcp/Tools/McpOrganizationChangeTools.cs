@@ -78,7 +78,7 @@ namespace Armada.Server.Mcp.Tools
                     vesselId = _Text,
                     fleetId = _Text,
                     reason = _Reason,
-                    evidence = new { type = "array", items = new { type = "string" }, description = "Missions (msn_), stage outcomes (sto_) or memories (mem_) of the employee; required for a self-initiated retune" },
+                    evidence = new { type = "array", items = new { type = "string" }, description = "Missions (msn_), stage outcomes (sto_) or memories (mem_) of the employee, or retrospectives (rtp_) of lineages it worked in; required for a self-initiated retune" },
                     confirmationMessageId = new { type = "string", description = "The message (amg_) in this conversation in which a person accepted the diff you showed. Find it with enumerate, entityType conversation_messages" },
                     trial = _Options
                 },

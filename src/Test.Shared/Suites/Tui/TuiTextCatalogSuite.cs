@@ -48,7 +48,7 @@ namespace Test.Shared.Suites.Tui
             typeof(ObjectiveBacklogStateEnum), typeof(ObjectiveKindEnum), typeof(ObjectiveStatusEnum), typeof(ProjectProfileScopeEnum),
             typeof(ProposalStatusEnum), typeof(ReadinessSeverityEnum), typeof(ReleaseStatusEnum), typeof(RemoteTunnelStateEnum),
             typeof(RetuneTrialOutcomeEnum), typeof(RetuneTrialStateEnum), typeof(ReviewDenyActionEnum), typeof(RunbookExecutionStatusEnum),
-            typeof(RuntimeFailureKindEnum), typeof(RuntimeLoginModeEnum), typeof(ScopeEnum), typeof(SignalTypeEnum),
+            typeof(RuntimeFailureKindEnum), typeof(RuntimeLoginModeEnum), typeof(ScopeEnum),
             typeof(StageDispositionEnum), typeof(StandingOrderStateEnum), typeof(UsageSelectionBandEnum), typeof(VesselCleanupItemStatusEnum), typeof(VesselCleanupResourceTypeEnum),
             typeof(VesselHealthStatusEnum), typeof(VoyageStatusEnum), typeof(WorkflowInputReferenceProviderEnum), typeof(WorkflowProfileResolutionModeEnum),
             typeof(WorkflowProfileScopeEnum), typeof(Armada.Tui.Input.CommandMenuEnum), typeof(Armada.Tui.Services.NotificationSeverityEnum), typeof(Armada.Tui.Widgets.StatusSeverityEnum),

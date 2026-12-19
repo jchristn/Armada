@@ -13,7 +13,7 @@ namespace Armada.Core.Models
         /// <summary>Screenshot vessel used by mission filters.</summary>
         public string VesselId { get; set; } = "";
         /// <summary>Successful inserts per record type.</summary>
-        [CollectionBound(8, Reason = "One entry per record kind SyntheticActivityGenerator writes (fleets, vessels, harbors, missions, events, requests, signals, tokens)")]
+        [CollectionBound(7, Reason = "One entry per record kind SyntheticActivityGenerator writes (fleets, vessels, harbors, missions, events, requests, tokens)")]
         public Dictionary<string, int> Created { get; set; } = new Dictionary<string, int>();
         /// <summary>Existing synthetic records skipped during replay.</summary>
         public int Existing { get; set; }

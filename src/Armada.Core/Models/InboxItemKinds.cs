@@ -47,6 +47,21 @@ namespace Armada.Core.Models
         /// <summary>A wake of a standing order found something a person must look at; the order is held until it is answered.</summary>
         public const string WakeAttention = "wake_attention";
 
+        /// <summary>A question an employee could not settle has reached a person.</summary>
+        public const string Escalation = "escalation";
+
+        /// <summary>Two employees disagree about a finding, and a person decides.</summary>
+        public const string Dispute = "dispute";
+
+        /// <summary>A guard stopped work, and only a person releases it.</summary>
+        public const string GuardFreeze = "guard_freeze";
+
+        /// <summary>One piece of work has run for longer than its guard allows, and a person says whether it goes on.</summary>
+        public const string LineageRenewal = "lineage_renewal";
+
+        /// <summary>A budget that only warns is used up. A notice: work goes on and nothing needs an answer.</summary>
+        public const string BudgetWarning = "budget_warning";
+
         /// <summary>
         /// A remote employee's agent published another Agent Card, and the employee takes no work until a person accepts it.
         /// </summary>

@@ -329,7 +329,7 @@ function applyDynamicPatterns(locale: string, text: string, catalog: I18nCatalog
     });
   }
 
-  match = text.match(/^Delete (event|signal) (.+)\?$/);
+  match = text.match(/^Delete (event) (.+)\?$/);
   if (match) {
     return interpolate(translateTemplateKey(locale, 'Delete {{entity}} {{name}}?', catalog), {
       entity: translateText(locale, match[1], catalog).toLowerCase(),
@@ -440,7 +440,6 @@ function applyDynamicPatterns(locale: string, text: string, catalog: I18nCatalog
     'Vessel',
     'Dock',
     'Event',
-    'Signal',
     'Pipeline',
     'Employee',
     'Prompt Template',

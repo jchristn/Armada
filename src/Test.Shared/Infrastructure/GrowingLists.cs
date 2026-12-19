@@ -21,7 +21,7 @@ namespace Test.Shared.Infrastructure
         /// </summary>
         public static IReadOnlyList<string> Names { get; } = new List<string>
         {
-            "events", "signals", "request_history", "token_usage", "usage_snapshots", "harbor_jobs", "stage_outcomes",
+            "events", "request_history", "token_usage", "usage_snapshots", "harbor_jobs", "stage_outcomes",
             "captain_selection_decisions", "conversation_tool_calls", "blackbox_entries", "model_probe_runs"
         };
 
@@ -40,10 +40,6 @@ namespace Test.Shared.Infrastructure
                     return new GrowingList(name,
                         async time => (await db.Events.CreateAsync(new ArmadaEvent("paging.test", "row") { TenantId = tenant, CreatedUtc = time }).ConfigureAwait(false)).Id,
                         async (max, skip, token) => GrowingListPage.Of(await db.Events.EnumerateAsync(tenant, Query(max, skip, token)).ConfigureAwait(false), row => row.Id));
-                case "signals":
-                    return new GrowingList(name,
-                        async time => (await db.Signals.CreateAsync(new Signal(SignalTypeEnum.Nudge, "row") { TenantId = tenant, CreatedUtc = time }).ConfigureAwait(false)).Id,
-                        async (max, skip, token) => GrowingListPage.Of(await db.Signals.EnumerateAsync(tenant, Query(max, skip, token)).ConfigureAwait(false), row => row.Id));
                 case "request_history":
                     return new GrowingList(name,
                         async time =>

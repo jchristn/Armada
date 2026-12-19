@@ -1,7 +1,9 @@
 namespace Armada.Core.Models
 {
     using System;
+    using System.Collections.Generic;
     using Armada.Core.Enums;
+    using Armada.Core.Services;
 
     /// <summary>
     /// One trip of a guard.
@@ -49,7 +51,12 @@ namespace Armada.Core.Models
         public string? FreezeId { get; set; } = null;
 
         /// <summary>
-        /// The limit in force.
+        /// The budget that tripped (bdg_), or null for every other guard.
+        /// </summary>
+        public string? BudgetId { get; set; } = null;
+
+        /// <summary>
+        /// The limit in force. A budget in US dollars is in cents, and one in allowance is in whole percent.
         /// </summary>
         public long Limit { get; set; } = 0;
 
@@ -62,6 +69,27 @@ namespace Armada.Core.Models
         /// What happened, in a sentence.
         /// </summary>
         public string Detail { get; set; } = "";
+
+        /// <summary>
+        /// What the act was about (a thread, a finding, a peer), or null.
+        /// </summary>
+        public string? Subject { get; set; } = null;
+
+        /// <summary>
+        /// The other employee of a pair, or null.
+        /// </summary>
+        public string? OtherEmployeeId { get; set; } = null;
+
+        /// <summary>
+        /// The escalation it raised, or null.
+        /// </summary>
+        public string? EscalationId { get; set; } = null;
+
+        /// <summary>
+        /// The acts that led to it, oldest first: the lineages from the root down, then the newest missions and turns. At most 25.
+        /// </summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems, Reason = "The newest acts, capped by GuardChain")]
+        public List<GuardAct> Chain { get; set; } = new List<GuardAct>();
 
         /// <summary>
         /// When it tripped (UTC).

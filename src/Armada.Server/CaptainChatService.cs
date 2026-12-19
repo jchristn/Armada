@@ -168,13 +168,21 @@ namespace Armada.Server
         #region Private-Methods
 
         // A conversation is the work of its employee, started by what opened its lineage; a chat with one captain has no employee.
-        private async Task<WorkAttribution> ChatAttributionAsync(CaptainChatTurnOptions options, Captain captain, CancellationToken token)
+        private async Task<WorkAttribution> ChatAttributionAsync(CaptainChatTurnOptions options, Captain captain, RunToken? run, CancellationToken token)
         {
             Employee? employee = String.IsNullOrEmpty(options.EmployeeId) ? null : await _Database.Employees.ReadAsync(options.EmployeeId, token).ConfigureAwait(false);
             Lineage? lineage = String.IsNullOrEmpty(options.LineageId) ? null : await _Database.Lineages.ReadAsync(options.LineageId, token).ConfigureAwait(false);
             WorkAttribution attribution = await EmployeeAttribution.OfAsync(_Database, employee, EmployeeAttribution.TriggerOf(lineage?.RootKind), lineage?.Id, token).ConfigureAwait(false);
             attribution.LoginId = captain.LoginId;
             attribution.Duty = employee == null ? null : DutyEnum.General;
+
+            // A consult costs the lineage and the organization that asked, not the ones of the employee that answers.
+            Consult? consult = run?.TurnId == null ? null : await _Database.Consults.FindByTurnAsync(run.TurnId, token).ConfigureAwait(false);
+            if (consult == null) return attribution;
+            attribution.RevisionId = consult.RevisionId;
+            attribution.ExecutiveId = consult.ExecutiveId;
+            attribution.LineageId = consult.LineageId;
+            attribution.TriggerKind = WorkTriggerKindEnum.Employee;
             return attribution;
         }
 
@@ -252,7 +260,7 @@ namespace Armada.Server
                     {
                         CaptainLaunchContext launch = new CaptainLaunchContext(captain, "chat turn")
                         {
-                            Kind = Armada.Core.Harbor.HarborJobKindEnum.AskTurn,
+                            Kind = options.HarborJobKind,
                             Display = options.Display,
                             TenantId = options.TenantId ?? captain.TenantId,
                             UserId = options.UserId,
@@ -312,6 +320,12 @@ namespace Armada.Server
                         return Failed("The working directory '" + expanded + "' does not exist on the Armada server's machine, where this conversation runs. "
                             + "Create it there, change the conversation's working directory, or set a Harbor to run on your own machine.");
                     localDirectory = expanded;
+                }
+
+                if (options.ReadOnly)
+                {
+                    try { AgentLaunchPlanStarter.RequireReadOnly(runtime); }
+                    catch (NotSupportedException e) { return Failed(e.Message); }
                 }
 
                 // Claude Code streams token-by-token only in streaming-JSON mode; enable it for chat so the
@@ -864,7 +878,7 @@ namespace Armada.Server
                 };
 
                 // Best-effort token accounting: the runtime's reported usage where it has one, estimated otherwise.
-                using IDisposable asked = Armada.Core.Services.WorkContext.Push(await ChatAttributionAsync(options, captain, token).ConfigureAwait(false));
+                using IDisposable asked = Armada.Core.Services.WorkContext.Push(await ChatAttributionAsync(options, captain, run, token).ConfigureAwait(false));
                 await Armada.Core.Services.TokenUsageCapture.CaptureAsync(
                     _Database, _Logging, "chat",
                     model: response.Model,

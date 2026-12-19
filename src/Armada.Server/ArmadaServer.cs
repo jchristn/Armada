@@ -421,11 +421,16 @@ namespace Armada.Server
                 OnHired = hired => _Components.WebSocketHub?.BroadcastToTenant(hired.TenantId, hired.EventType, hired.Message, hired)
             };
             missionService.Lineages.Events = new WebSocketLineageEvents(() => _Components.WebSocketHub);
-            missionService.Lineages.CloseHandler = new LessonRecorder(_Components.Database, _Components.Settings.Memory, _Components.Logging);
-            _Components.Lineages = new LineageService(_Components.Database, missionService.Lineages);
-            _Components.Freezes = new FreezeService(_Components.Database, _Components.Logging, missionService.Lineages) { DispatchRequested = admiralService.RequestDispatch };
+            LessonRecorder lessons = new LessonRecorder(_Components.Database, _Components.Settings.Memory, _Components.Logging);
+            // Everything that a closing lineage sets off, in order.
+            _Components.Retrospectives = new LineageRetrospectiveService(_Components.Database, _Components.Logging) { Lessons = lessons };
+            missionService.Lineages.CloseHandler = new LineageCloseHandlers(_Components.Logging, lessons, _Components.Retrospectives);
+            _Components.Lineages = new LineageService(_Components.Database, missionService.Lineages) { Retrospectives = _Components.Retrospectives };
+            _Components.Guards = new GuardService(_Components.Database, _Components.Settings, missionService.Lineages);
+            _Components.Freezes = new FreezeService(_Components.Database, _Components.Logging, missionService.Lineages) { DispatchRequested = admiralService.RequestDispatch, Transitions = missionService.Transitions };
             _Components.Freezes.Register(new FreezableMissions(_Components.Database, captainService, missionService, admiralService.LandingHolds));
             admiralService.Freezes = _Components.Freezes;
+            _Components.Budgets = new BudgetService(_Components.Database, _Components.Logging, missionService.Lineages.Guard.Meter, _Components.Freezes);
             _Components.Directory = new EmployeeDirectoryService(_Components.Database);
             _Components.AgentCards = new AgentCardService(_Components.Database, _Components.Settings);
             _Components.TeamConnections = new TeamConnectionService(_Components.Database);
@@ -436,15 +441,17 @@ namespace Armada.Server
             _Components.OrganizationManifests.Hiring = _Components.Hiring;
             _Components.OrganizationAdvice = new Armada.Core.Services.Organization.OrganizationAdviceService(_Components.Database);
             _Components.OrganizationAdvice.Register(new Armada.Core.Services.Organization.AgentCardLintAdvice(_Components.AgentCards));
-            _Components.OrganizationAdvice.Register(new Armada.Core.Services.Organization.SpanLimitAdvice(_Components.Settings));
+            _Components.OrganizationAdvice.Register(new Armada.Core.Services.Organization.SpanLimitAdvice(_Components.Settings, missionService.Lineages.Guard.Policy));
             _Components.Trials = new TrialService(_Components.Database, _Components.Employees, _Components.Settings)
             {
                 Admiral = admiralService,
+                Guard = missionService.Lineages.Guard,
                 OnTrialChanged = change => _Components.WebSocketHub?.BroadcastOrganizationChange(change)
             };
             _Components.Retunes = new RetuneService(_Components.Database, _Components.Employees, _Components.Settings)
             {
                 Trials = _Components.Trials,
+                Guard = missionService.Lineages.Guard,
                 OnRetuned = change => _Components.WebSocketHub?.BroadcastOrganizationChange(change)
             };
             missionService.TrialRouter = _Components.Trials;
@@ -566,6 +573,7 @@ namespace Armada.Server
                 ? ArmadaMcpConfigBuilder.GetMcpUrl(_Components.Settings.McpPort, ArmadaMcpConfigBuilder.ClientHostFor(_Components.Settings.Rest.Hostname))
                 : _Components.Settings.Harbor.AdvertisedMcpBaseUrl!;
             _Components.HarborConnectionManager = new HarborConnectionManager(_Components.HarborService, _Components.Logging, harborMcpUrl);
+            _Components.HarborConnectionManager.HeldJobs = new HarborHeldJobs(_Components.Database, _Components.Logging);
             _Components.TenantProvisioning.HarborLinks = _Components.HarborConnectionManager;
             // API keys go to the login's host (the local writer, or runtimeLoginSetSecret to its Harbor); a deleted login's
             // scoped Claude Keychain item is removed on its host (locally, or runtimeLoginCleanup).
@@ -694,6 +702,7 @@ namespace Armada.Server
             // Optional Weathertop rate cards (Settings.Weathertop): disabled by default, which makes no outbound request.
             _Components.UsagePricing = new Armada.Core.Services.Pricing.UsagePricingService(_Components.Settings.Weathertop, _Components.Logging, PricingHttpHandler);
             _Components.UsagePricing.Start();
+            _Components.LineageContext.Guard.Meter.Pricing = _Components.UsagePricing;
             _Components.UsageAccess = new UsageAccessService(_Components.Database, _Components.UsageCapture, _Components.UsageCaptureScheduler, _Components.Settings.UsageCapture, _Components.HarborConnectionManager, _Components.UsagePricing);
             _Components.UsageAccess.LoginSettings = _Components.Settings.RuntimeLogins;
             _Components.RuntimeLoginAccess = new RuntimeLoginAccessService(_Components.Database, _Components.RuntimeLogins!, _Components.Settings, _Components.RuntimeLoginOperations, _Components.UsageAccess);
@@ -1035,6 +1044,9 @@ namespace Armada.Server
             };
 
             AgentTaskWiring.Apply(_Components, missionService.Lineages);
+            ContactWiring.Apply(_Components, missionService.Lineages, admiralService.Turns);
+            EscalationWiring.Apply(_Components, admiralService, pushNotifications, missionService.Lineages.Guard, missionService.Lineages.Events as WebSocketLineageEvents);
+            FindingWiring.Apply(_Components, missionService);
             RemoteWiring.Apply(_Components, missionService);
             _Components.A2A = await Armada.Server.A2A.A2AWiring.ApplyAsync(_Components, Routes.AuthenticateRequestAsync).ConfigureAwait(false);
             VesselScaffoldWiring.Apply(_Components);
@@ -1127,6 +1139,7 @@ namespace Armada.Server
             _Components.Logging.Debug(_Header + "lineage tracker started");
             // What people said before the last stop, and what Armada still has to tell an executive, is answered now.
             await _Components.AskTurns.ResumeAsync(_Components.TokenSource.Token).ConfigureAwait(false);
+            await ContactWiring.RecoverAsync(_Components).ConfigureAwait(false);
 
             _Components.RemoteTunnel.Start(_Components.TokenSource.Token);
             _Components.Logging.Info(_Header + "remote tunnel manager started");

@@ -20,6 +20,13 @@
 - **Employees replace personas**: the record kind has the employee's duties, manager, revisions and rollback, everyone
   below it, and previews of its captain priorities and prompt. An employee is retired and never deleted. No command id
   left the extension.
+- **Findings as problems**: what reviewers found in the work on an open folder shows in the Problems panel on its file and
+  line, with what it waits for. **Show Findings in This Workspace...** lists all of it, and a finding opens as plain text
+  with the answers that are possible now. New setting `armada.findings.showInProblems`.
+- **Questions, disputes and limits in Needs You**: a question lists its options with the recommended one marked, a dispute
+  shows both sides and takes one decision for both, and work stopped by a limit says why and is released, given a higher
+  limit, or ended.
+- **Leave A Message...**: a note that an employee reads at its next run.
 - **Manage**: a new Organization hub (Org Chart, Employees) above Vessels; Configuration no longer lists Personas.
 - **Tier-ups**: the mission view says tier-up where it said escalation, and names the employee and the duty.
 - **Fixed**: the compact mission view reads the attempt history in the names the Admiral sends, so attempts show.

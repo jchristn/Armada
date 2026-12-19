@@ -86,6 +86,15 @@ namespace Armada.Core.Services
                 return result;
             }
 
+            check.Errors.AddRange(await new FindingContract(_Database).CheckAsync(mission, FindingAnswers.Of(check.Submission!), check.Submission!.Verdict?.Verdict, token).ConfigureAwait(false));
+            check.Errors.AddRange(await new FindingContract(_Database).CheckRepeatedAsync(mission, check.Submission!.Verdict?.Findings ?? check.Submission!.Result?.Findings ?? new List<StageFinding>(), token).ConfigureAwait(false));
+            if (check.Errors.Count > 0)
+            {
+                result.Errors = check.Errors.Take(StageSubmissionCheck.MaxErrors).ToList();
+                result.Message = "Not stored. Fix every error and call " + StageSubmissionTools.ToolFor(kind) + " again with the complete submission.";
+                return result;
+            }
+
             StageSubmission submission = new StageSubmission
             {
                 TenantId = mission.TenantId,

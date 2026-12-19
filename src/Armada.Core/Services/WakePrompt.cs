@@ -64,7 +64,7 @@ namespace Armada.Core.Services
             if (!String.IsNullOrWhiteSpace(wake.Note))
             {
                 // The scheduler wrapped what a trigger sent, word by word, when it wrote the wake.
-                text.Append('\n').Append(wake.Source == WakeSourceEnum.Manual ? "The person who woke you says:\n" : "What fired this wake:\n");
+                text.Append('\n').Append(IsMessage(wake) ? "An urgent message woke you:\n" : wake.Source == WakeSourceEnum.Manual ? "The person who woke you says:\n" : "What fired this wake:\n");
                 text.Append(wake.Source == WakeSourceEnum.Manual ? UntrustedContent.Wrap(UntrustedSourceEnum.CommandOutput, wake.Note, wake.SourceReference) : wake.Note).Append('\n');
             }
 
@@ -99,9 +99,14 @@ namespace Armada.Core.Services
             switch (wake.Source)
             {
                 case WakeSourceEnum.Schedule: return "on its schedule";
-                case WakeSourceEnum.Manual: return "woken by hand";
+                case WakeSourceEnum.Manual: return IsMessage(wake) ? "woken by message " + wake.SourceReference : "woken by hand";
                 default: return "woken by " + wake.Source + (String.IsNullOrEmpty(wake.SourceReference) ? "" : " " + wake.SourceReference);
             }
+        }
+
+        private static bool IsMessage(Wake wake)
+        {
+            return wake.Source == WakeSourceEnum.Manual && wake.SourceReference != null && wake.SourceReference.StartsWith(Constants.AgentMessageIdPrefix, StringComparison.Ordinal);
         }
 
         private static string Stamp(DateTime utc)

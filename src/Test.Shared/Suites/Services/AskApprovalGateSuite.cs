@@ -44,7 +44,7 @@ namespace Test.Shared.Suites.Services
             {
                 foreach (string tool in new[] { "enumerate", "status", "voyage_status", "mission_status", "fleet_action_run_status", "vessel_health", "get_vessel", "get_mission_log", "list_objectives" })
                     AssertTrue(AskToolPolicy.IsReadOnly(tool), tool + " is read-only");
-                foreach (string tool in new[] { "dispatch", "cancel_voyage", "delete_vessel", "run_fleet_action", "evaluate_vessel_health", "stop_server", "restore", "update_vessel", "send_signal", "unknown_future_tool" })
+                foreach (string tool in new[] { "dispatch", "cancel_voyage", "delete_vessel", "run_fleet_action", "evaluate_vessel_health", "stop_server", "restore", "update_vessel", "file_finding", "unknown_future_tool" })
                     AssertFalse(AskToolPolicy.IsReadOnly(tool), tool + " is gated");
                 AssertTrue(AskToolPolicy.IsReadOnly("mcp__armada__enumerate"), "Claude prefix ignored");
                 foreach (string retired in new[] { "inbox", "list_cli_permission_rules", "list_cli_permission_requests" })

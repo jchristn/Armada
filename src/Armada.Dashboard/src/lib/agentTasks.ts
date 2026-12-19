@@ -14,7 +14,7 @@ export function employeeTasksHref(employeeId: string): string {
 }
 
 export const AGENT_TASK_STATES: readonly AgentTaskState[] = ['Submitted', 'Working', 'InputRequired', 'AuthRequired', 'Completed', 'Failed', 'Canceled', 'Rejected'];
-export const AGENT_TASK_KINDS: readonly AgentTaskKind[] = ['Question', 'Mission', 'Voyage', 'Objective'];
+export const AGENT_TASK_KINDS: readonly AgentTaskKind[] = ['Question', 'Mission', 'Voyage', 'Objective', 'Consult'];
 
 /** The name of each state (English, translate with t()). */
 export const AGENT_TASK_STATE_TEXT: Record<AgentTaskState, string> = {
@@ -40,7 +40,7 @@ export const AGENT_TASK_STATE_HELP_TEXT: Record<AgentTaskState, string> = {
   Rejected: 'The employee did not take it.',
 };
 
-export const AGENT_TASK_KIND_TEXT: Record<AgentTaskKind, string> = { Question: 'Question', Mission: 'Mission', Voyage: 'Voyage', Objective: 'Objective' };
+export const AGENT_TASK_KIND_TEXT: Record<AgentTaskKind, string> = { Question: 'Question', Mission: 'Mission', Voyage: 'Voyage', Objective: 'Objective', Consult: 'A question between employees' };
 
 export const AGENT_TASK_CALLER_TEXT: Record<AgentTaskCallerKind, string> = { Employee: 'An employee', Person: 'A person', Peer: 'A peer' };
 

@@ -74,6 +74,8 @@ namespace Armada.Core.Services.Organization
                         ManifestStepKindEnum.SetSkills => await SetSkillsAsync(caller, planned, context, token).ConfigureAwait(false),
                         ManifestStepKindEnum.SetCard => await SetCardAsync(caller, planned, context, token).ConfigureAwait(false),
                         ManifestStepKindEnum.ConnectTeams => await ConnectAsync(caller, planned, context, token).ConfigureAwait(false),
+                        ManifestStepKindEnum.SetStandingOrder => await SetStandingOrderAsync(caller, planned, note, context, token).ConfigureAwait(false),
+                        ManifestStepKindEnum.SetEnvelope => await SetEnvelopeAsync(caller, planned, context, token).ConfigureAwait(false),
                         _ => await GrantAsync(caller, planned, context, token).ConfigureAwait(false)
                     };
                     step.Outcome = failure == null ? ManifestStepOutcomeEnum.Applied : ManifestStepOutcomeEnum.Failed;
@@ -257,6 +259,48 @@ namespace Armada.Core.Services.Organization
             TeamConnection connection = await _Directory.Connections.CreateAsync(caller, new TeamConnectionRequest { FirstEmployeeId = first.Id, SecondEmployeeId = second.Id, Reason = planned.Connection.Reason }, token).ConfigureAwait(false);
             planned.Step.EmployeeId = first.Id;
             planned.Step.Inverse = new ManifestInverse { Kind = ManifestInverseKindEnum.Disconnect, EmployeeId = first.Id, ItemId = connection.Id };
+            return null;
+        }
+
+        private async Task<string?> SetStandingOrderAsync(AuthContext caller, ManifestPlannedStep planned, EmployeeChangeNote note, ManifestContext context, CancellationToken token)
+        {
+            if (_Directory.Orders == null) return "This Admiral runs no standing orders.";
+            Employee? employee = context.Employee(planned.Step.EmployeeId ?? planned.Entry.Name);
+            if (employee == null) return planned.Entry.Name + " was not hired, so it got no standing order.";
+            StandingOrderRequest request = planned.Order!;
+            request.EmployeeId = employee.Id;
+            request.Reason = note.Reason;
+            planned.Step.EmployeeId = employee.Id;
+            if (planned.OrderId == null)
+            {
+                StandingOrder made = await _Directory.Orders.CreateAsync(caller, request, token).ConfigureAwait(false);
+                planned.Step.Inverse = new ManifestInverse { Kind = ManifestInverseKindEnum.PauseStandingOrder, EmployeeId = employee.Id, ItemId = made.Id };
+                return null;
+            }
+
+            StandingOrder? before = await _Database.StandingOrders.ReadAsync(planned.OrderId, token).ConfigureAwait(false);
+            if (before == null) return "The standing order is gone. Preview the manifest again.";
+            StandingOrder changed = await _Directory.Orders.UpdateAsync(caller, before.Id, request, token).ConfigureAwait(false);
+            planned.Step.Inverse = new ManifestInverse { Kind = ManifestInverseKindEnum.RestoreStandingOrder, EmployeeId = employee.Id, ItemId = changed.Id, RevisionNumber = changed.Revision, StandingOrder = before.Definition };
+            return null;
+        }
+
+        private async Task<string?> SetEnvelopeAsync(AuthContext caller, ManifestPlannedStep planned, ManifestContext context, CancellationToken token)
+        {
+            Employee? employee = context.Employee(planned.Step.EmployeeId ?? planned.Entry.Name);
+            if (employee == null) return planned.Entry.Name + " was not hired, so it got no envelope.";
+            EmployeeEnvelopeRequest request = planned.Envelope!;
+            string key = EnvelopeScopes.KeyOf(request.Duty, request.Tier, null);
+            EmployeeEnvelope? before = (await _Database.EmployeeEnvelopes.EnumerateByEmployeeAsync(context.TenantId, employee.Id, token).ConfigureAwait(false))
+                .FirstOrDefault(e => String.Equals(EnvelopeScopes.KeyOf(e), key, StringComparison.Ordinal));
+            await _Directory.Envelopes.SetAsync(caller, employee.Id, request, token).ConfigureAwait(false);
+            planned.Step.EmployeeId = employee.Id;
+            planned.Step.Inverse = new ManifestInverse
+            {
+                Kind = ManifestInverseKindEnum.RestoreEnvelope,
+                EmployeeId = employee.Id,
+                Envelope = before != null ? ManifestWorkPlanner.RequestOf(before) : new EmployeeEnvelopeRequest { Duty = request.Duty, Tier = request.Tier }
+            };
             return null;
         }
 

@@ -88,6 +88,19 @@ namespace Armada.Core.Database
             return rows.OrderByDescending(r => r.CreatedUtc).ThenByDescending(r => r.Id, StringComparer.Ordinal).ToList();
         }
 
+        /// <inheritdoc />
+        /// <exception cref="ArgumentNullException">Thrown when the submission id is empty or the list is null.</exception>
+        public Task SetFindingIdsAsync(string submissionId, List<string> findingIds, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(submissionId)) throw new ArgumentNullException(nameof(submissionId));
+            ArgumentNullException.ThrowIfNull(findingIds);
+            return _Sql.WriteAsync((DbConnection conn, DbTransaction tx) => _Sql.ExecuteAsync(conn, tx, "UPDATE stage_submissions SET finding_ids_json = @ids WHERE id = @id;", cmd =>
+            {
+                _Sql.Add(cmd, "@id", submissionId);
+                _Sql.Add(cmd, "@ids", findingIds.Count == 0 ? null : JsonSerializer.Serialize(findingIds, _JsonOptions));
+            }, token), token);
+        }
+
         private StageSubmission FromReader(DbDataReader reader)
         {
             StageSubmission submission = new StageSubmission();
@@ -108,6 +121,8 @@ namespace Armada.Core.Database
             {
                 submission.Submission = new StageSubmissionEnvelope { Kind = submission.Kind };
             }
+            string? findingIds = BlackBoxSqlDialect.ReadString(reader["finding_ids_json"]);
+            if (!String.IsNullOrEmpty(findingIds)) submission.FindingIds = JsonSerializer.Deserialize<List<string>>(findingIds, _JsonOptions) ?? new List<string>();
             submission.CreatedUtc = _Sql.ReadDate(reader["created_utc"]) ?? DateTime.UtcNow;
             return submission;
         }

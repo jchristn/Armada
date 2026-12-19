@@ -51,7 +51,7 @@ namespace Armada.Core.Services
             if (prior.CheckResults.Count > 0)
                 actions.Append("#### Check results\n").Append(HandoffRenderer.ChecksText(prior.CheckResults));
 
-            List<HandoffFinding> open = prior.Findings.Where(f => !f.Resolved)
+            List<HandoffFinding> open = prior.Findings
                 .OrderBy(f => f.Severity == HandoffFindingSeverityEnum.Blocking ? 0 : 1).ThenBy(f => f.Number).ToList();
             StringBuilder findings = new StringBuilder();
             if (open.Count > 0)

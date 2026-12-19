@@ -53,9 +53,9 @@ namespace Armada.Core.Models
         public int OpenVoyages { get; set; } = 0;
 
         /// <summary>
-        /// Number of signals in <see cref="RecentSignals"/> at most.
+        /// Number of events in <see cref="RecentEvents"/> at most.
         /// </summary>
-        public const int RecentSignalCount = 10;
+        public const int RecentEventCount = 10;
 
         /// <summary>
         /// Cumulative number of dispatch attempts deferred because the host was under memory pressure
@@ -74,13 +74,13 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
-        /// Recent signals: the newest <see cref="RecentSignalCount"/>.
+        /// Recent events: the newest <see cref="RecentEventCount"/>.
         /// </summary>
-        [CollectionBound(RecentSignalCount, Reason = "The status snapshot reads the newest RecentSignalCount signals")]
-        public List<Signal> RecentSignals
+        [CollectionBound(RecentEventCount, Reason = "The status snapshot reads the newest RecentEventCount events")]
+        public List<ArmadaEvent> RecentEvents
         {
-            get => _RecentSignals;
-            set => _RecentSignals = value ?? new List<Signal>();
+            get => _RecentEvents;
+            set => _RecentEvents = value ?? new List<ArmadaEvent>();
         }
 
         /// <summary>
@@ -102,7 +102,7 @@ namespace Armada.Core.Models
         #region Private-Members
 
         private Dictionary<string, int> _MissionsByStatus = new Dictionary<string, int>();
-        private List<Signal> _RecentSignals = new List<Signal>();
+        private List<ArmadaEvent> _RecentEvents = new List<ArmadaEvent>();
         private RemoteTunnelStatus _RemoteTunnel = new RemoteTunnelStatus();
 
         #endregion

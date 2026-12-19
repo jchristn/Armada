@@ -65,8 +65,8 @@ describe('the Manage tree', () => {
     assert.strictEqual(needsYou.description, '3');
     assert.match(String(needsYou.contextValue), /armadaNav\.hub\.needsYou\b/);
     const activity = items(nav, roots[5].el);
-    assert.deepStrictEqual(activity.map((r) => r.item.label), ['All Activity', 'API Requests', 'Events', 'Signals', 'Token Usage', 'Captain Usage', 'Concurrency', 'Agent Acts', 'Tasks', 'Lineages']);
-    assert.deepStrictEqual(activity.map((r) => r.item.command?.arguments?.[0]), ['/activity?source=history', '/activity?source=requests', '/activity?source=events', '/activity?source=signals', '/activity?source=tokens', '/activity?source=usage-overview', '/activity?source=concurrency', '/activity?source=agent-acts', '/activity?source=tasks', '/activity?source=lineages']);
+    assert.deepStrictEqual(activity.map((r) => r.item.label), ['All Activity', 'API Requests', 'Events', 'Token Usage', 'Captain Usage', 'Concurrency', 'Agent Acts', 'Tasks', 'Lineages']);
+    assert.deepStrictEqual(activity.map((r) => r.item.command?.arguments?.[0]), ['/activity?source=history', '/activity?source=requests', '/activity?source=events', '/activity?source=tokens', '/activity?source=usage-overview', '/activity?source=concurrency', '/activity?source=agent-acts', '/activity?source=tasks', '/activity?source=lineages']);
     for (const row of activity) {
       assert.strictEqual(row.item.collapsibleState, TreeItemCollapsibleState.None, 'a tab is a leaf');
       assert.ok(row.item.iconPath instanceof ThemeIcon);

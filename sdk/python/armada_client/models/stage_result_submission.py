@@ -9,9 +9,11 @@ from attrs import field as _attrs_field
 from ..wire import camel_names
 
 if TYPE_CHECKING:
+    from ..models.stage_disposition import StageDisposition
     from ..models.stage_evidence import StageEvidence
     from ..models.stage_finding import StageFinding
     from ..models.stage_report_section import StageReportSection
+    from ..models.stage_verification import StageVerification
 
 
 T = TypeVar("T", bound="StageResultSubmission")
@@ -21,6 +23,8 @@ _WIRE_NAMES = camel_names(
     "summary",
     "sections",
     "findings",
+    "dispositions",
+    "verifications",
     "evidence",
 )
 
@@ -33,6 +37,8 @@ class StageResultSubmission:
         summary (str):
         sections (list[StageReportSection]):
         findings (list[StageFinding]):
+        dispositions (list[StageDisposition]):
+        verifications (list[StageVerification]):
         evidence (StageEvidence):
     """
 
@@ -40,6 +46,8 @@ class StageResultSubmission:
     summary: str
     sections: list[StageReportSection]
     findings: list[StageFinding]
+    dispositions: list[StageDisposition]
+    verifications: list[StageVerification]
     evidence: StageEvidence
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -58,6 +66,16 @@ class StageResultSubmission:
             findings_item = findings_item_data.to_dict()
             findings.append(findings_item)
 
+        dispositions = []
+        for dispositions_item_data in self.dispositions:
+            dispositions_item = dispositions_item_data.to_dict()
+            dispositions.append(dispositions_item)
+
+        verifications = []
+        for verifications_item_data in self.verifications:
+            verifications_item = verifications_item_data.to_dict()
+            verifications.append(verifications_item)
+
         evidence = self.evidence.to_dict()
 
         field_dict: dict[str, Any] = {}
@@ -68,6 +86,8 @@ class StageResultSubmission:
                 "summary": summary,
                 "sections": sections,
                 "findings": findings,
+                "dispositions": dispositions,
+                "verifications": verifications,
                 "evidence": evidence,
             }
         )
@@ -76,9 +96,11 @@ class StageResultSubmission:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.stage_disposition import StageDisposition  # noqa: PLC0415
         from ..models.stage_evidence import StageEvidence  # noqa: PLC0415
         from ..models.stage_finding import StageFinding  # noqa: PLC0415
         from ..models.stage_report_section import StageReportSection  # noqa: PLC0415
+        from ..models.stage_verification import StageVerification  # noqa: PLC0415
 
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
         status = d.pop("status")
@@ -99,6 +121,20 @@ class StageResultSubmission:
 
             findings.append(findings_item)
 
+        dispositions = []
+        _dispositions = d.pop("dispositions")
+        for dispositions_item_data in _dispositions:
+            dispositions_item = StageDisposition.from_dict(dispositions_item_data)
+
+            dispositions.append(dispositions_item)
+
+        verifications = []
+        _verifications = d.pop("verifications")
+        for verifications_item_data in _verifications:
+            verifications_item = StageVerification.from_dict(verifications_item_data)
+
+            verifications.append(verifications_item)
+
         evidence = StageEvidence.from_dict(d.pop("evidence"))
 
         stage_result_submission = cls(
@@ -106,6 +142,8 @@ class StageResultSubmission:
             summary=summary,
             sections=sections,
             findings=findings,
+            dispositions=dispositions,
+            verifications=verifications,
             evidence=evidence,
         )
 

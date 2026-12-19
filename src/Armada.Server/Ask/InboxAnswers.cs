@@ -37,6 +37,7 @@ namespace Armada.Server.Ask
         private readonly DatabaseDriver _Database;
         private readonly AskActionService _Actions;
         private readonly AttentionService _Attention;
+        private readonly ManagerLine _Line;
         private readonly WaitingPeerReader _WaitingPeers;
 
         #endregion
@@ -54,6 +55,7 @@ namespace Armada.Server.Ask
         {
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _Actions = actions ?? throw new ArgumentNullException(nameof(actions));
+            _Line = new ManagerLine(database);
             _Attention = new AttentionService(database, logging);
             _WaitingPeers = new WaitingPeerReader(database);
         }
@@ -75,6 +77,19 @@ namespace Armada.Server.Ask
             InboxAnswerResult<InboxKind> found = await FindKindAsync(auth, itemId, token).ConfigureAwait(false);
             if (found.Value == null) return Refuse<InboxItemDetail>(found.StatusCode, found.Message!, found.Code);
             InboxItemDetail detail = new InboxItemDetail { Id = itemId, Kind = found.Value.Name, Options = found.Value.Options.ToList() };
+            if (found.Value.Name == InboxItemKinds.Dispute) detail.Dispute = await _Database.Disputes.ReadAsync(itemId, token).ConfigureAwait(false);
+            if (found.Value.Name == InboxItemKinds.Escalation)
+            {
+                detail.Escalation = await _Database.Escalations.ReadAsync(itemId, token).ConfigureAwait(false);
+                detail.Options = InboxKindCatalog.ForEscalation(detail.Escalation?.Options.Count ?? 0);
+            }
+
+            if (found.Value.Name == InboxItemKinds.GuardFreeze || found.Value.Name == InboxItemKinds.LineageRenewal)
+            {
+                Freeze? held = await _Database.Freezes.ReadAsync(itemId, token).ConfigureAwait(false);
+                if (held != null) detail.Options = InboxKindCatalog.ForGuardFreeze(held);
+            }
+
             if (found.Value.Name != InboxItemKinds.Proposal) return new InboxAnswerResult<InboxItemDetail> { Value = detail };
             detail.Proposal = await _Actions.Decisions.ReadAsync(auth, itemId, token).ConfigureAwait(false);
             detail.Options = InboxKindCatalog.ForProposal(detail.Proposal?.ToolName, detail.Proposal?.StandingAllow != null);
@@ -137,6 +152,51 @@ namespace Armada.Server.Ask
             return new InboxAnswerResult<InboxSnooze> { Value = snooze };
         }
 
+        /// <summary>
+        /// Dismiss notices together. A notice that takes "ignore" is ignored, any other is hidden from the caller for the longest
+        /// snooze. Nothing that needs an answer can be dismissed.
+        /// </summary>
+        /// <param name="auth">Caller.</param>
+        /// <param name="inbox">Reads the notices when none is named.</param>
+        /// <param name="request">Which ones.</param>
+        /// <param name="signals">Where the act came from.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>What was dismissed and what stays, or why it was refused.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public async Task<InboxAnswerResult<InboxDismissResult>> DismissAsync(AuthContext auth, InboxService inbox, InboxDismissRequest request, AttentionSignals signals, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(auth);
+            ArgumentNullException.ThrowIfNull(inbox);
+            ArgumentNullException.ThrowIfNull(request);
+            ArgumentNullException.ThrowIfNull(signals);
+            if (CallerKinds.IsRun(auth) || String.IsNullOrEmpty(auth.TenantId) || String.IsNullOrEmpty(auth.UserId))
+                return Refuse<InboxDismissResult>(403, "The inbox belongs to people. A run cannot answer it.", AuthorityDecisionTable.PersonOnlyCode);
+            List<string> ids = request.Ids.Where(i => !String.IsNullOrWhiteSpace(i)).Select(i => i.Trim()).Distinct(StringComparer.Ordinal).ToList();
+            if (ids.Count > CollectionLimits.MaxPageSize) return Refuse<InboxDismissResult>(400, "Name at most " + CollectionLimits.MaxPageSize + " items.");
+            if (ids.Count == 0)
+            {
+                EnumerationResult<InboxItem> page = await inbox.EnumerateAsync(auth, new EnumerationQuery { MaxResults = CollectionLimits.MaxPageSize }, InboxKindCatalog.All.Where(k => k.Tier == InboxTierEnum.Notice).Select(k => k.Name), token).ConfigureAwait(false);
+                ids = page.Objects.Select(i => i.Id).ToList();
+            }
+
+            InboxDismissResult result = new InboxDismissResult();
+            foreach (string id in ids)
+            {
+                InboxAnswerResult<InboxKind> found = await FindKindAsync(auth, id, token).ConfigureAwait(false);
+                bool dismissed = false;
+                if (found.Value?.Tier == InboxTierEnum.Notice)
+                {
+                    dismissed = found.Value.Find("ignore") != null
+                        ? (await AnswerAsync(auth, id, new InboxAnswerRequest { Option = "ignore" }, signals, token).ConfigureAwait(false)).Value != null
+                        : (await SnoozeAsync(auth, id, MaxSnoozeMinutes, token).ConfigureAwait(false)).Value != null;
+                }
+
+                (dismissed ? result.Dismissed : result.Kept).Add(id);
+            }
+
+            return new InboxAnswerResult<InboxDismissResult> { Value = result };
+        }
+
         #endregion
 
         #region Private-Methods
@@ -194,6 +254,22 @@ namespace Armada.Server.Ask
                         ModelAlert? alert = await _Database.ModelAlerts.ReadAsync(itemId, token).ConfigureAwait(false);
                         exists = alert != null && (auth.IsAdmin || auth.IsTenantAdmin && alert.TenantId == auth.TenantId);
                         kind = alert?.Status == ModelAlertStatusEnum.Open ? InboxItemKinds.ModelAlert : null;
+                        break;
+                    case InboxItemKinds.Escalation:
+                        Escalation? escalation = await _Database.Escalations.ReadAsync(itemId, token).ConfigureAwait(false);
+                        exists = escalation != null && await _Line.CoversAsync(auth, escalation.TenantId, escalation.UserId, escalation.LineageId, escalation.ExecutiveId, true, token).ConfigureAwait(false);
+                        kind = escalation?.State == EscalationStateEnum.Open ? InboxItemKinds.Escalation : null;
+                        break;
+                    case InboxItemKinds.Dispute:
+                        Dispute? dispute = await _Database.Disputes.ReadAsync(itemId, token).ConfigureAwait(false);
+                        exists = dispute != null && await _Line.CoversAsync(auth, dispute.TenantId, dispute.UserId, dispute.LineageId, dispute.ExecutiveId, true, token).ConfigureAwait(false);
+                        kind = dispute?.State == DisputeStateEnum.Open ? InboxItemKinds.Dispute : null;
+                        break;
+                    case InboxItemKinds.GuardFreeze:
+                        Freeze? freeze = await _Database.Freezes.ReadAsync(itemId, token).ConfigureAwait(false);
+                        exists = freeze != null && freeze.PlacedBy == FreezePlacerEnum.Guard && (auth.IsAdmin || freeze.TenantId == auth.TenantId)
+                            && await new FreezeApprovers(_Database).WhyNotAsync(auth, freeze, token).ConfigureAwait(false) == null;
+                        kind = freeze?.State == FreezeStateEnum.Active ? InboxKindCatalog.ForGuard(freeze.Guard) : null;
                         break;
                     case InboxItemKinds.MergeFailed:
                         MergeEntry? entry = await _Database.MergeEntries.ReadAsync(itemId, token).ConfigureAwait(false);

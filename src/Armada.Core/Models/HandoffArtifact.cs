@@ -17,7 +17,7 @@ namespace Armada.Core.Models
         /// <summary>
         /// Schema version written by this build. Readers handle every version up to it.
         /// </summary>
-        public const int CurrentSchemaVersion = 1;
+        public const int CurrentSchemaVersion = 2;
 
         /// <summary>
         /// Unique identifier (hoa_ prefix).

@@ -287,9 +287,9 @@ namespace Test.Shared.Suites.E2E
                     "preview_freeze",
                     "unfreeze",
                     "get_lineage",
+                    "explain_guard",
                     "delete_captain",
                     "get_captain_log",
-                    "send_signal",
                     "get_merge_entry",
                     "enqueue_merge",
                     "cancel_merge",
@@ -818,48 +818,6 @@ namespace Test.Shared.Suites.E2E
                 }).ConfigureAwait(false);
 
                 AssertToolResultValid(result);
-            }));
-
-            cases.Add(CaseAsync("armada_send_signal_creates_signal", "ArmadaSendSignal_CreatesSignal", TestTags.Positive, async () =>
-            {
-                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
-                HttpClient mcpClient = fx.McpClient;
-                string sessionId = await InitMcpSessionAsync(mcpClient);
-
-                string captainId = await RestCreateCaptainAsync(mcpClient, sessionId, "signal-captain").ConfigureAwait(false);
-                JsonElement result = await CallToolAsync(mcpClient, sessionId, "send_signal", new
-                {
-                    captainId = captainId,
-                    message = "Hello from MCP test"
-                }).ConfigureAwait(false);
-                AssertToolResultValid(result);
-                Signal signal = JsonHelper.Deserialize<Signal>(GetToolResultText(result));
-                AssertStartsWith("sig_", signal.Id);
-                AssertEqual(captainId, signal.ToCaptainId, "signal recipient");
-                AssertEqual("Hello from MCP test", signal.Payload, "signal message");
-            }));
-
-            cases.Add(CaseAsync("armada_send_signal_signal_visible_via_enumerate", "ArmadaSendSignal_SignalVisibleViaEnumerate", TestTags.Positive, async () =>
-            {
-                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
-                HttpClient mcpClient = fx.McpClient;
-                string sessionId = await InitMcpSessionAsync(mcpClient);
-
-                string captainId = await RestCreateCaptainAsync(mcpClient, sessionId, "signal-list-captain").ConfigureAwait(false);
-                await CallToolAsync(mcpClient, sessionId, "send_signal", new
-                {
-                    captainId = captainId,
-                    message = "Signal visibility test"
-                }).ConfigureAwait(false);
-
-                JsonElement listResult = await CallToolAsync(mcpClient, sessionId, "enumerate", new
-                {
-                    entityType = "signals",
-                    maxResults = 50,
-                    includeMessage = true
-                }).ConfigureAwait(false);
-                EnumerationResult<Signal> signals = JsonHelper.Deserialize<EnumerationResult<Signal>>(GetToolResultText(listResult));
-                AssertTrue(signals.Objects.Any(s => s.ToCaptainId == captainId && s.Payload == "Signal visibility test"), "enumerate lists the sent signal with its message");
             }));
 
             cases.Add(CaseAsync("armada_mission_status_existing_mission_returns_mission", "ArmadaMissionStatus_ExistingMission_ReturnsMission", TestTags.Positive, async () =>
@@ -1503,22 +1461,6 @@ namespace Test.Shared.Suites.E2E
                 AssertNotNull(data.Objects);
             }));
 
-            cases.Add(CaseAsync("armada_enumerate_signals_returns_result", "ArmadaEnumerate_Signals_ReturnsResult", TestTags.Positive, async () =>
-            {
-                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
-                HttpClient mcpClient = fx.McpClient;
-                string sessionId = await InitMcpSessionAsync(mcpClient);
-
-                JsonElement result = await CallToolAsync(mcpClient, sessionId, "enumerate", new
-                {
-                    entityType = "signals"
-                }).ConfigureAwait(false);
-                AssertToolResultValid(result);
-                string text = GetToolResultText(result);
-                EnumerationResult<JsonElement> data = JsonHelper.Deserialize<EnumerationResult<JsonElement>>(text);
-                AssertNotNull(data.Objects);
-            }));
-
             cases.Add(CaseAsync("armada_enumerate_events_returns_result", "ArmadaEnumerate_Events_ReturnsResult", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
@@ -2139,6 +2081,11 @@ namespace Test.Shared.Suites.E2E
                 Mission transitioned = JsonHelper.Deserialize<Mission>(text);
                 AssertEqual(missionId, transitioned.Id, "mission id");
                 AssertEqual(MissionStatusEnum.Assigned, transitioned.Status, "mission status");
+                JsonElement listed = await CallToolAsync(mcpClient, sessionId, "enumerate", new { entityType = "events", missionId = missionId, eventType = "mission.status_changed", includePayload = true }).ConfigureAwait(false);
+                ArmadaEvent changed = JsonHelper.Deserialize<EnumerationResult<ArmadaEvent>>(GetToolResultText(listed)).Objects.Single();
+                AssertEqual("Mission " + missionId + " transitioned to Assigned", changed.Message, "the transition is an event");
+                AssertEqual(transitioned.TenantId, changed.TenantId, "which the people of the mission's tenant see");
+                AssertEqual(transitioned.UserId, changed.UserId, "and its owner");
             }));
 
             cases.Add(CaseAsync("armada_transition_mission_status_invalid_transition_returns_error", "ArmadaTransitionMissionStatus_InvalidTransition_ReturnsError", TestTags.Negative, async () =>
@@ -2272,7 +2219,7 @@ namespace Test.Shared.Suites.E2E
                 AssertNull(McpToolResultProbe.FromText(text).ErrorCode, "get_mission_log succeeded: " + text);
                 MissionLogResponse data = JsonHelper.Deserialize<MissionLogResponse>(text);
                 AssertEqual(missionId, data.MissionId, "log mission id");
-                // Mission may have a small log from dispatch signals
+                // Mission may have a small log from dispatch
                 AssertTrue(data.TotalLines >= 0, "TotalLines should be non-negative");
                 AssertEqual(Math.Min(100, data.TotalLines), data.Lines, "default page is up to 100 lines");
             }));
@@ -2646,29 +2593,6 @@ namespace Test.Shared.Suites.E2E
                 string getBody = GetToolResultText(getResult);
                 Mission mission = JsonHelper.Deserialize<Mission>(getBody);
                 AssertEqual("Cancelled", mission.Status.ToString());
-            }));
-
-            cases.Add(CaseAsync("cross_interface_signal_sent_via_mcp_visible_via_enumerate", "CrossInterface_SignalSentViaMcp_VisibleViaEnumerate", TestTags.Positive, async () =>
-            {
-                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
-                HttpClient mcpClient = fx.McpClient;
-                string sessionId = await InitMcpSessionAsync(mcpClient);
-
-                string captainId = await RestCreateCaptainAsync(mcpClient, sessionId, "cross-signal-captain").ConfigureAwait(false);
-                await CallToolAsync(mcpClient, sessionId, "send_signal", new
-                {
-                    captainId = captainId,
-                    message = "Cross-interface signal"
-                }).ConfigureAwait(false);
-
-                JsonElement listResult = await CallToolAsync(mcpClient, sessionId, "enumerate", new
-                {
-                    entityType = "signals",
-                    includeMessage = true,
-                    maxResults = 50
-                }).ConfigureAwait(false);
-                EnumerationResult<Signal> signals = JsonHelper.Deserialize<EnumerationResult<Signal>>(GetToolResultText(listResult));
-                AssertTrue(signals.Objects.Any(s => s.ToCaptainId == captainId && s.Payload == "Cross-interface signal"), "enumerate lists the sent signal with its message");
             }));
 
             cases.Add(CaseAsync("all_tools_armada_status_executes", "AllTools_ArmadaStatus_Executes", TestTags.Positive, async () =>

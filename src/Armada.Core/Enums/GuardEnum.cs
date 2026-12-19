@@ -69,9 +69,54 @@ namespace Armada.Core.Enums
         HireRate,
 
         /// <summary>
+        /// Agent-to-agent hands in one causal chain, counted from its root.
+        /// </summary>
+        HopLimit,
+
+        /// <summary>
+        /// Consults in progress within one run, with no employee asked twice.
+        /// </summary>
+        ConsultStack,
+
+        /// <summary>
+        /// Minutes one consult may take.
+        /// </summary>
+        ConsultTime,
+
+        /// <summary>
         /// Parallel assignments from one act of assign_work. An act that names more is refused.
         /// </summary>
         FanOutWidth,
+
+        /// <summary>
+        /// The same question raised again by the same run while the first is open.
+        /// </summary>
+        RepeatEscalation,
+
+        /// <summary>
+        /// Judge and rework rounds on one piece of work (JudgeReworkRounds).
+        /// </summary>
+        ReviewRounds,
+
+        /// <summary>
+        /// Review rounds in a row whose findings and diff are the same.
+        /// </summary>
+        NoProgress,
+
+        /// <summary>
+        /// Exchanges between one pair of employees on one subject with no new state.
+        /// </summary>
+        PingPong,
+
+        /// <summary>
+        /// Messages in one thread.
+        /// </summary>
+        ThreadSize,
+
+        /// <summary>
+        /// Messages and consults sent by one employee in a minute.
+        /// </summary>
+        SendRate,
 
         /// <summary>
         /// Wakes of one employee in an hour, over all its standing orders and triggers.
@@ -79,8 +124,23 @@ namespace Armada.Core.Enums
         WakeRate,
 
         /// <summary>
-        /// Hands from agent to agent in one causal chain, counted from its root.
+        /// Minutes an agent manager may take to answer an escalation.
         /// </summary>
-        HopLimit
+        EscalationServiceTime,
+
+        /// <summary>
+        /// The same issue raised again after it was answered.
+        /// </summary>
+        ReEscalation,
+
+        /// <summary>
+        /// A2A tasks from one peer: in an hour, at once and in a day.
+        /// </summary>
+        InboundPeerRate,
+
+        /// <summary>
+        /// Tokens, cost or allowance of a scope. There is none until a person sets one (AG-7.16).
+        /// </summary>
+        Budget
     }
 }

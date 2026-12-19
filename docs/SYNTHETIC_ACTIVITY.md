@@ -1,6 +1,6 @@
 # Synthetic Activity for Screenshots
 
-`src/Armada.LoadGenerator` is a .NET 10 CLI that writes randomized historical activity through Armada's database drivers or a global-admin REST endpoint. Preview is the default. No captain processes, git operations, inference calls, or unread signals are launched.
+`src/Armada.LoadGenerator` is a .NET 10 CLI that writes randomized historical activity through Armada's database drivers or a global-admin REST endpoint. Preview is the default. No captain processes, git operations or inference calls are launched.
 
 ## Covered charts
 
@@ -8,11 +8,11 @@
 |---|---|
 | Dashboard mission history; TUI/mobile mission activity | Complete/failed missions with varied runtimes and timestamps |
 | Activity → API Requests | Requests with varied routes, methods, status codes, durations and sizes |
-| Activity → All Activity / Events / Signals | Linked mission events and read synthetic signals |
+| Activity → All Activity / Events | Linked mission events |
 | Activity → Token Usage | Harbor/vessel-scoped model usage, supplementing existing synthetic tokens |
 | Configuration → Harbors → Charts | Jobs, slot utilization, launch speed, link state, round-trip latency and tokens |
 
-Select the generated **Screenshot (synthetic)** Harbor or vessel for filtered charts. The Harbor is disabled and has no real runner. Missions are terminal, titles start `[Synthetic]`, API principals/auth methods identify synthetic requests, and event/signal payloads contain `synthetic: true`. IDs have `_syn_` markers. Existing records are preserved.
+Select the generated **Screenshot (synthetic)** Harbor or vessel for filtered charts. The Harbor is disabled and has no real runner. Missions are terminal, titles start `[Synthetic]`, API principals/auth methods identify synthetic requests, and event payloads contain `synthetic: true`. IDs have `_syn_` markers. Existing records are preserved.
 
 ## CLI
 

@@ -16,6 +16,8 @@ const STEP_KIND_TEXT: Record<ManifestStepKind, string> = {
   SetSkills: 'Set skills',
   SetCard: 'Set Agent Card',
   ConnectTeams: 'Connect teams',
+  SetStandingOrder: 'Set standing order',
+  SetEnvelope: 'Set envelope',
 };
 
 /** What became of a step (English, translate with t()). */

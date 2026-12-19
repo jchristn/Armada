@@ -277,7 +277,7 @@ describe('request detail', () => {
   });
 });
 
-describe('Activity > Events, Signals, Token Usage', () => {
+describe('Activity > Events, Token Usage', () => {
   it('Events embeds the Operations list; phones open /events/:id', async () => {
     api.listEvents.mockResolvedValue(page([{ id: 'evt_1', tenantId: null, eventType: 'mission.completed', entityType: 'mission', entityId: 'msn_1', captainId: null, missionId: 'msn_1', vesselId: null, voyageId: null, message: 'done', payload: null, createdUtc: '2026-10-07T10:00:00Z' }]) as never);
     const h = await renderW4Routes(ROUTES, '/activity?source=events');
@@ -286,10 +286,10 @@ describe('Activity > Events, Signals, Token Usage', () => {
     await waitFor(() => expect(h.getPathname()).toBe('/events/evt_1'));
   });
 
-  it('Signals embeds the Operations list', async () => {
-    api.listSignals.mockResolvedValue(page([{ id: 'sig_1', tenantId: null, type: 'Mail', payload: 'hello', fromCaptainId: null, toCaptainId: null, read: false, createdUtc: '2026-10-07T10:00:00Z' }]) as never);
-    await renderW4Routes(ROUTES, '/activity?source=signals');
-    await waitFor(() => expect(screen.getByTestId('signal-row-sig_1')).toBeTruthy());
+  it('an old Signals link opens Events', async () => {
+    api.listEvents.mockResolvedValue(page([]) as never);
+    const h = await renderW4Routes(ROUTES, '/activity?source=signals');
+    await waitFor(() => expect(h.getSearchParams()).toEqual(expect.objectContaining({ source: 'events' })));
   });
 
   it('Token Usage shows totals and the by-model breakdown', async () => {
@@ -340,7 +340,7 @@ describe('Jobs', () => {
 
   it('switches to the Jobs tab from another Activity source', async () => {
     api.listJobs.mockResolvedValue(page(JOBS) as never);
-    const h = await renderW4Routes(ROUTES, '/activity?source=signals');
+    const h = await renderW4Routes(ROUTES, '/activity?source=events');
     await fireEvent.press(await screen.findByTestId('activity-tab-jobs'));
     await waitFor(() => expect(h.getSearchParams()).toEqual(expect.objectContaining({ source: 'jobs' })));
     await waitFor(() => expect(screen.getByText('Health scan')).toBeTruthy());

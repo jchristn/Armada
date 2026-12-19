@@ -5,6 +5,7 @@ import { listAll } from 'armada-ai-client/paging';
 import type { Captain, CliPermissionPolicy, Employee } from 'armada-ai-client/types/models';
 import AgentActs from '../components/activity/AgentActs';
 import AgentCardTab from '../components/employees/AgentCardTab';
+import ContactEmployee from '../components/employees/ContactEmployee';
 import EmployeeDefinitionTab from '../components/employees/EmployeeDefinitionTab';
 import EmployeeFormDialog from '../components/employees/EmployeeFormDialog';
 import EmployeeHistory from '../components/employees/EmployeeHistory';
@@ -28,7 +29,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import { buildEmployeeDuplicatePayload } from '../lib/duplicates';
-import { conversationPath, executivePath } from '../lib/askNavigation';
+import { conversationPath } from '../lib/askNavigation';
 import { employeeHref, jobTitle, listWorkingEmployees } from '../lib/employees';
 import { agentTaskHref } from '../lib/agentTasks';
 import { isRemote } from '../lib/remoteAgents';
@@ -177,9 +178,7 @@ export default function EmployeeDetail() {
       <PageHeader breadcrumb={breadcrumb} title={employee.name} subtitle={jobTitle(employee) ?? undefined}
         actions={(
           <>
-            {employee.hasOffice && !retired && <Link className="btn btn-sm" to={executivePath(employee.id)} title={t('Open the conversations with this executive.')}>{t('Talk')}</Link>}
             {!retired && isRemote(employee) && <button type="button" className="btn btn-sm" onClick={() => setSending(true)} title={t('Send the agent behind this employee a task. Its answer comes back as the result.')}>{t('Send a task')}</button>}
-            {!employee.hasOffice && !retired && !isRemote(employee) && <button type="button" className="btn btn-sm" onClick={() => void handleTalk()} disabled={starting} title={t('Start a conversation with this employee. It answers with its own tools, and its manager sees it.')}>{t('Talk')}</button>}
             {canChange && <button type="button" className="btn btn-primary btn-sm" onClick={() => setEditing(true)} title={t('Change this employee\'s name, manager, duties, instructions and captains.')}>{t('Edit')}</button>}
             <ActionMenu id={`employee-${employee.id}`} items={[
               { label: 'View JSON', title: 'Show this employee\'s full record as JSON, as the API returns it.', onClick: () => setShowJson(true) },
@@ -195,6 +194,7 @@ export default function EmployeeDetail() {
       {loadError && <ErrorState message={loadError} onRetry={() => void load()} />}
       {retired && <p className="alert alert-warning" role="note">{t('This employee is retired. It takes no new work and cannot be changed. Its record and history stay.')}</p>}
       {(freeze || employee.status === 'Frozen') && <p className="alert alert-warning" role="note">{t('This employee is frozen. It takes no new work until a person releases it.')} {freeze?.reason} <Link to={FREEZES_PATH}>{t('See freezes')}</Link></p>}
+      {!retired && !isRemote(employee) && <ContactEmployee employee={employee} onTalk={() => void handleTalk()} starting={starting} frozen={!!freeze || employee.status === 'Frozen'} />}
       <Tabs tabs={tabs} defaultTabKey="overview" ariaLabel="Employee sections" />
       <ConfirmDialog open={restoring} title={t('Bring {{name}} back?', { name: employee.name })} message={t('It takes work again with the definition it had, under its old manager if that one still works here. Permissions that stopped stay stopped, and the employees that moved stay where they are.')} confirmLabel={t('Bring back')} onConfirm={() => void handleRestore()} onCancel={() => setRestoring(false)} />
       <ErrorModal error={error} onClose={() => setError('')} />

@@ -1,5 +1,7 @@
 namespace Armada.Core.Harbor
 {
+    using System.Collections.Generic;
+
     /// <summary>
     /// Server-to-Harbor reply to a heartbeat that carries a <see cref="HarborHeartbeat.Sequence"/>. The Admiral sends it
     /// as soon as it reads the heartbeat, before any other work, so the Harbor can time the link's round trip. Added to
@@ -20,6 +22,13 @@ namespace Armada.Core.Harbor
         /// for replay.
         /// </summary>
         public long? LastJobSequence { get; set; } = null;
+
+        /// <summary>
+        /// The jobs on this Harbor whose work a freeze holds: they finish, and nothing follows until a person releases the
+        /// freeze. The state of the heartbeat before this one, so looking it up does not delay the acknowledgement. Null
+        /// from an Admiral that does not say.
+        /// </summary>
+        public List<string>? HeldJobIds { get; set; } = null;
 
         #endregion
     }

@@ -14,11 +14,17 @@ namespace Armada.Core.Services.Organization
 
         internal TeamConnectionService Connections { get; }
 
-        internal ManifestDirectoryServices(EmployeeSkillService skills, AgentCardService cards, TeamConnectionService connections)
+        internal EmployeeEnvelopeService Envelopes { get; }
+
+        // Standing orders are set through the service the Admiral runs, which the wakes follow.
+        internal StandingOrderService? Orders { get; set; } = null;
+
+        internal ManifestDirectoryServices(EmployeeSkillService skills, AgentCardService cards, TeamConnectionService connections, EmployeeEnvelopeService envelopes)
         {
             Skills = skills ?? throw new ArgumentNullException(nameof(skills));
             Cards = cards ?? throw new ArgumentNullException(nameof(cards));
             Connections = connections ?? throw new ArgumentNullException(nameof(connections));
+            Envelopes = envelopes ?? throw new ArgumentNullException(nameof(envelopes));
         }
     }
 }

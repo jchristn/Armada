@@ -212,7 +212,7 @@ change a captain can make:
 - Only the InProgress/Testing toggle is applied. Review, WorkProduced, Complete, Failed, and
   Cancelled are decided by the Admiral from the process exit and the completion pipeline
   (diff capture, boundary scan, Definition-of-Done gate, Judge verdict, landing); a status line
-  naming them is recorded as a progress signal and otherwise ignored.
+  naming them is recorded as a progress event and otherwise ignored.
 
 ---
 

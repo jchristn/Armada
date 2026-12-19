@@ -35,6 +35,11 @@ namespace Armada.Core.Services
         public const int MaxResultLength = 8000;
 
         /// <summary>
+        /// What assign_work can assign. A consult is asked with consult_employee instead.
+        /// </summary>
+        public static IReadOnlyList<string> AssignableKinds { get; } = Enum.GetNames<AgentTaskKindEnum>().Where(k => k != nameof(AgentTaskKindEnum.Consult)).ToList();
+
+        /// <summary>
         /// Where notes for the turns of employees are filed. Null until the Admiral's turns start; an objective or a question
         /// assigned before that waits as Submitted until a sweep files it.
         /// </summary>
@@ -66,6 +71,12 @@ namespace Armada.Core.Services
         /// Sends the questions and objectives given to a remote employee to its agent (AG-4.13). Null refuses them.
         /// </summary>
         public IRemoteTaskSender? Remote { get; set; } = null;
+
+        /// <summary>
+        /// Stops the consult a task stands for, by its id and with a reason; false when it is not being answered. Null when no
+        /// consults run here.
+        /// </summary>
+        public Func<string, string, CancellationToken, Task<bool>>? StopConsult { get; set; } = null;
 
         /// <summary>
         /// How long a task sent to a remote agent may go without a change before the sweep ends it, when this Admiral does not
@@ -128,7 +139,7 @@ namespace Armada.Core.Services
         /// <param name="token">Cancellation token.</param>
         /// <returns>The task, or why none was made.</returns>
         /// <exception cref="ArgumentNullException">Thrown when caller or request is null.</exception>
-        /// <exception cref="GuardTrippedException">The assignment would nest deeper than the delegation depth allows.</exception>
+        /// <exception cref="GuardTrippedException">The assignment would nest deeper than the delegation depth allows, or go past the hop limit.</exception>
         /// <exception cref="FrozenException">A freeze holds the work.</exception>
         public async Task<AssignWorkResult> AssignAsync(AuthContext caller, AssignWorkRequest request, CancellationToken token = default)
         {
@@ -213,7 +224,7 @@ namespace Armada.Core.Services
                     {
                         Employee? employee = task.EmployeeId == null ? null : await _Database.Employees.ReadAsync(task.EmployeeId, token).ConfigureAwait(false);
                         if (employee != null && employee.RuntimeKind != EmployeeRuntimeKindEnum.Remote) await FileAsync(task, employee, token).ConfigureAwait(false);
-                        else if (employee != null && Remote != null && !Remote.IsSending(task.Id) && task.LastUpdateUtc <= DateTime.UtcNow - LostAfter)
+                        else if (employee != null && Remote != null && task.Kind != AgentTaskKindEnum.Consult && !Remote.IsSending(task.Id) && task.LastUpdateUtc <= DateTime.UtcNow - LostAfter)
                         {
                             // Nobody follows it any more: the Admiral that sent it stopped. Whoever asked must not wait forever.
                             if (await FailTaskAsync(task, "Armada stopped before the agent of " + employee.Name + " answered. Ask again.", token).ConfigureAwait(false)) changed++;
@@ -330,6 +341,66 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Make the task that stands for a consult (AG-7.4).
+        /// </summary>
+        /// <param name="consult">The consult, before it is stored.</param>
+        /// <param name="askerName">Name of the asker, for the history.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The task.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when consult is null.</exception>
+        public async Task<AgentTask> RecordConsultAsync(Consult consult, string askerName, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(consult);
+            AgentTask? parent = consult.LineageId == null ? null : await _Database.AgentTasks.FindWorkingOnAsync(consult.AskerEmployeeId, consult.LineageId, token).ConfigureAwait(false);
+            AgentTask task = new AgentTask
+            {
+                TenantId = consult.TenantId,
+                Kind = AgentTaskKindEnum.Consult,
+                CallerKind = AgentTaskCallerKindEnum.Employee,
+                CallerEmployeeId = consult.AskerEmployeeId,
+                CallerUserId = consult.AskerUserId,
+                CallerConversationId = consult.AskerConversationId,
+                ContextId = consult.Id,
+                Title = TitleOf(new AssignWorkRequest { Instructions = consult.QuestionText }),
+                Instructions = consult.QuestionText,
+                ParentTaskId = parent?.Id,
+                Hop = consult.Hop,
+                Depth = parent?.Depth ?? 1,
+                EmployeeId = consult.EmployeeId,
+                RevisionId = consult.RevisionId,
+                ExecutiveId = consult.ExecutiveId,
+                LineageId = consult.LineageId,
+                Duty = consult.Duty,
+                TriggerKind = WorkTriggerKindEnum.Employee
+            };
+            await _Database.AgentTasks.CreateAsync(task, askerName + " asked (consult " + consult.Id + ").", token).ConfigureAwait(false);
+            Changed(task);
+            return task;
+        }
+
+        /// <summary>
+        /// Bring the task of a consult up to date with it. Its asker is told by the consult, not by a completion notice.
+        /// </summary>
+        /// <param name="consult">The consult.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when the task changed state.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when consult is null.</exception>
+        public async Task<bool> SettleConsultAsync(Consult consult, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(consult);
+            AgentTask? task = consult.TaskId == null ? null : await _Database.AgentTasks.ReadAsync(consult.TaskId, token).ConfigureAwait(false);
+            AgentTaskStateEnum next = AgentTaskStates.ForConsult(consult.State);
+            if (task == null || task.State == next) return false;
+            task.State = next;
+            task.TurnId = consult.TurnId;
+            task.ResultText = Clip(consult.AnswerText);
+            task.ErrorText = consult.ErrorText;
+            if (!await _Database.AgentTasks.TransitionAsync(task, next == AgentTaskStateEnum.Working ? "The answer is being written." : next == AgentTaskStateEnum.Completed ? "Answered." : consult.ErrorText, token).ConfigureAwait(false)) return false;
+            Changed(task);
+            return true;
+        }
+
+        /// <summary>
         /// Make a task for a request from outside the employee's tree: a person, or a peer over A2A (AG-4.8, AG-4.18). A question
         /// is filed in a conversation of the employee, the one an earlier request in the same context used or a new one, and its
         /// next turn answers it. A request that names a vessel is work: it is dispatched as one mission under the employee's
@@ -422,6 +493,13 @@ namespace Armada.Core.Services
         {
             ArgumentNullException.ThrowIfNull(task);
             if (AgentTaskStates.IsFinal(task.State)) return task;
+            // A consult ends its own task and tells its asker.
+            if (task.Kind == AgentTaskKindEnum.Consult && task.ContextId != null && StopConsult != null && await StopConsult(task.ContextId, text, token).ConfigureAwait(false))
+            {
+                Remote?.Withdraw(task.Id);
+                return await _Database.AgentTasks.ReadAsync(task.Id, token).ConfigureAwait(false) ?? task;
+            }
+
             if (!String.IsNullOrEmpty(task.VoyageId) && _Admiral != null)
             {
                 Voyage? voyage = await _Database.Voyages.ReadAsync(task.VoyageId, token).ConfigureAwait(false);
@@ -804,10 +882,11 @@ namespace Armada.Core.Services
             AgentTask? parent = String.IsNullOrEmpty(caller.LineageId) ? null : await _Database.AgentTasks.FindWorkingOnAsync(manager.Id, caller.LineageId, token).ConfigureAwait(false);
             int depth = (parent?.Depth ?? 0) + 1;
             await _Lineages.Guard.CheckDelegationDepthAsync(manager.TenantId, manager.Id, caller.LineageId, depth, token).ConfigureAwait(false);
-            Turn? turn = String.IsNullOrEmpty(caller.TurnId) ? null : await _Database.Turns.ReadAsync(caller.TurnId, token).ConfigureAwait(false);
-            await _Lineages.Guard.CheckHopAsync(manager.TenantId, manager.Id, caller.LineageId, (turn?.Hop ?? 0) + 1, token).ConfigureAwait(false);
+            LineagePosition? at = await _Lineages.PositionOfAsync(caller, token).ConfigureAwait(false);
+            int hop = (at?.Hop ?? 0) + 1;
+            await _Lineages.Guard.CheckHopAsync(manager.TenantId, manager.Id, caller.LineageId, hop, token).ConfigureAwait(false);
             Employee? root = await new OrganizationTreeService(_Database).ReadRootAsync(report.TenantId ?? Constants.DefaultTenantId, report.Id, token).ConfigureAwait(false);
-            AgentTask task = BuildTask(caller, manager, report, request, parent, turn, root, depth);
+            AgentTask task = BuildTask(caller, manager, report, request, parent, root, hop, depth);
 
             if (request.Kind == AgentTaskKindEnum.Voyage || request.Kind == AgentTaskKindEnum.Mission)
             {
@@ -855,7 +934,9 @@ namespace Armada.Core.Services
             int depth = (parent?.Depth ?? 0) + 1;
             await _Lineages.Guard.CheckDelegationDepthAsync(manager.TenantId, manager.Id, caller.LineageId, depth, token).ConfigureAwait(false);
             Turn? turn = String.IsNullOrEmpty(caller.TurnId) ? null : await _Database.Turns.ReadAsync(caller.TurnId, token).ConfigureAwait(false);
-            await _Lineages.Guard.CheckHopAsync(manager.TenantId, manager.Id, caller.LineageId, (turn?.Hop ?? 0) + 1, token).ConfigureAwait(false);
+            LineagePosition? at = await _Lineages.PositionOfAsync(caller, token).ConfigureAwait(false);
+            int hop = (at?.Hop ?? 0) + 1;
+            await _Lineages.Guard.CheckHopAsync(manager.TenantId, manager.Id, caller.LineageId, hop, token).ConfigureAwait(false);
             Employee? root = await new OrganizationTreeService(_Database).ReadRootAsync(manager.TenantId ?? Constants.DefaultTenantId, reports[0].Id, token).ConfigureAwait(false);
             DateTime now = Time.GetUtcNow().UtcDateTime;
             AgentTaskFanOut fanOut = new AgentTaskFanOut
@@ -866,7 +947,7 @@ namespace Armada.Core.Services
             };
             List<AgentTask> tasks = reports.Select(r =>
             {
-                AgentTask task = BuildTask(caller, manager, r, request, parent, turn, root, depth);
+                AgentTask task = BuildTask(caller, manager, r, request, parent, root, hop, depth);
                 task.FanOutId = fanOut.Id;
                 return task;
             }).ToList();
@@ -945,7 +1026,7 @@ namespace Armada.Core.Services
             return new Branch(report);
         }
 
-        private static AgentTask BuildTask(AuthContext caller, Employee manager, Employee report, AssignWorkRequest request, AgentTask? parent, Turn? turn, Employee? root, int depth)
+        private static AgentTask BuildTask(AuthContext caller, Employee manager, Employee report, AssignWorkRequest request, AgentTask? parent, Employee? root, int hop, int depth)
         {
             return new AgentTask
             {
@@ -960,7 +1041,7 @@ namespace Armada.Core.Services
                     Instructions = String.IsNullOrWhiteSpace(request.Instructions) ? null : request.Instructions.Trim(),
                     VesselId = String.IsNullOrWhiteSpace(request.VesselId) ? null : request.VesselId.Trim(),
                     ParentTaskId = parent?.Id,
-                    Hop = (turn?.Hop ?? 0) + 1,
+                    Hop = hop,
                     Depth = depth,
                     EmployeeId = report.Id,
                     RevisionId = report.CurrentRevisionId,
@@ -974,7 +1055,8 @@ namespace Armada.Core.Services
 
         private async Task<string?> CheckRequestAsync(Employee manager, Employee report, AssignWorkRequest request, CancellationToken token)
         {
-            if (!Enum.IsDefined(request.Kind)) return "kind must be one of " + String.Join(", ", Enum.GetNames<AgentTaskKindEnum>()) + ".";
+            if (request.Kind == AgentTaskKindEnum.Consult) return "A consult is not assigned. Use consult_employee.";
+            if (!Enum.IsDefined(request.Kind)) return "kind must be one of " + String.Join(", ", AssignableKinds) + ".";
             if (IsTurnKind(request.Kind) && !RunsTurns(report) && report.RuntimeKind != EmployeeRuntimeKindEnum.Remote)
                 return report.Name + " runs no turns of its own, so it cannot take " + (request.Kind == AgentTaskKindEnum.Question ? "a question" : "an objective")
                     + ". Assign it a Mission or a Voyage, or give it the Manage duty.";

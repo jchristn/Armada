@@ -67,5 +67,15 @@ namespace Armada.Core.Database.Interfaces
         /// <param name="token">Cancellation token.</param>
         /// <returns>Count.</returns>
         Task<long> CountGuardReleasesAsync(GuardEnum guard, string scopeId, DateTime sinceUtc, CancellationToken token = default);
+
+        /// <summary>
+        /// How many freezes of one budget people released since a time.
+        /// </summary>
+        /// <param name="budgetId">Budget id.</param>
+        /// <param name="sinceUtc">Counted from here, by when the freeze was placed.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The count.</returns>
+        /// <exception cref="ArgumentNullException">budgetId is empty.</exception>
+        Task<long> CountBudgetReleasesAsync(string budgetId, DateTime sinceUtc, CancellationToken token = default);
     }
 }

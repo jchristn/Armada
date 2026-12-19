@@ -173,8 +173,8 @@ namespace Armada.Tui.Approvals
             item.EntityId = !String.IsNullOrEmpty(inbox.Id) ? inbox.Id : !String.IsNullOrEmpty(inbox.EntityId) ? inbox.EntityId : inbox.Href + "|" + inbox.Title;
             item.EntityName = !String.IsNullOrEmpty(inbox.EntityName) ? inbox.EntityName : inbox.Title;
             item.Title = InboxItemText.Title(loc, inbox);
-            item.Detail = InboxItemText.Detail(loc, inbox);
-            item.Route = String.IsNullOrEmpty(inbox.Href) ? null : inbox.Href;
+            item.Detail = FeedbackApprovals.Explains(inbox) ? "" : InboxItemText.Detail(loc, inbox);
+            item.Route = FeedbackApprovals.Route(inbox) ?? (String.IsNullOrEmpty(inbox.Href) ? null : inbox.Href);
             item.Urgency = inbox.Severity == InboxSeverityEnum.Critical ? 2 : inbox.Severity == InboxSeverityEnum.Warning ? 1 : 0;
             item.Source = "Needs You";
             return item;

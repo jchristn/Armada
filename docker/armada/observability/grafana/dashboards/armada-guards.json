@@ -114,6 +114,52 @@
       ]
     },
     {
+      "id": 10,
+      "type": "bargauge",
+      "title": "Trips by guard, last 24 hours",
+      "description": "Which limit agents run into most. A guard at the top that people keep releasing has a limit that is too low; the others point at work that goes in circles.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 13
+      },
+      "targets": [
+        {
+          "expr": "sort_desc(sum by (guard) (increase(armada_guards_trips_total[24h])) > 0)",
+          "refId": "A",
+          "legendFormat": "{{guard}}"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Trips per hour against the alert",
+      "description": "All guard trips in the last hour. ArmadaGuardTripsHigh fires above 20 for ten minutes.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 13
+      },
+      "targets": [
+        {
+          "expr": "sum by (service) (increase(armada_guards_trips_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{service}}"
+        }
+      ]
+    },
+    {
       "id": 5,
       "type": "timeseries",
       "title": "Time to release",
@@ -126,7 +172,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 13
+        "y": 21
       },
       "targets": [
         {
@@ -160,7 +206,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 13
+        "y": 21
       },
       "targets": [
         {
@@ -183,7 +229,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 21
+        "y": 29
       },
       "targets": [
         {
@@ -206,7 +252,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 21
+        "y": 29
       },
       "targets": [
         {
@@ -234,7 +280,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 29
+        "y": 37
       },
       "targets": [
         {
@@ -254,6 +300,91 @@
         },
         "overrides": []
       }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Escalations",
+      "description": "Steps of escalations by level and outcome.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 37
+      },
+      "targets": [
+        {
+          "expr": "sum by (level,outcome) (increase(armada_escalations_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{level}} {{outcome}}"
+        },
+        {
+          "expr": "armada_escalations_open",
+          "refId": "B",
+          "legendFormat": "open"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Time to an answer",
+      "description": "Median and 95th percentile of the time from raising an escalation to its answer.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 37
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.5, sum by (le,level) (rate(armada_escalations_time_to_answer_seconds_bucket[1h])))",
+          "refId": "A",
+          "legendFormat": "median {{level}}"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le,level) (rate(armada_escalations_time_to_answer_seconds_bucket[1h])))",
+          "refId": "B",
+          "legendFormat": "p95 {{level}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Disputes",
+      "description": "Disputes opened, and how they ended.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 37
+      },
+      "targets": [
+        {
+          "expr": "sum by (outcome) (increase(armada_disputes_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{outcome}}"
+        }
+      ]
     }
   ]
 }

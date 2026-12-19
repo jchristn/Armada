@@ -156,7 +156,7 @@ namespace Armada.Core.Database
         public async Task<AgentTask?> FindWorkingOnAsync(string employeeId, string lineageId, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(employeeId) || String.IsNullOrEmpty(lineageId)) return null;
-            return (await QueryAsync(_Unfinished + " AND employee_id = @employee AND lineage_id = @lineage", cmd =>
+            return (await QueryAsync(_Unfinished + " AND kind <> 'Consult' AND employee_id = @employee AND lineage_id = @lineage", cmd =>
             {
                 _Sql.Add(cmd, "@employee", employeeId);
                 _Sql.Add(cmd, "@lineage", lineageId);

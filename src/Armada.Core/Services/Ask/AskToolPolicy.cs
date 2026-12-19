@@ -48,7 +48,8 @@ namespace Armada.Core.Services.Ask
         /// <returns>True when exempt from the Ask gate.</returns>
         public static bool IsGateExempt(string? toolName)
         {
-            return Find(toolName)?.Audience == ToolAudienceEnum.RunsOnly;
+            ToolAudienceEnum? audience = Find(toolName)?.Audience;
+            return audience == ToolAudienceEnum.RunsOnly || audience == ToolAudienceEnum.Holder;
         }
 
         /// <summary>

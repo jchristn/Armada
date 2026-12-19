@@ -64,7 +64,10 @@ def sync(
     frozen scope: the owner of its executive, the members of the office who may approve, and the tenant
     admins; for a lineage with no executive, the people it runs for. A tenant admin releases a freeze of
     the tenant, and a global admin one of the server. A run never releases one, and a freeze that a
-    guard placed takes a signed-in person (PersonOnly). Releasing a released freeze changes nothing.
+    guard placed takes a signed-in person (PersonOnly). Releasing a released freeze changes nothing. A
+    lineage that a guard froze takes two more answers: Limit gives this lineage alone a higher limit of
+    that guard, at least what it has used and one more, and Action CloseLineage cancels its running and
+    waiting work and closes it. Without either, a release allows the guard's limit once more.
 
     Args:
         id (str): Freeze ID (frz_ prefix)
@@ -98,7 +101,10 @@ async def asyncio(
     frozen scope: the owner of its executive, the members of the office who may approve, and the tenant
     admins; for a lineage with no executive, the people it runs for. A tenant admin releases a freeze of
     the tenant, and a global admin one of the server. A run never releases one, and a freeze that a
-    guard placed takes a signed-in person (PersonOnly). Releasing a released freeze changes nothing.
+    guard placed takes a signed-in person (PersonOnly). Releasing a released freeze changes nothing. A
+    lineage that a guard froze takes two more answers: Limit gives this lineage alone a higher limit of
+    that guard, at least what it has used and one more, and Action CloseLineage cancels its running and
+    waiting work and closes it. Without either, a release allows the guard's limit once more.
 
     Args:
         id (str): Freeze ID (frz_ prefix)

@@ -39,6 +39,9 @@ namespace Armada.Core.Enums
         Released,
 
         /// <summary>Closed it.</summary>
-        Closed
+        Closed,
+
+        /// <summary>Answered a question an employee raised, or decided a dispute.</summary>
+        Answered
     }
 }

@@ -148,6 +148,22 @@
           "items": {
             "$ref": "#/$defs/authority"
           }
+        },
+        "standingOrders": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/$defs/standingOrder"
+          },
+          "description": "Standing orders it follows, matched by title. An order the file leaves out is not touched."
+        },
+        "envelope": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "$ref": "#/$defs/envelope"
+          },
+          "description": "The largest task it does reliably, per duty and tier"
         }
       }
     },
@@ -382,6 +398,155 @@
           "minItems": 2,
           "maxItems": 2,
           "description": "The two employees at the top of the subtrees it joins"
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why"
+        }
+      }
+    },
+    "standingOrder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "objective"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Unique among the employee's orders; the key an apply matches them by"
+        },
+        "objective": {
+          "type": "string",
+          "description": "What the employee looks after"
+        },
+        "healthy": {
+          "type": "string",
+          "description": "What healthy looks like"
+        },
+        "mayDo": {
+          "type": "string",
+          "description": "What it may do without asking"
+        },
+        "escalateTo": {
+          "type": "string",
+          "description": "Whom it escalates to"
+        },
+        "schedule": {
+          "type": "string",
+          "enum": [
+            "Interval",
+            "Cron"
+          ]
+        },
+        "minIntervalMinutes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxIntervalMinutes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "cronExpression": {
+          "type": "string",
+          "description": "Cron expression of a Cron order"
+        },
+        "timeZone": {
+          "type": "string",
+          "description": "Time zone of the cron expression"
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "Wake",
+            "Dispatch"
+          ]
+        },
+        "vessel": {
+          "type": "string",
+          "description": "Vessel of a Dispatch order, by name"
+        },
+        "pipeline": {
+          "type": "string",
+          "description": "Pipeline of a Dispatch order, by name"
+        },
+        "instructions": {
+          "type": "string",
+          "description": "Instructions for the turn or the work"
+        },
+        "catchUp": {
+          "type": "string",
+          "enum": [
+            "Skip",
+            "RunOnce"
+          ]
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "Draft",
+            "Active"
+          ],
+          "description": "State of an order the apply creates; Active when left out"
+        }
+      }
+    },
+    "envelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "duty": {
+          "type": "string",
+          "enum": [
+            "General",
+            "Plan",
+            "Specify",
+            "Build",
+            "Test",
+            "Lint",
+            "ReviewUsability",
+            "Judge",
+            "Record",
+            "Manage",
+            "Converse",
+            "Research",
+            "Triage"
+          ]
+        },
+        "tier": {
+          "type": "string",
+          "enum": [
+            "Economy",
+            "Standard",
+            "Premium"
+          ]
+        },
+        "maxFiles": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "maxSteps": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "maxContextTokens": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000000
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "tools",
+              "mcp"
+            ]
+          },
+          "uniqueItems": true
         },
         "reason": {
           "type": "string",

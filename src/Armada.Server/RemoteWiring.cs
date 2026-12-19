@@ -37,6 +37,7 @@ namespace Armada.Server
             components.AgentTasks.Remote = taskSender;
             components.RemoteStages = new RemoteStageRunner(missions, components.Database, sender, consult, components.Settings, components.Logging) { Stopping = stop };
             missions.RemoteStages = components.RemoteStages;
+            if (components.Consults.Answerers != null) components.Consults.Answerers = new RemoteConsultTurns(components.Database, components.Consults.Answerers, sender, consult);
 
             Action<A2APeerChange> changed = change => components.WebSocketHub?.BroadcastToTenant(change.TenantId, A2APeerChange.EventType, new
             {

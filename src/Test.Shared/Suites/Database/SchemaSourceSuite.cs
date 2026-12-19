@@ -115,7 +115,19 @@ namespace Test.Shared.Suites.Database
             EmployeeToolGrantsSchema.Definition,
             EmployeeContractsSchema.Definition,
             AgentTaskFanOutsSchema.Definition,
-            VesselScaffoldsSchema.Definition
+            VesselScaffoldsSchema.Definition,
+            FindingsSchema.Definition,
+            SignalCarrySchema.Definition,
+            ConsultsSchema.Definition,
+            AgentMessagesSchema.Definition,
+            EscalationsSchema.Definition,
+            DisputesSchema.Definition,
+            MissionWaitsSchema.Definition,
+            GuardLimitsSchema.Definition,
+            GuardEventChainSchema.Definition,
+            BudgetsSchema.Definition,
+            LineageRetrospectivesSchema.Definition,
+            FeedbackRetentionSchema.Definition
         };
 
         /// <summary>

@@ -15,7 +15,7 @@ namespace Armada.Core.Services
 
     /// <summary>
     /// Deletes a tenant. <see cref="DeleteCascadeAsync"/> is the entity-level cascade the tenant delete has always run
-    /// (black box first, then signals, events, merge entries, missions, docks, voyages, vessels, captains, fleets,
+    /// (black box first, then events, merge entries, missions, docks, voyages, vessels, captains, fleets,
     /// credentials, push devices, users, the tenant). <see cref="PurgeAsync"/> (2.0.0) runs that cascade and then removes
     /// every remaining row with the tenant's id from every table, the tenant's exports and its mission and captain log
     /// files, and returns a receipt of counts.
@@ -76,8 +76,6 @@ namespace Armada.Core.Services
         {
             if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
             if (BlackBoxHooks != null) await BlackBoxHooks.OnTenantDeletedAsync(tenantId, token).ConfigureAwait(false);
-            foreach (Signal signal in await _Database.Signals.EnumerateAsync(tenantId, token).ConfigureAwait(false))
-                await _Database.Signals.DeleteAsync(tenantId, signal.Id, token).ConfigureAwait(false);
             foreach (ArmadaEvent evt in await _Database.Events.EnumerateAsync(tenantId, token).ConfigureAwait(false))
                 await _Database.Events.DeleteAsync(tenantId, evt.Id, token).ConfigureAwait(false);
             foreach (MergeEntry entry in await _Database.MergeEntries.EnumerateAsync(tenantId, token).ConfigureAwait(false))

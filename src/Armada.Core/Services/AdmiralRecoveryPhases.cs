@@ -586,7 +586,7 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Ids of docks a mission still holds: Pending (re-dispatch), Review (reviewer worktree), LandingFailed and
+        /// Ids of docks a mission still holds: Pending (re-dispatch), the waiting statuses (kept for a set time), Review (reviewer worktree), LandingFailed and
         /// WorkProduced (unlanded work for retry_landing), and Failed after exhausted stall recovery.
         /// </summary>
         internal async Task<HashSet<string>> LoadPreservedDockIdsAsync(CancellationToken token)
@@ -599,7 +599,7 @@ namespace Armada.Core.Services
                 MissionStatusEnum.LandingFailed,
                 MissionStatusEnum.WorkProduced
             };
-            foreach (MissionStatusEnum status in holding)
+            foreach (MissionStatusEnum status in holding.Concat(MissionStateMachine.WaitingStatuses))
             {
                 List<Mission> missions = await _Database.Missions.EnumerateByStatusAsync(status, token).ConfigureAwait(false);
                 foreach (Mission m in missions)
@@ -755,7 +755,7 @@ namespace Armada.Core.Services
                 List<Mission> after = await _Database.Missions.EnumerateByVoyageAsync(voyageId, token).ConfigureAwait(false);
                 bool anyActive = after.Any(m => m.Status == MissionStatusEnum.Pending || m.Status == MissionStatusEnum.Blocked || m.Status == MissionStatusEnum.Assigned
                     || m.Status == MissionStatusEnum.InProgress || m.Status == MissionStatusEnum.Verifying || m.Status == MissionStatusEnum.WorkProduced || m.Status == MissionStatusEnum.Review
-                    || m.Status == MissionStatusEnum.PullRequestOpen || m.Status == MissionStatusEnum.Testing || m.Status == MissionStatusEnum.WaitingForApproval);
+                    || m.Status == MissionStatusEnum.PullRequestOpen || m.Status == MissionStatusEnum.Testing || MissionStateMachine.IsWaiting(m.Status));
                 if (!anyActive)
                 {
                     voyage.Status = after.Any(m => m.Status == MissionStatusEnum.Complete) ? VoyageStatusEnum.Complete : VoyageStatusEnum.Failed;

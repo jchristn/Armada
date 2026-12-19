@@ -59,6 +59,11 @@ namespace Armada.Core.Models
         public GuardEnum? Guard { get; set; } = null;
 
         /// <summary>
+        /// The budget that placed it (bdg_), or null.
+        /// </summary>
+        public string? BudgetId { get; set; } = null;
+
+        /// <summary>
         /// Client it was placed from, such as Rest, Mcp or WebSocket.
         /// </summary>
         public string? PlacedFrom { get; set; } = null;

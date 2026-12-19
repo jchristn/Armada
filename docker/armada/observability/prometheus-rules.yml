@@ -11,6 +11,14 @@ groups:
         annotations:
           summary: "A lineage has been frozen for more than an hour"
           description: "The oldest freeze on a lineage has held for {{ $value | humanizeDuration }}. Nothing of that lineage starts until a person releases the freeze, or closes the lineage. See the Armada Guards dashboard and the active freezes in Armada."
+      - alert: ArmadaGuardTripsHigh
+        expr: sum by (service) (increase(armada_guards_trips_total[1h])) > 20
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Guards trip more than 20 times an hour"
+          description: "Guards stopped agents {{ $value | humanize }} times in the last hour. Agents may be going in circles, or a limit is too low for this organization. The Armada Guards dashboard shows which guard; armada guard events shows the work."
   - name: armada-wakes
     rules:
       - alert: ArmadaWakesLate

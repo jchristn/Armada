@@ -217,7 +217,6 @@ namespace Armada.Tui.Screens.Kit
                 case "captain": return "/captains/" + id;
                 case "mission": return "/missions/" + id;
                 case "voyage": return "/voyages/" + id;
-                case "signal": return "/signals/" + id;
                 case "event": return "/events/" + id;
                 case "dock": return "/docks/" + id;
                 case "deployment": return "/deployments/" + id;

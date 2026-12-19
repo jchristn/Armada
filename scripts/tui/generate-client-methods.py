@@ -28,7 +28,7 @@ AREA_FILES = {
     "Memories": "Memories", "Captain chat": "Captains", "Conversations (docs/ASK_ARMADA_HOME_BASE.md)": "Conversations", "Executives": "Executives", "Agent audit (2.0.0)": "AgentAudit", "Account notices (2.0.0)": "Users",
     "Needs-you inbox": "Inbox", "Environments": "Environments", "Deployments": "Deployments",
     "Incidents": "Incidents", "Runbooks": "Runbooks", "Releases": "Releases", "Check Runs": "CheckRuns",
-    "Pipelines": "Pipelines", "Docks": "Docks", "Signals": "Signals",
+    "Pipelines": "Pipelines", "Docks": "Docks", "Findings": "Findings",
     "Status / Health": "Status", "Settings": "Server", "Server": "Server", "Backup / Restore": "Server",
     "Generic entity lookup": "Entities", "Vessel Import": "VesselImport", "Fleet Actions": "FleetActions",
 }

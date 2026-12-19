@@ -18,8 +18,8 @@ namespace Test.Shared.Suites.E2E
 
     /// <summary>
     /// The same question answered over REST, MCP, and WebSocket gets the same, caller-scoped answer. A dedicated server
-    /// gets two tenants; tenant B's captain, mission, and signal are seeded directly in the database, tenant A gets one
-    /// captain and one signal. Covers O-03 (aggregate status is scoped to the caller's tenant for everyone but a global
+    /// gets two tenants; tenant B's captain, mission, and event are seeded directly in the database, tenant A gets one
+    /// captain and one event. Covers O-03 (aggregate status is scoped to the caller's tenant for everyone but a global
     /// administrator, on GET /api/v1/status, the MCP status tool, and the /ws status.snapshot) and the inbox (REST and
     /// MCP apply the same Ask proposal expiry).
     /// </summary>
@@ -35,7 +35,7 @@ namespace Test.Shared.Suites.E2E
         private E2ETenantUser? _TenantB;
         private string _TenantACaptainId = String.Empty;
         private string _TenantBCaptainId = String.Empty;
-        private string _TenantBSignalId = String.Empty;
+        private string _TenantBEventId = String.Empty;
         private string _FreshProposalId = String.Empty;
         private string _ExpiredProposalId = String.Empty;
 
@@ -51,7 +51,7 @@ namespace Test.Shared.Suites.E2E
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
-            cases.Add(CaseAsync("setup_two_tenants", "Two tenants seeded with captains, a mission, signals, and Ask proposals", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("setup_two_tenants", "Two tenants seeded with captains, a mission, events, and Ask proposals", TestTags.Positive, async () =>
             {
                 _Server = await SecurityTestServer.PrepareAsync("127.0.0.1", null).ConfigureAwait(false);
                 _Server.Settings.Mcp.ToolCallsPerSecond = 0;
@@ -81,15 +81,15 @@ namespace Test.Shared.Suites.E2E
                     missionB.Status = MissionStatusEnum.Failed;
                     await db.Missions.CreateAsync(missionB).ConfigureAwait(false);
 
-                    Signal signalA = new Signal(SignalTypeEnum.Progress, "scope-a-signal");
-                    signalA.TenantId = _TenantA.TenantId;
-                    signalA.UserId = _TenantA.UserId;
-                    await db.Signals.CreateAsync(signalA).ConfigureAwait(false);
+                    ArmadaEvent eventA = new ArmadaEvent("captain.progress", "scope-a-event");
+                    eventA.TenantId = _TenantA.TenantId;
+                    eventA.UserId = _TenantA.UserId;
+                    await db.Events.CreateAsync(eventA).ConfigureAwait(false);
 
-                    Signal signalB = new Signal(SignalTypeEnum.Progress, "scope-b-signal");
-                    signalB.TenantId = _TenantB.TenantId;
-                    signalB.UserId = _TenantB.UserId;
-                    _TenantBSignalId = (await db.Signals.CreateAsync(signalB).ConfigureAwait(false)).Id;
+                    ArmadaEvent eventB = new ArmadaEvent("captain.progress", "scope-b-event");
+                    eventB.TenantId = _TenantB.TenantId;
+                    eventB.UserId = _TenantB.UserId;
+                    _TenantBEventId = (await db.Events.CreateAsync(eventB).ConfigureAwait(false)).Id;
 
                     Conversation thread = await db.Conversations.CreateAsync(new Conversation { TenantId = _TenantAUser.TenantId, UserId = _TenantAUser.UserId }).ConfigureAwait(false);
                     _FreshProposalId = (await db.Proposals.CreateAsync(NewProposal(thread, "create_memory", "Fresh proposal")).ConfigureAwait(false)).Id;
@@ -119,7 +119,7 @@ namespace Test.Shared.Suites.E2E
                     ArmadaStatus adminStatus = await JsonHelper.DeserializeAsync<ArmadaStatus>(resp).ConfigureAwait(false);
                     AssertTrue(adminStatus.TotalCaptains >= 2, "a global admin sees both tenants' captains, got " + adminStatus.TotalCaptains);
                     AssertTrue(adminStatus.MissionsByStatus.ContainsKey("Failed"), "a global admin sees tenant B's failed mission");
-                    AssertTrue(adminStatus.RecentSignals.Any(s => s.Id == _TenantBSignalId), "a global admin sees tenant B's signal");
+                    AssertTrue(adminStatus.RecentEvents.Any(s => s.Id == _TenantBEventId), "a global admin sees tenant B's event");
                 }
             }));
 
@@ -206,8 +206,8 @@ namespace Test.Shared.Suites.E2E
         {
             AssertEqual(1, status.TotalCaptains, surface + ": tenant A has exactly one captain; other tenants' captains must not be counted");
             AssertFalse(status.MissionsByStatus.ContainsKey("Failed"), surface + ": tenant B's failed mission must not be counted");
-            AssertFalse(status.RecentSignals.Any(s => s.Id == _TenantBSignalId), surface + ": tenant B's signal must not be listed");
-            AssertTrue(status.RecentSignals.All(s => String.Equals(s.TenantId, _TenantA!.TenantId, StringComparison.Ordinal)), surface + ": every listed signal belongs to tenant A");
+            AssertFalse(status.RecentEvents.Any(s => s.Id == _TenantBEventId), surface + ": tenant B's event must not be listed");
+            AssertTrue(status.RecentEvents.All(s => String.Equals(s.TenantId, _TenantA!.TenantId, StringComparison.Ordinal)), surface + ": every listed event belongs to tenant A");
         }
 
         private McpToolClient CreateMcpClient(E2ETenantUser user)

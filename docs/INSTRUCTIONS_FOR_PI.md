@@ -177,7 +177,7 @@ Your Armada entry holds a harness token of the person you work for. You have tha
 | **Mission** | An atomic work unit for one agent | `msn_` |
 | **Captain** | A worker AI agent (Claude Code, Codex, Gemini CLI, Cursor, Mux, OpenCode, pi, or a model API endpoint) | `cpt_` |
 | **Dock** | A git worktree where a captain works | `dck_` |
-| **Signal** | A message to/from a captain | `sig_` |
+| **Finding** | A defect one employee raises about another's work | `fnd_` |
 | **Merge entry** | A branch waiting in the merge queue | `mrg_` |
 
 ## Core Workflow
@@ -397,13 +397,13 @@ a stronger model. Look at what was tried before you redispatch, or you may repea
 
 | Tool | Parameters | Description |
 |------|-----------|-------------|
-| `enumerate` | `entityType` (required): fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, and more (see below) | Paginated query for any entity type. Default `maxResults` is 10 (max 1000). |
+| `enumerate` | `entityType` (required): fleets, vessels, captains, missions, voyages, docks, events, merge_queue, and more (see below) | Paginated query for any entity type. Default `maxResults` is 10 (max 1000). |
 
 Other entity types: objectives (backlog items), employees, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, model_endpoints, jobs, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target (requires `runId`), and vessel_health.
 
-Optional filters: `maxResults` (default 10), `skip`, `continuationToken`, `order` (CreatedAscending/CreatedDescending, default CreatedDescending), `status`, `createdAfter`, `createdBefore`, `search`, plus entity-specific filters (`fleetId`, `vesselId`, `captainId`, `voyageId`, `missionId`, `eventType`, `signalType`, `toCaptainId`, `unreadOnly`, `runId`, `includeInactive`).
+Optional filters: `maxResults` (default 10), `skip`, `continuationToken`, `order` (CreatedAscending/CreatedDescending, default CreatedDescending), `status`, `createdAfter`, `createdBefore`, `search`, plus entity-specific filters (`fleetId`, `vesselId`, `captainId`, `voyageId`, `missionId`, `eventType`, `runId`, `includeInactive`).
 
-Boolean include flags (all default to `false`): `includeDescription` (missions, voyages), `includeContext` (vessels), `includeTestOutput` (merge_queue), `includePayload` (events), `includeMessage` (signals), `includeOutput` (fleet_action_run_target). When `false`, length hints are returned instead of full text.
+Boolean include flags (all default to `false`): `includeDescription` (missions, voyages), `includeContext` (vessels), `includeTestOutput` (merge_queue), `includePayload` (events), `includeOutput` (fleet_action_run_target). When `false`, length hints are returned instead of full text.
 
 ### Fleets
 
@@ -480,11 +480,14 @@ Complete, Failed, and Cancelled are terminal.
 | `delete_captain` | `captainId` (required) | Delete captain (stops it first if working) |
 | `get_captain_log` | `captainId` (required), `lines` (default 100), `offset` (default 0) | Get paginated session log |
 
-### Signals
+### Findings
 
 | Tool | Parameters | Description |
 |------|-----------|-------------|
-| `send_signal` | `captainId` (required), `message` (required) | Send a message to a captain |
+| `dispose_finding` | `findingId` (required), `disposition` (required), `reason`, `commitHash` | Answer a finding: Fixed, Rejected, Deferred or Duplicate |
+| `verify_finding` | `findingId` (required), `result` (required), `evidence` | Check an answer: Verified or Reopened |
+
+List them with `enumerate` and `entityType: "findings"`.
 
 ### Docks
 

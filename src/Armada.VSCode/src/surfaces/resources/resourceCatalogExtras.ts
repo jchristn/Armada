@@ -341,13 +341,6 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
       { label: 'Recall', when: (r) => str(r, 'state') !== 'Idle', confirm: (r) => tf('Recall "{{name}}"? Its process stops and it returns to Idle.', { name: str(r, 'name') }), run: (r) => api.recallCaptain(id(r)) },
       { label: 'Release from Quarantine', when: (r) => str(r, 'state') === 'Quarantined', run: (r) => api.unquarantineCaptain(id(r)) },
       {
-        label: 'Send Signal...',
-        run: async (r) => {
-          const payload = await ask(tf('Signal {{name}}', { name: str(r, 'name') }), t('Message for the captain'));
-          return payload ? api.sendSignal({ toCaptainId: id(r), type: 'Mail', payload }) : undefined;
-        },
-      },
-      {
         label: 'Set CLI Tool Permission Policy...',
         run: async (r) => {
           const policy = await pickCliPolicy(str(r, 'name'), t('Use the server default'));

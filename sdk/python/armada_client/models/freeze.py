@@ -29,6 +29,7 @@ _WIRE_NAMES = camel_names(
     "PlacedByUserId",
     "PlacedByEmployeeId",
     "Guard",
+    "BudgetId",
     "PlacedFrom",
     "ReleasedUtc",
     "ReleasedByUserId",
@@ -55,6 +56,7 @@ class Freeze:
         placed_by_user_id (None | str | Unset):
         placed_by_employee_id (None | str | Unset):
         guard (GuardEnum | None | Unset):
+        budget_id (None | str | Unset):
         placed_from (None | str | Unset):
         released_utc (datetime.datetime | None | Unset):
         released_by_user_id (None | str | Unset):
@@ -76,6 +78,7 @@ class Freeze:
     placed_by_user_id: None | str | Unset = UNSET
     placed_by_employee_id: None | str | Unset = UNSET
     guard: GuardEnum | None | Unset = UNSET
+    budget_id: None | str | Unset = UNSET
     placed_from: None | str | Unset = UNSET
     released_utc: datetime.datetime | None | Unset = UNSET
     released_by_user_id: None | str | Unset = UNSET
@@ -131,6 +134,12 @@ class Freeze:
             guard = self.guard.value
         else:
             guard = self.guard
+
+        budget_id: None | str | Unset
+        if isinstance(self.budget_id, Unset):
+            budget_id = UNSET
+        else:
+            budget_id = self.budget_id
 
         placed_from: None | str | Unset
         if isinstance(self.placed_from, Unset):
@@ -199,6 +208,8 @@ class Freeze:
             field_dict["PlacedByEmployeeId"] = placed_by_employee_id
         if guard is not UNSET:
             field_dict["Guard"] = guard
+        if budget_id is not UNSET:
+            field_dict["BudgetId"] = budget_id
         if placed_from is not UNSET:
             field_dict["PlacedFrom"] = placed_from
         if released_utc is not UNSET:
@@ -286,6 +297,15 @@ class Freeze:
 
         guard = _parse_guard(d.pop("Guard", UNSET))
 
+        def _parse_budget_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        budget_id = _parse_budget_id(d.pop("BudgetId", UNSET))
+
         def _parse_placed_from(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -370,6 +390,7 @@ class Freeze:
             placed_by_user_id=placed_by_user_id,
             placed_by_employee_id=placed_by_employee_id,
             guard=guard,
+            budget_id=budget_id,
             placed_from=placed_from,
             released_utc=released_utc,
             released_by_user_id=released_by_user_id,

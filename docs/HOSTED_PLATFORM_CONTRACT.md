@@ -142,7 +142,7 @@ Sysadmin, or a tenant admin of that tenant. Range defaults to the last 30 days.
 `TenantExport`: `Id` (`tex_`), `TenantId`, `Status` (`Pending`, `Running`, `Completed`, `Failed`, `Expired`),
 `CreatedUtc`, `CompletedUtc`, `ExpiresUtc` (7 days after completion), `SizeBytes`, `Error`. The archive holds one JSON
 file per entity type (users without password hashes, credentials without bearer tokens, fleets, vessels, captains,
-missions, voyages, signals, events, employees, pipelines) and a `manifest.json` with counts.
+missions, voyages, events, employees, pipelines) and a `manifest.json` with counts.
 
 ### Purge
 

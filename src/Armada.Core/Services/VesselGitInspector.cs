@@ -57,7 +57,7 @@ namespace Armada.Core.Services
         {
             MissionStatusEnum.Pending, MissionStatusEnum.Assigned, MissionStatusEnum.InProgress, MissionStatusEnum.WorkProduced,
             MissionStatusEnum.PullRequestOpen, MissionStatusEnum.Testing, MissionStatusEnum.Review, MissionStatusEnum.Blocked,
-            MissionStatusEnum.Verifying, MissionStatusEnum.WaitingForApproval
+            MissionStatusEnum.Verifying, MissionStatusEnum.WaitingForApproval, MissionStatusEnum.AwaitingAnswer, MissionStatusEnum.AwaitingAmendment
         };
 
         #endregion

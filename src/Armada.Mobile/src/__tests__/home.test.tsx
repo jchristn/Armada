@@ -21,7 +21,7 @@ const api = client as jest.Mocked<typeof client>;
 const STATUS: DashboardStatusData = {
   totalCaptains: 3, idleCaptains: 1, workingCaptains: 1, stalledCaptains: 1, activeVoyages: 1,
   missionsByStatus: { InProgress: 2, Failed: 1 },
-  recentSignals: [{ id: 'sig_1', type: 'Progress', message: 'Halfway there', createdUtc: '2026-10-07T10:00:00Z' }],
+  recentEvents: [{ id: 'evt_1', eventType: 'captain.progress', message: 'Halfway there', createdUtc: '2026-10-07T10:00:00Z' }],
 };
 
 const MISSIONS = [
@@ -49,7 +49,7 @@ beforeEach(() => {
 });
 
 describe('Home', () => {
-  it('shows status, KPIs, alerts, health, voyage progress, recent missions and signals', async () => {
+  it('shows status, KPIs, alerts, health, voyage progress, recent missions and events', async () => {
     await renderScreen(<HomeScreen />);
     await screen.findByTestId('home-screen');
     expect(screen.getByTestId('home-kpi-captains-value')).toHaveTextContent('3');

@@ -34,5 +34,14 @@ namespace Armada.Core.Database.Interfaces
         /// <param name="token">Cancellation token.</param>
         /// <returns>Submissions.</returns>
         Task<List<StageSubmission>> EnumerateByMissionAsync(string missionId, CancellationToken token = default);
+
+        /// <summary>
+        /// Name the findings a submission made.
+        /// </summary>
+        /// <param name="submissionId">Submission id.</param>
+        /// <param name="findingIds">Finding ids (fnd_).</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        Task SetFindingIdsAsync(string submissionId, List<string> findingIds, CancellationToken token = default);
     }
 }

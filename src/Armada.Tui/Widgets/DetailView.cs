@@ -163,13 +163,19 @@ namespace Armada.Tui.Widgets
             _ValueRows = new List<int>();
             _ViewRows = height;
             int cursorTop = 0;
+            int cursorLines = 1;
             int y = 0;
             int valueIndex = 0;
             foreach (KeyValuePair<DetailRow, List<string>> entry in laid)
             {
                 if (!entry.Key.IsSection)
                 {
-                    if (valueIndex == _Cursor) cursorTop = y;
+                    if (valueIndex == _Cursor)
+                    {
+                        cursorTop = y;
+                        cursorLines = Math.Clamp(entry.Value.Count, 1, height);
+                    }
+
                     _ValueRows.Add(entry.Value.Count);
                     valueIndex++;
                 }
@@ -182,7 +188,7 @@ namespace Armada.Tui.Widgets
             int rows = RowsOf(_Cursor);
             if (rows > height) _Scroll = Math.Clamp(_Scroll, cursorTop, cursorTop + rows - height);
             else if (cursorTop < _Scroll) _Scroll = cursorTop;
-            else if (cursorTop + rows > _Scroll + height) _Scroll = cursorTop + rows - height;
+            else if (cursorTop + cursorLines > _Scroll + height) _Scroll = cursorTop + cursorLines - height;
 
             y = -_Scroll;
             valueIndex = 0;

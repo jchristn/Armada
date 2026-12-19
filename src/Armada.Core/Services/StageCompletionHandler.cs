@@ -236,6 +236,10 @@ namespace Armada.Core.Services
                 }
             }
 
+            // AG-7.11: a change the lineage has not held before starts the exchanges counted in it over.
+            if (dock != null && DutyResolver.Of(mission) == DutyEnum.Build && !String.IsNullOrEmpty(mission.LineageId) && !String.IsNullOrWhiteSpace(mission.DiffSnapshot))
+                await _Context.Lineages.Guard.RecordCommitAsync(mission.TenantId, mission.LineageId, mission.DiffSnapshot, token).ConfigureAwait(false);
+
             bool failedForScopeViolation = false;
             if (dock != null)
             {
@@ -292,6 +296,7 @@ namespace Armada.Core.Services
             // when the mission already failed scope validation.
             bool mayBeNoOp = usesDock ? !isReadOnlyMission : await LeftNothingAsync(mission, token).ConfigureAwait(false);
             if (!failedForScopeViolation && mayBeNoOp &&
+                !await _Context.Findings.AnsweredWithoutFixAsync(mission, token).ConfigureAwait(false) &&
                 await TryRejectNoOpCompletionAsync(mission, dock, token).ConfigureAwait(false))
             {
                 await ReleaseCaptainAfterCompletionAsync(captain, mission.Id).ConfigureAwait(false);
@@ -313,6 +318,33 @@ namespace Armada.Core.Services
             // repaired from the repository and recorded.
             if (!failedForScopeViolation && !landsNothing)
                 await _Context.OutputRepairService.RecordWorkStageRepairsAsync(mission, captain, dock, leftoverCommitted, token).ConfigureAwait(false);
+
+            // AG-7.2: a rework answers every finding about its work, and an amendment run the findings it was started for.
+            if (!failedForScopeViolation && mission.Status == MissionStatusEnum.WorkProduced)
+            {
+                string? unanswered = await _Context.Findings.SettleOwedAsync(mission, token).ConfigureAwait(false);
+                if (unanswered != null && !mission.RequiresReview)
+                {
+                    if (await _Context.OutputRepairService.TryScheduleOutputRepairAsync(mission, unanswered, token).ConfigureAwait(false))
+                    {
+                        await _Context.OutputRepairService.FinishOutputRepairScheduledAsync(mission, captain, dock, token).ConfigureAwait(false);
+                        return;
+                    }
+
+                    mission.CompletedUtc = DateTime.UtcNow;
+                    mission.FailureReason = _Context.OutputRepairService.AppendRepairHistory("The result leaves findings unanswered. " + unanswered, mission);
+                    mission.FailureKind = MissionFailureKindEnum.InvalidOutput;
+                    await _Service.Transitions.TryTransitionAsync(mission, new[] { MissionStatusEnum.WorkProduced }, MissionStatusEnum.Failed, null, token).ConfigureAwait(false);
+                    _Logging.Warn(_Header + "mission " + mission.Id + " left findings unanswered: " + unanswered);
+                    foreach (Finding finding in DutyResolver.Of(mission) == DutyEnum.Plan ? await _Context.Findings.Contract.OwedAsync(mission, token).ConfigureAwait(false) : new List<Finding>())
+                        await _Context.Findings.NoteAmendmentAsync(finding, null, "The planner's run " + mission.Id + " ended without an answer.", token).ConfigureAwait(false);
+                    await _Context.MissionFailureCapture.RecordFailureAsync(mission, MissionStatusEnum.WorkProduced, BlackBoxStepEnum.Unknown, dock, context =>
+                    {
+                        context.Captain = captain;
+                        context.Note = "Findings left unanswered.";
+                    }, token).ConfigureAwait(false);
+                }
+            }
 
             string? judgeBlockReason = null;
             string? outputReviewNote = null;
@@ -558,6 +590,11 @@ namespace Armada.Core.Services
                 mission = missionAfterHandoff;
             }
 
+            // A review that no stage reads is settled here too, so its findings are up to date when the voyage ends. The
+            // recorder of the attempt adds the outcome to this artifact.
+            if ((mission.Status == MissionStatusEnum.WorkProduced || mission.Status == MissionStatusEnum.Failed) && FindingContract.Reviews(DutyResolver.OfOrBuild(mission)))
+                await new HandoffArtifactService(_Database, _Logging, _Context.Findings).RecordAttemptAsync(mission, null, captain, null, token).ConfigureAwait(false);
+
             if (mission.Status == MissionStatusEnum.Failed ||
                 mission.Status == MissionStatusEnum.Cancelled ||
                 mission.Status == MissionStatusEnum.LandingFailed)
@@ -597,6 +634,8 @@ namespace Armada.Core.Services
             if (shouldAttemptLanding && await TryFailForDefinitionOfDoneAsync(mission, dock, token).ConfigureAwait(false))
             {
                 shouldAttemptLanding = false;
+                // The outcome recorded above was work produced; this is the one that counts, with its reason.
+                if (mission.Status == MissionStatusEnum.Failed) await _Context.MissionOutcomeTelemetry.EmitMissionOutcomeTelemetryAsync(mission, captain, token).ConfigureAwait(false);
             }
 
             // Per-vessel auto-land predicate: a change that is too large or touches denied/out-of-scope
@@ -662,6 +701,7 @@ namespace Armada.Core.Services
                                 context.Captain = captain;
                                 BlackBoxSiteFacts.ApplyException(context, ex);
                             }, token).ConfigureAwait(false);
+                            await _Context.MissionOutcomeTelemetry.EmitMissionOutcomeTelemetryAsync(stranded, captain, token).ConfigureAwait(false);
                         }
                     }
                 }
@@ -707,11 +747,6 @@ namespace Armada.Core.Services
 
             if (!usesDock && MissionStateMachine.IsTerminal(mission.Status)) await ReleaseWorkspaceAsync(mission, token).ConfigureAwait(false);
 
-            MissionOutcomeSignalDefinition missionOutcomeSignal = MissionOutcomeTelemetry.BuildMissionOutcomeSignal(mission);
-            Signal signal = new Signal(missionOutcomeSignal.Type, missionOutcomeSignal.Payload);
-            signal.FromCaptainId = captain.Id;
-            await _Database.Signals.CreateAsync(signal, token).ConfigureAwait(false);
-
             // Release the captain to idle only AFTER the handoff and dock reclaim are done,
             // and only if the captain is still assigned to this mission. Orphan recovery can
             // finalize an older mission using a captain record that has already moved on.
@@ -738,6 +773,7 @@ namespace Armada.Core.Services
             finally
             {
                 _CompletionRuns.Exit(missionId);
+                await _Context.ReviewResumption.OnCompletionEndedAsync(missionId, token).ConfigureAwait(false);
             }
         }
 

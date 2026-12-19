@@ -49,17 +49,17 @@ namespace Test.Shared.Suites.Database
                 DatabaseDriver db = database.Driver;
                 GrowingList events = await GrowingLists.CreateAsync("events", db).ConfigureAwait(false);
                 GrowingList otherTenant = await GrowingLists.CreateAsync("events", db).ConfigureAwait(false);
-                GrowingList signals = await GrowingLists.CreateAsync("signals", db).ConfigureAwait(false);
+                GrowingList requests = await GrowingLists.CreateAsync("request_history", db).ConfigureAwait(false);
                 for (int i = 0; i < 3; i++)
                 {
                     await events.AddAsync(_Fixed).ConfigureAwait(false);
                     await otherTenant.AddAsync(_Fixed).ConfigureAwait(false);
-                    await signals.AddAsync(_Fixed).ConfigureAwait(false);
+                    await requests.AddAsync(_Fixed).ConfigureAwait(false);
                 }
 
                 string token = (await events.ReadAsync(1, null, null).ConfigureAwait(false)).Token!;
                 await RefusedAsync(PagingException.MismatchedTokenCode, () => otherTenant.ReadAsync(1, null, token)).ConfigureAwait(false);
-                await RefusedAsync(PagingException.MismatchedTokenCode, () => signals.ReadAsync(1, null, token)).ConfigureAwait(false);
+                await RefusedAsync(PagingException.MismatchedTokenCode, () => requests.ReadAsync(1, null, token)).ConfigureAwait(false);
                 await RefusedAsync(PagingException.MismatchedTokenCode, () => db.Events.EnumerateAsync(new EnumerationQuery { ContinuationToken = token })).ConfigureAwait(false);
                 await RefusedAsync(PagingException.MismatchedTokenCode, () => db.Fleets.EnumerateAsync(new EnumerationQuery { ContinuationToken = token })).ConfigureAwait(false);
 
@@ -134,8 +134,6 @@ namespace Test.Shared.Suites.Database
                 using TestDatabase database = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 await PlanAsync(database, "events", "tenant_id = 'x'", "created_utc").ConfigureAwait(false);
                 await PlanAsync(database, "events", null, "created_utc").ConfigureAwait(false);
-                await PlanAsync(database, "signals", "tenant_id = 'x'", "created_utc").ConfigureAwait(false);
-                await PlanAsync(database, "signals", null, "created_utc").ConfigureAwait(false);
                 await PlanAsync(database, "request_history", "tenant_id = 'x'", "created_utc").ConfigureAwait(false);
                 await PlanAsync(database, "request_history", null, "created_utc").ConfigureAwait(false);
                 await PlanAsync(database, "token_usage", "tenant_id = 'x'", "created_utc").ConfigureAwait(false);
@@ -214,7 +212,7 @@ namespace Test.Shared.Suites.Database
                 bound.Value = parameter.Value;
                 if (parameter.Value is DateTime time)
                 {
-                    bool text = sqlite || table == "events" || table == "signals" || table == "captain_selection_decisions";
+                    bool text = sqlite || table == "events" || table == "captain_selection_decisions";
                     bound.Value = text ? time.ToString("o") : DateTime.SpecifyKind(time, DateTimeKind.Unspecified);
                 }
 

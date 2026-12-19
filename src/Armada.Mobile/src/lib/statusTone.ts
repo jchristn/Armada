@@ -1,7 +1,7 @@
 import type { StatusTone } from '../components/ui/StatusBadge';
 
 /**
- * The badge tone for an entity status (missions, voyages, captains, merge entries, docks, signals, events). The
+ * The badge tone for an entity status (missions, voyages, captains, merge entries, docks, events). The
  * dashboard colors these with CSS classes named after the status; the app maps them onto its semantic tones.
  */
 const TONES: Record<string, StatusTone> = {

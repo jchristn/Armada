@@ -15,7 +15,7 @@ namespace Armada.Core.Database
     internal sealed class OrganizationReadMethods : IOrganizationReadMethods
     {
         // The statuses of a mission that still runs or waits to run.
-        private const string _OpenStatuses = "'Pending', 'Assigned', 'InProgress', 'WorkProduced', 'PullRequestOpen', 'Testing', 'Review', 'Blocked', 'Verifying', 'WaitingForApproval'";
+        private const string _OpenStatuses = "'Pending', 'Assigned', 'InProgress', 'WorkProduced', 'PullRequestOpen', 'Testing', 'Review', 'Blocked', 'Verifying', 'WaitingForApproval', 'AwaitingAnswer', 'AwaitingAmendment'";
         private const int _Chunk = 200;
         private readonly BlackBoxSqlDialect _Sql;
 

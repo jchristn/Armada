@@ -99,7 +99,7 @@ async function loadHome(): Promise<HomeData> {
 /**
  * Home (the dashboard's System Status page, W2.1): server health, quick actions, alert banners, KPI cards, vessel
  * health tiles, the mission history chart, voyage progress, recent missions (filters and row actions), and recent
- * signals. Live: reloads on WebSocket activity (debounced), on reconnect, and every 30 s in the foreground. On
+ * events. Live: reloads on WebSocket activity (debounced), on reconnect, and every 30 s in the foreground. On
  * phones it is the Work tab's root, so the OPERATIONS and BUILD destinations follow the overview.
  */
 export function HomeScreen() {
@@ -324,17 +324,15 @@ export function HomeScreen() {
         ))}
       </Section>
 
-      {status?.recentSignals && status.recentSignals.length > 0 ? (
-        <Section title={t('Recent Signals')}>
-          {status.recentSignals.slice(0, 5).map((sig) => (
+      {status?.recentEvents && status.recentEvents.length > 0 ? (
+        <Section title={t('Recent Events')}>
+          {status.recentEvents.slice(0, 5).map((event) => (
             <ListRow
-              key={sig.id}
-              testID={`home-signal-${sig.id}`}
-              title={sig.payload || sig.message || sig.type}
-              subtitle={formatRelativeTime(sig.createdUtc)}
-              accessory={<EntityStatusBadge status={sig.type} />}
-              accessibilityValue={t(sig.type)}
-              onPress={() => go(`/signals/${sig.id}`)}
+              key={event.id}
+              testID={`home-event-${event.id}`}
+              title={event.message || event.eventType}
+              subtitle={`${event.eventType} - ${formatRelativeTime(event.createdUtc)}`}
+              onPress={() => go(`/events/${event.id}`)}
             />
           ))}
         </Section>
