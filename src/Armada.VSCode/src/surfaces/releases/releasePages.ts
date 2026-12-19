@@ -5,19 +5,20 @@
  * undone. Pure, for tests. No record these pages read holds a secret's value.
  */
 
-import type { Propagation, PublishIntent, Release, ReleaseApproval, ReleaseApprovalLine, ReleaseRun, ReleaseWorkflow } from 'armada-ai-client/types/models';
+import type { PackageRegistry, Propagation, PublishIntent, Release, ReleaseApproval, ReleaseApprovalLine, ReleaseRun, ReleaseWorkflow } from 'armada-ai-client/types/models';
 import type { BadgeTone } from '@dashboard/lib/badgeTypes';
+import { changeGroups, dependentText, openApprovalId, permanenceTexts, stageBadge, versionChoices } from '@dashboard/lib/releaseAnswer';
 import {
-  alternativeText, canAcceptRelease, canCancelRelease, canRetryRelease, canWithdrawRelease, DEPENDENT_WORD, permanenceText, PUBLISH_INTENT_WORD, releaseAsk, releaseSteps, releaseWord, STEP_WORD, type ReleaseWord,
-} from '@dashboard/lib/releaseSteps';
+  alternativeText, APPROVAL_STATE_BADGE, approvalParts, canWithdraw, PROPAGATION_TARGET_BADGE, PUBLISH_INTENT_BADGE, RELEASE_RUN_BADGE, RELEASE_STAGE_TEXT, releaseActions, releaseVersionOf, stageStandings, WORKFLOW_STATE_BADGE, type Badge,
+} from '@dashboard/lib/releases';
 import { t, tf } from '../../i18n';
-import { moment } from '../executive/executivePages';
+import { moment, say } from '../executive/executivePages';
 import { relative } from '../executive/recordTree';
 import type { DetailAction, DetailListItem, DetailPage, DetailSection, Tone } from '../ops/detailHtml';
 
 const TONES: Record<BadgeTone, Tone> = { success: 'ok', info: 'info', running: 'info', warning: 'warn', failed: 'error', pending: 'info', cancelled: 'muted', skipped: 'muted' };
 
-const pill = (word: ReleaseWord): { label: string; tone: Tone } => ({ label: word.text, tone: TONES[word.tone] });
+const pill = (word: Pick<Badge, 'text' | 'tone'>): { label: string; tone: Tone } => ({ label: word.text, tone: TONES[word.tone] });
 
 /** What is read about a release that Armada publishes. */
 export interface ReleaseProgress {
@@ -29,20 +30,16 @@ export interface ReleaseProgress {
   registryNames: ReadonlyMap<string, string>;
 }
 
-/** The question a release waits with, or undefined. */
-export function openApproval(run: Pick<ReleaseRun, 'stage' | 'state' | 'approvalId'>): string | undefined {
-  return run.stage === 'ApproveVersion' && run.state === 'WaitingForPerson' ? run.approvalId ?? undefined : undefined;
-}
-
 /** What a person may do with a release now. */
-export function releaseActions(run: ReleaseRun): DetailAction[] {
-  const approval = openApproval(run);
+export function runActions(run: ReleaseRun, intents: readonly PublishIntent[]): DetailAction[] {
+  const approval = openApprovalId(run);
+  const can = releaseActions(run);
   const actions: DetailAction[] = [];
   if (approval) actions.push({ label: 'Review the version', command: 'armada.release.review', args: [approval], primary: true });
-  if (canRetryRelease(run)) actions.push({ label: 'Try again', command: 'armada.release.retry', args: [run.releaseId], primary: true });
-  if (canAcceptRelease(run)) actions.push({ label: 'Go on anyway', command: 'armada.release.accept', args: [run.releaseId] });
-  if (canCancelRelease(run)) actions.push({ label: 'Stop this release', command: 'armada.release.cancel', args: [run.releaseId] });
-  if (canWithdrawRelease(run)) actions.push({ label: 'Withdraw', command: 'armada.release.withdraw', args: [run.releaseId] });
+  if (can.retry) actions.push({ label: 'Try again', command: 'armada.release.retry', args: [run.releaseId], primary: true });
+  if (can.accept) actions.push({ label: 'Go on anyway', command: 'armada.release.accept', args: [run.releaseId] });
+  if (can.cancel) actions.push({ label: 'Stop this release', command: 'armada.release.cancel', args: [run.releaseId] });
+  if (canWithdraw(run, intents)) actions.push({ label: 'Withdraw', command: 'armada.release.withdraw', args: [run.releaseId] });
   return actions;
 }
 
@@ -52,7 +49,7 @@ export function packageItems(progress: ReleaseProgress): DetailListItem[] {
     const intent = progress.intents.find((row) => row.registryId === item.registryId && row.package === item.package);
     return {
       label: item.package, description: progress.registryNames.get(item.registryId) ?? item.registryId,
-      detail: intent?.reason ?? undefined, status: pill(PUBLISH_INTENT_WORD[intent?.state ?? 'Intent']),
+      detail: intent?.reason ?? undefined, status: intent ? pill(PUBLISH_INTENT_BADGE[intent.state]) : undefined,
     };
   });
 }
@@ -77,46 +74,48 @@ export function releasePage(release: Release, progress?: ReleaseProgress): Detai
     };
   }
   const { run, propagations, workflow } = progress;
-  const stopped = run.message && !openApproval(run) && (run.state === 'Failed' || run.state === 'WaitingForPerson');
+  const stopped = run.message && !openApprovalId(run) && (run.state === 'Failed' || run.state === 'WaitingForPerson');
   return {
-    title: release.title, kicker: t('Release'), subtitle: release.id, status: pill(releaseWord(run)), actions: [...releaseActions(run), open],
+    title: release.title, kicker: t('Release'), subtitle: release.id, status: pill(RELEASE_RUN_BADGE[run.state]), actions: [...runActions(run, progress.intents), open],
     sections: [
       ...(stopped ? [{ kind: 'text', title: 'What stopped it', text: run.message!, tone: run.state === 'Failed' ? 'error' : 'warn' } as DetailSection] : []),
       ...(run.dryRun ? [{ kind: 'text', title: '', text: t('This is a dry run: nothing is pushed and no tag is made.') } as DetailSection] : []),
       {
         kind: 'list', title: 'Progress',
-        items: releaseSteps(run).map((step) => ({
-          label: t(step.text), status: pill(STEP_WORD[step.state]),
-          description: step.stage === run.stage && step.state !== 'done' ? tf('Since {{time}}', { time: relative(run.stageEnteredUtc ?? run.createdUtc) }) : undefined,
+        items: stageStandings(run).map(({ stage, standing }) => ({
+          label: t(RELEASE_STAGE_TEXT[stage].name), status: pill(stageBadge(run, standing)), detail: t(RELEASE_STAGE_TEXT[stage].detail),
+          description: standing === 'now' || standing === 'stopped' ? tf('Since {{time}}', { time: relative(run.stageEnteredUtc ?? run.createdUtc) }) : undefined,
         })),
       },
       ...(run.packages.length ? [{ kind: 'list', title: 'Packages', items: packageItems(progress) } as DetailSection] : []),
       ...(workflow ? [{
         kind: 'list', title: 'GitHub workflow',
-        items: [{ label: workflow.workflow ?? workflow.tagName, description: t(workflow.state), detail: workflow.message ?? undefined, link: workflow.runUrl ? { command: 'armada.openUrl', args: [workflow.runUrl] } : undefined }],
+        items: [{ label: workflow.workflow ?? workflow.tagName, status: pill(WORKFLOW_STATE_BADGE[workflow.state]), detail: workflow.message ?? undefined, link: workflow.runUrl ? { command: 'armada.openUrl', args: [workflow.runUrl] } : undefined }],
       } as DetailSection] : []),
       ...propagations.map((propagation): DetailSection => ({
         kind: 'list', title: 'Repositories that use it',
         items: [
           ...propagation.targets.map((target): DetailListItem => ({
-            label: target.vesselName, status: pill(DEPENDENT_WORD[target.state]), detail: target.message ?? undefined,
+            label: target.vesselName, status: pill(PROPAGATION_TARGET_BADGE[target.state]), detail: dependentText(say, target) ?? undefined,
             link: target.voyageId ? { command: 'armada.voyage.open', args: [target.voyageId] } : undefined,
           })),
           ...(propagation.leftForPersonCount > 0 ? [{ label: t('These are taken care of'), link: { command: 'armada.release.settle', args: [propagation.id] } }] : []),
         ],
       })),
-      { ...fields, rows: [{ label: 'Version', value: run.approvedVersion ?? run.proposedVersion ?? '', code: true }, { label: 'The last release', value: run.previousVersion ?? '', code: true }, ...fields.rows.slice(1)] },
+      { ...fields, rows: [{ label: 'Version', value: releaseVersionOf(run), code: true }, { label: 'The last release', value: run.previousVersion ?? '', code: true }, ...fields.rows.slice(1)] },
       ...notes,
     ],
   };
 }
 
-const lineItem = (line: ReleaseApprovalLine): DetailListItem => ({ label: line.label, description: line.detail ? t(line.detail) : undefined });
+const lineItem = (line: ReleaseApprovalLine): DetailListItem => ({ label: line.label });
 
 /** The approval of a release, or of its withdrawal, as a page. */
-export function releaseApprovalPage(approval: ReleaseApproval): DetailPage {
+export function releaseApprovalPage(approval: ReleaseApproval, registries: readonly PackageRegistry[] = []): DetailPage {
   const withdrawal = approval.kind === 'Withdrawal';
-  const ask = releaseAsk(approval);
+  const parts = approvalParts(approval);
+  const groups = changeGroups(approval);
+  const permanent = permanenceTexts(say, approval, registries);
   const waits = approval.state === 'Open';
   const version = (withdrawal ? approval.currentVersion : approval.proposedVersion) ?? '';
   const actions: DetailAction[] = waits
@@ -129,11 +128,11 @@ export function releaseApprovalPage(approval: ReleaseApproval): DetailPage {
     title: withdrawal ? tf('Withdraw {{version}}', { version }) : version,
     kicker: t('Release approval'),
     subtitle: approval.id,
-    status: waits ? pill(STEP_WORD.waiting) : { label: approval.state, tone: approval.state === 'Approved' ? 'ok' : 'muted' },
-    actions: [...actions, { label: 'Open release', command: 'armada.release.open', args: [approval.releaseId] }],
+    status: pill(APPROVAL_STATE_BADGE[approval.state]),
+    actions: [...actions, { label: 'Open the release', command: 'armada.release.open', args: [approval.releaseId] }],
     sections: [
       ...(approval.state === 'Stale' ? [{ kind: 'text', title: '', text: t('More work landed, so Armada asks again with the new changes.'), tone: 'warn' } as DetailSection] : []),
-      ...(approval.permanenceNote ? [{ kind: 'text', title: 'This cannot be undone', text: permanenceText(t, approval.permanenceNote), tone: 'warn' } as DetailSection] : []),
+      ...(permanent.length ? [{ kind: 'text', title: 'This cannot be undone', text: permanent.join('\n'), tone: 'warn' } as DetailSection] : []),
       {
         kind: 'fields',
         rows: [
@@ -144,12 +143,13 @@ export function releaseApprovalPage(approval: ReleaseApproval): DetailPage {
       },
       ...(withdrawal ? [] : [{
         kind: 'list', title: 'Versions to choose from',
-        items: ask.alternatives.map((line) => ({ label: line.label, description: t(alternativeText(line)), status: line.label === approval.proposedVersion ? { label: 'Proposed', tone: 'info' } : undefined })),
+        items: versionChoices(approval).map((line) => ({ label: line.label, description: line.reference ? alternativeText(say, line, approval.currentVersion) : undefined, status: line.label === approval.proposedVersion ? { label: 'Proposed', tone: 'info' } : undefined })),
       } as DetailSection]),
-      { kind: 'list', title: withdrawal ? 'Taken back from' : 'Published to', items: ask.packages.map(lineItem), empty: 'No registry. Armada makes the tag and the release notes.' },
-      ...ask.changes.map((group): DetailSection => ({ kind: 'list', title: group.text, items: group.lines.map(lineItem) })),
-      ...(ask.files.length ? [{ kind: 'list', title: 'Files that change', items: ask.files.map(lineItem) } as DetailSection] : []),
-      ...(ask.notes.length ? [{ kind: 'list', title: 'Notes', items: ask.notes.map((line) => ({ label: line.detail ?? line.label })) } as DetailSection] : []),
+      { kind: 'list', title: withdrawal ? 'Taken back from' : 'Published to', items: parts.packages.map((line) => ({ label: line.label, description: registries.find((registry) => registry.id === line.reference)?.name ?? line.detail ?? undefined })), empty: 'No registry. Armada makes the tag and the release notes.' },
+      ...groups.map((group): DetailSection => ({ kind: 'list', title: group.text, items: group.lines.map(lineItem) })),
+      ...(parts.unlisted ? [{ kind: 'text', title: '', text: tf('{{count}} more changes are not listed here.', { count: parts.unlisted }) } as DetailSection] : []),
+      ...(parts.files.length ? [{ kind: 'list', title: 'Files that change', items: parts.files.map(lineItem) } as DetailSection] : []),
+      ...(approval.firstRelease && parts.packages.length ? [{ kind: 'text', title: '', text: t('The first release takes the names of the packages for good.') } as DetailSection] : []),
     ],
   };
 }

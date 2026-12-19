@@ -19,13 +19,13 @@ export type DeliveryTier = DeliveryPreferences['tiers'][number]['tier'];
 export const DELIVERY_TIERS: readonly { tier: DeliveryTier; label: string; detail: string; kinds: readonly string[] }[] = [
   {
     tier: 'Decision', label: 'Decisions', detail: 'Work that stands still until you answer.',
-    kinds: [INBOX_KINDS.review, INBOX_KINDS.deploymentApproval, INBOX_KINDS.askProposal, INBOX_KINDS.cliPermission, INBOX_KINDS.wakeAttention, INBOX_KINDS.releaseApproval, INBOX_KINDS.keyExpiry],
+    kinds: [INBOX_KINDS.review, INBOX_KINDS.deploymentApproval, INBOX_KINDS.askProposal, INBOX_KINDS.cliPermission, INBOX_KINDS.wakeAttention, INBOX_KINDS.releaseApproval, INBOX_KINDS.propagationLeft],
   },
   {
     tier: 'Problem', label: 'Problems', detail: 'Something failed and needs a look.',
-    kinds: [INBOX_KINDS.landingFailed, INBOX_KINDS.mergeFailed, INBOX_KINDS.deploymentFailed, INBOX_KINDS.failed, INBOX_KINDS.stalledCaptain, INBOX_KINDS.selectionBlocked, INBOX_KINDS.backgroundJobFailed, INBOX_KINDS.propagationLeft],
+    kinds: [INBOX_KINDS.landingFailed, INBOX_KINDS.mergeFailed, INBOX_KINDS.deploymentFailed, INBOX_KINDS.failed, INBOX_KINDS.stalledCaptain, INBOX_KINDS.selectionBlocked, INBOX_KINDS.backgroundJobFailed],
   },
-  { tier: 'Notice', label: 'Notices', detail: 'Good to know. Nothing waits for it.', kinds: [INBOX_KINDS.modelAlert] },
+  { tier: 'Notice', label: 'Notices', detail: 'Good to know. Nothing waits for it.', kinds: [INBOX_KINDS.modelAlert, INBOX_KINDS.keyExpiry] },
 ];
 
 export const DELIVERY_KIND_TEXT: Record<string, string> = {
@@ -43,8 +43,8 @@ export const DELIVERY_KIND_TEXT: Record<string, string> = {
   background_job_failed: 'Background jobs that failed',
   model_alert: 'Alerts about a model',
   release_approval: 'Releases to approve',
-  key_expiry: 'Registry keys near their end',
-  propagation_left: 'Repositories to update by hand',
+  key_expiry: 'Registry keys that expire',
+  propagation_left: 'Updates a release left for you',
 };
 
 /** The preferences with one tier changed. */

@@ -7,13 +7,16 @@
 import * as vscode from 'vscode';
 import { approveRelease, cancelRelease, getRelease, getReleaseApproval, getReleaseRun, getReleaseWorkflow, isApiStatus, listPropagations, listPublishIntents, listRegistries, listReleases, rejectRelease, retryRelease, settlePropagation, withdrawRelease } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
-import type { EnumerationResult, PackageRegistry, PageParams, Propagation, Release, ReleaseRun } from 'armada-ai-client/types/models';
-import { alternativeText, canAcceptRelease, canCancelRelease, canRetryRelease, canWithdrawRelease, permanenceText, PUBLISH_INTENT_WORD, releaseAsk, releaseSteps, releaseWord, STEP_WORD, type ReleaseStep } from '@dashboard/lib/releaseSteps';
+import type { EnumerationResult, PackageRegistry, PageParams, Propagation, PublishIntent, Release, ReleaseRun, ReleaseStage } from 'armada-ai-client/types/models';
+import type { BadgeTone } from '@dashboard/lib/badgeTypes';
+import { openApprovalId, permanenceTexts, stageBadge, versionChoices } from '@dashboard/lib/releaseAnswer';
+import { alternativeText, approvalParts, canWithdraw, RELEASE_RUN_BADGE, RELEASE_STAGE_TEXT, releaseActions, stageStandings, versionError, type StageStanding } from '@dashboard/lib/releases';
 import { t, tf } from '../../i18n';
 import { describeError } from '../../transport/errors';
+import { say } from '../executive/executivePages';
 import { escapeMarkdown, relative, RecordTree, toneIcon, type MessageRow, type RecordTreeText } from '../executive/recordTree';
 import type { DetailPage } from '../ops/detailHtml';
-import { openApproval, packageItems, releaseApprovalPage, releasePage, type ReleaseProgress } from './releasePages';
+import { packageItems, releaseApprovalPage, releasePage, type ReleaseProgress } from './releasePages';
 
 /** View id (package.json contributes.views.armada). */
 export const RELEASES_VIEW_ID = 'armadaReleases';
@@ -22,15 +25,19 @@ export const RELEASES_VIEW_ID = 'armadaReleases';
 export const RELEASE_EVENTS = 'release.';
 
 const ANOTHER = '';
-const VERSION = /^\d+\.\d+\.\d+([-+][0-9A-Za-z.+-]+)?$/;
 
 /** A row: a release, one of its steps, or one of its packages. */
 export type ReleaseNode =
   | { recordKind: 'release'; release: Release }
-  | { recordKind: 'step'; step: ReleaseStep; run: ReleaseRun }
-  | { recordKind: 'package'; id: string; label: string; state: string; registry: string; reason?: string };
+  | { recordKind: 'step'; stage: ReleaseStage; standing: StageStanding; run: ReleaseRun }
+  | { recordKind: 'package'; id: string; label: string; state: string; tone: BadgeTone; registry: string; reason?: string };
 
-const STEP_ICON: Record<ReleaseStep['state'], string> = { done: 'check', running: 'sync', waiting: 'bell-dot', failed: 'error', stopped: 'circle-slash', next: 'circle-outline' };
+const STANDING_ICON: Record<StageStanding, string> = { done: 'check', now: 'sync', stopped: 'error', later: 'circle-outline', skipped: 'circle-slash' };
+
+/** Every registry; none when they cannot be read, so a page shows ids in their place. */
+function readRegistries(): Promise<PackageRegistry[]> {
+  return listAll(listRegistries).then((r) => r.objects ?? [], () => []);
+}
 
 /** The release's progress, or undefined for one that Armada does not publish. */
 export async function readProgress(releaseId: string): Promise<ReleaseProgress | undefined> {
@@ -43,7 +50,7 @@ export async function readProgress(releaseId: string): Promise<ReleaseProgress |
   }
   const [intents, registries, propagations, workflow] = await Promise.all([
     listAll((page) => listPublishIntents(page, releaseId)).then((r) => r.objects ?? []),
-    listAll(listRegistries).then((r) => r.objects ?? [], () => [] as PackageRegistry[]),
+    readRegistries(),
     listAll((page) => listPropagations(page, releaseId)).then((r) => r.objects ?? [], () => [] as Propagation[]),
     getReleaseWorkflow(releaseId).catch(() => undefined),
   ]);
@@ -58,7 +65,7 @@ export async function loadReleasePage(id: string): Promise<DetailPage> {
 
 /** The page of an approval. */
 export async function loadApprovalPage(id: string): Promise<DetailPage> {
-  return releaseApprovalPage(await getReleaseApproval(id));
+  return releaseApprovalPage(await getReleaseApproval(id), await readRegistries());
 }
 
 /** The tree item of a release. Pure, for tests. */
@@ -96,8 +103,8 @@ export class ReleasesTreeProvider extends RecordTree<Release, ReleaseNode> {
       const progress = await readProgress(element.release.id);
       if (!progress) return [{ recordKind: 'message', label: t('This release is a record. Armada does not publish it.'), icon: 'info' }];
       return [
-        ...releaseSteps(progress.run).map((step): ReleaseNode => ({ recordKind: 'step', step, run: progress.run })),
-        ...packageItems(progress).map((entry, index): ReleaseNode => ({ recordKind: 'package', id: `${element.release.id}:${index}`, label: entry.label, state: entry.status!.label, registry: entry.description ?? '', reason: entry.detail })),
+        ...stageStandings(progress.run).map((step): ReleaseNode => ({ recordKind: 'step', ...step, run: progress.run })),
+        ...packageItems(progress).map((entry, index): ReleaseNode => ({ recordKind: 'package', id: `${element.release.id}:${index}`, label: entry.label, state: entry.status?.label ?? '', tone: entry.status?.tone === 'ok' ? 'success' : entry.status?.tone === 'error' ? 'failed' : entry.status?.tone === 'warn' ? 'warning' : 'skipped', registry: entry.description ?? '', reason: entry.detail })),
       ];
     } catch (err) {
       return [{ recordKind: 'message', label: tf('Could not load the progress: {{error}}', { error: describeError(err) }), icon: 'error' }];
@@ -109,20 +116,20 @@ export class ReleasesTreeProvider extends RecordTree<Release, ReleaseNode> {
     if (element.recordKind === 'package') {
       const item = new vscode.TreeItem(element.label, vscode.TreeItemCollapsibleState.None);
       item.id = `releasePackage:${element.id}`;
-      item.description = [t(element.state), element.registry].filter(Boolean).join(' \u00b7 ');
-      item.iconPath = toneIcon('package', Object.values(PUBLISH_INTENT_WORD).find((word) => word.text === element.state)?.tone ?? 'skipped');
+      item.description = [element.state && t(element.state), element.registry].filter(Boolean).join(' \u00b7 ');
+      item.iconPath = toneIcon('package', element.tone);
       item.tooltip = element.reason;
       return item;
     }
-    const { step, run } = element;
-    const word = STEP_WORD[step.state];
-    const current = step.stage === run.stage && step.state !== 'done';
-    const item = new vscode.TreeItem(t(step.text), vscode.TreeItemCollapsibleState.None);
-    item.id = `releaseStep:${run.releaseId}:${step.stage}`;
+    const { stage, standing, run } = element;
+    const word = stageBadge(run, standing);
+    const current = standing === 'now' || standing === 'stopped';
+    const item = new vscode.TreeItem(t(RELEASE_STAGE_TEXT[stage].name), vscode.TreeItemCollapsibleState.None);
+    item.id = `releaseStep:${run.releaseId}:${stage}`;
     item.description = [t(word.text), current ? relative(run.stageEnteredUtc) : ''].filter(Boolean).join(' \u00b7 ');
-    item.iconPath = toneIcon(STEP_ICON[step.state], word.tone);
-    item.tooltip = current ? run.message ?? undefined : undefined;
-    const approval = openApproval(run);
+    item.iconPath = toneIcon(current && run.state === 'WaitingForPerson' ? 'bell-dot' : STANDING_ICON[standing], word.tone);
+    item.tooltip = [t(RELEASE_STAGE_TEXT[stage].detail), current ? run.message : ''].filter(Boolean).join('\n\n');
+    const approval = openApprovalId(run);
     if (current && approval) item.command = { command: 'armada.release.review', title: t('Review the version'), arguments: [approval] };
     return item;
   }
@@ -144,17 +151,15 @@ export interface ReleaseHooks {
 /** The version a person picks for an approval: one of the alternatives or a number they type. */
 async function pickVersion(approval: Awaited<ReturnType<typeof getReleaseApproval>>): Promise<string | undefined> {
   const picks = [
-    ...releaseAsk(approval).alternatives.map((line) => ({ label: line.label, description: line.label === approval.proposedVersion ? t('Proposed') : undefined, detail: t(alternativeText(line)), version: line.label })),
+    ...versionChoices(approval).map((line) => ({ label: line.label, description: line.label === approval.proposedVersion ? t('Proposed') : undefined, detail: line.reference ? alternativeText(say, line, approval.currentVersion) : undefined, version: line.label })),
     { label: `$(edit) ${t('Another number')}`, description: undefined, detail: undefined, version: ANOTHER },
   ];
-  // The proposal comes first, so Enter takes it.
-  picks.sort((a, b) => Number(b.version === approval.proposedVersion) - Number(a.version === approval.proposedVersion));
   const picked = await vscode.window.showQuickPick(picks, { title: t('Approve which version?'), placeHolder: approval.reason ? t(approval.reason) : undefined });
   if (!picked) return undefined;
   if (picked.version !== ANOTHER) return picked.version;
   const typed = await vscode.window.showInputBox({
     title: t('Approve which version?'), value: approval.proposedVersion ?? '',
-    validateInput: (value) => (VERSION.test(value.trim()) ? undefined : t('Write it as three numbers, for example 1.5.0.')),
+    validateInput: (value) => { const problem = versionError(value); return problem ? t(problem) : undefined; },
   });
   return typed?.trim() || undefined;
 }
@@ -193,12 +198,12 @@ export function registerReleases(tree: ReleasesTreeProvider, hooks: ReleaseHooks
   };
 
   /** A command on a release that only some states take. */
-  const act = (command: string, title: string, takes: (run: ReleaseRun) => boolean, run: (release: ReleaseRun) => Promise<void>): vscode.Disposable => register(command, async (arg) => {
+  const act = (command: string, title: string, takes: (run: ReleaseRun, intents: PublishIntent[]) => boolean, run: (release: ReleaseRun) => Promise<void>): vscode.Disposable => register(command, async (arg) => {
     const id = await releaseOf(arg, t(title));
     if (!id) return;
-    const release = await getReleaseRun(id);
-    if (takes(release)) await run(release);
-    else void vscode.window.showInformationMessage(`Armada: ${tf('This release does not take this now: {{state}}.', { state: t(releaseWord(release).text) })}`);
+    const [release, intents] = await Promise.all([getReleaseRun(id), listAll((page) => listPublishIntents(page, id)).then((r) => r.objects ?? [])]);
+    if (takes(release, intents)) await run(release);
+    else void vscode.window.showInformationMessage(`Armada: ${tf('This release does not take this now: {{state}}.', { state: t(RELEASE_RUN_BADGE[release.state].text) })}`);
   });
 
   return [
@@ -212,19 +217,19 @@ export function registerReleases(tree: ReleasesTreeProvider, hooks: ReleaseHooks
     register('armada.release.review', async (arg) => {
       if (typeof arg === 'string' && arg) return hooks.openApproval(arg);
       const id = await releaseOf(arg, t('Open which release?'));
-      const approval = id ? openApproval(await getReleaseRun(id)) : undefined;
+      const approval = id ? openApprovalId(await getReleaseRun(id)) : null;
       if (approval) return hooks.openApproval(approval);
       if (id) void vscode.window.showInformationMessage(`Armada: ${t('This no longer waits for an answer.')}`);
     }),
     register('armada.release.approve', async (arg) => {
       if (typeof arg !== 'string' || !arg) return;
-      const approval = await getReleaseApproval(arg);
+      const [approval, registries] = await Promise.all([getReleaseApproval(arg), readRegistries()]);
       const withdrawal = approval.kind === 'Withdrawal';
       const version = withdrawal ? approval.currentVersion ?? '' : await pickVersion(approval);
       if (version === undefined) return;
       const question = withdrawal ? tf('Withdraw {{version}}?', { version }) : tf('Publish {{version}}?', { version });
-      const places = releaseAsk(approval).packages.map((line) => [line.label, line.detail].filter(Boolean).join(': ')).join('\n');
-      if (!(await sure(question, [places, permanenceText(t, approval.permanenceNote)].filter(Boolean).join('\n\n'), withdrawal ? t('Withdraw') : t('Approve')))) return;
+      const places = approvalParts(approval).packages.map((line) => [line.label, registries.find((registry) => registry.id === line.reference)?.name ?? line.detail].filter(Boolean).join(': ')).join('\n');
+      if (!(await sure(question, [places, ...permanenceTexts(say, approval, registries)].filter(Boolean).join('\n\n'), withdrawal ? t('Withdraw') : t('Approve')))) return;
       await approveRelease(arg, withdrawal ? {} : { version });
       await changed(withdrawal ? tf('Approved. Armada takes {{version}} back.', { version }) : tf('Approved. Armada publishes {{version}}.', { version }));
     }),
@@ -235,22 +240,22 @@ export function registerReleases(tree: ReleasesTreeProvider, hooks: ReleaseHooks
       await rejectRelease(arg, comment.trim() ? { comment: comment.trim() } : {});
       await changed(t('Denied.'));
     }),
-    act('armada.release.retry', 'Try which release again?', canRetryRelease, async (run) => {
+    act('armada.release.retry', 'Try which release again?', (run) => releaseActions(run).retry, async (run) => {
       if (!(await sure(t('Try this release again?'), t('The step runs again. Armada first asks each registry what it already has, so nothing is published twice.'), t('Try again')))) return;
       await retryRelease(run.releaseId);
       await changed(t('The release goes on.'));
     }),
-    act('armada.release.accept', 'Go on with which release?', canAcceptRelease, async (run) => {
+    act('armada.release.accept', 'Go on with which release?', (run) => releaseActions(run).accept, async (run) => {
       if (!(await sure(t('Go on anyway?'), tf('You accept what stopped the release: {{reason}}', { reason: run.message ?? t('No reason was given.') }), t('Go on anyway')))) return;
       await retryRelease(run.releaseId, { accept: true });
       await changed(t('The release goes on.'));
     }),
-    act('armada.release.cancel', 'Stop which release?', canCancelRelease, async (run) => {
+    act('armada.release.cancel', 'Stop which release?', (run) => releaseActions(run).cancel, async (run) => {
       if (!(await sure(t('Stop this release?'), t('What a registry already has stays there. The release cannot be started again.'), t('Stop this release')))) return;
       await cancelRelease(run.releaseId);
       await changed(t('The release was stopped.'));
     }),
-    act('armada.release.withdraw', 'Withdraw which release?', canWithdrawRelease, async (run) => {
+    act('armada.release.withdraw', 'Withdraw which release?', (run, intents) => canWithdraw(run, intents), async (run) => {
       const reason = await vscode.window.showInputBox({
         title: tf('Withdraw {{version}}', { version: run.approvedVersion ?? '' }), prompt: t('Armada asks for an approval first. New installs no longer find the version; whoever has it keeps it.'), placeHolder: t('Reason'),
         validateInput: (value) => (value.trim() ? undefined : t('Say why the release should be withdrawn.')),

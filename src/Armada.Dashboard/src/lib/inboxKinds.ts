@@ -22,11 +22,11 @@ export const INBOX_KINDS = {
   selectionBlocked: 'selection_blocked',
   /** A wake of a standing order raised something; the order is held until a person resumes or pauses it. */
   wakeAttention: 'wake_attention',
-  /** A release waits for its version, or a withdrawal for a yes or no. */
+  /** A person picks the version of a release, or decides about taking one back. */
   releaseApproval: 'release_approval',
-  /** The key of a registry expires soon, expired, or was refused. Replaced in the vault, never on a phone. */
+  /** A registry key expires soon, has expired or was refused; `registryKey` says which releases it stops. */
   keyExpiry: 'key_expiry',
-  /** Repositories that use a release and that Armada does not update by itself. */
+  /** A release left updates of dependent repositories for a person. */
   propagationLeft: 'propagation_left',
 } as const;
 
@@ -35,7 +35,8 @@ export const CLI_PERMISSION_KIND = INBOX_KINDS.cliPermission;
 
 /** Inbox kinds that wait on a decision from the user (approve or reject), as opposed to failures to fix. */
 export const APPROVAL_KINDS: ReadonlySet<string> = new Set([
-  INBOX_KINDS.review, INBOX_KINDS.deploymentApproval, INBOX_KINDS.askProposal, CLI_PERMISSION_KIND, INBOX_KINDS.releaseApproval,
+  INBOX_KINDS.review, INBOX_KINDS.deploymentApproval, INBOX_KINDS.askProposal, CLI_PERMISSION_KIND,
+  INBOX_KINDS.releaseApproval,
 ]);
 
 export function isApprovalKind(kind: string | null | undefined): boolean {
@@ -56,8 +57,9 @@ export function inboxActionLabel(t: Translate, item: Pick<InboxItem, 'kind'>): s
   if (item.kind === INBOX_KINDS.deploymentApproval) return t('Open deployment');
   if (item.kind === INBOX_KINDS.review) return t('Review mission');
   if (item.kind === CLI_PERMISSION_KIND) return t('Open request');
-  if (item.kind === INBOX_KINDS.releaseApproval) return t('Open release');
   if (item.kind === INBOX_KINDS.selectionBlocked) return t('Open Mission');
+  if (item.kind === INBOX_KINDS.releaseApproval || item.kind === INBOX_KINDS.propagationLeft) return t('Open the release');
+  if (item.kind === INBOX_KINDS.keyExpiry) return t('Open the key');
   return t('Open');
 }
 

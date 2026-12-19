@@ -4,9 +4,10 @@ import { View } from 'react-native';
 import { cancelRelease, getReleaseRun, getReleaseWorkflow, isApiStatus, listPropagations, listPublishIntents, listRegistries, retryRelease, settlePropagation, withdrawRelease } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import type { PackageRegistry, Propagation, PublishIntent, ReleaseRun, ReleaseWorkflow } from 'armada-ai-client/types/models';
+import { dependentText, openApprovalId, stageBadge } from '@dashboard/lib/releaseAnswer';
 import {
-  canAcceptRelease, canCancelRelease, canRetryRelease, canWithdrawRelease, DEPENDENT_WORD, PUBLISH_INTENT_WORD, releaseSteps, releaseWord, STEP_WORD,
-} from '@dashboard/lib/releaseSteps';
+  canWithdraw, PROPAGATION_TARGET_BADGE, PUBLISH_INTENT_BADGE, RELEASE_RUN_BADGE, RELEASE_STAGE_TEXT, releaseActions, releaseVersionOf, stageStandings, WORKFLOW_STATE_BADGE,
+} from '@dashboard/lib/releases';
 import { ReleaseApprovalBody } from '../../components/approvals/ReleaseApprovalCard';
 import { ActionBar, FieldCard } from '../../components/resource/DetailParts';
 import { ResourceRow, useConfirm } from '../../components/resource/ResourceRow';
@@ -20,7 +21,6 @@ import { useLocale } from '../../i18n/LocaleContext';
 import { confirmOpenExternalUrl } from '../../lib/externalLinks';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { useAuth } from '../../auth/AuthContext';
-import { statusBadge } from '../../resource/status';
 import { errorText, useLoad, useReloadOnFocus } from '../../resource/useLoad';
 
 interface Progress {
@@ -67,10 +67,12 @@ export function ReleaseProgress({ releaseId, title, approvalId, canManage }: { r
   if (!data || !run) return null;
 
   const mayAct = canManage || (!!run.userId && run.userId === user?.user?.id);
-  const word = releaseWord(run);
-  const version = run.approvedVersion ?? run.proposedVersion ?? '';
+  const word = RELEASE_RUN_BADGE[run.state];
+  const can = releaseActions(run);
+  const withdrawable = canWithdraw(run, data.intents);
+  const version = releaseVersionOf(run);
   // The question the release waits with comes before the one a link names, which may have gone stale since.
-  const open = (run.stage === 'ApproveVersion' && run.state === 'WaitingForPerson' ? run.approvalId : null) ?? asked ?? approvalId;
+  const open = openApprovalId(run) ?? asked ?? approvalId;
   const registryName = (id: string) => data.registries.find((registry) => registry.id === id)?.name ?? id;
 
   async function act(send: () => Promise<unknown>, done: string) {
@@ -121,32 +123,36 @@ export function ReleaseProgress({ releaseId, title, approvalId, canManage }: { r
       ) : null}
       {run.message && (run.state === 'Failed' || (run.state === 'WaitingForPerson' && run.stage !== 'ApproveVersion'))
         ? <Banner tone={run.state === 'Failed' ? 'danger' : 'warning'} title={t(word.text)} message={run.message} testID="release-stopped" /> : null}
-      {mayAct && (canRetryRelease(run) || canCancelRelease(run) || canWithdrawRelease(run)) ? (
+      {mayAct && (can.retry || can.cancel || withdrawable) ? (
         <ActionBar>
-          {canRetryRelease(run) ? <Button label={t('Try again')} style={resourceStyles.action} onPress={retry} testID="release-retry" /> : null}
-          {canAcceptRelease(run) ? <Button label={t('Go on anyway')} variant="secondary" style={resourceStyles.action} onPress={accept} testID="release-accept" /> : null}
-          {canCancelRelease(run) ? <Button label={t('Stop this release')} variant="ghost" style={resourceStyles.action} onPress={cancel} testID="release-cancel" /> : null}
-          {canWithdrawRelease(run) ? <Button label={t('Withdraw')} variant="ghost" style={resourceStyles.action} onPress={() => setWithdrawing(true)} testID="release-withdraw" /> : null}
+          {can.retry ? <Button label={t('Try again')} style={resourceStyles.action} onPress={retry} testID="release-retry" /> : null}
+          {can.accept ? <Button label={t('Go on anyway')} variant="secondary" style={resourceStyles.action} onPress={accept} testID="release-accept" /> : null}
+          {can.cancel ? <Button label={t('Stop this release')} variant="ghost" style={resourceStyles.action} onPress={cancel} testID="release-cancel" /> : null}
+          {withdrawable ? <Button label={t('Withdraw')} variant="ghost" style={resourceStyles.action} onPress={() => setWithdrawing(true)} testID="release-withdraw" /> : null}
         </ActionBar>
       ) : null}
       <FieldCard title={[version, t(word.text)].filter(Boolean).join(' \u2022 ')} testID="release-steps">
         {run.dryRun ? <AppText muted style={resourceStyles.pad}>{t('This is a dry run: nothing is pushed and no tag is made.')}</AppText> : null}
-        {releaseSteps(run).map((step) => (
-          <ResourceRow
-            key={step.stage}
-            title={t(step.text)}
-            subtitle={step.stage === run.stage && step.state !== 'done' ? t('Since {{time}}', { time: formatRelativeTime(run.stageEnteredUtc ?? run.createdUtc) }) : undefined}
-            badge={{ label: t(STEP_WORD[step.state].text), tone: STEP_WORD[step.state].tone }}
-            testID={`release-step-${step.stage}`}
-          />
-        ))}
+        {stageStandings(run).map(({ stage, standing }) => {
+          const badge = stageBadge(run, standing);
+          const since = standing === 'now' || standing === 'stopped' ? t('Since {{time}}', { time: formatRelativeTime(run.stageEnteredUtc ?? run.createdUtc) }) : null;
+          return (
+            <ResourceRow
+              key={stage}
+              title={t(RELEASE_STAGE_TEXT[stage].name)}
+              subtitle={since ? `${since} \u2022 ${t(RELEASE_STAGE_TEXT[stage].detail)}` : t(RELEASE_STAGE_TEXT[stage].detail)}
+              badge={{ label: t(badge.text), tone: badge.tone }}
+              testID={`release-step-${stage}`}
+            />
+          );
+        })}
       </FieldCard>
       {run.packages.length > 0 ? (
         <FieldCard title={`${t('Packages')} (${run.packages.length})`} testID="release-run-packages">
           {run.packages.map((item) => {
             const intent = data.intents.find((row) => row.registryId === item.registryId && row.package === item.package);
-            const state = PUBLISH_INTENT_WORD[intent?.state ?? 'Intent'];
-            return <ResourceRow key={item.ordinal} title={item.package} subtitle={[registryName(item.registryId), intent?.reason].filter(Boolean).join(' \u2022 ')} badge={{ label: t(state.text), tone: state.tone }} />;
+            const state = intent ? PUBLISH_INTENT_BADGE[intent.state] : null;
+            return <ResourceRow key={item.ordinal} title={item.package} subtitle={[registryName(item.registryId), intent?.reason].filter(Boolean).join(' \u2022 ')} badge={state ? { label: t(state.text), tone: state.tone } : null} />;
           })}
         </FieldCard>
       ) : null}
@@ -155,7 +161,7 @@ export function ReleaseProgress({ releaseId, title, approvalId, canManage }: { r
           <ResourceRow
             title={data.workflow.workflow ?? data.workflow.tagName}
             subtitle={data.workflow.message ?? undefined}
-            badge={statusBadge(t, data.workflow.state)}
+            badge={{ label: t(WORKFLOW_STATE_BADGE[data.workflow.state].text), tone: WORKFLOW_STATE_BADGE[data.workflow.state].tone }}
             onPress={data.workflow.runUrl ? () => confirmOpenExternalUrl(data.workflow!.runUrl!, t) : undefined}
           />
         </FieldCard>
@@ -166,8 +172,8 @@ export function ReleaseProgress({ releaseId, title, approvalId, canManage }: { r
             <ResourceRow
               key={target.vesselId}
               title={target.vesselName}
-              subtitle={target.message ?? undefined}
-              badge={{ label: t(DEPENDENT_WORD[target.state].text), tone: DEPENDENT_WORD[target.state].tone }}
+              subtitle={dependentText(t, target)}
+              badge={{ label: t(PROPAGATION_TARGET_BADGE[target.state].text), tone: PROPAGATION_TARGET_BADGE[target.state].tone }}
               onPress={target.voyageId ? () => router.push(`/voyages/${target.voyageId}` as Href) : undefined}
             />
           ))}

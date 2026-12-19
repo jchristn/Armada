@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { approveRelease, clearElevation, getReleaseApproval, rejectRelease } from 'armada-ai-client';
-import type { ReleaseApproval, ReleaseApprovalLine } from 'armada-ai-client/types/models';
+import { approveRelease, clearElevation, getReleaseApproval, listRegistries, rejectRelease } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { PackageRegistry, ReleaseApproval, ReleaseApprovalLine } from 'armada-ai-client/types/models';
 import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';
-import { alternativeText, permanenceText, releaseAsk } from '@dashboard/lib/releaseSteps';
+import { changeGroups, permanenceTexts, versionChoices } from '@dashboard/lib/releaseAnswer';
+import { alternativeText, approvalParts, versionError } from '@dashboard/lib/releases';
 import { isOpen } from '../../approvals/decisions';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useApprovals } from '../../notifications/ApprovalsContext';
@@ -22,7 +24,6 @@ import { DenySheet } from './DenySheet';
 /** Changes of a group that are shown before the person asks for all. */
 const SHORT_LIST = 5;
 const ANOTHER = 'another';
-const VERSION = /^\d+\.\d+\.\d+([-+][0-9A-Za-z.+-]+)?$/;
 
 interface ReleaseApprovalBodyProps {
   approvalId: string;
@@ -33,7 +34,7 @@ interface ReleaseApprovalBodyProps {
 }
 
 /** A titled list of lines, shortened until the person asks for the rest. */
-function Lines({ title, lines, testID }: { title: string; lines: ReleaseApprovalLine[]; testID?: string }) {
+function Lines({ title, lines, more = 0, testID }: { title: string; lines: ReleaseApprovalLine[]; more?: number; testID?: string }) {
   const { t } = useLocale();
   const [all, setAll] = useState(false);
   if (lines.length === 0) return null;
@@ -44,9 +45,10 @@ function Lines({ title, lines, testID }: { title: string; lines: ReleaseApproval
       {shown.map((line) => (
         <View key={line.ordinal}>
           <AppText>{line.label}</AppText>
-          {line.detail ? <AppText variant="caption" muted>{t(line.detail)}</AppText> : null}
+          {line.detail ? <AppText variant="caption" muted>{line.detail}</AppText> : null}
         </View>
       ))}
+      {more > 0 ? <AppText variant="caption" muted>{t('{{count}} more changes are not listed here.', { count: more })}</AppText> : null}
       {lines.length > shown.length ? <Button label={t('Show all {{count}}', { count: lines.length })} variant="ghost" onPress={() => setAll(true)} style={styles.noMargin} testID={testID ? `${testID}-all` : undefined} /> : null}
     </View>
   );
@@ -82,13 +84,16 @@ export function ReleaseApprovalBody({ approvalId, title, path, onChanged }: Rele
   const { decide, decisionFor } = useApprovals();
   const decision = decisionFor(INBOX_KINDS.releaseApproval, approvalId);
   const busy = isOpen(decision);
-  const { data, loading, error, reload } = useLoad<ReleaseApproval>(() => getReleaseApproval(approvalId), [approvalId], { live: ['release.approval'], fallbackError: t('This request could not be read.') });
+  const { data: loaded, loading, error, reload } = useLoad<{ approval: ReleaseApproval; registries: PackageRegistry[] }>(async () => {
+    const [approval, registries] = await Promise.all([getReleaseApproval(approvalId), listAll(listRegistries).then((r) => r.objects ?? []).catch(() => [])]);
+    return { approval, registries };
+  }, [approvalId], { live: ['release.approval'], fallbackError: t('This request could not be read.') });
   const [choice, setChoice] = useState<string | null>(null);
   const [typed, setTyped] = useState('');
   const [confirming, setConfirming] = useState(false);
   const [denying, setDenying] = useState(false);
 
-  if (!data) {
+  if (!loaded) {
     if (loading) return <AppText variant="caption" muted>{t('Loading...')}</AppText>;
     return (
       <>
@@ -98,11 +103,15 @@ export function ReleaseApprovalBody({ approvalId, title, path, onChanged }: Rele
     );
   }
 
+  const data = loaded.approval;
   const withdrawal = data.kind === 'Withdrawal';
-  const ask = releaseAsk(data);
+  const parts = approvalParts(data);
+  const groups = changeGroups(data);
+  const places = parts.packages.map((line) => ({ ...line, detail: loaded.registries.find((registry) => registry.id === line.reference)?.name ?? line.detail }));
+  const permanent = permanenceTexts(t, data, loaded.registries);
   const picked = choice ?? data.proposedVersion ?? '';
   const version = withdrawal ? data.currentVersion ?? '' : picked === ANOTHER ? typed.trim() : picked;
-  const valid = withdrawal || VERSION.test(version);
+  const valid = withdrawal || versionError(version) === null;
 
   async function answer(done: string, send: () => Promise<unknown>) {
     await decide({ kind: INBOX_KINDS.releaseApproval, itemId: approvalId, title, path, done, send: async () => { await send(); return true; } });
@@ -132,11 +141,11 @@ export function ReleaseApprovalBody({ approvalId, title, path, onChanged }: Rele
       ) : null}
       {!withdrawal && data.state === 'Open' ? (
         <View accessibilityRole="radiogroup" accessibilityLabel={t('Version')} style={styles.group}>
-          {ask.alternatives.map((line) => (
+          {versionChoices(data).map((line) => (
             <VersionOption
               key={line.label}
               label={line.label}
-              detail={t(alternativeText(line))}
+              detail={line.reference ? alternativeText(t, line, data.currentVersion) : undefined}
               mark={line.label === data.proposedVersion ? t('Proposed') : null}
               selected={picked === line.label}
               onPress={() => setChoice(line.label)}
@@ -151,17 +160,17 @@ export function ReleaseApprovalBody({ approvalId, title, path, onChanged }: Rele
               onChangeText={setTyped}
               autoCapitalize="none"
               autoCorrect={false}
-              error={typed.trim() && !valid ? t('Write it as three numbers, for example 1.5.0.') : null}
+              error={typed.trim() && !valid ? t(versionError(typed)!) : null}
               testID="release-version-typed"
             />
           ) : null}
         </View>
       ) : null}
-      <Lines title={withdrawal ? t('Taken back from') : t('Published to')} lines={ask.packages} testID="release-packages" />
-      {ask.changes.map((group) => <Lines key={group.kind} title={t(group.text)} lines={group.lines} testID={`release-changes-${group.kind}`} />)}
-      <Lines title={t('Files that change')} lines={ask.files} testID="release-files" />
-      {ask.notes.map((line) => <AppText key={line.ordinal} variant="caption">{line.detail ?? line.label}</AppText>)}
-      {data.permanenceNote ? <Banner tone="warning" title={t('This cannot be undone')} message={permanenceText(t, data.permanenceNote)} testID="release-permanence" /> : null}
+      <Lines title={withdrawal ? t('Taken back from') : t('Published to')} lines={places} testID="release-packages" />
+      {groups.map((group, index) => <Lines key={group.key} title={t(group.text)} lines={group.lines} more={index === groups.length - 1 ? parts.unlisted : 0} testID={`release-changes-${group.key}`} />)}
+      <Lines title={t('Files that change')} lines={parts.files.map((line) => ({ ...line, detail: null }))} testID="release-files" />
+      {data.firstRelease && parts.packages.length > 0 ? <AppText>{t('The first release takes the names of the packages for good.')}</AppText> : null}
+      {permanent.length > 0 ? <Banner tone="warning" title={t('This cannot be undone')} message={permanent.join('\n')} testID="release-permanence" /> : null}
       <DecisionStatus decision={decision} />
       {data.state === 'Open' ? (
         <View style={styles.actions}>
