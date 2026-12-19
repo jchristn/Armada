@@ -9,7 +9,7 @@ import type { Captain, Fleet, InboxItem, MergeEntry, MissionSummary, Vessel, Voy
 import { keys, t, tf } from '../../i18n';
 import { formatAge, formatExpiry } from '../../util/format';
 import { ACTIVE_MISSION_STATUSES, FINISHED_MISSION_STATUSES, OpsDomain, OpsStore, QUEUED_MISSION_STATUSES, REVIEW_MISSION_STATUSES } from './opsStore';
-import { APPROVAL_KINDS } from '@dashboard/lib/inboxKinds';
+import { APPROVAL_KINDS, sortInbox } from '@dashboard/lib/inboxKinds';
 import { runtimeLabel } from '@dashboard/lib/runtimeLogins';
 import { captainLogin, captainLoginText, loginHostText, loginKey, loginNeedsSignIn, statusText } from './captainTargets';
 
@@ -197,7 +197,9 @@ export class NeedsYouTreeProvider extends OpsTreeProvider {
   }
 
   protected roots(): OpsNode[] {
-    const all = this.store.inbox.map((item, index) => ({ item, index, tier: inboxTier(item) }));
+    // In the dashboard's order (sortInbox): what blocks work first, then what has waited longest. The index stays the
+    // item's place in the store.
+    const all = sortInbox(this.store.inbox).map((item) => ({ item, index: this.store.inbox.indexOf(item), tier: inboxTier(item) }));
     const ordered = TIERS.flatMap(({ tier }) => all.filter((entry) => entry.tier === tier));
     const shown = ordered.slice(0, this._Shown);
     const groups: OpsNode[] = TIERS.flatMap(({ tier, label, icon }) => {

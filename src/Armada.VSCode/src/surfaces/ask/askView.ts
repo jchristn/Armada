@@ -53,6 +53,7 @@ import { chatWords } from './chatWords';
 import { buildChatView } from './askViewModel';
 import { executiveFrozen, executiveText, NEW_EXECUTIVE_PATH, pickExecutive } from './executivePicker';
 import { answerProposal, ProposalAnswer } from './proposalAnswers';
+import { titleView } from '../nav/viewTitles';
 
 /** View id (package.json contributes.views.armada, type webview). */
 export const ASK_VIEW_ID = 'armadaAsk';
@@ -146,6 +147,7 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
 
   public resolveWebviewView(view: vscode.WebviewView): void {
     this._SideView = view;
+    titleView(ASK_VIEW_ID, view);
     this.attach(view.webview, false);
     view.onDidDispose(() => {
       this._Hosts.delete(view.webview);
@@ -169,6 +171,17 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
       this._Hosts.delete(panel.webview);
       this._Panel = undefined;
     });
+  }
+
+  /**
+   * Writes the open chat again in the display language: the editor tab's title and every word of the page. Called
+   * when the catalog or armada.language changes, so an open chat does not keep its old language until it is reopened.
+   * The Conversations list, which draws itself again when the shown conversation changes, is told too.
+   */
+  public relabel(): void {
+    if (this._Panel) this._Panel.title = t('Executives');
+    this.render();
+    this._OnDidChangeThread.fire(this._ShownConversationId);
   }
 
   /** Shows the chat: the editor tab when one is open, else the sidebar view. */
