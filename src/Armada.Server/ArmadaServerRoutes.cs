@@ -85,6 +85,7 @@ namespace Armada.Server
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
             new ToolServerRoutes(new ToolServers.ToolServerAccess(_Components.ToolServers, _Components.Employees, _Components.Settings), ArmadaServer.JsonOptions)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
+            if (_Components.Releases != null) new ReleasePipelineRoutes(_Components.Releases, _Components.ObjectiveService, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             if (_Components.Publishing != null) new PublishingRoutes(_Components.Publishing.Access, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             // Tenants, users

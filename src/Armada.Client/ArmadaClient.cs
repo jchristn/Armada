@@ -305,6 +305,16 @@ namespace Armada.Client
         public ScratchWorkspacesClient ScratchWorkspaces { get; }
 
         /// <summary>
+        /// Package registries and publish intents.
+        /// </summary>
+        public RegistriesClient Registries { get; }
+
+        /// <summary>
+        /// Release approvals.
+        /// </summary>
+        public ReleaseApprovalsClient ReleaseApprovals { get; }
+
+        /// <summary>
         /// Tool servers and their grants.
         /// </summary>
         public ToolServersClient ToolServers { get; }
@@ -543,6 +553,8 @@ namespace Armada.Client
             SecretGrants = new SecretGrantsClient(_Transport);
             Artifacts = new ArtifactsClient(_Transport);
             ScratchWorkspaces = new ScratchWorkspacesClient(_Transport);
+            Registries = new RegistriesClient(_Transport);
+            ReleaseApprovals = new ReleaseApprovalsClient(_Transport);
             ToolServers = new ToolServersClient(_Transport);
             AgentCards = new AgentCardsClient(_Transport);
             Manifest = new ManifestClient(_Transport);

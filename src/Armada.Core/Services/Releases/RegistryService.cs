@@ -206,6 +206,9 @@ namespace Armada.Core.Services.Releases
         {
             ArgumentNullException.ThrowIfNull(caller);
             PackageRegistry registry = await _Database.Registries.ReadAsync(TenantOf(caller), id, token).ConfigureAwait(false) ?? throw new KeyNotFoundException("Registry " + id + " not found.");
+            // Without a package the question is only whether the registry answers and takes the key.
+            if (String.IsNullOrWhiteSpace(package)) package = registry.Packages.FirstOrDefault()?.Package ?? "armada-probe";
+            if (String.IsNullOrWhiteSpace(version)) version = "0.0.0";
             return await ProbeAsync(registry, package, version, caller.MissionId ?? registry.Id, token).ConfigureAwait(false);
         }
 

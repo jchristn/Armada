@@ -2,6 +2,7 @@ import type { A2ASigningKey, AgentTask, AgentTaskDetail, AgentTaskQuery, Employe
 import type { AgentAct, AgentActQuery, AuthorityGrantRequest, AuthorityItem, AuthorityItemQuery, AuthorityPreview, AuthorityPreviewRequest, ExecutiveCreateRequest, ExecutivePreview, ExecutiveTemplateList } from '../types/models.ts';
 import type { AccountNotice, EnrollRequest } from '../types/models.ts';
 import type { FleetDependency, FleetDependencyScanResult, HostToolchain, OutwardPost, OutwardPostRequest, Propagation, PropagationOpenRequest, ReleaseAudit, ReleaseWorkflow, RemoteProtection } from '../types/models.ts';
+import type { ObjectiveVersionApproval, ObjectiveVersionRequest, PackageRegistry, PublishIntent, PublishIntentAbandonRequest, RegistryProbeRequest, RegistryProbeResult, ReleaseAnswerRequest, ReleaseApproval, ReleasePreview, ReleaseResumeRequest, ReleaseRun, ReleaseStartRequest, ReleaseVersionProposalRequest, ReleaseWithdrawRequest, VesselReleaseSettings } from '../types/models.ts';
 import type { EmployeeToolGrant, EmployeeToolGrants, ToolServer, ToolServerProbeResult, ToolServerRequest } from '../types/models.ts';
 import type { MasterKeyChange, OutboundAllowedNetworks, RevealScope, RevealedSecret, Secret, SecretKind, SecretWriteRequest } from '../types/models.ts';
 import type { A2AMessageRequest, A2APeer, A2APeerQuery, A2APeerRegistration, A2APeerRequest, EmployeeTool, EmployeeToolRequest, EmployeeToolWithdrawal, RemoteAnnouncement, RemoteAnnouncementResult, RemoteEmployee, RemoteEmployeeRequest, RemoteHireRequest, A2AStreamUpdate } from '../types/models.ts';
@@ -1399,6 +1400,58 @@ export const listOutwardPosts = (params?: PageParams, releaseId?: string) => pos
 export const getOutwardPost = (postId: string) => get<OutwardPost>(`/api/v1/outward-posts/${encodeURIComponent(postId)}`);
 /** Post where outsiders read. The answer's state says whether it was made. Tenant admins. */
 export const postOutward = (request: OutwardPostRequest) => post<OutwardPost>('/api/v1/outward-posts', request);
+
+// Registries and the release pipeline (AG-8.9 to AG-8.15)
+/** One page of the package registries, with their packages and how each key stands. */
+export const listRegistries = (params?: PageParams) => post<EnumerationResult<PackageRegistry>>('/api/v1/registries/enumerate', pageBody(params));
+/** One registry. */
+export const getRegistry = (id: string) => get<PackageRegistry>(`/api/v1/registries/${encodeURIComponent(id)}`);
+/** Add a registry. Tenant admins. The key is named by its secret and never sent here. */
+export const createRegistry = (registry: Partial<PackageRegistry>) => post<PackageRegistry>('/api/v1/registries', registry);
+/** Replace a registry and its packages. Tenant admins. */
+export const updateRegistry = (id: string, registry: Partial<PackageRegistry>) => put<PackageRegistry>(`/api/v1/registries/${encodeURIComponent(id)}`, registry);
+/** Remove a registry from Armada. Tenant admins. What was published stays. */
+export const deleteRegistry = (id: string) => del<void>(`/api/v1/registries/${encodeURIComponent(id)}`);
+/** Ask a registry whether it holds a version of a package. Pushes nothing. */
+export const probeRegistry = (id: string, request: Partial<RegistryProbeRequest> = {}) => post<RegistryProbeResult>(`/api/v1/registries/${encodeURIComponent(id)}/probe`, request);
+/** One page of publish intents: which release holds which version where. */
+export const listPublishIntents = (params?: PageParams, releaseId?: string) => post<EnumerationResult<PublishIntent>>(`/api/v1/publish-intents/enumerate${releaseId ? `?releaseId=${encodeURIComponent(releaseId)}` : ''}`, pageBody(params));
+/** One publish intent with its parts. */
+export const getPublishIntent = (id: string) => get<PublishIntent>(`/api/v1/publish-intents/${encodeURIComponent(id)}`);
+/** Free a version that a stopped release claimed and never pushed. */
+export const abandonPublishIntent = (id: string, request: Partial<PublishIntentAbandonRequest>) => post<PublishIntent>(`/api/v1/publish-intents/${encodeURIComponent(id)}/abandon`, request);
+/** What a release of a vessel would do. Starts nothing. */
+export const previewRelease = (request: Partial<ReleaseStartRequest>) => post<ReleasePreview>('/api/v1/releases/preview', request);
+/** Run the release pipeline for a vessel. A person's act. */
+export const startRelease = (request: Partial<ReleaseStartRequest>) => post<ReleaseRun>('/api/v1/releases/start', request);
+/** How a release that runs in the pipeline stands. */
+export const getReleaseRun = (id: string) => get<ReleaseRun>(`/api/v1/releases/${encodeURIComponent(id)}/run`);
+/** Propose another version while the release waits for its approval. */
+export const proposeReleaseVersion = (id: string, request: Partial<ReleaseVersionProposalRequest>) => post<ReleaseRun>(`/api/v1/releases/${encodeURIComponent(id)}/version`, request);
+/** Go on with a release that stopped. */
+export const retryRelease = (id: string, request: Partial<ReleaseResumeRequest> = {}) => post<ReleaseRun>(`/api/v1/releases/${encodeURIComponent(id)}/retry`, request);
+/** End a release. What is published stays. */
+export const cancelRelease = (id: string) => post<ReleaseRun>(`/api/v1/releases/${encodeURIComponent(id)}/cancel`);
+/** Propose to withdraw a published release. A person decides. */
+export const withdrawRelease = (id: string, request: ReleaseWithdrawRequest) => post<ReleaseApproval>(`/api/v1/releases/${encodeURIComponent(id)}/withdraw`, request);
+/** How a vessel is released. */
+export const getVesselReleaseSettings = (id: string) => get<VesselReleaseSettings>(`/api/v1/vessels/${encodeURIComponent(id)}/release-settings`);
+/** Change how a vessel is released. Tenant admins. */
+export const updateVesselReleaseSettings = (id: string, settings: Partial<VesselReleaseSettings>) => put<VesselReleaseSettings>(`/api/v1/vessels/${encodeURIComponent(id)}/release-settings`, settings);
+/** The versions an objective may write. */
+export const listObjectiveVersions = (id: string) => get<ObjectiveVersionApproval[]>(`/api/v1/objectives/${encodeURIComponent(id)}/versions`);
+/** Let an objective write a version. A person's act from an elevated session. */
+export const approveObjectiveVersion = (id: string, request: ObjectiveVersionRequest) => post<ObjectiveVersionApproval>(`/api/v1/objectives/${encodeURIComponent(id)}/versions`, request);
+/** Take back a version of an objective. */
+export const revokeObjectiveVersion = (id: string, version: string) => del<void>(`/api/v1/objectives/${encodeURIComponent(id)}/versions/${encodeURIComponent(version)}`);
+/** One page of release approvals, newest first. Status filters by state. */
+export const listReleaseApprovals = (params?: PageParams) => post<EnumerationResult<ReleaseApproval>>('/api/v1/release-approvals/enumerate', pageBody(params));
+/** One release approval. */
+export const getReleaseApproval = (id: string) => get<ReleaseApproval>(`/api/v1/release-approvals/${encodeURIComponent(id)}`);
+/** Approve a version or a withdrawal. A person's act from an elevated session; 409 when more landed since. */
+export const approveRelease = (id: string, answer: Partial<ReleaseAnswerRequest> = {}) => post<ReleaseApproval>(`/api/v1/release-approvals/${encodeURIComponent(id)}/approve`, answer);
+/** Say no to a version or a withdrawal. */
+export const rejectRelease = (id: string, answer: Partial<ReleaseAnswerRequest> = {}) => post<ReleaseApproval>(`/api/v1/release-approvals/${encodeURIComponent(id)}/reject`, answer);
 /** The workflow that publishes a release. */
 export const getReleaseWorkflow = (id: string) => get<ReleaseWorkflow>(`/api/v1/releases/${encodeURIComponent(id)}/workflow`);
 /** Start the workflow that publishes an approved release. Tenant admins. */

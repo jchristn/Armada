@@ -257,6 +257,168 @@ namespace Armada.Client
             return _Transport.GetAsync<ReleaseAudit>($"/api/v1/releases/{ArmadaQueryString.Escape(id)}/audit", null, token);
         }
 
+        /// <summary>
+        /// POST /api/v1/releases/preview: What a release of a vessel would do. Starts nothing.
+        /// </summary>
+        /// <param name="request">The request.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("previewRelease")]
+        public Task<ReleasePreview?> PreviewAsync(ReleaseStartRequest request, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<ReleasePreview>("/api/v1/releases/preview", request, null, token);
+        }
+
+        /// <summary>
+        /// POST /api/v1/releases/start: Run the release pipeline for a vessel. A person's act.
+        /// </summary>
+        /// <param name="request">The request.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("startRelease")]
+        public Task<ReleaseRun?> StartAsync(ReleaseStartRequest request, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<ReleaseRun>("/api/v1/releases/start", request, null, token);
+        }
+
+        /// <summary>
+        /// GET /api/v1/releases/{id}/run: How a release that runs in the pipeline stands.
+        /// </summary>
+        /// <param name="id">Id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("getReleaseRun")]
+        public Task<ReleaseRun?> GetRunAsync(string id, CancellationToken token = default)
+        {
+            return _Transport.GetAsync<ReleaseRun>($"/api/v1/releases/{ArmadaQueryString.Escape(id)}/run", null, token);
+        }
+
+        /// <summary>
+        /// POST /api/v1/releases/{id}/version: Propose another version while the release waits for its approval.
+        /// </summary>
+        /// <param name="id">Id.</param>
+        /// <param name="request">The request.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("proposeReleaseVersion")]
+        public Task<ReleaseRun?> ProposeVersionAsync(string id, ReleaseVersionProposalRequest request, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<ReleaseRun>($"/api/v1/releases/{ArmadaQueryString.Escape(id)}/version", request, null, token);
+        }
+
+        /// <summary>
+        /// POST /api/v1/releases/{id}/retry: Go on with a release that stopped.
+        /// </summary>
+        /// <param name="id">Id.</param>
+        /// <param name="request">The request, or null.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("retryRelease")]
+        public Task<ReleaseRun?> RetryAsync(string id, ReleaseResumeRequest? request = null, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<ReleaseRun>($"/api/v1/releases/{ArmadaQueryString.Escape(id)}/retry", request ?? new ReleaseResumeRequest(), null, token);
+        }
+
+        /// <summary>
+        /// POST /api/v1/releases/{id}/cancel: End a release. What is published stays.
+        /// </summary>
+        /// <param name="id">Id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("cancelRelease")]
+        public Task<ReleaseRun?> CancelAsync(string id, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<ReleaseRun>($"/api/v1/releases/{ArmadaQueryString.Escape(id)}/cancel", null, null, token);
+        }
+
+        /// <summary>
+        /// POST /api/v1/releases/{id}/withdraw: Propose to withdraw a published release. A person decides.
+        /// </summary>
+        /// <param name="id">Id.</param>
+        /// <param name="request">The request.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("withdrawRelease")]
+        public Task<ReleaseApproval?> WithdrawAsync(string id, ReleaseWithdrawRequest request, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<ReleaseApproval>($"/api/v1/releases/{ArmadaQueryString.Escape(id)}/withdraw", request, null, token);
+        }
+
+        /// <summary>
+        /// GET /api/v1/vessels/{id}/release-settings: How a vessel is released.
+        /// </summary>
+        /// <param name="id">Id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("getVesselReleaseSettings")]
+        public Task<VesselReleaseSettings?> GetVesselSettingsAsync(string id, CancellationToken token = default)
+        {
+            return _Transport.GetAsync<VesselReleaseSettings>($"/api/v1/vessels/{ArmadaQueryString.Escape(id)}/release-settings", null, token);
+        }
+
+        /// <summary>
+        /// PUT /api/v1/vessels/{id}/release-settings: Change how a vessel is released. Tenant admins.
+        /// </summary>
+        /// <param name="id">Id.</param>
+        /// <param name="settings">The request.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("updateVesselReleaseSettings")]
+        public Task<VesselReleaseSettings?> UpdateVesselSettingsAsync(string id, VesselReleaseSettings settings, CancellationToken token = default)
+        {
+            return _Transport.PutAsync<VesselReleaseSettings>($"/api/v1/vessels/{ArmadaQueryString.Escape(id)}/release-settings", settings, null, token);
+        }
+
+        /// <summary>
+        /// GET /api/v1/objectives/{id}/versions: The versions an objective may write.
+        /// </summary>
+        /// <param name="id">Id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("listObjectiveVersions")]
+        public Task<List<ObjectiveVersionApproval>?> ListObjectiveVersionsAsync(string id, CancellationToken token = default)
+        {
+            return _Transport.GetAsync<List<ObjectiveVersionApproval>>($"/api/v1/objectives/{ArmadaQueryString.Escape(id)}/versions", null, token);
+        }
+
+        /// <summary>
+        /// POST /api/v1/objectives/{id}/versions: Let an objective write a version. A person's act from an elevated session.
+        /// </summary>
+        /// <param name="id">Id.</param>
+        /// <param name="request">The request.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("approveObjectiveVersion")]
+        public Task<ObjectiveVersionApproval?> ApproveObjectiveVersionAsync(string id, ObjectiveVersionRequest request, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<ObjectiveVersionApproval>($"/api/v1/objectives/{ArmadaQueryString.Escape(id)}/versions", request, null, token);
+        }
+
+        /// <summary>
+        /// DELETE /api/v1/objectives/{id}/versions/{version}: Take back a version of an objective.
+        /// </summary>
+        /// <param name="id">Id.</param>
+        /// <param name="version">Version.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>A task.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("revokeObjectiveVersion")]
+        public Task RevokeObjectiveVersionAsync(string id, string version, CancellationToken token = default)
+        {
+            return _Transport.SendNoResultAsync(HttpMethod.Delete, $"/api/v1/objectives/{ArmadaQueryString.Escape(id)}/versions/{ArmadaQueryString.Escape(version)}", null, null, token);
+        }
+
         #endregion
     }
 }

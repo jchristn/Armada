@@ -627,6 +627,18 @@
         {
             "key": "toolServerId",
             "value": ""
+        },
+        {
+            "key": "registryId",
+            "value": ""
+        },
+        {
+            "key": "publishIntentId",
+            "value": ""
+        },
+        {
+            "key": "releaseApprovalId",
+            "value": ""
         }
     ],
     "item": [
@@ -17777,6 +17789,246 @@
             ]
         },
         {
+            "name": "Registries",
+            "item": [
+                {
+                    "name": "List Registries",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"MaxResults\": 10\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/registries/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "registries",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of the package registries, with their packages and how each key stands."
+                    }
+                },
+                {
+                    "name": "Get Registry",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/registries/{{registryId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "registries",
+                                "{{registryId}}"
+                            ]
+                        },
+                        "description": "One registry."
+                    }
+                },
+                {
+                    "name": "Create Registry",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Name\": \"Packages\",\n  \"Kind\": \"NuGet\",\n  \"Url\": \"https://registry.example/v3/index.json\",\n  \"SecretId\": \"{{secretId}}\",\n  \"Packages\": [\n    {\n      \"VesselId\": \"{{vesselId}}\",\n      \"Package\": \"Example.Library\",\n      \"ArtifactPattern\": \"*.nupkg\"\n    }\n  ]\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/registries",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "registries"
+                            ]
+                        },
+                        "description": "Add a registry. Tenant admins. The key is named by its secret and never sent here."
+                    }
+                },
+                {
+                    "name": "Update Registry",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Name\": \"Packages\",\n  \"Kind\": \"NuGet\",\n  \"Url\": \"https://registry.example/v3/index.json\",\n  \"SecretId\": \"{{secretId}}\",\n  \"Packages\": [\n    {\n      \"VesselId\": \"{{vesselId}}\",\n      \"Package\": \"Example.Library\",\n      \"ArtifactPattern\": \"*.nupkg\"\n    }\n  ]\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/registries/{{registryId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "registries",
+                                "{{registryId}}"
+                            ]
+                        },
+                        "description": "Replace a registry and its packages. Tenant admins."
+                    }
+                },
+                {
+                    "name": "Delete Registry",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/registries/{{registryId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "registries",
+                                "{{registryId}}"
+                            ]
+                        },
+                        "description": "Remove a registry from Armada. Tenant admins. What was published stays."
+                    }
+                },
+                {
+                    "name": "Probe Registry",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Package\": \"Example.Library\",\n  \"Version\": \"1.4.0\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/registries/{{registryId}}/probe",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "registries",
+                                "{{registryId}}",
+                                "probe"
+                            ]
+                        },
+                        "description": "Ask a registry whether it holds a version of a package. Pushes nothing."
+                    }
+                },
+                {
+                    "name": "List Publish Intents",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"MaxResults\": 10\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/publish-intents/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "publish-intents",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of publish intents: which release holds which version where."
+                    }
+                },
+                {
+                    "name": "Get Publish Intent",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/publish-intents/{{publishIntentId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "publish-intents",
+                                "{{publishIntentId}}"
+                            ]
+                        },
+                        "description": "One publish intent with its parts."
+                    }
+                },
+                {
+                    "name": "Abandon Publish Intent",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Reason\": \"The release was cancelled.\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/publish-intents/{{publishIntentId}}/abandon",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "publish-intents",
+                                "{{publishIntentId}}",
+                                "abandon"
+                            ]
+                        },
+                        "description": "Free a version that a stopped release claimed and never pushed."
+                    }
+                }
+            ]
+        },
+        {
             "name": "Releases",
             "item": [
                 {
@@ -18030,6 +18282,429 @@
                             ]
                         },
                         "description": "Paginated enumeration of releases via a JSON body."
+                    }
+                },
+                {
+                    "name": "Preview Release",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"VesselId\": \"{{vesselId}}\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/releases/preview",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "releases",
+                                "preview"
+                            ]
+                        },
+                        "description": "What a release of a vessel would do. Starts nothing."
+                    }
+                },
+                {
+                    "name": "Start Release",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"VesselId\": \"{{vesselId}}\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/releases/start",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "releases",
+                                "start"
+                            ]
+                        },
+                        "description": "Run the release pipeline for a vessel. A person's act."
+                    }
+                },
+                {
+                    "name": "Get Release Run",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/releases/{{releaseId}}/run",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "releases",
+                                "{{releaseId}}",
+                                "run"
+                            ]
+                        },
+                        "description": "How a release that runs in the pipeline stands."
+                    }
+                },
+                {
+                    "name": "Propose Release Version",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Version\": \"1.4.0\",\n  \"Reason\": \"New options and no change to existing ones.\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/releases/{{releaseId}}/version",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "releases",
+                                "{{releaseId}}",
+                                "version"
+                            ]
+                        },
+                        "description": "Propose another version while the release waits for its approval."
+                    }
+                },
+                {
+                    "name": "Retry Release",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Accept\": false\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/releases/{{releaseId}}/retry",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "releases",
+                                "{{releaseId}}",
+                                "retry"
+                            ]
+                        },
+                        "description": "Go on with a release that stopped."
+                    }
+                },
+                {
+                    "name": "Cancel Release",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/releases/{{releaseId}}/cancel",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "releases",
+                                "{{releaseId}}",
+                                "cancel"
+                            ]
+                        },
+                        "description": "End a release. What is published stays."
+                    }
+                },
+                {
+                    "name": "Withdraw Release",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Reason\": \"The package does not start on Windows.\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/releases/{{releaseId}}/withdraw",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "releases",
+                                "{{releaseId}}",
+                                "withdraw"
+                            ]
+                        },
+                        "description": "Propose to withdraw a published release. A person decides."
+                    }
+                },
+                {
+                    "name": "Get Vessel Release Settings",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/vessels/{{vesselId}}/release-settings",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "vessels",
+                                "{{vesselId}}",
+                                "release-settings"
+                            ]
+                        },
+                        "description": "How a vessel is released."
+                    }
+                },
+                {
+                    "name": "Update Vessel Release Settings",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"TagPattern\": \"v{version}\",\n  \"GuardVersions\": true\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/vessels/{{vesselId}}/release-settings",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "vessels",
+                                "{{vesselId}}",
+                                "release-settings"
+                            ]
+                        },
+                        "description": "Change how a vessel is released. Tenant admins."
+                    }
+                },
+                {
+                    "name": "List Objective Versions",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/objectives/{{objectiveId}}/versions",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "objectives",
+                                "{{objectiveId}}",
+                                "versions"
+                            ]
+                        },
+                        "description": "The versions an objective may write."
+                    }
+                },
+                {
+                    "name": "Approve Objective Version",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Version\": \"1.4.0\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/objectives/{{objectiveId}}/versions",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "objectives",
+                                "{{objectiveId}}",
+                                "versions"
+                            ]
+                        },
+                        "description": "Let an objective write a version. A person's act from an elevated session."
+                    }
+                },
+                {
+                    "name": "Revoke Objective Version",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/objectives/{{objectiveId}}/versions/1.4.0",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "objectives",
+                                "{{objectiveId}}",
+                                "versions",
+                                "1.4.0"
+                            ]
+                        },
+                        "description": "Take back a version of an objective."
+                    }
+                },
+                {
+                    "name": "List Release Approvals",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"MaxResults\": 10\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/release-approvals/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "release-approvals",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of release approvals, newest first. Status filters by state."
+                    }
+                },
+                {
+                    "name": "Get Release Approval",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/release-approvals/{{releaseApprovalId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "release-approvals",
+                                "{{releaseApprovalId}}"
+                            ]
+                        },
+                        "description": "One release approval."
+                    }
+                },
+                {
+                    "name": "Approve Release",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Version\": \"1.4.0\",\n  \"Comment\": \"Looks right.\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/release-approvals/{{releaseApprovalId}}/approve",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "release-approvals",
+                                "{{releaseApprovalId}}",
+                                "approve"
+                            ]
+                        },
+                        "description": "Approve a version or a withdrawal. A person's act from an elevated session; 409 when more landed since."
+                    }
+                },
+                {
+                    "name": "Reject Release",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Version\": \"1.4.0\",\n  \"Comment\": \"Looks right.\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/release-approvals/{{releaseApprovalId}}/reject",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "release-approvals",
+                                "{{releaseApprovalId}}",
+                                "reject"
+                            ]
+                        },
+                        "description": "Say no to a version or a withdrawal."
                     }
                 }
             ]

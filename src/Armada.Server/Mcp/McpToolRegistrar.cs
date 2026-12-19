@@ -113,6 +113,7 @@ namespace Armada.Server.Mcp
         /// <param name="artifacts">Artifact service; without it the artifact tools answer Unavailable.</param>
         /// <param name="scratchWorkspaces">Scratch workspaces; without it clean_scratch_workspace answers Unavailable.</param>
         /// <param name="toolServers">Tool server acts, or null: those tools then answer unavailable.</param>
+        /// <param name="releasePipeline">Registries and the release pipeline, or null: those tools then answer unavailable.</param>
         /// <param name="scaffolds">New repositories (AG-6.16). Null creates one from the settings.</param>
         /// <param name="secretGrants">Secret grants, or null: those tools then answer unavailable.</param>
         /// <param name="publishing">Dependent updates, outward posts and release workflows, or null: those tools then answer unavailable.</param>
@@ -182,7 +183,8 @@ namespace Armada.Server.Mcp
             Armada.Server.ToolServers.ToolServerAccess? toolServers = null,
             Armada.Core.Services.Scaffolding.VesselScaffoldService? scaffolds = null,
             Armada.Core.Services.Secrets.SecretGrantService? secretGrants = null,
-            Armada.Server.Publishing.PublishingAccess? publishing = null)
+            Armada.Server.Publishing.PublishingAccess? publishing = null,
+            Armada.Core.Services.Releases.ReleasePipelineService? releasePipeline = null)
         {
             if (register == null) throw new ArgumentNullException(nameof(register));
             register = McpUntrustedOutput.Decorate(McpDeliveredSecrets.Decorate(MapToolExceptions(MarkExperimental(register))), (tool, sources) => RecordUntrustedAsync(database, logging, tool, sources));
@@ -200,7 +202,7 @@ namespace Armada.Server.Mcp
             treeOperations ??= new TreeOperationService(database, employees, settings);
             trials ??= new TrialService(database, employees, settings ?? new ArmadaSettings());
             retunes ??= new RetuneService(database, employees, settings ?? new ArmadaSettings()) { Trials = trials };
-            McpEnumerateTools.Register(register, database, mergeQueue, logging != null ? new InboxService(database, logging, settings) : null, cliPermissionService, blackBox, missionService == null || settings == null ? null : new CaptainSelectionAccessService(database, missionService, settings), runtimeLogins, employees, freezes, lineages, agentAudit, askThreads, agentTasks, trials, employeeTemplates, hiring, artifacts, scratchWorkspaces, secretGrants, publishing);
+            McpEnumerateTools.Register(register, database, mergeQueue, logging != null ? new InboxService(database, logging, settings) : null, cliPermissionService, blackBox, missionService == null || settings == null ? null : new CaptainSelectionAccessService(database, missionService, settings), runtimeLogins, employees, freezes, lineages, agentAudit, askThreads, agentTasks, trials, employeeTemplates, hiring, artifacts, scratchWorkspaces, secretGrants, publishing, releasePipeline);
             McpEmployeeTools.Register(register, employees, treeOperations);
             McpHiringTools.Register(register, hiring);
             McpOrganizationChangeTools.Register(register, treeOperations, retunes, trials);
@@ -234,6 +236,7 @@ namespace Armada.Server.Mcp
             McpToolServerTools.Register(register, toolServers);
             McpSecretGrantTools.Register(register, secretGrants);
             McpPublishingTools.Register(register, publishing);
+            McpReleasePipelineTools.Register(register, releasePipeline);
             McpSignalTools.Register(register, database);
             McpEventTools.Register(register, database, emitEvent);
             McpPapercutTools.Register(register, database);

@@ -25,18 +25,18 @@ namespace Armada.Core.Services.Releases
         /// </summary>
         /// <param name="run">The release.</param>
         /// <param name="registry">The registry.</param>
-        /// <param name="intentIds">The publish intents that still need a push.</param>
+        /// <param name="intents">The publish intents that still need a push.</param>
         /// <param name="grant">How the key is delivered, or null for a registry without one.</param>
         /// <param name="tag">Tag of the version.</param>
         /// <returns>The steps.</returns>
-        public static List<PublishStep> Plan(ReleaseRun run, PackageRegistry registry, IReadOnlyCollection<string> intentIds, ReleaseKeyGrant? grant, string tag)
+        public static List<PublishStep> Plan(ReleaseRun run, PackageRegistry registry, IReadOnlyCollection<PublishIntent> intents, ReleaseKeyGrant? grant, string tag)
         {
             ArgumentNullException.ThrowIfNull(run);
             ArgumentNullException.ThrowIfNull(registry);
-            ArgumentNullException.ThrowIfNull(intentIds);
+            ArgumentNullException.ThrowIfNull(intents);
             RegistryKindRule rule = RegistryKindRules.For(registry.Kind);
             List<PublishStep> steps = new List<PublishStep>();
-            foreach (ReleasePackage package in run.Packages.Where(p => p.RegistryId == registry.Id && p.PublishIntentId != null && intentIds.Contains(p.PublishIntentId)).OrderBy(p => p.Ordinal))
+            foreach (ReleasePackage package in run.Packages.Where(p => p.RegistryId == registry.Id && intents.Any(i => i.Id == p.PublishIntentId && !Taken(i, p.FileName))).OrderBy(p => p.Ordinal))
             {
                 string template = registry.Packages.FirstOrDefault(p => p.VesselId == run.VesselId && p.Package == package.Package)?.PublishCommand ?? rule.PublishCommand;
                 string command = RegistryKindRules.Fill(template.Replace("{tag}", RegistryKindRules.Plain(tag, "tag"), StringComparison.Ordinal), registry, package.Package, run.ApprovedVersion ?? "", package.FileName);
@@ -84,7 +84,7 @@ namespace Armada.Core.Services.Releases
             {
                 ["HOME"] = home, ["USERPROFILE"] = home, ["XDG_CONFIG_HOME"] = Path.Combine(home, ".config"), ["DOTNET_CLI_HOME"] = home, ["NUGET_PACKAGES"] = Path.Combine(home, ".nuget", "packages"),
                 ["npm_config_userconfig"] = Path.Combine(home, ".npmrc"), ["npm_config_cache"] = Path.Combine(home, ".npm"), ["DOCKER_CONFIG"] = Path.Combine(home, ".docker"), ["TWINE_USERNAME"] = "__token__",
-                ["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1", ["DOTNET_NOLOGO"] = "1", ["DOTNET_SKIP_FIRST_TIME_EXPERIENCE"] = "1", ["npm_config_update_notifier"] = "false", ["PIP_DISABLE_PIP_VERSION_CHECK"] = "1", ["PIP_CONFIG_FILE"] = Path.Combine(home, "pip.conf")
+                ["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1", ["DOTNET_NOLOGO"] = "1", ["DOTNET_SKIP_FIRST_TIME_EXPERIENCE"] = "1", ["DOTNET_GENERATE_ASPNET_CERTIFICATE"] = "false", ["npm_config_update_notifier"] = "false", ["PIP_DISABLE_PIP_VERSION_CHECK"] = "1", ["PIP_CONFIG_FILE"] = Path.Combine(home, "pip.conf")
             };
         }
 
@@ -142,18 +142,32 @@ namespace Armada.Core.Services.Releases
             if (Directory.Exists(home)) Directory.Delete(home, true);
         }
 
+        /// <summary>
+        /// Whether the registry is known to hold a file of an intent. A registry that takes each file once refuses it a second time.
+        /// </summary>
+        /// <param name="intent">The publish intent.</param>
+        /// <param name="file">File name.</param>
+        /// <returns>True when it is there.</returns>
+        public static bool Taken(PublishIntent intent, string file)
+        {
+            ArgumentNullException.ThrowIfNull(intent);
+            return intent.Parts.Any(p => p.State == PublishIntentPartStateEnum.Pushed && String.Equals(p.Name, file, StringComparison.OrdinalIgnoreCase));
+        }
+
         private static string ShellScript(string command, RegistryKindRule rule, ReleaseKeyGrant? grant)
         {
             StringBuilder text = new StringBuilder("#!/bin/sh\nset -eu\ncd \"$(dirname \"$0\")\"\n");
             text.Append("export HOME=\"$PWD/home\"\nexport XDG_CONFIG_HOME=\"$HOME/.config\" DOTNET_CLI_HOME=\"$HOME\" NUGET_PACKAGES=\"$HOME/.nuget/packages\"\n");
             text.Append("export npm_config_userconfig=\"$HOME/.npmrc\" npm_config_cache=\"$HOME/.npm\" npm_config_update_notifier=false DOCKER_CONFIG=\"$HOME/.docker\" TWINE_USERNAME=__token__\n");
-            text.Append("export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1\n");
+            text.Append("export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 DOTNET_GENERATE_ASPNET_CERTIFICATE=false\n");
             if (grant?.Variable != null)
             {
                 if (grant.FilePath) text.Append(rule.KeyVariable).Append("=\"$(cat \"$").Append(grant.Variable).Append("\")\"\nexport ").Append(rule.KeyVariable).Append('\n');
                 else if (grant.Variable != rule.KeyVariable) text.Append("export ").Append(rule.KeyVariable).Append("=\"$").Append(grant.Variable).Append("\"\n");
             }
 
+            // A registry that takes a push without a key still gets a command that names one.
+            text.Append("export ").Append(rule.KeyVariable).Append("=\"${").Append(rule.KeyVariable).Append(":-none}\"\n");
             return text.Append(command).Append('\n').ToString();
         }
 
@@ -167,6 +181,7 @@ namespace Armada.Core.Services.Releases
                 else if (grant.Variable != rule.KeyVariable) text.Append("set \"").Append(rule.KeyVariable).Append("=%").Append(grant.Variable).Append("%\"\r\n");
             }
 
+            text.Append("set \"DOTNET_GENERATE_ASPNET_CERTIFICATE=false\"\r\nif not defined ").Append(rule.KeyVariable).Append(" set \"").Append(rule.KeyVariable).Append("=none\"\r\n");
             return text.Append(command.Replace("$" + rule.KeyVariable, "%" + rule.KeyVariable + "%", StringComparison.Ordinal)).Append("\r\n").ToString();
         }
     }

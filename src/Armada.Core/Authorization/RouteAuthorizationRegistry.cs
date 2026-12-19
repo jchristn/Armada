@@ -751,6 +751,36 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/releases/{id}/workflow", "Release", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
             Add("GET", "/api/v1/releases/{id}/audit", "Release", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
 
+            // ReleasePipelineRoutes (AG-8.9 to AG-8.15). The services decide who manages a release; approving takes a person.
+            Add("GET", "/api/v1/registries", "Registry", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/registries/enumerate", "Registry", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/registries", "Registry", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
+            Add("GET", "/api/v1/registries/{id}", "Registry", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("PUT", "/api/v1/registries/{id}", "Registry", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
+            Add("DELETE", "/api/v1/registries/{id}", "Registry", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
+            Add("POST", "/api/v1/registries/{id}/probe", "Registry", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/publish-intents", "Release", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/publish-intents/enumerate", "Release", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/publish-intents/{id}", "Release", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/publish-intents/{id}/abandon", "Release", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/releases/preview", "Release", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/releases/start", "Release", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/releases/{id}/run", "Release", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/releases/{id}/version", "Release", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/releases/{id}/retry", "Release", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/releases/{id}/cancel", "Release", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/releases/{id}/withdraw", "Release", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/release-approvals", "Release", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/release-approvals/enumerate", "Release", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/release-approvals/{id}", "Release", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/release-approvals/{id}/approve", "Release", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/release-approvals/{id}/reject", "Release", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/vessels/{id}/release-settings", "Vessel", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("PUT", "/api/v1/vessels/{id}/release-settings", "Vessel", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
+            Add("GET", "/api/v1/objectives/{id}/versions", "Objective", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/objectives/{id}/versions", "Objective", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("DELETE", "/api/v1/objectives/{id}/versions/{version}", "Objective", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+
             // ToolServerRoutes (AG-6.10)
             Add("GET", "/api/v1/tool-servers", "ToolServer", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/tool-servers/enumerate", "ToolServer", ResourceOperationEnum.Read, PermissionLevel.Authenticated);

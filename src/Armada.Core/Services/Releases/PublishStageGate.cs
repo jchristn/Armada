@@ -106,7 +106,7 @@ namespace Armada.Core.Services.Releases
             List<PublishIntent> begun = (await _Database.PublishIntents.EnumerateByMissionAsync(missionId, token).ConfigureAwait(false)).Where(i => i.PushStartedUtc.HasValue).ToList();
             ReleaseKeyGrant? grant = registry.SecretId == null ? null : await _Keys.FindGrantAsync(run, registry, run.EmployeeId ?? "", token).ConfigureAwait(false);
             if (grant?.Problem != null) return Deny(grant.Problem);
-            List<PublishStep> steps = grant?.Brokered == true || registry.Brokered ? new List<PublishStep>() : PublishWorkspace.Plan(run, registry, begun.Select(i => i.Id).ToList(), grant, await TagAsync(run, token).ConfigureAwait(false));
+            List<PublishStep> steps = grant?.Brokered == true || registry.Brokered ? new List<PublishStep>() : PublishWorkspace.Plan(run, registry, begun, grant, await TagAsync(run, token).ConfigureAwait(false));
             string only = steps.Count == 0 ? "This stage runs no commands. Call publish_package for each package." : "This stage runs only its release commands: " + String.Join(", ", steps.Select(s => "./" + s.Script)) + ".";
 
             string? command = CommandOf(tool, input);
@@ -186,7 +186,7 @@ namespace Armada.Core.Services.Releases
             List<PublishIntent> open = (await _Database.PublishIntents.EnumerateByReleaseAsync(run.ReleaseId, token).ConfigureAwait(false))
                 .Where(i => i.RegistryId == registry.Id && (i.State == PublishIntentStateEnum.Intent || i.State == PublishIntentStateEnum.Partial)).ToList();
             if (open.Count == 0 || open.Any(i => i.PushStartedUtc.HasValue)) throw new ReleaseBlockedException(ReleaseConditionEnum.PublishIntent, "A push to " + registry.Name + " began already. The registry is asked before anything is pushed again.");
-            List<PublishStep> steps = PublishWorkspace.Plan(run, registry, open.Select(i => i.Id).ToList(), grant, await TagAsync(run, token).ConfigureAwait(false));
+            List<PublishStep> steps = PublishWorkspace.Plan(run, registry, open, grant, await TagAsync(run, token).ConfigureAwait(false));
             Dictionary<string, string?> files = run.Packages.Where(p => p.RegistryId == registry.Id).GroupBy(p => p.FileName).ToDictionary(g => g.Key, g => g.First().ArtifactId);
             await PublishWorkspace.WriteAsync(workspace, registry, steps, step => ReadAsync(run, files[step.FileName], token)).ConfigureAwait(false);
 

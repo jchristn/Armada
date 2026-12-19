@@ -142,6 +142,8 @@ namespace Armada.Server.Mcp
                 Type("artifacts", Names(dates, "missionId", "employeeId"), "artifact"),
                 Type("scratch_workspaces", Names(dates, "status", "missionId", "voyageId", "employeeId"), "scratch_workspace"),
                 Type("propagations", Names(dates, "status", "vesselId", "employeeId", "releaseId"), "propagation"),
+                Type("registries", dates, "registry"),
+                Type("publish_intents", Names(dates, "status", "vesselId", "releaseId"), "publish_intent"),
                 Type("outward_posts", Names(dates, "status", "vesselId", "missionId", "employeeId", "releaseId"), "outward_post"),
                 Type("tool_servers", Names(dates, "status"), "tool_server")
             };

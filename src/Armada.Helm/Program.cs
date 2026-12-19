@@ -1083,8 +1083,33 @@ namespace Armada.Helm
             config.AddBranch("release", releases =>
             {
                 releases.SetDescription("Work with releases");
+                releases.AddCommand<ReleaseListCommand>("list")
+                    .WithDescription("List releases");
+                releases.AddCommand<ReleaseStartCommand>("start")
+                    .WithDescription("Run the release pipeline for a vessel (--dry-run says what it would do and starts nothing)");
+                releases.AddCommand<ReleaseStatusCommand>("status")
+                    .WithDescription("Show the stage of a release and what it waits for");
+                releases.AddCommand<ReleaseApproveCommand>("approve")
+                    .WithDescription("Approve the version or the withdrawal of a release (--reject says no)");
+                releases.AddCommand<ReleaseWithdrawCommand>("withdraw")
+                    .WithDescription("Propose to withdraw a published release; a person decides");
                 releases.AddCommand<ReleaseAuditCommand>("audit")
                     .WithDescription("Show or export who approved, built, verified and published a release");
+            });
+
+            config.AddBranch("registry", registries =>
+            {
+                registries.SetDescription("Manage the package registries that vessels publish to");
+                registries.AddCommand<RegistryListCommand>("list")
+                    .WithDescription("List registries and how their keys stand");
+                registries.AddCommand<RegistryAddCommand>("add")
+                    .WithDescription("Add a registry; its key stays in the vault");
+                registries.AddCommand<RegistryUpdateCommand>("update")
+                    .WithDescription("Change a registry or add a package to it");
+                registries.AddCommand<RegistryRemoveCommand>("remove")
+                    .WithDescription("Remove a registry from Armada; what was published stays");
+                registries.AddCommand<RegistryProbeCommand>("probe")
+                    .WithDescription("Ask a registry about a version, without pushing anything");
             });
 
             config.AddBranch("secret", secrets =>

@@ -308,7 +308,7 @@ namespace Armada.Core.Services.Releases
             try
             {
                 Release? release = await _Database.Releases.ReadAsync(run.ReleaseId).ConfigureAwait(false);
-                List<PublishStep> steps = PublishWorkspace.Plan(run, registry, new List<string> { intent.Id }, null, release?.TagName ?? "v" + run.ApprovedVersion);
+                List<PublishStep> steps = PublishWorkspace.Plan(run, registry, new List<PublishIntent> { intent }, null, release?.TagName ?? "v" + run.ApprovedVersion);
                 await PublishWorkspace.WriteAsync(directory, registry, steps, step => Task.FromResult(files[packages.FindIndex(p => p.FileName == step.FileName)])).ConfigureAwait(false);
                 Dictionary<string, string> environment = new Dictionary<string, string>();
                 if (key != null) environment[RegistryKindRules.For(registry.Kind).KeyVariable] = key;

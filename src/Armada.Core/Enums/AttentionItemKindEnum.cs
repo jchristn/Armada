@@ -42,6 +42,11 @@ namespace Armada.Core.Enums
         Freeze,
 
         /// <summary>A lineage.</summary>
-        Lineage
+        Lineage,
+
+        /// <summary>
+        /// The version or the withdrawal of a release.
+        /// </summary>
+        ReleaseApproval
     }
 }

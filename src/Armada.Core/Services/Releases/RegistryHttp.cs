@@ -34,6 +34,9 @@ namespace Armada.Core.Services.Releases
         private const int _MaxRedirects = 5;
         private readonly ArmadaSettings _Settings;
         private readonly HttpClient _Client;
+        // HttpClient sends a request again by itself when a kept connection closes without an answer. A push must not do
+        // that, so each write gets a connection of its own.
+        private readonly HttpClient _Writer;
 
         #endregion
 
@@ -47,17 +50,8 @@ namespace Armada.Core.Services.Releases
         public RegistryHttp(ArmadaSettings settings)
         {
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
-            SocketsHttpHandler handler = new SocketsHttpHandler
-            {
-                AllowAutoRedirect = false,
-                UseProxy = !settings.Publishing.LoopbackOnly && !settings.HostedMode,
-                UseCookies = false,
-                AutomaticDecompression = DecompressionMethods.All,
-                PooledConnectionLifetime = TimeSpan.FromMinutes(2),
-                ConnectCallback = ConnectAsync
-            };
-            _Client = new HttpClient(handler, true) { Timeout = Timeout.InfiniteTimeSpan };
-            _Client.DefaultRequestHeaders.UserAgent.ParseAdd("Armada");
+            _Client = Create(settings, TimeSpan.FromMinutes(2));
+            _Writer = Create(settings, TimeSpan.Zero);
         }
 
         #endregion
@@ -134,7 +128,7 @@ namespace Armada.Core.Services.Releases
                         if (contentType != null) request.Content.Headers.ContentType = MediaTypeHeaderValue.Parse(contentType);
                     }
 
-                    using HttpResponseMessage response = await _Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token).ConfigureAwait(false);
+                    using HttpResponseMessage response = await (method == HttpMethod.Get || method == HttpMethod.Head ? _Client : _Writer).SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token).ConfigureAwait(false);
                     int status = (int)response.StatusCode;
                     Uri? location = response.Headers.Location == null ? null : response.Headers.Location.IsAbsoluteUri ? response.Headers.Location : new Uri(address, response.Headers.Location);
                     if (status >= 300 && status < 400 && location != null && (method == HttpMethod.Get || method == HttpMethod.Head))
@@ -178,11 +172,28 @@ namespace Armada.Core.Services.Releases
         public void Dispose()
         {
             _Client.Dispose();
+            _Writer.Dispose();
         }
 
         #endregion
 
         #region Private-Methods
+
+        private static HttpClient Create(ArmadaSettings settings, TimeSpan keep)
+        {
+            SocketsHttpHandler handler = new SocketsHttpHandler
+            {
+                AllowAutoRedirect = false,
+                UseProxy = !settings.Publishing.LoopbackOnly && !settings.HostedMode,
+                UseCookies = false,
+                AutomaticDecompression = DecompressionMethods.All,
+                PooledConnectionLifetime = keep,
+                ConnectCallback = (context, token) => ConnectAsync(settings, context, token)
+            };
+            HttpClient client = new HttpClient(handler, true) { Timeout = Timeout.InfiniteTimeSpan };
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("Armada");
+            return client;
+        }
 
         private static async Task<byte[]> ReadAsync(HttpResponseMessage response, CancellationToken token)
         {
@@ -212,11 +223,11 @@ namespace Armada.Core.Services.Releases
         }
 
         // Every connection passes here, redirects included, so the address that is checked is the address that is used.
-        private async ValueTask<Stream> ConnectAsync(SocketsHttpConnectionContext context, CancellationToken token)
+        private static async ValueTask<Stream> ConnectAsync(ArmadaSettings settings, SocketsHttpConnectionContext context, CancellationToken token)
         {
             IPAddress[] addresses = await ResolveAsync(context.DnsEndPoint.Host, token).ConfigureAwait(false);
-            if (_Settings.Publishing.LoopbackOnly && (addresses.Length == 0 || !addresses.All(IPAddress.IsLoopback))) throw new HttpRequestException(LoopbackRefusal(context.DnsEndPoint.Host));
-            if (_Settings.HostedMode && addresses.Any(OutboundUrlGuard.IsBlockedAddress))
+            if (settings.Publishing.LoopbackOnly && (addresses.Length == 0 || !addresses.All(IPAddress.IsLoopback))) throw new HttpRequestException(LoopbackRefusal(context.DnsEndPoint.Host));
+            if (settings.HostedMode && addresses.Any(OutboundUrlGuard.IsBlockedAddress))
                 throw new HttpRequestException("A hosted Admiral opens no connection to " + context.DnsEndPoint.Host + ", which is an internal address.");
             Socket socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
             try

@@ -119,7 +119,7 @@ namespace Armada.Core.Services.Releases
         {
             ArgumentNullException.ThrowIfNull(registry);
             ArgumentNullException.ThrowIfNull(intents);
-            List<ReleasePackage> packages = run.Packages.Where(p => p.RegistryId == registry.Id && intents.Any(i => i.Id == p.PublishIntentId)).OrderBy(p => p.Ordinal).ToList();
+            List<ReleasePackage> packages = run.Packages.Where(p => p.RegistryId == registry.Id && intents.Any(i => i.Id == p.PublishIntentId && !PublishWorkspace.Taken(i, p.FileName))).OrderBy(p => p.Ordinal).ToList();
             string how;
             if (brokered)
             {

@@ -73,7 +73,7 @@ namespace Armada.Server.Mcp
         public string? DecisionId { get; set; }
 
         /// <summary>
-        /// Only the propagations or outward posts of one release.
+        /// Only the publish intents, propagations or outward posts of one release.
         /// </summary>
         public string? ReleaseId { get; set; }
 
