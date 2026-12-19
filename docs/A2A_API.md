@@ -134,6 +134,16 @@ res = httpx.post("https://armada.example.com/a2a/default/judge/message:send",
 task = res.json()["task"]
 ```
 
+### Files and links
+
+A message may hold up to 20 file parts (`raw` with `filename` and `mediaType`) within `a2a.maxMessageBytes`. Each becomes an
+[artifact](ARTIFACTS.md) the employee reads by its id. A file that holds a credential, or passes a storage limit, refuses the
+whole message with `SecretInContent` or `StorageLimitExceeded`, and nothing is kept. A `url` part is shown to the employee as a
+link; Armada does not fetch it.
+
+Files the employee attached to the task come back as `raw` parts of the artifact `result`, after its text. They may take up to
+half of `a2a.maxMessageBytes` together; one that does not fit is named in a text part.
+
 From the CLI:
 
 ```bash

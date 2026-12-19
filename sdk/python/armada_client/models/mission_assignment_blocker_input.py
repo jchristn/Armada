@@ -28,6 +28,7 @@ _WIRE_NAMES = camel_names(
     "DependsOnMissionId",
     "BlockingMissionIds",
     "BlockingMissionCount",
+    "WaitingAheadCount",
     "Captains",
     "CaptainCount",
     "ComputedUtc",
@@ -47,6 +48,7 @@ class MissionAssignmentBlockerInput:
         depends_on_mission_id (None | str | Unset):
         blocking_mission_ids (list[str] | Unset):
         blocking_mission_count (int | Unset):
+        waiting_ahead_count (int | None | Unset):
         captains (list[MissionAssignmentCaptainStatusInput] | Unset):
         captain_count (int | Unset):
         computed_utc (datetime.datetime | Unset):
@@ -61,6 +63,7 @@ class MissionAssignmentBlockerInput:
     depends_on_mission_id: None | str | Unset = UNSET
     blocking_mission_ids: list[str] | Unset = UNSET
     blocking_mission_count: int | Unset = UNSET
+    waiting_ahead_count: int | None | Unset = UNSET
     captains: list[MissionAssignmentCaptainStatusInput] | Unset = UNSET
     captain_count: int | Unset = UNSET
     computed_utc: datetime.datetime | Unset = UNSET
@@ -114,6 +117,12 @@ class MissionAssignmentBlockerInput:
 
         blocking_mission_count = self.blocking_mission_count
 
+        waiting_ahead_count: int | None | Unset
+        if isinstance(self.waiting_ahead_count, Unset):
+            waiting_ahead_count = UNSET
+        else:
+            waiting_ahead_count = self.waiting_ahead_count
+
         captains: list[dict[str, Any]] | Unset = UNSET
         if not isinstance(self.captains, Unset):
             captains = []
@@ -148,6 +157,8 @@ class MissionAssignmentBlockerInput:
             field_dict["BlockingMissionIds"] = blocking_mission_ids
         if blocking_mission_count is not UNSET:
             field_dict["BlockingMissionCount"] = blocking_mission_count
+        if waiting_ahead_count is not UNSET:
+            field_dict["WaitingAheadCount"] = waiting_ahead_count
         if captains is not UNSET:
             field_dict["Captains"] = captains
         if captain_count is not UNSET:
@@ -238,6 +249,15 @@ class MissionAssignmentBlockerInput:
 
         blocking_mission_count = d.pop("BlockingMissionCount", UNSET)
 
+        def _parse_waiting_ahead_count(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        waiting_ahead_count = _parse_waiting_ahead_count(d.pop("WaitingAheadCount", UNSET))
+
         _captains = d.pop("Captains", UNSET)
         captains: list[MissionAssignmentCaptainStatusInput] | Unset = UNSET
         if _captains is not UNSET:
@@ -266,6 +286,7 @@ class MissionAssignmentBlockerInput:
             depends_on_mission_id=depends_on_mission_id,
             blocking_mission_ids=blocking_mission_ids,
             blocking_mission_count=blocking_mission_count,
+            waiting_ahead_count=waiting_ahead_count,
             captains=captains,
             captain_count=captain_count,
             computed_utc=computed_utc,

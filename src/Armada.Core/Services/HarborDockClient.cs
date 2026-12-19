@@ -145,9 +145,38 @@ namespace Armada.Core.Services
             return Harbors.SendDockAsync(harborId, ScratchRequest(operation, null, path), ReclaimTimeoutMs, token);
         }
 
+        /// <summary>
+        /// Ask links from one of a tenant's connected Harbors (AG-6.17).
+        /// </summary>
+        /// <param name="tenantId">Tenant.</param>
+        /// <param name="links">Links.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>What is wrong with each link that did not answer, or one line that says why none was asked.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when links is null.</exception>
+        public async Task<List<string>> CheckLinksAsync(string? tenantId, IReadOnlyCollection<string> links, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(links);
+            List<Harbor> candidates = await Harbors.ListCandidatesAsync(tenantId, false, null, token).ConfigureAwait(false);
+            Harbor? chosen = candidates.FirstOrDefault(h => Harbors.Supports(h.Id, HarborProtocol.LinkCheckCapability));
+            if (chosen == null) return new List<string> { _LinksNotAsked + "no connected Harbor can ask them. Connect a Harbor, or update it" };
+            HarborDockRequest request = new HarborDockRequest { RequestId = Guid.NewGuid().ToString("N"), Operation = HarborDockOperationEnum.CheckLinks, VesselName = "link check", Links = links.ToList() };
+            try
+            {
+                HarborDockResult? result = await Harbors.SendDockAsync(chosen.Id, request, ReclaimTimeoutMs, token).ConfigureAwait(false);
+                if (result?.LinkProblems != null) return result.LinkProblems;
+                return new List<string> { _LinksNotAsked + "Harbor " + chosen.Name + (result == null ? " did not answer" : " answered: " + (result.Message ?? "nothing")) };
+            }
+            catch (InvalidOperationException ex)
+            {
+                return new List<string> { _LinksNotAsked + ex.Message };
+            }
+        }
+
         #endregion
 
         #region Private-Methods
+
+        private const string _LinksNotAsked = "the links could not be checked: ";
 
         private static HarborDockRequest ScratchRequest(HarborDockOperationEnum operation, string? scratchId, string? path)
         {

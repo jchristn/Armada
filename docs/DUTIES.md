@@ -101,7 +101,7 @@ the checks.
 |---|---|
 | `SchemaValid` | No structured result was submitted, or it does not match `ResultSchema` |
 | `ArtifactPresent` | The result names no artifact (`atf_`), or one that does not exist |
-| `LinksResolve` | There is no link, or one of the first 50 does not answer within 15 seconds or answers an error. Only a link the tenant's outbound address policy allows is asked. 401, 403 and 429 count as an answer |
+| `LinksResolve` | There is no link, or one of the first 50 does not answer within 15 seconds or answers an error. Only a link the tenant's outbound address policy allows is asked. 401, 403 and 429 count as an answer. On a hosted Admiral a Harbor of the tenant asks the links |
 | `LengthWithin` | The report's body, or the output, is longer than `Limit` characters |
 
 No check needs a repository. A submission that does not match `ResultSchema` is refused in the submit call. When a finished

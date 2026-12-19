@@ -24,12 +24,18 @@ namespace Armada.Core.Services
         /// <summary>
         /// Most links one result is checked for.
         /// </summary>
-        public const int MaxLinks = 50;
+        public const int MaxLinks = LinkResolver.MaxLinks;
 
         /// <summary>
         /// How long one link may take to answer.
         /// </summary>
         public static readonly TimeSpan LinkTimeout = TimeSpan.FromSeconds(15);
+
+        /// <summary>
+        /// Asks the links on one of the tenant's Harbors and returns what is wrong, on a hosted Admiral, which follows no link
+        /// of a tenant's work itself (AG-6.17). Null elsewhere.
+        /// </summary>
+        internal Func<string?, IReadOnlyCollection<string>, CancellationToken, Task<List<string>>>? HostedHarbors { get; init; } = null;
 
         #endregion
 
@@ -165,7 +171,7 @@ namespace Armada.Core.Services
 
         private async Task CheckLinksAsync(Mission mission, List<string> links, List<string> problems, CancellationToken token)
         {
-            if (_Outbound == null)
+            if (_Outbound == null && HostedHarbors == null)
             {
                 _Logging.Debug(_Header + "mission " + mission.Id + ": LinksResolve is left out; this Admiral has no outbound policy");
                 return;
@@ -177,32 +183,13 @@ namespace Armada.Core.Services
                 return;
             }
 
-            string?[] answers = await Task.WhenAll(links.Select(link => ResolveAsync(mission.TenantId, link, token))).ConfigureAwait(false);
-            problems.AddRange(answers.Where(a => a != null).Select(a => a!));
-        }
+            if (HostedHarbors != null)
+            {
+                problems.AddRange(await HostedHarbors(mission.TenantId, links, token).ConfigureAwait(false));
+                return;
+            }
 
-        private async Task<string?> ResolveAsync(string? tenantId, string link, CancellationToken token)
-        {
-            if (!StageSubmissionNoCodeChecks.IsLink(link)) return "\"" + link + "\" is not an http or https link";
-            try
-            {
-                using (CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(token))
-                {
-                    timeout.CancelAfter(LinkTimeout);
-                    int status = await AskAsync(tenantId, HttpMethod.Head, link, timeout.Token).ConfigureAwait(false);
-                    // Servers that do not answer HEAD are asked again with GET. A login wall says the page exists.
-                    if (status == 405 || status == 501 || status == 404 || status == 403) status = await AskAsync(tenantId, HttpMethod.Get, link, timeout.Token).ConfigureAwait(false);
-                    return status < 400 || status == 401 || status == 403 || status == 429 ? null : "the link " + link + " answered " + status;
-                }
-            }
-            catch (OperationCanceledException) when (!token.IsCancellationRequested)
-            {
-                return "the link " + link + " did not answer within " + (int)LinkTimeout.TotalSeconds + " seconds";
-            }
-            catch (Exception ex) when (ex is HttpRequestException || ex is OutboundUrlRefusedException || ex is InvalidOperationException || ex is ArgumentException || ex is System.IO.IOException)
-            {
-                return "the link " + link + " did not answer: " + ex.Message;
-            }
+            problems.AddRange(await LinkResolver.CheckAsync(links, (method, link, ct) => AskAsync(mission.TenantId, method, link, ct), token).ConfigureAwait(false));
         }
 
         private async Task<int> AskAsync(string? tenantId, HttpMethod method, string link, CancellationToken token)

@@ -21,6 +21,10 @@ The prompt of a Plan stage lists the employees a slice can name, with their duti
 for a captain that gets the Lean or Compact prompt. It is left out while there are only built-in employees without
 envelopes.
 
+A slice that has an estimate and names no employee, captain or tier is given the cheapest ones that can do it: the lowest
+tier at which an employee that holds the duty has an envelope that fits. The report marks such a tier with `TierFromEnvelope`.
+An employee with no envelope, or a slice with no estimate, is left to routing as before.
+
 ## Envelopes
 
 An envelope is the largest task an employee does reliably: files changed, steps, context tokens the task needs, and the

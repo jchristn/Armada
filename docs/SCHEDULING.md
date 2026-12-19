@@ -64,7 +64,8 @@ Every mission has a **priority** field -- an integer that defaults to **100**. L
 Pending missions of one priority take turns by **lineage root** (2.0.0): the first waiting mission of each root, then the
 second of each, and so on, with roots and the missions inside a root in creation order. A voyage or a mission outside a
 lineage is its own root. One executive that queues a hundred missions therefore does not hold back another's first. Turns of
-employees are admitted before missions.
+employees are admitted before missions. A mission that waits for a captain or a free place says how many are tried before it
+(`AssignmentBlocker.WaitingAheadCount`).
 
 ### Example
 

@@ -45,6 +45,10 @@ namespace Armada.Core.Harbor
         /// Report the bytes under the scratch workspace directory at WorktreePath (AG-6.28).
         /// </summary>
         [EnumMember(Value = "MeasureScratch")]
-        MeasureScratch
+        MeasureScratch,
+
+        /// <summary>Ask whether links answer (HarborProtocol.LinkCheckCapability).</summary>
+        [EnumMember(Value = "CheckLinks")]
+        CheckLinks
     }
 }

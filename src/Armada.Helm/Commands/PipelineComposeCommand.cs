@@ -49,10 +49,11 @@ namespace Armada.Helm.Commands
                 return answer.Valid ? 0 : 1;
             }
 
-            foreach (PipelineCompositionFinding finding in answer.Findings) AnsiConsole.WriteLine(finding.Rule + ": " + finding.Message);
+            foreach (PipelineCompositionFinding finding in answer.Findings) HelmConsole.Error.MarkupLine("[red]" + Markup.Escape(finding.Rule + ": " + finding.Message) + "[/]");
             if (answer.Stored && answer.Pipeline != null)
                 AnsiConsole.MarkupLine("[green]Composed.[/] Dispatch one voyage with the pipeline id " + Markup.Escape(answer.Pipeline.Id) + ".");
             else if (answer.Valid) AnsiConsole.WriteLine("The stages pass the composition policy. Nothing was stored.");
+            else HelmConsole.Error.WriteLine("Nothing was stored. Change the stages and run it again.");
             return answer.Valid ? 0 : 1;
         }
 

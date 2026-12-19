@@ -419,6 +419,14 @@ Admiral -> dock       { requestId, operation: "MeasureScratch"|"ReclaimScratch",
 Harbor  -> dockResult { requestId, success, message, worktreePath, bytesUsed }
 ```
 
+Link checks (2.0.0; only with a Harbor that advertises the `harbor-link-checks` capability). A hosted Admiral follows no link
+that a tenant's agent wrote, so a Harbor of the tenant asks them. It refuses loopback, private and link-local addresses:
+
+```
+Admiral -> dock       { requestId, operation: "CheckLinks", links: [...] }
+Harbor  -> dockResult { requestId, success, linkProblems: [...] }
+```
+
 `dockName` is the workspace's id. The Harbor makes the directory in the `scratch` folder of its docks folder and returns the
 path, and it measures and removes only inside that folder. Files an agent makes there reach the Admiral as artifacts over
 HTTPS, not over the link.

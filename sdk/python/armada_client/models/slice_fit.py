@@ -25,6 +25,7 @@ _WIRE_NAMES = camel_names(
     "Slice",
     "Duty",
     "ChosenBy",
+    "TierFromEnvelope",
     "Limit",
     "Result",
     "Reasons",
@@ -46,6 +47,7 @@ class SliceFit:
         slice_ (int):
         duty (DutyEnum):
         chosen_by (SliceChoiceSourceEnum):
+        tier_from_envelope (bool):
         limit (SliceLimit):
         result (SliceFitResultEnum):
         reasons (list[str]):
@@ -62,6 +64,7 @@ class SliceFit:
     slice_: int
     duty: DutyEnum
     chosen_by: SliceChoiceSourceEnum
+    tier_from_envelope: bool
     limit: SliceLimit
     result: SliceFitResultEnum
     reasons: list[str]
@@ -84,6 +87,8 @@ class SliceFit:
         duty = self.duty.value
 
         chosen_by = self.chosen_by.value
+
+        tier_from_envelope = self.tier_from_envelope
 
         limit = self.limit.to_dict()
 
@@ -148,6 +153,7 @@ class SliceFit:
                 "Slice": slice_,
                 "Duty": duty,
                 "ChosenBy": chosen_by,
+                "TierFromEnvelope": tier_from_envelope,
                 "Limit": limit,
                 "Result": result,
                 "Reasons": reasons,
@@ -183,6 +189,8 @@ class SliceFit:
         duty = DutyEnum(d.pop("Duty"))
 
         chosen_by = SliceChoiceSourceEnum(d.pop("ChosenBy"))
+
+        tier_from_envelope = d.pop("TierFromEnvelope")
 
         limit = SliceLimit.from_dict(d.pop("Limit"))
 
@@ -283,6 +291,7 @@ class SliceFit:
             slice_=slice_,
             duty=duty,
             chosen_by=chosen_by,
+            tier_from_envelope=tier_from_envelope,
             limit=limit,
             result=result,
             reasons=reasons,

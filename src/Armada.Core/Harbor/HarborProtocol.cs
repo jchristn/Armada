@@ -40,6 +40,12 @@ namespace Armada.Core.Harbor
         /// </summary>
         public static readonly string ScratchCapability = "harbor-scratch";
 
+        /// <summary>
+        /// Capability a Harbor advertises when it asks whether links answer (AG-6.17). A hosted Admiral follows no link of a
+        /// tenant's work itself, so it sends the LinksResolve output check to a Harbor that advertises this.
+        /// </summary>
+        public static readonly string LinkCheckCapability = "harbor-link-checks";
+
         /// <summary>Harbor enforces inference endpoint generation and tool restrictions.</summary>
         public const string InferencePolicyCapability = "api-inference-policy-v1";
 

@@ -70,8 +70,10 @@ copied. The workspace's `Note` says so.
 | `Mission` | `scratch.retentionDays` (default 7) after its lineage closes |
 | `Persistent` | Only when somebody cleans it |
 
-`scratch.maxBytes` (default 1 GiB) is the size one workspace should stay under. It is measured when a mission ends; the
-Admiral logs a warning over it, and `armada doctor` warns under **Scratch Storage** from 80 percent of a limit.
+`scratch.maxBytes` (default 1 GiB) is the size one workspace should stay under. It is measured when a mission ends: the
+Admiral logs a warning over it, and `armada doctor` warns under **Scratch Storage** from 80 percent of a limit. A workspace
+over its size takes no further mission: the next one is refused with `StorageLimitExceeded` until files are removed or the
+workspace is cleaned.
 
 ```bash
 armada scratch list
@@ -100,3 +102,6 @@ The hosting operator's machine runs nobody's files, so a Scratch or None mission
 connected and can hold scratch workspaces. A Harbor that is too old to do so is named in the wait reason. The Harbor reports
 how much space each workspace uses, and the tenant's plan may cap the total (`MaxScratchStorageBytes`): past it no new
 workspace is made, with the code `StorageLimitExceeded`.
+
+The Admiral also follows no link that a tenant's agent wrote. The output check `LinksResolve` ([DUTIES.md](DUTIES.md)) runs on
+one of the tenant's Harbors, and fails with "the links could not be checked" when none is connected.

@@ -255,7 +255,12 @@ namespace Test.Shared.Suites.Services
             await f.Service.CleanAsync(Person("usr_a"), workspace.Id).ConfigureAwait(false);
             AssertFalse(Directory.Exists(workspace.Path!));
 
+            List<string> links = await f.Service.Harbors.CheckLinksAsync(Constants.DefaultTenantId, new List<string> { "http://127.0.0.1:1/internal", "file:///etc/hosts" }).ConfigureAwait(false);
+            AssertEqual(2, links.Count, "a hosted Admiral asks links on the Harbor, which refuses its own network: " + String.Join("; ", links));
+            AssertContains("http://127.0.0.1:1/internal did not answer", links[0]);
+
             await harbor.DisconnectAsync().ConfigureAwait(false);
+            AssertContains("no connected Harbor", String.Join("; ", await f.Service.Harbors.CheckLinksAsync(Constants.DefaultTenantId, new List<string> { "https://example.com" }).ConfigureAwait(false)));
             AssertTrue((await f.Service.ResolvePlacementAsync(await f.MissionAsync().ConfigureAwait(false)).ConfigureAwait(false)).Wait, "without the Harbor it waits");
         }
 

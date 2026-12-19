@@ -4120,7 +4120,9 @@ captain that the employee that asked for it may use can take it), `DispatchParal
 work runs as much as its Dispatch authority allows), `LoginSignedOut` or `AllowanceExhausted` (the captain's
 login must sign in again, or has used up its allowance; only turns wait with these two); `Summary` is an English sentence;
 `UntilUtc` is when it clears on its own (for example when the only captain's quarantine ends); `DependsOnMissionId` and
-`BlockingMissionIds` name the missions it waits for (the first 25; `BlockingMissionCount` is the full count); and
+`BlockingMissionIds` name the missions it waits for (the first 25; `BlockingMissionCount` is the full count);
+`WaitingAheadCount` (2.0.0) is how many ready missions of the tenant are tried before it when it waits for a free captain or a
+free place, and null for other reasons; and
 `Captains` lists what each captain in the tenant is doing (the first 25 by name; `CaptainCount` is the full count:
 `State`, `Detail`, and the `MissionId`, `ObjectiveId`, or
 `QuarantineUntilUtc` and `QuarantineReason` that hold it). The field is absent for other statuses and in list responses.
@@ -4143,6 +4145,7 @@ when the captain is not running and in list responses; the `mission.activity` We
   "DependsOnMissionId": null,
   "BlockingMissionIds": [],
   "BlockingMissionCount": 0,
+  "WaitingAheadCount": null,
   "CaptainCount": 1,
   "Captains": [
     { "CaptainId": "cpt_abc", "CaptainName": "Setup Captain", "State": "Working", "Detail": "working on mission 'Add retries'", "MissionId": "msn_abc" }

@@ -48,7 +48,7 @@ namespace Armada.Helm.Commands
             Table table = new Table().AddColumns("Slice", "Title", "Employee", "On", "Estimate", "Fit");
             foreach (SliceFit slice in report.Slices)
             {
-                string on = slice.CaptainTarget != null ? CaptainTargetText.Describe(slice.CaptainTarget) : slice.Tier.HasValue ? slice.Tier.Value + " or above" : "any captain";
+                string on = slice.CaptainTarget != null ? CaptainTargetText.Describe(slice.CaptainTarget) : slice.Tier.HasValue ? slice.Tier.Value + " or above" + (slice.TierFromEnvelope ? " (cheapest that fits)" : "") : "any captain";
                 string estimate = slice.Estimate == null ? "-" : EnvelopeScopes.DescribeLimits(slice.Estimate.Files, slice.Estimate.Steps, slice.Estimate.ContextTokens);
                 table.AddRow(slice.Slice.ToString(), Markup.Escape(slice.Title ?? ""), Markup.Escape(slice.EmployeeName ?? "(the stage's employee)"), Markup.Escape(on), Markup.Escape(estimate), slice.Result.ToString());
             }

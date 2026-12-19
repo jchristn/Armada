@@ -1,5 +1,7 @@
 namespace Armada.Core.Harbor
 {
+    using System.Collections.Generic;
+
     /// <summary>
     /// Server-to-Harbor request to resolve, create, or remove a mission dock (git worktree) on the Harbor host. The
     /// Harbor owns where repositories and docks live on its machine: it maps the vessel to a checkout (its settings) or
@@ -59,6 +61,11 @@ namespace Armada.Core.Harbor
         /// The repository the worktree belongs to, on the Harbor host (Reclaim), so its worktree list can be pruned.
         /// </summary>
         public string? RepositoryPath { get; set; } = null;
+
+        /// <summary>
+        /// Links to ask (CheckLinks), or null.
+        /// </summary>
+        public List<string>? Links { get; set; } = null;
 
         #endregion
     }

@@ -1,5 +1,7 @@
 namespace Armada.Core.Harbor
 {
+    using System.Collections.Generic;
+
     /// <summary>
     /// Harbor-to-server reply to a <see cref="HarborDockRequest"/>.
     /// </summary>
@@ -54,6 +56,11 @@ namespace Armada.Core.Harbor
         /// Bytes under a scratch workspace (ProvisionScratch and MeasureScratch), or null.
         /// </summary>
         public long? BytesUsed { get; set; } = null;
+
+        /// <summary>
+        /// What is wrong with each link that did not answer (CheckLinks), empty when all did, or null.
+        /// </summary>
+        public List<string>? LinkProblems { get; set; } = null;
 
         #endregion
     }

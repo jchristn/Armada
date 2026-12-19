@@ -353,7 +353,16 @@ namespace Armada.Core.Services
 
         private void BuildOutputChecks()
         {
-            _Context.StageOutputCheckRunner = new StageOutputCheckRunner(_Database, _Logging, _OutboundPolicy, _ArtifactLookup);
+            _Context.StageOutputCheckRunner = new StageOutputCheckRunner(_Database, _Logging, _OutboundPolicy, _ArtifactLookup)
+            {
+                HostedHarbors = !_Settings.HostedMode ? null : async (tenantId, links, token) =>
+                {
+                    HarborDockClient? harbors = _Context.ScratchWorkspaces.Harbors;
+                    return harbors == null
+                        ? new List<string> { "the links could not be checked: this Admiral is hosted and takes no Harbor connections" }
+                        : await harbors.CheckLinksAsync(tenantId, links, token).ConfigureAwait(false);
+                }
+            };
         }
 
         private void BuildServices()

@@ -38,6 +38,12 @@ those attached to it, in its instructions: the id, name, type and size of each, 
 A run reads the artifacts of its own lineage and those attached to its mission. It can attach one only within its lineage, so
 one agent cannot put content in front of another that it does not work with.
 
+## Files over A2A
+
+A file part of a message to an employee ([A2A_API.md](A2A_API.md)) is stored as an artifact with the origin `A2A`, under the
+same scan and limits, and the employee is told its id. A run sends a file back by attaching an artifact to the task it does:
+`put_artifact` with `attachTo` `A2AFilePart` and the task's id (`tsk_`) as `attachToId`. A run can attach to no other task.
+
 ## What is refused
 
 | Code | Status | When |
