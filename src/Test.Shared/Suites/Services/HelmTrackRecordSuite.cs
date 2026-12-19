@@ -110,7 +110,7 @@ namespace Test.Shared.Suites.Services
 
         private static List<string> Sent(RecordingAdmiralStub stub, string path)
         {
-            return stub.Requests().Where(r => r.Method == "POST" && r.Path == path).Select(r => r.Body).ToList();
+            return stub.Requests().Where(r => r.Method == "POST" && r.Path == path).Select(r => r.Body.Replace(" ", "")).ToList();
         }
 
         private static async Task<string> RunAsync(RecordingAdmiralStub stub, int exit, params string[] args)

@@ -76,7 +76,7 @@ group starts collapsed, and tapping its heading (or **Expand all**) shows its re
 Specify, Build, Test, Judge), and it decides what the stage has to hand in. An employee opens with a **Summary** (who
 hired it and when, or that it is built into Armada; its direct reports and the size of its team; **Incoming**, how many
 items wait for it in its inbox; **Talk**, which opens a
-conversation with it and answers while you wait; and **Leave a message**, a note it reads at its next run), then **Overview** (manager, direct reports, state), **Definition** (duties,
+conversation with it and answers while you wait; and **Leave a message**, a note it reads at its next run), its **Track record** (how many planted defects it found, how many clean changes it stopped by mistake and how many findings held up, each with its counts and likely range; read only), then **Overview** (manager, direct reports, state), **Definition** (duties,
 prompt, captain priorities, tier-up ladder, constraints) and **History**: its revisions, newest first, each with who
 wrote it (and the person who asked, if one did), why, what it changed, and the definition it holds; an administrator can restore an older one, which writes a new revision. An
 employee is retired, never deleted: **Retire** shows the work, reports and permissions that stop with it, and asks who

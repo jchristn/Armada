@@ -6489,6 +6489,14 @@
     },
     {
       "kind": "api",
+      "key": "runReviewerBattery",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-7.15",
+      "notes": "The app shows the track record read only; a measurement uses the allowance of real captains and is started on the dashboard, in the TUI or with the CLI"
+    },
+    {
+      "kind": "api",
       "key": "runVesselCleanup",
       "status": "not-applicable",
       "mobile": "",
@@ -8102,6 +8110,14 @@
       "mobile": "src/screens/system/ServerSettingsTab.tsx",
       "workstream": "W4.4",
       "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.verification",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-7.15",
+      "notes": "Minimum for reviewers per tier: an administrator's routing rule, edited on the dashboard Server page, in the TUI or with the CLI"
     },
     {
       "kind": "setting",

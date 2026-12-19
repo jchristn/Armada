@@ -163,7 +163,9 @@ Battery Packs and Battery Runs (`/captains?tab=profiles`, `tab=reliability`, `ta
 the models as served; a profile opens at `/model-profiles/{id}` with the trail
 `Dashboard > Captains > Model Profiles > {model}`.
 Reliability shows completion, failures, repairs, tier-ups and the `Unclassified` rate per model and employee, with
-the latest gate report, and Battery Runs lists evaluation and gate runs with a Cancel action. The TUI has the same three
+the latest gate report, and Battery Runs lists evaluation and gate runs with a Cancel action. Measure the reviewers there
+(or Measure it under Track record on an employee's Overview) shows what would run and roughly what it uses, then starts it.
+Minimum for Reviewers on the Server page is empty until a person fills it. The TUI has the same three
 tabs and the mobile app has Model Profiles; their parity manifests track what each surface covers.
 
 ## Runtime logins

@@ -33,7 +33,7 @@ Client contract version: `2.0` (reported as `ContractVersion` by
 | WebSocket endpoints | 2 | 1 |
 | WebSocket commands | 691 | 0 |
 | WebSocket event types | 107 | 0 |
-| CLI commands | 302 | 0 |
+| CLI commands | 304 | 0 |
 | Settings keys | 555 | 12 |
 | A2A protocol endpoints | 15 | 0 |
 
@@ -1449,7 +1449,9 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada backlog show` | `<backlog>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada backlog update` | `<backlog>*` | `--acceptance`, `--backlog-state`, `--blocked-by`, `--category`, `--constraint`, `--continuation-token`, `--description\|-d`, `--due-utc`, `--effort`, `--evidence`, `--fleet`, `--json`, `--kind`, `--max-results`, `--non-goal`, `--owner`, `--parent`, `--pipeline`, `--priority`, `--profile`, `--rank`, `--server`, `--skip`, `--status`, `--summary`, `--tag`, `--target-version`, `--title\|-t`, `--token`, `--verbose`, `--vessel` |
 | `armada battery cancel` | `<run>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada battery minimum` |  | `--continuation-token`, `--economy`, `--json`, `--max-results`, `--premium`, `--profile`, `--server`, `--skip`, `--standard`, `--token`, `--verbose` |
 | `armada battery report` | `<report>` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada battery reviewers` |  | `--captain`, `--continuation-token`, `--dry-run`, `--employee`, `--json`, `--max-results`, `--profile`, `--runs`, `--server`, `--skip`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada battery runs` |  | `--captain`, `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--status`, `--token`, `--verbose` |
 | `armada blackbox backfill` |  | `--continuation-token`, `--json`, `--max`, `--max-results`, `--profile`, `--server`, `--since`, `--skip`, `--token`, `--verbose` |
 | `armada blackbox bundle` |  | `--before`, `--captain`, `--continuation-token`, `--fingerprint`, `--format`, `--json`, `--kind`, `--max`, `--max-results`, `--mission`, `--output\|-o`, `--phase`, `--pinned`, `--profile`, `--redact-hosts`, `--resolution`, `--server`, `--since`, `--skip`, `--step`, `--token`, `--triage`, `--verbose`, `--vessel`, `--voyage` |

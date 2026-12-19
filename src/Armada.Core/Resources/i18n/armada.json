@@ -18161,7 +18161,8 @@
         "Nothing can run: no captain is named for this employee. Choose a captain.": "No se puede ejecutar nada: este empleado no tiene ningún capitán indicado. Elige un capitán.",
         "Start this measurement?": "¿Iniciar esta medición?",
         "Uses no captain by name, so it is left out.": "No usa ningún capitán por su nombre, así que queda fuera.",
-        "0 to 100 percent, or empty for none.": "De 0 a 100 por ciento, o vacío para ninguno."
+        "0 to 100 percent, or empty for none.": "De 0 a 100 por ciento, o vacío para ninguno.",
+        "Clean changes stopped": "Cambios limpios detenidos"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -35790,7 +35791,8 @@
         "Nothing can run: no captain is named for this employee. Choose a captain.": "没有可运行的内容：这位员工没有指定队长。请选择一位队长。",
         "Start this measurement?": "开始此次测量？",
         "Uses no captain by name, so it is left out.": "它没有指定队长，因此不包括在内。",
-        "0 to 100 percent, or empty for none.": "0 到 100%，留空表示没有。"
+        "0 to 100 percent, or empty for none.": "0 到 100%，留空表示没有。",
+        "Clean changes stopped": "误拦的更改"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -53390,7 +53392,8 @@
         "Nothing can run: no captain is named for this employee. Choose a captain.": "沒有可執行的內容：這位員工沒有指定隊長。請選擇一位隊長。",
         "Start this measurement?": "開始此次量測？",
         "Uses no captain by name, so it is left out.": "它沒有指定隊長，因此不包括在內。",
-        "0 to 100 percent, or empty for none.": "0 到 100%，留空表示沒有。"
+        "0 to 100 percent, or empty for none.": "0 到 100%，留空表示沒有。",
+        "Clean changes stopped": "誤攔的變更"
       },
       "sections": {}
     },
@@ -70971,7 +70974,8 @@
         "Nothing can run: no captain is named for this employee. Choose a captain.": "冇嘢可以行：呢個員工冇指定隊長。請揀一個隊長。",
         "Start this measurement?": "開始呢次量度？",
         "Uses no captain by name, so it is left out.": "佢冇指定隊長，所以唔計佢。",
-        "0 to 100 percent, or empty for none.": "0 到 100%，留空即係冇。"
+        "0 to 100 percent, or empty for none.": "0 到 100%，留空即係冇。",
+        "Clean changes stopped": "攔錯咗嘅更改"
       },
       "sections": {}
     },
@@ -88559,7 +88563,8 @@
         "Nothing can run: no captain is named for this employee. Choose a captain.": "実行できるものがありません。この従業員にはキャプテンが指定されていません。キャプテンを選んでください。",
         "Start this measurement?": "この測定を開始しますか?",
         "Uses no captain by name, so it is left out.": "キャプテンが指定されていないため、対象外です。",
-        "0 to 100 percent, or empty for none.": "0 から 100 パーセント。なしの場合は空にします。"
+        "0 to 100 percent, or empty for none.": "0 から 100 パーセント。なしの場合は空にします。",
+        "Clean changes stopped": "誤って止めた変更"
       },
       "sections": {}
     },
@@ -106142,7 +106147,8 @@
         "Nothing can run: no captain is named for this employee. Choose a captain.": "Nichts kann laufen: Für diesen Mitarbeiter ist kein Kapitän genannt. Wähle einen Kapitän.",
         "Start this measurement?": "Diese Messung starten?",
         "Uses no captain by name, so it is left out.": "Nutzt keinen namentlich genannten Kapitän und bleibt daher außen vor.",
-        "0 to 100 percent, or empty for none.": "0 bis 100 Prozent, oder leer für keinen."
+        "0 to 100 percent, or empty for none.": "0 bis 100 Prozent, oder leer für keinen.",
+        "Clean changes stopped": "Fehlerfreie gestoppt"
       },
       "sections": {}
     },
@@ -123725,7 +123731,8 @@
         "Nothing can run: no captain is named for this employee. Choose a captain.": "Rien ne peut s'exécuter : aucun capitaine n'est nommé pour cet employé. Choisissez un capitaine.",
         "Start this measurement?": "Démarrer cette mesure ?",
         "Uses no captain by name, so it is left out.": "N'utilise aucun capitaine nommé, il est donc laissé de côté.",
-        "0 to 100 percent, or empty for none.": "De 0 à 100 pour cent, ou vide pour aucun."
+        "0 to 100 percent, or empty for none.": "De 0 à 100 pour cent, ou vide pour aucun.",
+        "Clean changes stopped": "Sans défaut, arrêtées"
       },
       "sections": {}
     },
@@ -141308,7 +141315,8 @@
         "Nothing can run: no captain is named for this employee. Choose a captain.": "Non si può eseguire nulla: per questo dipendente non è indicato alcun capitano. Scegli un capitano.",
         "Start this measurement?": "Avviare questa misurazione?",
         "Uses no captain by name, so it is left out.": "Non usa alcun capitano per nome, quindi è escluso.",
-        "0 to 100 percent, or empty for none.": "Da 0 a 100 per cento, o vuoto per nessuno."
+        "0 to 100 percent, or empty for none.": "Da 0 a 100 per cento, o vuoto per nessuno.",
+        "Clean changes stopped": "Pulite ma fermate"
       },
       "sections": {}
     }

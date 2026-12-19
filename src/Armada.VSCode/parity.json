@@ -6385,6 +6385,14 @@
     },
     {
       "kind": "api",
+      "key": "runReviewerBattery",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": "Dashboard Battery Runs and employee pages in editor tabs; the extension's own page shows the track record read only"
+    },
+    {
+      "kind": "api",
       "key": "runVesselCleanup",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -7998,6 +8006,14 @@
       "surface": "view:armadaNav",
       "milestone": "V6",
       "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.verification",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V6",
+      "notes": "Minimum for Reviewers section of the embedded Server page"
     },
     {
       "kind": "setting",

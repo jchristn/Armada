@@ -6543,6 +6543,14 @@
     },
     {
       "kind": "api",
+      "key": "runReviewerBattery",
+      "status": "implemented",
+      "tui": "ArmadaClient.Battery.RunReviewersAsync",
+      "workstream": "W0.2",
+      "notes": "Reliability (1.5.0)"
+    },
+    {
+      "kind": "api",
       "key": "runVesselCleanup",
       "status": "implemented",
       "tui": "ArmadaClient.Vessels.RunCleanupAsync",
@@ -8180,6 +8188,14 @@
       "tui": "ServerSettingsScreen",
       "workstream": "W7.7",
       "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.verification",
+      "status": "implemented",
+      "tui": "ServerSettingsScreen",
+      "workstream": "AG-7.15",
+      "notes": "Minimum for Reviewers section, one percent per tier, empty for none"
     },
     {
       "kind": "setting",

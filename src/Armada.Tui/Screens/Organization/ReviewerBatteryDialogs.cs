@@ -58,7 +58,7 @@ namespace Armada.Tui.Screens.Organization
         private void Choose(Employee? employee, IReadOnlyList<Captain> captains, Action? started)
         {
             FormView form = new FormView();
-            SelectField<string> captain = form.AddField("Captain", new SelectField<string> { ModalHost = _Context.Modals, PickerTitle = "Captain" }, "A result holds for one captain and its model. Choose a captain to measure only that one.");
+            SelectField<string> captain = form.AddField("Captain", new SelectField<string> { ModalHost = _Context.Modals, PickerTitle = "Captain" });
             List<SelectOption<string>> options = new List<SelectOption<string>> { new SelectOption<string>("", _Context.Loc.T(employee == null ? "The captains they use" : "The captains it uses")) };
             options.AddRange(captains.OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).Select(c => new SelectOption<string>(c.Id, c.Name)));
             captain.Options = options;
@@ -68,9 +68,10 @@ namespace Armada.Tui.Screens.Organization
             form.Scope.FocusFirst();
             ReviewerBatteryRequest request = new ReviewerBatteryRequest();
             ReviewerBatteryResult? plan = null;
-            FormModal modal = new FormModal("Measure the reviewers", form, _Context, "Show What Runs")
+            FormModal modal = new FormModal(employee == null ? "Measure the reviewers" : _Context.Loc.T("Measure {{name}}", LocalizationArgs.Of("name", employee.Name)), form, _Context, "Show What Runs")
             {
-                Intro = (employee == null ? "" : employee.Name + "\n") + _Context.Loc.T("Each reviewer checks the same changes, some with planted defects and some clean. Armada counts what it finds and what it stops by mistake.")
+                Intro = _Context.Loc.T("Each reviewer checks the same changes, some with planted defects and some clean. Armada counts what it finds and what it stops by mistake.")
+                    + " " + _Context.Loc.T("A result holds for one captain and its model. Choose a captain to measure only that one.")
             };
             modal.SubmitAsync = async () =>
             {

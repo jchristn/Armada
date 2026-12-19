@@ -120,7 +120,7 @@ namespace Armada.Tui.Screens.Organization
             string name = _Captains.TryGetValue(row.CaptainId, out string? known) ? known : row.CaptainId;
             View.Link("Captain", name + ", " + (TrackRecordWords.Model(row.ModelIdentity) ?? T("Default model")), () => _Context.Navigate("/captains/" + Uri.EscapeDataString(row.CaptainId)));
             View.Row("Planted defects found", Rate(row.DetectionRate));
-            View.Row("Clean changes stopped by mistake", Rate(row.FalsePositiveRate));
+            View.Row("Clean changes stopped", Rate(row.FalsePositiveRate));
             View.Row("Measured", EntityUi.When(_Context, row.LastReviewUtc) + ", " + T(earlier ? "Earlier definition" : "Definition in use"), t => earlier ? t.Warning : t.Text);
             if (row.Unreviewed > 0) View.Row("", _Context.Loc.T("Changes without an answer: {{count}}. They count in neither number.", LocalizationArgs.Of("count", _Context.Loc.FormatNumber(row.Unreviewed))), t => t.Muted);
         }
