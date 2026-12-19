@@ -597,6 +597,7 @@ namespace Test.Shared.Suites.Services
                 return Task.FromResult(entry);
             }
             public Task ProcessQueueAsync(CancellationToken token = default) => Task.CompletedTask;
+            public Task ProcessQueueAsync(string? tenantId, CancellationToken token = default) => Task.CompletedTask;
             public Task CancelAsync(string entryId, string? tenantId = null, CancellationToken token = default) => Task.CompletedTask;
             public Task<List<MergeEntry>> ListAsync(string? tenantId = null, CancellationToken token = default) => Task.FromResult(new List<MergeEntry>());
             public Task<MergeEntry?> ProcessSingleAsync(string entryId, string? tenantId = null, CancellationToken token = default) => Task.FromResult<MergeEntry?>(null);

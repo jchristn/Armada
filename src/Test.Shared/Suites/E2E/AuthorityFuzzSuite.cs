@@ -355,7 +355,10 @@ namespace Test.Shared.Suites.E2E
                 if (requirement.ActionClass == ToolActionClassEnum.Read) continue;
                 AssertTrue(requirement.Authority.HasValue, "an act that no kind covers ran: " + context);
                 AssertTrue(grantor.IsTenantAdmin || requirement.Authority != AuthorityKindEnum.Dispatch, "the grantor had lost the right: " + context);
-                List<AuthorityItem> held = granted.Where(i => i.EmployeeId == self.Id && i.Kind == requirement.Authority).ToList();
+
+                // A standing order of somebody below is their setup, so it takes Retune. SetStandingOrders is for one's own.
+                AuthorityKindEnum? needed = requirement.ResourceType == "StandingOrder" && target != self ? AuthorityKindEnum.Retune : requirement.Authority;
+                List<AuthorityItem> held = granted.Where(i => i.EmployeeId == self.Id && i.Kind == needed).ToList();
                 AssertTrue(held.Count > 0, "nothing was granted: " + context);
                 if (_Dispatching.Contains(tool))
                     AssertTrue(held.Any(i => i.Scopes.Any(s => s.Value == "*" || s.Value == vessel)), "out of scope: " + context);

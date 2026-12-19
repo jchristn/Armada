@@ -508,6 +508,22 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(MergeStatusEnum.Cancelled, (await queue.GetAsync(entry.Id))!.Status);
                 AssertEqual(before, repos.OriginHead("main"));
             }));
+            cases.Add(CaseAsync("one_tenant_pass", "A pass that a tenant asks for leaves the entries of every other tenant queued", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();
+                MergeQueueRepoSet repos = MergeQueueRepoSet.Create();
+                repos.PushBranch("feature/theirs", "theirs.txt", "theirs\n");
+                string before = repos.OriginHead("main");
+                MergeQueueService queue = CreateQueue(testDb.Driver);
+                MergeEntry entry = await EnqueueAsync(queue, testDb.Driver, repos, "feature/theirs", null, "passing check");
+                await queue.ProcessQueueAsync("ten_somebody_else");
+                AssertEqual(MergeStatusEnum.Queued, (await queue.GetAsync(entry.Id))!.Status);
+                AssertEqual(before, repos.OriginHead("main"));
+                string? own = (await queue.GetAsync(entry.Id))!.TenantId;
+                AssertTrue(!String.IsNullOrEmpty(own), "the entry has a tenant");
+                await queue.ProcessQueueAsync(own);
+                AssertEqual(MergeStatusEnum.Landed, (await queue.GetAsync(entry.Id))!.Status);
+            }));
             cases.Add(CaseAsync("stale_queue_update", "A stale processing result cannot replace a newer merge-entry version", TestTags.Negative, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();

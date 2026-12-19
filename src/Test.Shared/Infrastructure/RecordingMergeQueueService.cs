@@ -34,6 +34,9 @@ namespace Test.Shared.Infrastructure
         public Task ProcessQueueAsync(CancellationToken token = default) => Task.CompletedTask;
 
         /// <inheritdoc />
+        public Task ProcessQueueAsync(string? tenantId, CancellationToken token = default) => Task.CompletedTask;
+
+        /// <inheritdoc />
         public Task CancelAsync(string entryId, string? tenantId = null, CancellationToken token = default) => Task.CompletedTask;
 
         /// <inheritdoc />

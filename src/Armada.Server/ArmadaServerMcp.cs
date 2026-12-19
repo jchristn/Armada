@@ -209,6 +209,7 @@ namespace Armada.Server
                 });
             }
             _Components.McpArguments.Declare(name, inputSchema);
+            bool strict = McpToolAuthorizationRegistry.GetOrDefault(name).ActionClass == ToolActionClassEnum.Act;
             _Components.McpServer.RegisterTool(name, description, inputSchema, async (RpcParameters? parameters, CancellationToken callToken) =>
             {
                 System.Text.Json.JsonElement? args = null;
@@ -221,9 +222,9 @@ namespace Armada.Server
                 // The call's token (cancelled when the client cancels or drops the call) flows to handlers that wait,
                 // such as cli_permission_prompt. Set inside this async lambda, so it never leaks to the caller's flow.
                 McpToolHelpers.SetCallToken(callToken);
-                // An argument no tool declares is refused (UnknownArgument), and a typed tool error is sent with isError
+                // An argument no tool declares is refused (UnknownArgument), for a run that acts also one only another tool declares, and a typed tool error is sent with isError
                 // true; see McpToolCallAdapter.
-                McpToolError? unknown = _Components.McpArguments.RejectUnknownArguments(name, args, out string? ignored);
+                McpToolError? unknown = _Components.McpArguments.RejectUnknownArguments(name, args, strict && CallerKinds.IsRun(McpToolHelpers.ResolveCallerContext()), out string? ignored);
                 if (unknown != null) return Armada.Server.Mcp.McpToolCallAdapter.ToTransportResult(unknown);
                 if (ignored != null) _Components.Logging.Warn(_Header + "MCP tool " + name + " was called with argument " + ignored + ", which it does not declare");
                 try
@@ -258,7 +259,7 @@ namespace Armada.Server
         {
             if (!McpToolAuthorizationRegistry.TryGet(name, out AuthorizationRequirement? _))
                 _Components.Logging.Warn(_Header + "MCP tool " + name + " has no declared authorization requirement; treating it as AdminOnly");
-            return new McpAuthorityGate(_Components.Database, _Components.Authority) { Heartbeat = _Components.RunHeartbeat }.Wrap(name, handler);
+            return new McpAuthorityGate(_Components.Database, _Components.Authority) { Heartbeat = _Components.RunHeartbeat, Arguments = _Components.McpArguments }.Wrap(name, handler);
         }
 
         /// <summary>

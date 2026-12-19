@@ -41,6 +41,11 @@ namespace Test.Shared.Suites.E2E
         // What a Harbor's status window reads, as docs/HARBOR states it.
         private static readonly string[] _HarborReads = { "GET /api/v1/whoami", "GET /api/v1/status", "GET /api/v1/harbors/{id}", "GET /api/v1/harbors/{id}/metrics", "GET /api/v1/harbors/{id}/jobs" };
 
+        private static readonly string[] _RunRoutes =
+        {
+            "GET /api/v1/artifacts", "POST /api/v1/artifacts", "POST /api/v1/artifacts/enumerate", "GET /api/v1/artifacts/{id}", "GET /api/v1/artifacts/{id}/content", "POST /api/v1/artifacts/{id}/attachments"
+        };
+
         internal static async Task EveryRouteAsync()
         {
             using AuthorityFuzzWorld world = await AuthorityFuzzWorld.StartAsync().ConfigureAwait(false);
@@ -123,19 +128,23 @@ namespace Test.Shared.Suites.E2E
                         bool mustRefuse = requirement != null ? MustRefuse(principal, command.Method + " " + command.Route, requirement, body, PersonOnlySurfaceEnum.Route)
                             : true;
                         if (!mustRefuse) continue;
+
+                        // The wide bodies matter where an act depends on the body. The routes case sends them everywhere.
+                        if (body.Length > 2 && requirement?.PersonOnly.Any(o => o.AppliesTo(body)) != true) continue;
                         Dictionary<string, object> fields = new Dictionary<string, object>();
                         if (command.PathParameters.Count > 0) fields["path"] = command.PathParameters.ToDictionary(p => p, p => "none");
                         if (body.Length > 0) fields["data"] = JsonNode.Parse(body)!;
                         CommandReplyFrame reply = await CommandReplyFrame.CallAsync(client, command.Name, fields).ConfigureAwait(false);
                         refused++;
-                        if (reply.Type != "command.error" || (reply.StatusCode != 401 && reply.StatusCode != 403)) failures.Add(principal + " " + command.Name + " " + body + ": " + reply.Type + " " + reply.StatusCode + " " + reply.Error);
+                        bool denied = reply.StatusCode == 401 || reply.StatusCode == 403 || reply.Error?.Contains("needs a global administrator", StringComparison.Ordinal) == true;
+                        if (reply.Type != "command.error" || !denied) failures.Add(principal + " " + command.Name + " " + body + ": " + reply.Type + " " + reply.StatusCode + " " + reply.Error);
                     }
                 }
             }
 
             Console.WriteLine("E2E.AuthorityFuzz commands: " + WebSocketSurface.Commands.Count + " commands, " + refused + " calls refused");
             AssertEqual("", String.Join("\n", failures), "commands that were not refused");
-            AssertTrue(refused > 200, "got " + refused);
+            AssertTrue(refused > 100, "got " + refused);
             AssertEqual(before, await StateAsync(world).ConfigureAwait(false), "nothing changed");
         }
 
@@ -229,12 +238,33 @@ namespace Test.Shared.Suites.E2E
             Console.WriteLine("E2E.AuthorityFuzz undeclared arguments: " + sent + " calls, " + failures.Count + " not refused");
             AssertTrue(sent > 100, "got " + sent);
             AssertEqual("", String.Join("\n", failures), "calls with an argument that the tool does not take");
+
+            // The whole queue is every vessel, so the authority over one does not cover it. The same act is closed to a run on REST.
+            McpToolCallResult queue = await client.CallToolResultAsync("process_merge_queue", "{}").ConfigureAwait(false);
+            AssertContains("Proposed as aap_", queue.Text, "the queue of every vessel is proposed");
+            using HttpClient rest = world.RestClient(FuzzPrincipalEnum.TurnRun);
+            foreach (string route in new[] { "/api/v1/merge-queue/process", "/api/v1/propagations" })
+                AssertEqual(HttpStatusCode.Forbidden, (await rest.PostAsync(route, new StringContent("{\"vesselId\":\"" + world.Vessel.Id + "\"}", Encoding.UTF8, "application/json")).ConfigureAwait(false)).StatusCode, route);
+            bool opened = true;
+            try
+            {
+                using WebSocketTestClient socket = await WebSocketTestClient.ConnectAsync(world.Server.Settings.AdmiralPort, world.Tokens[FuzzPrincipalEnum.TurnRun]).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is System.Net.WebSockets.WebSocketException || ex is HttpRequestException)
+            {
+                opened = false;
+            }
+
+            AssertFalse(opened, "a run opens no WebSocket, so it reaches no command");
         }
 
         // The rules of AUTHORITY.md and AUTHENTICATION.md, read again: what this caller must not get through.
         private static bool MustRefuse(FuzzPrincipalEnum principal, string operation, AuthorizationRequirement requirement, string body, PersonOnlySurfaceEnum surface)
         {
             if (requirement.Level == PermissionLevel.NoAuthRequired) return false;
+
+            // A run uploads and reads its own files with its run token: the one thing it may do on REST.
+            if (AuthorityFuzzWorld.IsRun(principal) && surface == PersonOnlySurfaceEnum.Route && _RunRoutes.Contains(operation)) return false;
             List<PersonOnlyOperation> acts = requirement.PersonOnly.Where(o => o.AppliesTo(body)).ToList();
             switch (principal)
             {

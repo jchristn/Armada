@@ -68,6 +68,8 @@ namespace Test.Shared.Infrastructure
             AuthorityFuzzWorld world = new AuthorityFuzzWorld(server);
             try
             {
+                // Thousands of calls from one address with bad credentials would all answer 429, which hides what is measured.
+                server.Settings.LoginRateLimit.Enabled = false;
                 await server.StartAsync().ConfigureAwait(false);
                 await world.PrepareAsync().ConfigureAwait(false);
                 return world;
@@ -186,7 +188,8 @@ namespace Test.Shared.Infrastructure
             foreach (JsonNode? name in schema?["required"] as JsonArray ?? new JsonArray())
             {
                 JsonNode? property = schema!["properties"]?[name!.GetValue<string>()];
-                string type = property?["type"] is JsonValue value ? value.GetValue<string>() : "string";
+                JsonNode? declared = property?["type"] is JsonArray kinds ? kinds[0] : property?["type"];
+                string type = declared is JsonValue value ? value.GetValue<string>() : "string";
                 arguments[name!.GetValue<string>()] = type switch
                 {
                     "array" => new JsonArray(),
@@ -250,7 +253,12 @@ namespace Test.Shared.Infrastructure
             Tokens[FuzzPrincipalEnum.RevokedToken] = revoked.BearerToken!;
             await db.Credentials.DeleteAsync(TenantId, revoked.Id).ConfigureAwait(false);
             Tokens[FuzzPrincipalEnum.MissionRun] = await RunTokenFixture.ForMissionAsync(db, mission.Id).ConfigureAwait(false);
-            Tokens[FuzzPrincipalEnum.TurnRun] = await RunTokenFixture.ForThreadAsync(db, TenantId, OwnerId, conversation.Id).ConfigureAwait(false);
+            LoggingModule quiet = new LoggingModule();
+            quiet.Settings.EnableConsole = false;
+            Turn turn = await new TurnService(db, quiet).CreateAsync(new Turn { TenantId = TenantId, UserId = OwnerId, ConversationId = conversation.Id, CaptainId = captain.Id, EmployeeId = Executive.Id }).ConfigureAwait(false);
+            AssertTrue(await db.Turns.TryClaimAsync(turn.Id, captain.Id, 32).ConfigureAwait(false), "the turn runs");
+            turn = (await db.Turns.ReadAsync(turn.Id).ConfigureAwait(false))!;
+            Tokens[FuzzPrincipalEnum.TurnRun] = (await new RunTokenService(db, quiet).MintForTurnAsync(turn, TimeSpan.FromMinutes(30)).ConfigureAwait(false)).Value;
         }
     }
 }
