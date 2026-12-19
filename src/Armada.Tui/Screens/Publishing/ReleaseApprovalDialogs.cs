@@ -95,8 +95,8 @@ namespace Armada.Tui.Screens.Publishing
             InputField? other = null;
             if (!withdraw)
             {
-                List<SelectOption<string>> options = new List<SelectOption<string>> { new SelectOption<string>(proposed, proposed + "  " + _Context.Loc.T("Proposed") + (card.ProposedBump.HasValue ? ", " + _Context.Loc.T(PublishingText.Bump(card.ProposedBump)) : ""), card.Reason ?? "") };
-                options.AddRange(card.Lines.Where(l => l.Kind == ReleaseApprovalLineKindEnum.Alternative && l.Label != proposed).Select(l => new SelectOption<string>(l.Label, l.Label + (Enum.TryParse(l.Reference, out VersionBumpEnum bump) ? "  " + _Context.Loc.T(PublishingText.Bump(bump)) : ""), l.Detail ?? "")));
+                List<SelectOption<string>> options = new List<SelectOption<string>> { new SelectOption<string>(proposed, proposed + "  " + _Context.Loc.T("Proposed") + (card.ProposedBump.HasValue && !card.FirstRelease ? ", " + _Context.Loc.T(PublishingText.Bump(card.ProposedBump)) : ""), card.Reason ?? "") };
+                options.AddRange(card.Lines.Where(l => l.Kind == ReleaseApprovalLineKindEnum.Alternative && l.Label != proposed).Select(l => new SelectOption<string>(l.Label, l.Label + (Enum.TryParse(l.Reference, out VersionBumpEnum bump) && !card.FirstRelease ? "  " + _Context.Loc.T(PublishingText.Bump(bump)) : ""), l.Detail ?? "")));
                 options.Add(new SelectOption<string>(_Other, _Context.Loc.T("Another number")));
                 version = fields.Choose("Version", proposed, options);
                 other = fields.Line("Other number", "");

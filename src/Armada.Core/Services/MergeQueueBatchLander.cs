@@ -181,6 +181,7 @@ namespace Armada.Core.Services
                 catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
                 {
                     foreach (MergeEntry entry in merged) await _Queue.RestoreCommitAsync(entry, commits[entry.Id], verifiedCommit, token).ConfigureAwait(false);
+                    if (ex is RemoteUnavailableException) state.MarkUnreachable(host, ex.Message);
                     await FallBackToSingleAsync(StillTesting(merged), host, state, "publishing the batch failed: " + ex.Message, integrationPath, integrationBranch, worktreeCreated, token).ConfigureAwait(false);
                     worktreeCreated = false;
                     return;

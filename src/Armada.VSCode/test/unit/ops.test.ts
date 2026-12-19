@@ -144,6 +144,13 @@ describe('ops detail pages and documents', () => {
     assert.strictEqual(statusTone('Complete'), 'ok');
   });
 
+  it('says who holds a mission that waits for a plan change', () => {
+    const store = new OpsStore({ isConnected: () => false });
+    const waiting = { ...mission('AwaitingAmendment'), assignmentBlocker: { reason: 'AwaitingAmendment', summary: 'english', summaryKey: 'Finding {{finding}} says the plan is wrong. {{holder}} is answering it in mission {{mission}}.', summaryParams: { finding: 'fnd_1', holder: 'Planner Ana', mission: 'msn_plan' }, blockingMissionIds: ['msn_plan'], captains: [], untilUtc: null, dependsOnMissionId: null, computedUtc: '' } } as unknown as Parameters<typeof missionPage>[0];
+    const page = missionPage(waiting, store, undefined, NOW);
+    assert.ok(page.sections.some((s) => s.kind === 'text' && s.text === 'Finding fnd_1 says the plan is wrong. Planner Ana is answering it in mission msn_plan.'));
+  });
+
   it('renders escaped, VS Code-themed HTML and accepts only armada.* commands from it', () => {
     const store = new OpsStore({ isConnected: () => false });
     const html = renderDetailHtml(missionPage(mission('Review'), store, undefined, NOW), 'n0nce');

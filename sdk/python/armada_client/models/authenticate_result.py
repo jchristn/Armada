@@ -16,6 +16,7 @@ T = TypeVar("T", bound="AuthenticateResult")
 _WIRE_NAMES = camel_names(
     "Success",
     "PasswordChangeRequired",
+    "GeneratedPassword",
     "Token",
     "ExpiresUtc",
     "AccountState",
@@ -30,6 +31,7 @@ class AuthenticateResult:
     Attributes:
         success (bool):
         password_change_required (bool):
+        generated_password (bool):
         token (None | str | Unset):
         expires_utc (datetime.datetime | None | Unset):
         account_state (None | TenantStateEnum | Unset):
@@ -39,6 +41,7 @@ class AuthenticateResult:
 
     success: bool
     password_change_required: bool
+    generated_password: bool
     token: None | str | Unset = UNSET
     expires_utc: datetime.datetime | None | Unset = UNSET
     account_state: None | TenantStateEnum | Unset = UNSET
@@ -50,6 +53,8 @@ class AuthenticateResult:
         success = self.success
 
         password_change_required = self.password_change_required
+
+        generated_password = self.generated_password
 
         token: None | str | Unset
         if isinstance(self.token, Unset):
@@ -91,6 +96,7 @@ class AuthenticateResult:
             {
                 "Success": success,
                 "PasswordChangeRequired": password_change_required,
+                "GeneratedPassword": generated_password,
             }
         )
         if token is not UNSET:
@@ -112,6 +118,8 @@ class AuthenticateResult:
         success = d.pop("Success")
 
         password_change_required = d.pop("PasswordChangeRequired")
+
+        generated_password = d.pop("GeneratedPassword")
 
         def _parse_token(data: object) -> None | str | Unset:
             if data is None:
@@ -177,6 +185,7 @@ class AuthenticateResult:
         authenticate_result = cls(
             success=success,
             password_change_required=password_change_required,
+            generated_password=generated_password,
             token=token,
             expires_utc=expires_utc,
             account_state=account_state,

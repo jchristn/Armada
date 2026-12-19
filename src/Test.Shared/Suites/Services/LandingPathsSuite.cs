@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Services
     using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -381,7 +382,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
-                    StubGitService git = new StubGitService { IsPrMergedResult = false };
+                    StubGitService git = new StubGitService { PullRequestState = PullRequestStateEnum.Open };
                     MissionLandingHandler handler = CreateHandler(testDb.Driver, git, new RecordingMergeQueueService());
                     LandingTestEntitiesResult entities = await CreateEntitiesAsync(testDb.Driver, LandingModeEnum.PullRequest, null, git).ConfigureAwait(false);
                     await handler.HandleMissionCompleteAsync(entities.Mission, entities.Dock).ConfigureAwait(false);
@@ -391,11 +392,38 @@ namespace Test.Shared.Suites.Services
                     AssertFalse(await handler.HandleReconcilePullRequestAsync(open).ConfigureAwait(false), "not merged yet");
                     AssertEqual(MissionStatusEnum.PullRequestOpen, (await testDb.Driver.Missions.ReadAsync(open.Id).ConfigureAwait(false))!.Status);
 
-                    git.IsPrMergedResult = true;
+                    git.PullRequestState = PullRequestStateEnum.Merged;
                     AssertTrue(await handler.HandleReconcilePullRequestAsync(open).ConfigureAwait(false), "merged");
                     Mission? done = await testDb.Driver.Missions.ReadAsync(open.Id).ConfigureAwait(false);
                     AssertEqual(MissionStatusEnum.Complete, done!.Status);
                     AssertNotNull(done.CompletedUtc);
+                }
+            }));
+
+            cases.Add(CaseAsync("closed_pull_request_holds_the_work", "A pull request closed without merging leaves the work for a person, and one that cannot be read changes nothing", TestTags.Negative, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
+                {
+                    StubGitService git = new StubGitService { PullRequestState = PullRequestStateEnum.Unknown };
+                    MissionLandingHandler handler = CreateHandler(testDb.Driver, git, new RecordingMergeQueueService());
+                    LandingTestEntitiesResult entities = await CreateEntitiesAsync(testDb.Driver, LandingModeEnum.PullRequest, null, git).ConfigureAwait(false);
+                    await handler.HandleMissionCompleteAsync(entities.Mission, entities.Dock).ConfigureAwait(false);
+                    Mission open = (await testDb.Driver.Missions.ReadAsync(entities.Mission.Id).ConfigureAwait(false))!;
+                    AssertFalse(await handler.HandleReconcilePullRequestAsync(open).ConfigureAwait(false), "the host did not answer");
+                    AssertEqual(MissionStatusEnum.PullRequestOpen, (await testDb.Driver.Missions.ReadAsync(open.Id).ConfigureAwait(false))!.Status);
+
+                    git.PullRequestState = PullRequestStateEnum.Closed;
+                    AssertTrue(await handler.HandleReconcilePullRequestAsync(open).ConfigureAwait(false), "closed");
+                    Mission held = (await testDb.Driver.Missions.ReadAsync(open.Id).ConfigureAwait(false))!;
+                    AssertEqual(MissionStatusEnum.LandingFailed, held.Status);
+                    AssertEqual(MissionFailureKindEnum.OperatorAction, held.FailureKind);
+                    AssertContains("closed without merging", held.FailureReason ?? "");
+
+                    InboxService inbox = new InboxService(testDb.Driver, new SyslogLogging.LoggingModule());
+                    InboxItem item = (await inbox.EnumerateAsync(AuthContext.Authenticated(Constants.DefaultTenantId, Constants.DefaultUserId, true, true, "test"), new EnumerationQuery()).ConfigureAwait(false)).Objects.Single(i => i.EntityId == open.Id);
+                    AssertEqual(InboxItemKinds.LandingFailed, item.Kind);
+                    AssertContains("closed without merging", item.Detail ?? "");
+                    AssertEqual("retry_landing,cancel", String.Join(",", item.Options));
                 }
             }));
 

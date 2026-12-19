@@ -7,6 +7,7 @@
 
 import * as vscode from 'vscode';
 import { answerInboxItem, ApiError, getInboxItem, NetworkError, snoozeInboxItem, TimeoutError } from 'armada-ai-client';
+import { answeredDetail, answeredElsewhereText } from '@dashboard/lib/answeredElsewhere';
 import { SNOOZE_CHOICES, scopeText } from '@dashboard/lib/approvals';
 import type { InboxAnswerRequest, Proposal } from 'armada-ai-client/types/models';
 import { describeError } from '../../transport/errors';
@@ -111,10 +112,16 @@ async function confirmAllow(itemId: string): Promise<'yes' | 'no' | 'gone'> {
   return choice === yes ? 'yes' : 'no';
 }
 
+/** Who answered first, what and when, or null when the Admiral does not say. */
+function answeredFirst(err: unknown): string | null {
+  const given = answeredDetail(err);
+  return given ? `${answeredElsewhereText(translate, given, null)} (${new Date(given.answeredUtc!).toLocaleString()})` : null;
+}
+
 /** Says what an answer that failed means, reading the item again when the connection broke before a reply. */
 export async function explainFailure(itemId: string, err: unknown): Promise<AnswerOutcome> {
   if (noLongerWaits(err)) {
-    void vscode.window.showInformationMessage(`Armada: ${t('This no longer waits for an answer.')}`);
+    void vscode.window.showInformationMessage(`Armada: ${answeredFirst(err) ?? t('This no longer waits for an answer.')}`);
     return 'gone';
   }
   if (!answerUnknown(err)) {

@@ -218,7 +218,7 @@ export default function Reliability() {
           </>
         )}
         emptyMessage={t('No stage outcomes match the current filters.')}
-        placeholder={summary ? undefined : <LoadingIndicator compact label={t('Loading...')} />}
+        placeholder={summary || error ? undefined : <LoadingIndicator compact label={t('Loading...')} />}
       />
     </div>
   );

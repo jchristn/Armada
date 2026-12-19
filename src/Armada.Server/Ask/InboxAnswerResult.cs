@@ -29,6 +29,11 @@ namespace Armada.Server.Ask
         public string? Code { get; init; } = null;
 
         /// <summary>
+        /// Who answered the item first, when that is why it was refused.
+        /// </summary>
+        public AlreadyAnsweredDetail? Answered { get; init; } = null;
+
+        /// <summary>
         /// The refusal as a tool returns it.
         /// </summary>
         /// <returns>The error.</returns>

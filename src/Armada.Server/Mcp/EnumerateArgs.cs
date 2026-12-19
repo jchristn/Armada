@@ -332,6 +332,7 @@ namespace Armada.Server.Mcp
                 query.CreatedBefore = cb;
 
             query.Status = Status;
+            query.Search = Search;
             query.FleetId = FleetId;
             query.VesselId = VesselId;
             query.CaptainId = CaptainId;

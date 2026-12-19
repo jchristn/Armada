@@ -11,6 +11,7 @@ namespace Armada.Helm.Commands
     using Spectre.Console.Cli;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Armada.Helm.Rendering;
     using Armada.Helm.Infrastructure;
 
@@ -70,7 +71,7 @@ namespace Armada.Helm.Commands
                     $"[{color}]{item.Severity}[/]",
                     Markup.Escape(item.Title),
                     detail,
-                    "[dim]" + Markup.Escape(item.EntityId ?? "") + "[/]" + (item.Options.Count > 0 ? "\n" + Markup.Escape(String.Join(", ", item.Options)) : OtherCommand(item) is string command ? "\n" + Markup.Escape(command) : ""));
+                    "[dim]" + Markup.Escape(item.EntityId ?? "") + "[/]" + (item.Options.Count > 0 ? "\n" + Markup.Escape(OptionText(item)) : OtherCommand(item) is string command ? "\n" + Markup.Escape(command) : ""));
             }
 
             AnsiConsole.Write(table);
@@ -79,6 +80,17 @@ namespace Armada.Helm.Commands
             if (items.Any(i => ModelAlertActionLines(i).Count > 0))
                 AnsiConsole.MarkupLine("[dim]Model alerts are advisory: nothing changes until a suggested action is applied (dashboard, TUI, POST /api/v1/model-alerts/{id}/apply, or MCP).[/]");
             return 0;
+        }
+
+        /// <summary>
+        /// The options of an item as they are typed, each with what it does where the name alone does not say it.
+        /// </summary>
+        /// <param name="item">Item.</param>
+        /// <returns>Text, unescaped.</returns>
+        internal static string OptionText(InboxItem item)
+        {
+            List<InboxAnswerWords> words = InboxAnswerWords.For(item);
+            return words.Count == 0 ? String.Join(", ", item.Options) : String.Join("\n", words.Select(w => w.Option + ": " + w.Label));
         }
 
         /// <summary>

@@ -20,7 +20,6 @@ def _get_kwargs(
     vessel_id: str | Unset = UNSET,
     voyage_id: str | Unset = UNSET,
     mission_id: str | Unset = UNSET,
-    search: str | Unset = UNSET,
     type_: str | Unset = UNSET,
     topic: str | Unset = UNSET,
     topic_contains: str | Unset = UNSET,
@@ -54,8 +53,6 @@ def _get_kwargs(
     params["voyageId"] = voyage_id
 
     params["missionId"] = mission_id
-
-    params["search"] = search
 
     params["type"] = type_
 
@@ -110,7 +107,6 @@ def sync(
     vessel_id: str | Unset = UNSET,
     voyage_id: str | Unset = UNSET,
     mission_id: str | Unset = UNSET,
-    search: str | Unset = UNSET,
     type_: str | Unset = UNSET,
     topic: str | Unset = UNSET,
     topic_contains: str | Unset = UNSET,
@@ -144,7 +140,6 @@ def sync(
         vessel_id (str | Unset): Filter by vessel or source vessel ID
         voyage_id (str | Unset): Filter by source voyage ID
         mission_id (str | Unset): Filter by source mission ID
-        search (str | Unset): Case-insensitive text matched against content, topic, and tags
         type_ (str | Unset): Memory type (Episodic, Semantic, Procedural)
         topic (str | Unset): Exact topic (case-insensitive)
         topic_contains (str | Unset): Topic substring (case-insensitive)
@@ -170,7 +165,6 @@ def sync(
             vessel_id=vessel_id,
             voyage_id=voyage_id,
             mission_id=mission_id,
-            search=search,
             type_=type_,
             topic=topic,
             topic_contains=topic_contains,
@@ -199,7 +193,6 @@ async def asyncio(
     vessel_id: str | Unset = UNSET,
     voyage_id: str | Unset = UNSET,
     mission_id: str | Unset = UNSET,
-    search: str | Unset = UNSET,
     type_: str | Unset = UNSET,
     topic: str | Unset = UNSET,
     topic_contains: str | Unset = UNSET,
@@ -233,7 +226,6 @@ async def asyncio(
         vessel_id (str | Unset): Filter by vessel or source vessel ID
         voyage_id (str | Unset): Filter by source voyage ID
         mission_id (str | Unset): Filter by source mission ID
-        search (str | Unset): Case-insensitive text matched against content, topic, and tags
         type_ (str | Unset): Memory type (Episodic, Semantic, Procedural)
         topic (str | Unset): Exact topic (case-insensitive)
         topic_contains (str | Unset): Topic substring (case-insensitive)
@@ -259,7 +251,6 @@ async def asyncio(
             vessel_id=vessel_id,
             voyage_id=voyage_id,
             mission_id=mission_id,
-            search=search,
             type_=type_,
             topic=topic,
             topic_contains=topic_contains,

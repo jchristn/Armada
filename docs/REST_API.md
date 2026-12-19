@@ -535,6 +535,7 @@ Query string parameters **override** body values on POST enumerate endpoints, al
 | `order` | string | `CreatedDescending` | `CreatedAscending`, `CreatedDescending` | Sort order by creation date |
 | `createdAfter` | datetime | null | ISO 8601 | Filter: created after this timestamp |
 | `createdBefore` | datetime | null | ISO 8601 | Filter: created before this timestamp |
+| `search` | string | null | any text | Filter: text to find in every page, in either case; `%` and `_` are plain characters. Missions: title, branch, ID. Voyages: title, ID. Docks: branch, worktree path, ID. Merge queue: branch, target branch, ID. Events: message, event type, entity type, entity ID, ID. Memories: see [below](#memory-enumeration) |
 
 A refused paging value is 400 with a code in `Data.Code`:
 
@@ -945,7 +946,7 @@ The change ends every other session of the user. The session that made it stays,
 
 #### POST /api/v1/tenants/lookup
 
-Look up which tenants a given email address belongs to. Used by the login flows (dashboard, mobile, TUI) to determine the tenant before authentication. Returns one page of the active tenants in which a user with the email exists, ordered by tenant name then id, paged and counted in the database. `MaxResults` (1 to 1000, default 10), `Skip` and `ContinuationToken` come from the body; querystring `maxResults`, `skip` and `continuationToken` override them. A login picker that needs every tenant follows `ContinuationToken` until it is null.
+Look up which tenants a given email address belongs to. Used by the login flows (dashboard, mobile, TUI) to determine the tenant before authentication. Returns one page of the active tenants in which a user with the email exists, ordered by tenant name then id, paged and counted in the database. An email without an account is answered with the default tenant, so the answer does not tell whether the email exists. `MaxResults` (1 to 1000, default 10), `Skip` and `ContinuationToken` come from the body; querystring `maxResults`, `skip` and `continuationToken` override them. A login picker that needs every tenant follows `ContinuationToken` until it is null.
 
 **Permission:** NoAuthRequired
 
@@ -3704,7 +3705,7 @@ A voyage is a batch of related missions tracked together.
 
 #### Per-run approvals
 
-Dispatch and Apply Fleet Action offer **Approve all**, an approval countdown (10–3600 seconds, initially 600), and a default answer (**Deny** initially, or **Approve**). These cover tool permissions and human mission reviews. Automated checks, endpoint tool restrictions, tenant boundaries, landing modes, merge policies, and deployment approvals continue to apply.
+Dispatch and Apply Fleet Action offer **Approve all** and, when you ask for a limit, an approval countdown (10–3600 seconds, initially 600) with a default answer (**Deny** initially, or **Approve**). The dashboard sends nothing until you choose one of them: a mission review then waits for `ReviewTimeoutMinutes`, and its work is kept. These cover tool permissions and human mission reviews. Automated checks, endpoint tool restrictions, tenant boundaries, landing modes, merge policies, and deployment approvals continue to apply.
 
 Pass this optional object as `ApprovalOptions` in `POST /api/v1/voyages`, or as `Overrides.ApprovalOptions` when starting a saved/ad hoc fleet action:
 

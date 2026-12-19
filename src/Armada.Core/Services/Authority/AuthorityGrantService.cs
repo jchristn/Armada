@@ -508,6 +508,7 @@ namespace Armada.Core.Services.Authority
                 Payload = System.Text.Json.JsonSerializer.Serialize(new AuthorityEventPayload { ItemId = item.Id, Kind = item.Kind, UserId = caller.UserId })
             };
             await _Database.Events.CreateAsync(recorded, token).ConfigureAwait(false);
+            _Database.Changes.Raise(new RecordChange(RecordChange.AuthorityChanged, item.TenantId, item.Id, employee.Id));
         }
 
         private static AuthorityResult<AuthorityItem> NotFound(string employeeId)

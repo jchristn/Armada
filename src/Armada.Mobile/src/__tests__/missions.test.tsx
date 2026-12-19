@@ -56,8 +56,8 @@ beforeEach(() => {
 
 describe('mission helpers', () => {
   it('builds server filters, user labels, form validity, and tab keys', () => {
-    expect(missionServerFilters('', '')).toEqual({});
-    expect(missionServerFilters('Failed', 'usr_1')).toEqual({ status: 'Failed', userId: 'usr_1' });
+    expect(missionServerFilters('', '', '')).toEqual({});
+    expect(missionServerFilters(' login ', 'Failed', 'usr_1')).toEqual({ search: 'login', status: 'Failed', userId: 'usr_1' });
     expect(userScopeLabel({ firstName: 'Ann', lastName: 'Lee', email: 'a@x' })).toBe('Ann Lee (a@x)');
     expect(userScopeLabel({ firstName: '', lastName: '', email: 'a@x' })).toBe('a@x');
     const values = { title: 'T', description: '', vesselId: '', priority: 100, mode: 'Implementation' as const };
@@ -83,10 +83,11 @@ describe('Missions list', () => {
     await waitFor(() => expect(screen.getByTestId('missions-list-count')).toHaveTextContent('Showing 26 of 26'));
     expect(api.listMissionSummaries).toHaveBeenLastCalledWith({ maxResults: 25, continuationToken: 'page_2', filters: {} });
 
+    // The server searches every page, so a mission that is not loaded yet is found too.
     await fireEvent.changeText(screen.getByTestId('missions-search'), 'login');
-    expect(screen.getByTestId('mission-row-msn_1')).toBeTruthy();
-    expect(screen.queryByTestId('mission-row-msn_2')).toBeNull();
+    await waitFor(() => expect(api.listMissionSummaries).toHaveBeenLastCalledWith({ maxResults: 25, filters: { search: 'login' } }));
     await fireEvent.changeText(screen.getByTestId('missions-search'), '');
+    await waitFor(() => expect(api.listMissionSummaries).toHaveBeenLastCalledWith({ maxResults: 25, filters: {} }));
 
     await fireEvent.press(screen.getByTestId('missions-filters'));
     await fireEvent.press(screen.getByTestId('missions-filter-status'));

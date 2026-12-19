@@ -338,6 +338,8 @@ armada login                          # signs the CLI and the TUI in; the sessio
 armada token create --name my-script  # a token for a program; asks for your password and shows the token once
 ```
 
+An administrator who lost the password, and whom nobody else can help, runs `armada server reset-admin` on the Admiral's computer. See [OPERATIONS.md](docs/OPERATIONS.md#when-the-only-administrator-lost-the-password).
+
 A headless installation that nobody signs in to can redeem one enrollment code for its first token: set `ARMADA_ENROLLMENT_CODE` (for example from `openssl rand -hex 24`) for the Admiral, and run `armada token enroll --redeem`.
 
 ### Running Agents Safely

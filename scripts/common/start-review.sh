@@ -156,18 +156,20 @@ if [ ! -f "${DATA}/settings.json" ]; then
     ARMADA_DEMO_ADMIN_PASSWORD="$REVIEW_PASSWORD" ARMADA_DEMO_REVIEWER_PASSWORD="$REVIEW_PASSWORD" \
         "$DOTNET" "${DIR}/seeder/Armada.DemoSeed.dll" --data-dir "$DATA" --admiral-port "$REVIEW_PORT" --mcp-port "$REVIEW_MCP_PORT" --captains "$CAPTAINS" --owner admin >"${DIR}/seed.log" 2>&1 \
         || { cat "${DIR}/seed.log" >&2; rm -rf "$DATA"; die "The seeder failed."; }
-    # The CLI and the terminal UI of this environment. What they keep stays in its folder, also the sign-in.
-    cat >"${DIR}/armada" <<SHELL
-#!/bin/sh
-export HOME="${DIR}/home" ARMADA_DATA_DIR="${DIR}/home/.armada-cli" ARMADA_TUI_CREDENTIAL_STORE=file
-unset ARMADA_SERVER_URL ARMADA_URL ARMADA_TOKEN
-exec "${DOTNET}" "${DIR}/cli/Armada.Helm.dll" "\$@"
-SHELL
-    chmod +x "${DIR}/armada"
 fi
 
 # shellcheck disable=SC1091
 . "${DIR}/review.env"
+# The CLI and the terminal UI of this environment. What they keep stays in its folder, also the sign-in. The address is
+# always this one: without it, a CLI that is not signed in would start an Admiral of its own on the usual port.
+cat >"${DIR}/armada" <<SHELL
+#!/bin/sh
+export HOME="${DIR}/home" ARMADA_DATA_DIR="${DIR}/home/.armada-cli" ARMADA_TUI_CREDENTIAL_STORE=file
+export ARMADA_SERVER_URL="http://127.0.0.1:${REVIEW_PORT}"
+unset ARMADA_URL ARMADA_TOKEN
+exec "${DOTNET}" "${DIR}/cli/Armada.Helm.dll" "\$@"
+SHELL
+chmod +x "${DIR}/armada"
 # The server reads this folder before any other place for its pages.
 rm -rf "${DATA}/dashboard"
 cp -R "${DIR}/dashboard" "${DATA}/dashboard"
@@ -193,10 +195,14 @@ for _ in $(seq 1 120); do
     sleep 0.5
 done
 [ "${READY:-0}" = 1 ] || die "The Admiral does not answer. Its log: ${LOG}"
-if [ ! -f "${DIR}/home/.armada-cli/tui.json" ]; then
-    if TOKEN="$(ARMADA_DEMO_ADMIN_PASSWORD="$REVIEW_PASSWORD" "$DOTNET" "${DIR}/seeder/Armada.DemoSeed.dll" token "http://127.0.0.1:${REVIEW_PORT}")"; then
-        "${DIR}/armada" profile add review --server "http://127.0.0.1:${REVIEW_PORT}" --token "$TOKEN" --use >>"${DIR}/seed.log" 2>&1 || say "The CLI is not signed in. Sign in with: ${DIR}/armada login"
-    fi
+# At every start, so that a session that ended, or a folder from before, can answer in Needs You again.
+if SESSION="$(ARMADA_DEMO_ADMIN_PASSWORD="$REVIEW_PASSWORD" "$DOTNET" "${DIR}/seeder/Armada.DemoSeed.dll" session "http://127.0.0.1:${REVIEW_PORT}")"; then
+    "${DIR}/armada" profile add review --server "http://127.0.0.1:${REVIEW_PORT}" --token "$SESSION" --use >>"${DIR}/seed.log" 2>&1 || say "The CLI is not signed in. Sign in with: ${DIR}/armada login --email admin@armada"
+else
+    # Something else can take the port between the choice of it and the start. Then that answered, and not this Admiral.
+    sleep 2
+    running_pid >/dev/null || die "Another program has port ${REVIEW_PORT}. Run reset-review.sh: it chooses another one."
+    say "The CLI is not signed in. Sign in with: ${DIR}/armada login --email admin@armada"
 fi
 if [ ! -f "${DIR}/.played" ]; then
     # The stand-ins start a release and a hire, which then wait for an answer. Real captains start nothing by themselves.

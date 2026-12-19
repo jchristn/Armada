@@ -89,7 +89,12 @@ namespace Armada.Server
             }
 
             foreach (string failed in Armada.Server.Mcp.VoltaicLoopbackHosts.AddMissing(_Components.McpServer, _Components.Settings.Rest.Hostname, _Components.Settings.McpPort))
-                _Components.Logging.Warn(_Header + "MCP clients of this machine must use " + Armada.Core.Services.ArmadaMcpConfigBuilder.GetMcpUrl(_Components.Settings.McpPort, Armada.Core.Services.ArmadaMcpConfigBuilder.ClientHostFor(_Components.Settings.Rest.Hostname)) + ": the MCP listener does not answer to " + failed);
+            {
+                // .NET takes no prefix with an IPv6 literal on some systems, and no client that Armada configures uses one.
+                string message = _Header + "MCP clients of this machine must use " + Armada.Core.Services.ArmadaMcpConfigBuilder.GetMcpUrl(_Components.Settings.McpPort, Armada.Core.Services.ArmadaMcpConfigBuilder.ClientHostFor(_Components.Settings.Rest.Hostname)) + ": the MCP listener does not answer to " + failed;
+                if (failed.StartsWith("[::1]", StringComparison.Ordinal)) _Components.Logging.Debug(message);
+                else _Components.Logging.Warn(message);
+            }
 
             _Components.McpListenTask = listen.ContinueWith(t =>
             {

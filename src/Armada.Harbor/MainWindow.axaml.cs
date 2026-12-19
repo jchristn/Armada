@@ -460,7 +460,12 @@ namespace Armada.Harbor
 
         private Task RunLoopAsync(CancellationToken token)
         {
-            return _Host.RunAsync(token);
+            return HarborLinkRun.RunAsync(_Host.RunAsync, ex =>
+            {
+                StopConnecting();
+                SetDetail("Could not start the link to the Admiral: " + ex.Message);
+                AppendInfo("The link could not start: " + ex.Message, HarborLogCategoryEnum.Link, HarborLogOutcomeEnum.Failed);
+            }, token);
         }
 
         private void ShowRuntimes(List<HarborCapability> runtimes)

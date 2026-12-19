@@ -5,7 +5,7 @@ import { VoyageCreateScreen } from '../screens/operations/VoyageCreateScreen';
 import { VoyageDetail, prefillQuery } from '../screens/operations/VoyageDetail';
 import { VoyagesList } from '../screens/operations/VoyagesList';
 import { effectiveDefaultLandingMode, globalLandingModeFrom } from '../screens/operations/voyage/landingDefault';
-import { filterAndSortVoyages } from '../screens/operations/voyage/voyageListFilters';
+import { sortVoyages } from '../screens/operations/voyage/voyageListFilters';
 import { page } from '../test/operationsClient';
 import { mockRouter } from '../test/routerMock';
 import { renderScreen } from '../test/screen';
@@ -40,16 +40,13 @@ beforeEach(() => {
 });
 
 describe('voyage list helpers', () => {
-  it('filters by title, id, and status and sorts newest first by default', () => {
+  it('sorts newest first by default', () => {
     const rows = [
       voyage('vyg_1', 'Alpha', { createdUtc: '2026-10-01T00:00:00Z', status: 'Complete' }),
       voyage('vyg_2', 'Beta', { createdUtc: '2026-10-03T00:00:00Z' }),
       voyage('vyg_3', 'Gamma', { createdUtc: '2026-10-02T00:00:00Z' }),
     ];
-    expect(filterAndSortVoyages(rows, { search: '', status: '', sort: 'createdUtc:desc' }).map((v) => v.id)).toEqual(['vyg_2', 'vyg_3', 'vyg_1']);
-    expect(filterAndSortVoyages(rows, { search: 'GAM', status: '', sort: 'createdUtc:desc' }).map((v) => v.id)).toEqual(['vyg_3']);
-    expect(filterAndSortVoyages(rows, { search: 'vyg_1', status: '', sort: 'title:asc' }).map((v) => v.id)).toEqual(['vyg_1']);
-    expect(filterAndSortVoyages(rows, { search: '', status: 'InProgress', sort: 'title:desc' }).map((v) => v.id)).toEqual(['vyg_3', 'vyg_2']);
+    expect(sortVoyages(rows, 'createdUtc:desc').map((v) => v.id)).toEqual(['vyg_2', 'vyg_3', 'vyg_1']);
   });
 
   it('resolves the default landing mode: vessel, then server setting, then Merge and Push', () => {
@@ -90,12 +87,10 @@ describe('VoyagesList', () => {
     await fireEvent.press(screen.getByTestId('voyages-filters'));
     await fireEvent.press(screen.getByTestId('voyages-filter-status'));
     await fireEvent.press(screen.getByTestId('voyages-filter-status-option-Complete'));
-    expect(screen.queryByText('Gateway hardening')).toBeNull();
-    expect(screen.getByText('Docs sweep')).toBeTruthy();
+    await waitFor(() => expect(api.listVoyages).toHaveBeenLastCalledWith({ maxResults: 25, filters: { status: 'Complete' } }));
     await fireEvent.press(screen.getByTestId('voyages-filters-clear'));
     await fireEvent.changeText(screen.getByTestId('voyages-search'), 'gate');
-    expect(screen.getByText('Gateway hardening')).toBeTruthy();
-    expect(screen.queryByText('Docs sweep')).toBeNull();
+    await waitFor(() => expect(api.listVoyages).toHaveBeenLastCalledWith({ maxResults: 25, filters: { search: 'gate' } }));
   });
 
   it('cancels from the row menu after confirming, and bulk-cancels a long-press selection', async () => {

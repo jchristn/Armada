@@ -21,7 +21,6 @@ def _get_kwargs(
     max_results: int | Unset = UNSET,
     skip: int | Unset = UNSET,
     continuation_token: str | Unset = UNSET,
-    search: str | Unset = UNSET,
     type_: PostMemoriesEnumerateType | Unset = UNSET,
     topic: str | Unset = UNSET,
     topic_contains: str | Unset = UNSET,
@@ -49,8 +48,6 @@ def _get_kwargs(
     params["skip"] = skip
 
     params["continuationToken"] = continuation_token
-
-    params["search"] = search
 
     json_type_: str | Unset = UNSET
     if not isinstance(type_, Unset):
@@ -141,7 +138,6 @@ def sync(
     max_results: int | Unset = UNSET,
     skip: int | Unset = UNSET,
     continuation_token: str | Unset = UNSET,
-    search: str | Unset = UNSET,
     type_: PostMemoriesEnumerateType | Unset = UNSET,
     topic: str | Unset = UNSET,
     topic_contains: str | Unset = UNSET,
@@ -173,7 +169,6 @@ def sync(
             continuationToken
         continuation_token (str | Unset): ContinuationToken of the previous page, to read the page
             after it. Keep every filter and the order the same
-        search (str | Unset): Filter: search
         type_ (PostMemoriesEnumerateType | Unset): Filter: type
         topic (str | Unset): Filter: topic
         topic_contains (str | Unset): Filter: topicContains
@@ -203,7 +198,6 @@ def sync(
             max_results=max_results,
             skip=skip,
             continuation_token=continuation_token,
-            search=search,
             type_=type_,
             topic=topic,
             topic_contains=topic_contains,
@@ -233,7 +227,6 @@ async def asyncio(
     max_results: int | Unset = UNSET,
     skip: int | Unset = UNSET,
     continuation_token: str | Unset = UNSET,
-    search: str | Unset = UNSET,
     type_: PostMemoriesEnumerateType | Unset = UNSET,
     topic: str | Unset = UNSET,
     topic_contains: str | Unset = UNSET,
@@ -265,7 +258,6 @@ async def asyncio(
             continuationToken
         continuation_token (str | Unset): ContinuationToken of the previous page, to read the page
             after it. Keep every filter and the order the same
-        search (str | Unset): Filter: search
         type_ (PostMemoriesEnumerateType | Unset): Filter: type
         topic (str | Unset): Filter: topic
         topic_contains (str | Unset): Filter: topicContains
@@ -295,7 +287,6 @@ async def asyncio(
             max_results=max_results,
             skip=skip,
             continuation_token=continuation_token,
-            search=search,
             type_=type_,
             topic=topic,
             topic_contains=topic_contains,

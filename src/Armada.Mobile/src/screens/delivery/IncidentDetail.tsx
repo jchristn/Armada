@@ -4,6 +4,7 @@ import { createIncident, deleteIncident, getIncident, listRunbookExecutions, rol
 import { listAll } from 'armada-ai-client/paging';
 import type { Incident, RunbookExecution } from 'armada-ai-client/types/models';
 import { buildIncidentPrompt } from '@dashboard/lib/deliveryForms';
+import { canRollBackDeployment } from '@dashboard/lib/deploymentActs';
 import { useAuth } from '../../auth/AuthContext';
 import { ActionBar, DangerActions, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet, TextBlock } from '../../components/resource/DetailParts';
 import { FormSheet } from '../../components/resource/FormSheet';
@@ -131,7 +132,7 @@ export function IncidentDetailView({ id, embedded, onDeleted, onChanged }: Incid
           </>
         ) : null}
         <Button label={t('Runbook')} variant="secondary" style={resourceStyles.action} onPress={() => go(runbookLink)} />
-        {i.deploymentId ? <Button label={t('Rollback Deployment')} variant="secondary" style={resourceStyles.action} onPress={rollback} testID="incident-rollback" /> : null}
+        {canRollBackDeployment(deployment?.status) ? <Button label={t('Rollback Deployment')} variant="secondary" style={resourceStyles.action} onPress={rollback} testID="incident-rollback" /> : null}
         {i.deploymentId ? <Button label={t('Open Deployment')} variant="secondary" style={resourceStyles.action} onPress={() => go(`/deployments/${i.deploymentId}`)} /> : null}
         {i.environmentId ? <Button label={t('Open Environment')} variant="secondary" style={resourceStyles.action} onPress={() => go(`/environments/${i.environmentId}`)} /> : null}
         <Button label={t('View JSON')} variant="ghost" style={resourceStyles.action} onPress={() => setJsonOpen(true)} />

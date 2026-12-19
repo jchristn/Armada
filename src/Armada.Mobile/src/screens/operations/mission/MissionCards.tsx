@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { assignmentAdviceTarget } from '@dashboard/lib/assignmentAdvice';
 import { assignmentBlockerTitle, type MissionLandingState } from '@dashboard/lib/missionActions';
+import { serverWords } from '@dashboard/lib/serverWords';
 import type { LandingPreviewResult, MissionAssignmentBlocker } from 'armada-ai-client/types/models';
 import { shownOfTotal, type PullRequestEvidence } from '@dashboard/lib/pullRequestEvidence';
 import { AppText, Button, KeyValueRow, ListRow, Section, StatusBadge } from '../../../components/ui';
@@ -24,9 +25,9 @@ export function AssignmentBlockerCard({ blocker, onOpen }: { blocker: MissionAss
       <View style={[pad, styles.gap]} testID="mission-assignment-blocker">
         <View style={styles.row}>
           <AppText variant="label" style={styles.flex}>{t(assignmentBlockerTitle(blocker.reason))}</AppText>
-          <StatusBadge label={t('Pending')} tone={blocker.reason === 'AwaitingDispatch' ? 'success' : 'warning'} />
+          <StatusBadge label={blocker.reason === 'AwaitingAmendment' ? t('Waiting for a plan change') : t('Pending')} tone={blocker.reason === 'AwaitingDispatch' ? 'success' : 'warning'} />
         </View>
-        <AppText selectable>{blocker.selectionReasonCode ? t(reasonKey(blocker.selectionReasonCode)) : blocker.summary}</AppText>
+        <AppText selectable>{blocker.selectionReasonCode ? t(reasonKey(blocker.selectionReasonCode)) : serverWords(t, { key: blocker.summaryKey, params: blocker.summaryParams }, blocker.summary)}</AppText>
         {blocker.untilUtc ? <AppText muted>{t('Expected to clear at {{time}}', { time: formatDateTime(blocker.untilUtc) })}</AppText> : null}
       </View>
       {loginActions.length > 0 ? (

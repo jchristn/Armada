@@ -88,3 +88,7 @@
     .dispute-sides { grid-template-columns: minmax(0, 1fr); }
     .guard-counter { max-width: none; }
 }
+.inbox-elsewhere { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.75rem 1rem; border-left: 3px solid var(--text-dim); }
+.inbox-elsewhere-text { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
+.inbox-elsewhere-text p { margin: 0.2rem 0 0; }
+.inbox-elsewhere-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }

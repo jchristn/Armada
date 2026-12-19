@@ -31,6 +31,7 @@ namespace Armada.Core.Services
             if (mission == null) throw new ArgumentNullException(nameof(mission));
             if (fit == null) throw new ArgumentNullException(nameof(fit));
             bool changed = false;
+            string? before = mission.EmployeeName;
             if (fit.EmployeeNamed || fit.EmployeeFromEnvelope)
             {
                 await _Employees.AssignRequestedAsync(mission, fit.EmployeeId ?? fit.EmployeeName, fit.Duty, token).ConfigureAwait(false);
@@ -43,6 +44,7 @@ namespace Armada.Core.Services
                 changed = true;
             }
 
+            Retitle(mission, before);
             if (fit.CaptainTarget != null)
             {
                 mission.CaptainTarget = fit.CaptainTarget.Copy();
@@ -73,8 +75,18 @@ namespace Armada.Core.Services
             if (!DutyCatalog.For(duty).Verifies) return false;
             Employee? verifier = await new EmployeeReferenceReader(_Database).ReadAsync(stage.TenantId ?? Constants.DefaultTenantId, fit.Verifier, token).ConfigureAwait(false);
             if (verifier == null ? DutyResolver.OfName(fit.Verifier) != duty : !verifier.Duties.Contains(duty)) return false;
+            string? before = stage.EmployeeName;
             await _Employees.AssignRequestedAsync(stage, verifier?.Id ?? fit.Verifier, duty, token).ConfigureAwait(false);
+            Retitle(stage, before);
             return true;
+        }
+
+        // The title of a slice ends with who does it, so it follows when somebody else gets it.
+        private static void Retitle(Mission mission, string? before)
+        {
+            string ending = " [" + (before ?? LegacyPersonaDuties.Worker) + "]";
+            if (mission.EmployeeName != null && mission.EmployeeName != before && mission.Title.EndsWith(ending, StringComparison.Ordinal))
+                mission.Title = mission.Title.Substring(0, mission.Title.Length - ending.Length) + " [" + mission.EmployeeName + "]";
         }
     }
 }

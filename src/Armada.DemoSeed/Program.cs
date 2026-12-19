@@ -34,7 +34,7 @@ namespace Armada.DemoSeed
         {
             if (args.Length > 1 && args[0] == "stand-in") return await StandInCaptain.RunAsync(args[1], args[2..]).ConfigureAwait(false);
 
-            if (args.Length == 2 && args[0] is "live" or "token") return await PlayLiveAsync(args[0], args[1]).ConfigureAwait(false);
+            if (args.Length == 2 && args[0] is "live" or "session") return await PlayLiveAsync(args[0], args[1]).ConfigureAwait(false);
 
             DemoSeedOptions options;
             try
@@ -74,7 +74,7 @@ namespace Armada.DemoSeed
                     // The seeded logins live on the Admiral host, so their usage is keyed by the host id the Admiral will load.
                     string admiralHostId = UsageIdentityFile.Load(options.DataDirectory, logging).HostId;
                     string owner = options.AdministratorOwns ? Constants.DefaultUserId : reviewer.Id;
-                    ids = await new DemoWorldSeeder(db, owner, admiralHostId).SeedAsync().ConfigureAwait(false);
+                    ids = await new DemoWorldSeeder(db, owner, admiralHostId, options.Captains == DemoCaptainsEnum.None ? null : Path.Combine(options.DataDirectory, "git")).SeedAsync().ConfigureAwait(false);
                     ArmadaSettings here = new ArmadaSettings { DataDirectory = options.DataDirectory };
                     here.Vault.MasterKeySource = MasterKeySourceEnum.File;
                     DemoPeople people = new DemoPeople(Constants.DefaultUserId, reviewer.Id, !options.AdministratorOwns);
@@ -104,7 +104,7 @@ namespace Armada.DemoSeed
                 string password = Environment.GetEnvironmentVariable(DemoSeedOptions.AdminPasswordVariable) ?? throw new InvalidOperationException("Set " + DemoSeedOptions.AdminPasswordVariable + ".");
                 LiveStory story = new LiveStory(baseUrl, password);
                 if (part == "live") await story.PlayAsync().ConfigureAwait(false);
-                else Console.WriteLine(await story.CreateTokenAsync().ConfigureAwait(false));
+                else Console.WriteLine(await story.CreateSessionAsync().ConfigureAwait(false));
                 return 0;
             }
             catch (Exception ex) when (ex is InvalidOperationException or ArmadaApiException or System.Net.Http.HttpRequestException)

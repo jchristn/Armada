@@ -53,6 +53,10 @@ export default function Executives() {
   // An executive the list does not hold, such as a retired one.
   const [other, setOther] = useState<Employee | null>(null);
   const [missing, setMissing] = useState(false);
+  const [otherError, setOtherError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  // The open conversation could not be read, so it names no executive: the list is the one of the usual executive.
+  const [unknown, setUnknown] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -66,7 +70,8 @@ export default function Executives() {
   useEffect(() => { void load(); }, [load]);
   useLiveRefresh(['employee.'], () => { void load(); });
 
-  const executiveId = routeExecutiveId ?? talkingTo;
+  const usual = executives?.find((candidate) => candidate.id === readLast(userId)) ?? executives?.[0] ?? null;
+  const executiveId = routeExecutiveId ?? talkingTo ?? (unknown ? usual?.id ?? null : null);
   useEffect(() => {
     if (routeExecutiveId) setTalkingTo(routeExecutiveId);
   }, [routeExecutiveId]);
@@ -79,16 +84,18 @@ export default function Executives() {
   const unlisted = executives !== null && !!executiveId && !listed;
   useEffect(() => {
     setMissing(false);
+    setOtherError('');
     if (!unlisted || !executiveId) return undefined;
     let active = true;
     getExecutive(executiveId).then((found) => { if (active) setOther(found); }).catch((err: unknown) => {
-      if (!active || !(err instanceof ApiError && (err.status === 404 || err.status === 403))) return;
+      if (!active) return;
+      if (!(err instanceof ApiError && (err.status === 404 || err.status === 403))) { setOtherError(apiErrorMessage(err, t('Failed to load employee.'))); return; }
       // A conversation can be with any employee (Talk on its page), which has no office of its own.
       if (conversationId) getEmployee(executiveId).then((found) => { if (active) setOther(found); }).catch(() => { if (active) setMissing(true); });
       else setMissing(true);
     });
     return () => { active = false; };
-  }, [unlisted, executiveId, conversationId]);
+  }, [unlisted, executiveId, conversationId, attempt, t]);
 
   const requested = new URLSearchParams(location.search).get('tab');
   const tab: ExecutiveTab = conversationId ? 'conversations' : TABS.find((entry) => entry.key === requested)?.key ?? 'conversations';
@@ -101,14 +108,14 @@ export default function Executives() {
   if (!executiveId && !conversationId) {
     if (error) return <ErrorState message={error} onRetry={() => void load()} />;
     if (!executives) return <LoadingState />;
-    const last = readLast(userId);
-    const home = executives.find((candidate) => candidate.id === last) ?? executives[0];
     // The query and the state go along: they can carry the text of a first message.
-    if (home) return <Navigate to={executivePath(home.id) + location.search} state={location.state} replace />;
+    if (usual) return <Navigate to={executivePath(usual.id) + location.search} state={location.state} replace />;
     return <EmptyState title={t('No executives yet')} actions={<Link className="btn btn-primary" to="/executives/new">{t('New executive')}</Link>}>{t('An executive is an agent you talk to. It answers, plans and sends out work for you.')}</EmptyState>;
   }
   if (!routeExecutiveId && !conversationId && executiveId) return <Navigate to={executivePath(executiveId) + location.search} state={location.state} replace />;
   if (missing && routeExecutiveId) return <EmptyState title={t('Executive not found.')} actions={<button type="button" className="btn btn-primary" onClick={() => { setTalkingTo(null); writeLast(userId, ''); navigate(EXECUTIVES_PATH); }}>{t('Open Executives')}</button>}>{t('It does not exist, or you may not see it.')}</EmptyState>;
+  // Without the executive a tab has nothing to show. What went wrong stands above, with its retry.
+  const waiting = error || otherError ? null : <LoadingState />;
 
   return (
     <>
@@ -116,7 +123,7 @@ export default function Executives() {
         <label>
           <span className="sr-only">{t('Executive')}</span>
           <select className="executive-switch" value={executiveId ?? ''} title={t('Choose whom you talk to.')} onChange={(e) => { if (e.target.value) navigate(executivePath(e.target.value, tab)); }}>
-            {!executive && <option value={executiveId ?? ''}>{t('Loading...')}</option>}
+            {!executive && <option value={executiveId ?? ''}>{error || otherError ? t('Unknown') : t('Loading...')}</option>}
             {executive && !listed && <option value={executive.id}>{executive.name}</option>}
             {executives?.map((candidate) => <option key={candidate.id} value={candidate.id}>{employeeLabel(candidate)}</option>)}
           </select>
@@ -133,11 +140,12 @@ export default function Executives() {
         </span>
       </header>
       {error && <ErrorState message={error} onRetry={() => void load()} />}
-      {tab === 'conversations' && <AskArmada executiveId={executiveId} executiveName={executive?.name ?? null} onExecutive={setTalkingTo} />}
-      {tab === 'desk' && (executive ? <ExecutiveDesk key={executive.id} executive={executive} /> : <LoadingState />)}
-      {tab === 'orders' && (executive ? <StandingOrdersPanel key={executive.id} employee={executive} /> : <LoadingState />)}
-      {tab === 'reports' && (executive ? <ReportsPanel key={executive.id} executive={executive} /> : <LoadingState />)}
-      {tab === 'members' && (executive ? <ExecutiveMembers key={executive.id} executive={executive} /> : <LoadingState />)}
+      {!error && otherError && <ErrorState message={otherError} onRetry={() => setAttempt((count) => count + 1)} />}
+      {tab === 'conversations' && <AskArmada executiveId={executiveId} executiveName={executive?.name ?? null} onExecutive={setTalkingTo} onUnknownExecutive={() => setUnknown(true)} />}
+      {tab === 'desk' && (executive ? <ExecutiveDesk key={executive.id} executive={executive} /> : waiting)}
+      {tab === 'orders' && (executive ? <StandingOrdersPanel key={executive.id} employee={executive} /> : waiting)}
+      {tab === 'reports' && (executive ? <ReportsPanel key={executive.id} executive={executive} /> : waiting)}
+      {tab === 'members' && (executive ? <ExecutiveMembers key={executive.id} executive={executive} /> : waiting)}
     </>
   );
 }
