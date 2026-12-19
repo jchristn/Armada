@@ -54,6 +54,7 @@ namespace Armada.Core.Services
         private readonly DatabaseDriver _Database;
         private readonly LoggingModule _Logging;
         private readonly LoopGuard _Guard;
+        private readonly IFreezeGate _Freezes;
         private readonly Func<DateTime> _UtcNow;
         private readonly ManagerLine _Line;
 
@@ -73,6 +74,7 @@ namespace Armada.Core.Services
         {
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
+            _Freezes = new FreezeGate(database);
             _Guard = guard ?? throw new ArgumentNullException(nameof(guard));
             _UtcNow = utcNow ?? (() => DateTime.UtcNow);
             _Line = new ManagerLine(database);
@@ -187,6 +189,7 @@ namespace Armada.Core.Services
 
             if (dispute.State == DisputeStateEnum.Decided) throw new DisputeDecidedException(dispute);
             if (dispute.State != DisputeStateEnum.Open) throw Moved(dispute.Id);
+            await _Freezes.RequireDeciderOpenAsync(caller, dispute.TenantId, dispute.LineageId, token).ConfigureAwait(false);
             if (request.Decision == null || !Enum.IsDefined(request.Decision.Value)) throw new ArgumentException("decision must be one of " + String.Join(", ", Enum.GetNames<DisputeDecisionEnum>()) + ".");
             if (String.IsNullOrWhiteSpace(request.Reason)) throw new ArgumentException("reason is required. Both employees read it.");
             string reason = request.Reason.Trim();

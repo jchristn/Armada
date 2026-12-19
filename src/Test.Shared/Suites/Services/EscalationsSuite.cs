@@ -4,6 +4,7 @@ namespace Test.Shared.Suites.Services
     using System.Collections.Generic;
     using System.Linq;
     using System.Threading.Tasks;
+    using Armada.Core.Authorization;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -35,6 +36,7 @@ namespace Test.Shared.Suites.Services
                 Case("visibility", "A run sees what it raised or holds; a person what their organization raised", TestTags.Positive, VisibilityAsync),
                 Case("blocking_mission", "A blocking question ends the run with its work kept, and the answer starts it again with a note", TestTags.Positive, BlockingAsync),
                 Case("mission_gone", "The question of a cancelled mission is cancelled", TestTags.Negative, MissionGoneAsync),
+                Case("frozen_manager", "A manager held by a freeze of itself, its team, a lineage or the tenant answers nothing and decides nothing; a person still does", TestTags.Negative, FrozenAsync),
                 Case("no_turns", "Without a manager that runs turns the question goes to a person", TestTags.Positive, NoTurnsAsync)
             });
         }
@@ -276,6 +278,65 @@ namespace Test.Shared.Suites.Services
 
             AssertNull((await rig.Escalations.RaiseAsync(rig.Fx.RunOf(rig.Fx.Builder), Choice())).HolderEmployeeId);
             AssertEqual(1, rig.Reached.Count);
+        }
+
+        private static async Task FrozenAsync(EscalationRig rig)
+        {
+            Lineage lineage = new Lineage { TenantId = EmployeeFixture.TenantA, RootKind = LineageRootKindEnum.Schedule, RootEmployeeId = rig.Fx.Vp.Id };
+            lineage.RootLineageId = lineage.Id;
+            await rig.Db.Lineages.CreateAsync(lineage);
+            AuthContext builder = rig.Fx.RunOf(rig.Fx.Builder);
+            builder.LineageId = lineage.Id;
+            Escalation raised = await rig.Escalations.RaiseAsync(builder, Choice());
+            AssertEqual(rig.Fx.Director.Id, raised.HolderEmployeeId);
+            Dispute dispute = await rig.Disputes.OpenAsync(new DisputeOpening
+            {
+                FindingId = "fnd_frozen", TenantId = EmployeeFixture.TenantA, UserId = rig.Fx.Admin.UserId, LineageId = lineage.Id, Subject = "No test",
+                Author = new DisputePosition { EmployeeId = rig.Fx.Builder.Id, Text = "There is none." }, Addressee = new DisputePosition { EmployeeId = rig.Fx.Builder.Id, Text = "It is covered." }
+            });
+            AssertEqual(rig.Fx.Director.Id, dispute.HolderEmployeeId);
+
+            // The token of a mission of 1.x reaches the tool without the check on run tokens, so the authority table has to refuse it.
+            Mission turn = await rig.Db.Missions.CreateAsync(new Mission("Lead") { TenantId = EmployeeFixture.TenantA, UserId = rig.Fx.Admin.UserId, EmployeeId = rig.Fx.Director.Id, LineageId = lineage.Id });
+            AuthContext manager = rig.Fx.RunOf(rig.Fx.Director);
+            manager.LineageId = lineage.Id;
+            AuthContext elsewhere = rig.Fx.RunOf(rig.Fx.Director);
+            AuthContext old = AuthContext.Authenticated(EmployeeFixture.TenantA, rig.Fx.Admin.UserId!, false, false, "Session");
+            old.MissionId = turn.Id;
+
+            foreach (FreezeScopeEnum scope in new[] { FreezeScopeEnum.Employee, FreezeScopeEnum.Subtree, FreezeScopeEnum.Lineage, FreezeScopeEnum.Tenant })
+            {
+                string? scopeId = scope == FreezeScopeEnum.Employee ? rig.Fx.Director.Id : scope == FreezeScopeEnum.Subtree ? rig.Fx.Vp.Id : scope == FreezeScopeEnum.Lineage ? lineage.Id : null;
+                Freeze freeze = await rig.Db.Freezes.CreateAsync(new Freeze { TenantId = EmployeeFixture.TenantA, Scope = scope, ScopeId = scopeId, Reason = "Stop", PlacedByUserId = rig.Fx.Admin.UserId });
+                foreach (string tool in new[] { "answer_escalation", "decide_dispute" })
+                {
+                    foreach (AuthContext caller in new[] { manager, old })
+                    {
+                        AuthorityDecision held = await rig.Fx.Authority.EvaluateAsync(caller, AuthorityAct.ForTool(tool, "{}"));
+                        AssertEqual(AuthorityReasonEnum.Frozen, held.Reason, tool + " under " + scope);
+                        AssertEqual("Frozen", held.Code);
+                    }
+
+                    AssertTrue((await rig.Fx.Authority.EvaluateAsync(rig.Fx.Admin, AuthorityAct.ForTool(tool, "{}"))).IsAllowed, "a person under " + scope);
+                }
+
+                foreach (AuthContext caller in new[] { manager, elsewhere })
+                {
+                    await AssertThrowsAsync<FrozenException>(() => rig.Escalations.AnswerAsync(caller, raised.Id, new EscalationAnswerRequest { Option = 1 }));
+                    await AssertThrowsAsync<FrozenException>(() => rig.Escalations.PassUpAsync(caller, raised.Id, new EscalationPassUpRequest { Reason = "Not mine" }));
+                    foreach (DisputeDecisionEnum decision in new[] { DisputeDecisionEnum.Uphold, DisputeDecisionEnum.Escalate })
+                        await AssertThrowsAsync<FrozenException>(() => rig.Disputes.DecideAsync(caller, dispute.Id, new DisputeDecisionRequest { Decision = decision, Reason = "It stands" }));
+                }
+
+                AssertEqual(rig.Fx.Director.Id, (await rig.Db.Escalations.ReadAsync(raised.Id))!.HolderEmployeeId, "nothing moved under " + scope);
+                AssertEqual(DisputeStateEnum.Open, (await rig.Db.Disputes.ReadAsync(dispute.Id))!.State);
+                AssertTrue(await rig.Db.Freezes.ReleaseAsync(freeze.Id, rig.Fx.Admin.UserId, "test", "Go on", DateTime.UtcNow));
+                AssertTrue((await rig.Fx.Authority.EvaluateAsync(manager, AuthorityAct.ForTool("answer_escalation", "{}"))).IsAllowed, "after the release of " + scope);
+            }
+
+            await rig.Db.Freezes.CreateAsync(new Freeze { TenantId = EmployeeFixture.TenantA, Scope = FreezeScopeEnum.Tenant, Reason = "Stop", PlacedByUserId = rig.Fx.Admin.UserId });
+            AssertEqual(EscalationStateEnum.Answered, (await rig.Escalations.AnswerAsync(rig.Fx.Admin, raised.Id, new EscalationAnswerRequest { Option = 1 })).State, "a person answers under a freeze");
+            AssertEqual(DisputeStateEnum.Decided, (await rig.Disputes.DecideAsync(rig.Fx.Admin, dispute.Id, new DisputeDecisionRequest { Decision = DisputeDecisionEnum.Uphold, Reason = "It stands" })).State);
         }
 
         private static TestCaseDescriptor Case(string id, string name, string tag, Func<EscalationRig, Task> body)

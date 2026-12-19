@@ -25,6 +25,7 @@ namespace Armada.Core.Services.Authority
                 case AuthorityReasonEnum.CoveredByItem: return "Your authority covers it: " + String.Join(", ", decision.ItemIds.DefaultIfEmpty("a draft")) + ".";
                 case AuthorityReasonEnum.ReadByDirector: return "You may read it.";
                 case AuthorityReasonEnum.FreezeBelow: return "You may freeze the employees below you.";
+                case AuthorityReasonEnum.Frozen: return "A freeze is on, so " + act.Name + " is refused until a person releases it. A person can still answer.";
                 case AuthorityReasonEnum.Undeclared: return act.Name + " is not open to employees.";
                 case AuthorityReasonEnum.PersonOnly: return PersonOnlyText(act);
                 case AuthorityReasonEnum.ElevationRequired: return act.PersonOnly!.Description + " This needs fresh proof that you are present. Enter your password again and retry.";

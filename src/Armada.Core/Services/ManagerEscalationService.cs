@@ -69,6 +69,7 @@ namespace Armada.Core.Services
         private readonly DatabaseDriver _Database;
         private readonly IMissionWaiting? _Waiting;
         private readonly LoopGuard _Guard;
+        private readonly IFreezeGate _Freezes;
         private readonly LoggingModule _Logging;
         private readonly Func<DateTime> _UtcNow;
         private readonly ManagerLine _Line;
@@ -91,6 +92,7 @@ namespace Armada.Core.Services
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
             _Waiting = waiting;
+            _Freezes = new FreezeGate(database);
             _Guard = guard ?? throw new ArgumentNullException(nameof(guard));
             _UtcNow = utcNow ?? (() => DateTime.UtcNow);
             _Line = new ManagerLine(database);
@@ -212,6 +214,7 @@ namespace Armada.Core.Services
         /// <exception cref="ArgumentException">Thrown when neither an option nor an answer is given, or the option does not exist.</exception>
         /// <exception cref="KeyNotFoundException">No such escalation for the caller.</exception>
         /// <exception cref="UnauthorizedAccessException">It does not wait for the caller.</exception>
+        /// <exception cref="FrozenException">A freeze holds the manager or the work.</exception>
         /// <exception cref="InvalidOperationException">It no longer waits.</exception>
         public async Task<Escalation> AnswerAsync(AuthContext caller, string? id, EscalationAnswerRequest request, CancellationToken token = default)
         {
@@ -255,6 +258,7 @@ namespace Armada.Core.Services
         /// <exception cref="ArgumentException">Thrown when no reason is given, or the question is in another language than its reader's.</exception>
         /// <exception cref="KeyNotFoundException">No such escalation for the caller.</exception>
         /// <exception cref="UnauthorizedAccessException">It does not wait for the caller.</exception>
+        /// <exception cref="FrozenException">A freeze holds the manager or the work.</exception>
         /// <exception cref="InvalidOperationException">It no longer waits, or it already waits for a person.</exception>
         public async Task<Escalation> PassUpAsync(AuthContext caller, string? id, EscalationPassUpRequest request, CancellationToken token = default)
         {
@@ -612,6 +616,7 @@ namespace Armada.Core.Services
             }
 
             if (escalation.State != EscalationStateEnum.Open) throw Moved(escalation.Id);
+            await _Freezes.RequireDeciderOpenAsync(caller, escalation.TenantId, escalation.LineageId, token).ConfigureAwait(false);
             return escalation;
         }
 

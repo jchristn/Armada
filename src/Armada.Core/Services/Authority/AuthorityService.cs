@@ -9,6 +9,7 @@ namespace Armada.Core.Services.Authority
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
 
     /// <summary>
@@ -56,6 +57,7 @@ namespace Armada.Core.Services.Authority
         private readonly DatabaseDriver _Database;
         private readonly AuthorityItemResolver _Items;
         private readonly AuthorityNeedsReader _Needs;
+        private readonly IFreezeGate _Freezes;
 
         #endregion
 
@@ -71,6 +73,7 @@ namespace Armada.Core.Services.Authority
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _Items = new AuthorityItemResolver(database);
             _Needs = new AuthorityNeedsReader(database);
+            _Freezes = new FreezeGate(database);
             Lending = new ApprovalLendingService(database);
         }
 
@@ -164,6 +167,8 @@ namespace Armada.Core.Services.Authority
                     && await Lending.CoversAsync(actor, act.PersonOnly.LendableKind.Value, act.Json, token).ConfigureAwait(false);
             }
 
+            if (facts.Caller == AuthorityCallerEnum.Employee && facts.Audience == ToolAudienceEnum.Holder) facts.IsFrozen = await IsFrozenAsync(actor, token).ConfigureAwait(false);
+
             AuthorityActor? employee = null;
             AuthorityCoverage coverage = new AuthorityCoverage();
             if (facts.Caller == AuthorityCallerEnum.Employee && facts.IsDeclared && !facts.IsPersonOnly && facts.Audience == ToolAudienceEnum.Anyone)
@@ -250,6 +255,14 @@ namespace Armada.Core.Services.Authority
             }
 
             return actor;
+        }
+
+        // The run of a mission of 1.x names its employee and lineage only through the mission.
+        private async Task<bool> IsFrozenAsync(AuthContext auth, CancellationToken token)
+        {
+            string tenantId = String.IsNullOrEmpty(auth.TenantId) ? Constants.DefaultTenantId : auth.TenantId;
+            Mission? mission = String.IsNullOrEmpty(auth.MissionId) ? null : await _Database.Missions.ReadAsync(tenantId, auth.MissionId, token).ConfigureAwait(false);
+            return await _Freezes.FindHoldAsync(tenantId, String.IsNullOrEmpty(auth.EmployeeId) ? mission?.EmployeeId : auth.EmployeeId, String.IsNullOrEmpty(auth.LineageId) ? mission?.LineageId : auth.LineageId, token).ConfigureAwait(false) != null;
         }
 
         // A mission has one duty, and the tools of that duty. A turn without a mission has no stage work.

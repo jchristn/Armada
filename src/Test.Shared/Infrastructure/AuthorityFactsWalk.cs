@@ -37,6 +37,7 @@ namespace Test.Shared.Infrastructure
                         IsRead = (flags & 2) != 0,
                         IsPersonOnly = (flags & 4) != 0,
                         NeedsElevation = (flags & 8) != 0,
+                        IsFrozen = caller == AuthorityCallerEnum.Employee && (flags & 8) != 0,
                         IsElevated = (flags & 16) != 0,
                         IsFreeze = caller == AuthorityCallerEnum.Employee && (flags & 16) != 0,
                         IsLent = (flags & 32) != 0,

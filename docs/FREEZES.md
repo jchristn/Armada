@@ -40,6 +40,7 @@ While a scope is frozen it gets no new turns, missions or message deliveries:
 | A message to a frozen executive | Waits in the conversation's queue, and the turn starts after the release |
 | Check run, fleet action run, battery run | A new one is refused with `409` `Frozen`. One that runs finishes, or stops with cancel |
 | A dispatch by an agent | Refused with `409` `Frozen`. A person's own dispatch is accepted and waits |
+| A question or a dispute that waits for a frozen manager | The manager cannot answer, pass up or decide it: `Frozen`. The same holds when the lineage of the question is frozen. A person can still answer, and the [service time](ESCALATIONS.md) passes it up |
 
 A run that was left to finish keeps the calls it needs to end well: it can read, submit its result and ask for a command
 permission. Every other call is refused with `Frozen`. A freeze with cancel ends the run's token at once.

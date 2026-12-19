@@ -20,7 +20,8 @@ without turns is passed over. A person does not escalate: people answer.
 
 Whoever holds the question answers it, or passes it up with a reason and, when it helps, a better question. An answer may
 correct the question's options in words. A person who may answer for the executive can also answer before the manager does.
-Nobody answers for a person: once a question reached a person, only a signed-in person can answer it.
+While a [freeze](FREEZES.md) holds a manager or the lineage of the question, the manager can neither answer it nor pass it
+up, nor decide a dispute; the answer is `409` `Frozen`. Nobody answers for a person: once a question reached a person, only a signed-in person can answer it.
 
 - **Service time.** A manager has 30 minutes. After that, or at once when the manager is frozen or retired, the question goes
   up by itself. A question that reached a person waits as long as it takes.

@@ -30,6 +30,7 @@ namespace Test.Shared.Suites.E2E
             return new TestSuiteDescriptor(SuiteId, "Escalations and disputes over MCP and REST", new List<TestCaseDescriptor>
             {
                 Case("run_asks_person_answers", "A run escalates over MCP, its own token cannot answer, and a person answers once in Needs You", TestTags.Positive, EscalationAsync),
+                Case("frozen_manager", "A frozen manager answers no question and decides no dispute, over MCP or REST, for every scope of a freeze", TestTags.Negative, FrozenAsync),
                 Case("person_decides", "A person decides a dispute once over REST, with a reason", TestTags.Positive, DisputeAsync)
             });
         }
@@ -104,6 +105,50 @@ namespace Test.Shared.Suites.E2E
             HttpResponseMessage again = await PostAsync(person, path + "/decide", new { Decision = "Uphold", Reason = "x" });
             AssertEqual(HttpStatusCode.Conflict, again.StatusCode);
             AssertContains("DisputeDecided", await again.Content.ReadAsStringAsync());
+        }
+
+        private static async Task FrozenAsync(E2EServerFixture fx)
+        {
+            E2ETenantUser owner = await E2ETenantUser.CreateAsync(fx.AuthClient, "escfrz");
+            using DatabaseDriver db = await OpenAsync(fx);
+            Employee lead = await db.Employees.CreateAsync(new Employee { TenantId = owner.TenantId, Name = "Frozen lead", OwnerUserId = owner.UserId });
+            Employee manager = await db.Employees.CreateAsync(new Employee { TenantId = owner.TenantId, Name = "Frozen manager", ParentEmployeeId = lead.Id, Duties = new List<DutyEnum> { DutyEnum.Manage } });
+            Lineage lineage = new Lineage { TenantId = owner.TenantId, RootKind = LineageRootKindEnum.Schedule, RootEmployeeId = lead.Id };
+            lineage.RootLineageId = lineage.Id;
+            await db.Lineages.CreateAsync(lineage);
+            Captain captain = await db.Captains.CreateAsync(new Captain("frz-" + Guid.NewGuid().ToString("N").Substring(0, 6)) { TenantId = owner.TenantId, UserId = owner.UserId, State = CaptainStateEnum.Working, Active = false });
+            Mission mission = await db.Missions.CreateAsync(new Mission("Manage") { TenantId = owner.TenantId, UserId = owner.UserId, EmployeeId = manager.Id, EmployeeName = manager.Name, LineageId = lineage.Id, CaptainId = captain.Id, Status = MissionStatusEnum.InProgress });
+            Escalation escalation = new Escalation { TenantId = owner.TenantId, UserId = owner.UserId, Question = "Which port?", QuestionKey = "which port", EmployeeId = manager.Id, HolderEmployeeId = manager.Id, Level = EscalationLevelEnum.Manager, LineageId = lineage.Id };
+            await db.Escalations.CreateAsync(escalation, new EscalationStep { Step = EscalationStepEnum.Raised, ToEmployeeId = manager.Id });
+            Dispute dispute = new Dispute { Id = "fnd_" + Guid.NewGuid().ToString("N").Substring(0, 12), TenantId = owner.TenantId, UserId = owner.UserId, Subject = "No test", HolderEmployeeId = manager.Id, Level = EscalationLevelEnum.Manager, LineageId = lineage.Id };
+            await db.Disputes.CreateAsync(dispute);
+            string token = await RunTokenFixture.ForMissionAsync(db, mission.Id);
+            using McpToolClient run = new McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", token);
+            await run.InitializeAsync();
+            using HttpClient rest = new HttpClient { BaseAddress = new Uri(fx.BaseUrl) };
+            rest.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+
+            string answer = "{\"escalationId\":\"" + escalation.Id + "\",\"answer\":\"8080\"}";
+            string decide = "{\"findingId\":\"" + dispute.Id + "\",\"decision\":\"Uphold\",\"reason\":\"It stands\"}";
+            foreach (FreezeScopeEnum scope in new[] { FreezeScopeEnum.Employee, FreezeScopeEnum.Subtree, FreezeScopeEnum.Lineage, FreezeScopeEnum.Tenant })
+            {
+                string? scopeId = scope == FreezeScopeEnum.Employee ? manager.Id : scope == FreezeScopeEnum.Subtree ? lead.Id : scope == FreezeScopeEnum.Lineage ? lineage.Id : null;
+                Freeze freeze = await db.Freezes.CreateAsync(new Freeze { TenantId = owner.TenantId, Scope = scope, ScopeId = scopeId, Reason = "Stop", PlacedByUserId = owner.UserId });
+                AssertContains("Frozen", JsonHelper.Serialize(await run.CallToolResultAsync("answer_escalation", answer)), "answer under " + scope);
+                AssertContains("Frozen", JsonHelper.Serialize(await run.CallToolResultAsync("decide_dispute", decide)), "decide under " + scope);
+
+                // REST knows no run: its token is nobody's there, frozen or not.
+                foreach (string path in new[] { "/api/v1/escalations/" + escalation.Id + "/answer", "/api/v1/escalations/" + escalation.Id + "/pass-up", "/api/v1/disputes/" + dispute.Id + "/decide" })
+                    AssertEqual(HttpStatusCode.Unauthorized, (await PostAsync(rest, path, new { Answer = "8080", Decision = "Uphold", Reason = "It stands" })).StatusCode, path + " under " + scope);
+                AssertEqual(EscalationStateEnum.Open, (await db.Escalations.ReadAsync(escalation.Id))!.State);
+                AssertEqual(manager.Id, (await db.Escalations.ReadAsync(escalation.Id))!.HolderEmployeeId);
+                AssertEqual(DisputeStateEnum.Open, (await db.Disputes.ReadAsync(dispute.Id))!.State);
+                AssertTrue(await db.Freezes.ReleaseAsync(freeze.Id, owner.UserId, "test", "Go on", DateTime.UtcNow));
+            }
+
+            Escalation answered = JsonHelper.Deserialize<Escalation>(await run.CallToolAsync("answer_escalation", answer));
+            AssertEqual(manager.Id, answered.AnsweredByEmployeeId, "after the release");
+            AssertEqual(DisputeStateEnum.Decided, JsonHelper.Deserialize<Dispute>(await run.CallToolAsync("decide_dispute", decide)).State);
         }
 
         private static Task<HttpResponseMessage> PostAsync(HttpClient client, string path, object body)
