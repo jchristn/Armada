@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ChatConnection, ChatLink, ChatPost } from 'armada-ai-client/types/models';
 import { translateTemplate } from '../i18n/runtime';
-import { chatChannelId, chatChannelName, chatChannelProblem, chatConnectionBody, chatConnectionForm, chatConnectionReady, chatFeedThreads, chatFieldProblem, chatFreeName, chatHasWorked, chatLinkBody, chatLinkForm, chatLinkProblem, chatPostBadge, chatPurposeText, chatRemedy, chatSettingsText, chatSourceText, chatStateBadge } from './chat';
+import { chatChannelId, chatChannelName, chatChannelProblem, chatConnectionBody, chatConnectionForm, chatConnectionReady, chatFeedThreads, chatFieldProblem, chatFreeName, chatHasWorked, CHAT_ANSWER_CHOICES, CHAT_ANSWER_TEXT, chatLinkBody, chatLinkForm, chatLinkProblem, chatPostBadge, chatPurposeText, chatRemedy, chatSettingsText, chatSourceText, chatStateBadge } from './chat';
 
 const t = (text: string, params?: Record<string, string | number | null | undefined>) => translateTemplate('en', text, null, params);
 const connection = (over: Partial<ChatConnection> = {}) => ({ provider: 'Slack', delivery: 'Socket', enabled: true, state: 'Connected', lastErrorCode: null, lastEventUtc: null, ...over }) as ChatConnection;
@@ -60,7 +60,7 @@ describe('a linked channel', () => {
     expect(chatLinkProblem({ ...form, kind: 'Lineage' }, 'Slack')).toBe('Choose a piece of work.');
     expect(chatLinkProblem({ ...form, employeeId: 'emp_1', posters: 'NamedPeople' }, 'Slack')).toBe('Choose who may write.');
     expect(chatLinkProblem({ ...form, kind: 'NeedsYou' }, 'Slack')).toBeNull();
-    expect(chatLinkBody({ ...form, kind: 'NeedsYou', employeeId: 'emp_1' }, 'Slack')).toEqual({ connectionId: 'chc_1', channelId: 'C0123ABCD', kind: 'NeedsYou', listen: 'Mentions', show: 'Summaries', posters: 'LinkedPeople', hasOutsidePeople: false });
+    expect(chatLinkBody({ ...form, kind: 'NeedsYou', employeeId: 'emp_1' }, 'Slack')).toEqual({ connectionId: 'chc_1', channelId: 'C0123ABCD', kind: 'NeedsYou', listen: 'Mentions', show: 'Summaries', posters: 'LinkedPeople', hasOutsidePeople: false, answerKinds: [] });
     expect(chatLinkBody({ ...form, direct: true, employeeId: 'emp_1' }, 'Slack').channelId).toBe('direct');
   });
 
@@ -70,6 +70,25 @@ describe('a linked channel', () => {
     expect(chatLinkBody({ ...form, direct: true }, 'Slack')).not.toHaveProperty('outsidersMayWake');
     expect(chatLinkBody({ ...form, kind: 'NeedsYou' }, 'Slack')).not.toHaveProperty('outsidersMayWake');
     expect(chatLinkForm({ ...form, id: 'chl_1', channelId: 'C1', outsidersMayWake: true } as unknown as ChatLink).outsidersMayWake).toBe(true);
+  });
+
+  it('lets a NeedsYou link name the kinds that can be answered in chat, and no other kind', () => {
+    const form = { ...chatLinkForm(undefined, { connectionId: 'chc_1', kind: 'NeedsYou' }), channel: 'C0123ABCD', answerKinds: ['failed', 'review'] };
+    expect(chatLinkBody(form, 'Slack')).toMatchObject({ kind: 'NeedsYou', answerKinds: ['failed', 'review'] });
+    expect(chatLinkBody({ ...form, kind: 'Office', employeeId: 'emp_1' }, 'Slack')).not.toHaveProperty('answerKinds');
+    expect(chatLinkForm({ id: 'chl_1', channelId: 'C1', kind: 'NeedsYou', answerKinds: ['failed'] } as unknown as ChatLink).answerKinds).toEqual(['failed']);
+    expect(chatLinkForm().answerKinds).toEqual([]);
+    const link = { channelId: 'direct', kind: 'NeedsYou', show: 'Summaries', posters: 'LinkedPeople', userIds: [], answerKinds: [] } as unknown as ChatLink;
+    expect(chatSettingsText(link, t)).toBe('The first lines, with a link · Answered only in Armada');
+    expect(chatSettingsText({ ...link, answerKinds: ['failed', 'review'] }, t)).toBe('The first lines, with a link · 2 kinds can be answered in chat');
+  });
+
+  it('offers every kind the server lets chat answer, with the buttons its cards get, and never an approval', () => {
+    // The same list as CHAT_ANSWER_KINDS of the SDK, which Services.ChatCards holds to InboxKindCatalog.ForChat.
+    expect([...CHAT_ANSWER_CHOICES].sort()).toEqual(['cli_permission', 'deployment_approval', 'failed', 'landing_failed', 'proposal', 'review', 'wake_attention']);
+    expect(CHAT_ANSWER_TEXT.review).toEqual({ name: 'Reviews of finished work', answers: 'Deny' });
+    expect(CHAT_ANSWER_TEXT.landing_failed.answers).toBe('Retry landing, Cancel the work');
+    expect(Object.values(CHAT_ANSWER_TEXT).some((text) => /approve/i.test(text.answers))).toBe(false);
   });
 
   it('reads as a sentence', () => {

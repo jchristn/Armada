@@ -180,7 +180,8 @@ namespace Armada.Core.Services
                 reason = "The landing did not finish and was not run again: landing runs used up ("
                     + landingRuns.ToString(CultureInfo.InvariantCulture) + " of " + runLimit.ToString(CultureInfo.InvariantCulture)
                     + ", MergeQueueRequeueLimit). Inspect the preserved branch and retry landing.";
-                string others = OtherRecoveries(mission, RecoveryCauseEnum.NoOp);
+                // The reason names landing runs, not a cause, so every cause the mission spent is listed.
+                string others = Recoveries(mission, null);
                 if (others.Length > 0) reason += " " + others;
                 verdict = new WorkRecoveryVerdict(key, held, landingRuns, runLimit, null);
             }
@@ -263,10 +264,19 @@ namespace Armada.Core.Services
         public string OtherRecoveries(Mission mission, RecoveryCauseEnum except)
         {
             ArgumentNullException.ThrowIfNull(mission);
+            return Recoveries(mission, except);
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private string Recoveries(Mission mission, RecoveryCauseEnum? except)
+        {
             List<string> parts = new List<string>();
             foreach (RecoveryCauseEnum cause in _Causes)
             {
-                if (cause == except) continue;
+                if (except.HasValue && cause == except.Value) continue;
                 int used = Used(mission, cause);
                 if (used <= 0) continue;
                 parts.Add(RecoveryDecisionTable.CauseLabel(cause) + ": " + used.ToString(CultureInfo.InvariantCulture) + " of " + Limit(cause).ToString(CultureInfo.InvariantCulture) + ".");

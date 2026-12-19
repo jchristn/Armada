@@ -19,6 +19,8 @@ namespace Armada.Core.Services
         /// <param name="policy">The recovery policy of the captain that failed, or null for a policy with no budgets.</param>
         /// <returns>The actions to try, in order.</returns>
         /// <exception cref="ArgumentNullException">Thrown when facts is null.</exception>
+        /// <exception cref="ArgumentException">Thrown for <see cref="RecoverySiteEnum.NoOpCompletion"/>, which
+        /// <see cref="UnlandedWorkRecovery"/> decides.</exception>
         public static RecoveryDecision Decide(RecoveryFacts facts, RecoveryPolicy? policy = null)
         {
             if (facts == null) throw new ArgumentNullException(nameof(facts));
@@ -33,9 +35,8 @@ namespace Armada.Core.Services
                     if (Interrupted(facts)) decision.Steps.Add(new RecoveryStep(RecoveryActionEnum.Redispatch, "interrupted"));
                     break;
                 case RecoverySiteEnum.NoOpCompletion:
-                    if (facts.Redispatches < facts.RedispatchLimit) decision.Steps.Add(new RecoveryStep(RecoveryActionEnum.Redispatch));
-                    else decision.Steps.Add(new RecoveryStep(RecoveryActionEnum.TierUp));
-                    break;
+                    // A no-op completion is unlanded work: UnlandedWorkRecovery decides it from RecoveryDecisionTable (no_op_*).
+                    throw new ArgumentException("A no-op completion is decided by UnlandedWorkRecovery, not by the recovery policy engine.", nameof(facts));
                 case RecoverySiteEnum.OutputContract:
                     // A person decides review-gated stages; never re-run behind their back.
                     if (!facts.ReviewGated && facts.OutputRepairs < p.OutputRepairAttempts) decision.Steps.Add(new RecoveryStep(RecoveryActionEnum.Repair));

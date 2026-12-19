@@ -19,6 +19,7 @@ import type { Conversation } from 'armada-ai-client/types/models';
 import { t, tf } from '../../i18n';
 import { describeError } from '../../transport/errors';
 import { formatAge } from '../../util/format';
+import { titleView } from '../nav/viewTitles';
 
 /** View id (package.json contributes.views.armada). */
 export const CONVERSATIONS_VIEW_ID = 'armadaConversations';
@@ -190,7 +191,7 @@ export class ConversationsTreeProvider implements vscode.TreeDataProvider<Conver
 /** The view, its title-bar state and the conversation commands. onMissedEvents says that events may have been missed, so the list is read again. */
 export function registerConversations(chat: ConversationsChat, isConnected: () => boolean, onConnectionChange: vscode.Event<unknown>, onThreadEvent: (listener: (thread: Conversation | null, conversationId: string) => void) => vscode.Disposable, onMissedEvents: (listener: () => void) => vscode.Disposable): vscode.Disposable[] {
   const tree = new ConversationsTreeProvider(chat, isConnected);
-  const view = vscode.window.createTreeView(CONVERSATIONS_VIEW_ID, { treeDataProvider: tree, canSelectMany: true });
+  const view = titleView(CONVERSATIONS_VIEW_ID, vscode.window.createTreeView(CONVERSATIONS_VIEW_ID, { treeDataProvider: tree, canSelectMany: true }));
   const updateView = (): void => {
     view.description = tree.search ? `"${tree.search}"` : tree.includeArchived ? t('with archived') : undefined;
     view.message = tree.error

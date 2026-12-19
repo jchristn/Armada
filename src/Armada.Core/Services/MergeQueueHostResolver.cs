@@ -32,6 +32,16 @@ namespace Armada.Core.Services
 
         #endregion
 
+        #region Internal-Members
+
+        /// <summary>
+        /// Test seam: runs after the Harbor check of an entry and before its host is resolved, so a test can drop the
+        /// Harbor in that window. Null in production.
+        /// </summary>
+        internal Func<CancellationToken, Task>? AfterHarborCheck { get; set; } = null;
+
+        #endregion
+
         #region Constructors-and-Factories
 
         /// <summary>
@@ -75,7 +85,14 @@ namespace Armada.Core.Services
                     return null;
                 }
 
+                if (AfterHarborCheck != null) await AfterHarborCheck(token).ConfigureAwait(false);
                 host = await ResolveHostAsync(entry, dock, token).ConfigureAwait(false);
+            }
+            catch (MergeQueueHarborAwayException ex)
+            {
+                // The Harbor dropped after the check above: the entry waits for it like any other entry whose Harbor is away.
+                await WaitForHarborAsync(entry, ex.Message, token).ConfigureAwait(false);
+                return null;
             }
             catch (InvalidOperationException ex)
             {
@@ -98,6 +115,7 @@ namespace Armada.Core.Services
         /// the vessel cannot be found. Callers check <see cref="IsWaitingOnHarbor"/> first.
         /// </summary>
         /// <exception cref="InvalidOperationException">Thrown when the Admiral has no clone of the vessel.</exception>
+        /// <exception cref="MergeQueueHarborAwayException">Thrown when the Harbor that holds the branch is not connected.</exception>
         /// <exception cref="HostedModeRefusedException">Thrown on a hosted Admiral when the branch is not in a Harbor dock.</exception>
         internal async Task<MergeQueueHost?> ResolveHostAsync(MergeEntry entry, Dock? dock, CancellationToken token)
         {
@@ -105,7 +123,7 @@ namespace Armada.Core.Services
             {
                 string harborId = dock.HarborId!;
                 if (_Queue.DockHosts.Harbors == null || !_Queue.DockHosts.Harbors.IsConnected(harborId))
-                    throw new InvalidOperationException(await HarborWaitReasonAsync(entry, harborId, dock.RepositoryPath, token).ConfigureAwait(false));
+                    throw new MergeQueueHarborAwayException(await HarborWaitReasonAsync(entry, harborId, dock.RepositoryPath, token).ConfigureAwait(false));
 
                 Harbor? harbor = await _Queue.Database.Harbors.ReadAsync(harborId, token).ConfigureAwait(false);
                 DockHost dockHost = _Queue.DockHosts.ForDock(dock);

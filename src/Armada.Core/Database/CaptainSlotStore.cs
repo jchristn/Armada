@@ -275,6 +275,8 @@ namespace Armada.Core.Database
         internal async Task<bool> ResumeVerificationAsync(string captainId, string missionId, DateTime version, int ceiling, CancellationToken token, CaptainSelectionRecordSet? selection = null, string? usageHostId = null)
         {
             using DbTransaction tx = await BeginAdmissionTransactionAsync(selection, token).ConfigureAwait(false);
+            // As in ClaimAsync: the login lock first, so a resume and a claim on one capped login serialize on the login row.
+            await LockCappedLoginAsync(tx, captainId, token).ConfigureAwait(false);
             if (selection != null && !await SelectionScopeMatchesAsync(tx, selection, captainId, missionId, pendingOnly: false, token).ConfigureAwait(false)) return false;
             if (selection?.Decision.Mode == UsageSelectionModeEnum.Enforce)
             {
@@ -283,10 +285,14 @@ namespace Armada.Core.Database
                 await row.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                 if (!await CaptainSelectionEnforcement.ValidateEnforcementAsync(_Connection, tx, selection, ceiling, token).ConfigureAwait(false)) return false;
             }
+            // The resumed stage counts against its runtime login's MaxConcurrentMissions like a new claim (a Verifying
+            // mission's slot is not counted while its checks run), and running turns count against the captain.
+            if (!await LoginHasRoomAsync(tx, captainId, token).ConfigureAwait(false)) return false;
             using DbCommand claim = Command(tx, @"UPDATE captains SET active_mission_count=active_mission_count+1,state='Working',last_update_utc=@now,last_assigned_utc=@now
                 WHERE id=@id AND active=" + (_Postgres ? "TRUE" : "1") + @" AND current_session_id IS NULL AND state IN ('Idle','Working')
                 AND (quarantine_until_utc IS NULL OR quarantine_until_utc<=@now)
-                AND active_mission_count < max_concurrency AND active_mission_count < @ceiling
+                AND active_mission_count + " + TurnMethods.RunningOnCaptain + @" < CASE WHEN max_concurrency<1 THEN 1 WHEN max_concurrency>256 THEN 256 ELSE max_concurrency END
+                AND active_mission_count + " + TurnMethods.RunningOnCaptain + @" < @ceiling
                 AND EXISTS (SELECT 1 FROM captain_mission_slots s JOIN missions m ON m.id=s.mission_id
                     WHERE s.captain_id=@id AND s.mission_id=@mission AND m.captain_id=@id AND m.status='Verifying'
                     AND m.process_id IS NULL AND m.last_update_utc=@value);", captainId, missionId,

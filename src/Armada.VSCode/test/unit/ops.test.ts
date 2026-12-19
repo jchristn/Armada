@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import { beforeEach, describe, it } from 'node:test';
-import type { MissionAttempt, MissionAttemptHistory, MissionSummary } from 'armada-ai-client/types/models';
+import type { InboxItem, MissionAttempt, MissionAttemptHistory, MissionSummary } from 'armada-ai-client/types/models';
 import { nativeCommandForRoute } from '../../src/surfaces/blackbox/entryView';
 import { isDetailMessage, renderDetailHtml } from '../../src/surfaces/ops/detailHtml';
 import { attemptRow, dispositionTone, missionPage, statusTone, voyagePage } from '../../src/surfaces/ops/detailPages';
@@ -123,6 +123,17 @@ describe('ops trees', () => {
     assert.strictEqual(item.label, 'Review Mission msn_b');
     assert.match(item.contextValue, /armadaInbox\.review/);
     assert.deepStrictEqual(needs.badge(), { value: 1, tooltip: '1 item needs you' });
+  });
+
+  it('lists what waits in the dashboard\'s order: what blocks work first, then what waited longest (AG-13.2)', () => {
+    const store = new OpsStore({ isConnected: () => true });
+    const entry = (title: string, severity: string, waitingSinceUtc: string | null): InboxItem => ({ kind: 'review', title, severity, waitingSinceUtc, tier: 'Decision', detail: '', entityType: '', href: '/inbox' }) as unknown as InboxItem;
+    store.inbox = [entry('newest', 'Warning', '2026-11-20T11:50:00Z'), entry('older', 'Warning', '2026-11-20T09:00:00Z'), entry('blocking', 'Critical', '2026-11-20T11:59:00Z'), entry('no time', 'Warning', null)];
+    const tree = new NeedsYouTreeProvider(store, () => NOW);
+    const [group] = (tree as unknown as { roots(): OpsNode[] }).roots();
+    const rows = tree.getChildren(group) as Array<Extract<OpsNode, { kind: 'inbox' }>>;
+    assert.deepStrictEqual(rows.map((row) => row.item.title), ['blocking', 'older', 'newest', 'no time']);
+    assert.deepStrictEqual(rows.map((row) => row.index), [2, 1, 0, 3], 'each row keeps its place in the store');
   });
 });
 

@@ -19,7 +19,10 @@ namespace Armada.Core.BlackBox
         private static readonly Regex _ScopeList = new Regex(@"outside its scoped file list:(?<list>.*)$", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.Singleline);
         private static readonly Regex _Dependency = new Regex(@"depends on (?:mission\s+)?(?<dep>msn_[A-Za-z0-9_]+|#?\d+|mission\s+\d+)[^.;\n]{0,160}?(?:not (?:yet )?(?:landed|merged|complete|finished)|has not landed|hasn't landed|is still running|running (?:concurrently|in parallel)|in parallel|concurrently)", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
         private static readonly Regex _Concurrent = new Regex(@"(?:missions?\s+[\d\s,\-and]+\s+(?:are|were)\s+(?:still\s+)?running\s+(?:concurrently|in parallel))|(?:dispatched\s+(?:concurrently|in parallel))|(?:(?:prerequisite|depends on|builds on|requires)[^.;\n]{0,200}?(?:(?:still\s+)?running (?:concurrently|in parallel)|not (?:yet )?(?:landed|merged|on the target)))", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
-        private static readonly Regex _MissingDirectory = new Regex(@"(?:start process .{0,200}working directory|working directory .{0,200}(?:does not exist|not found))|(?:No such file or directory)|(?:cannot find the (?:path|directory))|(?:DirectoryNotFoundException)", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        private static readonly Regex _MissingDirectory = new Regex(@"(?:start process .{0,200}working directory|working directory .{0,200}(?:does not exist|not found))", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        // Generic "file or path not found" text: a compiler or a test prints it about its own files too, so it counts only in
+        // Armada's own exception message and git's stderr, never in captain or check output.
+        private static readonly Regex _MissingPath = new Regex(@"(?:No such file or directory)|(?:cannot find the (?:path|directory))|(?:DirectoryNotFoundException)", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
         private static readonly Regex _NonFastForward = new Regex(@"non-fast-forward|\[rejected\].{0,80}\(fetch first\)|fetch first|Updates were rejected because|tip of your current branch is behind", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.Singleline);
         private static readonly Regex _AuthRefused = new Regex(@"Authentication failed|Permission denied \(publickey|could not read Username|HTTP Basic: Access denied|Bad credentials|invalid credentials|requested URL returned error: 40[13]|gh auth login|denied to |not authorized|token (?:has )?expired", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
         private static readonly Regex _TargetMovedText = new Regex(@"not possible to fast-forward|cannot fast-forward|diverged|target (?:branch )?(?:advanced|moved)|landing_target_advanced|is not an ancestor", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
@@ -202,7 +205,10 @@ namespace Armada.Core.BlackBox
         public static bool MissingWorkingDirectory(BlackBoxRecord r)
         {
             string text = AllText(r);
-            return text.Length > 0 && _MissingDirectory.IsMatch(text);
+            if (text.Length > 0 && _MissingDirectory.IsMatch(text)) return true;
+            if (r?.Mechanism == null) return false;
+            return (!String.IsNullOrEmpty(r.Mechanism.ExceptionMessage) && _MissingPath.IsMatch(r.Mechanism.ExceptionMessage))
+                || (!String.IsNullOrEmpty(r.Mechanism.GitStderrTail) && _MissingPath.IsMatch(r.Mechanism.GitStderrTail));
         }
 
         /// <summary>Whether the remote rejected a push because the target moved (non-fast-forward, fetch first).</summary>

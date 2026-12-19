@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { apiErrorMessage, checkChatChannel, createChatLink, enumerateLineages, updateChatLink } from 'armada-ai-client';
 import type { ChatChannelCheck, ChatConnection, ChatLink, Employee, Lineage } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
-import { CHAT_KIND_TEXT, CHAT_LISTEN_TEXT, CHAT_PROVIDER_TEXT, CHAT_SHOW_TEXT, chatChannelId, chatChannelName, chatChannelProblem, chatIsFeed, chatKinds, chatLinkBody, chatLinkForm, chatLinkProblem, DIRECT_CHANNEL, type ChatLinkForm, type ChatLinkStart } from '../../lib/chat';
+import { CHAT_ANSWER_CHOICES, CHAT_ANSWER_TEXT, CHAT_KIND_TEXT, CHAT_LISTEN_TEXT, CHAT_PROVIDER_TEXT, CHAT_SHOW_TEXT, chatChannelId, chatChannelName, chatChannelProblem, chatIsFeed, chatKinds, chatLinkBody, chatLinkForm, chatLinkProblem, DIRECT_CHANNEL, type ChatLinkForm, type ChatLinkStart } from '../../lib/chat';
 import { listWorkingEmployees } from '../../lib/employees';
 import { lineageTitle } from '../../lib/lineages';
 import { isRemote } from '../../lib/remoteAgents';
@@ -176,6 +176,13 @@ export default function ChatLinkDialog({ connections, link, start, lineageName, 
                   <option value="NamedPeople">{t('Only these people')}</option>
                 </select>
               </label>
+            )}
+            {form.kind === 'NeedsYou' && (
+              <>
+                <ChoiceList legend={t('Answered in chat')} choices={CHAT_ANSWER_CHOICES.map((kind) => ({ id: kind, name: t(CHAT_ANSWER_TEXT[kind].name), note: t('Buttons: {{answers}}', { answers: t(CHAT_ANSWER_TEXT[kind].answers) }) }))}
+                  selected={form.answerKinds} onChange={(answerKinds) => change({ answerKinds })} empty="" />
+                <small className="text-dim">{t('Nobody can answer from chat unless you choose a kind here. Chat can turn something down or try it again; every approval stays in Armada.')}</small>
+              </>
             )}
             {form.posters === 'NamedPeople' && <ChoiceList legend={t('People')} choices={users.map((user) => ({ id: user.id, name: userLabel(user) }))} selected={form.userIds} onChange={(userIds) => change({ userIds })} empty={t('No people to choose.')} />}
             {form.kind === 'Office' && !form.direct && (

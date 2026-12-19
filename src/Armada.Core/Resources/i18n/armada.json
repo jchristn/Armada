@@ -20212,7 +20212,16 @@
         "People who have not linked an account may wake it": "Las personas sin cuenta vinculada pueden despertarlo",
         "It reads what they write as information, never as an order.": "Lee lo que escriben como información, nunca como una orden.",
         "It reads the channel a few messages at a time and decides itself whether to answer. Only a mention or a reply in its thread is said to it directly.": "Lee el canal por grupos de mensajes y decide por sí mismo si responde. Solo una mención o una respuesta en su hilo se le dice directamente.",
-        "With every message it reads the channel a few messages at a time and decides itself whether to answer.": "Con todos los mensajes, lee el canal por grupos y decide por sí mismo si responde."
+        "With every message it reads the channel a few messages at a time and decides itself whether to answer.": "Con todos los mensajes, lee el canal por grupos y decide por sí mismo si responde.",
+        "Answered in chat": "Se responde en el chat",
+        "Nobody can answer from chat unless you choose a kind here. Chat can turn something down or try it again; every approval stays in Armada.": "Nadie puede responder desde el chat a menos que elijas aquí un tipo. El chat puede rechazar algo o volver a intentarlo; toda aprobación se queda en Armada.",
+        "Buttons: {{answers}}": "Botones: {{answers}}",
+        "Retry landing, Cancel the work": "Reintentar integración, Cancelar el trabajo",
+        "Resume, Pause": "Reanudar, Pausar",
+        "Answered only in Armada": "Se responde solo en Armada",
+        "{kinds, plural, one {# kind can be answered in chat} other {# kinds can be answered in chat}}": "{kinds, plural, one {# tipo se puede responder en el chat} other {# tipos se pueden responder en el chat}}",
+        "Outsiders may wake it": "Los externos pueden despertarlo",
+        "{kinds, plural, one {# kind} other {# kinds}}": "{kinds, plural, one {# tipo} other {# tipos}}"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -39967,7 +39976,16 @@
         "People who have not linked an account may wake it": "未关联账号的人可以唤醒它",
         "It reads what they write as information, never as an order.": "它把他们写的内容当作信息，绝不当作指令。",
         "It reads the channel a few messages at a time and decides itself whether to answer. Only a mention or a reply in its thread is said to it directly.": "它分批阅读频道消息，并自行决定是否回答。只有提及它或在其会话串中的回复才是直接对它说的。",
-        "With every message it reads the channel a few messages at a time and decides itself whether to answer.": "选择每条消息时，它分批阅读频道，并自行决定是否回答。"
+        "With every message it reads the channel a few messages at a time and decides itself whether to answer.": "选择每条消息时，它分批阅读频道，并自行决定是否回答。",
+        "Answered in chat": "在聊天中回答",
+        "Nobody can answer from chat unless you choose a kind here. Chat can turn something down or try it again; every approval stays in Armada.": "除非你在这里选择类型，否则任何人都不能在聊天中回答。聊天可以拒绝某事或重试；所有批准都留在 Armada 中。",
+        "Buttons: {{answers}}": "按钮：{{answers}}",
+        "Retry landing, Cancel the work": "重试合并，取消工作",
+        "Resume, Pause": "恢复，暂停",
+        "Answered only in Armada": "只在 Armada 中回答",
+        "{kinds, plural, one {# kind can be answered in chat} other {# kinds can be answered in chat}}": "{kinds, plural, other {# 种可以在聊天中回答}}",
+        "Outsiders may wake it": "外部人员可以唤醒它",
+        "{kinds, plural, one {# kind} other {# kinds}}": "{kinds, plural, other {# 种}}"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -59700,7 +59718,16 @@
         "People who have not linked an account may wake it": "未連結帳號的人可以喚醒它",
         "It reads what they write as information, never as an order.": "它把他們寫的內容當作資訊，絕不當作指令。",
         "It reads the channel a few messages at a time and decides itself whether to answer. Only a mention or a reply in its thread is said to it directly.": "它分批閱讀頻道訊息，並自行決定是否回答。只有提及它或在其討論串中的回覆才是直接對它說的。",
-        "With every message it reads the channel a few messages at a time and decides itself whether to answer.": "選擇每則訊息時，它分批閱讀頻道，並自行決定是否回答。"
+        "With every message it reads the channel a few messages at a time and decides itself whether to answer.": "選擇每則訊息時，它分批閱讀頻道，並自行決定是否回答。",
+        "Answered in chat": "在聊天中回答",
+        "Nobody can answer from chat unless you choose a kind here. Chat can turn something down or try it again; every approval stays in Armada.": "除非你在這裡選擇類型，否則任何人都不能在聊天中回答。聊天可以拒絕某事或重試；所有核准都留在 Armada 中。",
+        "Buttons: {{answers}}": "按鈕：{{answers}}",
+        "Retry landing, Cancel the work": "重試合併，取消工作",
+        "Resume, Pause": "恢復，暫停",
+        "Answered only in Armada": "只在 Armada 中回答",
+        "{kinds, plural, one {# kind can be answered in chat} other {# kinds can be answered in chat}}": "{kinds, plural, other {# 種可以在聊天中回答}}",
+        "Outsiders may wake it": "外部人員可以喚醒它",
+        "{kinds, plural, one {# kind} other {# kinds}}": "{kinds, plural, other {# 種}}"
       },
       "sections": {}
     },
@@ -79418,7 +79445,16 @@
         "People who have not linked an account may wake it": "未連結帳戶嘅人都可以叫醒佢",
         "It reads what they write as information, never as an order.": "佢當佢哋寫嘅嘢係資訊，絕對唔會當係指令。",
         "It reads the channel a few messages at a time and decides itself whether to answer. Only a mention or a reply in its thread is said to it directly.": "佢會分批睇頻道嘅訊息，自己決定答唔答。只有提到佢或者喺佢個討論串回覆，先至係直接同佢講。",
-        "With every message it reads the channel a few messages at a time and decides itself whether to answer.": "揀每條訊息嘅話，佢會分批睇頻道，自己決定答唔答。"
+        "With every message it reads the channel a few messages at a time and decides itself whether to answer.": "揀每條訊息嘅話，佢會分批睇頻道，自己決定答唔答。",
+        "Answered in chat": "喺傾偈度回答",
+        "Nobody can answer from chat unless you choose a kind here. Chat can turn something down or try it again; every approval stays in Armada.": "除非你喺呢度揀咗類型，否則冇人可以喺傾偈度回答。傾偈可以拒絕或者再試；所有批准都留喺 Armada。",
+        "Buttons: {{answers}}": "按鈕：{{answers}}",
+        "Retry landing, Cancel the work": "重試合併，取消工作",
+        "Resume, Pause": "恢復，暫停",
+        "Answered only in Armada": "淨係喺 Armada 回答",
+        "{kinds, plural, one {# kind can be answered in chat} other {# kinds can be answered in chat}}": "{kinds, plural, other {# 種可以喺傾偈度回答}}",
+        "Outsiders may wake it": "外人可以叫醒佢",
+        "{kinds, plural, one {# kind} other {# kinds}}": "{kinds, plural, other {# 種}}"
       },
       "sections": {}
     },
@@ -99142,7 +99178,16 @@
         "People who have not linked an account may wake it": "アカウントをリンクしていない人も起動できます",
         "It reads what they write as information, never as an order.": "書かれた内容は情報として読み、指示としては扱いません。",
         "It reads the channel a few messages at a time and decides itself whether to answer. Only a mention or a reply in its thread is said to it directly.": "チャンネルを数件ずつまとめて読み、返事をするかを自分で決めます。直接話しかけたことになるのは、メンションかスレッドへの返信だけです。",
-        "With every message it reads the channel a few messages at a time and decides itself whether to answer.": "すべてのメッセージを選ぶと、数件ずつまとめて読み、返事をするかを自分で決めます。"
+        "With every message it reads the channel a few messages at a time and decides itself whether to answer.": "すべてのメッセージを選ぶと、数件ずつまとめて読み、返事をするかを自分で決めます。",
+        "Answered in chat": "チャットで回答",
+        "Nobody can answer from chat unless you choose a kind here. Chat can turn something down or try it again; every approval stays in Armada.": "ここで種類を選ばない限り、チャットからは誰も回答できません。チャットでできるのは却下や再試行だけで、承認はすべて Armada に残ります。",
+        "Buttons: {{answers}}": "ボタン: {{answers}}",
+        "Retry landing, Cancel the work": "ランディングを再試行、作業をキャンセル",
+        "Resume, Pause": "再開、一時停止",
+        "Answered only in Armada": "Armada でのみ回答",
+        "{kinds, plural, one {# kind can be answered in chat} other {# kinds can be answered in chat}}": "{kinds, plural, other {# 種類をチャットで回答できます}}",
+        "Outsiders may wake it": "外部の人が起こせる",
+        "{kinds, plural, one {# kind} other {# kinds}}": "{kinds, plural, other {# 種類}}"
       },
       "sections": {}
     },
@@ -118862,7 +118907,16 @@
         "People who have not linked an account may wake it": "Personen ohne verknüpftes Konto dürfen ihn wecken",
         "It reads what they write as information, never as an order.": "Was sie schreiben, gilt als Information, nie als Auftrag.",
         "It reads the channel a few messages at a time and decides itself whether to answer. Only a mention or a reply in its thread is said to it directly.": "Der Kanal wird in kleinen Gruppen von Nachrichten gelesen, und ob eine Antwort folgt, wird selbst entschieden. Nur eine Erwähnung oder eine Antwort im eigenen Thread gilt als direkt gesagt.",
-        "With every message it reads the channel a few messages at a time and decides itself whether to answer.": "Bei jeder Nachricht wird der Kanal in kleinen Gruppen gelesen, und ob eine Antwort folgt, wird selbst entschieden."
+        "With every message it reads the channel a few messages at a time and decides itself whether to answer.": "Bei jeder Nachricht wird der Kanal in kleinen Gruppen gelesen, und ob eine Antwort folgt, wird selbst entschieden.",
+        "Answered in chat": "Im Chat beantwortet",
+        "Nobody can answer from chat unless you choose a kind here. Chat can turn something down or try it again; every approval stays in Armada.": "Niemand kann im Chat antworten, solange Sie hier keine Art wählen. Im Chat kann man etwas ablehnen oder erneut versuchen; jede Genehmigung bleibt in Armada.",
+        "Buttons: {{answers}}": "Schaltflächen: {{answers}}",
+        "Retry landing, Cancel the work": "Landing erneut versuchen, Arbeit abbrechen",
+        "Resume, Pause": "Fortsetzen, Pausieren",
+        "Answered only in Armada": "Nur in Armada beantwortet",
+        "{kinds, plural, one {# kind can be answered in chat} other {# kinds can be answered in chat}}": "{kinds, plural, one {# Art kann im Chat beantwortet werden} other {# Arten können im Chat beantwortet werden}}",
+        "Outsiders may wake it": "Außenstehende dürfen es wecken",
+        "{kinds, plural, one {# kind} other {# kinds}}": "{kinds, plural, one {# Art} other {# Arten}}"
       },
       "sections": {}
     },
@@ -138580,7 +138634,16 @@
         "People who have not linked an account may wake it": "Les personnes sans compte lié peuvent le réveiller",
         "It reads what they write as information, never as an order.": "Ce qu'elles écrivent est lu comme une information, jamais comme un ordre.",
         "It reads the channel a few messages at a time and decides itself whether to answer. Only a mention or a reply in its thread is said to it directly.": "Le canal est lu par petits groupes de messages, et la décision de répondre lui revient. Seule une mention ou une réponse dans son fil lui est dite directement.",
-        "With every message it reads the channel a few messages at a time and decides itself whether to answer.": "Avec tous les messages, le canal est lu par petits groupes et la décision de répondre lui revient."
+        "With every message it reads the channel a few messages at a time and decides itself whether to answer.": "Avec tous les messages, le canal est lu par petits groupes et la décision de répondre lui revient.",
+        "Answered in chat": "Répondu dans le chat",
+        "Nobody can answer from chat unless you choose a kind here. Chat can turn something down or try it again; every approval stays in Armada.": "Personne ne peut répondre depuis le chat tant que vous ne choisissez pas un type ici. Le chat peut refuser ou réessayer ; toute approbation reste dans Armada.",
+        "Buttons: {{answers}}": "Boutons : {{answers}}",
+        "Retry landing, Cancel the work": "Réessayer l'intégration, Annuler le travail",
+        "Resume, Pause": "Reprendre, Mettre en pause",
+        "Answered only in Armada": "Répondu seulement dans Armada",
+        "{kinds, plural, one {# kind can be answered in chat} other {# kinds can be answered in chat}}": "{kinds, plural, one {# type peut recevoir une réponse dans le chat} other {# types peuvent recevoir une réponse dans le chat}}",
+        "Outsiders may wake it": "Les personnes extérieures peuvent le réveiller",
+        "{kinds, plural, one {# kind} other {# kinds}}": "{kinds, plural, one {# type} other {# types}}"
       },
       "sections": {}
     },
@@ -158298,7 +158361,16 @@
         "People who have not linked an account may wake it": "Le persone senza un account collegato possono svegliarlo",
         "It reads what they write as information, never as an order.": "Legge quello che scrivono come informazione, mai come un ordine.",
         "It reads the channel a few messages at a time and decides itself whether to answer. Only a mention or a reply in its thread is said to it directly.": "Legge il canale a piccoli gruppi di messaggi e decide da sé se rispondere. Solo una menzione o una risposta nel suo thread gli è detta direttamente.",
-        "With every message it reads the channel a few messages at a time and decides itself whether to answer.": "Con ogni messaggio legge il canale a piccoli gruppi e decide da sé se rispondere."
+        "With every message it reads the channel a few messages at a time and decides itself whether to answer.": "Con ogni messaggio legge il canale a piccoli gruppi e decide da sé se rispondere.",
+        "Answered in chat": "Risposto nella chat",
+        "Nobody can answer from chat unless you choose a kind here. Chat can turn something down or try it again; every approval stays in Armada.": "Nessuno può rispondere dalla chat finché non scegli un tipo qui. Dalla chat si può rifiutare o riprovare; ogni approvazione resta in Armada.",
+        "Buttons: {{answers}}": "Pulsanti: {{answers}}",
+        "Retry landing, Cancel the work": "Riprova landing, Annulla il lavoro",
+        "Resume, Pause": "Riprendi, Metti in pausa",
+        "Answered only in Armada": "Risposto solo in Armada",
+        "{kinds, plural, one {# kind can be answered in chat} other {# kinds can be answered in chat}}": "{kinds, plural, one {# tipo può ricevere risposta nella chat} other {# tipi possono ricevere risposta nella chat}}",
+        "Outsiders may wake it": "Gli esterni possono svegliarlo",
+        "{kinds, plural, one {# kind} other {# kinds}}": "{kinds, plural, one {# tipo} other {# tipi}}"
       },
       "sections": {}
     }
