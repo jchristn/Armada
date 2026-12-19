@@ -23,6 +23,7 @@ namespace Armada.Core.Models
         /// </summary>
         /// <param name="queryGetter">Reads one query parameter.</param>
         /// <exception cref="ArgumentNullException">Thrown when the getter is null.</exception>
+        /// <exception cref="ArgumentException">A filter value is not valid.</exception>
         public void ApplyFilterQuerystring(Func<string, string?> queryGetter)
         {
             ArgumentNullException.ThrowIfNull(queryGetter);
@@ -30,7 +31,7 @@ namespace Armada.Core.Models
             string? value = queryGetter("connectionId");
             if (!String.IsNullOrEmpty(value)) ConnectionId = value;
             value = queryGetter("state");
-            if (!String.IsNullOrEmpty(value) && Enum.TryParse(value, true, out ChatPostStateEnum state)) State = state;
+            if (!String.IsNullOrEmpty(value)) State = EnumFilter.Parse<ChatPostStateEnum>("state", value);
         }
     }
 }

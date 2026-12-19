@@ -12,6 +12,7 @@ namespace Armada.Server.Mcp.Tools
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Ask;
+    using Armada.Core.Services.Chat;
     using Armada.Core.Services.Interfaces;
 
     /// <summary>
@@ -33,7 +34,7 @@ namespace Armada.Server.Mcp.Tools
             + "Organization: memories, executives, employees, employee_revisions (needs employeeId), employee_templates, employee_template_library, hire_requests, team_connections, peers, trials, standing_orders, wakes, freezes, budgets, reports. "
             + "Talk: inbox (what needs you, most urgent first), conversations, conversation_messages, conversation_tool_calls and proposals (each needs conversationId), agent_tasks, consults, messages, message_threads, escalations, disputes, findings. "
             + "History: lineages, guard_events, agent_audit (what runs did), reveals, secret_uses, blackbox (failures). Publishing: registries, publish_intents, propagations, outward_posts. "
-            + "Configuration: prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, runbooks, runbook_executions, fleet_action, fleet_action_run, fleet_action_run_target (needs runId), triggers, trigger_fires (needs triggerId), tool_servers, notification_endpoints, cli_permission_rules, cli_permission_requests, secrets (never a value), secret_grants";
+            + "Configuration: prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, runbooks, runbook_executions, fleet_action, fleet_action_run, fleet_action_run_target (needs runId), triggers, trigger_fires (needs triggerId), tool_servers, notification_endpoints, cli_permission_rules, cli_permission_requests, secrets (never a value), secret_grants, chat_connections, chat_links, chat_people, chat_posts (Slack and Teams)";
 
         // Owned (Category A) entities are enumerated through EnumerationScope.EnumerateScopedAsync using the
         // caller identity resolved from the authenticated MCP transport (McpToolHelpers.ResolveCallerContext),
@@ -958,6 +959,27 @@ namespace Armada.Server.Mcp.Tools
                             if (!String.IsNullOrWhiteSpace(request.Status)) triggerQuery.Enabled = String.Equals(request.Status.Trim(), "Enabled", StringComparison.OrdinalIgnoreCase) ? true
                                 : String.Equals(request.Status.Trim(), "Disabled", StringComparison.OrdinalIgnoreCase) ? false : throw new ArgumentException("status of triggers is Enabled or Disabled.");
                             return (object)await database.Triggers.EnumerateAsync(query, callerCtx.TenantId ?? Constants.DefaultTenantId, triggerQuery.ToCriteria()).ConfigureAwait(false);
+                        case "chat_connections":
+                        case "chat_connection":
+                            // How each connection stands. Never a token.
+                            return (object)await database.ChatConnections.EnumerateAsync(query, callerCtx.TenantId ?? Constants.DefaultTenantId, null).ConfigureAwait(false);
+                        case "chat_links":
+                        case "chat_link":
+                            return (object)await database.ChatLinks.EnumerateAsync(query, callerCtx.TenantId ?? Constants.DefaultTenantId, null, request.EmployeeId).ConfigureAwait(false);
+                        case "chat_people":
+                        case "chat_person":
+                            return (object)await database.ChatPeople.EnumerateAsync(query, callerCtx.TenantId ?? Constants.DefaultTenantId, null, ChatPeopleService.ShownTo(callerCtx, null)).ConfigureAwait(false);
+                        case "chat_posts":
+                        case "chat_post":
+                            ChatPostService.RequireReader(callerCtx);
+                            ChatPostStateEnum? postState = null;
+                            if (!String.IsNullOrWhiteSpace(query.Status))
+                            {
+                                if (!Armada.Core.EnumNames.TryParse(query.Status.Trim(), true, out ChatPostStateEnum parsedPost)) return (object)McpToolError.InvalidArgument("status is one of " + String.Join(", ", Enum.GetNames<ChatPostStateEnum>()));
+                                postState = parsedPost;
+                            }
+
+                            return (object)await database.ChatPosts.EnumerateAsync(query, callerCtx.TenantId ?? Constants.DefaultTenantId, null, postState).ConfigureAwait(false);
                         case "trigger_fires":
                         case "trigger_fire":
                             if (String.IsNullOrWhiteSpace(request.TriggerId)) return (object)McpToolError.InvalidArgument("triggerId is required");
@@ -1002,7 +1024,7 @@ namespace Armada.Server.Mcp.Tools
                                 return (object)McpToolError.Forbidden("Notification endpoints are listed for tenant admins.");
                             return (object)await database.NotificationEndpoints.EnumerateAsync(callerCtx.IsAdmin ? null : callerCtx.TenantId ?? Constants.DefaultTenantId, query).ConfigureAwait(false);
                         default:
-                            return (object)McpToolError.InvalidArgument("Unknown entity type: " + entityType + ". Valid types: inbox, cli_permission_rules, cli_permission_requests, fleets, vessels, captains, missions, voyages, docks, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, guard_events, budgets, team_connections, trials, peers, agent_audit, agent_tasks, consults, messages, message_threads, escalations, disputes, findings, standing_orders, wakes, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, jobs, model_endpoints, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, blackbox, reveals, secrets, secret_grants, secret_uses, artifacts, scratch_workspaces, propagations, outward_posts, registries, publish_intents, tool_servers, reports, notification_endpoints, triggers, trigger_fires");
+                            return (object)McpToolError.InvalidArgument("Unknown entity type: " + entityType + ". Valid types: inbox, cli_permission_rules, cli_permission_requests, fleets, vessels, captains, missions, voyages, docks, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, guard_events, budgets, team_connections, trials, peers, agent_audit, agent_tasks, consults, messages, message_threads, escalations, disputes, findings, standing_orders, wakes, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, jobs, model_endpoints, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, blackbox, reveals, secrets, secret_grants, secret_uses, artifacts, scratch_workspaces, propagations, outward_posts, registries, publish_intents, tool_servers, reports, notification_endpoints, triggers, trigger_fires, chat_connections, chat_links, chat_people, chat_posts");
                     }
                 });
         }

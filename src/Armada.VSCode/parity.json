@@ -1689,6 +1689,30 @@
     },
     {
       "kind": "api",
+      "key": "createChatConnection",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
+      "key": "createChatLink",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
+      "key": "createChatLinkCode",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
       "key": "createCliPermissionRule",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2094,6 +2118,22 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Captains"
+    },
+    {
+      "kind": "api",
+      "key": "deleteChatConnection",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
+      "key": "deleteChatLink",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Chat: Slack and Microsoft Teams"
     },
     {
       "kind": "api",
@@ -2702,6 +2742,38 @@
       "surface": "view:armadaNav",
       "milestone": "V5",
       "notes": "Budgets (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateChatConnections",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateChatLinks",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateChatPeople",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateChatPosts",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Chat: Slack and Microsoft Teams"
     },
     {
       "kind": "api",
@@ -3534,6 +3606,22 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Captains"
+    },
+    {
+      "kind": "api",
+      "key": "getChatConnection",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
+      "key": "getChatLink",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Chat: Slack and Microsoft Teams"
     },
     {
       "kind": "api",
@@ -6977,6 +7065,14 @@
     },
     {
       "kind": "api",
+      "key": "testChatLink",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
       "key": "testNotificationEndpoint",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -6998,6 +7094,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Missions"
+    },
+    {
+      "kind": "api",
+      "key": "unlinkChatPerson",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Chat: Slack and Microsoft Teams"
     },
     {
       "kind": "api",
@@ -7046,6 +7150,22 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Captains"
+    },
+    {
+      "kind": "api",
+      "key": "updateChatConnection",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
+      "key": "updateChatLink",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Chat: Slack and Microsoft Teams"
     },
     {
       "kind": "api",

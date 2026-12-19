@@ -129,6 +129,23 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Vault", "delete_secret", "DELETE", "/secrets/{id}"));
             list.Add(Call("Vault", "reveal_secret", "POST", "/secrets/{id}/reveal"));
             list.Add(Call("Vault", "rotate_master_key", "POST", "/vault/rotate-key"));
+            // Slack and Teams (AG-16)
+            list.Add(List("Chat", "list_chat_connections", "/chat/connections/enumerate"));
+            list.Add(Call("Chat", "create_chat_connection", "POST", "/chat/connections"));
+            list.Add(Call("Chat", "get_chat_connection", "GET", "/chat/connections/{id}"));
+            list.Add(Call("Chat", "update_chat_connection", "PUT", "/chat/connections/{id}"));
+            list.Add(Call("Chat", "delete_chat_connection", "DELETE", "/chat/connections/{id}"));
+            list.Add(Call("Chat", "create_chat_link_code", "POST", "/chat/connections/{id}/link-code"));
+            list.Add(List("Chat", "list_chat_links", "/chat/links/enumerate"));
+            list.Add(Call("Chat", "create_chat_link", "POST", "/chat/links"));
+            list.Add(Call("Chat", "get_chat_link", "GET", "/chat/links/{id}"));
+            list.Add(Call("Chat", "update_chat_link", "PUT", "/chat/links/{id}"));
+            list.Add(Call("Chat", "delete_chat_link", "DELETE", "/chat/links/{id}"));
+            list.Add(Call("Chat", "test_chat_link", "POST", "/chat/links/{id}/test"));
+            list.Add(List("Chat", "list_chat_people", "/chat/people/enumerate"));
+            list.Add(Call("Chat", "delete_chat_person", "DELETE", "/chat/people/{id}"));
+            list.Add(List("Chat", "list_chat_posts", "/chat/posts/enumerate"));
+
             // Triggers (AG-5.7)
             list.Add(List("Triggers", "list_triggers", "/triggers/enumerate"));
             list.Add(Call("Triggers", "create_trigger", "POST", "/triggers"));
@@ -937,6 +954,10 @@ namespace Armada.Server.WebSocket
                 Type("registries", "/registries/enumerate", "registry"),
                 Type("publish_intents", "/publish-intents/enumerate", "publish_intent"),
                 Type("tool_servers", "/tool-servers/enumerate", "tool_server"),
+                Type("chat_connections", "/chat/connections/enumerate", "chat_connection"),
+                Type("chat_links", "/chat/links/enumerate", "chat_link"),
+                Type("chat_people", "/chat/people/enumerate", "chat_person"),
+                Type("chat_posts", "/chat/posts/enumerate", "chat_post"),
                 Type("triggers", "/triggers/enumerate", "trigger"),
                 Type("trigger_fires", "/triggers/{id}/fires/enumerate", "trigger_fire"),
                 Type("blackbox", "/blackbox/enumerate", "black_box", "blackbox_entries")
@@ -970,6 +991,7 @@ namespace Armada.Server.WebSocket
                 new WebSocketRouteException("GET /api/v1/tenants/{id}/exports/{exportId}/download", "Download: it returns an archive"),
                 new WebSocketRouteException("GET /api/v1/insights/{view}/export", "Download: it returns a CSV file. The commands get_insights_attention to get_insights_cost read the same tables"),
                 new WebSocketRouteException("GET /api/v1/audit/agents/export", "Download: it returns a CSV file. The command list_agent_acts pages through the same rows"),
+                new WebSocketRouteException("POST /api/v1/chat/connections/{id}/teams", "Microsoft's delivery to a Teams bot: it takes no Armada credential, and the signed token of the call is the proof"),
                 new WebSocketRouteException("POST /api/v1/triggers/{id}/webhook", "A sender's delivery: it takes no credential, and its signature over the exact body is the proof"),
                 new WebSocketRouteException("GET /api/v1/status/health", "Health probe, for a caller with no credential"),
                 new WebSocketRouteException("GET /openapi.json", "The OpenAPI document"),

@@ -20,6 +20,9 @@ namespace Armada.Server
         /// <summary>Posts.</summary>
         internal ChatOutbox Outbox { get; init; } = null!;
 
+        /// <summary>The list of posts, and tests of links.</summary>
+        internal ChatPostService Posts { get; init; } = null!;
+
         /// <summary>Events.</summary>
         internal ChatIntake Intake { get; init; } = null!;
 

@@ -385,6 +385,11 @@ namespace Armada.Client
         public ToolServersClient ToolServers { get; }
 
         /// <summary>
+        /// Slack and Microsoft Teams: connections, linked channels, linked accounts and posts.
+        /// </summary>
+        public ChatClient Chat { get; }
+
+        /// <summary>
         /// Triggers: what starts work on a webhook, an Armada event or a GitHub delivery, their tests and their fires.
         /// </summary>
         public TriggersClient Triggers { get; }
@@ -621,6 +626,7 @@ namespace Armada.Client
             Registries = new RegistriesClient(_Transport);
             ReleaseApprovals = new ReleaseApprovalsClient(_Transport);
             ToolServers = new ToolServersClient(_Transport);
+            Chat = new ChatClient(_Transport);
             Triggers = new TriggersClient(_Transport);
             AgentCards = new AgentCardsClient(_Transport);
             Manifest = new ManifestClient(_Transport);

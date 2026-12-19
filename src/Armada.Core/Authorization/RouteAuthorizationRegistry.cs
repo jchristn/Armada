@@ -883,6 +883,24 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/employees/{id}/tool-grants", "ToolServer", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
             Add("DELETE", "/api/v1/employees/{id}/tool-grants/{serverId}", "ToolServer", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
 
+            // Slack and Teams (AG-16). The Teams route takes no Armada credential: Microsoft's signed token is the proof.
+            Add("POST", "/api/v1/chat/connections/enumerate", "Chat", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/chat/connections", "Chat", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
+            Add("GET", "/api/v1/chat/connections/{id}", "Chat", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("PUT", "/api/v1/chat/connections/{id}", "Chat", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
+            Add("DELETE", "/api/v1/chat/connections/{id}", "Chat", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
+            Add("POST", "/api/v1/chat/connections/{id}/link-code", "Chat", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/chat/connections/{id}/teams", "Chat", ResourceOperationEnum.Execute, PermissionLevel.NoAuthRequired);
+            Add("POST", "/api/v1/chat/links/enumerate", "Chat", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/chat/links", "Chat", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
+            Add("GET", "/api/v1/chat/links/{id}", "Chat", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("PUT", "/api/v1/chat/links/{id}", "Chat", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
+            Add("DELETE", "/api/v1/chat/links/{id}", "Chat", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
+            Add("POST", "/api/v1/chat/links/{id}/test", "Chat", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
+            Add("POST", "/api/v1/chat/people/enumerate", "Chat", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("DELETE", "/api/v1/chat/people/{id}", "Chat", ResourceOperationEnum.Delete, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/chat/posts/enumerate", "Chat", ResourceOperationEnum.Read, PermissionLevel.TenantAdmin);
+
             // Triggers (AG-5.7). The webhook takes no credential: its signature is the proof.
             Add("GET", "/api/v1/triggers", "Trigger", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/triggers/enumerate", "Trigger", ResourceOperationEnum.Read, PermissionLevel.Authenticated);

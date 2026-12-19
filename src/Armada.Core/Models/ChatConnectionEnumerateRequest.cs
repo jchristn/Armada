@@ -18,12 +18,13 @@ namespace Armada.Core.Models
         /// </summary>
         /// <param name="queryGetter">Reads one query parameter.</param>
         /// <exception cref="ArgumentNullException">Thrown when the getter is null.</exception>
+        /// <exception cref="ArgumentException">A filter value is not valid.</exception>
         public void ApplyFilterQuerystring(Func<string, string?> queryGetter)
         {
             ArgumentNullException.ThrowIfNull(queryGetter);
             ApplyQuerystringOverrides(queryGetter);
             string? value = queryGetter("provider");
-            if (!String.IsNullOrEmpty(value) && Enum.TryParse(value, true, out ChatProviderEnum provider)) Provider = provider;
+            if (!String.IsNullOrEmpty(value)) Provider = EnumFilter.Parse<ChatProviderEnum>("provider", value);
         }
     }
 }

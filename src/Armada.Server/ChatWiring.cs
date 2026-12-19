@@ -55,7 +55,7 @@ namespace Armada.Server
             };
             components.Chat = new ChatComponents
             {
-                Connections = connections, Links = links, People = people, Outbox = outbox, Intake = intake, Host = host,
+                Connections = connections, Links = links, People = people, Outbox = outbox, Posts = new ChatPostService(components.Database, links, outbox), Intake = intake, Host = host,
                 Teams = new TeamsInbound(components.Database, intake, components.OutboundPolicy, components.Time)
             };
             components.Retention.Rules.Add(new ChatRetention(components.Database));

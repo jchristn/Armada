@@ -49,6 +49,7 @@ namespace Armada.Server.Mcp
             { "scratch_workspaces", typeof(ScratchWorkspaceStatusEnum) },
             { "propagations", typeof(PropagationStateEnum) },
             { "outward_posts", typeof(OutwardPostStateEnum) },
+            { "chat_posts", typeof(ChatPostStateEnum) },
             { "tool_servers", typeof(ToolServerHealthEnum) }
         };
 
@@ -202,7 +203,11 @@ namespace Armada.Server.Mcp
                 Type("reports", Names(dates, "employeeId", "status"), "report"),
                 Type("notification_endpoints", dates, "notification_endpoint"),
                 Type("triggers", Names(dates, "employeeId", "status"), "trigger"),
-                Type("trigger_fires", Names(dates, "triggerId", "status"), "trigger_fire")
+                Type("trigger_fires", Names(dates, "triggerId", "status"), "trigger_fire"),
+                Type("chat_connections", dates, "chat_connection"),
+                Type("chat_links", Names(dates, "employeeId"), "chat_link"),
+                Type("chat_people", dates, "chat_person"),
+                Type("chat_posts", Names(dates, "status"), "chat_post")
             };
         }
 

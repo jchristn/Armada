@@ -194,8 +194,20 @@ namespace Armada.Core.Services.Chat
         {
             ArgumentNullException.ThrowIfNull(caller);
             ArgumentNullException.ThrowIfNull(request);
-            bool all = caller.IsAdmin || caller.IsTenantAdmin;
-            return _Database.ChatPeople.EnumerateAsync(request, ChatAdmin.TenantOf(caller), request.ConnectionId, all ? request.UserId : caller.UserId ?? "-", token);
+            return _Database.ChatPeople.EnumerateAsync(request, ChatAdmin.TenantOf(caller), request.ConnectionId, ShownTo(caller, request.UserId), token);
+        }
+
+        /// <summary>
+        /// Whose linked accounts a caller may list: an admin anybody's, everybody else their own.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="userId">The person asked for, or null for all.</param>
+        /// <returns>The person to list, or null for all.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the caller is null.</exception>
+        public static string? ShownTo(AuthContext caller, string? userId)
+        {
+            ArgumentNullException.ThrowIfNull(caller);
+            return caller.IsAdmin || caller.IsTenantAdmin ? userId : caller.UserId ?? "-";
         }
 
         /// <summary>

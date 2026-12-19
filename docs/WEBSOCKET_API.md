@@ -58,6 +58,7 @@ If the selected deployment disconnects or the tunnel drops, the proxy closes the
   - [plan.fit](#planfit)
   - [artifact.created](#artifactcreated)
   - [wake.changed, trigger.fired and report.filed](#wakechanged-triggerfired-and-reportfiled)
+  - [chat.changed](#chatchanged)
   - [peer.changed](#peerchanged)
   - [login.changed](#loginchanged)
   - [login.renewal_failed](#loginrenewal_failed)
@@ -134,7 +135,7 @@ entitled to:
 | Event family | Delivered to |
 |---|---|
 | Record events (`mission.changed`, `mission.activity`, `captain-selection.changed`, `approval-needed`, `voyage.changed`, `voyage.blockers_changed`, `captain.changed`, `employee.changed`, `login.changed`, `login.renewal_failed`, `check-run.changed`) | The owning user, a tenant administrator of the record's tenant, and a global administrator who already receives that tenant (the socket's own tenant, or every tenant after `{ "Route": "subscribe", "AllTenants": true }`). A record with no user id still reaches that tenant's tenant administrators and those global administrators. A record with no tenant id reaches global administrators only. |
-| Other entity changes (`objective.changed`, `lineage.changed`, `freeze.changed`, `wake.changed`, `trigger.fired`, `report.filed`, `peer.changed`, `deployment.*`, `incident.changed`, `runbook-execution.changed`, generic events) | Sockets of the entity's tenant. Global admins may opt in to every tenant with `{ "Route": "subscribe", "AllTenants": true }`. Events whose tenant cannot be resolved go to global admins only. |
+| Other entity changes (`objective.changed`, `lineage.changed`, `freeze.changed`, `wake.changed`, `trigger.fired`, `report.filed`, `chat.changed`, `peer.changed`, `deployment.*`, `incident.changed`, `runbook-execution.changed`, generic events) | Sockets of the entity's tenant. Global admins may opt in to every tenant with `{ "Route": "subscribe", "AllTenants": true }`. Events whose tenant cannot be resolved go to global admins only. |
 | Black box events (`blackbox.*`) | Sockets of the entry's tenant, plus global admins opted in to all tenants (not narrowed to the entry's owner). `blackbox.gc_completed` has no tenant and goes to global admins only. |
 | Conversation events (`conversation.*`, `turn.*` and `proposal.*`) | Only the sockets of the thread owner (same tenant and user). The all-tenants opt-in does not apply. |
 | CLI permission events (`cli_permission.*`) | The request's approvers and owner: global admins of the request's tenant or opted in to all tenants, the tenant's tenant admins, and the owner of the conversation or mission. Each copy carries that recipient's own `canDecide` and `canRemember`. |
@@ -774,6 +775,16 @@ the payload of a delivery. See [STANDING_ORDERS.md](STANDING_ORDERS.md), [TRIGGE
 { "type": "wake.changed", "data": { "id": "wak_abc123", "standingOrderId": "sor_abc123", "employeeId": "emp_abc123", "state": "Ended", "outcome": "Quiet", "orderState": "Active" }, "timestamp": "2026-12-18T09:00:00Z" }
 { "type": "trigger.fired", "data": { "id": "tfr_abc123", "triggerId": "trg_abc123", "kind": "Webhook", "outcome": "Accepted", "result": "Started", "startedKind": "Wake", "startedId": "wak_abc123", "lineageId": "lin_abc123" }, "timestamp": "2026-12-18T09:00:00Z" }
 { "type": "report.filed", "data": { "id": "rpt_abc123", "employeeId": "emp_abc123", "kind": "Status", "health": "AtRisk", "audience": "Manager" }, "timestamp": "2026-12-18T09:00:00Z" }
+```
+
+### chat.changed
+
+Broadcast (2.0.0) to the sockets of the tenant when a chat connection, a link or a linked account changes, and when a post could
+not be delivered. `kind` is `Connection`, `Link`, `Person` or `Post`; `state` is the state of a connection or a post, else null.
+See [CHAT.md](CHAT.md).
+
+```json
+{ "type": "chat.changed", "data": { "id": "chc_abc123", "kind": "Connection", "connectionId": "chc_abc123", "state": "Connected" }, "timestamp": "2026-12-19T09:00:00Z" }
 ```
 
 ### peer.changed
@@ -1487,7 +1498,7 @@ event is about.
 
 <!-- BEGIN GENERATED: events (scripts/common/generate-api-surface.sh) -->
 
-108 events.
+109 events.
 
 | Event | Fields of `data` |
 |---|---|
@@ -1506,6 +1517,7 @@ event is about.
 | `captain.batch_deleted` | [Generic](#generic-events) |
 | `captain.changed` | `id`, `name`, `state`, `loginId` |
 | `captain.launched` | [Generic](#generic-events) |
+| `chat.changed` | `id`, `kind`, `connectionId`, `state` |
 | `check-run.changed` | `CheckRun` |
 | `cli_permission.requested` | `requestId`, `status`, `request` |
 | `cli_permission.resolved` | `requestId`, `status`, `request` |
@@ -1660,7 +1672,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-709 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+724 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -1771,6 +1783,26 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `list_employee_tool_grants` | `GET /api/v1/employees/{id}/tool-grants` | `id` |  | Authenticated |
 | `grant_tool_server` | `POST /api/v1/employees/{id}/tool-grants` | `id` | `ToolGrantRequest` | TenantAdmin |
 | `revoke_tool_server_grant` | `DELETE /api/v1/employees/{id}/tool-grants/{serverId}` | `id`, `path.serverId` |  | TenantAdmin |
+
+### Chat
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `list_chat_connections` | `POST /api/v1/chat/connections/enumerate` |  | `ChatConnectionEnumerateRequest` | Authenticated |
+| `create_chat_connection` | `POST /api/v1/chat/connections` |  | `ChatConnectionRequest` | TenantAdmin |
+| `get_chat_connection` | `GET /api/v1/chat/connections/{id}` | `id` |  | Authenticated |
+| `update_chat_connection` | `PUT /api/v1/chat/connections/{id}` | `id` | `ChatConnectionRequest` | TenantAdmin |
+| `delete_chat_connection` | `DELETE /api/v1/chat/connections/{id}` | `id` |  | TenantAdmin |
+| `create_chat_link_code` | `POST /api/v1/chat/connections/{id}/link-code` | `id` |  | Authenticated |
+| `list_chat_links` | `POST /api/v1/chat/links/enumerate` |  | `ChatLinkEnumerateRequest` | Authenticated |
+| `create_chat_link` | `POST /api/v1/chat/links` |  | `ChatLinkRequest` | TenantAdmin |
+| `get_chat_link` | `GET /api/v1/chat/links/{id}` | `id` |  | Authenticated |
+| `update_chat_link` | `PUT /api/v1/chat/links/{id}` | `id` | `ChatLinkRequest` | TenantAdmin |
+| `delete_chat_link` | `DELETE /api/v1/chat/links/{id}` | `id` |  | TenantAdmin |
+| `test_chat_link` | `POST /api/v1/chat/links/{id}/test` | `id` |  | TenantAdmin |
+| `list_chat_people` | `POST /api/v1/chat/people/enumerate` |  | `ChatPersonEnumerateRequest` | Authenticated |
+| `delete_chat_person` | `DELETE /api/v1/chat/people/{id}` | `id` |  | Authenticated |
+| `list_chat_posts` | `POST /api/v1/chat/posts/enumerate` |  | `ChatPostEnumerateRequest` | TenantAdmin |
 
 ### Triggers
 
@@ -2736,6 +2768,10 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `registries` | `registry` | `POST /api/v1/registries/enumerate` |  |
 | `publish_intents` | `publish_intent` | `POST /api/v1/publish-intents/enumerate` |  |
 | `tool_servers` | `tool_server` | `POST /api/v1/tool-servers/enumerate` |  |
+| `chat_connections` | `chat_connection` | `POST /api/v1/chat/connections/enumerate` |  |
+| `chat_links` | `chat_link` | `POST /api/v1/chat/links/enumerate` |  |
+| `chat_people` | `chat_person` | `POST /api/v1/chat/people/enumerate` |  |
+| `chat_posts` | `chat_post` | `POST /api/v1/chat/posts/enumerate` |  |
 | `triggers` | `trigger` | `POST /api/v1/triggers/enumerate` |  |
 | `trigger_fires` | `trigger_fire` | `POST /api/v1/triggers/{id}/fires/enumerate` | `id` |
 | `blackbox` | `black_box`, `blackbox_entries` | `POST /api/v1/blackbox/enumerate` |  |
@@ -2763,6 +2799,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `GET /api/v1/tenants/{id}/exports/{exportId}/download` | Download: it returns an archive |
 | `GET /api/v1/insights/{view}/export` | Download: it returns a CSV file. The commands get_insights_attention to get_insights_cost read the same tables |
 | `GET /api/v1/audit/agents/export` | Download: it returns a CSV file. The command list_agent_acts pages through the same rows |
+| `POST /api/v1/chat/connections/{id}/teams` | Microsoft's delivery to a Teams bot: it takes no Armada credential, and the signed token of the call is the proof |
 | `POST /api/v1/triggers/{id}/webhook` | A sender's delivery: it takes no credential, and its signature over the exact body is the proof |
 | `GET /api/v1/status/health` | Health probe, for a caller with no credential |
 | `GET /openapi.json` | The OpenAPI document |

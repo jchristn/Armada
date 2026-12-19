@@ -1577,6 +1577,32 @@ and how a sender signs. A write is a person's act (`403 PersonOnly` for a token 
 
 ---
 
+#### Chat: Slack and Microsoft Teams (2.0.0)
+
+What connects Armada to a workspace and ties its channels to executives and teams: see [CHAT.md](CHAT.md). Connecting and
+linking are a person's acts (`403 PersonOnly` for a token or a run). No answer holds a credential.
+
+| Route | Permission | Notes |
+|---|---|---|
+| `POST /api/v1/chat/connections/enumerate` | Authenticated | The tenant's connections (`chc_`); filter `provider` |
+| `GET /api/v1/chat/connections/{id}` | Authenticated | By id or name, with `State` (`Off`, `Connecting`, `Connected`, `Failed`) and `LastError` |
+| `POST /api/v1/chat/connections` | TenantAdmin, signed-in session | Slack: `{ "Name", "Provider": "Slack", "BotToken", "AppToken" }`. Teams: `{ "Name", "Provider": "Teams", "WorkspaceId", "AppId", "ClientSecret", "Delivery" }`. `201`; `409` for a name in use |
+| `PUT /api/v1/chat/connections/{id}` | TenantAdmin, signed-in session | A field left out is kept; a credential replaces the stored one; `Enabled: false` closes the connection |
+| `DELETE /api/v1/chat/connections/{id}` | TenantAdmin, signed-in session | With its credentials, links, linked accounts, events and posts |
+| `POST /api/v1/chat/connections/{id}/link-code` | A signed-in person | `{ "Code", "ExpiresUtc", "Instruction" }`: links the caller's chat account once, within ten minutes |
+| `POST /api/v1/chat/connections/{id}/teams` | None: Microsoft's signed token is the proof | `200` taken, `401`, `403` another tenant or bot, `404`, `413`, `501` for a button, `503` when Microsoft's keys cannot be read |
+| `POST /api/v1/chat/links/enumerate` | Authenticated | The tenant's linked channels (`chl_`); filters `connectionId`, `employeeId` |
+| `GET /api/v1/chat/links/{id}` | Authenticated | One link |
+| `POST /api/v1/chat/links` | TenantAdmin, signed-in session | `{ "ConnectionId", "ChannelId", "Kind", "Employee", "LineageId", "Posters", "UserIds", "Listen", "Show", "HasOutsidePeople" }`. `201` |
+| `PUT /api/v1/chat/links/{id}` | TenantAdmin, signed-in session | A field left out is kept; connection, channel and `Kind` do not change |
+| `DELETE /api/v1/chat/links/{id}` | TenantAdmin, signed-in session | Conversations in Armada stay |
+| `POST /api/v1/chat/links/{id}/test` | TenantAdmin, signed-in session | `202` with the post, which waits to be sent |
+| `POST /api/v1/chat/people/enumerate` | Authenticated | Linked accounts (`chp_`): the caller's own, or the tenant's for an admin; filters `connectionId`, `userId` |
+| `DELETE /api/v1/chat/people/{id}` | Authenticated | Unlinks the caller's own account, or any of the tenant for an admin |
+| `POST /api/v1/chat/posts/enumerate` | TenantAdmin | What was posted (`cho_`), and why a post waits or is `Undelivered`; filters `connectionId`, `state` |
+
+---
+
 #### Publishing (2.0.0)
 
 What follows a release, and what it needs: see [PUBLISHING.md](PUBLISHING.md) for the rules. No answer holds a secret value.
@@ -14437,7 +14463,7 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 
 <!-- BEGIN GENERATED: routes (scripts/common/generate-api-surface.sh) -->
 
-863 routes.
+879 routes.
 
 | Method | Route | What it does | Body | Auth |
 |---|---|---|---|---|
@@ -14557,6 +14583,22 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 | POST | `/api/v1/captains/{id}/tools/enumerate` | Enumerate captain tools | `CaptainToolsQuery` | Authenticated |
 | POST | `/api/v1/captains/{id}/unquarantine` | Lift a captain's quarantine |  | TenantAdmin |
 | POST | `/api/v1/captains/{id}/usage/capture` | Capture captain account usage | `UsageCaptureArgs` | TenantAdmin |
+| POST | `/api/v1/chat/connections` | Connect Slack or Teams | `ChatConnectionRequest` | TenantAdmin |
+| POST | `/api/v1/chat/connections/enumerate` | Enumerate chat connections | `ChatConnectionEnumerateRequest` | Authenticated |
+| DELETE | `/api/v1/chat/connections/{id}` | Delete a chat connection |  | TenantAdmin |
+| GET | `/api/v1/chat/connections/{id}` | Get a chat connection |  | Authenticated |
+| PUT | `/api/v1/chat/connections/{id}` | Change a chat connection | `ChatConnectionRequest` | TenantAdmin |
+| POST | `/api/v1/chat/connections/{id}/link-code` | Link your chat account |  | Authenticated |
+| POST | `/api/v1/chat/connections/{id}/teams` | Deliver to a Teams connection |  | NoAuthRequired |
+| POST | `/api/v1/chat/links` | Link a chat channel | `ChatLinkRequest` | TenantAdmin |
+| POST | `/api/v1/chat/links/enumerate` | Enumerate chat links | `ChatLinkEnumerateRequest` | Authenticated |
+| DELETE | `/api/v1/chat/links/{id}` | Delete a chat link |  | TenantAdmin |
+| GET | `/api/v1/chat/links/{id}` | Get a chat link |  | Authenticated |
+| PUT | `/api/v1/chat/links/{id}` | Change a chat link | `ChatLinkRequest` | TenantAdmin |
+| POST | `/api/v1/chat/links/{id}/test` | Test a chat link |  | TenantAdmin |
+| POST | `/api/v1/chat/people/enumerate` | Enumerate linked chat accounts | `ChatPersonEnumerateRequest` | Authenticated |
+| DELETE | `/api/v1/chat/people/{id}` | Unlink a chat account |  | Authenticated |
+| POST | `/api/v1/chat/posts/enumerate` | Enumerate chat posts | `ChatPostEnumerateRequest` | TenantAdmin |
 | GET | `/api/v1/check-runs` | List check runs |  | Authenticated |
 | POST | `/api/v1/check-runs` | Run a check | `CheckRunRequest` | TenantAdmin |
 | POST | `/api/v1/check-runs/enumerate` | Enumerate check runs | `CheckRunQuery` | Authenticated |

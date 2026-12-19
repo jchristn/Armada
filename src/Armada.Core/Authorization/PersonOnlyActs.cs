@@ -234,6 +234,12 @@ namespace Armada.Core.Authorization
                     .Route("POST /api/v1/organization/manifest/applies/{id}/revert"),
                 Act(authority, "WriteTrigger", "Create, change, test or delete a trigger: what it starts runs with part of an employee's authority. An employee's tool call becomes a proposal (no authority kind covers it).")
                     .Route("POST /api/v1/triggers").Route("PUT /api/v1/triggers/{id}").Route("DELETE /api/v1/triggers/{id}").Route("POST /api/v1/triggers/{id}/test"),
+                Act(outside, "ConnectChat", "Connect Slack or Teams, change or delete a connection, or change its credentials.")
+                    .Route("POST /api/v1/chat/connections").Route("PUT /api/v1/chat/connections/{id}").Route("DELETE /api/v1/chat/connections/{id}"),
+                Act(outside, "LinkChatChannel", "Link a chat channel, change, test or delete a link: it opens Armada to the people of the channel.")
+                    .Route("POST /api/v1/chat/links").Route("PUT /api/v1/chat/links/{id}").Route("DELETE /api/v1/chat/links/{id}").Route("POST /api/v1/chat/links/{id}/test"),
+                Act(outside, "LinkChatAccount", "Link one's own chat account, which then acts as that person.")
+                    .Route("POST /api/v1/chat/connections/{id}/link-code"),
                 Act(authority, "StandingCommandRule", "Store a standing rule that lets commands run without asking.")
                     .Route(decideRoute, UnknownDecision).Tool(decideTool, UnknownDecision)
                     .Route("POST /api/v1/cli-permissions/rules", AllowsCommands).Route("PUT /api/v1/cli-permissions/rules/{id}", AllowsCommands)

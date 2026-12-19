@@ -675,6 +675,55 @@ namespace Test.Shared.Suites.E2E
                 SocketCommands = new List<string> { "get_employee_mcp_tool", "offer_employee_mcp_tool", "withdraw_employee_mcp_tool" },
                 Client = "A2AManagementClient"
             },
+            new NameTableRow("Chat connection")
+            {
+                Word = "chat/connections",
+                Routes = new List<string> { "POST /api/v1/chat/connections/enumerate", "POST /api/v1/chat/connections", "GET /api/v1/chat/connections/{id}", "PUT /api/v1/chat/connections/{id}", "DELETE /api/v1/chat/connections/{id}", "POST /api/v1/chat/connections/{id}/link-code", "POST /api/v1/chat/connections/{id}/teams" },
+                SocketCommands = new List<string> { "list_chat_connections", "create_chat_connection", "get_chat_connection", "update_chat_connection", "delete_chat_connection", "create_chat_link_code" },
+                EntityTypes = new List<string> { "chat_connections" },
+                Client = "ChatClient",
+                Events = new List<string> { "chat.changed" },
+                IdPrefix = "chc_"
+            },
+            new NameTableRow("Chat link")
+            {
+                Word = "chat/links",
+                Routes = new List<string> { "POST /api/v1/chat/links/enumerate", "POST /api/v1/chat/links", "GET /api/v1/chat/links/{id}", "PUT /api/v1/chat/links/{id}", "DELETE /api/v1/chat/links/{id}", "POST /api/v1/chat/links/{id}/test" },
+                SocketCommands = new List<string> { "list_chat_links", "create_chat_link", "get_chat_link", "update_chat_link", "delete_chat_link", "test_chat_link" },
+                EntityTypes = new List<string> { "chat_links" },
+                Client = "ChatClient",
+                IdPrefix = "chl_"
+            },
+            new NameTableRow("Linked chat account")
+            {
+                Word = "chat/people",
+                Routes = new List<string> { "POST /api/v1/chat/people/enumerate", "DELETE /api/v1/chat/people/{id}" },
+                SocketCommands = new List<string> { "list_chat_people", "delete_chat_person" },
+                EntityTypes = new List<string> { "chat_people" },
+                Client = "ChatClient",
+                IdPrefix = "chp_"
+            },
+            new NameTableRow("Chat post")
+            {
+                Word = "chat/posts",
+                Routes = new List<string> { "POST /api/v1/chat/posts/enumerate" },
+                SocketCommands = new List<string> { "list_chat_posts" },
+                EntityTypes = new List<string> { "chat_posts" },
+                Client = "ChatClient",
+                IdPrefix = "cho_"
+            },
+            new NameTableRow("Chat link code")
+            {
+                IdPrefix = "chn_"
+            },
+            new NameTableRow("Chat thread")
+            {
+                IdPrefix = "cht_"
+            },
+            new NameTableRow("Chat event")
+            {
+                IdPrefix = "che_"
+            },
             new NameTableRow("Trigger")
             {
                 Word = "trigger",

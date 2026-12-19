@@ -1761,6 +1761,30 @@
     },
     {
       "kind": "api",
+      "key": "createChatConnection",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-16.17",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
+      "key": "createChatLink",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-16.17",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
+      "key": "createChatLinkCode",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-16.17",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
       "key": "createCliPermissionRule",
       "status": "implemented",
       "mobile": "src/screens/system/CliPermissionsHub.tsx",
@@ -2166,6 +2190,22 @@
       "mobile": "src/screens/captains",
       "workstream": "W3.2",
       "notes": "Captains"
+    },
+    {
+      "kind": "api",
+      "key": "deleteChatConnection",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-16.17",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
+      "key": "deleteChatLink",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-16.17",
+      "notes": "Chat: Slack and Microsoft Teams"
     },
     {
       "kind": "api",
@@ -2774,6 +2814,38 @@
       "mobile": "",
       "workstream": "AG-7.26",
       "notes": "Budgets and limits are set at a desk; the phone shows how close a lineage is to its limits, and a freeze card raises one for its own work"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateChatConnections",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-16.17",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateChatLinks",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-16.17",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateChatPeople",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-16.17",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateChatPosts",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-16.17",
+      "notes": "Chat: Slack and Microsoft Teams"
     },
     {
       "kind": "api",
@@ -3606,6 +3678,22 @@
       "mobile": "src/screens/captains",
       "workstream": "W3.2",
       "notes": "Captains"
+    },
+    {
+      "kind": "api",
+      "key": "getChatConnection",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-16.17",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
+      "key": "getChatLink",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-16.17",
+      "notes": "Chat: Slack and Microsoft Teams"
     },
     {
       "kind": "api",
@@ -7081,6 +7169,14 @@
     },
     {
       "kind": "api",
+      "key": "testChatLink",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-16.17",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
       "key": "testNotificationEndpoint",
       "status": "not-applicable",
       "mobile": "",
@@ -7102,6 +7198,14 @@
       "mobile": "MissionsList",
       "workstream": "W2.2",
       "notes": "Missions"
+    },
+    {
+      "kind": "api",
+      "key": "unlinkChatPerson",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-16.17",
+      "notes": "Chat: Slack and Microsoft Teams"
     },
     {
       "kind": "api",
@@ -7150,6 +7254,22 @@
       "mobile": "src/screens/captains",
       "workstream": "W3.2",
       "notes": "Captains"
+    },
+    {
+      "kind": "api",
+      "key": "updateChatConnection",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-16.17",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
+      "key": "updateChatLink",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-16.17",
+      "notes": "Chat: Slack and Microsoft Teams"
     },
     {
       "kind": "api",

@@ -126,6 +126,11 @@ namespace Test.Shared.Infrastructure.OpenApi
                 "POST standing-orders/{id}/wake",
                 "GET wakes/{id}"
             } },
+            { "Microsoft signs the call, and a chat account is linked by a message from the chat. Services.TeamsConnector and Services.Chat do both.", new string[]
+            {
+                "POST chat/connections/{id}/teams",
+                "DELETE chat/people/{id}"
+            } },
             { "A fire needs a signed delivery or a test that fires, which wakes an employee; the tour only asks what a test would start. E2E.Triggers posts signed deliveries and reads their fires.", new string[]
             {
                 "POST triggers/{id}/webhook",

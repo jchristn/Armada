@@ -313,6 +313,25 @@ if TYPE_CHECKING:
     from .captain_tool_source_kind_enum import CaptainToolSourceKindEnum
     from .captain_tool_summary import CaptainToolSummary
     from .captain_tools_query import CaptainToolsQuery
+    from .chat_connection import ChatConnection
+    from .chat_connection_enumerate_request import ChatConnectionEnumerateRequest
+    from .chat_connection_request import ChatConnectionRequest
+    from .chat_connection_state_enum import ChatConnectionStateEnum
+    from .chat_delivery_enum import ChatDeliveryEnum
+    from .chat_link import ChatLink
+    from .chat_link_code_result import ChatLinkCodeResult
+    from .chat_link_enumerate_request import ChatLinkEnumerateRequest
+    from .chat_link_kind_enum import ChatLinkKindEnum
+    from .chat_link_request import ChatLinkRequest
+    from .chat_listen_enum import ChatListenEnum
+    from .chat_person import ChatPerson
+    from .chat_person_enumerate_request import ChatPersonEnumerateRequest
+    from .chat_post import ChatPost
+    from .chat_post_enumerate_request import ChatPostEnumerateRequest
+    from .chat_post_state_enum import ChatPostStateEnum
+    from .chat_posters_enum import ChatPostersEnum
+    from .chat_provider_enum import ChatProviderEnum
+    from .chat_show_enum import ChatShowEnum
     from .check_run import CheckRun
     from .check_run_artifact import CheckRunArtifact
     from .check_run_artifact_input import CheckRunArtifactInput
@@ -519,6 +538,10 @@ if TYPE_CHECKING:
         EnumerationResultOfCaptainSelectionExecutionEvent,
     )
     from .enumeration_result_of_captain_tool_summary import EnumerationResultOfCaptainToolSummary
+    from .enumeration_result_of_chat_connection import EnumerationResultOfChatConnection
+    from .enumeration_result_of_chat_link import EnumerationResultOfChatLink
+    from .enumeration_result_of_chat_person import EnumerationResultOfChatPerson
+    from .enumeration_result_of_chat_post import EnumerationResultOfChatPost
     from .enumeration_result_of_check_run import EnumerationResultOfCheckRun
     from .enumeration_result_of_cli_permission_request import EnumerationResultOfCliPermissionRequest
     from .enumeration_result_of_cli_permission_rule import EnumerationResultOfCliPermissionRule
@@ -1155,6 +1178,12 @@ if TYPE_CHECKING:
     from .post_budgets_enumerate_scope import PostBudgetsEnumerateScope
     from .post_captains_by_id_tools_enumerate_source_kind import PostCaptainsByIdToolsEnumerateSourceKind
     from .post_captains_enumerate_order import PostCaptainsEnumerateOrder
+    from .post_chat_connections_enumerate_order import PostChatConnectionsEnumerateOrder
+    from .post_chat_connections_enumerate_provider import PostChatConnectionsEnumerateProvider
+    from .post_chat_links_enumerate_order import PostChatLinksEnumerateOrder
+    from .post_chat_people_enumerate_order import PostChatPeopleEnumerateOrder
+    from .post_chat_posts_enumerate_order import PostChatPostsEnumerateOrder
+    from .post_chat_posts_enumerate_state import PostChatPostsEnumerateState
     from .post_check_runs_enumerate_source import PostCheckRunsEnumerateSource
     from .post_check_runs_enumerate_status import PostCheckRunsEnumerateStatus
     from .post_check_runs_enumerate_type import PostCheckRunsEnumerateType
@@ -2196,6 +2225,25 @@ _MODULES = {
     "CaptainToolSourceKindEnum": ".captain_tool_source_kind_enum",
     "CaptainToolSummary": ".captain_tool_summary",
     "CaptainToolsQuery": ".captain_tools_query",
+    "ChatConnection": ".chat_connection",
+    "ChatConnectionEnumerateRequest": ".chat_connection_enumerate_request",
+    "ChatConnectionRequest": ".chat_connection_request",
+    "ChatConnectionStateEnum": ".chat_connection_state_enum",
+    "ChatDeliveryEnum": ".chat_delivery_enum",
+    "ChatLink": ".chat_link",
+    "ChatLinkCodeResult": ".chat_link_code_result",
+    "ChatLinkEnumerateRequest": ".chat_link_enumerate_request",
+    "ChatLinkKindEnum": ".chat_link_kind_enum",
+    "ChatLinkRequest": ".chat_link_request",
+    "ChatListenEnum": ".chat_listen_enum",
+    "ChatPerson": ".chat_person",
+    "ChatPersonEnumerateRequest": ".chat_person_enumerate_request",
+    "ChatPost": ".chat_post",
+    "ChatPostEnumerateRequest": ".chat_post_enumerate_request",
+    "ChatPostStateEnum": ".chat_post_state_enum",
+    "ChatPostersEnum": ".chat_posters_enum",
+    "ChatProviderEnum": ".chat_provider_enum",
+    "ChatShowEnum": ".chat_show_enum",
     "CheckRun": ".check_run",
     "CheckRunArtifact": ".check_run_artifact",
     "CheckRunArtifactInput": ".check_run_artifact_input",
@@ -2400,6 +2448,10 @@ _MODULES = {
     "EnumerationResultOfCaptainSelectionDecisionView": ".enumeration_result_of_captain_selection_decision_view",
     "EnumerationResultOfCaptainSelectionExecutionEvent": ".enumeration_result_of_captain_selection_execution_event",
     "EnumerationResultOfCaptainToolSummary": ".enumeration_result_of_captain_tool_summary",
+    "EnumerationResultOfChatConnection": ".enumeration_result_of_chat_connection",
+    "EnumerationResultOfChatLink": ".enumeration_result_of_chat_link",
+    "EnumerationResultOfChatPerson": ".enumeration_result_of_chat_person",
+    "EnumerationResultOfChatPost": ".enumeration_result_of_chat_post",
     "EnumerationResultOfCheckRun": ".enumeration_result_of_check_run",
     "EnumerationResultOfCliPermissionRequest": ".enumeration_result_of_cli_permission_request",
     "EnumerationResultOfCliPermissionRule": ".enumeration_result_of_cli_permission_rule",
@@ -3036,6 +3088,12 @@ _MODULES = {
     "PostBudgetsEnumerateScope": ".post_budgets_enumerate_scope",
     "PostCaptainsByIdToolsEnumerateSourceKind": ".post_captains_by_id_tools_enumerate_source_kind",
     "PostCaptainsEnumerateOrder": ".post_captains_enumerate_order",
+    "PostChatConnectionsEnumerateOrder": ".post_chat_connections_enumerate_order",
+    "PostChatConnectionsEnumerateProvider": ".post_chat_connections_enumerate_provider",
+    "PostChatLinksEnumerateOrder": ".post_chat_links_enumerate_order",
+    "PostChatPeopleEnumerateOrder": ".post_chat_people_enumerate_order",
+    "PostChatPostsEnumerateOrder": ".post_chat_posts_enumerate_order",
+    "PostChatPostsEnumerateState": ".post_chat_posts_enumerate_state",
     "PostCheckRunsEnumerateSource": ".post_check_runs_enumerate_source",
     "PostCheckRunsEnumerateStatus": ".post_check_runs_enumerate_status",
     "PostCheckRunsEnumerateType": ".post_check_runs_enumerate_type",
@@ -4066,6 +4124,25 @@ __all__ = (
     "CaptainToolSourceKindEnum",
     "CaptainToolsQuery",
     "CaptainToolSummary",
+    "ChatConnection",
+    "ChatConnectionEnumerateRequest",
+    "ChatConnectionRequest",
+    "ChatConnectionStateEnum",
+    "ChatDeliveryEnum",
+    "ChatLink",
+    "ChatLinkCodeResult",
+    "ChatLinkEnumerateRequest",
+    "ChatLinkKindEnum",
+    "ChatLinkRequest",
+    "ChatListenEnum",
+    "ChatPerson",
+    "ChatPersonEnumerateRequest",
+    "ChatPost",
+    "ChatPostEnumerateRequest",
+    "ChatPostersEnum",
+    "ChatPostStateEnum",
+    "ChatProviderEnum",
+    "ChatShowEnum",
     "CheckRun",
     "CheckRunArtifact",
     "CheckRunArtifactInput",
@@ -4270,6 +4347,10 @@ __all__ = (
     "EnumerationResultOfCaptainSelectionDecisionView",
     "EnumerationResultOfCaptainSelectionExecutionEvent",
     "EnumerationResultOfCaptainToolSummary",
+    "EnumerationResultOfChatConnection",
+    "EnumerationResultOfChatLink",
+    "EnumerationResultOfChatPerson",
+    "EnumerationResultOfChatPost",
     "EnumerationResultOfCheckRun",
     "EnumerationResultOfCliPermissionRequest",
     "EnumerationResultOfCliPermissionRule",
@@ -4906,6 +4987,12 @@ __all__ = (
     "PostBudgetsEnumerateScope",
     "PostCaptainsByIdToolsEnumerateSourceKind",
     "PostCaptainsEnumerateOrder",
+    "PostChatConnectionsEnumerateOrder",
+    "PostChatConnectionsEnumerateProvider",
+    "PostChatLinksEnumerateOrder",
+    "PostChatPeopleEnumerateOrder",
+    "PostChatPostsEnumerateOrder",
+    "PostChatPostsEnumerateState",
     "PostCheckRunsEnumerateSource",
     "PostCheckRunsEnumerateStatus",
     "PostCheckRunsEnumerateType",

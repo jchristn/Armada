@@ -258,6 +258,144 @@ export interface TriggerLabelMapping {
   priority?: ObjectivePriority | null;
 }
 
+// Slack and Microsoft Teams
+export type ChatProvider = 'Slack' | 'Teams';
+export type ChatDelivery = 'Socket' | 'Https';
+export type ChatConnectionState = 'Off' | 'Connecting' | 'Connected' | 'Failed';
+export type ChatLinkKind = 'Office' | 'TeamFeed' | 'Lineage' | 'NeedsYou';
+export type ChatPosters = 'LinkedPeople' | 'NamedPeople';
+export type ChatListen = 'Mentions' | 'Everything';
+export type ChatShow = 'Summaries' | 'Full';
+export type ChatPostState = 'Waiting' | 'Sending' | 'Sent' | 'Undelivered';
+
+/** A Slack workspace or a Teams bot. Its credentials are never returned. */
+export interface ChatConnection {
+  id: string;
+  tenantId: string;
+  name: string;
+  provider: ChatProvider;
+  /** Teams only: Https, or Socket, a public preview of Microsoft. Slack is always Socket. */
+  delivery: ChatDelivery;
+  enabled: boolean;
+  state: ChatConnectionState;
+  /** Why it does not work, and what to do. */
+  lastError: string | null;
+  lastErrorCode: string | null;
+  workspaceId: string | null;
+  workspaceName: string | null;
+  appId: string | null;
+  botUserId: string | null;
+  hasCredentials: boolean;
+  /** Teams over Https: the path Microsoft calls, after the Admiral's public address. */
+  inboundPath: string | null;
+  connectedUtc: string | null;
+  lastEventUtc: string | null;
+  createdByUserId: string | null;
+  createdUtc: string;
+  lastUpdateUtc: string;
+}
+
+/** Body of adding or changing a connection. On a change, a field left out is kept. */
+export interface ChatConnectionRequest {
+  name?: string;
+  provider?: ChatProvider;
+  delivery?: ChatDelivery;
+  enabled?: boolean;
+  /** Teams: the Microsoft tenant id. */
+  workspaceId?: string;
+  /** Teams: the app id. */
+  appId?: string;
+  /** Slack: the bot token (xoxb-). */
+  botToken?: string;
+  /** Slack: the app-level token (xapp-). */
+  appToken?: string;
+  /** Teams: the client secret. */
+  clientSecret?: string;
+}
+
+/** A channel and what it is tied to. */
+export interface ChatLink {
+  id: string;
+  tenantId: string;
+  connectionId: string;
+  /** The provider's id of the channel, or direct for direct messages to the app. */
+  channelId: string;
+  channelName: string | null;
+  kind: ChatLinkKind;
+  employeeId: string | null;
+  lineageId: string | null;
+  posters: ChatPosters;
+  userIds: string[];
+  listen: ChatListen;
+  show: ChatShow;
+  /** People from outside the organization read the channel. */
+  hasOutsidePeople: boolean;
+  enabled: boolean;
+  createdByUserId: string | null;
+  createdUtc: string;
+  lastUpdateUtc: string;
+}
+
+/** Body of adding or changing a link. On a change, a field left out is kept; connection, channel and kind do not change. */
+export interface ChatLinkRequest {
+  connectionId?: string;
+  channelId?: string;
+  kind?: ChatLinkKind;
+  /** Id or name. */
+  employee?: string;
+  lineageId?: string;
+  posters?: ChatPosters;
+  userIds?: string[];
+  listen?: ChatListen;
+  show?: ChatShow;
+  hasOutsidePeople?: boolean;
+  enabled?: boolean;
+}
+
+/** A chat account that acts as an Armada user. */
+export interface ChatPerson {
+  id: string;
+  tenantId: string;
+  connectionId: string;
+  accountId: string;
+  accountName: string | null;
+  userId: string;
+  lastSeenUtc: string | null;
+  createdUtc: string;
+}
+
+/** A code that links the caller's chat account once, within ten minutes. */
+export interface ChatLinkCodeResult {
+  code: string;
+  expiresUtc: string;
+  /** What to write, and where. */
+  instruction: string;
+}
+
+/** What Armada posted, or could not. */
+export interface ChatPost {
+  id: string;
+  tenantId: string;
+  connectionId: string;
+  linkId: string | null;
+  channelId: string;
+  threadId: string | null;
+  sourceKey: string | null;
+  text: string;
+  employeeId: string | null;
+  authorName: string | null;
+  lineageId: string | null;
+  conversationId: string | null;
+  state: ChatPostState;
+  attempts: number;
+  nextAttemptUtc: string;
+  providerMessageId: string | null;
+  errorCode: string | null;
+  error: string | null;
+  createdUtc: string;
+  sentUtc: string | null;
+}
+
 /** What starts work when a webhook, an Armada event or GitHub delivers something (AG-5.7). Never carries its secret. */
 export interface Trigger {
   id: string;

@@ -2133,6 +2133,331 @@
       "experimental": false
     },
     {
+      "method": "POST",
+      "route": "/api/v1/chat/connections",
+      "auth": "TenantAdmin",
+      "resource": "Chat:Create",
+      "requestType": "ChatConnectionRequest",
+      "requestRequired": true,
+      "responses": {
+        "201": "ChatConnection",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Chat"
+      ],
+      "summary": "Connect Slack or Teams",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/chat/connections/enumerate",
+      "auth": "Authenticated",
+      "resource": "Chat:Read",
+      "requestType": "ChatConnectionEnumerateRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<ChatConnection>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Chat"
+      ],
+      "summary": "Enumerate chat connections",
+      "experimental": false
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/v1/chat/connections/{id}",
+      "auth": "TenantAdmin",
+      "resource": "Chat:Delete",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "SuccessResult",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Chat"
+      ],
+      "summary": "Delete a chat connection",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/chat/connections/{id}",
+      "auth": "Authenticated",
+      "resource": "Chat:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "ChatConnection",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Chat"
+      ],
+      "summary": "Get a chat connection",
+      "experimental": false
+    },
+    {
+      "method": "PUT",
+      "route": "/api/v1/chat/connections/{id}",
+      "auth": "TenantAdmin",
+      "resource": "Chat:Update",
+      "requestType": "ChatConnectionRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "ChatConnection",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Chat"
+      ],
+      "summary": "Change a chat connection",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/chat/connections/{id}/link-code",
+      "auth": "Authenticated",
+      "resource": "Chat:Create",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "ChatLinkCodeResult",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Chat"
+      ],
+      "summary": "Link your chat account",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/chat/connections/{id}/teams",
+      "auth": "NoAuthRequired",
+      "resource": "Chat:Execute",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "SuccessResult",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "413": "ApiErrorResponse",
+        "501": "ApiStatusErrorResponse",
+        "503": "ApiStatusErrorResponse"
+      },
+      "tags": [
+        "Chat"
+      ],
+      "summary": "Deliver to a Teams connection",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/chat/links",
+      "auth": "TenantAdmin",
+      "resource": "Chat:Create",
+      "requestType": "ChatLinkRequest",
+      "requestRequired": true,
+      "responses": {
+        "201": "ChatLink",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Chat"
+      ],
+      "summary": "Link a chat channel",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/chat/links/enumerate",
+      "auth": "Authenticated",
+      "resource": "Chat:Read",
+      "requestType": "ChatLinkEnumerateRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<ChatLink>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Chat"
+      ],
+      "summary": "Enumerate chat links",
+      "experimental": false
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/v1/chat/links/{id}",
+      "auth": "TenantAdmin",
+      "resource": "Chat:Delete",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "SuccessResult",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Chat"
+      ],
+      "summary": "Delete a chat link",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/chat/links/{id}",
+      "auth": "Authenticated",
+      "resource": "Chat:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "ChatLink",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Chat"
+      ],
+      "summary": "Get a chat link",
+      "experimental": false
+    },
+    {
+      "method": "PUT",
+      "route": "/api/v1/chat/links/{id}",
+      "auth": "TenantAdmin",
+      "resource": "Chat:Update",
+      "requestType": "ChatLinkRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "ChatLink",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Chat"
+      ],
+      "summary": "Change a chat link",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/chat/links/{id}/test",
+      "auth": "TenantAdmin",
+      "resource": "Chat:Execute",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "202": "ChatPost",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Chat"
+      ],
+      "summary": "Test a chat link",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/chat/people/enumerate",
+      "auth": "Authenticated",
+      "resource": "Chat:Read",
+      "requestType": "ChatPersonEnumerateRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<ChatPerson>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Chat"
+      ],
+      "summary": "Enumerate linked chat accounts",
+      "experimental": false
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/v1/chat/people/{id}",
+      "auth": "Authenticated",
+      "resource": "Chat:Delete",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "SuccessResult",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Chat"
+      ],
+      "summary": "Unlink a chat account",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/chat/posts/enumerate",
+      "auth": "TenantAdmin",
+      "resource": "Chat:Read",
+      "requestType": "ChatPostEnumerateRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<ChatPost>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Chat"
+      ],
+      "summary": "Enumerate chat posts",
+      "experimental": false
+    },
+    {
       "method": "GET",
       "route": "/api/v1/check-runs",
       "auth": "Authenticated",
@@ -29744,6 +30069,9 @@
       "create_agent_task",
       "create_battery_pack",
       "create_captain",
+      "create_chat_connection",
+      "create_chat_link",
+      "create_chat_link_code",
       "create_cli_permission_rule",
       "create_conversation",
       "create_credential",
@@ -29795,6 +30123,9 @@
       "delete_blackbox_entry",
       "delete_captain",
       "delete_captains",
+      "delete_chat_connection",
+      "delete_chat_link",
+      "delete_chat_person",
       "delete_check_run",
       "delete_cli_permission_rule",
       "delete_conversation",
@@ -29896,6 +30227,8 @@
       "get_captain_selection_history",
       "get_captain_stage_speed",
       "get_captain_tools",
+      "get_chat_connection",
+      "get_chat_link",
       "get_check_run",
       "get_cli_permission_request",
       "get_cli_permission_rule",
@@ -30090,6 +30423,10 @@
       "list_blackbox_resilience_gaps",
       "list_captain_selection_candidates",
       "list_captains",
+      "list_chat_connections",
+      "list_chat_links",
+      "list_chat_people",
+      "list_chat_posts",
       "list_cli_permission_requests",
       "list_conversation_actions",
       "list_conversation_messages",
@@ -30325,6 +30662,7 @@
       "suggest_pipeline",
       "summarize_conversation",
       "sync_github_actions",
+      "test_chat_link",
       "test_notification_endpoint",
       "test_push_device",
       "test_trigger",
@@ -30337,6 +30675,8 @@
       "update_agent_card",
       "update_battery_pack_manifest",
       "update_captain",
+      "update_chat_connection",
+      "update_chat_link",
       "update_cli_permission_rule",
       "update_conversation",
       "update_credential",
@@ -30454,6 +30794,9 @@
       "create_agent_task": "POST /api/v1/agent-tasks",
       "create_battery_pack": "POST /api/v1/battery/packs",
       "create_captain": "POST /api/v1/captains",
+      "create_chat_connection": "POST /api/v1/chat/connections",
+      "create_chat_link": "POST /api/v1/chat/links",
+      "create_chat_link_code": "POST /api/v1/chat/connections/{id}/link-code",
       "create_cli_permission_rule": "POST /api/v1/cli-permissions/rules",
       "create_conversation": "POST /api/v1/conversations",
       "create_credential": "POST /api/v1/credentials",
@@ -30505,6 +30848,9 @@
       "delete_blackbox_entry": "DELETE /api/v1/blackbox/{id}",
       "delete_captain": "DELETE /api/v1/captains/{id}",
       "delete_captains": "POST /api/v1/captains/delete/multiple",
+      "delete_chat_connection": "DELETE /api/v1/chat/connections/{id}",
+      "delete_chat_link": "DELETE /api/v1/chat/links/{id}",
+      "delete_chat_person": "DELETE /api/v1/chat/people/{id}",
       "delete_check_run": "DELETE /api/v1/check-runs/{id}",
       "delete_cli_permission_rule": "DELETE /api/v1/cli-permissions/rules/{id}",
       "delete_conversation": "DELETE /api/v1/conversations/{id}",
@@ -30605,6 +30951,8 @@
       "get_captain_selection_history": "POST /api/v1/missions/{id}/captain-selection/history/enumerate",
       "get_captain_stage_speed": "GET /api/v1/captains/{id}/stage-speed",
       "get_captain_tools": "POST /api/v1/captains/{id}/tools/enumerate",
+      "get_chat_connection": "GET /api/v1/chat/connections/{id}",
+      "get_chat_link": "GET /api/v1/chat/links/{id}",
       "get_check_run": "GET /api/v1/check-runs/{id}",
       "get_cli_permission_request": "GET /api/v1/cli-permissions/requests/{id}",
       "get_cli_permission_rule": "GET /api/v1/cli-permissions/rules/{id}",
@@ -30799,6 +31147,10 @@
       "list_blackbox_resilience_gaps": "POST /api/v1/blackbox/resilience-gaps/enumerate",
       "list_captain_selection_candidates": "POST /api/v1/captain-selection-decisions/{id}/candidates/enumerate",
       "list_captains": "POST /api/v1/captains/enumerate",
+      "list_chat_connections": "POST /api/v1/chat/connections/enumerate",
+      "list_chat_links": "POST /api/v1/chat/links/enumerate",
+      "list_chat_people": "POST /api/v1/chat/people/enumerate",
+      "list_chat_posts": "POST /api/v1/chat/posts/enumerate",
       "list_cli_permission_requests": "POST /api/v1/cli-permissions/requests/enumerate",
       "list_conversation_actions": "GET /api/v1/conversations/actions",
       "list_conversation_messages": "POST /api/v1/conversations/{id}/messages/enumerate",
@@ -31033,6 +31385,7 @@
       "suggest_pipeline": "POST /api/v1/pipelines/suggest",
       "summarize_conversation": "POST /api/v1/conversations/{id}/summarize",
       "sync_github_actions": "POST /api/v1/check-runs/sync/github-actions",
+      "test_chat_link": "POST /api/v1/chat/links/{id}/test",
       "test_notification_endpoint": "POST /api/v1/notification-endpoints/{id}/test",
       "test_push_device": "POST /api/v1/push/devices/{id}/test",
       "test_trigger": "POST /api/v1/triggers/{id}/test",
@@ -31045,6 +31398,8 @@
       "update_agent_card": "PUT /api/v1/employees/{id}/agent-card",
       "update_battery_pack_manifest": "PUT /api/v1/battery/packs/{packId}/manifest",
       "update_captain": "PUT /api/v1/captains/{id}",
+      "update_chat_connection": "PUT /api/v1/chat/connections/{id}",
+      "update_chat_link": "PUT /api/v1/chat/links/{id}",
       "update_cli_permission_rule": "PUT /api/v1/cli-permissions/rules/{id}",
       "update_conversation": "PUT /api/v1/conversations/{id}",
       "update_credential": "PUT /api/v1/credentials/{id}",
@@ -31324,6 +31679,19 @@
           "voyageId"
         ],
         "generic": true
+      },
+      {
+        "type": "chat.changed",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "id",
+          "kind",
+          "connectionId",
+          "state"
+        ],
+        "generic": false
       },
       {
         "type": "check-run.changed",
@@ -61004,6 +61372,42 @@
       "key": "guards",
       "type": "object",
       "default": null,
+      "experimental": false
+    },
+    {
+      "key": "guards.chatPostRate",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "guards.chatPostRate.enabled",
+      "type": "bool",
+      "default": "true",
+      "experimental": false
+    },
+    {
+      "key": "guards.chatPostRate.limit",
+      "type": "int",
+      "default": "120",
+      "experimental": false
+    },
+    {
+      "key": "guards.chatReplies",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "guards.chatReplies.enabled",
+      "type": "bool",
+      "default": "true",
+      "experimental": false
+    },
+    {
+      "key": "guards.chatReplies.limit",
+      "type": "int",
+      "default": "20",
       "experimental": false
     },
     {
