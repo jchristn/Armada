@@ -5937,10 +5937,11 @@ here.
 Phase 12 reads the documentation as a newcomer would, fills what the iterations left between their pages, covers the
 shipped files no iteration touched, and checks every example.
 
-- [ ] **AG-12.1** The concept guide. `docs/ORGANIZATIONS.md` explains employees, executives, authority, lineage,
+- [x] **AG-12.1** The concept guide. `docs/ORGANIZATIONS.md` explains employees, executives, authority, lineage,
   feedback and guards on one page with one diagram, and links to each feature's doc. `docs/GLOSSARY.md` is generated
   from [Definitions](#definitions) so the docs and the product cannot drift apart. It is also the glossary
-  translators work from (AG-0.26). Evidence:
+  translators work from (AG-0.26). Evidence: `docs/ORGANIZATIONS.md`; `scripts/common/generate-glossary.py` writes
+  `docs/GLOSSARY.md`, and `Docs.Glossary` fails when it drifts. Joined run of 2026-12-19 in the plan's log.
 - [ ] **AG-12.2** Renamed and updated docs. Every doc that says persona, Ask Armada, or any removed name is
   rewritten in the new vocabulary, with no pointer files left at old paths. The documentation list in
   `README.md` names every new page. Evidence:
@@ -5948,7 +5949,9 @@ shipped files no iteration touched, and checks every example.
   `docs/A2A_API.md`, the OpenAPI document and `docs/API_SURFACE_2.0.md` agree with the code, checked by the contract
   test. `docs/ERRORS.md` is generated from the code registry of AG-0.29 and `docs/CLI_REFERENCE.md` from the command
   tree, each with a test that fails when it drifts. Each route has a WebSocket command or a listed reason, a method
-  in each of the three SDKs, a Postman request and a doc entry (R13). Evidence:
+  in each of the three SDKs, a Postman request and a doc entry (R13). Evidence: So far: the REST, MCP and WebSocket
+  references end in lists generated from the surface, checked by `Docs.ApiReferences`. Left: `docs/ERRORS.md` and
+  `docs/CLI_REFERENCE.md`.
 - [ ] **AG-12.4** The README and the quickstarts. `README.md` says what Armada now is: orchestration for coding
   agents and a platform for organizations of them, with the VP of Product as the first example and the others one
   click away. `DOCKERHUB_README.md`, `GETTING_STARTED.md` and `FAST_TRACK_SETUP.md` take a reader to a first
@@ -5963,9 +5966,12 @@ shipped files no iteration touched, and checks every example.
   new to their registries, so each has a getting-started README in place of a migration, and `docs/SDKS.md` sets the
   three side by side with one task done in each. `docs/COMPATIBILITY.md` describes the 2.0 surface, the removal
   notices and how long they last. Evidence:
-- [ ] **AG-12.6** `docs/GARRISON_PARITY.md`. The parity matrix as shipped, with each row's level and where it
-  lives in Armada, and a page for someone arriving from Garrison that maps its concepts to Armada's and says
-  that no importer exists. Evidence:
+- [x] **AG-12.6** `docs/GARRISON_PARITY.md`. The parity matrix as shipped, with each row's level and where it lives
+  in Armada, and a page for someone arriving from Garrison that maps its concepts to Armada's and says that no
+  importer exists. Evidence: `docs/GARRISON_PARITY.md`, 51 rows, `Docs.GarrisonParity`. Levels come from code, docs
+  and the API surface, not from running each feature. Three differ from this plan: messaging is Adapted (messages
+  never expire), evaluation sets are Partial, and the eleven examples are Partial until AG-10.5 lands. Joined run of
+  2026-12-19 in the plan's log.
 - [ ] **AG-12.7** Orchestrator guides. The sixteen harness guides (eight `docs/*_AS_ORCHESTRATOR.md` and eight
   `docs/INSTRUCTIONS_FOR_*.md`), whose setup steps AG-2.9 already rewrote, describe a person's own coding agent
   working beside executives: how it authenticates now that loopback is closed, how it calls an employee as a tool,
@@ -5976,14 +5982,18 @@ shipped files no iteration touched, and checks every example.
   more than a new image tag. Each gains the vault's key file as a mounted secret (`k8s/secrets.example.yaml` has no
   entry for it today), the first credential for an Admiral nobody signs in to by hand (AG-2.6), the paths an ingress
   must expose for A2A, triggers and the proxy, and the settings change a seeded `settings.json` needs. Each shape is
-  brought up from its manifest and passes the smoke test. Evidence:
+  brought up from its manifest and passes the smoke test. Evidence: So far: every shape mounts the key as a secret
+  and takes an enrollment code; kubeconform accepts 115 resources, and the server ran in containers in both shapes.
+  Left: no shape was brought up on a cluster.
 - [ ] **AG-12.9** Everything else that ships. The inventory of AG-0.32 is walked to its end, and every entry has
   been updated or marked unaffected: `SECURITY.md`, `BUILDING_INSTALLERS.md`, `publisher.json` and
   `src/Armada.Publisher`, `installers/` and `build-installers.sh` and `.bat`, `vsix/`, `.cursor/mcp.json`,
   `factory/settings.json` (which still holds three keys this plan removes), `benchmarks/`, the store listing in
   `src/Armada.Mobile/store/listing.md`, the project notes in `.okf/` that agents read (58 of them mention personas
   or Ask Armada), and the screenshots in `assets/` and in both stores, retaken from the seeded organization of
-  AG-10.7. `scripts/common/release-inventory.py --open` passes. Evidence:
+  AG-10.7. `scripts/common/release-inventory.py --open` passes. Evidence: So far: the security policy, installer
+  guide, factory settings and reset, Cursor entry, store text and 19 project notes. Left: the other project notes
+  that use an old name, and the screenshots.
 - [ ] **AG-12.10** Changelog. The `v2.0.0` entry under Added, Changed, Removed, Deprecated, Fixed and Security,
   with the removal table linked and the 1.8.0 entries placed as AG-0.5 decided. Evidence:
 - [ ] **AG-12.11** `CLAUDE.md` and `AGENTS.md`. An "Organization architecture (2.0.0)" section names the single
@@ -6526,3 +6536,4 @@ Build, test and measurement results go here, newest last, with the item they bel
 | 2026-12-19 | AG-9.1 to 9.6, 9.9, 9.11, 9.18 to 9.21, 9.24, 9.25, AG-8.22, the passes of Phases 7 and 8 | Merged with the follow-up fixes of the real-captain runs | SQLite 394 of 395 (one parity entry, fixed and passing in the next run) and 279 of 280 with 1 skipped; PostgreSQL 63 of 63; upgrade from v1.7.0 10 of 10 on each provider; vitest 206, jest 170, VS Code 338; no warnings |
 | 2026-12-19 | Tests | Tests had launched the real Claude Code CLI 15 times: a restarted Admiral took up waiting work before the stub captains were in place | Stubs are in place before a server starts, and the test host refuses to launch a real agent CLI unless a test opts in (`Runtimes.RealHarnessGuard`) |
 | 2026-12-19 | AG-6.34, 7.15, 9.12 to 9.17, 9.26 | Insights and the track record of reviewers merged on the dashboard, TUI, CLI, phone and VS Code | SQLite 179 of 179, PostgreSQL 31 of 31, vitest 2643, jest 326, VS Code 349, no warnings, no launch of a real CLI |
+| 2026-12-19 | AG-12.1, 12.6; parts of 12.3, 12.8, 12.9 | Organization guide, glossary, Garrison parity, generated reference lists, key and enrollment code in every deployment shape | 67 cases: 66 passed; two enums lacked the string converter, fixed, then 37 of 37 of the suites that cover it; no warnings |

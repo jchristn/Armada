@@ -245,6 +245,13 @@ All notable changes to Armada are documented in this file.
   and an export; a lineage draws who worked when, Home shows attention this week against last, and a revision of an employee
   says whether it helped. The TUI has the same tabs, the phone shows the numbers where the work is, VS Code has an Insights tab
   and a count of what needs you, and `armada insights` and `armada usage --by` fit 80 columns.
+- **The vault's key in every deployment.** Compose, Kubernetes, k3s and minikube mount the master key as a secret and take an
+  enrollment code. A Kubernetes install must create the secret `armada-admiral-master-key` before it upgrades;
+  `docker/update.sh` creates the key for compose. Compose keeps `/app/data` in the volume `admiral-data`; the database, settings
+  and logs stay where they were.
+- A key in a read-only directory no longer stops the Admiral at its start, and `armada doctor` no longer advises a file mode that
+  a container cannot set.
+- New pages: `docs/ORGANIZATIONS.md`, `docs/GLOSSARY.md` and `docs/GARRISON_PARITY.md`.
 - **Track record of reviewers.** A battery of planted defects measures how many a reviewer finds and how many clean changes it
   stops, with counts and a range. A minimum for reviewers can be set by tier and is empty until a person fills it.
 - A voyage shows which tiers did the work, and cancelling names the missions that go on.
