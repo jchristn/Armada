@@ -229,7 +229,7 @@ namespace Armada.Tui.Screens.Activity
             List<ConcurrencyMetricsBucket> buckets = metrics.Buckets;
             string pattern = Hours() <= 24 ? "t" : "m";
             bool waited = metrics.ByGate.Count > 0;
-            List<ChartSeries> series = !waited ? new List<ChartSeries>() : _Causes.Select((cause, i) => new ChartSeries(cause.Key, buckets.Select(b => b.ByGate.Where(g => CauseOf(g.Gate) == i).Sum(g => g.Seconds)))).ToList();
+            List<ChartSeries> series = !waited ? new List<ChartSeries>() : _Causes.Select((cause, i) => new ChartSeries(cause.Key, buckets.Select(b => b.ByGate.Where(g => CauseOf(g.Gate) == i).Sum(g => g.Seconds)))).Where(s => s.Sum > 0).ToList();
             Chart.Overlay = waited ? new ChartSeries("Missions waiting", buckets.Select(b => (double)b.MissionsWaiting)) : null;
             Chart.SetData(buckets.Select(b => DateTime.SpecifyKind(b.StartUtc, DateTimeKind.Utc).ToLocalTime().ToString(pattern, Context.Loc.Culture)).ToList(), series);
             _Note.Text = metrics.Truncated ? Context.Loc.T("More than 50000 waits matched; totals are a lower bound. Narrow the window or pick a vessel.") : "";

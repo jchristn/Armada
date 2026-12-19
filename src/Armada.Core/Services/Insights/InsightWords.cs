@@ -2,6 +2,7 @@ namespace Armada.Core.Services.Insights
 {
     using System;
     using System.Collections.Generic;
+    using System.Linq;
     using System.Text;
 
     /// <summary>
@@ -13,7 +14,7 @@ namespace Armada.Core.Services.Insights
         private static readonly Dictionary<string, string> _Short = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             [InsightCatalog.AttentionPerChange] = "Acts per change", [InsightCatalog.AttentionActs] = "Acts", [InsightCatalog.AttentionBacklog] = "Backlog", [InsightCatalog.AttentionOldest] = "Longest wait",
-            [InsightCatalog.AttentionHandling] = "Handling", [InsightCatalog.AttentionWait] = "Wait", [InsightCatalog.HarnessApprovals] = "By harness", [InsightCatalog.AutonomyRate] = "Autonomy",
+            [InsightCatalog.AttentionHandling] = "Handling", [InsightCatalog.AttentionWait] = "Waited", [InsightCatalog.HarnessApprovals] = "By harness", [InsightCatalog.AutonomyRate] = "Autonomy",
             [InsightCatalog.LineagesClosed] = "Closed", [InsightCatalog.ChangesLanded] = "Landed", [InsightCatalog.ChangesShipped] = "Shipped", [InsightCatalog.MissionsFinished] = "Missions",
             [InsightCatalog.FailureRate] = "Failed", [InsightCatalog.FirstPassRate] = "First pass", [InsightCatalog.ReworkRounds] = "Rework", [InsightCatalog.ReworkLimitRate] = "At the limit",
             [InsightCatalog.ReviewerPrecision] = "Precision", [InsightCatalog.ReviewerCatchRate] = "Caught", [InsightCatalog.DisputeRate] = "Disputed", [InsightCatalog.DispositionTime] = "Answered in",
@@ -25,12 +26,12 @@ namespace Armada.Core.Services.Insights
             [InsightCatalog.AllowanceShare] = "Share", [InsightCatalog.CapacityWait] = "Waited", [InsightCatalog.RemoteTasks] = "Tasks", [InsightCatalog.RemoteLatency] = "Latency",
             [InsightCatalog.Consults] = "Consults", [InsightCatalog.Messages] = "Messages", [InsightCatalog.Tokens] = "Tokens", [InsightCatalog.CoordinationShare] = "Coordination",
             [InsightCatalog.Cost] = "Cost", [InsightCatalog.UnpricedTokens] = "Unpriced", [InsightCatalog.Employees] = "Employees", [InsightCatalog.LowerTierSlices] = "Slices",
-            [InsightCatalog.WindowResetsIn] = "Resets in", [InsightCatalog.WindowRunsOutIn] = "Runs out in"
+            [InsightCatalog.WindowResetsIn] = "Resets in", [InsightCatalog.RetunesApplied] = "Retunes", [InsightCatalog.WindowRunsOutIn] = "Runs out in"
         };
 
         private static readonly Dictionary<string, string> _Parts = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["CliPermission"] = "CLI permission", ["Deployment"] = "Deployment approval", ["OrgAlert"] = "Organization alert", ["FiveHours"] = "5 hours", ["Week"] = "Week", ["FirstPass"] = "First pass",
+            ["CliPermission"] = "CLI permission", ["Deployment"] = "Deployment approval", ["OrgAlert"] = "Organization alert", ["FirstPass"] = "First pass",
             ["direct"] = "Direct", ["unattributed"] = "Before attribution"
         };
 
@@ -101,6 +102,14 @@ namespace Armada.Core.Services.Insights
                 ["FiveHours"] = "5-hour window", ["Week"] = "Weekly window"
             }
         };
+
+        /// <summary>
+        /// Every word here, each once, for the check that each has a translation.
+        /// </summary>
+        public static IReadOnlyCollection<string> All
+        {
+            get { return new SortedSet<string>(_Short.Values.Concat(_Parts.Values).Concat(_Tables.Values.SelectMany(t => t.Values)), StringComparer.Ordinal); }
+        }
 
         /// <summary>
         /// The short name of a value.

@@ -247,7 +247,7 @@ namespace Armada.Tui.Screens.Organization
         private string About(OrganizationTreeNode node)
         {
             Employee employee = node.Employee;
-            string health = Tr("Health") + ": " + Tr(ReportText.Health(node.Health)) + (node.HealthReasons.Count == 0 ? "" : ", " + String.Join(" ", node.HealthReasons.Select(r => Tr(r))).TrimEnd('.'));
+            string health = Tr("Health") + ": " + Tr(ReportText.Health(node.Health)) + (node.HealthReasons.Count == 0 ? "" : ". " + String.Join(" ", node.HealthReasons.Select(r => ReportText.HealthReason(Context.Loc, r))).TrimEnd('.'));
             IEnumerable<string> advice = Advice.Where(a => a.EmployeeId == employee.Id).Select(a => Tr(AdviceText(a.Kind)));
             return employee.Name + ": " + String.Join(". ", new[] { health, Provenance.Text(Context, employee) }.Concat(advice));
         }

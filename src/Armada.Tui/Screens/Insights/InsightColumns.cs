@@ -46,10 +46,10 @@ namespace Armada.Tui.Screens.Insights
             ArgumentNullException.ThrowIfNull(context);
             return new List<GridColumn<InsightRow>>
             {
-                new GridColumn<InsightRow>("name", "Measure", r => InsightText.Name(context.Loc, r.Key)) { Pinned = true, Primary = true, MinWidth = 20, FitValue = (r, width) => TextCells.Width(InsightText.Name(context.Loc, r.Key)) <= width ? InsightText.Name(context.Loc, r.Key) : context.Loc.T(InsightWords.Short(r.Key)) },
+                new GridColumn<InsightRow>("name", "Measure", r => InsightText.Name(context.Loc, r.Key)) { Pinned = true, Primary = true, MinWidth = 20 },
                 Value(context, Now, "Now", 16),
                 Value(context, Before, "Before", 11, true),
-                new GridColumn<InsightRow>("verdict", "Change", r => Enum.TryParse(r.Group, out InsightVerdictEnum verdict) ? context.Loc.T(InsightText.Verdict(verdict)) : "") { MinWidth = 24, Style = VerdictStyle }
+                new GridColumn<InsightRow>("verdict", "Change", r => Verdict(context, r, Int32.MaxValue)) { MinWidth = 20, FitValue = (r, width) => Verdict(context, r, width), Style = VerdictStyle }
             };
         }
 
@@ -86,7 +86,7 @@ namespace Armada.Tui.Screens.Insights
             List<string> ordered = table.Columns.Where(c => c == measure).Concat(table.Columns.Where(c => c != measure)).ToList();
             foreach (string id in ordered)
             {
-                columns.Add(Value(context, id, InsightWords.Short(id), InsightText.Definition(id)?.Unit == InsightUnitEnum.Rate ? (id == measure ? 15 : 12) : 9));
+                columns.Add(Value(context, id, InsightWords.Short(id), Room(context, table, id, id == measure)));
                 bool drawn = id == measure && marks && (section.Chart.Form == InsightFormEnum.Bars || section.Chart.Form == InsightFormEnum.Intervals);
                 if (drawn) columns.Add(Mark(context, section, measure));
             }
@@ -116,6 +116,16 @@ namespace Armada.Tui.Screens.Insights
 
         #region Private-Methods
 
+        // A rate keeps room for its counts; a share without counts does not need it.
+        private static int Room(TuiContext context, InsightTable table, string id, bool main)
+        {
+            InsightUnitEnum? unit = InsightText.Definition(id)?.Unit;
+            if (unit == InsightUnitEnum.Milliseconds) return 10;
+            if (unit != InsightUnitEnum.Rate) return 9;
+            int longest = table.Rows.Select(r => r.Values.GetValueOrDefault(id)).Where(v => v != null && !v.Unavailable).Select(v => TextCells.Width(InsightText.Value(context.Loc, v))).DefaultIfEmpty(0).Max();
+            return Math.Clamp(longest, 9, main ? 15 : 12);
+        }
+
         private static GridColumn<InsightRow> Value(TuiContext context, string id, string title, int minimum, bool blank = false)
         {
             return new GridColumn<InsightRow>(id, title, r => blank && !r.Values.ContainsKey(id) ? "" : InsightText.Value(context.Loc, r.Values.GetValueOrDefault(id)))
@@ -136,7 +146,7 @@ namespace Armada.Tui.Screens.Insights
             bool Ascii() => context.Theme.Current.AsciiBorders;
             return new GridColumn<InsightRow>("mark", interval ? "0% to 100%" : "Chart", r => "")
             {
-                MinWidth = 14,
+                MinWidth = interval ? 14 : 10,
                 FitValue = (r, width) =>
                 {
                     double value = Number(r, measure);
@@ -154,7 +164,7 @@ namespace Armada.Tui.Screens.Insights
             if (table.Rows.All(r => String.IsNullOrEmpty(r.Group))) return null;
             switch (table.Id)
             {
-                case "allowance": return new GridColumn<InsightRow>("group", "Window", r => InsightText.Part(context, "allowance", r.Group, null)) { MinWidth = 13, Sortable = true };
+                case "allowance": return new GridColumn<InsightRow>("group", "Usage window", r => InsightText.Part(context, "allowance", r.Group, null)) { MinWidth = 13, Sortable = true };
                 case "tier_regret": return new GridColumn<InsightRow>("group", "Tier", r => context.Loc.T(InsightWords.Part(r.Group))) { MinWidth = 9, Sortable = true };
                 case "allowance_share": return new GridColumn<InsightRow>("group", "Login", r => LoginName(section.Report, r.Group)) { MinWidth = 14, Sortable = true };
                 case "releases": return new GridColumn<InsightRow>("group", "State", r => InsightText.Part(context, "releases", r.Group, null)) { MinWidth = 9, Sortable = true };
@@ -196,6 +206,12 @@ namespace Armada.Tui.Screens.Insights
                 case "by_guard": return "Guard";
                 default: return "What";
             }
+        }
+
+        private static string Verdict(TuiContext context, InsightRow row, int width)
+        {
+            string text = Enum.TryParse(row.Group, out InsightVerdictEnum verdict) ? context.Loc.T(InsightText.Verdict(verdict)) : "";
+            return TextCells.Width(text) <= width || verdict == InsightVerdictEnum.Better || verdict == InsightVerdictEnum.Worse ? text : verdict == InsightVerdictEnum.Unavailable ? "" : context.Loc.T("Not clear yet");
         }
 
         private static CellStyle? VerdictStyle(InsightRow row, ArmadaTheme theme)

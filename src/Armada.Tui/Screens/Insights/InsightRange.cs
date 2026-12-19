@@ -41,7 +41,14 @@ namespace Armada.Tui.Screens.Insights
         /// <returns>Text, such as "the 7 days before".</returns>
         public static string Before(string? key)
         {
-            return "the " + All.First(r => r.Key == Of(key)).Value.Substring("Last ".Length) + " before";
+            switch (Of(key))
+            {
+                case "30d": return "the 30 days before";
+                case "12w": return "the 12 weeks before";
+                case "26w": return "the 26 weeks before";
+                case "52w": return "the 52 weeks before";
+                default: return "the 7 days before";
+            }
         }
 
         /// <summary>

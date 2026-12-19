@@ -181,14 +181,15 @@ namespace Armada.Tui.Screens.Activity
             bool days = Local(first).Date != Local(last).Date;
             int time = days ? 12 : 6;
             int who = Math.Clamp(Entries.Max(e => TextCells.Width(Who(e))), 8, Math.Max(8, width / 5)) + 1;
-            int track = Math.Clamp(width / 5, 10, 40);
+            int track = Math.Clamp(width / (width < 90 ? 5 : 3), 10, 60);
             int text = width - time - who - track - 1;
 
             // The scale runs from the first entry to the last one; its ends are named above it.
             string from = When(first, days, culture);
             string to = When(last, days, culture);
             SurfaceText.Draw(surface, time + who, 0, TextCells.Width(from) + TextCells.Width(to) < track ? from + new string(' ', track - TextCells.Width(from) - TextCells.Width(to)) + to : MissionWaitText.Duration((last - first).TotalSeconds), Theme.Muted, track);
-            List<string> detail = TextCells.Wrap(Detail(Current!, culture), width).Take(2).ToList();
+            List<string> detail = TextCells.Wrap(Detail(Current!, culture), width);
+            if (detail.Count > 2) detail = new List<string> { detail[0], TextCells.Truncate(String.Join(" ", detail.Skip(1)), width) };
             List<string> legend = Legend(width);
             _Rows = Math.Max(1, height - 1 - legend.Count - detail.Count);
             if (Cursor < _Scroll) _Scroll = Cursor;
@@ -204,7 +205,7 @@ namespace Armada.Tui.Screens.Activity
                 SurfaceText.Draw(surface, 0, y, When(entry.StartUtc, days, culture), cursor ? line : Theme.Muted, time - 1);
                 SurfaceText.Draw(surface, time, y, TextCells.Truncate(Who(entry), who - 1), line, who - 1);
                 Span(surface, time + who, y, track, entry, first, last, cursor ? line : Style(entry.Kind));
-                SurfaceText.Draw(surface, time + who + track + 1, y, TextCells.Truncate(Sign(entry.Kind) + " " + What(entry, false), text), line, text);
+                SurfaceText.Draw(surface, time + who + track + 1, y, TextCells.Truncate(Sign(entry.Kind) + " " + What(entry), text), line, text);
             }
 
             int below = height - detail.Count;
@@ -227,11 +228,10 @@ namespace Armada.Tui.Screens.Activity
         }
 
         // The sign of a row says its kind, and the legend says the sign.
-        private string What(LineageTimelineEntry entry, bool kind)
+        private string What(LineageTimelineEntry entry)
         {
-            string word = T(Word(entry.Kind));
             string label = Label(entry);
-            return (label.Length == 0 ? word : kind ? word + ": " + label : label) + (entry.State.Length == 0 ? "" : ", " + State(entry));
+            return (label.Length == 0 ? T(Word(entry.Kind)) : label) + (entry.State.Length == 0 ? "" : ", " + State(entry));
         }
 
         // Signs and their words, in at most two lines; a sign stays with its word.
@@ -252,17 +252,18 @@ namespace Armada.Tui.Screens.Activity
 
         private string State(LineageTimelineEntry entry)
         {
-            return EnumWords.Say(Localizer, entry.State).ToLower(CultureInfo.CurrentCulture);
+            return EnumWords.Say(Localizer, entry.State);
         }
 
         private string Detail(LineageTimelineEntry entry, CultureInfo culture)
         {
-            List<string> parts = new List<string> { What(entry, true), Who(entry), Local(entry.StartUtc).ToString("g", culture) };
+            List<string> parts = new List<string> { T(Word(entry.Kind)), Who(entry), Local(entry.StartUtc).ToString("g", culture) };
             bool runs = entry.Kind == LineageTimelineKindEnum.Turn || entry.Kind == LineageTimelineKindEnum.Mission;
             if (entry.EndUtc.HasValue) parts.Add(Localizer.T("took {{time}}", LocalizationArgs.Of("time", MissionWaitText.Duration((entry.EndUtc.Value - entry.StartUtc).TotalSeconds))));
             else if (runs) parts.Add(T("Still running"));
             if (entry.Hop.HasValue) parts.Add(Localizer.T("{count, plural, one {# handover} other {# handovers}} since the request", LocalizationArgs.Of("count", entry.Hop.Value)));
-            return parts[0] + ". " + String.Join(", ", parts.Skip(1).Where(p => p.Length > 0));
+            // A long title comes last, so that it is what a narrow screen cuts.
+            return String.Join(", ", parts.Where(p => p.Length > 0)) + ". " + What(entry);
         }
 
         private string Who(LineageTimelineEntry entry)

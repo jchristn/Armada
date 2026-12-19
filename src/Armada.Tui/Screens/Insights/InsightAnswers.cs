@@ -5,6 +5,7 @@ namespace Armada.Tui.Screens.Insights
     using System.Linq;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Tui.Approvals;
     using Armada.Tui.Services;
 
     /// <summary>
@@ -35,7 +36,7 @@ namespace Armada.Tui.Screens.Insights
             if (report == null) return Unread(context, answer);
             LocalizationService loc = context.Loc;
             InsightValue? acts = report.Values.GetValueOrDefault("attentionActs");
-            if (acts == null || acts.Unavailable) return Say(answer, loc.T("There is no number yet."), InsightText.Value(loc, acts));
+            if (acts == null || acts.Unavailable) return Say(answer, loc.T("There is no number yet."), acts == null ? null : InsightText.Value(loc, acts));
             InsightComparison? ratio = report.Comparisons.FirstOrDefault(c => c.DefinitionId == "attentionPerChange");
             InsightValue? before = report.Comparisons.FirstOrDefault(c => c.DefinitionId == "attentionActs")?.Before;
             long count = acts.Numerator ?? 0;
@@ -135,11 +136,11 @@ namespace Armada.Tui.Screens.Insights
                 return Say(answer, loc.T("Nothing waits for you."));
             }
 
-            string count = Waits(loc, open?.Numerator ?? context.Approvals.Items.Count);
-            ApprovalItem? item = context.Approvals.Items.Where(i => i.Inbox?.WaitingSinceUtc != null).OrderBy(i => i.Inbox!.WaitingSinceUtc).FirstOrDefault();
-            if (item == null) return Say(answer, InsightText.Value(loc, oldest), count);
-            Say(answer, loc.T("\"{{item}}\" has waited {{time}}.", LocalizationArgs.Of("item", item.Title, "time", InsightText.Value(loc, oldest))));
-            if (!String.IsNullOrEmpty(item.Inbox!.AskedBy)) answer.Lines.Add(loc.T("{{name}} asks.", LocalizationArgs.Of("name", item.Inbox.AskedBy)));
+            string count = Waits(loc, open?.Numerator ?? context.Status.Inbox.Count);
+            InboxItem? item = context.Status.Inbox.Where(i => i.WaitingSinceUtc != null).OrderBy(i => i.WaitingSinceUtc).FirstOrDefault();
+            if (item == null) return oldest == null ? Say(answer, count) : Say(answer, InsightText.Value(loc, oldest), count);
+            Say(answer, loc.T("\"{{item}}\" has waited {{time}}.", LocalizationArgs.Of("item", InboxItemText.Title(loc, item), "time", InsightText.Value(loc, oldest))));
+            if (!String.IsNullOrEmpty(item.AskedBy)) answer.Lines.Add(loc.T("{{name}} asks.", LocalizationArgs.Of("name", item.AskedBy)));
             answer.Lines.Add(count);
             return answer;
         }

@@ -35,6 +35,8 @@ namespace Test.Shared.Suites.Tui
                     {
                         using TuiTestHost host = TuiEntityFixtures.Open(TuiInsightsFixtures.Server(), "/missions", width, height);
                         if (german) TuiPlanningFixtures.InGerman(host);
+                        host.Tui.Context.Status.PollAllAsync().GetAwaiter().GetResult();
+                        host.Pump();
                         Shot(host, "/insights", "insights-" + suffix + "-overview", german);
                         foreach (string tab in _Tabs.Append("cost"))
                         {
@@ -100,9 +102,9 @@ namespace Test.Shared.Suites.Tui
                 return node;
             }
 
-            return Node("emp_ada", "Ada", "Chief of Staff", ReportHealthEnum.Healthy, null,
-                Node("emp_grace", "Grace", "Release engineering and customer escalation lead for the payments team", ReportHealthEnum.AtRisk, "2 of its 5 reports are at risk.",
-                    Node("emp_linus", "Linus", "Reviewer", ReportHealthEnum.Unhealthy, "Its first-pass rate over four weeks is 6 of 30 (20%, 10 to 37).")),
+            return Node("emp_ada", "Ada", "Chief Engineer", ReportHealthEnum.Healthy, null,
+                Node("emp_grace", "Grace", "Release engineering and customer escalation lead for the payments team", ReportHealthEnum.AtRisk, "1 employee below it reports Unhealthy.",
+                    Node("emp_linus", "Linus", "Reviewer", ReportHealthEnum.Unhealthy, "Its latest report (rpt_1) says Unhealthy.")),
                 Node("emp_new", "Margaret", "Tester", ReportHealthEnum.Unknown, null));
         }
 

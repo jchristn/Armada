@@ -31,6 +31,7 @@ namespace Test.Shared.Suites.Tui
             stub.Json("GET", "/api/v1/employees/emp_ada/revisions/4/effect", ArmadaJson.Serialize(Effect()));
             stub.Json("GET", "/api/v1/metrics/concurrency", ArmadaJson.Serialize(Waits()));
             stub.Json("GET", "/api/v1/vessels", TuiEntityFixtures.Page("{\"Id\":\"vsl_lib\",\"Name\":\"Billing.Core\"}"));
+            stub.Page("/api/v1/inbox/enumerate", "[" + ArmadaJson.Serialize(new InboxItem { Kind = "release_approval", Title = "Publish Billing.Core 2.4.0", EntityType = "release", EntityId = "rel_1", AskedBy = "Grace", WaitingSinceUtc = DateTime.UtcNow.AddHours(-74) }) + "]");
             return stub;
         }
 
@@ -175,7 +176,7 @@ namespace Test.Shared.Suites.Tui
             return new List<LineageTimelineEntry>
             {
                 Entry(LineageTimelineKindEnum.Turn, "trn_1", "Ada", "Office", "Completed", 0, 4, 0), Entry(LineageTimelineKindEnum.Mission, "msn_1", "Grace", "Move the payment retries to the new queue and keep the old one readable", "Complete", 6, 88, 1),
-                Entry(LineageTimelineKindEnum.Guard, "gev_1", "Grace", "MaxHops", "Freeze", 70, 0), Entry(LineageTimelineKindEnum.HumanAct, "att_1", null, "Freeze", "Released", 95, 0), Entry(LineageTimelineKindEnum.Finding, "fnd_1", "Linus", "Major", "Closed", 110, 60),
+                Entry(LineageTimelineKindEnum.Guard, "gev_1", "Grace", "HopLimit", "Freeze", 70, 0), Entry(LineageTimelineKindEnum.HumanAct, "att_1", null, "Freeze", "Released", 95, 0), Entry(LineageTimelineKindEnum.Finding, "fnd_1", "Linus", "Major", "Closed", 110, 60),
                 Entry(LineageTimelineKindEnum.Escalation, "esc_1", "Grace", "Executive", "Answered", 130, 25), Entry(LineageTimelineKindEnum.Mission, "msn_2", "Grace", "Answer the review", "InProgress", 180, null, 2)
             };
         }

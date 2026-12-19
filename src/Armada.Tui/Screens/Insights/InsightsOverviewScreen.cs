@@ -73,7 +73,7 @@ namespace Armada.Tui.Screens.Insights
             _Controls.Add("Range", RangeField, 18);
             AddFixed(_Controls, w => _Controls.HeightFor(w));
             _Note.Translate = false;
-            AddFixed(_Note, w => _Note.Text.Length > 0 ? 1 : 0);
+            AddFixed(_Note, w => _Note.Text.Length > 0 ? Math.Min(2, _Note.Lines(Math.Max(1, w)).Count) : 0);
             Answers.Activated += (s, answer) => context.Navigate(answer.Route);
             AddFill(Answers);
             Scope.Focus(Answers);
