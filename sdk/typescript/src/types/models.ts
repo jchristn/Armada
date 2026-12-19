@@ -5729,6 +5729,20 @@ export interface TrackedWork {
   snapshot?: TrackedWorkSnapshot | null;
 }
 
+/** Where a message of a conversation was written, when it was in a chat. */
+export interface ChatMessageSource {
+  provider: ChatProvider;
+  connectionId: string;
+  connectionName?: string | null;
+  linkId?: string | null;
+  /** Null for a direct message, or when the service did not say. */
+  channelName?: string | null;
+  isDirect: boolean;
+  /** When the writer changed it in the chat. Armada keeps the first text. */
+  editedUtc?: string | null;
+  deletedUtc?: string | null;
+}
+
 export interface ConversationMessage {
   id: string;
   conversationId: string;
@@ -5752,6 +5766,8 @@ export interface ConversationMessage {
   trackedWork?: TrackedWork | null;
   /** CliPermission cards: the linked CLI permission request. */
   cliPermissionRequest?: CliPermissionRequest | null;
+  /** Where a person wrote it when that was in Slack or Teams, or null. */
+  chatSource?: ChatMessageSource | null;
   /** Client-only: true for an optimistic user message not yet persisted by the server. Never sent by the server. */
   isLocal?: boolean;
 }
