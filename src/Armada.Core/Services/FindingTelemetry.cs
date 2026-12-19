@@ -15,7 +15,7 @@ namespace Armada.Core.Services
         private static readonly Meter _Meter = new Meter(ArmadaMetrics.MeterName);
         private static readonly Counter<long> _Raised = _Meter.CreateCounter<long>("armada.findings.total", null, "Findings raised, by severity and what they are about");
         private static readonly Counter<long> _Dispositions = _Meter.CreateCounter<long>("armada.findings.dispositions.total", null, "Answers to findings, by answer and what the author said about it");
-        private static readonly Histogram<double> _TimeToDisposition = _Meter.CreateHistogram<double>("armada.findings.time_to_disposition", "s", "Time from a finding being raised to its first answer");
+        private static readonly Histogram<double> _TimeToDisposition = _Meter.CreateHistogram<double>("armada.findings.time_to_disposition", "s", "Time from a finding being raised to its first answer", null, TelemetryBuckets.Answer);
         private static readonly Histogram<long> _Rounds = _Meter.CreateHistogram<long>("armada.review.rounds", null, "Review rounds a piece of work took until it passed");
 
         /// <summary>

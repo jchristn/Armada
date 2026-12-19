@@ -12,6 +12,7 @@ namespace Armada.Core.Storage
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Armada.Core.Settings;
 
     /// <summary>Single-flight background inventory. Published snapshots are detached copies. History resets on restart.</summary>
@@ -30,8 +31,8 @@ namespace Armada.Core.Storage
         private static readonly Meter _Meter = new Meter(ArmadaMetrics.MeterName);
         private static readonly ActivitySource _Trace = new ActivitySource(ArmadaMetrics.MeterName);
         private static readonly Counter<long> _Runs = _Meter.CreateCounter<long>("armada.storage.collections");
-        private static readonly Histogram<double> _StageDuration = _Meter.CreateHistogram<double>("armada.storage.stage_duration", "s");
-        private static readonly Histogram<double> _Duration = _Meter.CreateHistogram<double>("armada.storage.collection_duration", "s");
+        private static readonly Histogram<double> _StageDuration = _Meter.CreateHistogram<double>("armada.storage.stage_duration", "s", null, null, TelemetryBuckets.Call);
+        private static readonly Histogram<double> _Duration = _Meter.CreateHistogram<double>("armada.storage.collection_duration", "s", null, null, TelemetryBuckets.Work);
         private static Dictionary<string, long> _LatestCategories = new Dictionary<string, long>();
         private static readonly ObservableGauge<long> _Bytes = _Meter.CreateObservableGauge<long>("armada.storage.observed_bytes", ObserveBytes, "By");
 

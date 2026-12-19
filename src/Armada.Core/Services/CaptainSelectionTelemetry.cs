@@ -36,7 +36,7 @@ namespace Armada.Core.Services
         private static readonly Counter<long> _Reconciliation = _Meter.CreateCounter<long>("armada.selection.reconciliation");
         private static readonly Counter<long> _Cooldowns = _Meter.CreateCounter<long>("armada.selection.cooldowns");
         private static readonly Counter<long> _RetentionDeleted = _Meter.CreateCounter<long>("armada.selection.retention.deleted");
-        private static readonly Histogram<double> _StageDuration = _Meter.CreateHistogram<double>("armada.selection.stage.duration", "s");
+        private static readonly Histogram<double> _StageDuration = _Meter.CreateHistogram<double>("armada.selection.stage.duration", "s", null, null, TelemetryBuckets.Call);
         private static readonly object _ReservationLock = new object();
         private static Dictionary<string, long> _Reservations = new Dictionary<string, long>(StringComparer.Ordinal);
         private static readonly ObservableGauge<long> _ReservationGauge = _Meter.CreateObservableGauge<long>("armada.selection.reservations", ObserveReservations);

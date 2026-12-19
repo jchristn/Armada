@@ -38,10 +38,10 @@ namespace Armada.Core.Services.Peers
         private static readonly Counter<long> _PeerTasks = _Meter.CreateCounter<long>("armada.a2a.peer_tasks.total", null, "Tasks peers asked to send, by outcome");
         private static readonly Counter<long> _AuthFailures = _Meter.CreateCounter<long>("armada.a2a.auth.failures.total", null, "Credentials that were refused, by direction and reason");
         private static readonly Counter<long> _RemoteTasks = _Meter.CreateCounter<long>("armada.a2a.remote_tasks.total", null, "Tasks sent to remote employees, by protocol and outcome");
-        private static readonly Histogram<double> _RemoteSeconds = _Meter.CreateHistogram<double>("armada.a2a.remote_task.duration", "s", "How long a task sent to a remote employee took");
+        private static readonly Histogram<double> _RemoteSeconds = _Meter.CreateHistogram<double>("armada.a2a.remote_task.duration", "s", "How long a task sent to a remote employee took", null, TelemetryBuckets.Work);
         private static readonly Counter<long> _Cards = _Meter.CreateCounter<long>("armada.a2a.cards.fetches.total", null, "Reads of Agent Cards, by direction and what came of them");
         private static readonly Counter<long> _Requests = _Meter.CreateCounter<long>("armada.a2a.requests.total", null, "A2A requests, by direction, binding, method and outcome");
-        private static readonly Histogram<double> _RequestSeconds = _Meter.CreateHistogram<double>("armada.a2a.request.duration", "s", "Time an A2A request took, or a stream took to its first event");
+        private static readonly Histogram<double> _RequestSeconds = _Meter.CreateHistogram<double>("armada.a2a.request.duration", "s", "Time an A2A request took, or a stream took to its first event", null, TelemetryBuckets.Call);
         private static readonly Counter<long> _Tasks = _Meter.CreateCounter<long>("armada.a2a.tasks.total", null, "A2A tasks that reached a state, by direction");
         private static readonly string[] _Bindings = { "JSONRPC", "HTTP+JSON", "GRPC", "ArmadaHttp" };
         private static readonly string[] _Methods = { "SendMessage", "SendStreamingMessage", "GetTask", "ListTasks", "CancelTask", "SubscribeToTask", "PushNotificationConfig", "Card", "ExtendedCard", "Directory", "KeySet" };

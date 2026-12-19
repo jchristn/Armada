@@ -26,7 +26,7 @@ namespace Armada.Core.Services
 
         private static readonly Meter _Meter = new Meter(ArmadaMetrics.MeterName);
         private static readonly Counter<long> _Total = _Meter.CreateCounter<long>("armada.consults.total", null, "Consults between employees, by outcome");
-        private static readonly Histogram<double> _Duration = _Meter.CreateHistogram<double>("armada.consults.duration", "s", "Time from a question to its answer, or to the end of a consult without one");
+        private static readonly Histogram<double> _Duration = _Meter.CreateHistogram<double>("armada.consults.duration", "s", "Time from a question to its answer, or to the end of a consult without one", null, TelemetryBuckets.Work);
 
         /// <summary>
         /// Count a consult that ended or was refused.
