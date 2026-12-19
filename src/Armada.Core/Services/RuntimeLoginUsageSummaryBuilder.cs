@@ -129,7 +129,7 @@ namespace Armada.Core.Services
             if (snapshot.Windows == null) return null;
             return snapshot.Windows
                 .Where(w => w.Model == null && w.UsedPercent.HasValue
-                    && (w.WindowMinutes == minutes || names.Any(n => !String.IsNullOrEmpty(n) && (w.Name ?? "").IndexOf(n, StringComparison.OrdinalIgnoreCase) >= 0)))
+                    && (w.WindowMinutes.HasValue ? w.WindowMinutes == minutes : names.Any(n => !String.IsNullOrEmpty(n) && (w.Name ?? "").IndexOf(n, StringComparison.OrdinalIgnoreCase) >= 0)))
                 .OrderByDescending(w => w.UsedPercent)
                 .FirstOrDefault();
         }

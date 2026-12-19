@@ -352,6 +352,29 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Whether evidence was captured for a captain as it is configured now: by its own capture or, when it is bound
+        /// to a runtime login, by the refresh of that login, which runs in Auto mode whatever the captain's own mode is.
+        /// </summary>
+        /// <param name="tenantId">Owning tenant.</param>
+        /// <param name="account">Evidence.</param>
+        /// <param name="mode">Capture mode of the captain.</param>
+        /// <param name="commandJson">Custom command configuration of the captain.</param>
+        /// <param name="loginId">Runtime login of the captain, or null.</param>
+        /// <param name="customRevision">The configuration revision when its own command captured it, else null. It is part of the window identity.</param>
+        /// <returns>True when the evidence is the captain's.</returns>
+        /// <exception cref="ArgumentNullException">account is null.</exception>
+        internal static bool IsCapturedFor(string tenantId, UsageSelectionAccountEvidence account, UsageCaptureModeEnum mode, string? commandJson, string? loginId, out string? customRevision)
+        {
+            if (account == null) throw new ArgumentNullException(nameof(account));
+            bool custom = mode == UsageCaptureModeEnum.Custom;
+            customRevision = null;
+            if ((!custom || !String.IsNullOrWhiteSpace(loginId)) && Matches(tenantId, account, CaptureFingerprint(UsageCaptureModeEnum.Auto, null, loginId))) return true;
+            if (!custom || !Matches(tenantId, account, CaptureFingerprint(mode, commandJson, loginId))) return false;
+            customRevision = account.ConfigurationRevision;
+            return true;
+        }
+
+        /// <summary>
         /// The probe configuration discriminator for one capture group: tenant, credential host,
         /// runtime and (for Custom) the command fingerprint. Two captains with the same discriminator on
         /// the same host share one attempt and one snapshot.
@@ -414,6 +437,17 @@ namespace Armada.Core.Services
             if (String.IsNullOrWhiteSpace(groupKey)) return null;
             string[] parts = groupKey.Split(_GroupKeySeparators, StringSplitOptions.None);
             return parts.Length == 4 ? parts : null;
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private static bool Matches(string tenantId, UsageSelectionAccountEvidence account, string? fingerprint)
+        {
+            string revision = ConfigurationRevision(account.HostId, account.Runtime, fingerprint);
+            return account.ConfigurationRevision == revision
+                && account.CaptureContextKey == CaptureContextKey(GroupKey(tenantId, account.HostId, account.Runtime, fingerprint), revision);
         }
 
         #endregion
