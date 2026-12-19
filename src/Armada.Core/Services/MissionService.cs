@@ -44,6 +44,9 @@ namespace Armada.Core.Services
         /// <summary>Database reads the current dispatch pass has made, or -1 outside a pass.</summary>
         internal int DispatchPassReads => _Pass.Value?.Reads ?? -1;
 
+        /// <summary>What a dispatch pass, or one assignment, reads once.</summary>
+        internal MissionDispatchPass DispatchPass => _Context.MissionDispatchPass;
+
         /// <inheritdoc />
         public Func<Mission, Dock, Task>? OnCaptureDiff { get; set; }
 

@@ -270,6 +270,7 @@ namespace Armada.Core.Services
                 return false;
             }
 
+            using IDisposable? sharedReads = _Context.MissionDispatchPass.BeginAssignment();
             IDisposable? vesselAdmission = null;
             bool capacityHeld = false;
             bool launchDeferred = false;
@@ -696,6 +697,7 @@ namespace Armada.Core.Services
                 _BackgroundLaunches.Track(deferredMissionId, background);
                 return true;
             }
+            sharedReads?.Dispose(); // the launch takes long and reads for itself
             return await ProvisionAndLaunchAsync(token).ConfigureAwait(false);
 
             async Task<bool> ProvisionAndLaunchAsync(CancellationToken token)

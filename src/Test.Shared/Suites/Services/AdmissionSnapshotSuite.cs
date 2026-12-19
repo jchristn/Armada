@@ -66,6 +66,37 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(service.GetAdmissionResult(missions[0].Id)!.Blocker.Reason, service.GetAdmissionResult(missions[5].Id)!.Blocker.Reason, "cached reads give the same answer");
             });
 
+            Add("an_assignment_outside_a_pass_checks_the_captain_again_under_the_lock", async () =>
+            {
+                using TestDatabase fixture = await TestDatabaseHelper.CreateDatabaseAsync(); var db = fixture.Driver;
+                LoggingModule log = new(); log.Settings.EnableConsole = false;
+                ArmadaSettings settings = new() { MaxConcurrentMissions = 1, DocksDirectory = TestTemp.NewDirectory("snapshot_docks"), ReposDirectory = TestTemp.NewDirectory("snapshot_repos") };
+                try
+                {
+                    DirCreatingGitService git = new(); DockService docks = new(log, db, settings, git); CaptainService captains = new(log, db, settings, git, docks);
+                    MissionService service = new(log, db, settings, docks, captains, git: git);
+                    captains.OnLaunchAgent = (_, _, _) => Task.FromResult(8001);
+                    await db.Captains.CreateAsync(new Captain("one"));
+                    Vessel vessel = await db.Vessels.CreateAsync(new Vessel("first", "https://example.invalid/first"));
+                    Mission a = await db.Missions.CreateAsync(new Mission("a") { VesselId = vessel.Id, Mode = MissionModeEnum.Research });
+                    Mission elsewhere = await db.Missions.CreateAsync(new Mission("elsewhere") { VesselId = vessel.Id, Mode = MissionModeEnum.Research });
+
+                    // Work that another Admiral or a person starts raises no claim here: only a read under the lock sees it.
+                    using (service.DispatchPass.BeginAssignment())
+                    {
+                        AssertFalse((await service.ReadDispatchCapacityAsync()).GlobalLimitReached, "one slot is free");
+                        elsewhere.Status = MissionStatusEnum.InProgress; await db.Missions.UpdateAsync(elsewhere);
+                        AssertFalse((await service.ReadDispatchCapacityAsync()).GlobalLimitReached, "the count is read once");
+                        service.DispatchPass.PassRevalidateUnderLock();
+                        AssertTrue((await service.ReadDispatchCapacityAsync()).GlobalLimitReached, "the check under the lock reads the count again");
+                    }
+
+                    AssertFalse(await service.TryAssignAsync(a, vessel));
+                    AssertEqual(-1, service.DispatchPassReads, "nothing is kept after the assignment");
+                }
+                finally { TestTemp.TryDelete(settings.DocksDirectory); TestTemp.TryDelete(settings.ReposDirectory); }
+            });
+
             Add("a_claim_in_the_pass_is_seen_by_the_next_mission", async () =>
             {
                 using TestDatabase fixture = await TestDatabaseHelper.CreateDatabaseAsync(); var db = fixture.Driver;
