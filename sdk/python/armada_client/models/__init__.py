@@ -1379,6 +1379,7 @@ if TYPE_CHECKING:
     from .reliability_summary_row import ReliabilitySummaryRow
     from .reliability_summary_row_failure_kinds import ReliabilitySummaryRowFailureKinds
     from .reliability_summary_row_runtime_failure_kinds import ReliabilitySummaryRowRuntimeFailureKinds
+    from .reliability_summary_row_tiers import ReliabilitySummaryRowTiers
     from .remote_agent import RemoteAgent
     from .remote_agent_state_enum import RemoteAgentStateEnum
     from .remote_announcement import RemoteAnnouncement
@@ -3244,6 +3245,7 @@ _MODULES = {
     "ReliabilitySummaryRow": ".reliability_summary_row",
     "ReliabilitySummaryRowFailureKinds": ".reliability_summary_row_failure_kinds",
     "ReliabilitySummaryRowRuntimeFailureKinds": ".reliability_summary_row_runtime_failure_kinds",
+    "ReliabilitySummaryRowTiers": ".reliability_summary_row_tiers",
     "RemoteAgent": ".remote_agent",
     "RemoteAgentStateEnum": ".remote_agent_state_enum",
     "RemoteAnnouncement": ".remote_announcement",
@@ -5108,6 +5110,7 @@ __all__ = (
     "ReliabilitySummaryRow",
     "ReliabilitySummaryRowFailureKinds",
     "ReliabilitySummaryRowRuntimeFailureKinds",
+    "ReliabilitySummaryRowTiers",
     "RemoteAgent",
     "RemoteAgentStateEnum",
     "RemoteAnnouncement",

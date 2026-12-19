@@ -92,7 +92,6 @@ namespace Test.Shared.Infrastructure
             { "Release", "name of a new record" },
             { "Response", "name of a new record" },
             { "Runbook", "name of a new record" },
-            { "Voyage Release", "name of a new record" },
             { "Default Project Profile", "name of a new record" },
             { "Default Workflow", "name of a new record" },
             { "Untitled Skill", "name of a new record" },

@@ -12,6 +12,7 @@ from ..wire import camel_names
 if TYPE_CHECKING:
     from ..models.reliability_summary_row_failure_kinds import ReliabilitySummaryRowFailureKinds
     from ..models.reliability_summary_row_runtime_failure_kinds import ReliabilitySummaryRowRuntimeFailureKinds
+    from ..models.reliability_summary_row_tiers import ReliabilitySummaryRowTiers
 
 
 T = TypeVar("T", bound="ReliabilitySummaryRow")
@@ -30,6 +31,7 @@ _WIRE_NAMES = camel_names(
     "UnclassifiedRate",
     "FailureKinds",
     "RuntimeFailureKinds",
+    "Tiers",
     "MedianDurationMs",
 )
 
@@ -51,6 +53,7 @@ class ReliabilitySummaryRow:
         unclassified_rate (float):
         failure_kinds (ReliabilitySummaryRowFailureKinds):
         runtime_failure_kinds (ReliabilitySummaryRowRuntimeFailureKinds):
+        tiers (ReliabilitySummaryRowTiers):
         median_duration_ms (int | None | Unset):
     """
 
@@ -67,6 +70,7 @@ class ReliabilitySummaryRow:
     unclassified_rate: float
     failure_kinds: ReliabilitySummaryRowFailureKinds
     runtime_failure_kinds: ReliabilitySummaryRowRuntimeFailureKinds
+    tiers: ReliabilitySummaryRowTiers
     median_duration_ms: int | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -97,6 +101,8 @@ class ReliabilitySummaryRow:
 
         runtime_failure_kinds = self.runtime_failure_kinds.to_dict()
 
+        tiers = self.tiers.to_dict()
+
         median_duration_ms: int | None | Unset
         if isinstance(self.median_duration_ms, Unset):
             median_duration_ms = UNSET
@@ -120,6 +126,7 @@ class ReliabilitySummaryRow:
                 "UnclassifiedRate": unclassified_rate,
                 "FailureKinds": failure_kinds,
                 "RuntimeFailureKinds": runtime_failure_kinds,
+                "Tiers": tiers,
             }
         )
         if median_duration_ms is not UNSET:
@@ -131,6 +138,7 @@ class ReliabilitySummaryRow:
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.reliability_summary_row_failure_kinds import ReliabilitySummaryRowFailureKinds  # noqa: PLC0415
         from ..models.reliability_summary_row_runtime_failure_kinds import ReliabilitySummaryRowRuntimeFailureKinds  # noqa: PLC0415
+        from ..models.reliability_summary_row_tiers import ReliabilitySummaryRowTiers  # noqa: PLC0415
 
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
         model = d.pop("Model")
@@ -159,6 +167,8 @@ class ReliabilitySummaryRow:
 
         runtime_failure_kinds = ReliabilitySummaryRowRuntimeFailureKinds.from_dict(d.pop("RuntimeFailureKinds"))
 
+        tiers = ReliabilitySummaryRowTiers.from_dict(d.pop("Tiers"))
+
         def _parse_median_duration_ms(data: object) -> int | None | Unset:
             if data is None:
                 return data
@@ -182,6 +192,7 @@ class ReliabilitySummaryRow:
             unclassified_rate=unclassified_rate,
             failure_kinds=failure_kinds,
             runtime_failure_kinds=runtime_failure_kinds,
+            tiers=tiers,
             median_duration_ms=median_duration_ms,
         )
 
