@@ -279,6 +279,16 @@ namespace Armada.Core.Services
             return employee.Duties[0];
         }
 
+        /// <summary>
+        /// The duty of a pipeline stage. A stage saved with a name of no built-in employee and no duty was stored as General, so
+        /// General counts only for an employee that has it; any other takes the duty of the employee.
+        /// </summary>
+        internal static DutyEnum DutyOfStage(PipelineStage stage, Employee? employee)
+        {
+            bool stored = stage.Duty.HasValue && (stage.Duty.Value != DutyEnum.General || employee == null || employee.Duties.Count == 0 || employee.Duties.Contains(DutyEnum.General));
+            return stored ? stage.Duty!.Value : DutyOf(employee?.Name ?? stage.EmployeeName, employee);
+        }
+
         #endregion
 
         #region Private-Methods
@@ -360,7 +370,7 @@ namespace Armada.Core.Services
             Employee? employee = String.IsNullOrEmpty(stage.EmployeeId) ? null
                 : await EmployeeScopeLookup.ReadAsync(_Database, request.TenantId, stage.EmployeeId, request.UserId, token).ConfigureAwait(false);
             employee ??= await EmployeeScopeLookup.ReadAsync(_Database, request.TenantId, stage.EmployeeName, request.UserId, token).ConfigureAwait(false);
-            facts.StageDuty = stage.Duty ?? DutyOf(stage.EmployeeName, employee);
+            facts.StageDuty = DutyOfStage(stage, employee);
             facts.StageEmployee = employee?.Status == EmployeeStatusEnum.Retired ? null : employee;
         }
 

@@ -185,7 +185,7 @@ namespace Armada.Core.Services
                 .Where(h => h.Enabled && isConnected(h.Id) && !IsExcluded(request, h.Id) && HasCapabilities(h, request))
                 .Select(h => h.Name + " (" + h.Id + "): " + inFlight(h.Id) + "/" + h.MaxConcurrentJobs + " slots in use"));
             return "All capable Harbors are at capacity: " + usage + ". "
-                + "Ask turns and other interactive work use slots too, even when captains appear idle. "
+                + "Conversations and other interactive work use slots too, even when captains appear idle. "
                 + "Wait for running jobs to finish, review Running now in the Harbor app, or increase MaxConcurrentJobs "
                 + "(Jobs at once) in Harbor Settings > General and save. Queued missions wait for a free slot; retry interactive requests after a slot is available.";
         }

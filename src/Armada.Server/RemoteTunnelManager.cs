@@ -27,7 +27,7 @@ namespace Armada.Server
         // jump (the host sleeping and waking, an NTP step) between ping and pong.
         private readonly ConcurrentDictionary<string, long> _OutstandingPings = new ConcurrentDictionary<string, long>();
         private readonly SemaphoreSlim _SendLock = new SemaphoreSlim(1, 1);
-        private bool _WarnedDefaultPassword = false;
+        private bool _WarnedNoPassword = false;
         private bool _WarnedInsecureCertificates = false;
 
         private RemoteTunnelStatus _Status = new RemoteTunnelStatus();
@@ -294,6 +294,22 @@ namespace Armada.Server
             StopAsync().GetAwaiter().GetResult();
         }
 
+        // The configuration does not let the tunnel start.
+        private void Refuse(RemoteControlSettings remoteControl, string instanceId, RemoteTunnelCapabilityManifest manifest, string? error, string? errorCode)
+        {
+            UpdateStatus(status =>
+            {
+                status.Enabled = true;
+                status.State = RemoteTunnelStateEnum.Error;
+                status.TunnelUrl = remoteControl.TunnelUrl;
+                status.InstanceId = instanceId;
+                status.CapabilityManifest = manifest;
+                status.LastError = error;
+                status.LastErrorCode = errorCode;
+                return status;
+            });
+        }
+
         private async Task RunLoopAsync(CancellationToken token)
         {
             while (!token.IsCancellationRequested)
@@ -320,12 +336,6 @@ namespace Armada.Server
                     continue;
                 }
 
-                if (!_WarnedDefaultPassword && String.Equals(remoteControl.Password, Constants.DefaultRemoteTunnelPassword, StringComparison.Ordinal))
-                {
-                    _WarnedDefaultPassword = true;
-                    _Logging.Warn(_Header + "RemoteControl.Password is the built-in default; Armada.Proxy refuses to start with the default password unless AllowDefaultPassword is set, so set the same strong value here and on the proxy");
-                }
-
                 string? insecureWarning = InsecureCertificateWarning(remoteControl);
                 if (insecureWarning != null && !_WarnedInsecureCertificates)
                 {
@@ -335,22 +345,22 @@ namespace Armada.Server
 
                 if (!TryNormalizeTunnelUrl(remoteControl.TunnelUrl, out Uri? tunnelUri, out string? normalizationError, out string? normalizationErrorCode))
                 {
-                    UpdateStatus(status =>
-                    {
-                        status.Enabled = true;
-                        status.State = RemoteTunnelStateEnum.Error;
-                        status.TunnelUrl = remoteControl.TunnelUrl;
-                        status.InstanceId = instanceId;
-                        status.CapabilityManifest = capabilityManifest;
-                        status.LastError = normalizationError;
-                        status.LastErrorCode = normalizationErrorCode;
-                        return status;
-                    });
-
+                    Refuse(remoteControl, instanceId, capabilityManifest, normalizationError, normalizationErrorCode);
                     await DelayAsync(ComputeReconnectDelay(remoteControl, 1), token).ConfigureAwait(false);
                     continue;
                 }
 
+                if (String.IsNullOrEmpty(remoteControl.Password))
+                {
+                    const string noPassword = "The tunnel has no shared password, so it does not start. Set the proxy shared password in Settings, or remoteControl.password, to the password of your Armada.Proxy.";
+                    if (!_WarnedNoPassword) _Logging.Warn(_Header + noPassword);
+                    _WarnedNoPassword = true;
+                    Refuse(remoteControl, instanceId, capabilityManifest, noPassword, RemoteTunnelErrorCodes.MissingPassword);
+                    await DelayAsync(ComputeReconnectDelay(remoteControl, 1), token).ConfigureAwait(false);
+                    continue;
+                }
+
+                _WarnedNoPassword = false;
                 Uri tunnelEndpoint = tunnelUri!;
                 ClientWebSocket socket = CreateSocket(remoteControl);
                 _Socket = socket;

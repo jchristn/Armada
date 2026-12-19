@@ -207,7 +207,7 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(ownerMessage.Body.Contains("zzzzzzzzzz"), "summary truncated well before the long tail");
                 AssertTrue(ownerMessage.Body.Contains("..."), "truncation marker");
                 AssertTrue(ownerMessage.Body.StartsWith("Captain \"Builder\" wants to use Bash", StringComparison.Ordinal), ownerMessage.Body);
-                AssertEqual("/ask/ath_p", ownerMessage.Data.Url, "owner opens the conversation");
+                AssertEqual("/conversations/ath_p", ownerMessage.Data.Url, "owner opens the conversation");
                 AssertEqual(InboxItemKinds.CliPermission, ownerMessage.Data.Kind);
                 AssertEqual(request.Id, ownerMessage.Data.EntityId);
                 AssertEqual("CliPermission", ownerMessage.Data.Category);

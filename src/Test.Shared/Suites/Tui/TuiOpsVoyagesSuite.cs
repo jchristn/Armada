@@ -65,7 +65,7 @@ namespace Test.Shared.Suites.Tui
                     TuiCase.Contains(host.Screen(), "Cancel 2 selected voyage(s)? Missions that wait", "bulk text");
                     host.Press("y");
                     AssertTrue(host.PumpUntil(() => stub.CountFor("DELETE", "/api/v1/voyages/vyg_b") == 1), "bulk cancel");
-                    AssertTrue(host.PumpUntil(() => host.Tui.Context.Notifications.ActiveToasts().Any(t => t.Severity == NotificationSeverityEnum.Success && t.Text.Contains("Cancelled 2 voyages."))), "bulk toast");
+                    AssertTrue(host.PumpUntil(() => host.Tui.Context.Notifications.ActiveToasts().Any(t => t.Severity == NotificationSeverityEnum.Success && t.Text.Contains("Voyages cancelled: 2."))), "bulk toast");
                     host.Press("n");
                     AssertEqual("/voyages/create", host.Tui.Context.Router.Current!.Path, "new voyage");
                 }

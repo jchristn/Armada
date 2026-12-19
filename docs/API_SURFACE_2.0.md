@@ -1723,7 +1723,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada token reveals` |  | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada token revoke` | `<ID>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada token rotate` | `<ID>` | `--issued-before-upgrade`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
-| `armada token update` | `<ID>*` | `--json`, `--profile`, `--reveal`, `--server`, `--token`, `--verbose` |
+| `armada token update` | `<ID>*` | `--approve`, `--json`, `--profile`, `--reveal`, `--server`, `--token`, `--verbose` |
 | `armada toolchain list` |  | `--host`, `--json`, `--probe`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada toolserver add` | `<NAME>*` | `--arg`, `--command`, `--description`, `--effect`, `--env`, `--header`, `--host`, `--json`, `--profile`, `--server`, `--token`, `--tool`, `--url`, `--verbose` |
 | `armada toolserver grant` | `<EMPLOYEE>*` `<SERVER>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |

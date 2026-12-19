@@ -216,7 +216,7 @@ namespace Test.Shared.Suites.Services
                 DateTime started = new DateTime(2026, 10, 8, 9, 0, 0, DateTimeKind.Utc);
                 HarborJobInfo ask = HarborJobInfo.FromLaunch(new HarborLaunchRequest { JobId = "j", Runtime = "Codex", JobKind = "askturn", CaptainId = "cpt_a" }, started);
                 AssertEqual(HarborJobKindEnum.AskTurn, ask.Kind, "kind parses case-insensitively");
-                AssertEqual("Ask turn", ask.Title());
+                AssertEqual("Conversation turn", ask.Title());
                 AssertEqual("Codex", ask.Runtime);
                 AssertEqual("cpt_a", ask.CaptainId);
 
@@ -224,7 +224,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("Wake", wake.KindName());
                 HarborRunningJobView row = HarborRunningJobView.From(wake, started, "http://127.0.0.1:7890/dashboard");
                 AssertEqual("Wake: \"Watch the build\"", row.Title, "a wake names its standing order");
-                AssertEqual("http://127.0.0.1:7890/dashboard/ask/ath_1", row.DashboardLink, "and opens its conversation");
+                AssertEqual("http://127.0.0.1:7890/dashboard/conversations/ath_1", row.DashboardLink, "and opens its conversation");
 
                 HarborJobInfo mission = HarborJobInfo.FromLaunch(new HarborLaunchRequest { JobId = "j", Runtime = "ClaudeCode", MissionId = " msn_q " }, started);
                 AssertEqual(HarborJobKindEnum.Mission, mission.Kind, "a mission id without a kind is a mission");
@@ -402,8 +402,8 @@ namespace Test.Shared.Suites.Services
                 HarborJobInfo mission = new HarborJobInfo { Kind = HarborJobKindEnum.Mission, MissionId = "msn_x" };
                 AssertEqual("Mission", mission.KindName());
                 AssertEqual("Mission msn_x", mission.Title());
-                AssertEqual("Ask turn", new HarborJobInfo { Kind = HarborJobKindEnum.AskTurn, CaptainId = "cpt_y" }.KindName());
-                AssertEqual("Ask turn", new HarborJobInfo { Kind = HarborJobKindEnum.AskTurn }.Title());
+                AssertEqual("Conversation turn", new HarborJobInfo { Kind = HarborJobKindEnum.AskTurn, CaptainId = "cpt_y" }.KindName());
+                AssertEqual("Conversation turn", new HarborJobInfo { Kind = HarborJobKindEnum.AskTurn }.Title());
             }));
 
             cases.Add(Case("settings_backups_list_and_restore", "Backups list newest first with their times; restoring one keeps the current version as a new backup", TestTags.Positive, () =>

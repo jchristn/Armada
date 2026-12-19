@@ -72,7 +72,7 @@ Security settings (security review O-11):
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `password` (env `ARMADA_PROXY_PASSWORD`, which wins over the file) | none | Shared secret for browser login and the tunnel handshake. The proxy refuses to start while it is blank or the built-in default `armadaadmin`. Use the same value as `remoteControl.password` on each Armada instance. |
-| `allowDefaultPassword` (env `ARMADA_PROXY_ALLOW_DEFAULT_PASSWORD`) | `false` | Start anyway with the default password. For a throwaway local test only; the proxy logs a warning. |
+| `allowDefaultPassword` (env `ARMADA_PROXY_ALLOW_DEFAULT_PASSWORD`) | `false` | Start anyway with the default password. For a throwaway local test with a 1.x Admiral only: a 2.0 Admiral opens no tunnel with the default. The proxy logs a warning. |
 | `loginMaxFailures` | `10` | Failed browser logins or tunnel handshakes from one client address, within the window, that trigger a lockout (1-1000). |
 | `loginFailureWindowSeconds` | `900` | Window over which failures are counted (10-86400). |
 | `loginLockoutSeconds` | `900` | Lockout length; logins and handshakes from that address get `429` with `Retry-After` until it ends (1-86400). |

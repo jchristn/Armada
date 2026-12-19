@@ -145,7 +145,7 @@ namespace Armada.Core.Services.Authority
         public static string HrefOf(Proposal proposal)
         {
             ArgumentNullException.ThrowIfNull(proposal);
-            if (proposal.ConversationId.Length > 0) return "/ask/" + proposal.ConversationId;
+            if (proposal.ConversationId.Length > 0) return "/conversations/" + proposal.ConversationId;
             return proposal.MissionId != null ? "/missions/" + proposal.MissionId : "/inbox";
         }
 

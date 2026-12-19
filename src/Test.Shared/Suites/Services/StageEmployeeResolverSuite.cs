@@ -69,6 +69,10 @@ namespace Test.Shared.Suites.Services
             AssertEqual(own.Id, (await ResolveAsync(resolver, " Strict Judge ", null, null, ct)).Employee!.Id, "by name");
             AssertEqual(own.Id, (await ResolveAsync(resolver, null, null, stage, ct)).Employee!.Id, "by the stage");
             AssertEqual(builtIn.Id, (await ResolveAsync(resolver, null, DutyEnum.Judge, stage, ct)).Employee!.Id, "an assigned duty comes before the stage");
+            PipelineStage general = new PipelineStage(1, "Strict Judge") { EmployeeId = own.Id, Duty = DutyEnum.General };
+            AssertEqual(DutyEnum.Judge, (await ResolveAsync(resolver, null, null, general, ct)).Duty, "a stage stored as General before its duty was asked for takes the employee's");
+            Employee both = await StoreAsync(db, "Both", DutyEnum.Judge, null, ct, e => e.Duties.Add(DutyEnum.General));
+            AssertEqual(DutyEnum.General, (await ResolveAsync(resolver, null, null, new PipelineStage(1, "Both") { EmployeeId = both.Id, Duty = DutyEnum.General }, ct)).Duty, "one that has General keeps it");
             await RefusedAsync(resolver, "emp_missing", null, "was not found", ct);
             await RefusedAsync(resolver, own.Id, DutyEnum.Build, "does not have the duty Build", ct);
 

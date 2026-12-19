@@ -1446,7 +1446,7 @@ namespace Armada.Tui.Screens.Admin
             EnrollmentToken.Placeholder = "Optional bootstrap token";
             AddTracked(g, "Instance Enrollment Token", EnrollmentToken, "Optional extra admission token used only when Armada.Proxy requires instance enrollment tokens.");
             ProxyPassword.Masked = true;
-            ProxyPassword.Placeholder = "Defaults to armadaadmin";
+            ProxyPassword.Placeholder = "Required: the password of your proxy";
             AddTracked(g, "Proxy Shared Password", ProxyPassword, "Shared secret used to authenticate this Armada instance to Armada.Proxy and to unlock Armada.Proxy browser access.");
             AddNumber(g, "Connect Timeout (seconds)", ConnectTimeout, "How long Armada waits for the proxy tunnel connection to open before treating the attempt as failed.", v => ServerSettingsRules.WholeNumberRange(Context.Loc, v, 5, 300));
             AddNumber(g, "Heartbeat Interval (seconds)", TunnelHeartbeat, "How often Armada sends tunnel heartbeats to keep the connection alive and measure latency.", v => ServerSettingsRules.WholeNumberRange(Context.Loc, v, 5, 300));

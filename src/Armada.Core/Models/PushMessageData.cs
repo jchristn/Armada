@@ -13,7 +13,7 @@ namespace Armada.Core.Models
         #region Public-Members
 
         /// <summary>
-        /// Dashboard-style path the app opens (for example /missions/msn_x or /ask/ath_x).
+        /// Dashboard-style path the app opens (for example /missions/msn_x or /conversations/ath_x).
         /// </summary>
         [JsonPropertyName("url")]
         public string Url { get; set; } = "/";

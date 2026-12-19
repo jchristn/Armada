@@ -21,6 +21,7 @@ import { useAutoRefresh } from '../lib/useAutoRefresh';
 import PageHeader from '../components/shared/PageHeader';
 import StatusBadge from '../components/shared/StatusBadge';
 import { buildWorkflowProfileDuplicatePayload } from '../lib/duplicates';
+import { duplicateDefaults } from '../lib/defaultProfiles';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
 
 
@@ -255,6 +256,17 @@ export default function WorkflowProfiles() {
     });
   }
 
+  // The server clears the default of the others when one is saved as the default.
+  async function keepDefault(profile: WorkflowProfile) {
+    try {
+      const updated = await updateWorkflowProfile(profile.id, profile);
+      pushToast('success', t('Workflow profile "{{name}}" saved.', { name: updated.name }));
+      await load();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : t('Save failed.'));
+    }
+  }
+
   async function handleDuplicate(profile: WorkflowProfile) {
     try {
       const created = await createWorkflowProfile(buildWorkflowProfileDuplicatePayload(profile));
@@ -443,6 +455,13 @@ export default function WorkflowProfiles() {
           </form>
         </div>
       )}
+
+      {duplicateDefaults(profiles).map(({ used, others }) => (
+        <div key={used.id} className="alert alert-warning" role="status">
+          <span>{t('More than one default workflow profile has the same scope: {{names}}. Armada uses {{name}}.', { names: [used, ...others].map((p) => p.name).join(', '), name: used.name })}</span>{' '}
+          {canEditProfile(used) && <button type="button" className="btn btn-sm" onClick={() => void keepDefault(used)}>{t('Keep only {{name}} as default', { name: used.name })}</button>}
+        </div>
+      ))}
 
       <div className="playbook-overview-grid">
         <div className="card playbook-overview-card" title={t('All workflow profiles you can see, active and inactive.')}>

@@ -58847,7 +58847,7 @@
     },
     {
       "command": "token update",
-      "description": "Change what a token may do (--reveal <secrets>)",
+      "description": "Change what a token may do (--approve <kinds>, --reveal <secrets>)",
       "parameters": [
         {
           "kind": "argument",
@@ -58856,6 +58856,14 @@
           "valueKind": "scalar",
           "type": "String",
           "required": true
+        },
+        {
+          "kind": "option",
+          "name": "approve",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
         },
         {
           "kind": "option",

@@ -45,6 +45,12 @@ namespace Test.Shared.Infrastructure
         public int EndWaitTimeoutMs { get; set; } = 10000;
 
         /// <summary>
+        /// When true, nothing sent after the handshake is ever written and the close is never answered, as on a socket whose
+        /// other end is gone.
+        /// </summary>
+        public bool Dead { get; set; } = false;
+
+        /// <summary>
         /// True after the client closed the transport.
         /// </summary>
         public bool Closed { get; private set; } = false;
@@ -81,7 +87,7 @@ namespace Test.Shared.Infrastructure
             Sent.Enqueue(text);
             Func<string, bool>? endAfterSent = EndAfterSent;
             if (endAfterSent != null && endAfterSent(text)) _EndSignal.TrySetResult(true);
-            return Task.CompletedTask;
+            return Dead && Sent.Count > 1 ? Task.Delay(Timeout.Infinite, CancellationToken.None) : Task.CompletedTask;
         }
 
         /// <inheritdoc />
@@ -101,7 +107,7 @@ namespace Test.Shared.Infrastructure
         public Task CloseAsync(CancellationToken token)
         {
             Closed = true;
-            return Task.CompletedTask;
+            return Dead ? Task.Delay(Timeout.Infinite, CancellationToken.None) : Task.CompletedTask;
         }
 
         #endregion

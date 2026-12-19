@@ -201,14 +201,14 @@ namespace Test.Shared.Suites.Services
 
                 HarborLaunchRequest ask = new HarborLaunchRequest { JobId = "job-ask-1", Runtime = "ClaudeCode", JobKind = "AskTurn", ScratchWorkingDirectory = true };
                 s.Log.Add(s.Classifier.Launch(ask, "/tmp/armada-harbor/scratch/job-ask-1", DateTime.UtcNow));
-                AssertEnds("Ask turn launching in scratch (ClaudeCode)", s.Summary()[1]);
+                AssertEnds("Conversation turn launching in scratch (ClaudeCode)", s.Summary()[1]);
                 s.Log.Add(s.Classifier.Started(ask, 4242));
                 lines = s.Summary();
                 AssertEqual(2, lines.Count, String.Join(" | ", lines));
-                AssertEnds("Ask turn started (ClaudeCode)", lines[1]);
+                AssertEnds("Conversation turn started (ClaudeCode)", lines[1]);
                 s.Log.Add(s.Classifier.Exited(ask, 1, 2500, null));
                 lines = s.Summary();
-                AssertEnds("Ask turn exited with code 1 in 2.5s", lines[2]);
+                AssertEnds("Conversation turn exited with code 1 in 2.5s", lines[2]);
                 return Task.CompletedTask;
             }));
 
@@ -226,7 +226,7 @@ namespace Test.Shared.Suites.Services
                 s.Log.Add(s.Classifier.Launch(ask, "/tmp/armada-harbor/scratch/job-ask-2", DateTime.UtcNow));
                 s.Log.Add(s.Classifier.Started(ask, 4243));
                 HarborLogEntry exited = s.Classifier.Exited(ask, 1, 166, 163, reason.Reason);
-                AssertContains("Ask turn exited with code 1 in 166ms (first output 163ms): No endpoint named 'homedns-qwen3-8-27b'", exited.Summary);
+                AssertContains("Conversation turn exited with code 1 in 166ms (first output 163ms): No endpoint named 'homedns-qwen3-8-27b'", exited.Summary);
                 AssertContains("(endpoint_not_found)", exited.Message);
                 AssertFalse(s.Classifier.Exited(ask, 0, 166, 163, "ignored").Summary.Contains("ignored", StringComparison.Ordinal), "a clean exit has no reason");
 
@@ -267,7 +267,7 @@ namespace Test.Shared.Suites.Services
                 s.Log.Add(s.Classifier.Started(ask, 4244));
                 s.Log.Add(s.Classifier.Stop(ask.JobId));
                 HarborLogEntry exited = s.Classifier.Exited(ask, 143, 177000, 417, colored.Reason);
-                AssertEnds("Ask turn exited with code 143 in 2m57s (first output 417ms) (stopped)", exited.Summary);
+                AssertEnds("Conversation turn exited with code 143 in 2m57s (first output 417ms) (stopped)", exited.Summary);
                 AssertFalse(exited.Message.Contains("Left as typed", StringComparison.Ordinal), "the last output line is not the reason for a stop");
 
                 HarborLaunchRequest next = new HarborLaunchRequest { JobId = "job-ask-next", Runtime = "Mux", JobKind = "AskTurn", ScratchWorkingDirectory = true };

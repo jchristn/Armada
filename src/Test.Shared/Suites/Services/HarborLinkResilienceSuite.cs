@@ -177,6 +177,47 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("dead_link_is_left", "Client: a link whose other end is gone does not hold up the next dial", TestTags.Reliability, async () =>
+            {
+                HarborLinkClient client = NewClient(20);
+                client.CloseTimeout = TimeSpan.FromMilliseconds(200);
+                ScriptedHarborTransport transport = new ScriptedHarborTransport { Dead = true, EndDelayMs = 200 };
+                transport.Enqueue(HarborProtocol.Serialize(new HarborHandshakeAck { ProtocolVersion = HarborProtocol.Version, Accepted = true }));
+                await client.RunSessionAsync(transport, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+                AssertTrue(transport.Closed, "the close was tried");
+            }));
+
+            cases.Add(CaseAsync("cancelled_command_is_stopped_on_the_harbor", "A command its caller cancels is stopped on the Harbor, and one still queued there never starts", TestTags.Reliability, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
+                {
+                    HarborConnectionManager manager = NewManager(testDb);
+                    WaitingHostCommandExecutor executor = new WaitingHostCommandExecutor();
+                    HarborLinkClient client = new HarborLinkClient("hbr_cancel", "Rig", new List<HarborCapability>(), 4, executor, Logging(), 0);
+                    LoopbackHarborSession session = await LoopbackHarborSession.ConnectAsync(manager, "hbr_cancel", client).ConfigureAwait(false);
+                    try
+                    {
+                        using CancellationTokenSource running = new CancellationTokenSource();
+                        using CancellationTokenSource queued = new CancellationTokenSource();
+                        Task<HarborGitResult?> first = manager.SendGitAsync("hbr_cancel", Command("wait"), 60000, running.Token);
+                        await WaitUntilAsync(() => executor.Events.Count == 1).ConfigureAwait(false);
+                        Task<HarborGitResult?> second = manager.SendGitAsync("hbr_cancel", Command("queued"), 60000, queued.Token);
+                        Task<HarborGitResult?> late = manager.SendGitAsync("hbr_cancel", Command("late"), 200);
+                        queued.Cancel();
+                        AssertNull(await late.ConfigureAwait(false), "a timeout is still a timeout");
+                        running.Cancel();
+                        await AssertThrowsAsync<OperationCanceledException>(() => second).ConfigureAwait(false);
+                        await AssertThrowsAsync<OperationCanceledException>(() => first).ConfigureAwait(false);
+                        AssertEqual(0, (await manager.SendGitAsync("hbr_cancel", Command("after"), 5000).ConfigureAwait(false))?.ExitCode, "the folder is free again");
+                        AssertEqual("wait,stopped,after", String.Join(",", executor.Events), "what nobody waits for does not run");
+                    }
+                    finally
+                    {
+                        await session.DropAsync().ConfigureAwait(false);
+                    }
+                }
+            }));
+
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Harbor Link Resilience", cases: cases);
         }
 
@@ -188,6 +229,11 @@ namespace Test.Shared.Suites.Services
         {
             return new HarborLinkClient("hbr_client", "Rig", new List<HarborCapability> { new HarborCapability { Name = "git" } }, 4,
                 new StubHostCommandExecutor(new HostCommandResult { ExitCode = 0, StandardOutput = "ok" }), Logging(), heartbeatMs);
+        }
+
+        private static HarborGitRequest Command(string executable)
+        {
+            return new HarborGitRequest { RequestId = Guid.NewGuid().ToString("N"), Executable = executable, WorkingDirectory = "/w" };
         }
 
         private static HarborConnectionManager NewManager(TestDatabase testDb)

@@ -141,6 +141,25 @@ namespace Armada.Tui.Screens.Configuration
         }
 
         /// <summary>
+        /// Save a profile as the default of its scope, which clears every other default there.
+        /// </summary>
+        /// <param name="context">Context.</param>
+        /// <param name="profile">Profile.</param>
+        /// <param name="saved">Called after the save.</param>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static void KeepDefault(TuiContext context, WorkflowProfile profile, Action saved)
+        {
+            ArgumentNullException.ThrowIfNull(context);
+            ArgumentNullException.ThrowIfNull(profile);
+            ArgumentNullException.ThrowIfNull(saved);
+            EntityUi.Run<WorkflowProfile?>(context, ct => context.Client.WorkflowProfiles.UpdateAsync(profile.Id, profile, ct), updated =>
+            {
+                EntityUi.Toast(context, NotificationSeverityEnum.Success, EntityUi.T(context, "Workflow profile \"{{name}}\" saved.", "name", profile.Name));
+                saved();
+            }, "Save failed.");
+        }
+
+        /// <summary>
         /// The duplicate payload (dashboard <c>buildWorkflowProfileDuplicatePayload</c>).
         /// </summary>
         /// <param name="profile">Source.</param>
