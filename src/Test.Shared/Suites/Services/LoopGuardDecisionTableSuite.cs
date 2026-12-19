@@ -53,6 +53,8 @@ namespace Test.Shared.Suites.Services
             new GuardExpectation(GuardEnum.EscalationServiceTime, "30", 30, GuardActionEnum.Escalate),
             new GuardExpectation(GuardEnum.ReEscalation, "2", 2, GuardActionEnum.Escalate),
             new GuardExpectation(GuardEnum.InboundPeerRate, "60,5,500", 61, GuardActionEnum.Refuse),
+            new GuardExpectation(GuardEnum.ChatPostRate, "120", 121, GuardActionEnum.Skip),
+            new GuardExpectation(GuardEnum.ChatReplies, "20", 21, GuardActionEnum.Skip),
             new GuardExpectation(GuardEnum.Budget, "", 0, GuardActionEnum.FreezeScope)
         };
 

@@ -51,6 +51,11 @@ namespace Armada.Core.Authorization
         public bool HasOutwardLimits { get; init; } = false;
 
         /// <summary>
+        /// Whether an item may carry a rate per channel and nothing else of the outward limits (AG-16.6).
+        /// </summary>
+        public bool HasPostRate { get; init; } = false;
+
+        /// <summary>
         /// Plan item that brings the kind's subject, before which the kind cannot be granted, or null.
         /// </summary>
         public string? ArrivesWith { get; init; } = null;

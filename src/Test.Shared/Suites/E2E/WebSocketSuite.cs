@@ -14,13 +14,16 @@ namespace Test.Shared.Suites.E2E
     using System.Text.Json.Serialization;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Harbor;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Chat;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
+    using Armada.Server;
     using Armada.Server.WebSocket;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
@@ -159,6 +162,38 @@ namespace Test.Shared.Suites.E2E
                 JsonElement told = await WaitForEventAsync(ws, root => root.GetProperty("type").GetString() == RecordChange.RegistryChanged).ConfigureAwait(false);
                 AssertEqual(registry.Id, told.GetProperty("data").GetProperty("id").GetString());
                 AssertFalse(told.ToString().Contains("ws-folder-feed", StringComparison.Ordinal), "the event holds nothing of the registry");
+            }));
+
+            cases.Add(CaseAsync("chat_changed", "A change of a chat connection, a link, a linked person and a post each arrive as chat.changed", TestTags.Positive, async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
+                using ClientWebSocket ws = await ConnectAsync(fx.RestPort).ConfigureAwait(false);
+                await SubscribeAsync(ws).ConfigureAwait(false);
+                ChatComponents chat = fx.Server.Components.Chat;
+                AuthContext admin = AuthorityFixture.AsPerson(AuthContext.Authenticated(Constants.DefaultTenantId, Constants.DefaultUserId, true, true, "Session"));
+                async Task ExpectAsync(string kind, string id, string? state)
+                {
+                    await WaitForEventAsync(ws, root => root.GetProperty("type").GetString() == "chat.changed" && root.GetProperty("data").GetProperty("kind").GetString() == kind
+                        && root.GetProperty("data").GetProperty("id").GetString() == id && (state == null || root.GetProperty("data").GetProperty("state").GetString() == state)).ConfigureAwait(false);
+                }
+
+                // It is off, so the Admiral never opens it and nothing leaves this machine.
+                ChatConnection connection = await chat.Connections.CreateAsync(admin, new ChatConnectionRequest { Name = "events", Provider = ChatProviderEnum.Slack, BotToken = "xoxb-scripted", AppToken = "xapp-scripted", Enabled = false }).ConfigureAwait(false);
+                await ExpectAsync("Connection", connection.Id, "Off").ConfigureAwait(false);
+                ChatLink link = await chat.Links.CreateAsync(admin, new ChatLinkRequest { ConnectionId = connection.Id, ChannelId = ChatLink.Direct, Kind = ChatLinkKindEnum.NeedsYou }).ConfigureAwait(false);
+                await ExpectAsync("Link", link.Id, null).ConfigureAwait(false);
+                ChatLinkCodeResult code = await chat.People.CreateCodeAsync(admin, connection.Id).ConfigureAwait(false);
+                await chat.People.ClaimAsync(connection, "U1", "Scripted", code.Code).ConfigureAwait(false);
+                ChatPerson person = (await fx.Server.Components.Database.ChatPeople.ReadByAccountAsync(connection.Id, "U1").ConfigureAwait(false))!;
+                await ExpectAsync("Person", person.Id, null).ConfigureAwait(false);
+                ChatPost post = (await chat.Outbox.QueueAsync(new ChatPost { TenantId = connection.TenantId, ConnectionId = connection.Id, ChannelId = "D1", Text = "x", SourceKey = "events" }, ChatShowEnum.Full).ConfigureAwait(false)).Single();
+                await ExpectAsync("Post", post.Id, "Waiting").ConfigureAwait(false);
+                await chat.Outbox.PumpAsync(connection, new ScriptedChatConnector()).ConfigureAwait(false);
+                await ExpectAsync("Post", post.Id, "Sent").ConfigureAwait(false);
+                await chat.People.UnlinkAsync(admin, person.Id).ConfigureAwait(false);
+                await ExpectAsync("Person", person.Id, null).ConfigureAwait(false);
+                await chat.Connections.DeleteAsync(admin, connection.Id).ConfigureAwait(false);
+                await ExpectAsync("Connection", connection.Id, "Off").ConfigureAwait(false);
             }));
 
             cases.Add(CaseAsync("subscribe_mission_review_transition_broadcasts_approval_needed", "Subscribe_MissionReviewTransition_BroadcastsApprovalNeeded", TestTags.Positive, async () =>

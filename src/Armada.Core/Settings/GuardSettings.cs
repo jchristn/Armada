@@ -37,6 +37,8 @@ namespace Armada.Core.Settings
         private GuardLimitSettings _InboundPeerRate = new GuardLimitSettings(60);
         private GuardLimitSettings _InboundPeerConcurrent = new GuardLimitSettings(5);
         private GuardLimitSettings _InboundPeerDaily = new GuardLimitSettings(500);
+        private GuardLimitSettings _ChatPostRate = new GuardLimitSettings(120);
+        private GuardLimitSettings _ChatReplies = new GuardLimitSettings(20);
 
         /// <summary>
         /// Turns and missions under one root.
@@ -300,6 +302,24 @@ namespace Armada.Core.Settings
         {
             get => _InboundPeerDaily;
             set => _InboundPeerDaily = value ?? new GuardLimitSettings(500);
+        }
+
+        /// <summary>
+        /// Posts in one chat channel in an hour. Default 120.
+        /// </summary>
+        public GuardLimitSettings ChatPostRate
+        {
+            get => _ChatPostRate;
+            set => _ChatPostRate = value ?? new GuardLimitSettings(120);
+        }
+
+        /// <summary>
+        /// Posts of employees in one chat thread without a message of a person between them. Default 20.
+        /// </summary>
+        public GuardLimitSettings ChatReplies
+        {
+            get => _ChatReplies;
+            set => _ChatReplies = value ?? new GuardLimitSettings(20);
         }
 
         /// <summary>

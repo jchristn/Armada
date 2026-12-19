@@ -1004,7 +1004,7 @@ function render() {
     if (view.hasMore) html += '<button class="btn secondary older" id="older">' + esc(w('older')) + '</button>';
     for (const m of view.messages) {
       const who = m.role === 'user' ? m.writer || w('mine') : m.role === 'system' ? 'Armada' : view.speaker;
-      html += '<div class="msg ' + m.role + ' kind-' + esc(m.kind) + '"><div class="meta">' + esc(who) + (m.time ? ' · ' + esc(m.time) : '') + esc(m.local ? ' · ' + w('sending') : m.queued ? ' · ' + w('queued') : '') + '</div>' + chips(m.tools) + (m.html ? '<div class="body">' + m.html + '</div>' : '') + card(m.card) + (m.metrics ? '<div class="metrics" title="' + esc(m.metricsDetail) + '">' + esc(m.metrics) + '</div>' : '') + '</div>';
+      html += '<div class="msg ' + m.role + ' kind-' + esc(m.kind) + '"><div class="meta">' + esc(who) + (m.source ? ' · ' + esc(m.source) : '') + (m.time ? ' · ' + esc(m.time) : '') + esc(m.local ? ' · ' + w('sending') : m.queued ? ' · ' + w('queued') : '') + '</div>' + chips(m.tools) + (m.html ? '<div class="body">' + m.html + '</div>' : '') + card(m.card) + (m.metrics ? '<div class="metrics" title="' + esc(m.metricsDetail) + '">' + esc(m.metrics) + '</div>' : '') + '</div>';
     }
     if (view.streaming) {
       html += '<div class="msg assistant"><div class="meta">' + esc(view.speaker) + '</div>' + (view.streaming.thinking && !view.streaming.html ? '<div class="thinking">' + esc(view.streaming.thinking) + '</div>' : '') + chips(view.streaming.tools) + (view.streaming.html ? '<div class="body">' + view.streaming.html + '</div>' : '') + '</div>';

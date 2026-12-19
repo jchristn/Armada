@@ -1075,6 +1075,7 @@ namespace Armada.Server
             ServerDeskWiring.Apply(_Components);
             WakeWiring.Apply(_Components, missionService.Lineages);
             TriggerWiring.Apply(_Components, missionService.Lineages);
+            ChatWiring.Apply(_Components, missionService.Lineages.Guard);
             InsightsWiring.Apply(_Components);
 
             Routes.RegisterRoutes();
@@ -1267,6 +1268,8 @@ namespace Armada.Server
                 _Components.Logging.Warn(_Header + "error stopping the black box on shutdown: " + ex.Message);
             }
             _Components.TokenSource.Cancel();
+            _Components.Chat?.Host.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            _Components.Chat?.Voice.Dispose();
             _Components.A2A?.Dispose();
             _Components.AskTracker?.Stop();
             _Components.PushNotifications?.Dispose();

@@ -27,6 +27,7 @@ export const PERMISSION_TEXT: Record<AuthorityKind, PermissionText> = {
   UseToolServer: { name: 'Use outside tools', detail: '' },
   ConsultOutside: { name: 'Work with employees of other organizations', detail: '' },
   SetStandingOrders: { name: 'Set its own standing orders', detail: '' },
+  UseChat: { name: 'Write first in a chat channel', detail: 'Report, ask or warn in the linked channels you choose. Where people from outside read along it needs the other permission, to post where outsiders read.' },
 };
 
 /** The kinds a person can give today, the everyday ones first. */

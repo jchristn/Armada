@@ -159,6 +159,7 @@
   "command.armada.findings.open": "显示此工作区的发现...",
   "command.armada.employee.leaveMessage": "留言...",
   "command.armada.employee.talk": "与员工交谈...",
+  "command.armada.chat.accounts": "Slack 和 Microsoft Teams...",
   "command.armada.employee.send": "发送给员工...",
   "command.armada.employee.restore": "恢复员工...",
   "command.armada.organization.search": "搜索目录...",

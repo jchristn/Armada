@@ -135,6 +135,22 @@
     },
     {
       "kind": "route",
+      "key": "/chat/connections/:id",
+      "status": "implemented",
+      "tui": "ChatConnectionScreen",
+      "workstream": "AG-16.17",
+      "notes": ""
+    },
+    {
+      "kind": "route",
+      "key": "/chat/connections/new",
+      "status": "implemented",
+      "tui": "ChatConnectionsScreen",
+      "workstream": "AG-16.17",
+      "notes": "Opens the list, whose Connect dialog asks the same"
+    },
+    {
+      "kind": "route",
       "key": "/checks/:id",
       "status": "implemented",
       "tui": "CheckRunScreen",
@@ -1327,6 +1343,14 @@
     },
     {
       "kind": "tab",
+      "key": "ServerHub:chat",
+      "status": "implemented",
+      "tui": "ChatConnectionsScreen",
+      "workstream": "AG-16.17",
+      "notes": "Chat"
+    },
+    {
+      "kind": "tab",
       "key": "ServerHub:cli-permissions",
       "status": "implemented",
       "tui": "CliPermissionsScreen",
@@ -1759,6 +1783,14 @@
     },
     {
       "kind": "api",
+      "key": "checkChatChannel",
+      "status": "implemented",
+      "tui": "ArmadaClient.Chat.CheckChannelAsync",
+      "workstream": "W0.2",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
       "key": "classifyStageOutcome",
       "status": "implemented",
       "tui": "ArmadaClient.StageOutcomes.ClassifyAsync",
@@ -1852,6 +1884,30 @@
       "tui": "ArmadaClient.Captains.CreateAsync",
       "workstream": "W0.2",
       "notes": "Captains | used by SetupWizardScreen"
+    },
+    {
+      "kind": "api",
+      "key": "createChatConnection",
+      "status": "implemented",
+      "tui": "ArmadaClient.Chat.CreateConnectionAsync",
+      "workstream": "W0.2",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
+      "key": "createChatLink",
+      "status": "implemented",
+      "tui": "ArmadaClient.Chat.CreateLinkAsync",
+      "workstream": "W0.2",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
+      "key": "createChatLinkCode",
+      "status": "implemented",
+      "tui": "ArmadaClient.Chat.CreateLinkCodeAsync",
+      "workstream": "W0.2",
+      "notes": "Chat: Slack and Microsoft Teams"
     },
     {
       "kind": "api",
@@ -2260,6 +2316,22 @@
       "tui": "ArmadaClient.Captains.DeleteAsync",
       "workstream": "W0.2",
       "notes": "Captains"
+    },
+    {
+      "kind": "api",
+      "key": "deleteChatConnection",
+      "status": "implemented",
+      "tui": "ArmadaClient.Chat.DeleteConnectionAsync",
+      "workstream": "W0.2",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
+      "key": "deleteChatLink",
+      "status": "implemented",
+      "tui": "ArmadaClient.Chat.DeleteLinkAsync",
+      "workstream": "W0.2",
+      "notes": "Chat: Slack and Microsoft Teams"
     },
     {
       "kind": "api",
@@ -2868,6 +2940,38 @@
       "tui": "ArmadaClient.Budgets.EnumerateAsync",
       "workstream": "W0.2",
       "notes": "Budgets (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateChatConnections",
+      "status": "implemented",
+      "tui": "ArmadaClient.Chat.EnumerateConnectionsAsync",
+      "workstream": "W0.2",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateChatLinks",
+      "status": "implemented",
+      "tui": "ArmadaClient.Chat.EnumerateLinksAsync",
+      "workstream": "W0.2",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateChatPeople",
+      "status": "implemented",
+      "tui": "ArmadaClient.Chat.EnumeratePeopleAsync",
+      "workstream": "W0.2",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateChatPosts",
+      "status": "implemented",
+      "tui": "ArmadaClient.Chat.EnumeratePostsAsync",
+      "workstream": "W0.2",
+      "notes": "Chat: Slack and Microsoft Teams"
     },
     {
       "kind": "api",
@@ -3700,6 +3804,30 @@
       "tui": "ArmadaClient.Captains.GetToolsAsync",
       "workstream": "W0.2",
       "notes": "Captains"
+    },
+    {
+      "kind": "api",
+      "key": "getChatConnection",
+      "status": "implemented",
+      "tui": "ArmadaClient.Chat.GetConnectionAsync",
+      "workstream": "W0.2",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
+      "key": "getChatLink",
+      "status": "implemented",
+      "tui": "ArmadaClient.Chat.GetLinkAsync",
+      "workstream": "W0.2",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
+      "key": "getChatManifest",
+      "status": "implemented",
+      "tui": "ArmadaClient.Chat.GetManifestAsync",
+      "workstream": "W0.2",
+      "notes": "Chat: Slack and Microsoft Teams"
     },
     {
       "kind": "api",
@@ -7175,6 +7303,14 @@
     },
     {
       "kind": "api",
+      "key": "testChatLink",
+      "status": "implemented",
+      "tui": "ArmadaClient.Chat.TestLinkAsync",
+      "workstream": "W0.2",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
       "key": "testNotificationEndpoint",
       "status": "implemented",
       "tui": "ArmadaClient.NotificationEndpoints.TestAsync",
@@ -7223,6 +7359,14 @@
     },
     {
       "kind": "api",
+      "key": "unlinkChatPerson",
+      "status": "implemented",
+      "tui": "ArmadaClient.Chat.UnlinkAccountAsync",
+      "workstream": "W0.2",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
       "key": "unlockEmployee",
       "status": "implemented",
       "tui": "ArmadaClient.Retune.UnlockAsync",
@@ -7268,6 +7412,22 @@
       "tui": "ArmadaClient.Captains.UpdateAsync",
       "workstream": "W0.2",
       "notes": "Captains"
+    },
+    {
+      "kind": "api",
+      "key": "updateChatConnection",
+      "status": "implemented",
+      "tui": "ArmadaClient.Chat.UpdateConnectionAsync",
+      "workstream": "W0.2",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
+      "key": "updateChatLink",
+      "status": "implemented",
+      "tui": "ArmadaClient.Chat.UpdateLinkAsync",
+      "workstream": "W0.2",
+      "notes": "Chat: Slack and Microsoft Teams"
     },
     {
       "kind": "api",

@@ -139,6 +139,16 @@ namespace Armada.Core.Enums
         InboundPeerRate,
 
         /// <summary>
+        /// Posts in one chat channel in an hour.
+        /// </summary>
+        ChatPostRate,
+
+        /// <summary>
+        /// Posts of employees in one chat thread without a message of a person between them.
+        /// </summary>
+        ChatReplies,
+
+        /// <summary>
         /// Tokens, cost or allowance of a scope. There is none until a person sets one (AG-7.16).
         /// </summary>
         Budget

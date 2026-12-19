@@ -289,6 +289,9 @@ namespace Armada.Server
         /// <summary>Receives webhook, GitHub and event deliveries to triggers.</summary>
         internal Armada.Core.Services.Triggers.TriggerReceiver TriggerReceiver { get; set; } = null!;
 
+        /// <summary>Slack and Microsoft Teams (AG-16): connections, links, linked people, posts and the open connections.</summary>
+        internal ChatComponents Chat { get; set; } = null!;
+
         /// <summary>Starts the work of accepted fires, in batches.</summary>
         internal Armada.Core.Services.Triggers.TriggerDispatcher TriggerDispatcher { get; set; } = null!;
 

@@ -17,7 +17,7 @@ namespace Armada.Helm.Commands
     /// Take a person out of an office.
     /// </summary>
     [Description("Take a person out of an office")]
-    public class ExecutiveMemberRemoveCommand : ExecutiveMemberCommandBase<ExecutiveMemberRemoveSettings>
+    public class ExecutiveMemberRemoveCommand : ExecutiveCommandBase<ExecutiveMemberRemoveSettings>
     {
         /// <inheritdoc />
         public override async Task<int> ExecuteAsync(CommandContext context, ExecutiveMemberRemoveSettings settings, CancellationToken cancellationToken)

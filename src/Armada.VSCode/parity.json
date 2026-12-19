@@ -121,6 +121,22 @@
     },
     {
       "kind": "route",
+      "key": "/chat/connections/:id",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": ""
+    },
+    {
+      "kind": "route",
+      "key": "/chat/connections/new",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": ""
+    },
+    {
+      "kind": "route",
       "key": "/checks/:id",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -1169,6 +1185,14 @@
     },
     {
       "kind": "tab",
+      "key": "ServerHub:chat",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V6",
+      "notes": "Chat"
+    },
+    {
+      "kind": "tab",
       "key": "ServerHub:cli-permissions",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -1601,6 +1625,14 @@
     },
     {
       "kind": "api",
+      "key": "checkChatChannel",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "Slack and Teams are set up on the dashboard (armada.chat.accounts opens it), in the TUI or with the CLI (armada chat); the editor shows how a connection stands and links the person's own account"
+    },
+    {
+      "kind": "api",
       "key": "classifyStageOutcome",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -1694,6 +1726,30 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Captains"
+    },
+    {
+      "kind": "api",
+      "key": "createChatConnection",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "Slack and Teams are set up on the dashboard (armada.chat.accounts opens it), in the TUI or with the CLI (armada chat); the editor shows how a connection stands and links the person's own account"
+    },
+    {
+      "kind": "api",
+      "key": "createChatLink",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "Slack and Teams are set up on the dashboard (armada.chat.accounts opens it), in the TUI or with the CLI (armada chat); the editor shows how a connection stands and links the person's own account"
+    },
+    {
+      "kind": "api",
+      "key": "createChatLinkCode",
+      "status": "implemented",
+      "surface": "command:armada.chat.accounts",
+      "milestone": "V5",
+      "notes": "Chat: Slack and Microsoft Teams"
     },
     {
       "kind": "api",
@@ -2102,6 +2158,22 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Captains"
+    },
+    {
+      "kind": "api",
+      "key": "deleteChatConnection",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "Slack and Teams are set up on the dashboard (armada.chat.accounts opens it), in the TUI or with the CLI (armada chat); the editor shows how a connection stands and links the person's own account"
+    },
+    {
+      "kind": "api",
+      "key": "deleteChatLink",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "Slack and Teams are set up on the dashboard (armada.chat.accounts opens it), in the TUI or with the CLI (armada chat); the editor shows how a connection stands and links the person's own account"
     },
     {
       "kind": "api",
@@ -2710,6 +2782,38 @@
       "surface": "view:armadaNav",
       "milestone": "V5",
       "notes": "Budgets (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateChatConnections",
+      "status": "implemented",
+      "surface": "command:armada.chat.accounts",
+      "milestone": "V5",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateChatLinks",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "Slack and Teams are set up on the dashboard (armada.chat.accounts opens it), in the TUI or with the CLI (armada chat); the editor shows how a connection stands and links the person's own account"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateChatPeople",
+      "status": "implemented",
+      "surface": "command:armada.chat.accounts",
+      "milestone": "V5",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateChatPosts",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "Slack and Teams are set up on the dashboard (armada.chat.accounts opens it), in the TUI or with the CLI (armada chat); the editor shows how a connection stands and links the person's own account"
     },
     {
       "kind": "api",
@@ -3542,6 +3646,30 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Captains"
+    },
+    {
+      "kind": "api",
+      "key": "getChatConnection",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "armada.chat.accounts reads every connection in one list (enumerateChatConnections)"
+    },
+    {
+      "kind": "api",
+      "key": "getChatLink",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "One channel by id, for scripts and agents; the dashboard, the TUI and the CLI list them"
+    },
+    {
+      "kind": "api",
+      "key": "getChatManifest",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "Slack and Teams are set up on the dashboard (armada.chat.accounts opens it), in the TUI or with the CLI (armada chat); the editor shows how a connection stands and links the person's own account"
     },
     {
       "kind": "api",
@@ -7017,6 +7145,14 @@
     },
     {
       "kind": "api",
+      "key": "testChatLink",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "Slack and Teams are set up on the dashboard (armada.chat.accounts opens it), in the TUI or with the CLI (armada chat); the editor shows how a connection stands and links the person's own account"
+    },
+    {
+      "kind": "api",
       "key": "testNotificationEndpoint",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -7038,6 +7174,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Missions"
+    },
+    {
+      "kind": "api",
+      "key": "unlinkChatPerson",
+      "status": "implemented",
+      "surface": "command:armada.chat.accounts",
+      "milestone": "V5",
+      "notes": "Chat: Slack and Microsoft Teams"
     },
     {
       "kind": "api",
@@ -7086,6 +7230,22 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Captains"
+    },
+    {
+      "kind": "api",
+      "key": "updateChatConnection",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "Slack and Teams are set up on the dashboard (armada.chat.accounts opens it), in the TUI or with the CLI (armada chat); the editor shows how a connection stands and links the person's own account"
+    },
+    {
+      "kind": "api",
+      "key": "updateChatLink",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "Slack and Teams are set up on the dashboard (armada.chat.accounts opens it), in the TUI or with the CLI (armada chat); the editor shows how a connection stands and links the person's own account"
     },
     {
       "kind": "api",

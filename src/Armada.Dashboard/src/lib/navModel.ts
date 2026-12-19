@@ -86,7 +86,7 @@ export const navModelSections: NavModelSection[] = [
   {
     key: 'system',
     label: 'SYSTEM',
-    matchers: ['/storage', '/server', '/doctor', '/settings', '/admin', '/api-explorer', '/cli-permissions'],
+    matchers: ['/storage', '/server', '/doctor', '/settings', '/admin', '/api-explorer', '/cli-permissions', '/chat'],
     items: [
       { to: '/api-explorer', label: 'API Explorer', tooltip: 'Browse the live OpenAPI document, execute requests, and inspect responses', icon: 'apiExplorer' },
       { to: '/server', label: 'Settings', tooltip: 'Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens, the vault, outside agents and guards as tabs', icon: 'server' },
@@ -115,6 +115,7 @@ export const navShortcuts: Array<NavModelItem & { section: string }> = [
   { to: '/server?tab=vault', label: 'Vault', section: 'SYSTEM', tooltip: 'Passwords, tokens and keys that Armada keeps encrypted', icon: 'server' },
   { to: '/delivery?tab=registries', label: 'Registries', section: 'BUILD', tooltip: 'Where packages are published, and the key that opens each place', icon: 'delivery' },
   { to: '/server?tab=a2a', label: 'Outside Agents', section: 'SYSTEM', tooltip: 'How agents outside Armada reach your employees, and private networks', icon: 'server' },
+  { to: '/server?tab=chat', label: 'Chat', section: 'SYSTEM', tooltip: 'Slack and Microsoft Teams: talk to executives there, follow work, and link your own account.', icon: 'server' },
   { to: '/organization?tab=peers', label: 'Peers', section: 'BUILD', tooltip: 'Agents outside Armada that send tasks here or take work from here', icon: 'organization' },
   { to: '/organization?tab=orders', label: 'Standing Orders', section: 'BUILD', tooltip: 'Duties that employees keep without being asked.', icon: 'organization' },
   { to: '/organization?tab=orders&view=triggers', label: 'Triggers', section: 'BUILD', tooltip: 'What starts work when something happens, so that nobody has to look for it.', icon: 'organization' },

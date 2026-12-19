@@ -817,6 +817,21 @@ namespace Armada.Helm.Commands
         }
 
         /// <summary>
+        /// The id of a person named by id or email.
+        /// </summary>
+        /// <param name="user">User id, or an email.</param>
+        /// <returns>The id.</returns>
+        /// <exception cref="ArgumentException">Thrown when nobody, or more than one person, has the email.</exception>
+        protected async Task<string> ReadUserIdAsync(string user)
+        {
+            string wanted = user.Trim();
+            if (wanted.StartsWith(Constants.UserIdPrefix, StringComparison.Ordinal) || !wanted.Contains('@')) return wanted;
+            UserMaster[] found = (await GetAllAsync<UserMaster>("/api/v1/users").ConfigureAwait(false)).Objects.Where(u => String.Equals(u.Email, wanted, StringComparison.OrdinalIgnoreCase)).ToArray();
+            if (found.Length != 1) throw new ArgumentException((found.Length == 0 ? "Nobody has the email " : "More than one person has the email ") + wanted + ". Use the user ID.");
+            return found[0].Id;
+        }
+
+        /// <summary>
         /// Ask a yes/no question on the terminal, or, when there is none to ask on (standard input redirected, or no
         /// interactive console), print that <c>--yes</c> is needed and decline.
         /// </summary>

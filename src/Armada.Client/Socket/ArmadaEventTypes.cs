@@ -61,6 +61,9 @@ namespace Armada.Client.Socket
         /// <summary>trigger.fired: a trigger received a delivery, or what it started changed (id, triggerId, kind, outcome, result,
         /// startedKind, startedId, lineageId). Read the fire for its payload.</summary>
         public const string TriggerFired = "trigger.fired";
+        /// <summary>chat.changed: a chat connection, link or linked account changed, or a post was not delivered (id, kind, which
+        /// is Connection, Link, Person or Post, connectionId, state).</summary>
+        public const string ChatChanged = "chat.changed";
         /// <summary>report.filed: an employee filed a report or a brief (id, employeeId, kind, health, audience).</summary>
         public const string ReportFiled = "report.filed";
 

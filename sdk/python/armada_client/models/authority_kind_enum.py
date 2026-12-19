@@ -17,4 +17,5 @@ class AuthorityKindEnum(OpenStrEnum):
     RETIRE = "Retire"
     RETUNE = "Retune"
     SET_STANDING_ORDERS = "SetStandingOrders"
+    USE_CHAT = "UseChat"
     USE_TOOL_SERVER = "UseToolServer"

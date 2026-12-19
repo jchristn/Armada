@@ -1058,6 +1058,150 @@
    "auth": "Authenticated"
   },
   {
+   "method": "post",
+   "path": "/api/v1/chat/connections",
+   "summary": "Connect Slack or Teams",
+   "tag": "Chat",
+   "requestType": "ChatConnectionRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/chat/connections/enumerate",
+   "summary": "Enumerate chat connections",
+   "tag": "Chat",
+   "requestType": "ChatConnectionEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "delete",
+   "path": "/api/v1/chat/connections/{id}",
+   "summary": "Delete a chat connection",
+   "tag": "Chat",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/chat/connections/{id}",
+   "summary": "Get a chat connection",
+   "tag": "Chat",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/chat/connections/{id}",
+   "summary": "Change a chat connection",
+   "tag": "Chat",
+   "requestType": "ChatConnectionRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/chat/connections/{id}/check-channel",
+   "summary": "Check a channel before it is linked",
+   "tag": "Chat",
+   "requestType": "ChatChannelCheckRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/chat/connections/{id}/link-code",
+   "summary": "Link your chat account",
+   "tag": "Chat",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/chat/connections/{id}/teams",
+   "summary": "Deliver to a Teams connection",
+   "tag": "Chat",
+   "requestType": "",
+   "auth": "NoAuthRequired"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/chat/links",
+   "summary": "Link a chat channel",
+   "tag": "Chat",
+   "requestType": "ChatLinkRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/chat/links/enumerate",
+   "summary": "Enumerate chat links",
+   "tag": "Chat",
+   "requestType": "ChatLinkEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "delete",
+   "path": "/api/v1/chat/links/{id}",
+   "summary": "Delete a chat link",
+   "tag": "Chat",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/chat/links/{id}",
+   "summary": "Get a chat link",
+   "tag": "Chat",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/chat/links/{id}",
+   "summary": "Change a chat link",
+   "tag": "Chat",
+   "requestType": "ChatLinkRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/chat/links/{id}/test",
+   "summary": "Test a chat link",
+   "tag": "Chat",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/chat/manifests/{provider}",
+   "summary": "Get the app manifest for Slack or Teams",
+   "tag": "Chat",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/chat/people/enumerate",
+   "summary": "Enumerate linked chat accounts",
+   "tag": "Chat",
+   "requestType": "ChatPersonEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "delete",
+   "path": "/api/v1/chat/people/{id}",
+   "summary": "Unlink a chat account",
+   "tag": "Chat",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/chat/posts/enumerate",
+   "summary": "Enumerate chat posts",
+   "tag": "Chat",
+   "requestType": "ChatPostEnumerateRequest",
+   "auth": "TenantAdmin"
+  },
+  {
    "method": "get",
    "path": "/api/v1/check-runs",
    "summary": "List check runs",

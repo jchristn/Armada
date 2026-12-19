@@ -48,6 +48,7 @@ need a signed-in person (below).
 | `ReadAcross` | Read about employees outside its own team, and the reports they file. A report for an owner needs the same owner, and in a person's turn that person must be able to read the report. A run that read one for an owner files reports for the owner only, and writes no note, until its turn ends | `Subtree` (required) |
 | `Publish` | Publish a release with a key it was granted ([PUBLISHING.md](PUBLISHING.md)) | `Registry` (required), `Vessel` |
 | `ConsultOutside` | Send work and questions to a remote employee ([REMOTE_EMPLOYEES.md](REMOTE_EMPLOYEES.md)) | `RemoteEmployee` (required) |
+| `UseChat` | Write first in a linked channel of Slack or Teams ([CHAT.md](CHAT.md#employees-write-first)). `RatePerHour` bounds the posts to a channel. A channel that people from outside read needs `PostOutward` instead | `Channel` (required): a link (`chl_`) or a whole connection (`chc_`) |
 | `SetStandingOrders` | Create and change its own standing orders ([STANDING_ORDERS.md](STANDING_ORDERS.md)) | None |
 | `PostOutward` | Post where outsiders read ([PUBLISHING.md](PUBLISHING.md#outward-posts)). `RatePerHour` bounds the posts to a channel. Without `AfterUntrusted`, a run that read text from outside asks a person first | `Channel` (required) |
 

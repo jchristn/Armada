@@ -33,6 +33,7 @@ namespace Test.Shared.Infrastructure
             { "Ask/AskController.cs#ContextPrefix", "start of a message an employee reads" },
             { "Ask/AskController.cs#EntityKind", "start of a message an employee reads" },
             { "Screens/Build/BuildText.cs#DuplicateName", "name of a new record" },
+            { "Screens/ChatSetup/ChatWords.cs#Provider", "names of products" },
             { "Screens/Configuration/EmployeeForms.cs#DuplicateName", "name of a new record" },
             { "Screens/Configuration/PlaybookForms.cs#DefaultContent", "content of a new playbook, which a model reads" },
             { "Screens/Configuration/PromptParameter.cs#All", "names of prompt parameters" },

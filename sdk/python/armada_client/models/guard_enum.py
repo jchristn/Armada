@@ -3,6 +3,8 @@ from ..enums import OpenStrEnum
 
 class GuardEnum(OpenStrEnum):
     BUDGET = "Budget"
+    CHAT_POST_RATE = "ChatPostRate"
+    CHAT_REPLIES = "ChatReplies"
     CONSULT_STACK = "ConsultStack"
     CONSULT_TIME = "ConsultTime"
     DELEGATION_DEPTH = "DelegationDepth"

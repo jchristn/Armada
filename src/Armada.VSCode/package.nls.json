@@ -159,6 +159,7 @@
   "command.armada.findings.open": "Show Findings in This Workspace...",
   "command.armada.employee.leaveMessage": "Leave A Message...",
   "command.armada.employee.talk": "Talk With Employee...",
+  "command.armada.chat.accounts": "Slack and Microsoft Teams...",
   "command.armada.employee.send": "Send to Employee...",
   "command.armada.employee.restore": "Bring Back Employee...",
   "command.armada.organization.search": "Search the Directory...",

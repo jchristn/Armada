@@ -58,6 +58,8 @@ explain`. The limit is the setting to change.
 | `EscalationServiceTime` | `escalationServiceTime` 30 minutes | Time a manager holds an escalation | Passes it one level up |
 | `ReEscalation` | `reEscalation` 2 | The same issue raised again after an answer | Skips a level |
 | `InboundPeerRate` | `inboundPeerRate` 60 an hour; `inboundPeerConcurrent` 5 at once; `inboundPeerDaily` 500 a day | Tasks from one peer | Rejects the task |
+| `ChatPostRate` | `chatPostRate` 120 an hour | Posts in one [chat](CHAT.md) channel | Lets the posts wait until the hour allows them |
+| `ChatReplies` | `chatReplies` 20 | Posts of employees in one chat thread without a message of a person between them | Does not post, and shows the text as undelivered |
 | `TreeDepth` | `treeDepth` 5 | Levels below the root executive | Refuses the hire or the move |
 | `Span` | `span` 12 | Direct reports of one manager | Refuses the hire or the move |
 | `Headcount` | `headcount` 50 | Employees in an organization, retired ones aside | Turns the hire into a hire request |

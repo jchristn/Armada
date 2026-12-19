@@ -3,6 +3,8 @@ from ..enums import OpenStrEnum
 
 class PostGuardsEventsEnumerateGuard(OpenStrEnum):
     BUDGET = "Budget"
+    CHATPOSTRATE = "ChatPostRate"
+    CHATREPLIES = "ChatReplies"
     CONSULTSTACK = "ConsultStack"
     CONSULTTIME = "ConsultTime"
     DELEGATIONDEPTH = "DelegationDepth"

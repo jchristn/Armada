@@ -79,6 +79,7 @@ ENTRIES = [
     ("Docs", "Peers, remote employees and employees as MCP tools", r"docs/(PEERS|REMOTE_EMPLOYEES)\.md$", "AG-4.12 AG-4.13 AG-4.14 AG-4.15 AG-4.33", ""),
     ("Docs", "New repositories", r"docs/NEW_REPOSITORIES\.md$", "AG-6.16", ""),
     ("Docs", "Standing orders and wakes", r"docs/STANDING_ORDERS\.md$", "AG-5.29", ""),
+    ("Docs", "Chat: Slack and Microsoft Teams", r"docs/CHAT\.md$", "AG-16.1 AG-16.2 AG-16.19", ""),
     ("Docs", "Triggers", r"docs/TRIGGERS\.md$", "AG-5.29", ""),
     ("Docs", "Harness guides", r"docs/(INSTRUCTIONS_FOR_\w+|\w+_AS_ORCHESTRATOR)\.md$", "AG-2.9 AG-12.7", ""),
     ("Docs", "Upgrading and compatibility", r"docs/(UPGRADING|COMPATIBILITY|REMOVED_IN_2\.0|SDKS)\.md$", "AG-12.5", ""),

@@ -91,6 +91,16 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public async Task<EmployeeInboxItem?> ReadByMessageAsync(string conversationId, string messageId, CancellationToken token = default)
+        {
+            return (await QueryAsync("conversation_id=@conversation AND message_id=@message", cmd =>
+            {
+                _Sql.Add(cmd, "@conversation", conversationId);
+                _Sql.Add(cmd, "@message", messageId);
+            }, 1, token).ConfigureAwait(false)).FirstOrDefault();
+        }
+
+        /// <inheritdoc />
         public Task<List<string>> EnumeratePendingConversationsAsync(int limit, CancellationToken token = default)
         {
             // An item whose redelivery is scheduled waits for its time (AG-5.3): it does not start a turn on its own before then.

@@ -1012,6 +1012,41 @@ namespace Armada.Core
         public static readonly string TriggerFireIdPrefix = "tfr_";
 
         /// <summary>
+        /// ID prefix for chat connections: a Slack workspace or a Teams app (AG-16.2).
+        /// </summary>
+        public static readonly string ChatConnectionIdPrefix = "chc_";
+
+        /// <summary>
+        /// ID prefix for channel links (AG-16.3).
+        /// </summary>
+        public static readonly string ChatLinkIdPrefix = "chl_";
+
+        /// <summary>
+        /// ID prefix for linked chat accounts (AG-16.4).
+        /// </summary>
+        public static readonly string ChatPersonIdPrefix = "chp_";
+
+        /// <summary>
+        /// ID prefix for the one-time codes that link a chat account (AG-16.4).
+        /// </summary>
+        public static readonly string ChatLinkCodeIdPrefix = "chn_";
+
+        /// <summary>
+        /// ID prefix for chat threads (AG-16.5).
+        /// </summary>
+        public static readonly string ChatThreadIdPrefix = "cht_";
+
+        /// <summary>
+        /// ID prefix for events of a chat (AG-16.13).
+        /// </summary>
+        public static readonly string ChatEventIdPrefix = "che_";
+
+        /// <summary>
+        /// ID prefix for posts to a chat (AG-16.13).
+        /// </summary>
+        public static readonly string ChatPostIdPrefix = "cho_";
+
+        /// <summary>
         /// Request header that names a creating call, so that a repeat does nothing twice.
         /// </summary>
         public const string IdempotencyKeyHeader = "Idempotency-Key";

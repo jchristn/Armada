@@ -679,6 +679,67 @@ namespace Test.Shared.Suites.E2E
                 SocketCommands = new List<string> { "get_employee_mcp_tool", "offer_employee_mcp_tool", "withdraw_employee_mcp_tool" },
                 Client = "A2AManagementClient"
             },
+            new NameTableRow("Chat connection")
+            {
+                Word = "chat/connections",
+                Routes = new List<string> { "POST /api/v1/chat/connections/enumerate", "POST /api/v1/chat/connections", "GET /api/v1/chat/connections/{id}", "PUT /api/v1/chat/connections/{id}", "DELETE /api/v1/chat/connections/{id}", "POST /api/v1/chat/connections/{id}/check-channel", "POST /api/v1/chat/connections/{id}/link-code", "POST /api/v1/chat/connections/{id}/teams" },
+                SocketCommands = new List<string> { "list_chat_connections", "create_chat_connection", "get_chat_connection", "update_chat_connection", "delete_chat_connection", "check_chat_channel", "create_chat_link_code" },
+                EntityTypes = new List<string> { "chat_connections" },
+                Client = "ChatClient",
+                Events = new List<string> { "chat.changed" },
+                IdPrefix = "chc_"
+            },
+            new NameTableRow("Chat link")
+            {
+                Word = "chat/links",
+                Routes = new List<string> { "POST /api/v1/chat/links/enumerate", "POST /api/v1/chat/links", "GET /api/v1/chat/links/{id}", "PUT /api/v1/chat/links/{id}", "DELETE /api/v1/chat/links/{id}", "POST /api/v1/chat/links/{id}/test" },
+                SocketCommands = new List<string> { "list_chat_links", "create_chat_link", "get_chat_link", "update_chat_link", "delete_chat_link", "test_chat_link" },
+                EntityTypes = new List<string> { "chat_links" },
+                Client = "ChatClient",
+                IdPrefix = "chl_"
+            },
+            new NameTableRow("Linked chat account")
+            {
+                Word = "chat/people",
+                Routes = new List<string> { "POST /api/v1/chat/people/enumerate", "DELETE /api/v1/chat/people/{id}" },
+                SocketCommands = new List<string> { "list_chat_people", "delete_chat_person" },
+                EntityTypes = new List<string> { "chat_people" },
+                Client = "ChatClient",
+                IdPrefix = "chp_"
+            },
+            new NameTableRow("Chat post")
+            {
+                Word = "chat/posts",
+                Routes = new List<string> { "POST /api/v1/chat/posts/enumerate" },
+                SocketCommands = new List<string> { "list_chat_posts" },
+                EntityTypes = new List<string> { "chat_posts" },
+                Client = "ChatClient",
+                IdPrefix = "cho_"
+            },
+            new NameTableRow("Employees write in chat")
+            {
+                Word = "post_to_chat",
+                Tools = new List<string> { "post_to_chat" }
+            },
+            new NameTableRow("Chat app manifest")
+            {
+                Word = "chat/manifests",
+                Routes = new List<string> { "GET /api/v1/chat/manifests/{provider}" },
+                SocketCommands = new List<string> { "get_chat_manifest" },
+                Client = "ChatClient"
+            },
+            new NameTableRow("Chat link code")
+            {
+                IdPrefix = "chn_"
+            },
+            new NameTableRow("Chat thread")
+            {
+                IdPrefix = "cht_"
+            },
+            new NameTableRow("Chat event")
+            {
+                IdPrefix = "che_"
+            },
             new NameTableRow("Trigger")
             {
                 Word = "trigger",
@@ -836,8 +897,8 @@ namespace Test.Shared.Suites.E2E
                 missing.AddRange(row.Routes.Where(r => !live.Rest.Any(l => l.Method + " " + l.Route == r)).Select(r => row.Concept + ": route " + r));
                 missing.AddRange(row.Tools.Where(t => !live.Mcp.Any(l => l.Name == t)).Select(t => row.Concept + ": tool " + t));
                 // The tools of Insights answer an agent in few words; a person reads the view itself with get_insights_<view>.
-                // A tool for the runs of employees has no command: a socket is a person's. An upload goes over HTTP only, and a person asks with probe_registry.
-                missing.AddRange(row.Tools.Where(t => t != "put_artifact" && t != "check_published" && row.Client != "InsightsClient" && McpToolAuthorizationRegistry.GetOrDefault(t).Audience != ToolAudienceEnum.RunsOnly).Concat(row.SocketCommands).Where(t => !live.WebSocket.Commands.Contains(t)).Select(t => row.Concept + ": WebSocket command " + t));
+                // A tool for the runs of employees has no command: a socket is a person's. An upload goes over HTTP only, and a person asks with probe_registry. A person writes in the channel itself and not with post_to_chat.
+                missing.AddRange(row.Tools.Where(t => t != "put_artifact" && t != "check_published" && t != "post_to_chat" && row.Client != "InsightsClient" && McpToolAuthorizationRegistry.GetOrDefault(t).Audience != ToolAudienceEnum.RunsOnly).Concat(row.SocketCommands).Where(t => !live.WebSocket.Commands.Contains(t)).Select(t => row.Concept + ": WebSocket command " + t));
                 missing.AddRange(row.EntityTypes.Where(t => Regex.Matches(entityTypes, @"(?<![a-z_])" + t + @"(?![a-z_])").Count != 1).Select(t => row.Concept + ": enumerate names " + t + " exactly once"));
                 missing.AddRange(row.Commands.Where(c => !live.Cli.Any(l => l.Command == c)).Select(c => row.Concept + ": command armada " + c));
                 missing.AddRange(row.Events.Where(e => !live.WebSocket.Events.Any(l => l.Type == e)).Select(e => row.Concept + ": event " + e));

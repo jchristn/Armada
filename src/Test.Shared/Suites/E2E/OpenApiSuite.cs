@@ -303,6 +303,7 @@ namespace Test.Shared.Suites.E2E
             tour.Values["scratch-workspaces"] = scratch.Id;
             tour.Values["scratch"] = scratch.Id;
             tour.Values["insights"] = "people";
+            tour.Values["manifests"] = "Slack";
 
             Armada.Core.Models.OutwardPost post = new Armada.Core.Models.OutwardPost { TenantId = Armada.Core.Constants.DefaultTenantId, UserId = Armada.Core.Constants.DefaultUserId, VesselId = tour.Values["vessels"], Channel = "github:tour/tour/issues", Target = "1", Text = "tour" };
             await fx.Server.Components.Database.OutwardPosts.CreateAsync(post).ConfigureAwait(false);

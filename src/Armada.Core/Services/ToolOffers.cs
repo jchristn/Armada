@@ -108,7 +108,7 @@ namespace Armada.Core.Services
 
         // Acts that end, take back or publish something, beyond those declared as Delete, Admin or Approve.
         private static readonly string[] _DestructivePrefixes = { "cancel_", "delete_", "deny_", "disconnect_", "purge_", "reject_", "remove_", "reset_", "retire_", "revert_", "revoke_", "rollback_", "stop_" };
-        private static readonly string[] _Destructive = { "post_outward", "process_merge_entry", "process_merge_queue", "publish_package", "run_blackbox_gc", "start_release_workflow" };
+        private static readonly string[] _Destructive = { "post_outward", "post_to_chat", "process_merge_entry", "process_merge_queue", "publish_package", "run_blackbox_gc", "start_release_workflow" };
         private static readonly string[] _Last = { "blackbox", "battery", "model_alert", "failure_cause", "gate_report", "model_probe", "stage_outcome", "model_scorecard", "reliability" };
 
         #endregion

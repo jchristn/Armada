@@ -190,6 +190,12 @@ namespace Armada.Core.Database.Sqlite
             Organization = new OrganizationReadMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeTemplates = new EmployeeTemplateMethods(new SqliteBlackBoxSqlDialect(this));
             A2APeers = new A2APeerMethods(new SqliteBlackBoxSqlDialect(this));
+            ChatConnections = new ChatConnectionMethods(new SqliteBlackBoxSqlDialect(this));
+            ChatLinks = new ChatLinkMethods(new SqliteBlackBoxSqlDialect(this));
+            ChatPeople = new ChatPersonMethods(new SqliteBlackBoxSqlDialect(this));
+            ChatThreads = new ChatThreadMethods(new SqliteBlackBoxSqlDialect(this));
+            ChatEvents = new ChatEventMethods(new SqliteBlackBoxSqlDialect(this));
+            ChatPosts = new ChatPostMethods(new SqliteBlackBoxSqlDialect(this));
             RemoteAgents = new RemoteAgentMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeTools = new EmployeeToolMethods(new SqliteBlackBoxSqlDialect(this));
             DispatchTerms = new DispatchTermsMethods(new SqliteBlackBoxSqlDialect(this));
@@ -360,6 +366,12 @@ namespace Armada.Core.Database.Sqlite
             Organization = new OrganizationReadMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeTemplates = new EmployeeTemplateMethods(new SqliteBlackBoxSqlDialect(this));
             A2APeers = new A2APeerMethods(new SqliteBlackBoxSqlDialect(this));
+            ChatConnections = new ChatConnectionMethods(new SqliteBlackBoxSqlDialect(this));
+            ChatLinks = new ChatLinkMethods(new SqliteBlackBoxSqlDialect(this));
+            ChatPeople = new ChatPersonMethods(new SqliteBlackBoxSqlDialect(this));
+            ChatThreads = new ChatThreadMethods(new SqliteBlackBoxSqlDialect(this));
+            ChatEvents = new ChatEventMethods(new SqliteBlackBoxSqlDialect(this));
+            ChatPosts = new ChatPostMethods(new SqliteBlackBoxSqlDialect(this));
             RemoteAgents = new RemoteAgentMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeTools = new EmployeeToolMethods(new SqliteBlackBoxSqlDialect(this));
             DispatchTerms = new DispatchTermsMethods(new SqliteBlackBoxSqlDialect(this));

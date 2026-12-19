@@ -159,6 +159,7 @@
   "command.armada.findings.open": "Mostra i rilievi in quest'area di lavoro...",
   "command.armada.employee.leaveMessage": "Lascia un messaggio...",
   "command.armada.employee.talk": "Parla con un dipendente...",
+  "command.armada.chat.accounts": "Slack e Microsoft Teams...",
   "command.armada.employee.send": "Invia a un dipendente...",
   "command.armada.employee.restore": "Reintegra un dipendente...",
   "command.armada.organization.search": "Cerca nella directory...",

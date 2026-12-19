@@ -1725,6 +1725,7 @@ proposal without it. No tool returns a secret value. `enumerate` lists `registri
 | Tool | Arguments | Authority |
 |---|---|---|
 | `post_outward` | `kind`, `vesselId`, `target`, `text` (required), `releaseId` | `PostOutward` on the channel |
+| `post_to_chat` | `channel`, `text` (required), `mention`, `replyTo` | `UseChat` for the channel, `PostOutward` where people from outside read it ([CHAT.md](CHAT.md#employees-write-first)) |
 | `open_dependent_updates` | `releaseId` (required), `packages` | `Dispatch` for any vessel |
 | `start_release_workflow` | `vesselId`, `releaseId` (required) | `Publish` |
 | `preview_release` | `vesselId` (required), `employeeId` | None. Starts nothing |
@@ -8182,6 +8183,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `pause_standing_order` | Pause a standing order: it stops coming due, and a wake that runs finishes. | `standingOrderId`*, `reason` | Authenticated |
 | `pin_blackbox` | Pin (pinned true, the default) or unpin (pinned false) a black box entry. | `entryId`, `missionId`, `pinned`, `voyageId` | Authenticated |
 | `post_outward` | Post where outsiders read, on the vessel's GitHub repository: a comment on an issue or pull request, the notes of a release whose tag exists, or a reply in a discussion. | `kind`*, `target`*, `text`*, `vesselId`*, `idempotencyKey`, `releaseId` | TenantAdmin |
+| `post_to_chat` | Write in a linked channel of Slack or Teams: report, ask or warn, when somebody there has to know. | `channel`*, `text`*, `idempotencyKey`, `mention`, `replyTo` | TenantAdmin |
 | `preview_authority` | Say in plain words what an employee may do without asking and what it would ask for. | `arguments`, `drafts`, `employeeId`, `reach`, `startingPoint`, `tool` | Authenticated |
 | `preview_captain_selection` | Read-only current-state comparison using the configured strategy and shared routing/eligibility. | `continuationToken`, `employee`, `maxResults`, `missionId`, `skip`, `target`, `tier`, `vesselId` | Authenticated |
 | `preview_employee_priorities` | For each captain priority of an employee, or of an unsaved list: how many captains match, may do the work now, and are free. selectedIndex is the row dispatch would draw from. | `captainPriorities`, `duty`, `employee`, `priorityAvailability`, `priorityExhaustion`, `tenantId`, `tier`, `vesselId` | Authenticated |

@@ -43,6 +43,8 @@ namespace Armada.Tui.Screens.Guards
                 case GuardEnum.EscalationServiceTime: return "Time a manager has to answer";
                 case GuardEnum.ReEscalation: return "A question that comes back";
                 case GuardEnum.InboundPeerRate: return "Tasks from another organization";
+                case GuardEnum.ChatPostRate: return "Posts in one chat channel";
+                case GuardEnum.ChatReplies: return "Posts in a chat thread without a person";
                 case GuardEnum.TreeDepth: return "Levels of managers";
                 case GuardEnum.Span: return "Employees under one manager";
                 case GuardEnum.Headcount: return "Employees in an organization";
@@ -83,6 +85,8 @@ namespace Armada.Tui.Screens.Guards
                 case GuardEnum.EscalationServiceTime: return "How long a manager may hold a question before it goes to the next level.";
                 case GuardEnum.ReEscalation: return "How often a question may come back after an answer before it skips a level.";
                 case GuardEnum.InboundPeerRate: return "How many tasks another organization may send here.";
+                case GuardEnum.ChatPostRate: return "How many posts one Slack or Teams channel may get in an hour.";
+                case GuardEnum.ChatReplies: return "How many posts employees may write in one chat thread before a person writes there again.";
                 case GuardEnum.TreeDepth: return "How many levels an organization may have below its executive.";
                 case GuardEnum.Span: return "How many employees may report to one manager.";
                 case GuardEnum.Headcount: return "How many employees an organization may have.";
@@ -279,6 +283,8 @@ namespace Armada.Tui.Screens.Guards
                 case GuardEnum.EscalationServiceTime: return "A manager held a question for {{used}} minutes. The limit is {{limit}}.";
                 case GuardEnum.ReEscalation: return "A question came back {{used}} times after an answer. The limit is {{limit}}.";
                 case GuardEnum.InboundPeerRate: return "Another organization sent {{used}} tasks. The limit is {{limit}}.";
+                case GuardEnum.ChatPostRate: return "The channel got {{used}} posts in an hour. The limit is {{limit}}.";
+                case GuardEnum.ChatReplies: return "Employees wrote {{used}} posts in one thread with no person between them. The limit is {{limit}}.";
                 case GuardEnum.TreeDepth: return "The organization would have {{used}} levels. The limit is {{limit}}.";
                 case GuardEnum.Span: return "One manager would have {{used}} direct reports. The limit is {{limit}}.";
                 case GuardEnum.Headcount: return "The organization would have {{used}} employees. The limit is {{limit}}.";

@@ -62,6 +62,7 @@ namespace Armada.Core.Services.Releases
                 query = new EnumerationQuery { MaxResults = CollectionLimits.MaxConfigItems, ContinuationToken = batch.ContinuationToken };
             }
 
+            await AddChatSecretsAsync(keys, tenantId, token).ConfigureAwait(false);
             return keys.Values.OrderBy(k => k.ExpiresUtc ?? DateTime.MaxValue).ToList();
         }
 
@@ -79,6 +80,24 @@ namespace Armada.Core.Services.Releases
             status.RegistryIds.Add(registry.Id);
             await AddReleasesAsync(status, registry, token).ConfigureAwait(false);
             return status;
+        }
+
+        // The client secret of a Teams connection runs out like a key does (AG-16.16), on the date a person entered.
+        private async Task AddChatSecretsAsync(Dictionary<string, RegistryKeyStatus> keys, string tenantId, CancellationToken token)
+        {
+            foreach (ChatConnection connection in (await _Database.ChatConnections.EnumerateAsync(new EnumerationQuery { MaxResults = CollectionLimits.MaxConfigItems }, tenantId, ChatProviderEnum.Teams, token).ConfigureAwait(false)).Objects)
+            {
+                Secret? secret = connection.SecretId == null || !connection.Enabled ? null : await _Database.VaultSecrets.ReadAsync(tenantId, connection.SecretId, token).ConfigureAwait(false);
+                if (secret?.ExpiresUtc == null) continue;
+                DateTime issued = secret.ValueSetUtc ?? secret.CreatedUtc;
+                RegistryKeyWindowEnum window = RegistryKindRules.KeyWindow(secret.ExpiresUtc, issued, Now());
+                if (window == RegistryKeyWindowEnum.None || window == RegistryKeyWindowEnum.Fine) continue;
+                keys[secret.Id] = new RegistryKeyStatus
+                {
+                    SecretId = secret.Id, SecretName = connection.Name, ExpiresUtc = secret.ExpiresUtc, IssuedUtc = issued, Window = window, ChatConnectionId = connection.Id,
+                    KeyPageUrl = "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade"
+                };
+            }
         }
 
         private async Task AddReleasesAsync(RegistryKeyStatus status, PackageRegistry registry, CancellationToken token)

@@ -48,7 +48,7 @@ AREA_WORKSTREAMS = {
     "Peers, remote employees and employee tools (AG-4.25)": "AG-4.29",
     "Inboxes, desks, reports and notifications (2.0.0)": "AG-5.25",
     "Standing orders and wakes (2.0.0)": "AG-5.25",
-    "Triggers": "AG-5.25",
+    "Triggers": "AG-5.25", "Chat: Slack and Microsoft Teams": "AG-16.17",
     "Battery packs": "W3.2", "Usage": "W3.2",
     "Conversations (docs/EXECUTIVES.md)": "W1.1", "Captain chat": "W1.1", "Executives": "AG-2.40",
     "CLI tool permissions": "W1.2", "Needs-you inbox": "W1.3",

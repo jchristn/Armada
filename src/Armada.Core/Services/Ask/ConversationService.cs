@@ -9,6 +9,7 @@ namespace Armada.Core.Services.Ask
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Chat;
     using Armada.Core.Settings;
     using SyslogLogging;
 
@@ -1212,6 +1213,7 @@ namespace Armada.Core.Services.Ask
             Dictionary<string, Proposal?> proposals = new Dictionary<string, Proposal?>(StringComparer.Ordinal);
             Dictionary<string, TrackedWork?> works = new Dictionary<string, TrackedWork?>(StringComparer.Ordinal);
             List<CliPermissionRequest>? cliRequests = null;
+            await ChatSources.FillAsync(_Database, messages, token).ConfigureAwait(false);
 
             await NameWritersAsync(conversation, messages, token).ConfigureAwait(false);
             foreach (ConversationMessage message in messages)

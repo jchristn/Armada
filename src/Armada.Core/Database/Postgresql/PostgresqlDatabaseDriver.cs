@@ -428,6 +428,12 @@ namespace Armada.Core.Database.Postgresql
             Organization = new OrganizationReadMethods(new PostgresqlBlackBoxSqlDialect(this));
             EmployeeTemplates = new EmployeeTemplateMethods(new PostgresqlBlackBoxSqlDialect(this));
             A2APeers = new A2APeerMethods(new PostgresqlBlackBoxSqlDialect(this));
+            ChatConnections = new ChatConnectionMethods(new PostgresqlBlackBoxSqlDialect(this));
+            ChatLinks = new ChatLinkMethods(new PostgresqlBlackBoxSqlDialect(this));
+            ChatPeople = new ChatPersonMethods(new PostgresqlBlackBoxSqlDialect(this));
+            ChatThreads = new ChatThreadMethods(new PostgresqlBlackBoxSqlDialect(this));
+            ChatEvents = new ChatEventMethods(new PostgresqlBlackBoxSqlDialect(this));
+            ChatPosts = new ChatPostMethods(new PostgresqlBlackBoxSqlDialect(this));
             RemoteAgents = new RemoteAgentMethods(new PostgresqlBlackBoxSqlDialect(this));
             EmployeeTools = new EmployeeToolMethods(new PostgresqlBlackBoxSqlDialect(this));
             DispatchTerms = new DispatchTermsMethods(new PostgresqlBlackBoxSqlDialect(this));

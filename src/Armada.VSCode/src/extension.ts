@@ -46,6 +46,7 @@ import { registerReleases, RELEASE_EVENTS, ReleasesTreeProvider } from './surfac
 import { OPEN_EXECUTIVE_COMMAND } from './surfaces/dashboard/protocol';
 import { dashboardHubs, LEGACY_TAB_TARGETS } from './surfaces/nav/navLayout';
 import { isNavNode, NAV_REVEAL_COMMAND, NAV_VIEW_ID, navPages, NavTreeProvider } from './surfaces/nav/navTree';
+import { registerChatAccounts } from './surfaces/chat/chatAccounts';
 import { registerOrgChanges } from './surfaces/organization/orgChanges';
 import { EMPLOYEE_EVENT, OrganizationTreeProvider, registerOrganization } from './surfaces/organization/organizationTree';
 import { registerConversations } from './surfaces/ask/conversationsTree';
@@ -230,6 +231,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   // Organization: every employee under its manager, reloaded when one changes or the live connection was down.
   context.subscriptions.push(...registerOrganization(organization, async () => connection.connected || connection.connect({ interactive: true })));
   // Hiring, moving, retuning, trials, and talking with any employee on the vessel open in this window.
+  context.subscriptions.push(registerChatAccounts((route) => openDashboard(connection, route)));
   context.subscriptions.push(...registerOrgChanges({
     requireConnected: async () => connection.connected || connection.connect({ interactive: true }),
     openConversation: async (request) => {

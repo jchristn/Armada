@@ -218,6 +218,11 @@ namespace Armada.Core.Authorization
             None("POST /api/v1/tool-servers/{id}/probe", "A probe stores only the server's last health, and a repeat probes again.");
             Credential("POST /api/v1/notification-endpoints");
             Stores("POST /api/v1/notification-endpoints/{id}/test");
+            None("POST /api/v1/chat/connections", "A connection is keyed by its name: a repeat is refused.");
+            None("POST /api/v1/chat/connections/{id}/link-code", "A repeat gives a new code, which replaces the first.");
+            None("POST /api/v1/chat/connections/{id}/teams", "The id of the message is the key: a repeat stores nothing.");
+            None("POST /api/v1/chat/links", "A link is keyed by its connection, channel and kind: a repeat is refused.");
+            Stores("POST /api/v1/chat/links/{id}/test");
             Credential("POST /api/v1/triggers");
             Stores("POST /api/v1/triggers/{id}/test");
             None("POST /api/v1/triggers/{id}/webhook", "The signature or the delivery id is the key: a repeat answers Replayed and starts nothing.");
@@ -311,6 +316,7 @@ namespace Armada.Core.Authorization
             Stores("create_employee");
             Stores("create_skill");
             Stores("post_outward");
+            Stores("post_to_chat");
             None("open_dependent_updates", "A release has one propagation: a repeat returns it.");
             None("start_release_workflow", "A release and its approval have one workflow: a repeat returns it.");
             Stores("add_registry");

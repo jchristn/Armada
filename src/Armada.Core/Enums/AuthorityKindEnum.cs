@@ -54,6 +54,11 @@ namespace Armada.Core.Enums
         ReadAcross,
 
         /// <summary>Create and change its own standing orders.</summary>
-        SetStandingOrders
+        SetStandingOrders,
+
+        /// <summary>
+        /// Write first in a linked channel of Slack or Teams (AG-16.6).
+        /// </summary>
+        UseChat
     }
 }

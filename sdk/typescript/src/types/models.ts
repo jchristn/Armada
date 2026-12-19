@@ -258,6 +258,200 @@ export interface TriggerLabelMapping {
   priority?: ObjectivePriority | null;
 }
 
+// Slack and Microsoft Teams
+export type ChatProvider = 'Slack' | 'Teams';
+export type ChatDelivery = 'Socket' | 'Https';
+export type ChatConnectionState = 'Off' | 'Connecting' | 'Connected' | 'Failed';
+export type ChatLinkKind = 'Office' | 'TeamFeed' | 'Lineage' | 'NeedsYou';
+export type ChatPosters = 'LinkedPeople' | 'NamedPeople';
+export type ChatListen = 'Mentions' | 'Everything';
+export type ChatShow = 'Summaries' | 'Full';
+export type ChatPostState = 'Waiting' | 'Sending' | 'Sent' | 'Undelivered';
+
+/** A Slack workspace or a Teams bot. Its credentials are never returned. */
+export interface ChatConnection {
+  id: string;
+  tenantId: string;
+  name: string;
+  provider: ChatProvider;
+  /** Teams only: Https, or Socket, a public preview of Microsoft. Slack is always Socket. */
+  delivery: ChatDelivery;
+  enabled: boolean;
+  state: ChatConnectionState;
+  /** Why it does not work, and what to do. */
+  lastError: string | null;
+  lastErrorCode: string | null;
+  workspaceId: string | null;
+  workspaceName: string | null;
+  appId: string | null;
+  botUserId: string | null;
+  hasCredentials: boolean;
+  /** Teams over Https: the path Microsoft calls, after the Admiral's public address. */
+  inboundPath: string | null;
+  /** Teams: when the client secret runs out, as a person entered it. */
+  secretExpiresUtc: string | null;
+  /** What the app was not allowed, with what does not work without it. */
+  missingPermissions: ChatMissingPermission[];
+  connectedUtc: string | null;
+  lastEventUtc: string | null;
+  createdByUserId: string | null;
+  createdUtc: string;
+  lastUpdateUtc: string;
+}
+
+/** A permission that the app was not given, by the service's name, and what does not work without it. */
+export interface ChatMissingPermission {
+  permission: string;
+  effect: string;
+}
+
+/** What the service says about a channel before it is linked. Null: it did not say. */
+export interface ChatChannelCheck {
+  /** The id, read from the link when one was given. */
+  channelId: string;
+  /** Whether it can be linked now. */
+  ready: boolean;
+  exists: boolean | null;
+  appIsIn: boolean | null;
+  /** Teams tells a bot no name. */
+  name: string | null;
+  hasOutsidePeople: boolean | null;
+  /** The link it has already. */
+  linkId: string | null;
+  /** linked, not_found, not_in_channel, archived, or a code of the service. */
+  code: string | null;
+  message: string;
+}
+
+/** What creates Armada's app at Slack or Teams. */
+export interface ChatAppManifest {
+  provider: ChatProvider;
+  /** JSON to copy. */
+  content: string;
+  /** Where it goes; for Slack it opens with the manifest filled in. */
+  createUrl: string;
+  /** Teams: the address to enter for the bot. */
+  messagingEndpoint: string | null;
+  /** Teams: the app package (zip) in base64. */
+  package: string | null;
+  packageFileName: string | null;
+  /** What is missing before the service can reach Armada. */
+  note: string | null;
+}
+
+/** Body of adding or changing a connection. On a change, a field left out is kept. */
+export interface ChatConnectionRequest {
+  name?: string;
+  provider?: ChatProvider;
+  delivery?: ChatDelivery;
+  enabled?: boolean;
+  /** Teams: the Microsoft tenant id. */
+  workspaceId?: string;
+  /** Teams: the app id. */
+  appId?: string;
+  /** Slack: the bot token (xoxb-). */
+  botToken?: string;
+  /** Slack: the app-level token (xapp-). */
+  appToken?: string;
+  /** Teams: the client secret. */
+  clientSecret?: string;
+  /** Teams: the day the client secret runs out, so that Armada warns before it. */
+  secretExpiresUtc?: string;
+}
+
+/** A channel and what it is tied to. */
+export interface ChatLink {
+  id: string;
+  tenantId: string;
+  connectionId: string;
+  /** The provider's id of the channel, or direct for direct messages to the app. */
+  channelId: string;
+  channelName: string | null;
+  kind: ChatLinkKind;
+  employeeId: string | null;
+  lineageId: string | null;
+  posters: ChatPosters;
+  userIds: string[];
+  listen: ChatListen;
+  show: ChatShow;
+  /** People from outside the organization read the channel. */
+  hasOutsidePeople: boolean;
+  enabled: boolean;
+  createdByUserId: string | null;
+  createdUtc: string;
+  lastUpdateUtc: string;
+}
+
+/** Body of adding or changing a link. On a change, a field left out is kept; connection, channel and kind do not change. */
+export interface ChatLinkRequest {
+  connectionId?: string;
+  channelId?: string;
+  kind?: ChatLinkKind;
+  /** Id or name. */
+  employee?: string;
+  lineageId?: string;
+  posters?: ChatPosters;
+  userIds?: string[];
+  listen?: ChatListen;
+  show?: ChatShow;
+  hasOutsidePeople?: boolean;
+  enabled?: boolean;
+}
+
+/** A chat account that acts as an Armada user. */
+export interface ChatPerson {
+  id: string;
+  tenantId: string;
+  connectionId: string;
+  accountId: string;
+  accountName: string | null;
+  userId: string;
+  lastSeenUtc: string | null;
+  createdUtc: string;
+}
+
+/** A code that links the caller's chat account once, within ten minutes. */
+export interface ChatLinkCodeResult {
+  code: string;
+  expiresUtc: string;
+  /** What to write, and where. */
+  instruction: string;
+}
+
+/** A linked person that a post calls by name. */
+export interface ChatMention {
+  accountId: string;
+  name: string;
+}
+
+/** What Armada posted, or could not. */
+export interface ChatPost {
+  id: string;
+  tenantId: string;
+  connectionId: string;
+  linkId: string | null;
+  channelId: string;
+  threadId: string | null;
+  sourceKey: string | null;
+  text: string;
+  /** The people it calls by name, before its text. */
+  mentions: ChatMention[];
+  /** The post (`cho_`) that opens its thread, when that was not sent yet. */
+  threadPostId: string | null;
+  employeeId: string | null;
+  authorName: string | null;
+  lineageId: string | null;
+  conversationId: string | null;
+  state: ChatPostState;
+  attempts: number;
+  nextAttemptUtc: string;
+  providerMessageId: string | null;
+  errorCode: string | null;
+  error: string | null;
+  createdUtc: string;
+  sentUtc: string | null;
+}
+
 /** What starts work when a webhook, an Armada event or GitHub delivers something (AG-5.7). Never carries its secret. */
 export interface Trigger {
   id: string;
@@ -5622,6 +5816,20 @@ export interface TrackedWork {
   snapshot?: TrackedWorkSnapshot | null;
 }
 
+/** Where a message of a conversation was written, when it was in a chat. */
+export interface ChatMessageSource {
+  provider: ChatProvider;
+  connectionId: string;
+  connectionName?: string | null;
+  linkId?: string | null;
+  /** Null for a direct message, or when the service did not say. */
+  channelName?: string | null;
+  isDirect: boolean;
+  /** When the writer changed it in the chat. Armada keeps the first text. */
+  editedUtc?: string | null;
+  deletedUtc?: string | null;
+}
+
 export interface ConversationMessage {
   id: string;
   conversationId: string;
@@ -5649,6 +5857,8 @@ export interface ConversationMessage {
   trackedWork?: TrackedWork | null;
   /** CliPermission cards: the linked CLI permission request. */
   cliPermissionRequest?: CliPermissionRequest | null;
+  /** Where a person wrote it when that was in Slack or Teams, or null. */
+  chatSource?: ChatMessageSource | null;
   /** Client-only: true for an optimistic user message not yet persisted by the server. Never sent by the server. */
   isLocal?: boolean;
 }
@@ -5748,7 +5958,7 @@ export interface ConversationCreateRequest {
 /** What an employee can be allowed to do without asking. */
 export type AuthorityKind =
   | 'Dispatch' | 'ChoosePipeline' | 'ChooseCaptain' | 'Hire' | 'Retune' | 'Retire' | 'Land' | 'OpenPullRequest'
-  | 'Publish' | 'PostOutward' | 'CreateVessel' | 'UseToolServer' | 'ConsultOutside' | 'ActForTeam' | 'ReadAcross' | 'SetStandingOrders';
+  | 'Publish' | 'PostOutward' | 'CreateVessel' | 'UseToolServer' | 'ConsultOutside' | 'ActForTeam' | 'ReadAcross' | 'SetStandingOrders' | 'UseChat';
 
 /** One limit of an authority, such as a vessel. The value `*` allows any of the kind. */
 export interface AuthorityScope {
@@ -7712,7 +7922,7 @@ export type LineageState = 'Open' | 'Frozen' | 'Closed';
 export type FreezeScope = 'Employee' | 'Subtree' | 'Lineage' | 'Tenant' | 'Server';
 export type FreezeState = 'Active' | 'Released';
 export type FreezePlacer = 'Person' | 'Manager' | 'Guard';
-export type GuardName = 'LineageWork' | 'LineageAge' | 'RootsOpened' | 'RunsPerDay' | 'DelegationDepth' | 'RetuneInterval' | 'RetuneOscillation' | 'ShadowReplays' | 'HopLimit' | 'ConsultStack' | 'ConsultTime' | 'ThreadSize' | 'SendRate' | 'TreeDepth' | 'Span' | 'Headcount' | 'HireRate' | 'FanOutWidth' | 'RepeatEscalation' | 'ReviewRounds' | 'NoProgress' | 'PingPong' | 'WakeRate' | 'EscalationServiceTime' | 'ReEscalation' | 'InboundPeerRate' | 'Budget';
+export type GuardName = 'LineageWork' | 'LineageAge' | 'RootsOpened' | 'RunsPerDay' | 'DelegationDepth' | 'RetuneInterval' | 'RetuneOscillation' | 'ShadowReplays' | 'HopLimit' | 'ConsultStack' | 'ConsultTime' | 'ThreadSize' | 'SendRate' | 'TreeDepth' | 'Span' | 'Headcount' | 'HireRate' | 'FanOutWidth' | 'RepeatEscalation' | 'ReviewRounds' | 'NoProgress' | 'PingPong' | 'WakeRate' | 'EscalationServiceTime' | 'ReEscalation' | 'InboundPeerRate' | 'ChatPostRate' | 'ChatReplies' | 'Budget';
 export type FreezableWorkKind = 'Mission' | 'Turn' | 'CheckRun' | 'FleetActionRun' | 'BatteryRun';
 export type GuardAction = 'Refuse' | 'FreezeLineage' | 'FreezeOrganization' | 'RequestApproval' | 'Skip' | 'Escalate' | 'Stop' | 'FreezeThread' | 'CloseThread' | 'ReturnOpen' | 'FreezeScope' | 'Warn';
 export type GuardLimitScope = 'Server' | 'Tenant' | 'Subtree' | 'Lineage';
@@ -10511,6 +10721,8 @@ export interface RegistryKeyStatus {
   suspectReason?: string | null;
   /** Page where a person makes a new key, or null. */
   keyPageUrl?: string | null;
+  /** The chat connection (`chc_`) whose client secret this is, or null for the key of a registry. */
+  chatConnectionId?: string | null;
   /** Every registry that uses this key. */
   registryIds: string[];
   /** The releases under way that need it. */

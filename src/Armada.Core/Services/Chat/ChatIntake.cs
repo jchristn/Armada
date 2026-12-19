@@ -1,0 +1,309 @@
+namespace Armada.Core.Services.Chat
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Globalization;
+    using System.Linq;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using Armada.Core.Database;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+    using Armada.Core.Services.Interfaces;
+    using SyslogLogging;
+
+    /// <summary>
+    /// What arrives from a chat (AG-16.13). An event is stored first, under a key that is unique in its connection, and the
+    /// provider is told then, so nothing is lost and nothing is handled twice. The Admiral that holds the connection handles
+    /// the stored events in their order. Armada's own posts and those of other apps are ignored, and so is everything in a
+    /// channel without a link: it is not stored at all.
+    /// </summary>
+    public sealed class ChatIntake
+    {
+        #region Public-Members
+
+        /// <summary>
+        /// What a message means, by the kind of the link it came through.
+        /// </summary>
+        public Dictionary<ChatLinkKindEnum, IChatMessageHandler> Handlers { get; } = new Dictionary<ChatLinkKindEnum, IChatMessageHandler>();
+
+        /// <summary>
+        /// Says whether something freezes a link, or null when nothing can.
+        /// </summary>
+        public IFreezeGate? Freezes { get; set; } = null;
+
+        /// <summary>
+        /// Called after an event was stored, with its connection, so that it is handled at once.
+        /// </summary>
+        public Action<string>? OnStored { get; set; } = null;
+
+        /// <summary>
+        /// Longest text that is kept. Both providers send less.
+        /// </summary>
+        public const int MaxTextLength = 32000;
+
+        #endregion
+
+        #region Private-Members
+
+        private const string _Header = "[ChatIntake] ";
+        private const int _Batch = 50;
+        private readonly DatabaseDriver _Database;
+        private readonly ChatPeopleService _People;
+        private readonly ChatOutbox _Outbox;
+        private readonly TimeProvider _Time;
+        private readonly LoggingModule _Logging;
+
+        #endregion
+
+        #region Constructors-and-Factories
+
+        /// <summary>
+        /// Instantiate.
+        /// </summary>
+        /// <param name="database">Database.</param>
+        /// <param name="people">Says who a chat account is.</param>
+        /// <param name="outbox">Posts the answers.</param>
+        /// <param name="time">Clock, or null for the system clock.</param>
+        /// <param name="logging">Logging.</param>
+        /// <exception cref="ArgumentNullException">Thrown when an argument other than the clock is null.</exception>
+        public ChatIntake(DatabaseDriver database, ChatPeopleService people, ChatOutbox outbox, TimeProvider? time, LoggingModule logging)
+        {
+            _Database = database ?? throw new ArgumentNullException(nameof(database));
+            _People = people ?? throw new ArgumentNullException(nameof(people));
+            _Outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
+            _Time = time ?? TimeProvider.System;
+            _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
+        }
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// Store what arrived, if Armada listens there. Any Admiral may call it.
+        /// </summary>
+        /// <param name="connection">Connection.</param>
+        /// <param name="incoming">What arrived.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The event, or null when there is nothing to handle: it is Armada's own, a repeat, or not listened to.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public async Task<ChatEvent?> AcceptAsync(ChatConnection connection, ChatIncoming incoming, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(connection);
+            ArgumentNullException.ThrowIfNull(incoming);
+            if (incoming.IsOwn || incoming.IsBot || incoming.ChannelId.Length == 0 || incoming.MessageId.Length == 0) return null;
+            DateTime now = _Time.GetUtcNow().UtcDateTime;
+            if (incoming.Kind != ChatEventKindEnum.Message)
+            {
+                await MarkAsync(connection, incoming, now, token).ConfigureAwait(false);
+                return null;
+            }
+
+            if (await _Database.ChatPosts.IsOwnAsync(connection.Id, incoming.ChannelId, incoming.MessageId, token).ConfigureAwait(false)) return null;
+            string? code = incoming.IsDirect ? ChatPeopleService.ReadCode(incoming.Text) : null;
+            ChatLink? link = await FindLinkAsync(connection.Id, incoming.ChannelId, incoming.IsDirect, token).ConfigureAwait(false);
+            if (code == null && !Listens(link, incoming)) return null;
+
+            ChatEvent chatEvent = new ChatEvent
+            {
+                TenantId = connection.TenantId, ConnectionId = connection.Id, EventKey = "message:" + incoming.ChannelId + ":" + incoming.MessageId, Kind = incoming.Kind,
+                ChannelId = incoming.ChannelId, ThreadId = incoming.ThreadId, MessageId = incoming.MessageId, IsDirect = incoming.IsDirect, AccountId = incoming.AccountId,
+                AccountName = incoming.AccountName, Text = code == null ? Clip(incoming.Text) : ChatPeopleService.LinkWord + " (code removed)", Mentioned = incoming.Mentioned,
+                HasFiles = incoming.HasFiles, LinkId = link?.Id, ReceivedUtc = now
+            };
+            if (code != null)
+            {
+                chatEvent.State = ChatEventStateEnum.Handled;
+                chatEvent.HandledUtc = now;
+            }
+            else if (link != null && await IsFrozenAsync(link, token).ConfigureAwait(false))
+            {
+                // A freeze stops listening: what is written meanwhile is not kept and never handled later.
+                chatEvent.State = ChatEventStateEnum.Refused;
+                chatEvent.Text = String.Empty;
+                chatEvent.Note = "A freeze stopped listening.";
+                chatEvent.HandledUtc = now;
+            }
+
+            if (!await _Database.ChatEvents.TryCreateAsync(chatEvent, token).ConfigureAwait(false)) return null;
+            await _Database.ChatConnections.RecordEventAsync(connection.Id, incoming.ServiceUrl, now, token).ConfigureAwait(false);
+            if (code != null && incoming.AccountId != null)
+            {
+                string answer = await _People.ClaimAsync(connection, incoming.AccountId, incoming.AccountName, code, token).ConfigureAwait(false);
+                await ReplyAsync(connection, chatEvent, "code:" + chatEvent.Id, answer, token).ConfigureAwait(false);
+            }
+
+            if (chatEvent.State == ChatEventStateEnum.Received) OnStored?.Invoke(connection.Id);
+            return chatEvent;
+        }
+
+        /// <summary>
+        /// Handle the stored events of a connection, oldest first. Only the Admiral that holds it calls this.
+        /// </summary>
+        /// <param name="connection">Connection.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>How many were handled.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the connection is null.</exception>
+        public async Task<int> ProcessAsync(ChatConnection connection, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(connection);
+            int handled = 0;
+            foreach (ChatEvent chatEvent in await _Database.ChatEvents.EnumerateReceivedAsync(connection.Id, _Batch, token).ConfigureAwait(false))
+            {
+                if (!await _Database.ChatEvents.ClaimAsync(chatEvent.Id, token).ConfigureAwait(false)) continue;
+                chatEvent.State = ChatEventStateEnum.Handling;
+                try
+                {
+                    await HandleAsync(connection, chatEvent, token).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    _Logging.Warn(_Header + "event " + chatEvent.Id + " failed: " + ex.ToString());
+                    chatEvent.State = ChatEventStateEnum.Refused;
+                    chatEvent.Note = "Armada could not handle it.";
+                    await ReplyAsync(connection, chatEvent, "failed:" + chatEvent.Id, "Armada could not take this message. Look in Armada before you write it again.", token).ConfigureAwait(false);
+                }
+
+                if (chatEvent.State == ChatEventStateEnum.Handling) chatEvent.State = ChatEventStateEnum.Handled;
+                chatEvent.HandledUtc = _Time.GetUtcNow().UtcDateTime;
+                await _Database.ChatEvents.UpdateAsync(chatEvent, CancellationToken.None).ConfigureAwait(false);
+                handled++;
+            }
+
+            return handled;
+        }
+
+        /// <summary>
+        /// Settle the events that an Admiral had begun to handle when it stopped. They are not handled again, because what they
+        /// asked for may have been started. Their writers are told.
+        /// </summary>
+        /// <param name="connection">Connection.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>How many.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the connection is null.</exception>
+        public async Task<int> RecoverAsync(ChatConnection connection, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(connection);
+            List<ChatEvent> cut = await _Database.ChatEvents.EnumerateHandlingAsync(connection.Id, token).ConfigureAwait(false);
+            foreach (ChatEvent chatEvent in cut)
+            {
+                chatEvent.HandledUtc = _Time.GetUtcNow().UtcDateTime;
+                if (chatEvent.ConversationMessageId != null)
+                {
+                    // It was said. The turn that reads it answers.
+                    chatEvent.State = ChatEventStateEnum.Handled;
+                    await _Database.ChatEvents.UpdateAsync(chatEvent, token).ConfigureAwait(false);
+                    continue;
+                }
+
+                chatEvent.State = ChatEventStateEnum.Refused;
+                chatEvent.Note = "The Admiral stopped while it handled this.";
+                await ReplyAsync(connection, chatEvent, "failed:" + chatEvent.Id, "Armada stopped while it read this message. Look in Armada before you write it again.", token).ConfigureAwait(false);
+                await _Database.ChatEvents.UpdateAsync(chatEvent, token).ConfigureAwait(false);
+            }
+
+            return cut.Count;
+        }
+
+        /// <summary>
+        /// Answer a message as Armada itself, in its thread.
+        /// </summary>
+        /// <param name="connection">Connection.</param>
+        /// <param name="chatEvent">The message.</param>
+        /// <param name="key">Source key: the same key answers once.</param>
+        /// <param name="text">Text.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the connection or the event is null.</exception>
+        public Task ReplyAsync(ChatConnection connection, ChatEvent chatEvent, string key, string text, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(connection);
+            ArgumentNullException.ThrowIfNull(chatEvent);
+            return _Outbox.QueueAsync(new ChatPost
+            {
+                TenantId = connection.TenantId, ConnectionId = connection.Id, LinkId = chatEvent.LinkId, ChannelId = chatEvent.ChannelId,
+                ThreadId = chatEvent.ThreadId ?? (chatEvent.IsDirect ? null : chatEvent.MessageId), SourceKey = key, Text = text
+            }, ChatShowEnum.Full, token);
+        }
+
+        /// <summary>
+        /// The key of something an account is told once a day.
+        /// </summary>
+        /// <param name="what">What it is told.</param>
+        /// <param name="chatEvent">A message of the account.</param>
+        /// <returns>The key.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the event is null.</exception>
+        public static string DailyKey(string what, ChatEvent chatEvent)
+        {
+            ArgumentNullException.ThrowIfNull(chatEvent);
+            return what + ":" + chatEvent.AccountId + ":" + chatEvent.ChannelId + ":" + chatEvent.ReceivedUtc.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private async Task HandleAsync(ChatConnection connection, ChatEvent chatEvent, CancellationToken token)
+        {
+            ChatSpeaker? speaker = await _People.FindAsync(connection, chatEvent.AccountId, token).ConfigureAwait(false);
+            ChatLink? link = await FindLinkAsync(connection.Id, chatEvent.ChannelId, chatEvent.IsDirect, token).ConfigureAwait(false);
+            chatEvent.UserId = speaker?.Person.UserId;
+            chatEvent.LinkId = link?.Id;
+            if (link == null || !link.Enabled || !Handlers.TryGetValue(link.Kind, out IChatMessageHandler? handler))
+            {
+                chatEvent.State = ChatEventStateEnum.Ignored;
+                chatEvent.Note = link == null || !link.Enabled ? "The channel is not linked any more." : "Nothing in Armada answers in a channel of this kind.";
+                return;
+            }
+
+            await handler.HandleAsync(connection, link, chatEvent, speaker, token).ConfigureAwait(false);
+            if (speaker != null) await _Database.ChatPeople.TouchAsync(speaker.Person.Id, _Time.GetUtcNow().UtcDateTime, token).ConfigureAwait(false);
+        }
+
+        // An edit or a deletion changes nothing that Armada already did. It is noted on the message, and an edit is answered once.
+        private async Task MarkAsync(ChatConnection connection, ChatIncoming incoming, DateTime now, CancellationToken token)
+        {
+            ChatEvent? original = await _Database.ChatEvents.ReadMessageAsync(connection.Id, incoming.ChannelId, incoming.MessageId, token).ConfigureAwait(false);
+            if (original == null || original.State != ChatEventStateEnum.Handled || original.ConversationMessageId == null) return;
+            if (incoming.Kind == ChatEventKindEnum.Deleted)
+            {
+                if (original.DeletedUtc != null) return;
+                original.DeletedUtc = now;
+                await _Database.ChatEvents.UpdateAsync(original, token).ConfigureAwait(false);
+                return;
+            }
+
+            // Slack reports a change when it adds the preview of a link, and the words are the same then.
+            if (String.Equals(Clip(incoming.Text), original.Text, StringComparison.Ordinal)) return;
+            bool first = original.EditedUtc == null;
+            original.EditedUtc = now;
+            await _Database.ChatEvents.UpdateAsync(original, token).ConfigureAwait(false);
+            if (first) await ReplyAsync(connection, original, "edited:" + original.Id, "Armada took this message as you first wrote it. Write a new message to change or add something.", token).ConfigureAwait(false);
+        }
+
+        private async Task<ChatLink?> FindLinkAsync(string connectionId, string channelId, bool isDirect, CancellationToken token)
+        {
+            List<ChatLink> links = await _Database.ChatLinks.EnumerateByChannelAsync(connectionId, isDirect ? ChatLink.Direct : channelId, token).ConfigureAwait(false);
+            return links.FirstOrDefault(l => l.Kind == ChatLinkKindEnum.Office) ?? links.FirstOrDefault();
+        }
+
+        private static bool Listens(ChatLink? link, ChatIncoming incoming)
+        {
+            return link != null && link.Enabled && (incoming.IsDirect || incoming.Mentioned || link.Listen == ChatListenEnum.Everything);
+        }
+
+        private async Task<bool> IsFrozenAsync(ChatLink link, CancellationToken token)
+        {
+            return Freezes != null && await Freezes.FindHoldAsync(link.TenantId, link.EmployeeId, link.LineageId, token).ConfigureAwait(false) != null;
+        }
+
+        private static string Clip(string? text)
+        {
+            string trimmed = (text ?? String.Empty).Trim();
+            return trimmed.Length <= MaxTextLength ? trimmed : trimmed.Substring(0, MaxTextLength);
+        }
+
+        #endregion
+    }
+}

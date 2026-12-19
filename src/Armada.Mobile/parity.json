@@ -137,6 +137,22 @@
     },
     {
       "kind": "route",
+      "key": "/chat/connections/:id",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-16.17",
+      "notes": "Channels are linked at a desk; Settings, Chat on the phone says how each connection stands and links to this page."
+    },
+    {
+      "kind": "route",
+      "key": "/chat/connections/new",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-16.17",
+      "notes": "Slack and Teams are connected at a desk; the phone links to the dashboard for it."
+    },
+    {
+      "kind": "route",
       "key": "/checks/:id",
       "status": "implemented",
       "mobile": "src/app/(app)/(work)/checks/[id].tsx",
@@ -1241,6 +1257,14 @@
     },
     {
       "kind": "tab",
+      "key": "ServerHub:chat",
+      "status": "implemented",
+      "mobile": "src/screens/system/ChatTab.tsx",
+      "workstream": "AG-16.17",
+      "notes": "Chat"
+    },
+    {
+      "kind": "tab",
       "key": "ServerHub:cli-permissions",
       "status": "implemented",
       "mobile": "src/screens/system/CliPermissionsHub.tsx",
@@ -1673,6 +1697,14 @@
     },
     {
       "kind": "api",
+      "key": "checkChatChannel",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-16.17",
+      "notes": "Slack and Teams are set up at a desk (AG-16.17): the dashboard, which the phone links to, the TUI and the CLI"
+    },
+    {
+      "kind": "api",
       "key": "classifyStageOutcome",
       "status": "not-applicable",
       "mobile": "",
@@ -1766,6 +1798,30 @@
       "mobile": "src/screens/captains",
       "workstream": "W3.2",
       "notes": "Captains"
+    },
+    {
+      "kind": "api",
+      "key": "createChatConnection",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-16.17",
+      "notes": "Slack and Teams are set up at a desk (AG-16.17): the dashboard, which the phone links to, the TUI and the CLI"
+    },
+    {
+      "kind": "api",
+      "key": "createChatLink",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-16.17",
+      "notes": "Slack and Teams are set up at a desk (AG-16.17): the dashboard, which the phone links to, the TUI and the CLI"
+    },
+    {
+      "kind": "api",
+      "key": "createChatLinkCode",
+      "status": "implemented",
+      "mobile": "src/screens/system/ChatTab.tsx",
+      "workstream": "AG-16.17",
+      "notes": "Chat: Slack and Microsoft Teams"
     },
     {
       "kind": "api",
@@ -2174,6 +2230,22 @@
       "mobile": "src/screens/captains",
       "workstream": "W3.2",
       "notes": "Captains"
+    },
+    {
+      "kind": "api",
+      "key": "deleteChatConnection",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-16.17",
+      "notes": "Slack and Teams are set up at a desk (AG-16.17): the dashboard, which the phone links to, the TUI and the CLI"
+    },
+    {
+      "kind": "api",
+      "key": "deleteChatLink",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-16.17",
+      "notes": "Slack and Teams are set up at a desk (AG-16.17): the dashboard, which the phone links to, the TUI and the CLI"
     },
     {
       "kind": "api",
@@ -2782,6 +2854,38 @@
       "mobile": "",
       "workstream": "AG-7.26",
       "notes": "Budgets and limits are set at a desk; the phone shows how close a lineage is to its limits, and a freeze card raises one for its own work"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateChatConnections",
+      "status": "implemented",
+      "mobile": "src/screens/system/ChatTab.tsx",
+      "workstream": "AG-16.17",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateChatLinks",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-16.17",
+      "notes": "Slack and Teams are set up at a desk (AG-16.17): the dashboard, which the phone links to, the TUI and the CLI"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateChatPeople",
+      "status": "implemented",
+      "mobile": "src/screens/system/ChatTab.tsx",
+      "workstream": "AG-16.17",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateChatPosts",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-16.17",
+      "notes": "Slack and Teams are set up at a desk (AG-16.17): the dashboard, which the phone links to, the TUI and the CLI"
     },
     {
       "kind": "api",
@@ -3614,6 +3718,30 @@
       "mobile": "src/screens/captains",
       "workstream": "W3.2",
       "notes": "Captains"
+    },
+    {
+      "kind": "api",
+      "key": "getChatConnection",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-16.17",
+      "notes": "Slack and Teams are set up at a desk (AG-16.17): the dashboard, which the phone links to, the TUI and the CLI"
+    },
+    {
+      "kind": "api",
+      "key": "getChatLink",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-16.17",
+      "notes": "Slack and Teams are set up at a desk (AG-16.17): the dashboard, which the phone links to, the TUI and the CLI"
+    },
+    {
+      "kind": "api",
+      "key": "getChatManifest",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-16.17",
+      "notes": "Slack and Teams are set up at a desk (AG-16.17): the dashboard, which the phone links to, the TUI and the CLI"
     },
     {
       "kind": "api",
@@ -7121,6 +7249,14 @@
     },
     {
       "kind": "api",
+      "key": "testChatLink",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-16.17",
+      "notes": "Slack and Teams are set up at a desk (AG-16.17): the dashboard, which the phone links to, the TUI and the CLI"
+    },
+    {
+      "kind": "api",
       "key": "testNotificationEndpoint",
       "status": "not-applicable",
       "mobile": "",
@@ -7142,6 +7278,14 @@
       "mobile": "MissionsList",
       "workstream": "W2.2",
       "notes": "Missions"
+    },
+    {
+      "kind": "api",
+      "key": "unlinkChatPerson",
+      "status": "implemented",
+      "mobile": "src/screens/system/ChatTab.tsx",
+      "workstream": "AG-16.17",
+      "notes": "Chat: Slack and Microsoft Teams"
     },
     {
       "kind": "api",
@@ -7190,6 +7334,22 @@
       "mobile": "src/screens/captains",
       "workstream": "W3.2",
       "notes": "Captains"
+    },
+    {
+      "kind": "api",
+      "key": "updateChatConnection",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-16.17",
+      "notes": "Slack and Teams are set up at a desk (AG-16.17): the dashboard, which the phone links to, the TUI and the CLI"
+    },
+    {
+      "kind": "api",
+      "key": "updateChatLink",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-16.17",
+      "notes": "Slack and Teams are set up at a desk (AG-16.17): the dashboard, which the phone links to, the TUI and the CLI"
     },
     {
       "kind": "api",

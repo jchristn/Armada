@@ -66,6 +66,8 @@ export const GUARD_TEXT: Record<string, string> = {
   EscalationServiceTime: 'Limit: a manager did not answer in time',
   ReEscalation: 'Limit: a question came back too often',
   InboundPeerRate: 'Limit: too many tasks from another organization',
+  ChatPostRate: 'Limit: too many posts in one chat channel',
+  ChatReplies: 'Limit: employees post in a chat thread with no person in it',
   TreeDepth: 'Limit: too many levels of managers',
   Span: 'Limit: too many direct reports',
   Headcount: 'Limit: too many employees',

@@ -11,6 +11,8 @@ import MemberNote from './components/shared/MemberNote';
  */
 
 const NotFound = lazy(() => import('./pages/NotFound'));
+const ChatConnectionCreate = lazy(() => import('./pages/ChatConnectionCreate'));
+const ChatConnectionDetail = lazy(() => import('./pages/ChatConnectionDetail'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const ObjectiveDetail = lazy(() => import('./pages/ObjectiveDetail'));
 const FleetDetail = lazy(() => import('./pages/FleetDetail'));
@@ -171,6 +173,8 @@ export default function AppRoutes({ layout }: { layout: ReactNode }) {
         <Route path="releases/new" element={<ReleaseDetail />} />
         <Route path="releases/:id" element={<ReleaseDetail />} />
         <Route path="registries/:id" element={<RegistryDetail />} />
+        <Route path="chat/connections/new" element={<ChatConnectionCreate />} />
+        <Route path="chat/connections/:id" element={<ChatConnectionDetail />} />
         <Route path="incidents/:id" element={<IncidentDetail />} />
         <Route path="runbooks/:id" element={<RunbookDetail />} />
         <Route path="requests/:id" element={<RequestHistory />} />

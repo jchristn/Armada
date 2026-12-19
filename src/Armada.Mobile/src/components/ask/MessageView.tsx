@@ -1,6 +1,7 @@
 import { memo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { Proposal, ConversationMessage, CliPermissionRequest } from 'armada-ai-client/types/models';
+import { chatSourceLine } from '@dashboard/lib/chatAccount';
 import { formatTurnDuration, toolCallsToEvents } from '@dashboard/lib/askFormat';
 import { askTurnStatistics } from '@dashboard/lib/chatMetrics';
 import { useLocale } from '../../i18n/LocaleContext';
@@ -154,6 +155,7 @@ export const MessageView = memo(function MessageView({ message, proposal, captai
         <View style={[styles.bubble, styles.userBubble, { backgroundColor: colors.primary }]}>
           <AppText color="primaryText" selectable>{text}</AppText>
         </View>
+        {message.chatSource ? <AppText variant="caption" muted testID={`${testID}-source`}>{chatSourceLine(message.chatSource, t)}</AppText> : null}
         <AppText variant="caption" muted>{[writer, queued ? `${when} ${t('Queued')}` : when].filter(Boolean).join(' · ')}</AppText>
         {workCard}
       </View>

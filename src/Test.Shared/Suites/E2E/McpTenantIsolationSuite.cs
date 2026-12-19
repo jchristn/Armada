@@ -198,7 +198,8 @@ namespace Test.Shared.Suites.E2E
             "merge_queue", "employees", "memories", "prompt_templates", "pipelines", "playbooks", "workflow_profiles",
             "project_profiles", "skills", "check_runs", "vessel_import_batch", "fleet_action", "fleet_action_run",
             "inbox", "cli_permission_rules", "cli_permission_requests", "blackbox", "runtime_logins", "artifacts",
-            "scratch_workspaces", "tool_servers", "propagations", "outward_posts", "registries", "publish_intents", "secrets", "secret_grants", "secret_uses"
+            "scratch_workspaces", "tool_servers", "propagations", "outward_posts", "registries", "publish_intents", "secrets", "secret_grants", "secret_uses",
+            "chat_connections", "chat_links", "chat_people", "chat_posts"
         };
 
         private SecurityTestServer? _Server;

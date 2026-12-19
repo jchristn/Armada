@@ -1,0 +1,172 @@
+# Chat: Slack and Microsoft Teams
+
+Added in 2.0.0. People talk to an executive from the chat service they already use. Armada keeps the record and chat shows
+it: a conversation in a Slack thread is the same conversation that the dashboard, the phone and the TUI show, and work does
+not stop when a chat service is down.
+
+## What the providers allow
+
+These facts were read in the vendors' own documentation on 2026-12-19. Nothing here was tried in a real workspace or tenant yet.
+
+### Slack
+
+| Fact | Source |
+|---|---|
+| Socket Mode is a WebSocket that the app opens, so the Admiral needs no public address. `apps.connections.open` gives the address. It takes an app-level token (`xapp-`) with the scope `connections:write` | [apps.connections.open](https://docs.slack.dev/reference/methods/apps.connections.open/) |
+| Each envelope is acknowledged by its `envelope_id`. Slack closes a connection every few hours and says so first (`warning`, `refresh_requested`). At most 10 connections are open at once, and any of them may get an event | [Socket Mode](https://docs.slack.dev/apis/events-api/using-socket-mode/) |
+| An app that uses Socket Mode cannot be listed in the Slack Marketplace. Each organization creates its own app, which is what Armada's manifest is for | [Socket Mode](https://docs.slack.dev/apis/events-api/using-socket-mode/) |
+| An `event_id` is unique across all workspaces. Over HTTP a delivery that is not acknowledged within 3 seconds is sent again, up to 3 times | [Events API](https://docs.slack.dev/apis/events-api/) |
+| `chat.postMessage` allows about one message a second in a channel, with short bursts, and several hundred a minute in a workspace. Over the limit it answers 429 with `Retry-After` | [Rate limits](https://docs.slack.dev/apis/web-api/rate-limits/), [chat.postMessage](https://docs.slack.dev/reference/methods/chat.postMessage/) |
+| Text should stay under 4,000 characters. Longer text may be split, and text over 40,000 is cut. An update of more than 4,000 is refused | [chat.postMessage](https://docs.slack.dev/reference/methods/chat.postMessage/), [chat.update](https://docs.slack.dev/reference/methods/chat.update/) |
+| A post may carry another name and picture with the scope `chat:write.customize`. Where that makes a message look like a person's, Slack wants that person's permission, a user action behind it and a clear notice before | [chat.postMessage](https://docs.slack.dev/reference/methods/chat.postMessage/), [the scope](https://docs.slack.dev/reference/scopes/chat.write.customize/) |
+| A mention arrives as `app_mention` (`app_mentions:read`), and not in direct messages. Every message of a public channel arrives as `message` with the scope `channels:history` | [app_mention](https://docs.slack.dev/reference/events/app_mention/), [message.channels](https://docs.slack.dev/reference/events/message.channels/) |
+| A button press arrives as an interaction, has to be acknowledged within 3 seconds, and names the person and the message | [Interactions](https://docs.slack.dev/interactivity/handling-user-interaction/) |
+
+Armada uses another name only for its employees, marked as agents, and never the name of a person.
+
+### Microsoft Teams
+
+| Fact | Source |
+|---|---|
+| The Bot Framework SDK is no longer supported since 2025-12-31. The Teams SDK (`Microsoft.Teams.Apps` for .NET) follows it, and Microsoft also documents the protocol for a bot that uses no SDK | [BotBuilder migration](https://learn.microsoft.com/en-us/microsoftteams/platform/botbuilder-migration/overview), [botframework-sdk](https://github.com/microsoft/botframework-sdk), [Without an SDK](https://learn.microsoft.com/en-us/microsoftteams/platform/agents-in-teams/connect-agent-without-sdk) |
+| A new bot is a single-tenant app registration. New multi-tenant bots ended on 2025-07-31 | [Register a bot](https://learn.microsoft.com/en-us/azure/bot-service/bot-service-quickstart-registration?view=azure-bot-service-4.0) |
+| The standard way to receive is a public HTTPS address. Each call carries a signed token: issuer `https://api.botframework.com`, audience the bot's app id, a key from Microsoft's published list, and a `serviceUrl` claim equal to the activity's. The answer is due within 25 seconds | [Authentication](https://learn.microsoft.com/en-us/azure/bot-service/rest-api/bot-framework-rest-connector-authentication?view=azure-bot-service-4.0), [Without an SDK](https://learn.microsoft.com/en-us/microsoftteams/platform/agents-in-teams/connect-agent-without-sdk) |
+| **Socket mode (Preview)** is a connection the bot opens over SignalR, with no public address. It is in public preview, works only for newly created bots, and not for bots in the Teams Store. Microsoft recommends HTTPS for production. A bot uses one way at a time | [Delivery methods](https://learn.microsoft.com/en-us/microsoftteams/platform/agents-in-teams/configure-delivery-methods-for-agents) |
+| A bot hears only messages that mention it. With the permission `ChannelMessage.Read.Group` in its manifest, accepted by the team's owner, it hears every message of people in the team's channels (`ChatMessage.Read.Chat` for a group chat) | [Receive all messages](https://learn.microsoft.com/en-us/microsoftteams/platform/agents-in-teams/enable-receive-all-chat-messages) |
+| **Bots do not hear each other.** Teams does not deliver what another bot wrote, even with those permissions | [Receive all messages](https://learn.microsoft.com/en-us/microsoftteams/platform/agents-in-teams/enable-receive-all-chat-messages) |
+| A first message needs the app installed in that team or for that person. It goes to the `serviceUrl` of an earlier activity, or to Microsoft's global address | [Proactive messages](https://learn.microsoft.com/en-us/microsoftteams/platform/bots/how-to/conversations/send-proactive-messages) |
+| A reply in a thread is posted to `replyChains/{root message id}` of the channel. The incoming activity names the root in `channelData.replyChain.id`. Microsoft marks threading as a preview | [Threads](https://learn.microsoft.com/en-us/microsoftteams/platform/bots/how-to/conversations/agent-chat-threads) |
+| A button is an Adaptive Card action (`Action.Execute`) and arrives as the invoke `adaptiveCard/action` | [Universal Actions](https://learn.microsoft.com/en-us/microsoftteams/platform/task-modules-and-cards/cards/universal-actions-for-adaptive-cards/work-with-universal-actions-for-adaptive-cards) |
+| In one conversation a bot may send 7 messages in a second, 60 in 30 seconds and 1,800 in an hour, and 50 requests a second in a tenant. 429, 412, 502 and 504 are tried again | [Rate limits](https://learn.microsoft.com/en-us/microsoftteams/platform/bots/how-to/rate-limit) |
+| A message should stay under 80 KB | [Formatting](https://learn.microsoft.com/en-us/microsoftteams/platform/bots/how-to/format-your-bot-messages) |
+| A bot cannot post in a private channel | [Channel conversations](https://learn.microsoft.com/en-us/microsoftteams/platform/bots/how-to/conversations/channel-and-group-conversations) |
+
+### What could not be confirmed
+
+- Slack does not say how long it waits for an acknowledgment over Socket Mode. Armada stores the event and acknowledges at once.
+- Slack does not say whether an app gets the messages it posted itself. Armada ignores its own posts by the app, the bot and the
+  message id.
+- The pages read do not say when Teams delivers an activity twice. Armada handles each message once, by its id.
+- Issue 14673 of `msteams-docs` could not be opened. The documentation itself now says that bots do not hear each other.
+- None of it was tried in a real workspace or tenant. That is AG-16.22 and AG-16.23 of the plan.
+
+### Libraries
+
+Armada talks to both with small clients of its own over `HttpClient` and `ClientWebSocket`. Slack publishes no .NET library, and
+Armada needs five of its methods. The Teams SDK hosts its own ASP.NET Core application, and Armada's server is Watson; Microsoft
+documents the HTTP protocol in full, and it is one token request, three calls and one check of a signature. Every call of these
+clients passes Armada's [outbound address policy](VAULT.md#outbound-addresses), which a vendor's client would not do. Teams' socket mode
+runs over SignalR, for which Microsoft names its client `Microsoft.AspNetCore.SignalR.Client`: that is the one package added.
+
+## Connecting a service
+
+A connection is one Slack workspace or one Teams bot. Its tokens go into the vault of the organization and are never shown
+again. `State` and `LastError` say whether it works, and what to do when it does not.
+
+### Slack
+
+1. Create the app from Armada's manifest: `GET /api/v1/chat/manifests/Slack` answers the JSON and a link that opens Slack with it
+   filled in. It turns on **Socket Mode**, asks for the scopes below and subscribes to the events Armada reads.
+2. On the app's page Basic Information, make an app-level token with `connections:write` (`AppToken`, `xapp-`).
+3. Install the app and copy the bot token from OAuth & Permissions (`BotToken`, `xoxb-`).
+4. Create the connection, and invite the app into each channel it is to work in.
+
+| Scope | Without it |
+|---|---|
+| `chat:write` | Armada cannot post |
+| `chat:write.customize` | Posts carry the app's name, and the employee's name stands in the text |
+| `app_mentions:read` | Messages that mention the app do not arrive |
+| `channels:history`, `groups:history` | Only messages that mention the app arrive |
+| `im:history` | Direct messages do not arrive, so nobody can link an account |
+| `channels:read`, `groups:read` | Names of channels are not shown, and Armada cannot tell when people from outside read one |
+
+`MissingPermissions` of the connection lists the scopes that the workspace did not give, with the same words.
+
+The Admiral opens the connection, so it needs no public address. When Slack announces that it closes a socket, the next one is
+open before the old one ends.
+
+### Teams over HTTPS
+
+1. Register an app in Microsoft Entra ID and a bot for it. The connection needs the tenant id (`WorkspaceId`), the app id
+   (`AppId`) and a client secret (`ClientSecret`). Enter the day Microsoft shows for the secret as `SecretExpiresUtc`: Armada then
+   warns in Needs You before that day, as it does for the key of a registry. Microsoft does not tell Armada the day.
+2. Create the connection, and enter its messaging endpoint at the bot. `GET /api/v1/chat/manifests/Teams?connectionId=` answers it:
+   the public address of the Admiral (`a2a.publicBaseUrl`, or the query `address`) and the connection's `InboundPath`.
+3. The same answer holds the app package, a zip to upload in the Teams Developer Portal. Install the app in the teams and for the
+   people that use it.
+
+Every call is checked before anything of it is used: the signature (RS256, with a key that Microsoft publishes and endorses for
+Teams), the issuer, the bot, the time, the service address, the tenant and the recipient. The check cannot be turned off.
+
+### Teams over a socket (Preview)
+
+For an Admiral without a public address, set `Delivery` to `Socket` and choose **Socket mode** for the bot in the Teams Developer
+Portal. This is a public preview of Microsoft: it works only for newly created bots, not for bots of the Teams Store, Microsoft
+recommends HTTPS for production, and it can change. Armada opens one socket in each of the regions `amer`, `emea` and `apac`. When
+Microsoft raises the version of the protocol, the connection stops and says so.
+
+### Linking a channel
+
+A channel is named by its id or by the link that Slack or Teams copies for it. `POST .../connections/{id}/check-channel` asks the service
+before the link is made: whether the channel exists, whether the app is in it, and its name. Teams tells a bot no name of a channel,
+and says only whether the app is installed there. `POST .../links/{id}/test` posts a test message.
+
+### In each client
+
+| Client | What it does |
+|---|---|
+| CLI | `armada chat connection`, `link`, `person`, `post` and `manifest` do all of it. Credentials are typed without echo or read from a file (`--bot-token-file`, `--app-token-file`, `--client-secret-file`), never given as arguments |
+| TUI | Settings, Chat does all of it |
+| Phone | Settings, Chat shows how each connection stands, makes a code for your own account and unlinks it. Setup opens the dashboard |
+| VS Code | **Armada: Slack and Microsoft Teams...** does what the phone does. The dashboard's Chat page also opens from Manage |
+
+### Addresses
+
+Both services are reached under the outbound address policy of the organization ([Outbound addresses](OPERATIONS.md)).
+
+## Talking to an executive
+
+Link a channel, or the direct messages, to an executive's office. Then:
+
+| In the chat | In Armada |
+|---|---|
+| A message that mentions the app, or every message when the link listens to all | A turn of that executive, said by the person who wrote it, with that person's rights |
+| A thread in a channel | One conversation, shared in the office |
+| Direct messages | One private conversation of that person |
+| The answer | Comes back in the thread under the executive's name. A long one is posted in parts, or cut after the first lines when the link shows summaries; the whole text is in Armada |
+| The report on work that the conversation started | Comes to the same thread |
+| A decision that waits | The thread says that one waits. Writing "yes" approves nothing |
+| An edit | Answered once: Armada keeps the first text. Write a new message to change the work |
+| A deletion | Noted at the message. Armada keeps the text, and work that started goes on |
+| A file | Not read. The app says so, and the text of the message is used |
+
+The same conversation is open in every client, and each message that came from a chat says where it was written (`ChatSource`). What
+somebody writes in Armada itself is answered there and not in the chat.
+
+**Who is heard.** Only a linked person. Link an account with a one-time code: it works for ten minutes, once, sent to the app in a direct
+message. Anybody else starts nothing and is told, once a day, how to link. A link can name the people who may write, and the person has to
+be allowed to talk to the executive, as in Armada. Who may not read the conversation of a thread cannot write in it. All of this is read at
+each message: when a user is turned off or an account unlinked, it has no effect from then on.
+
+**What can happen twice.** A message is handled once. When the Admiral stops while it reads one, the message is not read again, and the
+thread says so. A post is sent again when the service did not say that it took it, so in rare cases it appears twice.
+
+**Limits.** [Guards](GUARDS.md) limit the posts of a channel in an hour (further ones wait) and the posts of employees in a thread without
+a person's message between them (further ones are not delivered). A freeze stops listening and posting; posts wait up to four hours. Records
+of what arrived and what was posted are deleted with the trigger fires and the notification deliveries.
+
+## Employees write first
+
+An employee reports, asks or warns in a linked channel with the MCP tool `post_to_chat`. Its answers to messages from a channel go
+back by themselves and need no grant.
+
+| Rule | How |
+|---|---|
+| It needs a grant | `UseChat` for the link (`chl_`) or for every channel of a connection (`chc_`), with `RatePerHour` if you want a limit. Without it the post waits as a proposal, and an admin who approves it lets it out under the employee's name |
+| Outsiders read it | A link with `HasOutsidePeople` needs `PostOutward` for the channel and no `UseChat` covers it. A run that has read text from outside then asks a person, unless the grant allows it |
+| It calls people | `mention` names up to five users by id or email, each with a linked account. A name or `@channel` in the text notifies nobody |
+| Nothing secret leaves | The text is cleaned of the secrets delivered to the run and of anything that looks like one, before it is stored |
+| A thread | `replyTo` names an earlier post (`cho_`) |
+
+What a linked person answers in the thread of such a post starts a conversation with the executive of that channel, which is given the
+post as well. The guards of the channel hold here too: 120 posts an hour, and 20 without a person between them in one thread.
