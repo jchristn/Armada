@@ -2,6 +2,7 @@ namespace Armada.Tui.Widgets
 {
     using System;
     using System.Collections.Generic;
+    using System.Linq;
 
     /// <summary>
     /// One named data series for <see cref="ChartView"/>.
@@ -16,9 +17,23 @@ namespace Armada.Tui.Widgets
         public string Name { get; set; } = "";
 
         /// <summary>
-        /// Values in order. Never null.
+        /// Values in order. <c>Double.NaN</c> means there is no value: nothing is drawn, never a zero. Never null.
         /// </summary>
         public List<double> Values { get; set; } = new List<double>();
+
+        /// <summary>
+        /// What the legend says after the name (already translated). Null adds the values up, which suits counts only; empty
+        /// says nothing.
+        /// </summary>
+        public string? Total { get; set; } = null;
+
+        /// <summary>
+        /// The values added up, without the missing ones.
+        /// </summary>
+        public double Sum
+        {
+            get { return Values.Where(v => !Double.IsNaN(v)).Sum(); }
+        }
 
         #endregion
 

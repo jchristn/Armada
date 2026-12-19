@@ -21,6 +21,12 @@ namespace Armada.Tui.Widgets
         /// <summary>
         /// One-row sparkline.
         /// </summary>
-        Sparkline = 2
+        Sparkline = 2,
+
+        /// <summary>
+        /// One row per label on a scale from nothing to everything: the rate as a dot in the interval it lies in. The three
+        /// series are the rate, the lower end and the upper end, from 0 to 1.
+        /// </summary>
+        Interval = 3
     }
 }

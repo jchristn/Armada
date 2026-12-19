@@ -73,6 +73,12 @@ namespace Armada.Tui.Widgets
         public string? SortKey { get; set; } = null;
 
         /// <summary>
+        /// What local rows are sorted by when their text does not sort, such as a duration or a rate with its counts. Null
+        /// sorts by the text. A row for which it returns null comes last.
+        /// </summary>
+        public Func<T, double?>? SortValue { get; set; } = null;
+
+        /// <summary>
         /// Pinned columns cannot be hidden in the column chooser.
         /// </summary>
         public bool Pinned { get; set; } = false;
