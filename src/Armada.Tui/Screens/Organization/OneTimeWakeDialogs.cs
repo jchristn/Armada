@@ -71,7 +71,7 @@ namespace Armada.Tui.Screens.Organization
             {
                 ScreenOps.Toast(_Context, NotificationSeverityEnum.Success, "The wake is cancelled.");
                 cancelled?.Invoke();
-            }, "The wake could not be cancelled."), "Cancel the wake");
+            }, "The wake could not be cancelled."), "Cancel the wake", cancelLabel: "Keep it");
         }
     }
 }

@@ -60,7 +60,7 @@ export default function ScheduleWakeDialog({ employee, onClose, onScheduled }: S
           <label className="form-field"><span>{t('Employee')}</span>
             <select value={employeeId} onChange={(event) => { setTouched(true); setEmployeeId(event.target.value); }} disabled={busy || !employees}>
               <option value="">{employees ? t('Choose an employee') : t('Loading...')}</option>
-              {employees?.map((candidate) => <option key={candidate.id} value={candidate.id}>{employeeLabel(candidate)}</option>)}
+              {employees?.map((candidate) => <option key={candidate.id} value={candidate.id} data-i18n-skip="true">{employeeLabel(candidate)}</option>)}
             </select>
           </label>
         )}

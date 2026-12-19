@@ -221,7 +221,7 @@ export function EmployeeDetailView({ id, embedded, initialTab, onTabChange, onRe
           <EmployeeSummary employee={p} employees={employees} />
           <EmployeeTrackRecord employee={p} captainName={(captainId) => captains.find((c) => c.id === captainId)?.name} />
           {!retired && !isRemote(p) ? <EmployeeWakes employee={p} /> : null}
-          {!retired ? <EmployeeOrders employeeId={p.id} employeeName={p.name} /> : null}
+          {!retired ? <EmployeeOrders employeeId={p.id} /> : null}
           <FieldCard>
             <Field label={t('Job title')} value={p.title} />
             <Field label={t('Description')} value={p.description} testID="employee-description" />

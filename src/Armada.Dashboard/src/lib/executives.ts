@@ -155,6 +155,11 @@ export function executiveBody(form: ExecutiveForm): ExecutiveCreateRequest {
   };
 }
 
+/** What to say once the executive exists. A standing order that waits as a draft is easy to forget, so it is named. */
+export function executiveReadyText(form: ExecutiveForm, name: string, t: Translate): string {
+  return form.order && !form.order.start ? t('{{name}} is ready. Its standing order is a draft that you can start.', { name }) : t('{{name}} is ready.', { name });
+}
+
 /** Why the server refused, in plain words where the plan is the reason. */
 export function executiveErrorText(error: unknown, t: Translate): string {
   if (error instanceof ApiError) {

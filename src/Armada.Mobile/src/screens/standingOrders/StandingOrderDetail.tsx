@@ -12,7 +12,7 @@ import { useLocale } from '../../i18n/LocaleContext';
 import { employeePath, wakePath } from '../../navigation/hubLinks';
 import { usePeople } from '../../resource/people';
 import { useLoad, useReloadOnFocus } from '../../resource/useLoad';
-import { canPause, canResume, useOrderActions } from './useOrderActions';
+import { canPause, canResume, resumeLabel, useOrderActions } from './useOrderActions';
 import { WakeRows } from './WakeRows';
 
 /**
@@ -43,7 +43,7 @@ export function StandingOrderDetail({ id, embedded, onChanged }: { id: string; e
       {order.isHeld ? <Banner tone="warning" title={order.heldCondition || t('A wake needs a person.')} message={t('{{name}} waits for your answer: resume the order when it is dealt with, or pause it.', { name })} testID="order-held" /> : null}
       {order.state === 'Paused' && order.pausedReason ? <Banner tone="info" title={t('Paused')} message={order.pausedReason} testID="order-paused" /> : null}
       <ActionBar>
-        {canResume(order) ? <Button label={t('Resume the order')} icon="play-outline" onPress={() => actions.resume(order)} style={resourceStyles.action} testID="order-resume" /> : null}
+        {canResume(order) ? <Button label={t(resumeLabel(order))} icon="play-outline" onPress={() => actions.resume(order)} style={resourceStyles.action} testID="order-resume" /> : null}
         {canPause(order) ? <Button label={t('Pause the order')} icon="pause-outline" variant="secondary" onPress={() => actions.pause(order)} style={resourceStyles.action} testID="order-pause" /> : null}
         {waiting && !openWake ? <Button label={t('Wake now')} icon="alarm-outline" variant="ghost" onPress={() => actions.wake(order)} accessibilityHint={t('It looks once, now. The schedule stays as it is.')} style={resourceStyles.action} testID="order-wake" /> : null}
       </ActionBar>

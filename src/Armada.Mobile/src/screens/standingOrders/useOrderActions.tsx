@@ -20,6 +20,9 @@ export const canPause = (order: StandingOrder) => order.state === 'Active' || or
 /** Whether an order can be resumed now: it is paused or a draft, or a wake holds it until a person answers. */
 export const canResume = (order: StandingOrder) => order.state === 'Paused' || order.state === 'Draft' || (order.state === 'Active' && order.isHeld);
 
+/** What resuming is called: a draft never ran, so it starts. */
+export const resumeLabel = (order: StandingOrder) => (order.state === 'Draft' ? 'Start the order' : 'Resume the order');
+
 /** Pause, resume and wake a standing order, each after a confirmation that says what follows. The server decides who may. */
 export function useOrderActions(onChanged: () => void): OrderActions {
   const { t } = useLocale();
@@ -48,10 +51,10 @@ export function useOrderActions(onChanged: () => void): OrderActions {
       onConfirm: () => run(() => pauseStandingOrder(order.id), t('The standing order is paused.')),
     }),
     resume: (order) => confirm({
-      title: t('Resume the order'),
-      message: `${order.definition.title}\n\n${t('The order goes back to its schedule.')}`,
-      confirmLabel: t('Resume the order'),
-      onConfirm: () => run(() => resumeStandingOrder(order.id), t('The standing order is back on its schedule.')),
+      title: t(resumeLabel(order)),
+      message: `${order.definition.title}\n\n${t(order.state === 'Draft' ? 'It starts to wake by itself.' : 'The order goes back to its schedule.')}`,
+      confirmLabel: t(resumeLabel(order)),
+      onConfirm: () => run(() => resumeStandingOrder(order.id), t(order.state === 'Draft' ? 'The standing order is on.' : 'The standing order is back on its schedule.')),
     }),
     wake: (order) => confirm({
       title: t('Wake it now?'),

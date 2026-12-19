@@ -39,6 +39,8 @@ export interface ConfirmRequest {
   title: string;
   message: string;
   confirmLabel: string;
+  /** The way out, when Cancel would read like the act itself. */
+  cancelLabel?: string;
   danger?: boolean;
   /** The dashboard's typed delete (requireDeleteConfirm): pass 'delete'; the confirm button waits for the word. */
   typed?: 'delete';
@@ -58,7 +60,7 @@ export function useConfirm(testID = 'confirm'): { confirm: (request: ConfirmRequ
       title={request?.title ?? ''}
       message={request?.message ?? ''}
       confirmLabel={request?.confirmLabel ?? t('Confirm')}
-      cancelLabel={t('Cancel')}
+      cancelLabel={request?.cancelLabel ?? t('Cancel')}
       danger={request?.danger}
       typedConfirmation={request?.typed}
       typedLabel={request?.typed ? t('Type `delete` into the confirmation box to continue.') : undefined}
