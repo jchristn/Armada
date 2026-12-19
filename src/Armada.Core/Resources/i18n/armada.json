@@ -16683,7 +16683,10 @@
         "Restart \"{{title}}\"?": "¿Reiniciar \"{{title}}\"?",
         "Stop captain": "Detener capitán",
         "Stop \"{{title}}\"?": "¿Detener \"{{title}}\"?",
-        "Stopped \"{{title}}\".": "Se detuvo \"{{title}}\"."
+        "Stopped \"{{title}}\".": "Se detuvo \"{{title}}\".",
+        "Registries": "Registros de paquetes",
+        "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks": "Despliegues, entornos, versiones, registros, incidentes, comprobaciones y guías operativas",
+        "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks as tabs": "Despliegues, entornos, versiones, registros, incidentes, comprobaciones y runbooks en pestañas"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -32813,7 +32816,10 @@
         "Restart \"{{title}}\"?": "重新启动“{{title}}”？",
         "Stop captain": "停止船长",
         "Stop \"{{title}}\"?": "停止“{{title}}”？",
-        "Stopped \"{{title}}\".": "已停止“{{title}}”。"
+        "Stopped \"{{title}}\".": "已停止“{{title}}”。",
+        "Registries": "注册表",
+        "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks": "部署、环境、发布、注册表、事件、检查和运行手册",
+        "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks as tabs": "以标签页显示部署、环境、发布、注册表、事件、检查和运行手册"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -48914,7 +48920,10 @@
         "Restart \"{{title}}\"?": "要重新啟動「{{title}}」嗎？",
         "Stop captain": "停止船長",
         "Stop \"{{title}}\"?": "要停止「{{title}}」嗎？",
-        "Stopped \"{{title}}\".": "已停止「{{title}}」。"
+        "Stopped \"{{title}}\".": "已停止「{{title}}」。",
+        "Registries": "登錄庫",
+        "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks": "部署、環境、發佈、登錄庫、事件、檢查和操作手冊",
+        "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks as tabs": "以分頁顯示部署、環境、發行、登錄庫、事件、檢查和操作手冊"
       },
       "sections": {}
     },
@@ -64994,7 +65003,10 @@
         "Restart \"{{title}}\"?": "重新啟動「{{title}}」？",
         "Stop captain": "停止船長",
         "Stop \"{{title}}\"?": "停止「{{title}}」？",
-        "Stopped \"{{title}}\".": "已經停止「{{title}}」。"
+        "Stopped \"{{title}}\".": "已經停止「{{title}}」。",
+        "Registries": "登錄庫",
+        "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks": "部署、環境、發佈、登錄庫、事件、檢查和操作手冊",
+        "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks as tabs": "用分頁顯示部署、環境、發佈、登錄庫、事故、檢查同操作手冊"
       },
       "sections": {}
     },
@@ -81081,7 +81093,10 @@
         "Restart \"{{title}}\"?": "「{{title}}」を再開始しますか?",
         "Stop captain": "キャプテンを停止",
         "Stop \"{{title}}\"?": "「{{title}}」を停止しますか?",
-        "Stopped \"{{title}}\".": "「{{title}}」を停止しました。"
+        "Stopped \"{{title}}\".": "「{{title}}」を停止しました。",
+        "Registries": "レジストリ",
+        "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks": "デプロイ、環境、リリース、レジストリ、インシデント、チェック、ランブック",
+        "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks as tabs": "デプロイ、環境、リリース、レジストリ、インシデント、チェック、ランブックをタブで表示"
       },
       "sections": {}
     },
@@ -97163,7 +97178,10 @@
         "Restart \"{{title}}\"?": "„{{title}}“ neu starten?",
         "Stop captain": "Captain stoppen",
         "Stop \"{{title}}\"?": "„{{title}}“ stoppen?",
-        "Stopped \"{{title}}\".": "„{{title}}“ gestoppt."
+        "Stopped \"{{title}}\".": "„{{title}}“ gestoppt.",
+        "Registries": "Registries",
+        "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks": "Deployments, Umgebungen, Releases, Registries, Vorfälle, Prüfungen und Runbooks",
+        "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks as tabs": "Deployments, Umgebungen, Releases, Registries, Vorfälle, Prüfungen und Runbooks als Tabs"
       },
       "sections": {}
     },
@@ -113245,7 +113263,10 @@
         "Restart \"{{title}}\"?": "Redémarrer « {{title}} » ?",
         "Stop captain": "Arrêter le capitaine",
         "Stop \"{{title}}\"?": "Arrêter « {{title}} » ?",
-        "Stopped \"{{title}}\".": "« {{title}} » arrêté."
+        "Stopped \"{{title}}\".": "« {{title}} » arrêté.",
+        "Registries": "Registres",
+        "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks": "Déploiements, environnements, versions, registres, incidents, vérifications et runbooks",
+        "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks as tabs": "Déploiements, environnements, versions, registres, incidents, vérifications et runbooks en onglets"
       },
       "sections": {}
     },
@@ -129327,7 +129348,10 @@
         "Restart \"{{title}}\"?": "Riavviare \"{{title}}\"?",
         "Stop captain": "Interrompi capitano",
         "Stop \"{{title}}\"?": "Interrompere \"{{title}}\"?",
-        "Stopped \"{{title}}\".": "\"{{title}}\" interrotto."
+        "Stopped \"{{title}}\".": "\"{{title}}\" interrotto.",
+        "Registries": "Registri",
+        "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks": "Deployment, ambienti, release, registri, incidenti, controlli e runbook",
+        "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks as tabs": "Deployment, ambienti, release, registri, incidenti, controlli e runbook in schede"
       },
       "sections": {}
     }
