@@ -30,6 +30,11 @@ namespace Armada.Core.Services
         public const string LeaseName = "wake-scheduler";
 
         /// <summary>
+        /// How the dedupe key of a wake's inbox item starts. The wake's id follows.
+        /// </summary>
+        public const string DedupePrefix = "wake:";
+
+        /// <summary>
         /// The longest sleep between passes.
         /// </summary>
         public static readonly TimeSpan MaxSleep = TimeSpan.FromSeconds(5);
@@ -522,7 +527,7 @@ namespace Armada.Core.Services
                     Kind = InboxItemKindEnum.Note,
                     SenderUserId = order.RequestedByUserId,
                     LineageId = wake.LineageId,
-                    DedupeKey = "wake:" + wake.Id,
+                    DedupeKey = DedupePrefix + wake.Id,
                     Body = await BodyAsync(order, employee, wake, token).ConfigureAwait(false)
                 };
                 if (!String.IsNullOrEmpty(wake.InboxItemId)) note.Id = wake.InboxItemId;
