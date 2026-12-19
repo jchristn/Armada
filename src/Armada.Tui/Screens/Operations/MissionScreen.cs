@@ -307,12 +307,11 @@ namespace Armada.Tui.Screens.Operations
         /// <inheritdoc />
         public override void Load()
         {
-            bool initial = !Loaded;
             Call((c, t) => c.Missions.GetAsync(MissionId, t), m =>
             {
                 if (m == null)
                 {
-                    if (initial) LoadError = Tr("Mission not found.");
+                    LoadError = Tr("Mission not found.");
                     return;
                 }
 
@@ -333,7 +332,7 @@ namespace Armada.Tui.Screens.Operations
                 if (String.IsNullOrEmpty(m.PrUrl)) PullRequest = null;
             }, null, ex =>
             {
-                if (initial) LoadError = Tr("Failed to load mission: {{message}}", LocalizationArgs.Of("message", ex.Message));
+                LoadError = Tr("Failed to load mission: {{message}}", LocalizationArgs.Of("message", ex.Message));
             });
         }
 
@@ -523,6 +522,13 @@ namespace Armada.Tui.Screens.Operations
                 ? LandingPreview.SourceBranch + " -> " + LandingPreview.TargetBranch
                 : (m.BranchName ?? Tr("No branch selected"));
             if (m.Status == MissionStatusEnum.Pending && m.AssignmentBlocker != null) RenderBlocker(doc, m.AssignmentBlocker);
+            // First, because it is what a person who opens a failed mission came for.
+            if (!String.IsNullOrEmpty(m.FailureReason))
+            {
+                doc.Section("Failure Reason");
+                doc.Text(m.FailureReason, doc.Theme.Error);
+            }
+
             string? waitLine = MissionWaitText.Summary(Waits, now, Tr);
             if (waitLine != null)
             {
@@ -617,12 +623,6 @@ namespace Armada.Tui.Screens.Operations
             {
                 doc.Section("CLI Tool Permissions");
                 doc.Text(CliPermissionNote, doc.Theme.Muted);
-            }
-
-            if (!String.IsNullOrEmpty(m.FailureReason))
-            {
-                doc.Section("Failure Reason");
-                doc.Text(m.FailureReason, doc.Theme.Error);
             }
 
             if (!String.IsNullOrEmpty(m.ReviewComment))

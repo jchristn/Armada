@@ -31,6 +31,10 @@ namespace Armada.Server.Remote
 
         #region Private-Members
 
+        // A stage's answer is stored and put into the next prompt, so it ends. A stream that never stops would otherwise fill memory.
+        internal const int MaxAnswerLength = 1048576;
+        private const int _MaxResponseBytes = 16777216;
+
         private readonly IRemoteOutboundHandlers _Outbound;
         private readonly RemoteEmployeeSettings _Settings;
 
@@ -103,7 +107,11 @@ namespace Armada.Server.Remote
             AgentInterface? httpJson = card.SupportedInterfaces.FirstOrDefault(i => String.Equals(i.ProtocolBinding, "HTTP+JSON", StringComparison.OrdinalIgnoreCase));
             if (jsonRpc == null && httpJson == null) return new RemoteRunResult { State = AgentTaskStateEnum.Failed, Error = "The Agent Card names no JSON-RPC or HTTP+JSON interface." };
 
-            HttpClient http = new HttpClient(await _Outbound.CreateHandlerAsync(agent.TenantId, token).ConfigureAwait(false), true) { Timeout = System.Threading.Timeout.InfiniteTimeSpan };
+            string address = (jsonRpc ?? httpJson)!.Url;
+            if (!String.IsNullOrEmpty(credential) && !MayCarry(agent.Endpoint, address))
+                return new RemoteRunResult { State = AgentTaskStateEnum.Failed, Error = "The Agent Card names " + address + ", which is not HTTPS and not the address the credential was given for, so the credential was not sent. The agent needs an HTTPS interface." };
+
+            HttpClient http = new HttpClient(await _Outbound.CreateHandlerAsync(agent.TenantId, token).ConfigureAwait(false), true) { Timeout = System.Threading.Timeout.InfiniteTimeSpan, MaxResponseContentBufferSize = _MaxResponseBytes };
             if (!String.IsNullOrEmpty(credential)) http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", credential);
             using RemoteA2AChannel channel = jsonRpc != null ? new RemoteA2AChannel(new A2AClient(jsonRpc.Url, http)) : new RemoteA2AChannel(new A2AHttpJsonClient(httpJson!.Url, http));
             using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -135,6 +143,7 @@ namespace Armada.Server.Remote
                         }
 
                         if (update.ArtifactUpdate != null) AddParts(result, update.ArtifactUpdate.Artifact.Parts);
+                        if (IsTooLong(result)) break;
                         if (!accepted && result.RemoteTaskId != null && onAccepted != null) { accepted = true; await onAccepted(result).ConfigureAwait(false); }
                         if (IsFinal(result.State)) break;
                     }
@@ -150,6 +159,16 @@ namespace Armada.Server.Remote
                         await Task.Delay(_Settings.PollIntervalMs, timeout.Token).ConfigureAwait(false);
                         Read(result, await channel.GetAsync(result.RemoteTaskId, timeout.Token).ConfigureAwait(false));
                     }
+                }
+
+                if (IsTooLong(result))
+                {
+                    if (!IsFinal(result.State)) await CancelAtAgentAsync(channel, result.RemoteTaskId).ConfigureAwait(false);
+                    return new RemoteRunResult
+                    {
+                        State = AgentTaskStateEnum.Failed, RemoteTaskId = result.RemoteTaskId, RemoteContextId = result.RemoteContextId,
+                        Error = "The agent's answer is longer than " + MaxAnswerLength + " characters; Armada stopped reading it."
+                    };
                 }
 
                 if (!IsFinal(result.State) && result.State != AgentTaskStateEnum.InputRequired && result.State != AgentTaskStateEnum.AuthRequired)
@@ -200,7 +219,9 @@ namespace Armada.Server.Remote
                     return new RemoteRunResult { State = AgentTaskStateEnum.Failed, Unreachable = true, Error = "The MCP server did not accept the connection." };
                 object call = new { name = agent.McpTool, arguments = new Dictionary<string, object?> { ["text"] = work.Text, ["duty"] = work.Duty?.ToString(), ["taskId"] = work.TaskId } };
                 object raw = await client.CallAsync<object>("tools/call", call, work.TimeoutSeconds * 1000, timeout.Token).ConfigureAwait(false);
-                RemoteMcpResult parsed = JsonSerializer.Deserialize<RemoteMcpResult>(JsonSerializer.Serialize(raw), new JsonSerializerOptions(JsonSerializerDefaults.Web)) ?? new RemoteMcpResult();
+                string answer = JsonSerializer.Serialize(raw);
+                if (answer.Length > 2 * MaxAnswerLength) return new RemoteRunResult { State = AgentTaskStateEnum.Failed, Error = "The tool's answer is too long for Armada to keep." };
+                RemoteMcpResult parsed = JsonSerializer.Deserialize<RemoteMcpResult>(answer, new JsonSerializerOptions(JsonSerializerDefaults.Web)) ?? new RemoteMcpResult();
                 string text = String.Join("\n", parsed.Content.Where(c => String.Equals(c.Type, "text", StringComparison.Ordinal) && c.Text != null).Select(c => c.Text));
                 return new RemoteRunResult
                 {
@@ -277,6 +298,19 @@ namespace Armada.Server.Remote
             {
                 if (part.Data != null && result.DataJson == null) result.DataJson = JsonSerializer.Serialize(part.Data);
             }
+        }
+
+        private static bool IsTooLong(RemoteRunResult result)
+        {
+            return (result.RawText?.Length ?? 0) + (result.DataJson?.Length ?? 0) > MaxAnswerLength;
+        }
+
+        // The person who named the credential chose the endpoint. The card names its own addresses, and over plain HTTP anyone on
+        // the way to another one could read the credential.
+        private static bool MayCarry(string endpoint, string address)
+        {
+            if (!Uri.TryCreate(address, UriKind.Absolute, out Uri? target)) return false;
+            return target.Scheme == Uri.UriSchemeHttps || Uri.TryCreate(endpoint, UriKind.Absolute, out Uri? chosen) && String.Equals(chosen.GetLeftPart(UriPartial.Authority), target.GetLeftPart(UriPartial.Authority), StringComparison.OrdinalIgnoreCase);
         }
 
         private static string Clip(string text)

@@ -2,6 +2,7 @@ namespace Armada.Core.Models
 {
     using System;
     using System.Collections.Generic;
+    using Armada.Core.Services;
 
     /// <summary>
     /// State of the Insights rollup job.
@@ -18,6 +19,7 @@ namespace Armada.Core.Models
         public long? LastPassMs { get; set; } = null;
 
         /// <summary>The tables.</summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
         public List<InsightsRollupTable> Tables { get; set; } = new List<InsightsRollupTable>();
 
         /// <summary>Time zone in which the caller's days begin.</summary>

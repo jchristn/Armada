@@ -34,6 +34,8 @@ namespace Test.Shared.Suites.Services
                 Case("delegation_depth_refused", "An assignment deeper than the limit is refused and recorded as a guard trip", TestTags.Negative, DepthAsync),
                 Case("dispatch_needs_authority", "A mission is dispatched only under the manager's Dispatch, and ends with its voyage", TestTags.Positive, DispatchAsync),
                 Case("failed_turn_fails_task", "A turn that fails fails the task it read, once", TestTags.Negative, FailedTurnAsync),
+                Case("question_waits_for_decision", "A question without an A2A binding goes on when its turn's proposal is decided, also by the sweep", TestTags.Positive, DecidedQuestionAsync),
+                Case("question_of_stopped_turn", "A question whose turn is stopped ends; one stopped by a permission prompt is answered by the turn that reads the answer", TestTags.Negative, StoppedQuestionAsync),
                 Case("visibility", "A person sees the tasks they asked for or run for them; an administrator sees all", TestTags.Positive, VisibilityAsync),
                 Case("team_request_reaches_manager", "A report's request for authority reaches a manager with the Manage duty, once", TestTags.Positive, TeamRequestAsync),
                 Case("management_thread_upsert", "An employee has one management thread, which can be replaced", TestTags.Positive, ThreadAsync)
@@ -206,6 +208,54 @@ namespace Test.Shared.Suites.Services
             AssertEqual(1, rig.Turns.Filed.Count, "the Vp runs no turns, so no notice is filed");
         }
 
+        private static async Task DecidedQuestionAsync(Rig rig)
+        {
+            AgentTask task = await rig.AskAsync();
+            Turn turn = rig.TurnIn(task, TurnStateEnum.Finished);
+            AssertTrue(await rig.Db.EmployeeInbox.TryBindAsync(task.InboxItemId!, turn.Id), "bind");
+            Proposal proposal = new Proposal { TenantId = task.TenantId!, EmployeeId = rig.Fx.Director.Id, ConversationId = task.ConversationId!, TurnId = turn.Id, ToolName = "dispatch", SummaryText = "Dispatch", UserId = rig.Fx.Admin.UserId };
+            await rig.Db.Proposals.CreateAsync(proposal);
+            AssertEqual(1, await rig.Tasks.OnTurnEndedAsync(turn, true, "I need an approval."));
+            AssertEqual(AgentTaskStateEnum.AuthRequired, (await rig.Db.AgentTasks.ReadAsync(task.Id))!.State);
+            AssertEqual(0, await rig.Tasks.SweepAsync(), "still pending");
+            proposal.Status = ProposalStatusEnum.Rejected;
+            AssertTrue(await rig.Db.Proposals.TryTransitionAsync(proposal.TenantId, proposal.Id, ProposalStatusEnum.Pending, proposal.Status, rig.Fx.Admin.UserId), "decided");
+            AssertEqual(1, await rig.Tasks.SweepAsync());
+            AgentTask resumed = (await rig.Db.AgentTasks.ReadAsync(task.Id))!;
+            AssertEqual(AgentTaskStateEnum.Working, resumed.State);
+            AssertNotEqual(task.InboxItemId, resumed.InboxItemId, "the decision is what the next turn reads");
+            AssertEqual(0, await rig.Tasks.OnProposalDecidedAsync(proposal), "once");
+        }
+
+        private static async Task StoppedQuestionAsync(Rig rig)
+        {
+            AgentTask stopped = await rig.AskAsync();
+            Turn turn = rig.TurnIn(stopped, TurnStateEnum.Cancelled);
+            await rig.Db.EmployeeInbox.TryBindAsync(stopped.InboxItemId!, turn.Id);
+            AssertEqual(1, await rig.Tasks.OnTurnEndedAsync(turn, false, null));
+            AssertEqual(AgentTaskStateEnum.Canceled, (await rig.Db.AgentTasks.ReadAsync(stopped.Id))!.State);
+
+            AgentTask parked = await rig.AskAsync();
+            Turn first = rig.TurnIn(parked, TurnStateEnum.Cancelled);
+            await rig.Db.EmployeeInbox.TryBindAsync(parked.InboxItemId!, first.Id);
+            CliPermissionRequest prompt = new CliPermissionRequest { TenantId = parked.TenantId, UserId = rig.Fx.Admin.UserId, ConversationId = parked.ConversationId, ToolName = "Bash", InputKey = "k", SummaryText = "ls" };
+            await rig.Db.CliPermissionRequests.CreateAsync(prompt);
+            AssertTrue(await rig.Db.CliPermissionRequests.TryParkAsync(prompt.Id), "parked");
+            AssertEqual(1, await rig.Tasks.OnTurnEndedAsync(first, false, null));
+            AssertEqual(AgentTaskStateEnum.AuthRequired, (await rig.Db.AgentTasks.ReadAsync(parked.Id))!.State);
+            rig.Tasks.LostAfter = TimeSpan.Zero;
+            AssertEqual(0, await rig.Tasks.SweepAsync(), "a person can still answer");
+
+            EmployeeInboxItem answer = new EmployeeInboxItem { TenantId = parked.TenantId!, EmployeeId = parked.EmployeeId, ConversationId = parked.ConversationId, Kind = InboxItemKindEnum.Note, Body = "Allowed.", DedupeKey = CliPermissionService.AnswerNoteKey + prompt.Id };
+            AssertTrue(await rig.Db.EmployeeInbox.TryCreateAsync(answer), "answer");
+            Turn second = rig.TurnIn(parked, TurnStateEnum.Finished);
+            await rig.Db.EmployeeInbox.TryBindAsync(answer.Id, second.Id);
+            AssertEqual(1, await rig.Tasks.OnTurnEndedAsync(second, true, "Two slices."));
+            AgentTask done = (await rig.Db.AgentTasks.ReadAsync(parked.Id))!;
+            AssertEqual(AgentTaskStateEnum.Completed, done.State);
+            AssertEqual("Two slices.", done.ResultText);
+        }
+
         private static async Task VisibilityAsync(Rig rig)
         {
             await rig.GiveAsync(rig.Fx.Director, DutyEnum.Manage);
@@ -279,6 +329,20 @@ namespace Test.Shared.Suites.Services
                 AdmiralService admiral = new AdmiralService(logging, fx.Db, Settings, captains, missions, new VoyageService(logging, fx.Db), docks);
                 Turns = new RecordingManagementTurns(fx.Db);
                 Tasks = new AgentTaskService(fx.Db, fx.Authority, new LineageContext(fx.Db, Settings, logging), admiral, logging) { Turns = Turns };
+            }
+
+            // A question a person asked in Armada, so without an A2A binding.
+            internal async Task<AgentTask> AskAsync()
+            {
+                await GiveAsync(Fx.Director, DutyEnum.Manage);
+                AssignWorkResult asked = await Tasks.AskAsync(Fx.Admin, new AgentTaskCreateRequest { Employee = "Director", Text = "How far along?" });
+                string id = (asked.Task ?? throw new AssertionException("no task: " + asked.Message)).Id;
+                return (await Db.AgentTasks.ReadAsync(id))!;
+            }
+
+            internal Turn TurnIn(AgentTask task, TurnStateEnum state)
+            {
+                return new Turn { TenantId = task.TenantId!, EmployeeId = task.EmployeeId, ConversationId = task.ConversationId, State = state };
             }
 
             internal async Task GiveAsync(Employee employee, DutyEnum duty)

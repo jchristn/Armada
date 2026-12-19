@@ -78,6 +78,9 @@ namespace Test.Shared.Suites.Database
 
                 AssertEqual(2L, await db.TrackedWork.CountByConversationAsync(Constants.DefaultTenantId, thread.Id, TrackedWorkStateEnum.Active).ConfigureAwait(false), "active count");
                 AssertEqual(5L, await db.TrackedWork.CountByConversationAsync(Constants.DefaultTenantId, thread.Id, null).ConfigureAwait(false), "count");
+                Dictionary<string, int> counts = await db.TrackedWork.CountByConversationsAsync(Constants.DefaultTenantId, new[] { thread.Id, "cnv_none" }, TrackedWorkStateEnum.Active).ConfigureAwait(false);
+                AssertEqual(1, counts.Count, "a conversation without work is absent");
+                AssertEqual(2, counts[thread.Id], "one query counts a page of conversations");
                 EnumerationResult<TrackedWork> active = await db.TrackedWork.EnumeratePageByConversationAsync(Constants.DefaultTenantId, thread.Id, TrackedWorkStateEnum.Active, Query(1, 10)).ConfigureAwait(false);
                 AssertEqual(2L, active.TotalRecords, "state filter counts before paging");
                 AssertTrue(active.Objects.All(w => w.State == TrackedWorkStateEnum.Active), "state filter applied");

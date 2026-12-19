@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as client from 'armada-ai-client';
 import type { DashboardStatusData } from '@dashboard/lib/dashboardStatus';
 import type { MissionSummary } from 'armada-ai-client/types/models';
+import { ToastHost } from '../components/app/ToastHost';
 import { HomeScreen } from '../screens/operations/HomeScreen';
 import { page } from '../test/operationsClient';
 import { mockRouter } from '../test/routerMock';
@@ -90,10 +91,14 @@ describe('Home', () => {
   });
 
   it('row actions restart and delete (after confirming)', async () => {
-    await renderScreen(<HomeScreen />);
+    await renderScreen(<><HomeScreen /><ToastHost /></>);
     await fireEvent.press(await screen.findByTestId('home-mission-msn_1-menu'));
     await fireEvent.press(screen.getByTestId('home-mission-menu-restart'));
+    expect(api.restartMission).not.toHaveBeenCalled();
+    api.restartMission.mockRejectedValueOnce(new Error('The mission is running.'));
+    await fireEvent.press(screen.getByTestId('home-confirm-confirm'));
     await waitFor(() => expect(api.restartMission).toHaveBeenCalledWith('msn_1'));
+    await waitFor(() => expect(screen.getByText('The mission is running.')).toBeTruthy());
     await fireEvent.press(screen.getByTestId('home-mission-msn_1-menu'));
     await fireEvent.press(screen.getByTestId('home-mission-menu-delete'));
     expect(api.deleteMission).not.toHaveBeenCalled();

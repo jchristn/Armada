@@ -23,6 +23,9 @@ namespace Test.Shared.Infrastructure
         // Where the order ends: the paging clause, the helper call, or the end of the argument.
         private static readonly Regex _End = new Regex(@"LIMIT\b|OFFSET\b|\+\s*[\w.]*Page(Sql)?\(|;|"",\s*$|\w,\s*$", RegexOptions.Compiled | RegexOptions.Multiline);
 
+        // A query that orders by the very text it groups by: each group is one row, so no two rows tie.
+        private static readonly Regex _OrderedByGroup = new Regex(@"GROUP BY "" \+ (\w+) \+ "" ORDER BY "" \+ \1 \+ [\w.]*Page\(", RegexOptions.Compiled);
+
         private static readonly Regex _Order = new Regex(@"ORDER BY |""(?=[\w.]+ (?:"" \+ direction|ASC|DESC))", RegexOptions.Compiled);
 
         // An order built elsewhere; the builders are scanned on their own.
@@ -49,7 +52,7 @@ namespace Test.Shared.Infrastructure
                 string line = lines[i];
                 if (line.TrimStart().StartsWith("//", StringComparison.Ordinal) || !_Paging.IsMatch(line) || _Declaration.IsMatch(line)) continue;
                 found++;
-                if (line.Contains("new KeysetPage(", StringComparison.Ordinal)) continue;
+                if (line.Contains("new KeysetPage(", StringComparison.Ordinal) || _OrderedByGroup.IsMatch(line)) continue;
                 string? order = OrderFor(lines, i);
                 if (order == null || !EndsUnique(order)) offenders.Add(file + ":" + (i + 1) + " orders by " + (order ?? "nothing the scan can read"));
             }

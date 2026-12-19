@@ -59,7 +59,9 @@ def sync(
     AllowedTools (empty for all), Hosts (admiral and Harbor ids) and the EffectClass a person assigns:
     ReadOnly, Writes or Outward. Environment and Headers name vault secrets; a server that needs one
     receives it only when a person grants the secret to it with a secret grant. A hosted Admiral runs no
-    stdio server itself. An employee's call becomes a proposal.
+    stdio server itself. An employee's call becomes a proposal. Naming a secret, or changing the address
+    or a command of a record that has one, takes a signed-in person with an elevation: a token is
+    refused (403 PersonOnly, ElevationRequired or AccountHeld).
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
@@ -91,7 +93,9 @@ async def asyncio(
     AllowedTools (empty for all), Hosts (admiral and Harbor ids) and the EffectClass a person assigns:
     ReadOnly, Writes or Outward. Environment and Headers name vault secrets; a server that needs one
     receives it only when a person grants the secret to it with a secret grant. A hosted Admiral runs no
-    stdio server itself. An employee's call becomes a proposal.
+    stdio server itself. An employee's call becomes a proposal. Naming a secret, or changing the address
+    or a command of a record that has one, takes a signed-in person with an elevation: a token is
+    refused (403 PersonOnly, ElevationRequired or AccountHeld).
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the

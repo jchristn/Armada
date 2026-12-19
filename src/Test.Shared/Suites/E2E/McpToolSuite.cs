@@ -51,7 +51,7 @@ namespace Test.Shared.Suites.E2E
                 using HttpClient mcp = new HttpClient { BaseAddress = fx.McpClient.BaseAddress };
                 mcp.DefaultRequestHeaders.Add("Authorization", "Bearer " + fx.AdminToken);
                 string session = await InitMcpSessionAsync(mcp).ConfigureAwait(false);
-                Voyage voyage = JsonHelper.Deserialize<Voyage>(GetToolResultText(await CallToolAsync(mcp, session, "dispatch", new { title = "Blockers bare voyage" }).ConfigureAwait(false)));
+                Voyage voyage = JsonHelper.Deserialize<Voyage>(GetToolResultText(await CallToolAsync(mcp, session, "dispatch", new { title = "Blockers bare voyage", draft = true }).ConfigureAwait(false)));
 
                 using HttpResponseMessage rest = await fx.AuthClient.GetAsync("/api/v1/voyages/" + voyage.Id + "/blockers").ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, rest.StatusCode);
@@ -87,7 +87,7 @@ namespace Test.Shared.Suites.E2E
                 using HttpClient mcp = new HttpClient { BaseAddress = fx.McpClient.BaseAddress };
                 mcp.DefaultRequestHeaders.Add("Authorization", "Bearer " + fx.AdminToken);
                 string session = await InitMcpSessionAsync(mcp).ConfigureAwait(false);
-                JsonElement result = await CallToolAsync(mcp, session, "dispatch", new { title = "Timed bare voyage", approvalOptions = new { approveAll = true, timeoutSeconds = 40, timeoutDecision = "Approve" } }).ConfigureAwait(false);
+                JsonElement result = await CallToolAsync(mcp, session, "dispatch", new { title = "Timed bare voyage", draft = true, approvalOptions = new { approveAll = true, timeoutSeconds = 40, timeoutDecision = "Approve" } }).ConfigureAwait(false);
                 AssertToolResultValid(result);
                 Voyage voyage = JsonHelper.Deserialize<Voyage>(GetToolResultText(result));
                 JsonElement status = await CallToolAsync(mcp, session, "voyage_status", new { voyageId = voyage.Id }).ConfigureAwait(false);
@@ -107,10 +107,10 @@ namespace Test.Shared.Suites.E2E
                 using HttpClient client = regular.CreateClient(fx.BaseUrl);
                 foreach (object options in new object[] { new { approveAll = true }, new { timeoutDecision = "Approve" } })
                 {
-                    using HttpResponseMessage denied = await client.PostAsync("/api/v1/voyages", JsonHelper.ToJsonContent(new { title = "Not allowed", approvalOptions = options })).ConfigureAwait(false);
+                    using HttpResponseMessage denied = await client.PostAsync("/api/v1/voyages", JsonHelper.ToJsonContent(new { title = "Not allowed", draft = true, approvalOptions = options })).ConfigureAwait(false);
                     AssertEqual(HttpStatusCode.Forbidden, denied.StatusCode);
                 }
-                using HttpResponseMessage allowed = await fx.AuthClient.PostAsync("/api/v1/voyages", JsonHelper.ToJsonContent(new { title = "Timed denial", approvalOptions = new { timeoutSeconds = 25, timeoutDecision = "Deny" } })).ConfigureAwait(false);
+                using HttpResponseMessage allowed = await fx.AuthClient.PostAsync("/api/v1/voyages", JsonHelper.ToJsonContent(new { title = "Timed denial", draft = true, approvalOptions = new { timeoutSeconds = 25, timeoutDecision = "Deny" } })).ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.Created, allowed.StatusCode);
             }));
 
@@ -272,7 +272,7 @@ namespace Test.Shared.Suites.E2E
                     // tools/list is paginated (100 per page); the client follows nextCursor so a tool on a later page
                     // is not reported missing when the catalog grows.
                     await client.InitializeAsync().ConfigureAwait(false);
-                    foreach (Armada.Runtimes.Mcp.McpRemoteTool tool in await client.ListToolsAsync().ConfigureAwait(false))
+                    foreach (Armada.Runtimes.Mcp.McpRemoteTool tool in await client.ListEveryToolAsync().ConfigureAwait(false))
                         toolNames.Add(tool.Name);
                 }
 
@@ -1295,7 +1295,7 @@ namespace Test.Shared.Suites.E2E
                 string vesselId = await RestCreateVesselAsync(mcpClient, sessionId, fleetId, "CancelBroadcastVessel").ConfigureAwait(false);
 
                 HttpResponseMessage voyageResponse = await fx.AuthClient.PostAsync("/api/v1/voyages",
-                    JsonHelper.ToJsonContent(new { Title = "CancelBroadcastVoyage-" + suffix, Description = "Voyage for cancellation broadcast" })).ConfigureAwait(false);
+                    JsonHelper.ToJsonContent(new { Title = "CancelBroadcastVoyage-" + suffix, Description = "Voyage for cancellation broadcast", Draft = true })).ConfigureAwait(false);
                 string voyageBody = await voyageResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.Created, voyageResponse.StatusCode, "bare voyage is created: " + voyageBody);
                 Voyage voyage = JsonHelper.Deserialize<Voyage>(voyageBody);

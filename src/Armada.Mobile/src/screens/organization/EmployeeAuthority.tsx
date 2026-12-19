@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { View } from 'react-native';
 import { enumerateAuthority, previewAuthority, revokeAuthority } from 'armada-ai-client';
 import type { AuthorityItem, Employee } from 'armada-ai-client/types/models';
 import { permissionName, scopeText } from '@dashboard/lib/approvals';
@@ -56,7 +57,9 @@ export function EmployeeAuthority({ employee }: { employee: Employee }) {
   return (
     <>
       <FieldCard testID="employee-authority">
-        {preview.error ? <AppText color="danger" accessibilityRole="alert">{preview.error}</AppText> : preview.data ? <AuthorityPreviewPanel preview={preview.data} /> : <AppText muted>{t('Loading...')}</AppText>}
+        <View style={resourceStyles.panel}>
+          {preview.error ? <AppText color="danger" accessibilityRole="alert">{preview.error}</AppText> : preview.data ? <AuthorityPreviewPanel preview={preview.data} /> : <AppText muted>{t('Loading...')}</AppText>}
+        </View>
       </FieldCard>
       <FieldCard title={t('Permissions given')}>
         {items.error ? <AppText color="danger" accessibilityRole="alert">{items.error}</AppText> : null}

@@ -69,6 +69,9 @@ namespace Armada.Helm.Commands
             if (act == "show") return Show(settings, await GetAsync<Memory>(notePath).ConfigureAwait(false));
             if (act == "remove")
             {
+                if (!HelmConfirmation.Ask(settings.Yes, IsJsonMode(settings), "Delete note " + settings.MemoryId + " of " + employee.Name + "?",
+                    "The employees that read it no longer get it. It cannot be brought back.")) return 1;
+
                 await DeleteAsync(notePath).ConfigureAwait(false);
                 AnsiConsole.MarkupLine("[green]Removed[/] " + Markup.Escape(settings.MemoryId!));
                 return 0;

@@ -689,6 +689,7 @@ namespace Armada.Proxy
         private async Task HandleTunnelInternalAsync(HttpContextBase ctx, WebSocketSession session)
         {
             string? instanceId = null;
+            RemoteInstanceSession? proxySession = null;
             string remoteAddress = String.IsNullOrWhiteSpace(session.RemoteIp) ? "unknown" : session.RemoteIp + ":" + session.RemotePort;
 
             try
@@ -750,7 +751,7 @@ namespace Armada.Proxy
                     return;
                 }
 
-                RemoteInstanceSession proxySession = new RemoteInstanceSession((envelope, token) => SendEnvelopeAsync(session, envelope, token));
+                proxySession = new RemoteInstanceSession((envelope, token) => SendEnvelopeAsync(session, envelope, token));
                 _LoginLimiter.RecordSuccess(tunnelClientKey);
                 instanceId = handshake!.InstanceId!.Trim();
                 _Registry.RegisterHandshake(handshake, remoteAddress, proxySession);
@@ -828,9 +829,8 @@ namespace Armada.Proxy
             }
             finally
             {
-                if (!String.IsNullOrWhiteSpace(instanceId))
+                if (!String.IsNullOrWhiteSpace(instanceId) && _Registry.MarkDisconnected(instanceId, proxySession))
                 {
-                    _Registry.MarkDisconnected(instanceId);
                     _A2A.Drop(instanceId);
                     await CloseBrowserSocketsForInstanceAsync(instanceId, "Remote deployment disconnected from the proxy.").ConfigureAwait(false);
                 }

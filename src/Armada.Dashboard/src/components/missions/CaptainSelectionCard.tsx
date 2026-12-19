@@ -16,13 +16,14 @@ import SelectionExplanation, { hasExplanation } from './SelectionExplanation';
 import { useLoginLookup } from './useLoginLookup';
 import { loginIdentity } from '../../lib/runtimeLogins';
 import { formatStageDuration } from '../../lib/stageSpeed';
+import { percentOf } from '../../lib/numbers';
 
 interface CaptainSelectionCardProps { missionId: string; status: string; revision?: string }
 type View = 'comparison' | 'history' | 'preview';
 
 /** Mission-owned selection inspection. No new route; all tables and refresh controls reuse dashboard components. */
 export default function CaptainSelectionCard({ missionId, status, revision }: CaptainSelectionCardProps) {
-  const { t, locale, formatDateTime } = useLocale();
+  const { t, formatDateTime } = useLocale();
   const selectionRevision = useCaptainSelectionRevision(missionId);
   const [recoveryOpen, setRecoveryOpen] = useState(false);
   const [summary, setSummary] = useState<CaptainSelectionSummary | null>(null);
@@ -46,7 +47,7 @@ export default function CaptainSelectionCard({ missionId, status, revision }: Ca
   const selectionHeading = useRef<HTMLHeadingElement | null>(null);
   const latest = expanded && view === 'comparison' && detail ? detail.decision : summary?.currentAttempt ?? summary?.latestDecision;
   const percent = (value?: number | null) => value == null || !Number.isFinite(value) ? t('Unknown')
-    : new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(value / 100);
+    : percentOf(value / 100, 1);
 
   const load = useCallback(async () => {
     request.current?.abort();
@@ -107,7 +108,7 @@ export default function CaptainSelectionCard({ missionId, status, revision }: Ca
     { key: 'outcome', label: t('Status'), className: 'selection-status-column', render: row => <span className={`readiness-pill ${row.actualSelection && view !== 'preview' ? 'ready' : row.actualSelection || row.hypotheticalSelection ? 'proposed' : row.band === 'Blocked' || row.band === 'Unknown' ? 'warning' : ''}`}>{t(selectionOutcomeKey(row, view === 'preview'))}</span> },
     { key: 'details', label: t('Details'), render: row => <div className="selection-detail-cell"><span>{t(selectionReasonKey(row.reasonCode))}</span>
       {row.lossReasonCode && row.lossReasonCode !== row.reasonCode && <span className="selection-loss-reason">{t('Lost because: {{reason}}', { reason: t(selectionReasonKey(row.lossReasonCode)) })}</span>}
-      <span className="text-dim" title={row.availablePercent == null || !Number.isFinite(row.availablePercent) ? undefined : new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 6 }).format(row.availablePercent / 100)}>{t('usageSelection.headroomValue', { value: percent(row.availablePercent) })}</span>
+      <span className="text-dim" title={row.availablePercent == null || !Number.isFinite(row.availablePercent) ? undefined : percentOf(row.availablePercent / 100, 6)}>{t('usageSelection.headroomValue', { value: percent(row.availablePercent) })}</span>
       {row.capturedUtc && <span className="text-dim">{t('usageSelection.observedAt', { time: formatDateTime(row.capturedUtc) })}</span>}
       {isAtCapacity(row) && row.activeMissionCount != null && row.maxConcurrency != null && <span className="text-dim">{t('usageSelection.slotsInUse', { active: row.activeMissionCount, max: row.maxConcurrency })}</span>}
       {row.stageP50Ms != null && <span className="text-dim" title={t('Observed stage duration (median) for this employee over the captain\'s recent completed stages.')}>{t('Stage p50 {{duration}}', { duration: formatStageDuration(row.stageP50Ms) })}</span>}

@@ -44,8 +44,7 @@ namespace Armada.Helm.Commands
                 effect = "Its captains return to the host default login.";
             }
 
-            if (!settings.Yes && !IsJsonMode(settings)
-                && !ConfirmOrExplain("Remove runtime login [bold]" + Markup.Escape(login.Name) + "[/]? " + Markup.Escape(effect), "remove runtime login " + login.Name))
+            if (!HelmConfirmation.Ask(settings.Yes, IsJsonMode(settings), "Remove runtime login " + login.Name + "?", effect))
                 return RuntimeLoginExitCodes.Failed;
 
             string path = LoginPath(login.Id) + (query.Count == 0 ? "" : "?" + String.Join("&", query));

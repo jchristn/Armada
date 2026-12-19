@@ -25,10 +25,21 @@ namespace Armada.Server.Mcp.Tools
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase
         };
 
+        /// <summary>
+        /// What enumerate lists, by subject: the description of its entityType.
+        /// </summary>
+        public const string EntityTypes = "What to list. Work: voyages, missions, jobs, docks, merge_queue, check_runs, releases, deployments, incidents, objectives, events, artifacts (files that are not commits), scratch_workspaces. "
+            + "Places: fleets, vessels, vessel_health, vessel_import_batch. Captains: captains, harbors, runtime_logins, model_endpoints, captain_selection_decision (needs missionId), captain_selection_candidate (needs decisionId). "
+            + "Organization: memories, executives, employees, employee_revisions (needs employeeId), employee_templates, employee_template_library, hire_requests, team_connections, peers, trials, standing_orders, wakes, freezes, budgets, reports. "
+            + "Talk: inbox (what needs you, most urgent first), conversations, conversation_messages, conversation_tool_calls and proposals (each needs conversationId), agent_tasks, consults, messages, message_threads, escalations, disputes, findings. "
+            + "History: lineages, guard_events, agent_audit (what runs did), reveals, secret_uses, blackbox (failures). Publishing: registries, publish_intents, propagations, outward_posts. "
+            + "Configuration: prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, runbooks, runbook_executions, fleet_action, fleet_action_run, fleet_action_run_target (needs runId), triggers, trigger_fires (needs triggerId), tool_servers, notification_endpoints, cli_permission_rules, cli_permission_requests, secrets (never a value), secret_grants";
+
         // Owned (Category A) entities are enumerated through EnumerationScope.EnumerateScopedAsync using the
         // caller identity resolved from the authenticated MCP transport (McpToolHelpers.ResolveCallerContext),
         // so a regular caller sees only their own records. Configuration (Category B) entities remain
         // tenant-visible here; per-object ownership editing is enforced by their services/routes.
+
         /// <summary>
         /// Registers the enumerate MCP tool with the server.
         /// </summary>
@@ -67,76 +78,76 @@ namespace Armada.Server.Mcp.Tools
         {
             register(
                 "enumerate",
-                "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), employee_templates, employee_template_library, hire_requests, cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, budgets, guard_events, team_connections, trials, peers, agent_audit, agent_tasks, consults, messages, message_threads, escalations, disputes, findings, standing_orders, wakes, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), blackbox (black box entry summaries, newest first), reveals, secrets (the vault by name and kind, never a value), secret_grants (who may use which of them), secret_uses (which run received which), reports (each status report and brief you may read; employeeId, status as the health), notification_endpoints (tenant admins), triggers, trigger_fires (requires triggerId; payloads excluded), artifacts (files that are not commits), scratch_workspaces, propagations, outward_posts, registries, publish_intents and tool_servers. Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
+                "List anything Armada keeps, a page at a time. entityType names the collection; every other argument is a filter, and one that a collection does not take is refused. Long fields are left out and their lengths given; the get_ tool of the entity reads them.",
                 new
                 {
                     type = "object",
                     properties = new
                     {
-                        entityType = new { type = "string", description = "Entity type to enumerate: captain_selection_decision (missionId required; status is Admitted or Waiting), captain_selection_candidate (decisionId required), inbox (needs-you items, most urgent first), cli_permission_rules (vesselId, captainId and employeeId filter), cli_permission_requests (newest first; status, missionId, conversationId, captainId, vesselId filter), objectives, jobs, model_endpoints, harbors, runtime_logins (runtime, harborId, status, name and active filters; notes excluded unless includeNotes), fleets, vessels, captains (loginId filter), missions, voyages, docks, events, merge_queue, executives (the employees people talk to; status filter), conversations (yours, or with sharedWithMe those shared in your offices; employeeId, vesselId, objectiveId, search and includeArchived filter), conversation_messages (requires conversationId; newest page first, beforeSequence for older ones, at most 200), conversation_tool_calls (requires conversationId, and messageId or the running turnId), proposals (requires conversationId; status filter, for example Pending), employees (status, duty and parentEmployeeId filter), employee_revisions (requires employeeId), lineages (what one piece of work caused; status Open, Frozen or Closed), freezes (status Active or Released), guard_events (guard trips with the acts that led to them, newest first; guard, employeeId, lineageId and rootLineageId filter), budgets (limits that people set on tokens, cost or allowance, with how much is used; scope and scopeId filter), team_connections (the lines joining two teams; employeeId keeps those that reach that employee), trials (trials and shadow runs; status Running, Finished or Stopped, employeeId filter), peers (the other agent systems that may send tasks here; status keeps Active, Suspended or Removed), agent_audit (what employees did, without reads; employeeId and missionId filter, status filters the result), agent_tasks (assignments to employees, newest first; status is the task state, employeeId matches who gave or got it, voyageId, missionId and objectiveId filter), consults (questions between employees, newest first; status Queued, Running, Answered, Unanswered, Failed or Cancelled; employeeId matches who asked or answered), messages (newest first; messageThreadId filter, employeeId matches who sent or got it), message_threads (status Open or Closed; employeeId keeps those it takes part in), findings (what employees found wrong with each other's work, newest first; status is Open, Answered, Reopened, Disputed or Closed, employeeId matches author or addressee, subjectKind, severity, voyageId, missionId and vesselId filter), standing_orders (status is the order state Draft, Active, Paused or Frozen; employeeId and action filter), wakes (newest first; status is Claimed, Running or Ended; outcome, source, employeeId, standingOrderId and lineageId filter), prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target (requires runId), vessel_health (status filters overall status, fleetId and search narrow by fleet and vessel name), blackbox (black box entry summaries; status filters resolution, search matches reason, summary and notes; vesselId, voyageId, missionId, captainId, fleetId and the date range filter), reveals (who was shown which token or secret), secrets (the tenant's secrets by name and kind, never a value), secret_grants (who may use which secret, where and how; employeeId filter), secret_uses (which run received which secret, newest first; employeeId filter, and runId for one mission or check run), artifacts (missionId, employeeId, lineageId, conversationId filter), scratch_workspaces (status, missionId, voyageId, employeeId filter), tool_servers (registered tool servers; status filters by health), propagations (updates a release opened in the repositories that use it, without targets; status, vesselId, employeeId and releaseId filter), registries (where packages go and how each key stands, never a key), publish_intents (which release holds which version of a package at which registry; status, vesselId and releaseId filter), outward_posts (posts made where outsiders read, never with a secret value; status, vesselId, missionId, employeeId and releaseId filter), reports (reports and briefs you may read, newest first; employeeId filters who filed them, status is the health), notification_endpoints (the tenant's endpoints, tenant admins only), triggers (status Enabled or Disabled, employeeId filter; never a signing secret), trigger_fires (requires triggerId; status is the outcome, for example Accepted or BadSignature; payloads excluded)" },
+                        entityType = new { type = "string", description = EntityTypes },
                         maxResults = McpPagingSchema.MaxResults(),
                         skip = McpPagingSchema.Skip,
                         continuationToken = McpPagingSchema.ContinuationToken,
-                        order = new { type = "string", description = "Sort order: CreatedAscending, CreatedDescending (default)" },
-                        createdAfter = new { type = "string", description = "ISO 8601 timestamp: only return entities created after this time" },
-                        createdBefore = new { type = "string", description = "ISO 8601 timestamp: only return entities created before this time" },
-                        status = new { type = "string", description = "Filter by status (entity-specific: " + McpToolHelpers.EnumNames<MissionStatusEnum>().Replace(", ", "/") + " for missions, " + McpToolHelpers.EnumNames<VoyageStatusEnum>().Replace(", ", "/") + " for voyages, " + McpToolHelpers.EnumNames<CaptainStateEnum>().Replace(", ", "/") + " for captains, " + McpToolHelpers.EnumNames<MergeStatusEnum>().Replace(", ", "/") + " for merge queue, " + McpToolHelpers.EnumNames<VesselImportBatchStatusEnum>().Replace(", ", "/") + " for vessel_import_batch)" },
-                        search = new { type = "string", description = "Optional free-text search where supported (currently releases)" },
-                        fleetId = new { type = "string", description = "Filter by fleet ID (vessels)" },
-                        vesselId = new { type = "string", description = "Filter by vessel ID (missions, docks, conversations)" },
-                        captainId = new { type = "string", description = "Filter by captain ID (missions, events)" },
-                        voyageId = new { type = "string", description = "Filter by voyage ID (missions, events)" },
-                        missionId = new { type = "string", description = "Filter by mission ID; required for captain_selection_decision" },
-                        releaseId = new { type = "string", description = "Only those of one release (publish_intents, propagations and outward_posts)" },
-                        decisionId = new { type = "string", description = "Required decision ID for captain_selection_candidate" },
-                        employeeId = new { type = "string", description = "Employee whose revisions (employee_revisions), acts (agent_audit) or trials (trials) to list, or executive whose conversations to list" },
-                        parentEmployeeId = new { type = "string", description = "Return only the direct reports of this employee (employees only)" },
-                        duty = new { type = "string", @enum = Enum.GetNames<DutyEnum>(), description = "Filter by duty (employees and employee_templates)" },
-                        rootKind = new { type = "string", @enum = Enum.GetNames<LineageRootKindEnum>(), description = "What started the work (lineages only)" },
-                        rootEmployeeId = new { type = "string", description = "Executive the work runs under (lineages only)" },
-                        messageThreadId = new { type = "string", description = "Only the messages of this thread (mth_ prefix; messages only)" },
-                        rootLineageId = new { type = "string", description = "Only the lineages under this root (lineages), or the trips in them (guard_events)" },
-                        guard = new { type = "string", @enum = Enum.GetNames<GuardEnum>(), description = "The guard that tripped (guard_events only)" },
-                        lineageId = new { type = "string", description = "Only the wakes, the artifacts or the guard trips of this lineage (wakes, artifacts and guard_events only)" },
-                        subjectKind = new { type = "string", @enum = Enum.GetNames<FindingSubjectKindEnum>(), description = "What the finding is about (findings only)" },
-                        severity = new { type = "string", @enum = Enum.GetNames<HandoffFindingSeverityEnum>(), description = "Severity of the finding (findings only)" },
-                        scope = new { type = "string", @enum = Enum.GetNames<FreezeScopeEnum>(), description = "What the freeze or the budget covers (freezes and budgets only; a budget has no Server scope)" },
-                        scopeId = new { type = "string", description = "Employee or lineage the freeze or the budget is on (freezes and budgets only)" },
-                        standingOrderId = new { type = "string", description = "Only the wakes of this standing order (wakes only)" },
-                        outcome = new { type = "string", @enum = Enum.GetNames<WakeOutcomeEnum>(), description = "Only the wakes with this outcome (wakes only)" },
-                        source = new { type = "string", @enum = Enum.GetNames<WakeSourceEnum>().Concat(Enum.GetNames<EmployeeTemplateSourceEnum>()).ToArray(), description = "What started a wake (wakes: " + String.Join(", ", Enum.GetNames<WakeSourceEnum>()) + ") or where a template came from (employee_templates: " + String.Join(", ", Enum.GetNames<EmployeeTemplateSourceEnum>()) + ")" },
-                        action = new { type = "string", @enum = Enum.GetNames<StandingOrderActionEnum>(), description = "Only the orders with this action (standing_orders only)" },
-                        placedBy = new { type = "string", @enum = Enum.GetNames<FreezePlacerEnum>(), description = "Who placed it (freezes only)" },
-                        tenantId = new { type = "string", description = "Optional tenant override for captain_selection_candidate; requires global administrator" },
-                        eventType = new { type = "string", description = "Filter by event type string (events only)" },
-                        employee = new { type = "string", description = "Employee ID or name: return the missions this employee does (missions only)" },
-                        parentMissionId = new { type = "string", description = "Return the direct children of this logical mission (missions only)" },
-                        maxConcurrency = new { type = "integer", description = "Return only captains with exactly this many mission slots, for example 1 for serial captains (captains only)" },
-                        loginId = new { type = "string", description = "Return only captains bound to this runtime login (captains only)" },
-                        runtime = new { type = "string", description = "Return only runtime logins for this runtime (runtime_logins only): " + McpToolHelpers.EnumNames<AgentRuntimeEnum>() },
-                        harborId = new { type = "string", description = "Return only runtime logins on this Harbor (runtime_logins only)" },
-                        name = new { type = "string", description = "Return only runtime logins whose name contains this text (runtime_logins only)" },
-                        active = new { type = "boolean", description = "Return only active (true) or inactive (false) runtime logins (runtime_logins only)" },
-                        includeNotes = new { type = "boolean", description = "Include Notes on runtime_logins rows (default false; returns notesLength hint when false)" },
-                        includeUsage = new { type = "boolean", description = "Include each runtime_logins row's compact usage summary (usage: five-hour and weekly percent used, reset times, remaining percent, band, observedUtc, stale); default false" },
-                        sortBy = new { type = "string", @enum = Enum.GetNames<RuntimeLoginSortEnum>(), description = "Order runtime_logins rows by CreatedUtc (default), Name, LastVerifiedUtc, LoginExpiresUtc (unknown expiry last) or Usage (binding window percent used, unknown usage last); order sets the direction (runtime_logins only)" },
-                        rootsOnly = new { type = "boolean", description = "Return only top-level logical missions: no parent and not a later pipeline stage (missions only)" },
-                        waitingGate = new { type = "string", description = "Return only Pending missions currently waiting on this gate (missions only): " + McpToolHelpers.EnumNames<MissionWaitGateEnum>() },
-                        includeDescription = new { type = "boolean", description = "Add the full Description to mission/voyage rows (default false; returns descriptionLength hint when false). Rows stay scalar: use get_mission / voyage_status for the full model" },
-                        includeContext = new { type = "boolean", description = "Include ProjectContext and StyleGuide on vessels (default false; returns length hints when false)" },
-                        includeTestOutput = new { type = "boolean", description = "Include TestOutput on merge queue entries (default false; returns testOutputLength hint when false)" },
-                        includePayload = new { type = "boolean", description = "Include full Payload on events (default false; returns payloadLength hint when false)" },
-                        runId = new { type = "string", description = "Fleet action run ID (far_ prefix); required for fleet_action_run_target. For secret_uses, a mission or check run ID" },
-                        triggerId = new { type = "string", description = "Trigger ID (trg_ prefix); required for trigger_fires" },
-                        conversationId = new { type = "string", description = "Conversation ID (ath_ prefix): required for conversation_messages, conversation_tool_calls and proposals, a filter for cli_permission_requests and artifacts" },
-                        messageId = new { type = "string", description = "Message whose tool calls to return (conversation_tool_calls only)" },
-                        turnId = new { type = "string", description = "Running turn whose tool calls so far to return (conversation_tool_calls only)" },
-                        beforeSequence = new { type = "integer", description = "Return messages before this sequence number (conversation_messages only)" },
-                        objectiveId = new { type = "string", description = "Filter by objective (conversations only)" },
-                        sharedWithMe = new { type = "boolean", description = "Return the conversations other people shared in the offices you own or are a member of, instead of yours (conversations only)" },
-                        includeArchived = new { type = "boolean", description = "Include archived conversations (conversations only; default false)" },
-                        includeOutput = new { type = "boolean", description = "Include RenderedText, OutputText and ErrorText on fleet_action_run_target (default false; returns outputLength, errorLength and renderedLength hints when false)" },
-                        includeInactive = new { type = "boolean", description = "Include soft-deleted built-in actions for fleet_action (default false)" }
+                        order = new { type = "string", description = "CreatedAscending or CreatedDescending (default)" },
+                        createdAfter = new { type = "string", description = "ISO 8601 time" },
+                        createdBefore = new { type = "string", description = "ISO 8601 time" },
+                        status = new { type = "string", description = "Filter by status: " + McpToolHelpers.EnumNames<MissionStatusEnum>().Replace(", ", "/") + " for missions, " + McpToolHelpers.EnumNames<VoyageStatusEnum>().Replace(", ", "/") + " for voyages, " + McpToolHelpers.EnumNames<CaptainStateEnum>().Replace(", ", "/") + " for captains; elsewhere the states of the entity, such as Open or Active" },
+                        search = new { type = "string", description = "Words to find, where the collection has a search" },
+                        fleetId = new { type = "string" },
+                        vesselId = new { type = "string" },
+                        captainId = new { type = "string" },
+                        voyageId = new { type = "string" },
+                        missionId = new { type = "string" },
+                        releaseId = new { type = "string", description = "Of publish_intents, propagations, outward_posts" },
+                        decisionId = new { type = "string" },
+                        employeeId = new { type = "string", description = "Employee the rows belong to, or the executive of conversations" },
+                        parentEmployeeId = new { type = "string", description = "Only the direct reports of this one" },
+                        duty = new { type = "string", @enum = Enum.GetNames<DutyEnum>() },
+                        rootKind = new { type = "string", @enum = Enum.GetNames<LineageRootKindEnum>(), description = "What started the lineage" },
+                        rootEmployeeId = new { type = "string", description = "Executive a lineage runs under" },
+                        messageThreadId = new { type = "string" },
+                        rootLineageId = new { type = "string", description = "Lineages under this root, or their guard trips" },
+                        guard = new { type = "string", @enum = Enum.GetNames<GuardEnum>() },
+                        lineageId = new { type = "string" },
+                        subjectKind = new { type = "string", @enum = Enum.GetNames<FindingSubjectKindEnum>() },
+                        severity = new { type = "string", @enum = Enum.GetNames<HandoffFindingSeverityEnum>() },
+                        scope = new { type = "string", @enum = Enum.GetNames<FreezeScopeEnum>(), description = "Of freezes and budgets" },
+                        scopeId = new { type = "string", description = "Employee or lineage of a freeze or budget" },
+                        standingOrderId = new { type = "string" },
+                        outcome = new { type = "string", @enum = Enum.GetNames<WakeOutcomeEnum>(), description = "Of wakes" },
+                        source = new { type = "string", @enum = Enum.GetNames<WakeSourceEnum>().Concat(Enum.GetNames<EmployeeTemplateSourceEnum>()).ToArray(), description = "Of wakes or employee_templates" },
+                        action = new { type = "string", @enum = Enum.GetNames<StandingOrderActionEnum>(), description = "Of standing_orders" },
+                        placedBy = new { type = "string", @enum = Enum.GetNames<FreezePlacerEnum>(), description = "Who placed a freeze" },
+                        tenantId = new { type = "string", description = "captain_selection_candidate, global administrators only" },
+                        eventType = new { type = "string" },
+                        employee = new { type = "string", description = "ID or name: the missions it does" },
+                        parentMissionId = new { type = "string", description = "Only the children of this mission" },
+                        maxConcurrency = new { type = "integer", description = "Captains with exactly this many mission slots" },
+                        loginId = new { type = "string" },
+                        runtime = new { type = "string", description = "Runtime of runtime_logins: " + McpToolHelpers.EnumNames<AgentRuntimeEnum>() },
+                        harborId = new { type = "string" },
+                        name = new { type = "string", description = "Part of the name of a runtime login" },
+                        active = new { type = "boolean", description = "Runtime logins that are active, or not" },
+                        includeNotes = new { type = "boolean", description = "Notes of runtime_logins" },
+                        includeUsage = new { type = "boolean", description = "Usage of runtime_logins" },
+                        sortBy = new { type = "string", @enum = Enum.GetNames<RuntimeLoginSortEnum>(), description = "Order of runtime_logins; Usage is the percent used" },
+                        rootsOnly = new { type = "boolean", description = "Only missions without a parent that are not a later stage" },
+                        waitingGate = new { type = "string", description = "Pending missions that wait on this gate: " + McpToolHelpers.EnumNames<MissionWaitGateEnum>() },
+                        includeDescription = new { type = "boolean", description = "Descriptions of missions and voyages; otherwise their lengths" },
+                        includeContext = new { type = "boolean", description = "ProjectContext and StyleGuide of vessels" },
+                        includeTestOutput = new { type = "boolean", description = "TestOutput of merge_queue" },
+                        includePayload = new { type = "boolean", description = "Payload of events" },
+                        runId = new { type = "string", description = "A fleet action run (far_ prefix), or for secret_uses a mission or check run" },
+                        triggerId = new { type = "string" },
+                        conversationId = new { type = "string" },
+                        messageId = new { type = "string", description = "Message whose tool calls to list" },
+                        turnId = new { type = "string", description = "Running turn whose tool calls to list" },
+                        beforeSequence = new { type = "integer", description = "Conversation messages before this sequence number" },
+                        objectiveId = new { type = "string" },
+                        sharedWithMe = new { type = "boolean", description = "Conversations that others shared in your offices, instead of yours" },
+                        includeArchived = new { type = "boolean", description = "Archived conversations too" },
+                        includeOutput = new { type = "boolean", description = "Output texts of fleet_action_run_target; otherwise their lengths" },
+                        includeInactive = new { type = "boolean", description = "Deleted built-in fleet actions too" }
                     },
                     required = new[] { "entityType" }
                 },
@@ -146,6 +157,8 @@ namespace Armada.Server.Mcp.Tools
                     string entityType = (request.EntityType ?? "").ToLowerInvariant();
                     UnknownFilterNotice? unknown = McpEnumerateFilters.Check(entityType, args);
                     if (unknown != null) return (object)McpToolError.InvalidArgument(unknown.ToMessage(), UnknownFilterNotice.UnknownFilterCode);
+                    InvalidFilterNotice? invalid = McpEnumerateFilters.CheckValues(entityType, request);
+                    if (invalid != null) return (object)McpToolError.InvalidArgument(invalid.ToMessage(), InvalidFilterNotice.InvalidFilterCode);
                     EnumerationQuery query = request.ToEnumerationQuery();
                     // Scope owned (Category A) entities to the authenticated MCP caller. When the caller is a
                     // regular user this returns only their records; a tenant/global admin sees the tenant/system,

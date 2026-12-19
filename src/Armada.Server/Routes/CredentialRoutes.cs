@@ -219,7 +219,7 @@ namespace Armada.Server.Routes
 
         private static ApiErrorResponse NotFound(ApiRequest req)
         {
-            return Error(req, 404, ApiResultEnum.NotFound, "Not found");
+            return Error(req, 404, ApiResultEnum.NotFound, "Token not found. Check the id: a record you may not see gives the same answer.");
         }
 
         private static ApiErrorResponse BadBody(ApiRequest req)

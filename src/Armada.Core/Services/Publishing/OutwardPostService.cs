@@ -49,6 +49,8 @@ namespace Armada.Core.Services.Publishing
         private readonly ArmadaSettings _Settings;
         private readonly LoggingModule _Logging;
         private readonly AuthorityService _Authority;
+        private readonly DateTime _StartedUtc = DateTime.UtcNow;
+        private volatile bool _SettledInterrupted = false;
         private readonly GitHubOutwardPoster _Poster;
         private readonly SemaphoreSlim _Claim = new SemaphoreSlim(1, 1);
 
@@ -141,6 +143,11 @@ namespace Armada.Core.Services.Publishing
             {
                 send = OutwardSend.Unconfirmed("The call was cancelled.");
             }
+            catch (Exception e)
+            {
+                // It may have left before this went wrong, and a record that stays Sending would never say so.
+                send = OutwardSend.Unconfirmed(e.Message);
+            }
 
             post.State = send.State;
             post.Url = send.Url;
@@ -153,6 +160,20 @@ namespace Armada.Core.Services.Publishing
             PublishingTelemetry.RecordPost(post);
             _Logging.Info(_Header + "post " + post.Id + " to " + post.Channel + " " + post.Target + ": " + post.State);
             return PublishingOutcome<OutwardPost>.Ok(post, 201);
+        }
+
+        /// <summary>
+        /// Settle the posts that were being sent when the Admiral stopped: whether they arrived is not known. Does its work once.
+        /// </summary>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>How many were settled.</returns>
+        public async Task<int> SettleInterruptedAsync(CancellationToken token = default)
+        {
+            if (_SettledInterrupted) return 0;
+            int settled = await _Database.OutwardPosts.SettleInterruptedAsync(_StartedUtc, "Armada stopped while it sent this. Look at the place it was sent to before you send it again.", token).ConfigureAwait(false);
+            _SettledInterrupted = true;
+            if (settled > 0) _Logging.Warn(_Header + settled + " post(s) were being sent when Armada stopped; they are unconfirmed");
+            return settled;
         }
 
         /// <summary>

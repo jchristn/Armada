@@ -425,7 +425,7 @@ export default function Environments() {
             type="text"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder={t('Search by name, description, base URL, configuration source, or ID...')}
+            aria-label={t('Search by name, description, base URL, configuration source, or ID...')} placeholder={t('Search by name, description, base URL, configuration source, or ID...')}
             title={t('Filters the list to environments whose name, description, base URL, configuration source, or ID contains this text.')}
           />
           <select aria-label={t('All kinds')} title={t('Show only environments of this kind.')} value={kindFilter} onChange={(event) => setKindFilter(event.target.value as typeof kindFilter)}>

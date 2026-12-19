@@ -23,7 +23,7 @@ namespace Armada.Tui.Screens.Build
     /// <c>#</c> and <c>-</c>, and the bound captain count. The name and account columns are pinned so a narrow terminal
     /// drops host, then the captain count, then the usage bars and never truncates the account. Filters: search, harness, status. Row
     /// actions: Open, Verify, Sign-in commands, Edit, Set API key, Drain, View JSON, Copy ID, Delete (bound captains
-    /// return to the host default login). Refreshes on <c>login.changed</c>, <c>login.deleted</c>, and
+    /// return to the host default login). Refreshes on <c>login.changed</c> and
     /// <c>usage.snapshot</c>.
     /// </summary>
     public class RuntimeLoginsScreen : EntityListScreen<RuntimeLogin>
@@ -147,7 +147,7 @@ namespace Armada.Tui.Screens.Build
         /// <inheritdoc />
         protected override IEnumerable<string> LiveEvents
         {
-            get { return new[] { "login.changed", "login.deleted", "usage.snapshot" }; }
+            get { return new[] { "login.changed", "usage.snapshot" }; }
         }
 
         private string InactiveText(string status)

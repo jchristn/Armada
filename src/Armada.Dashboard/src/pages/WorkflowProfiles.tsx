@@ -21,6 +21,7 @@ import { useAutoRefresh } from '../lib/useAutoRefresh';
 import PageHeader from '../components/shared/PageHeader';
 import StatusBadge from '../components/shared/StatusBadge';
 import { buildWorkflowProfileDuplicatePayload } from '../lib/duplicates';
+import { duplicateDefaults } from '../lib/defaultProfiles';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
 
 
@@ -255,6 +256,17 @@ export default function WorkflowProfiles() {
     });
   }
 
+  // The server clears the default of the others when one is saved as the default.
+  async function keepDefault(profile: WorkflowProfile) {
+    try {
+      const updated = await updateWorkflowProfile(profile.id, profile);
+      pushToast('success', t('Workflow profile "{{name}}" saved.', { name: updated.name }));
+      await load();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : t('Save failed.'));
+    }
+  }
+
   async function handleDuplicate(profile: WorkflowProfile) {
     try {
       const created = await createWorkflowProfile(buildWorkflowProfileDuplicatePayload(profile));
@@ -303,8 +315,8 @@ export default function WorkflowProfiles() {
       ),
     },
     { key: 'visibility', label: t('Visibility'), headerTitle: t('Tenant-wide profiles are usable by everyone in the tenant and edited by admins; personal ones only by their owner.'), cellClassName: 'cell-nowrap', render: (profile) => <ScopeBadge scope={profile.ownershipScope} /> },
-    { key: 'capabilities', label: t('Capabilities'), headerTitle: t('How many check commands (lint, build, test, package, release and so on) the profile defines. Checks without a command cannot run.'), cellClassName: 'text-dim cell-nowrap', render: (profile) => <>{countProfileCapabilities(profile)} {t('commands')}</> },
-    { key: 'targets', label: t('Targets'), headerTitle: t('How many deployment environments (for example staging or production) have their own deploy, rollback and verify commands.'), cellClassName: 'text-dim cell-nowrap', render: (profile) => <>{profile.environments.length} {t('environments')}</> },
+    { key: 'capabilities', label: t('Capabilities'), headerTitle: t('How many check commands (lint, build, test, package, release and so on) the profile defines. Checks without a command cannot run.'), cellClassName: 'text-dim cell-nowrap', render: (profile) => t('{count, plural, one {# command} other {# commands}}', { count: countProfileCapabilities(profile) }) },
+    { key: 'targets', label: t('Targets'), headerTitle: t('How many deployment environments (for example staging or production) have their own deploy, rollback and verify commands.'), cellClassName: 'text-dim cell-nowrap', render: (profile) => t('{count, plural, one {# environment} other {# environments}}', { count: profile.environments.length }) },
     { key: 'status', label: t('Status'), headerTitle: t('Only active profiles are used. An inactive profile is never chosen, even when a vessel names it.'), cellClassName: 'cell-nowrap', render: (profile) => <StatusBadge status={profile.active ? 'Active' : 'Inactive'} /> },
     {
       key: 'lastUpdated', label: t('Last Updated'), headerTitle: t('When this profile was last changed. Among equally matching profiles, the newest wins after the default.'), cellClassName: 'text-dim cell-nowrap',
@@ -444,6 +456,13 @@ export default function WorkflowProfiles() {
         </div>
       )}
 
+      {duplicateDefaults(profiles).map(({ used, others }) => (
+        <div key={used.id} className="alert alert-warning" role="status">
+          <span>{t('More than one default workflow profile has the same scope: {{names}}. Armada uses {{name}}.', { names: [used, ...others].map((p) => p.name).join(', '), name: used.name })}</span>{' '}
+          {canEditProfile(used) && <button type="button" className="btn btn-sm" onClick={() => void keepDefault(used)}>{t('Keep only {{name}} as default', { name: used.name })}</button>}
+        </div>
+      ))}
+
       <div className="playbook-overview-grid">
         <div className="card playbook-overview-card" title={t('All workflow profiles you can see, active and inactive.')}>
           <span>{t('Total Profiles')}</span>
@@ -470,7 +489,7 @@ export default function WorkflowProfiles() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             title={t('Show only profiles whose name, description or ID contains this text.')}
-            placeholder={t('Search by name, description, or ID...')}
+            aria-label={t('Search by name, description, or ID...')} placeholder={t('Search by name, description, or ID...')}
           />
           <select aria-label={t('All scopes')} title={t('Show profiles of every scope, or only Global, Fleet or Vessel ones.')} value={scopeFilter} onChange={(event) => setScopeFilter(event.target.value as typeof scopeFilter)}>
             <option value="all">{t('All scopes')}</option>

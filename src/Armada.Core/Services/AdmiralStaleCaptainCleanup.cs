@@ -85,6 +85,11 @@ namespace Armada.Core.Services
 
                 if (processAlive) continue;
 
+                // The release, wakes and people start missions while the Admiral is still starting. One of those has no process for
+                // a moment, and it is this Admiral's own: nothing was interrupted. A launch that ended since the rows were read shows
+                // in the row now.
+                if (currentMission != null && await IsOwnLaunchAsync(currentMission, token).ConfigureAwait(false)) continue;
+
                 // RS-4.10: the Admiral can stop after an agent process started but before its id reached the captain and
                 // mission rows. The launch handler records the process id and exact start time first, so a process that
                 // outlived the Admiral is stopped here, before the mission resumes in that dock with a second agent.
@@ -132,8 +137,8 @@ namespace Armada.Core.Services
                 // Reset active missions back to Pending for re-dispatch
                 List<Mission> captainMissions = await _Database.Missions.EnumerateByCaptainAsync(captain.Id, token).ConfigureAwait(false);
                 List<Mission> activeMissions = captainMissions.Where(m =>
-                    m.Status == MissionStatusEnum.InProgress ||
-                    m.Status == MissionStatusEnum.Assigned).ToList();
+                    (m.Status == MissionStatusEnum.InProgress ||
+                    m.Status == MissionStatusEnum.Assigned) && !_Admiral.Missions.IsLaunchInFlight(m.Id)).ToList();
 
                 foreach (Mission mission in activeMissions)
                 {
@@ -193,6 +198,14 @@ namespace Armada.Core.Services
         #endregion
 
         #region Private-Methods
+
+        private async Task<bool> IsOwnLaunchAsync(Mission seen, CancellationToken token)
+        {
+            if (_Admiral.Missions.IsLaunchInFlight(seen.Id)) return true;
+            Mission? now = await _Database.Missions.ReadAsync(seen.Id, token).ConfigureAwait(false);
+            if (now == null || now.Status != seen.Status && now.Status != MissionStatusEnum.InProgress) return true;
+            return now.ProcessId.HasValue && now.ProcessId != seen.ProcessId;
+        }
 
         /// <summary>
         /// Stop an agent process an earlier Admiral run started but did not get to record on the captain.

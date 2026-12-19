@@ -142,7 +142,7 @@ namespace Armada.Client.Socket
         }
 
         /// <summary>
-        /// Build the socket URL for a REST base URL: http becomes ws and https becomes wss.
+        /// Build the socket URL for a REST base URL: http becomes ws and https becomes wss. A path prefix is kept.
         /// </summary>
         /// <param name="baseUrl">Admiral REST base URL.</param>
         /// <returns>The socket URI.</returns>
@@ -152,7 +152,7 @@ namespace Armada.Client.Socket
             if (!Uri.TryCreate((baseUrl ?? "").TrimEnd('/'), UriKind.Absolute, out Uri? parsed))
                 throw new ArgumentException("Base URL must be absolute: " + baseUrl, nameof(baseUrl));
             string scheme = parsed.Scheme == Uri.UriSchemeHttps ? "wss" : "ws";
-            return new Uri(scheme + "://" + parsed.Authority + "/ws");
+            return new Uri(scheme + "://" + parsed.Authority + parsed.AbsolutePath.TrimEnd('/') + "/ws");
         }
 
         /// <summary>

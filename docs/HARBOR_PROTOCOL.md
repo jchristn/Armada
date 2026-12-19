@@ -30,7 +30,7 @@ Every message carries an optional `correlationId` (tying a response to its reque
 ## Authentication
 
 The Harbor presents its credential as headers on the WebSocket upgrade, and the Admiral checks them when the first
-message arrives. That first message must be a `handshake`; anything else gets an `error` and the link closes.
+message arrives. That first message must be a `handshake`; anything else gets an `error` and the link closes. It must come within 15 seconds.
 
 - A credential is either `x-access-key: <token>` or an `Authorization` header. It must be a
   credential of the kind `Harbor` whose scope is the id in the handshake (`armada token create --kind harbor --harbor
@@ -41,7 +41,8 @@ message arrives. That first message must be a `handshake`; anything else gets an
   hostname, and the Harbor connects from loopback. The Harbor then registers with no owning user, in the tenant named
   by `x-tenant-guid` (if any). The `x-user-guid` header is never read: a user comes only from a validated credential,
   so a credential-less Harbor does not count as any user's Harbor for `requireHarborForLaunch`.
-- A refused Harbor receives `handshakeAck { accepted: false, reason }` and the link closes. A Harbor id already
+- A refused Harbor receives `handshakeAck { accepted: false, reason }` and the link closes. Where a credential is needed and
+  none is presented, a peer that sends no handshake gets that answer after 2 seconds. A Harbor id already
   registered to a different tenant or user is refused the same way.
 
 The credential is checked once per link; it is not re-validated while the link stays open. Use TLS (`wss://`) for
@@ -400,6 +401,10 @@ repository); the Harbor does not show such an exit as a failure. `kind` is `Rout
 behind a mission, dock, or checkout, which the Harbor collapses into one line per dock), `CheckRun` (a check run's
 command), or `Command` (a command an operator asked for, such as a fleet action or a Workspace command); check runs and
 commands get their own line. `label` is a short name for the line, such as the check's name.
+
+When the caller of a command cancels it or its time is up, the Admiral sends one more `git` message with the request's id in
+`cancelsRequestId`. The Harbor stops the command, or never starts it when it still waits for the one before it, and sends no
+answer. A Harbor of an earlier 2.0 build ignores the message.
 
 Harbor-side mission docks (only with a Harbor that advertises the `harbor-docks` capability):
 

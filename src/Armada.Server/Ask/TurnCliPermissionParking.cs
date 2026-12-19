@@ -59,7 +59,7 @@ namespace Armada.Server.Ask
         public async Task<bool> ResumeAsync(CliPermissionRequest request, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(request);
-            return IsAnswered(request) && await _Waker.WakeAsync(request.ConversationId!, Note(request), "cli-answer:" + request.Id, token).ConfigureAwait(false);
+            return IsAnswered(request) && await _Waker.WakeAsync(request.ConversationId!, Note(request), CliPermissionService.AnswerNoteKey + request.Id, token).ConfigureAwait(false);
         }
 
         /// <inheritdoc />

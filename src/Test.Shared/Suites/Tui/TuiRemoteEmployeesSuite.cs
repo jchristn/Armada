@@ -111,7 +111,7 @@ namespace Test.Shared.Suites.Tui
                 using TuiTestHost host = TuiEntityFixtures.Open(stub, "/employees/emp_remote", 160, 60);
                 AssertTrue(host.WaitForText("Signed, and the signature is verified."), "signature\n" + host.Screen());
                 TuiCase.Contains(host.Screen(), TuiOutsideFixtures.RemoteAddress, "address");
-                TuiCase.Contains(host.Screen(), "Takes work", "state");
+                TuiCase.Contains(host.Screen(), "Available", "state");
                 EmployeeScreen screen = TuiEntityFixtures.Screen<EmployeeScreen>(host);
                 AssertFalse(screen.VisibleActions().Contains("Accept the changed card"), "nothing to accept");
                 AssertFalse(screen.VisibleActions().Contains("Accept into the organization"), "accepted before");
@@ -170,7 +170,7 @@ namespace Test.Shared.Suites.Tui
                 StubHttpHandler stub = TuiOutsideFixtures.Server();
                 stub.Json("GET", "/api/v1/remote-employees/emp_remote", ArmadaJson.Serialize(record));
                 using TuiTestHost host = TuiEntityFixtures.Open(stub, "/employees/emp_remote", 160, 60);
-                AssertTrue(host.WaitForText("Waits to be accepted"), "draft\n" + host.Screen());
+                AssertTrue(host.WaitForText("Waiting to be accepted"), "draft\n" + host.Screen());
                 host.Press("a");
                 TuiOutsideFixtures.Form(host);
                 host.Press("ctrl+s");

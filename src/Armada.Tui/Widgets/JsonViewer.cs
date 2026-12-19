@@ -84,7 +84,7 @@ namespace Armada.Tui.Widgets
             {
                 using (JsonDocument doc = JsonDocument.Parse(json))
                 {
-                    return JsonSerializer.Serialize(doc, new JsonSerializerOptions { WriteIndented = true });
+                    return JsonSerializer.Serialize(doc, new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
                 }
             }
             catch (JsonException)

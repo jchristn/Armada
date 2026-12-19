@@ -62,7 +62,7 @@ namespace Armada.Tui.Screens.Admin
                 new ActionMenuItem("Edit", () => dialogs.Open(row, Refresh), "e"),
                 new ActionMenuItem("Send a test message", () => dialogs.Test(row, Refresh), "t"),
                 new ActionMenuItem(row.Active ? "Turn off" : "Turn on", () => dialogs.Switch(row, Refresh), "p"),
-                new ActionMenuItem("New signing secret", () => dialogs.Rotate(row, Refresh), "s"),
+                new ActionMenuItem("New signing secret", () => dialogs.Rotate(row, Refresh), "N"),
                 new ActionMenuItem("Delete", () => OnDeleteRow(row), "Del") { Destructive = true }
             };
             items.AddRange(base.RowMenu(row));
@@ -119,7 +119,7 @@ namespace Armada.Tui.Screens.Admin
                 Act("edit", "Edit", (d, e) => d.Open(e, Refresh), "e"),
                 Act("test", "Send a test message", (d, e) => d.Test(e, Refresh), "t"),
                 Act("switch", "Turn on or off", (d, e) => d.Switch(e, Refresh), "p"),
-                Act("rotate", "New signing secret", (d, e) => d.Rotate(e, Refresh), "s")
+                Act("rotate", "New signing secret", (d, e) => d.Rotate(e, Refresh), "N")
             };
         }
 

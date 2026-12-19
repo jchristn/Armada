@@ -11,7 +11,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for fleet add command.
     /// </summary>
-    public class FleetAddSettings : BaseSettings
+    public class FleetAddSettings : OutputSettings
     {
         /// <summary>
         /// Fleet name.

@@ -61,14 +61,16 @@ export default function ReleaseApprovalCard({ approvalId, vesselName, showReleas
 
   if (!approval) return readError ? <ErrorState message={readError} onRetry={() => void read()} /> : <LoadingState />;
   const withdrawal = approval.kind === 'Withdrawal';
+  const lost = approval.kind === 'LostPush';
+  const asksVersion = !withdrawal && !lost;
   const parts = approvalParts(approval);
   const open = approval.state === 'Open';
   const name = vesselName || approval.releaseId;
-  const version = withdrawal ? approval.currentVersion ?? '' : choice === OWN ? own.trim() : choice;
-  const summary = withdrawal ? t('Take back {{vessel}} {{version}}?', { vessel: name, version }) : t('Release {{vessel}} as {{version}}?', { vessel: name, version: version || '...' });
-  const versionProblem = withdrawal ? null : version ? versionError(version) : 'Type a version such as 1.4.0 or 2.0.0-rc.1.';
+  const version = !asksVersion ? approval.currentVersion ?? '' : choice === OWN ? own.trim() : choice;
+  const summary = lost ? t('Was the push of {{vessel}} {{version}} lost?', { vessel: name, version }) : withdrawal ? t('Take back {{vessel}} {{version}}?', { vessel: name, version }) : t('Release {{vessel}} as {{version}}?', { vessel: name, version: version || '...' });
+  const versionProblem = !asksVersion ? null : version ? versionError(version) : 'Type a version such as 1.4.0 or 2.0.0-rc.1.';
   const rehearsal = !!run?.dryRun;
-  const mustConfirm = !withdrawal && approval.firstRelease && !rehearsal;
+  const mustConfirm = asksVersion && approval.firstRelease && !rehearsal;
   const alternatives = parts.alternatives.some((line) => line.label === approval.proposedVersion) || !approval.proposedVersion ? parts.alternatives
     : [{ approvalId: approval.id, ordinal: -1, kind: 'Alternative' as const, label: approval.proposedVersion, detail: approval.reason, reference: null }, ...parts.alternatives];
 
@@ -91,10 +93,10 @@ export default function ReleaseApprovalCard({ approvalId, vesselName, showReleas
 
   const facts: ApprovalFact[] = [];
   if (approval.requestedByEmployeeId) facts.push({ key: 'asker', label: t('Asked by'), value: <EmployeeRef name={asker ?? approval.requestedByEmployeeId} id={approval.requestedByEmployeeId} /> });
-  if (!withdrawal) facts.push({ key: 'now', label: t('Released last'), value: approval.currentVersion ?? t('Nothing yet. This is the first release.') });
-  if (approval.reason) facts.push({ key: 'why', label: withdrawal ? t('Why') : t('Why this number'), value: approval.reason });
+  if (asksVersion) facts.push({ key: 'now', label: t('Released last'), value: approval.currentVersion ?? t('Nothing yet. This is the first release.') });
+  if (approval.reason) facts.push({ key: 'why', label: asksVersion ? t('Why this number') : t('Why'), value: approval.reason });
   facts.push({
-    key: 'where', label: withdrawal ? t('What happens') : t('Where it goes'),
+    key: 'where', label: lost ? t('Where it may be published') : withdrawal ? t('What happens') : t('Where it goes'),
     value: withdrawal ? (
       <ul className="plain-list">{parts.packages.map((line) => {
         const kind = registries?.find((registry) => registry.id === line.reference)?.kind;
@@ -103,19 +105,19 @@ export default function ReleaseApprovalCard({ approvalId, vesselName, showReleas
     ) : <PackageTargets packages={parts.packages} registries={registries} />,
   });
   if (parts.files.length > 0) facts.push({ key: 'files', label: t('Files that change'), value: <code>{parts.files.map((line) => line.label).join(', ')}</code> });
-  if (approval.commitHash) facts.push({ key: 'commit', label: t('Commit'), value: <><code>{approval.commitHash.slice(0, 12)}</code> {!withdrawal && <span className="text-dim">{t('Your answer is for this commit. When more lands before it starts, you are asked again.')}</span>}</> });
+  if (approval.commitHash) facts.push({ key: 'commit', label: t('Commit'), value: <><code>{approval.commitHash.slice(0, 12)}</code> {asksVersion && <span className="text-dim">{t('Your answer is for this commit. When more lands before it starts, you are asked again.')}</span>}</> });
   if (showRelease) facts.push({ key: 'release', label: t('Release'), value: <Link to={`${releaseHref(approval.releaseId)}?approval=${encodeURIComponent(approval.id)}`}>{t('Open the release')}</Link> });
   const badge = APPROVAL_STATE_BADGE[approval.state];
   const changes = [...parts.breaking, ...parts.features, ...parts.fixes, ...parts.others].map((line) => ({ kind: line.kind, subject: line.label, commitHash: line.reference ?? '' }));
 
   return (
-    <ApprovalFrame name={summary} label={withdrawal ? t('Withdrawal to approve') : t('Release to approve')} status={open ? 'pending' : approval.state === 'Approved' ? 'executed' : approval.state === 'Rejected' ? 'rejected' : 'stale'} statusLabel={t(badge.text)} pending={open}>
+    <ApprovalFrame name={summary} label={lost ? t('Lost push to decide') : withdrawal ? t('Withdrawal to approve') : t('Release to approve')} status={open ? 'pending' : approval.state === 'Approved' ? 'executed' : approval.state === 'Rejected' ? 'rejected' : 'stale'} statusLabel={t(badge.text)} pending={open}>
       <div className="release-approval">
       <p id={`${id}-summary`} className="ask-confirm-summary release-approval-title">{summary}</p>
       {rehearsal && <p className="alert alert-info" role="note">{t('This is a dry run. It builds and checks, publishes nothing and makes no tag.')}</p>}
       {approval.state === 'Stale' && <p className="alert alert-info" role="note">{t('More changes landed, so this question is out of date. The new one waits beside it.')}</p>}
       <ApprovalFacts facts={facts} />
-      {!withdrawal && open && (
+      {asksVersion && open && (
         <fieldset className="form-fieldset release-versions" disabled={busy}>
           <legend>{t('Which version')}</legend>
           {alternatives.map((line) => (
@@ -129,24 +131,26 @@ export default function ReleaseApprovalCard({ approvalId, vesselName, showReleas
           {choice === OWN && own && versionProblem && <span className="form-error">{t(versionProblem)}</span>}
         </fieldset>
       )}
-      {!withdrawal && (
+      {asksVersion && (
         <details className="ask-confirm-details" open={open && (parts.breaking.length > 0 || changes.length <= 12)}>
           <summary>{t('{count, plural, one {# change since the last release} other {# changes since the last release}}', { count: changes.length + parts.unlisted })}{parts.breaking.length > 0 && ` (${t('{count, plural, one {# breaks callers} other {# break callers}}', { count: parts.breaking.length })})`}</summary>
           <ReleaseChanges changes={changes} unlisted={parts.unlisted} />
         </details>
       )}
       {open && withdrawal && <div className="alert alert-warning release-permanence" role="note"><strong>{t('What cannot be undone')}</strong> <p>{t('It hides the version from new installs. Whoever has it keeps it, and at most registries the number cannot be used again.')}</p></div>}
-      {open && !withdrawal && !rehearsal && <PermanenceNote registries={registries} packages={parts.packages} firstRelease={approval.firstRelease} fallback={approval.permanenceNote} />}
+      {open && lost && <div className="alert alert-warning release-permanence" role="note">{t('The release ends as failed. The version may be published, so Armada does not push it again. If the Harbor comes back, Armada corrects the record and pushes nothing.')}</div>}
+      {open && lost && <label className="form-field"><span>{t('Why the push is lost')}</span><textarea rows={2} value={comment} onChange={(event) => setComment(event.target.value)} disabled={busy} /></label>}
+      {open && asksVersion && !rehearsal && <PermanenceNote registries={registries} packages={parts.packages} firstRelease={approval.firstRelease} fallback={approval.permanenceNote} />}
       {open && mustConfirm && <label className="checkbox-row"><input type="checkbox" checked={understood} onChange={(event) => setUnderstood(event.target.checked)} disabled={busy} /> <span>{t('I have read what this release does and what cannot be undone.')}</span></label>}
       {error && <div className="alert alert-error" role="alert">{error}</div>}
       {open && (
         <div className="cli-perm-actions">
-          <button type="button" className={`btn btn-sm ${withdrawal ? 'btn-danger' : 'btn-primary'}`} aria-describedby={`${id}-summary`} disabled={busy || !!versionProblem || (mustConfirm && !understood)}
-            onClick={() => void answer(() => approveRelease(approval.id, withdrawal ? {} : { version }))}
-            title={withdrawal ? undefined : rehearsal ? t('The dry run goes on with this number.') : t('Armada builds this version, another employee checks it, and then it is published. Nobody asks you again.')}>
-            {busy && !rejecting ? t('Working...') : withdrawal ? t('Take it back') : rehearsal ? t('Go on with {{version}}', { version: version || '...' }) : t('Approve {{version}} and publish', { version: version || '...' })}
+          <button type="button" className={`btn btn-sm ${asksVersion ? 'btn-primary' : 'btn-danger'}`} aria-describedby={`${id}-summary`} disabled={busy || !!versionProblem || (mustConfirm && !understood) || (lost && !comment.trim())}
+            onClick={() => void answer(() => approveRelease(approval.id, lost ? { comment: comment.trim() } : withdrawal ? {} : { version }))}
+            title={!asksVersion ? undefined : rehearsal ? t('The dry run goes on with this number.') : t('Armada builds this version, another employee checks it, and then it is published. Nobody asks you again.')}>
+            {busy && !rejecting ? t('Working...') : lost ? t('Declare the push lost') : withdrawal ? t('Take it back') : rehearsal ? t('Go on with {{version}}', { version: version || '...' }) : t('Approve {{version}} and publish', { version: version || '...' })}
           </button>
-          <button type="button" className="btn btn-sm" aria-describedby={`${id}-summary`} disabled={busy} onClick={() => setRejecting(true)}>{withdrawal ? t('Leave it published') : t('Do not release')}</button>
+          {!lost && <button type="button" className="btn btn-sm" aria-describedby={`${id}-summary`} disabled={busy} onClick={() => setRejecting(true)}>{withdrawal ? t('Leave it published') : t('Do not release')}</button>}
           <SnoozeButton itemId={approval.id} describedBy={`${id}-summary`} disabled={busy} onSnoozed={onSnoozed ? () => onSnoozed() : undefined} />
         </div>
       )}

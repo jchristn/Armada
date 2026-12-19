@@ -40,7 +40,7 @@ namespace Armada.Helm.Rendering
 
         internal static void Write(ReleaseApproval card)
         {
-            AnsiConsole.MarkupLine(card.Kind == ReleaseApprovalKindEnum.Withdrawal ? "[bold]Withdraw " + Markup.Escape(card.CurrentVersion ?? "-") + "?[/]" : "[bold]Release[/] " + Markup.Escape((card.CurrentVersion ?? "first") + " -> " + (card.ProposedVersion ?? "-")));
+            AnsiConsole.MarkupLine(card.Kind == ReleaseApprovalKindEnum.LostPush ? "[bold]Was the push of " + Markup.Escape(card.CurrentVersion ?? "-") + " lost?[/]" : card.Kind == ReleaseApprovalKindEnum.Withdrawal ? "[bold]Withdraw " + Markup.Escape(card.CurrentVersion ?? "-") + "?[/]" : "[bold]Release[/] " + Markup.Escape((card.CurrentVersion ?? "first") + " -> " + (card.ProposedVersion ?? "-")));
             if (!String.IsNullOrWhiteSpace(card.Reason)) AnsiConsole.MarkupLine(Markup.Escape(card.Reason));
             foreach (ReleaseApprovalLine line in card.Lines) AnsiConsole.MarkupLine("  " + PublishingText.Lines(line.Kind).PadRight(19) + Markup.Escape(line.Label + (line.Detail == null ? "" : " (" + line.Detail + ")")));
             if (!String.IsNullOrWhiteSpace(card.PermanenceNote)) AnsiConsole.MarkupLine("[gold1]" + Markup.Escape(card.PermanenceNote) + "[/]");

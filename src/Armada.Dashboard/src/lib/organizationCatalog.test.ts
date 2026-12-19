@@ -38,7 +38,7 @@ describe('Organization i18n catalog', () => {
   const all = keys();
 
   it('finds the strings of every screen', () => {
-    expect(all).toContain('Move {{name}} to...');
+    expect(all).toContain('Move to...');
     expect(all).toContain('Add from library');
     expect(all).toContain('The card as JSON');
     expect(all).toContain('What it could pass down');

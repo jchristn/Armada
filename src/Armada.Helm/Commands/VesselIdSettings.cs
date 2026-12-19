@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for the vessel commands that take one vessel (name or id).
     /// </summary>
-    public class VesselIdSettings : BaseSettings
+    public class VesselIdSettings : OutputSettings
     {
         /// <summary>
         /// Vessel name or id.

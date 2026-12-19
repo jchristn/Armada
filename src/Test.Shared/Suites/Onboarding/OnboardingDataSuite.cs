@@ -73,6 +73,10 @@ namespace Test.Shared.Suites.Onboarding
                 DeletionRequest failed = (await h.Database.DeletionRequests.ReadLatestByAccountAsync(account.Id).ConfigureAwait(false))!;
                 AssertEqual(1, failed.Attempts, "attempt counted");
                 h.Admiral.PurgeStatus = 0;
+                h.Payments.FailCancel = true;
+                AssertEqual(0, await h.Services.Data.RunPurgeAsync().ConfigureAwait(false), "a customer who is still billed is not deleted yet");
+                AssertContains("could not be cancelled", (await h.Database.DeletionRequests.ReadLatestByAccountAsync(account.Id).ConfigureAwait(false))!.LastError ?? "");
+                h.Payments.FailCancel = false;
                 AssertEqual(1, await h.Services.Data.RunPurgeAsync().ConfigureAwait(false), "purged");
 
                 account = (await h.Database.Accounts.ReadAsync(account.Id).ConfigureAwait(false))!;

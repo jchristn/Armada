@@ -303,9 +303,9 @@ may call it, scopes what it returns to the caller's tenant, counts the call agai
 request history with the address of the socket's client. A command that the caller may not run answers `command.error` with
 `code` `Forbidden`.
 
-Compared with 1.8.0: commands no longer need a global administrator, and a reply is the reply of the route. Deletes
+Compared with 1.x: commands no longer need a global administrator, and a reply is the reply of the route. Deletes
 (`delete_fleet`, `cancel_merge` and others) therefore have `statusCode` `204` and `data` `null` in place of a status object, a
-refusal carries the route's category (`BadRequest` where 1.8.0 often said `InvalidArgument`), and a rule that only REST or
+refusal carries the route's category (`BadRequest` where 1.x often said `InvalidArgument`), and a rule that only REST or
 only the socket had is now REST's: `delete_vessel` removes the vessel's missions and no longer lists
 warnings, a new captain belongs to the caller, and
 `transition_mission_status` lets an operator complete a read-only mission at a review gate.
@@ -1507,13 +1507,14 @@ event is about.
 
 <!-- BEGIN GENERATED: events (scripts/common/generate-api-surface.sh) -->
 
-107 events.
+113 events.
 
 | Event | Fields of `data` |
 |---|---|
 | `account.changed_from_outside` | `ArmadaEvent` |
 | `approval-needed` | `entityType`, `entityId`, `missionId`, `title`, `status`, `vesselId`, `voyageId`, `reviewRequestedUtc` |
 | `artifact.created` | `ArmadaEvent` |
+| `authority.changed` | `id`, `employeeId` |
 | `blackbox.analyzed` | `BlackBoxAnalyzedPayload` |
 | `blackbox.capture_failed` | `BlackBoxCaptureFailedPayload` |
 | `blackbox.captured` | `BlackBoxCapturedPayload` |
@@ -1522,6 +1523,7 @@ event is about.
 | `blackbox.recovery_run` | `BlackBoxRecoveryRunPayload` |
 | `blackbox.resolved` | `BlackBoxResolvedPayload` |
 | `blackbox.storage_fallback` | `BlackBoxStorageFallbackPayload` |
+| `budget.changed` | `id`, `employeeId` |
 | `captain-selection.changed` | `missionId`, `voyageId`, `decisionId`, `outcome` |
 | `captain.batch_deleted` | [Generic](#generic-events) |
 | `captain.changed` | `id`, `name`, `state`, `loginId` |
@@ -1594,9 +1596,12 @@ event is about.
 | `mission.waiting_long` | [Generic](#generic-events) |
 | `mission.work_produced` | [Generic](#generic-events) |
 | `objective.changed` | `Objective` |
+| `outward.changed` | `id`, `employeeId` |
 | `peer.changed` | `id`, `change`, `peerState`, `agentState` |
 | `plan.fit` | `ArmadaEvent` |
+| `propagation.changed` | `id`, `employeeId` |
 | `proposal.changed` | `conversationId`, `proposal` |
+| `registry.changed` | `id`, `employeeId` |
 | `release.approval` | `id`, `entityType`, `message`, `vesselId`, `employeeId`, `missionId`, `lineageId` |
 | `release.intent` | `id`, `entityType`, `message`, `vesselId`, `employeeId`, `missionId`, `lineageId` |
 | `release.progress` | `id`, `entityType`, `message`, `vesselId`, `employeeId`, `missionId`, `lineageId` |
@@ -1615,6 +1620,7 @@ event is about.
 | `usage.snapshot` | `tenantId`, `snapshotId`, `hostId`, `runtime`, `provider`, `captainIds`, `capturedUtc`, `status` |
 | `vessel.batch_deleted` | [Generic](#generic-events) |
 | `voyage.batch_deleted` | [Generic](#generic-events) |
+| `voyage.blockers_changed` | `VoyageBlockersChange` |
 | `voyage.changed` | `id`, `title`, `status` |
 | `voyage.deleted` | [Generic](#generic-events) |
 | `wake.changed` | `id`, `standingOrderId`, `employeeId`, `state`, `outcome`, `orderState` |
@@ -1644,7 +1650,7 @@ as written there. A list value in a query string is sent joined by commas. A pat
 slash. A missing or unusable path value answers `InvalidArgument` and calls nothing. A `POST`, `PUT` or `PATCH` without
 `data` sends `{}`.
 
-These fields of 1.8.0 still work where the reference names them: `status`, `captainId`, `lines` and `offset`.
+These fields of 1.x still work where the reference names them: `status`, `captainId`, `lines` and `offset`.
 
 `data` in a reply is the route's reply with camelCase names. The keys of maps are left as they are. A route that answers text,
 such as `blackbox.brief`, gives a string; a route that answers nothing gives `null`.

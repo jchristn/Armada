@@ -12,6 +12,8 @@ namespace Armada.Tui.Screens.Publishing
 
         internal ReleaseWorkflow? Workflow { get; set; } = null;
 
+        internal string? LostPushId { get; set; } = null;
+
         internal List<PublishIntent> Intents { get; set; } = new List<PublishIntent>();
 
         internal List<Propagation> Dependents { get; set; } = new List<Propagation>();

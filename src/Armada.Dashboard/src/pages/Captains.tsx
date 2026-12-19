@@ -650,7 +650,7 @@ export default function Captains() {
               <input aria-label={t('Maximum concurrent missions')} type="number" min="1" max="256" step="1" value={form.maxConcurrency ?? ''}
                 placeholder={form.runtime === 'ApiEndpoint' || form.runtime === 'Mux' ? '4' : '1'}
                 onChange={event => setForm({ ...form, maxConcurrency: event.target.value })}
-                title={t('Most missions this captain can run at once. Blank uses the server default on create. Lowering the limit leaves running missions alone. Planning sessions remain exclusive.')} />
+                title={t('Most missions this captain can run at once. Blank uses the server default on create. Lowering the limit leaves running missions alone.')} />
             </label>
             <label className="checkbox-row captain-active-field">
               <input type="checkbox" checked={form.active ?? true} onChange={e => setForm({ ...form, active: e.target.checked })} />

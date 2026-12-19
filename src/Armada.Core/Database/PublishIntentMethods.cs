@@ -114,6 +114,29 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public Task<bool> TryFreeLostAsync(string id, int attempts, string reason, CancellationToken token = default)
+        {
+            return ChangeAsync("state = 'Abandoned', claim_key = NULL, push_started_utc = NULL, reason = @reason", "state = 'Pushed' AND pushed_utc IS NULL AND push_started_utc IS NOT NULL AND attempts = @attempts", id, cmd =>
+            {
+                _Sql.Add(cmd, "@reason", reason);
+                _Sql.Add(cmd, "@attempts", attempts);
+            }, token);
+        }
+
+        /// <inheritdoc />
+        public async Task<List<PublishIntent>> EnumerateLostAsync(IReadOnlyCollection<string> harborIds, int limit, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(harborIds);
+            if (harborIds.Count == 0) return new List<PublishIntent>();
+            List<string> ids = harborIds.ToList();
+            string names = String.Join(", ", ids.Select((id, i) => "@harbor" + i));
+            return await SelectAsync("WHERE state = 'Pushed' AND push_started_utc IS NOT NULL AND pushed_utc IS NULL AND release_id IN (SELECT release_id FROM " + ReleaseRunsSchema.Table + " WHERE harbor_id IN (" + names + ")) ORDER BY last_update_utc, id" + _Sql.Page(0, limit), cmd =>
+            {
+                for (int i = 0; i < ids.Count; i++) _Sql.Add(cmd, "@harbor" + i, ids[i]);
+            }, token).ConfigureAwait(false);
+        }
+
+        /// <inheritdoc />
         public async Task SavePartsAsync(string id, List<PublishIntentPart> parts, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(id)) throw new ArgumentNullException(nameof(id));

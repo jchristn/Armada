@@ -243,7 +243,7 @@ namespace Test.Shared.Suites.E2E
                 using (McpToolClient client = CreateClient(_TenantA!))
                 {
                     await client.InitializeAsync().ConfigureAwait(false);
-                    List<McpRemoteTool> tools = await client.ListToolsAsync().ConfigureAwait(false);
+                    List<McpRemoteTool> tools = await client.ListEveryToolAsync().ConfigureAwait(false);
                     foreach (McpRemoteTool tool in tools.Where(t => IsOwnerReadControl(t.Name)))
                     {
                         string? args = BuildArguments(tool, out List<string> unmapped, out bool usesId);
@@ -286,7 +286,7 @@ namespace Test.Shared.Suites.E2E
                 using (McpToolClient client = CreateClient(_TenantB!))
                 {
                     await client.InitializeAsync().ConfigureAwait(false);
-                    List<McpRemoteTool> tools = await client.ListToolsAsync().ConfigureAwait(false);
+                    List<McpRemoteTool> tools = await client.ListEveryToolAsync().ConfigureAwait(false);
                     AssertTrue(tools.Count > 100, "expected the full tool catalog, got " + tools.Count);
 
                     foreach (McpRemoteTool tool in tools.OrderBy(t => t.Name, StringComparer.Ordinal))
@@ -354,7 +354,7 @@ namespace Test.Shared.Suites.E2E
 
                         // Every tool of the person, not only the few the run is shown: a run can call a name it was never told.
                         await person.InitializeAsync().ConfigureAwait(false);
-                        foreach (McpRemoteTool tool in (await person.ListToolsAsync().ConfigureAwait(false)).OrderBy(t => t.Name, StringComparer.Ordinal))
+                        foreach (McpRemoteTool tool in (await person.ListEveryToolAsync().ConfigureAwait(false)).OrderBy(t => t.Name, StringComparer.Ordinal))
                         {
                             string? args = BuildArguments(tool, out List<string> unmapped, out bool usesId);
                             if (args == null || !usesId || _UnseededIdTools.ContainsKey(tool.Name)) continue;

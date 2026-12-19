@@ -665,7 +665,7 @@ export default function ObjectiveDetail() {
             </button>
           )}
           {!createMode && objective && (
-            <button className="btn btn-sm" onClick={() => navigate(`/activity?source=history&objectiveId=${encodeURIComponent(objective.id)}`)} title={t('Open History filtered to this item: every planning session, mission, release and other event linked to it.')}>
+            <button className="btn btn-sm" onClick={() => navigate(`/activity?source=history&objectiveId=${encodeURIComponent(objective.id)}`)} title={t('Open History filtered to this item: every mission, release and other event linked to it.')}>
               {t('History')}
             </button>
           )}

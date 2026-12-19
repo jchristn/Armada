@@ -35,12 +35,12 @@ namespace Test.Shared.Suites.Client
 
             cases.Add(Case("voyage_approval_options", "SDK persists per-run approval choices on bare voyages and rejects invalid countdowns", async (c, fx) =>
             {
-                Voyage voyage = (await c.Voyages.CreateAsync(new VoyageCreateRequest { Title = "Approval contract " + ClientContract.Suffix(), ApprovalOptions = new RunApprovalOptions { ApproveAll = true, TimeoutSeconds = 45, TimeoutDecision = ApprovalTimeoutDecisionEnum.Approve } }))!;
+                Voyage voyage = (await c.Voyages.CreateAsync(new VoyageCreateRequest { Title = "Approval contract " + ClientContract.Suffix(), Draft = true, ApprovalOptions = new RunApprovalOptions { ApproveAll = true, TimeoutSeconds = 45, TimeoutDecision = ApprovalTimeoutDecisionEnum.Approve } }))!;
                 Voyage detail = (await c.Voyages.GetDetailAsync(voyage.Id))!.Voyage!;
                 AssertTrue(detail.ApprovalOptions!.ApproveAll);
                 AssertEqual(45, detail.ApprovalOptions.TimeoutSeconds);
                 AssertEqual(ApprovalTimeoutDecisionEnum.Approve, detail.ApprovalOptions.TimeoutDecision);
-                await AssertThrowsAsync<ArmadaApiException>(() => c.Voyages.CreateAsync(new VoyageCreateRequest { Title = "Bad countdown", ApprovalOptions = new RunApprovalOptions { TimeoutSeconds = 1 } }));
+                await AssertThrowsAsync<ArmadaApiException>(() => c.Voyages.CreateAsync(new VoyageCreateRequest { Title = "Bad countdown", Draft = true, ApprovalOptions = new RunApprovalOptions { TimeoutSeconds = 1 } }));
             }));
 
             cases.Add(Case("employees_pipelines_prompts", "Employee, pipeline, and prompt template create, get, update, reset, delete", async (c, fx) =>

@@ -31,10 +31,10 @@ namespace Armada.Core.Services
         public const int BuiltInToolSchemaTokens = 3000;
 
         /// <summary>
-        /// Estimated schema tokens of one scoped Armada MCP tool (measured at 3.2 characters per token: Judge 5 tools
-        /// about 1,045 tokens, Recorder 9 tools about 2,235).
+        /// Estimated schema tokens of one scoped Armada MCP tool, measured at 3.2 characters per token over the lists of a
+        /// builder and a judge (E2E.ToolListBudgets keeps it true).
         /// </summary>
-        public const int ArmadaToolSchemaTokens = 200;
+        public const int ArmadaToolSchemaTokens = 350;
 
         /// <summary>
         /// Tools every employee is shown: the stage's handoff artifact, the memory search, the mission's own status, the

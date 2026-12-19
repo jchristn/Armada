@@ -7,6 +7,7 @@ namespace Armada.Tui.Screens.Publishing
     using Armada.Client;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Releases;
     using Armada.Tui.Modals;
     using Armada.Tui.Screens.Entities;
     using Armada.Tui.Screens.Kit;
@@ -85,6 +86,7 @@ namespace Armada.Tui.Screens.Publishing
         public FormModal Approve(ReleaseApproval card, Action? answered = null, bool dryRun = false)
         {
             ArgumentNullException.ThrowIfNull(card);
+            if (card.Kind == ReleaseApprovalKindEnum.LostPush) return DeclareLost(card, answered);
             bool withdraw = card.Kind == ReleaseApprovalKindEnum.Withdrawal;
             string current = card.CurrentVersion ?? "";
             string proposed = (withdraw ? card.CurrentVersion : card.ProposedVersion) ?? "";
@@ -138,6 +140,45 @@ namespace Armada.Tui.Screens.Publishing
         }
 
         /// <summary>
+        /// Declare a push lost that nobody can confirm: a reason, and the release ends.
+        /// </summary>
+        /// <param name="card">Question.</param>
+        /// <param name="answered">Called after an answer, or null.</param>
+        /// <returns>The form.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="card"/> is null.</exception>
+        public FormModal DeclareLost(ReleaseApproval card, Action? answered = null)
+        {
+            ArgumentNullException.ThrowIfNull(card);
+            FormFields fields = new FormFields(_Context);
+            InputField why = fields.Line("Why the push is lost", "");
+            ReleaseApproval? closed = null;
+            bool moved = false;
+            FormModal modal = fields.Dialog("Declare the push lost", "Declare the push lost", _Context.Loc.T(ReleaseApprovalService.LostPushNote));
+            modal.SubmitAsync = async () =>
+            {
+                string? reason = EntityUi.Blank(why.Value);
+                if (reason == null) return "Say why the push is lost.";
+                try
+                {
+                    closed = await _Context.Client.ReleaseApprovals.ApproveAsync(card.Id, new ReleaseAnswerRequest { Approve = true, Comment = reason }).ConfigureAwait(false);
+                    return null;
+                }
+                catch (ArmadaApiException ex) when (ex.StatusCode == 409)
+                {
+                    moved = true;
+                    return ex.Message;
+                }
+            };
+            _Context.Modals.Show(modal, result =>
+            {
+                bool yes = result is bool ok && ok;
+                if (yes) ScreenOps.Toast(_Context, NotificationSeverityEnum.Info, closed?.State == ReleaseApprovalStateEnum.Closed ? "The registry holds the version, so the release goes on." : "The push was declared lost. The release ended.");
+                if (yes || moved) answered?.Invoke();
+            });
+            return modal;
+        }
+
+        /// <summary>
         /// Reject: an optional reason, and nothing is published or withdrawn.
         /// </summary>
         /// <param name="card">Question.</param>
@@ -177,9 +218,10 @@ namespace Armada.Tui.Screens.Publishing
             ArgumentNullException.ThrowIfNull(card);
             LinkDetailView view = new LinkDetailView();
             bool withdraw = card.Kind == ReleaseApprovalKindEnum.Withdrawal;
-            view.Row("Version", withdraw ? EntityUi.Dash(card.CurrentVersion) : (card.CurrentVersion ?? _Context.Loc.T("No release yet")) + " -> " + card.ProposedVersion);
-            view.Row("What cannot be undone", Forever(card, withdraw), t => t.Warning);
-            view.Row(withdraw ? "Why" : "Why this number", EntityUi.Dash(card.Reason));
+            bool lost = card.Kind == ReleaseApprovalKindEnum.LostPush;
+            view.Row("Version", withdraw || lost ? EntityUi.Dash(card.CurrentVersion) : (card.CurrentVersion ?? _Context.Loc.T("No release yet")) + " -> " + card.ProposedVersion);
+            view.Row(lost ? "What happens" : "What cannot be undone", Forever(card, withdraw || lost), t => t.Warning);
+            view.Row(withdraw || lost ? "Why" : "Why this number", EntityUi.Dash(card.Reason));
             view.Row("Asked by", _Context.Names.Employee(card.RequestedByEmployeeId) ?? _Context.Names.Person(card.RequestedByUserId) ?? "-");
             view.Row("State", _Context.Loc.T(State(card.State)));
             if (!String.IsNullOrEmpty(card.CommitHash)) view.Row("Commit", PublishingText.Short(card.CommitHash), t => t.Code);
@@ -199,7 +241,7 @@ namespace Armada.Tui.Screens.Publishing
 
             view.Section("Details");
             view.Row("ID", card.Id, t => t.Code);
-            return ScreenOps.ShowViewer(_Context, _Context.Loc.T(withdraw ? "Withdraw a release" : "Release approval") + ": " + (withdraw ? card.CurrentVersion : card.ProposedVersion), view, card.Id, "ID");
+            return ScreenOps.ShowViewer(_Context, _Context.Loc.T(lost ? "Lost push to decide" : withdraw ? "Withdraw a release" : "Release approval") + ": " + (withdraw || lost ? card.CurrentVersion : card.ProposedVersion), view, card.Id, "ID");
         }
 
         #endregion

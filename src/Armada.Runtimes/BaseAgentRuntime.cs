@@ -647,11 +647,7 @@ namespace Armada.Runtimes
                     catch (Exception ex) { _Logging.Warn(_Header + "error in OnProcessExited handler for process " + processId + ": " + ex.ToString()); }
 
                     // A per-launch scoped config holds a session token; remove it as soon as the process is gone.
-                    if (perLaunchConfigDirectory != null)
-                    {
-                        try { if (Directory.Exists(perLaunchConfigDirectory)) Directory.Delete(perLaunchConfigDirectory, true); }
-                        catch { }
-                    }
+                    RemoveLaunchConfig(perLaunchConfigDirectory);
 
                     // The credential session ended above, while the lease was still held; now release the login's shared lease.
                     loginLease?.Dispose();
@@ -680,8 +676,7 @@ namespace Armada.Runtimes
             catch
             {
                 loginLease?.Dispose();
-                logWriter?.Dispose();
-                RemoveLaunchFiles(workingDirectory, removeAfterExit);
+                RemoveFailedLaunch(workingDirectory, removeAfterExit, perLaunchConfigDirectory, logWriter);
                 throw;
             }
             if (loginPlan.IsBound) _Logging.Debug(_Header + RuntimeType + " launch runs as " + loginPlan);
@@ -695,8 +690,7 @@ namespace Armada.Runtimes
             {
                 // "File not found" is reported for a missing executable and for a missing working directory alike; tell
                 // them apart so the caller can say which one (the CLI not installed on this host, or a bad directory).
-                logWriter?.Dispose();
-                RemoveLaunchFiles(workingDirectory, removeAfterExit);
+                RemoveFailedLaunch(workingDirectory, removeAfterExit, perLaunchConfigDirectory, logWriter);
                 await EndCredentialSessionAsync(credentialSession, 0).ConfigureAwait(false);
                 loginLease?.Dispose();
                 if (!Directory.Exists(workingDirectory))
@@ -706,6 +700,7 @@ namespace Armada.Runtimes
 
             catch
             {
+                RemoveFailedLaunch(workingDirectory, removeAfterExit, perLaunchConfigDirectory, logWriter);
                 await EndCredentialSessionAsync(credentialSession, 0).ConfigureAwait(false);
                 loginLease?.Dispose();
                 throw;
@@ -713,7 +708,7 @@ namespace Armada.Runtimes
 
             if (!started)
             {
-                RemoveLaunchFiles(workingDirectory, removeAfterExit);
+                RemoveFailedLaunch(workingDirectory, removeAfterExit, perLaunchConfigDirectory, logWriter);
                 await EndCredentialSessionAsync(credentialSession, 0).ConfigureAwait(false);
                 loginLease?.Dispose();
                 throw new InvalidOperationException("Failed to start agent process: " + command);
@@ -1192,6 +1187,21 @@ namespace Armada.Runtimes
             catch (Exception ex) when (!(ex is OperationCanceledException))
             {
             }
+        }
+
+        // A launch that did not start leaves nothing behind: its log closes, and the files that hold its session token go.
+        private static void RemoveFailedLaunch(string workingDirectory, List<Armada.Core.Services.IsolationConfigFile> files, string? configDirectory, StreamWriter? logWriter)
+        {
+            logWriter?.Dispose();
+            RemoveLaunchFiles(workingDirectory, files);
+            RemoveLaunchConfig(configDirectory);
+        }
+
+        private static void RemoveLaunchConfig(string? directory)
+        {
+            if (directory == null) return;
+            try { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { }
         }
 
         /// <summary>

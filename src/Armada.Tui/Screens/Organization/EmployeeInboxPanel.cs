@@ -47,7 +47,7 @@ namespace Armada.Tui.Screens.Organization
             Grid.EmptyText = "Nothing was sent to it yet.";
             Grid.AddColumn(new GridColumn<EmployeeInboxItem>("when", "When", i => ScreenOps.Relative(_Context, i.CreatedUtc)) { Width = 9, Style = (i, t) => t.Muted });
             Grid.AddColumn(new GridColumn<EmployeeInboxItem>("state", "State", i => T(State(i))) { Width = 12, Style = (i, t) => i.State == InboxItemStateEnum.Done ? t.Muted : t.Text });
-            Grid.AddColumn(new GridColumn<EmployeeInboxItem>("kind", "Kind", i => (i.Urgency == InboxUrgencyEnum.Urgent ? "! " : "") + T(Kind(i.Kind))) { Width = 20, Style = (i, t) => i.Urgency == InboxUrgencyEnum.Urgent && i.State != InboxItemStateEnum.Done ? t.Warning : t.Text });
+            Grid.AddColumn(new GridColumn<EmployeeInboxItem>("kind", "Kind", i => (i.Urgency == InboxUrgencyEnum.Urgent ? "! " : "") + T(Kind(i.Kind))) { Width = 25, Style = (i, t) => i.Urgency == InboxUrgencyEnum.Urgent && i.State != InboxItemStateEnum.Done ? t.Warning : t.Text });
             Grid.AddColumn(new GridColumn<EmployeeInboxItem>("body", "What it says", i => First(i.Body)) { Weight = 4, MinWidth = 18, Primary = true });
             Grid.AddColumn(new GridColumn<EmployeeInboxItem>("from", "From", From) { Weight = 2, MinWidth = 12 });
             Grid.Activated += (s, i) => Read();
@@ -66,10 +66,10 @@ namespace Armada.Tui.Screens.Organization
         {
             switch (kind)
             {
-                case InboxItemKindEnum.CompletionNotice: return "Work ended";
-                case InboxItemKindEnum.Assignment: return "Work to do";
-                case InboxItemKindEnum.ConsultTicket: return "Question";
-                case InboxItemKindEnum.FindingNotice: return "Something found";
+                case InboxItemKindEnum.CompletionNotice: return "Finished work";
+                case InboxItemKindEnum.Assignment: return "Assignment";
+                case InboxItemKindEnum.ConsultTicket: return "Question from a colleague";
+                case InboxItemKindEnum.FindingNotice: return "Finding";
                 case InboxItemKindEnum.EscalationAnswer: return "Answer from above";
                 default: return kind.ToString();
             }
@@ -84,8 +84,8 @@ namespace Armada.Tui.Screens.Organization
         public static string State(EmployeeInboxItem item)
         {
             ArgumentNullException.ThrowIfNull(item);
-            if (item.State == InboxItemStateEnum.Pending) return "Waits";
-            if (item.State == InboxItemStateEnum.Delivered) return "Reading it";
+            if (item.State == InboxItemStateEnum.Pending) return "Waiting";
+            if (item.State == InboxItemStateEnum.Delivered) return "Being read";
             switch (item.Outcome)
             {
                 case null: return "Done";

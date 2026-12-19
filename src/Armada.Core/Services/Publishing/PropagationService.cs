@@ -319,6 +319,14 @@ namespace Armada.Core.Services.Publishing
             }
 
             if (ready.Count == 0) return;
+
+            // The organization that released updates what depends on it: its nearest Build employee, or the built-in one.
+            StageEmployeeResolution builder = await new StageEmployeeResolver(_Database).ResolveAsync(new StageEmployeeRequest
+            {
+                TenantId = propagation.TenantId, UserId = propagation.UserId, Duty = DutyEnum.Build, DispatchingEmployeeId = propagation.ExecutiveId ?? propagation.EmployeeId
+            }, token).ConfigureAwait(false);
+            if (builder.Employee != null) request.Definition.Employee = builder.Employee.Id;
+            request.Definition.Duty = DutyEnum.Build;
             AuthContext caller = AuthContext.Authenticated(propagation.TenantId, propagation.UserId ?? Constants.DefaultUserId, false, false, "Propagation");
             try
             {
@@ -474,8 +482,8 @@ namespace Armada.Core.Services.Publishing
 
             foreach (PipelineStage stage in pipeline?.Stages ?? new List<PipelineStage>())
             {
-                List<DutyEnum> duties = stage.Duty != null ? new List<DutyEnum> { stage.Duty.Value }
-                    : String.IsNullOrEmpty(stage.EmployeeName) ? new List<DutyEnum>() : (await _Database.Employees.ReadByNameAsync(tenantId, stage.EmployeeName, token).ConfigureAwait(false))?.Duties ?? new List<DutyEnum>();
+                Employee? employee = String.IsNullOrEmpty(stage.EmployeeName) ? null : await _Database.Employees.ReadByNameAsync(tenantId, stage.EmployeeName, token).ConfigureAwait(false);
+                List<DutyEnum> duties = stage.Duty != null ? new List<DutyEnum> { StageEmployeeResolver.DutyOfStage(stage, employee) } : employee?.Duties ?? new List<DutyEnum>();
                 if (duties.Any(d => IsRelease(d))) return true;
             }
 

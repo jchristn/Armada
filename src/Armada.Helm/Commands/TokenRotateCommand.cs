@@ -28,6 +28,9 @@ namespace Armada.Helm.Commands
                 return 1;
             }
 
+            if (!HelmConfirmation.Ask(settings.Yes, settings.Json, settings.IssuedBeforeUpgrade ? "Replace every token that a 1.x release issued?" : "Replace the value of token " + settings.Id + "?",
+                "The old value stops working at once, and every program that uses it needs the new one.")) return 1;
+
             if (!settings.IssuedBeforeUpgrade)
             {
                 Credential? replaced = await PostAsync<Credential>("/api/v1/credentials/" + Uri.EscapeDataString(settings.Id!) + "/rotate", new { }).ConfigureAwait(false);

@@ -40,6 +40,7 @@ namespace Test.Shared.Suites.Services
                 Case("keys_belong_to_their_caller", "The same key of another person, employee or tenant is another key", TestTags.Negative, CallersAsync),
                 Case("failure_frees_the_key", "A call that did nothing frees its key, and an expired key is free", TestTags.Positive, ReleaseAsync),
                 Case("concurrent_calls_run_once", "Calls that arrive together run once and all get the answer", TestTags.Positive, ConcurrentAsync),
+                Case("key_freed_while_claimed", "A key that its holder frees while others claim it is taken by one of them, never an error", TestTags.Reliability, FreedWhileClaimedAsync),
                 Case("still_running_and_unknown", "A first call that runs past the wait is in progress, and one that an earlier process left is unknown", TestTags.Negative, UnfinishedAsync),
                 Case("credential_is_never_stored", "An answer with a credential leaves only an id, and the table holds neither the token nor the password", TestTags.Negative, CredentialAsync),
                 Case("mcp_argument", "A tool runs once for its key, says when it replays, and refuses another request under it", TestTags.Positive, McpAsync)
@@ -58,7 +59,8 @@ namespace Test.Shared.Suites.Services
             }
 
             foreach (string tool in McpToolAuthorizationRegistry.GetDeclaredTools())
-                if (IdempotencyRegistry.ToolNeedsDeclaration(McpToolAuthorizationRegistry.GetOrDefault(tool).Operation)) needed.Add(tool);
+                // Three updates also make a record: a wake, or a revision. Their routes take a key, so the tools do.
+                if (tool is "wake_standing_order" or "retune_employee" or "rollback_employee" || IdempotencyRegistry.ToolNeedsDeclaration(McpToolAuthorizationRegistry.GetOrDefault(tool).Operation)) needed.Add(tool);
 
             List<string> declared = IdempotencyRegistry.GetDeclarations().Select(d => d.Operation).ToList();
             AssertEqual("", String.Join(", ", needed.Except(declared).OrderBy(o => o)), "creating operations without a line in IdempotencyRegistry");
@@ -122,6 +124,25 @@ namespace Test.Shared.Suites.Services
             employee.EmployeeId = "emp_1";
             foreach (AuthContext caller in new[] { fx.AdminA, fx.UserA, fx.AdminB, employee })
                 AssertEqual(IdempotencyOutcomeEnum.Run, (await service.ClaimAsync(caller, "shared", _Route, "{\"Name\":\"" + caller.UserId + "\"}")).Outcome);
+        }
+
+        private static async Task FreedWhileClaimedAsync(EmployeeFixture fx)
+        {
+            int held = 0;
+            int most = 0;
+            await Task.WhenAll(Enumerable.Range(0, 8).Select(caller => Task.Run(async () =>
+            {
+                for (int i = 0; i < 25; i++)
+                {
+                    IdempotencyRecord mine = new IdempotencyRecord { Caller = "c", Key = "k", TenantId = EmployeeFixture.TenantA, Operation = _Route, RequestHash = "h", ClaimedBy = "caller-" + caller, CreatedUtc = DateTime.UtcNow, ExpiresUtc = DateTime.UtcNow.AddHours(1) };
+                    IdempotencyRecord stored = await fx.Db.IdempotencyKeys.ClaimAsync(mine, DateTime.UtcNow).ConfigureAwait(false);
+                    if (!ReferenceEquals(stored, mine)) continue;
+                    most = Math.Max(most, Interlocked.Increment(ref held));
+                    Interlocked.Decrement(ref held);
+                    await fx.Db.IdempotencyKeys.ReleaseAsync(mine).ConfigureAwait(false);
+                }
+            }))).ConfigureAwait(false);
+            AssertEqual(1, most, "one holder at a time");
         }
 
         private static async Task ReleaseAsync(EmployeeFixture fx)

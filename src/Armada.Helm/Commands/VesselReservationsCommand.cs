@@ -15,7 +15,7 @@ namespace Armada.Helm.Commands
     /// mission whose scoped files sit in a conflict hotspot reserves that directory).
     /// </summary>
     [Description("List a vessel's soft directory reservations")]
-    public class VesselReservationsCommand : BlackBoxCommandBase<VesselIdSettings>
+    public class VesselReservationsCommand : BlackBoxCommandBase<VesselRecordsSettings>
     {
         /// <inheritdoc />
         protected override string NotFoundHint
@@ -24,7 +24,7 @@ namespace Armada.Helm.Commands
         }
 
         /// <inheritdoc />
-        public override async Task<int> ExecuteAsync(CommandContext context, VesselIdSettings settings, CancellationToken cancellationToken)
+        public override async Task<int> ExecuteAsync(CommandContext context, VesselRecordsSettings settings, CancellationToken cancellationToken)
         {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
             return await RunBlackBoxAsync(settings.Json, async client =>

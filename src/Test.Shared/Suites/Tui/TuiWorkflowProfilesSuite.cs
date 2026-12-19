@@ -44,6 +44,24 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "duplicate_defaults", "Duplicate defaults are counted, and the one in use offers to be the only one", () =>
+            {
+                StubHttpHandler stub = Server();
+                string second = Profile("wfp_2", "Node deploy", "TenantWide", "usr_admin").Replace("\"IsDefault\":false", "\"IsDefault\":true").Replace("2026-10-02", "2026-10-03");
+                stub.Json("GET", "/api/v1/workflow-profiles", TuiEntityFixtures.Page(second, Profile("wfp_1", "Dotnet build", "TenantWide", "usr_admin")));
+                stub.Json("PUT", "/api/v1/workflow-profiles/wfp_2", second);
+                using (TuiTestHost host = TuiEntityFixtures.Open(stub, "/configuration?tab=workflow-profiles"))
+                {
+                    WorkflowProfilesScreen screen = TuiEntityFixtures.Screen<WorkflowProfilesScreen>(host);
+                    TuiEntityFixtures.WaitFor(host, () => screen.Grid.Rows.Count == 2 && screen.Kpis.Items.Count == 5, "the duplicate is counted");
+                    host.Press(".");
+                    TuiEntityFixtures.WaitFor(host, () => host.Screen().Contains("Keep only Node deploy as default", StringComparison.Ordinal), "offered for the one in use");
+                    host.Type("Keep only");
+                    host.Press("enter");
+                    TuiEntityFixtures.WaitFor(host, () => stub.Requests.Any(r => r.StartsWith("PUT", StringComparison.Ordinal)), "saved as the default");
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "filters_go_to_server", "Search, scope, and status filters are sent to the server", () =>
             {
                 StubHttpHandler stub = Server();

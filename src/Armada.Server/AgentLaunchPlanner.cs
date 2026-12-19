@@ -89,6 +89,7 @@ namespace Armada.Server
         /// <returns>The plan.</returns>
         /// <exception cref="ArgumentNullException">Thrown when launch is null.</exception>
         /// <exception cref="RuntimeLoginUnavailableException">Thrown when the captain's login cannot be used.</exception>
+        /// <exception cref="ModelWindowTooSmallException">Thrown when the mission does not fit in the model's context window.</exception>
         internal async Task<AgentLaunchPlan> PlanAsync(AgentLaunchContext launch)
         {
             if (launch == null) throw new ArgumentNullException(nameof(launch));
@@ -96,6 +97,7 @@ namespace Armada.Server
             Mission mission = launch.Mission;
             RemoteAgentRuntime? remote = launch.Runtime as RemoteAgentRuntime;
 
+            await new ModelWindowReader(_Handler.Database, _Handler.Logging).RequireFitAsync(launch, _Handler.Settings.LogDirectory, CancellationToken.None).ConfigureAwait(false);
             AgentLaunchMcp mcp = await PlanMcpAsync(launch).ConfigureAwait(false);
             Voyage? approvalVoyage = String.IsNullOrEmpty(mission.VoyageId) ? null : await _Handler.Database.Voyages.ReadAsync(mission.VoyageId).ConfigureAwait(false);
             AgentLaunchPermission permission = await PlanPermissionAsync(launch, mcp.SessionToken != null, approvalVoyage?.ApprovalOptions).ConfigureAwait(false);
@@ -191,8 +193,7 @@ namespace Armada.Server
                 Port = _Handler.Settings.McpPort,
                 // The host the MCP listener is bound with.
                 Host = ArmadaMcpConfigBuilder.ClientHostFor(_Handler.Settings.Rest.Hostname),
-                SessionToken = minted?.Value,
-                RunTokenId = minted?.Token.Id
+                SessionToken = minted?.Value
             };
         }
 

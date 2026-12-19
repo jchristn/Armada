@@ -27,8 +27,8 @@ export default function EmployeeFocusBar({ employee, provenance, advice, freeze,
       </div>
       {!retired && (
         <div className="row-actions">
-          <button type="button" className="btn btn-sm" onClick={onHire} title={t('Hire an employee that reports to this one.')} aria-label={t('Hire under {{name}}', { name: employee.name })}>{t('Hire under it')}</button>
-          <button type="button" className="btn btn-sm" onClick={onMove} title={t('Choose a new manager. You see the authority it would lose before it moves.')} aria-label={t('Move {{name}} to...', { name: employee.name })}>{t('Move to...')}</button>
+          <button type="button" className="btn btn-sm" onClick={onHire} title={t('Hire an employee that reports to this one.')} aria-label={`${t('Hire under it')}: ${employee.name}`}>{t('Hire under it')}</button>
+          <button type="button" className="btn btn-sm" onClick={onMove} title={t('Choose a new manager. You see the authority it would lose before it moves.')} aria-label={`${t('Move to...')} ${employee.name}`}>{t('Move to...')}</button>
           {!employee.isBuiltIn && <button type="button" className="btn btn-sm btn-danger" onClick={onRetire} title={t('Stop giving this employee work. Its record and history stay. You confirm first.')} aria-label={t('Retire {{name}}', { name: employee.name })}>{t('Retire')}</button>}
         </div>
       )}

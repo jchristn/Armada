@@ -30,7 +30,7 @@ namespace Test.Shared.Infrastructure
             Captain captain = new Captain("turn-captain-" + Guid.NewGuid().ToString("N").Substring(0, 8)) { TenantId = tenantId, UserId = userId };
             captain = await db.Captains.CreateAsync(captain).ConfigureAwait(false);
             Turn turn = await new TurnService(db, Quiet()).CreateAsync(new Turn { TenantId = tenantId, UserId = userId, ConversationId = conversationId, CaptainId = captain.Id }).ConfigureAwait(false);
-            if (!await db.Turns.TryClaimAsync(turn.Id, captain.Id, 32).ConfigureAwait(false)) throw new InvalidOperationException("The turn was not admitted.");
+            if (!await db.Turns.TryClaimAsync(turn.Id, captain.Id, 32, 64).ConfigureAwait(false)) throw new InvalidOperationException("The turn was not admitted.");
             return (await db.Turns.ReadAsync(turn.Id).ConfigureAwait(false))!;
         }
 

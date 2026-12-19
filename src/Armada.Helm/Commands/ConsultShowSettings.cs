@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for <c>armada consult show</c>.
     /// </summary>
-    public class ConsultShowSettings : BaseSettings
+    public class ConsultShowSettings : OutputSettings
     {
         /// <summary>
         /// Consult ID (cns_...).

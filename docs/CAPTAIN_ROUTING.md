@@ -446,7 +446,7 @@ every author is preferred when one is free. One that shares them still runs when
 
 A plan slice that names no captain, target or tier is given the lowest tier (Economy, then Standard, then Premium) whose
 envelope fits its estimate, for the employee `StageEmployeeResolver` chose. The ladder moves it up on failure as before. A
-slice with no estimate, or an employee with no envelope, is routed as in 1.8.0.
+slice with no estimate, or an employee with no envelope, is routed as in 1.x.
 
 ## Explicit overrides and legacy defaults
 
@@ -569,7 +569,7 @@ The events are `mission.stage_over_budget`, then `mission.stage_rerouted` (from 
 ### Lowest usage per login
 
 An explicit strategy (from a mission, voyage, stage or employee) ranks by the freshest usage observation in any usage
-selection mode except `Disabled`; the reserve and cooldown gates still apply only in `Enforce` (ML-0.9). Under
+selection mode except `Disabled`; the reserve and cooldown gates still apply only in `Enforce`. Under
 `Observe` the ranked choice runs, and when nothing ranks as selectable the routed captain runs as before. With an
 explicit `MostRemainingAllowance` or `MostUsedAllowance`:
 

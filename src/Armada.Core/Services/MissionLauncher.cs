@@ -251,6 +251,13 @@ namespace Armada.Core.Services
 
         #endregion
 
+        #region Internal-Methods
+
+        // Whether this process is assigning or launching the mission.
+        internal bool IsInFlight(string missionId) => _InFlightAssignments.ContainsKey(missionId);
+
+        #endregion
+
         #region Private-Methods
 
         // One admission attempt. Named TryAssignAsync so failure records keep their original origin (CallerMemberName).
@@ -845,7 +852,7 @@ namespace Armada.Core.Services
 
                 // The same configuration fails every mission this captain is given; take it out of the pool for the
                 // quarantine window instead of letting it be picked first again.
-                await QuarantineMisconfiguredCaptainAsync(captain, configuration.Message).ConfigureAwait(false);
+                if (configuration is not ModelWindowTooSmallException) await QuarantineMisconfiguredCaptainAsync(captain, configuration.Message).ConfigureAwait(false);
                 return false;
             }
             catch (HarborDockNotFoundException dockMissing)

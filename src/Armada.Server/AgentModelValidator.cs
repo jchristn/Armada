@@ -106,7 +106,7 @@ namespace Armada.Server
                     "This API endpoint cannot run an Armada mission because tool calls are disabled or its allowed-tool list is empty. "
                     + "Missions need tools to read local instructions and perform their assigned work. In Configuration > Endpoints, "
                     + "enable tool calls and allow the tools needed by the mission (or leave the allowlist unrestricted), then restart the mission. "
-                    + "Plain Ask Armada chats may keep tools disabled.");
+                    + "Conversations may keep tools disabled.");
 
             return null;
         }

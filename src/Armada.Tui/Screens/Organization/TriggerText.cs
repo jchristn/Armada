@@ -21,7 +21,7 @@ namespace Armada.Tui.Screens.Organization
         /// <returns>English label.</returns>
         public static string Kind(TriggerKindEnum kind)
         {
-            return kind == TriggerKindEnum.Event ? "Armada event" : kind.ToString();
+            return kind == TriggerKindEnum.Event ? "Event in Armada" : kind.ToString();
         }
 
         /// <summary>
@@ -48,10 +48,10 @@ namespace Armada.Tui.Screens.Organization
         {
             switch (target)
             {
-                case TriggerTargetKindEnum.Employee: return "Wakes an employee";
-                case TriggerTargetKindEnum.StandingOrder: return "Wakes a standing order";
-                case TriggerTargetKindEnum.Pipeline: return "Runs a pipeline";
-                case TriggerTargetKindEnum.IntakeRule: return "Takes in issues";
+                case TriggerTargetKindEnum.Employee: return "Wake an employee";
+                case TriggerTargetKindEnum.StandingOrder: return "Wake for a standing order";
+                case TriggerTargetKindEnum.Pipeline: return "Dispatch a pipeline";
+                case TriggerTargetKindEnum.IntakeRule: return "File it";
                 default: return target.ToString();
             }
         }
@@ -65,8 +65,8 @@ namespace Armada.Tui.Screens.Organization
         {
             switch (action)
             {
-                case TriggerIntakeActionEnum.CreateObjective: return "Write a backlog item for each issue, and tell the employee";
-                case TriggerIntakeActionEnum.FileMessage: return "Leave the employee a message";
+                case TriggerIntakeActionEnum.CreateObjective: return "Add an objective to the backlog";
+                case TriggerIntakeActionEnum.FileMessage: return "Leave a message, without waking the employee";
                 default: return "Wake the employee";
             }
         }
@@ -81,12 +81,12 @@ namespace Armada.Tui.Screens.Organization
             switch (outcome)
             {
                 case null: return "Nothing yet";
-                case TriggerFireOutcomeEnum.Accepted: return "Taken";
+                case TriggerFireOutcomeEnum.Accepted: return "Accepted";
                 case TriggerFireOutcomeEnum.Ignored: return "Passed over";
                 case TriggerFireOutcomeEnum.BadSignature: return "Wrong signature";
-                case TriggerFireOutcomeEnum.Replayed: return "Sent twice";
+                case TriggerFireOutcomeEnum.Replayed: return "Sent before";
                 case TriggerFireOutcomeEnum.TooLarge: return "Too large";
-                case TriggerFireOutcomeEnum.RateLimited: return "Too many";
+                case TriggerFireOutcomeEnum.RateLimited: return "Over the limit";
                 case TriggerFireOutcomeEnum.Disabled: return "Turned off";
                 default: return outcome.Value.ToString();
             }
@@ -141,9 +141,9 @@ namespace Armada.Tui.Screens.Organization
             switch (fire.Result)
             {
                 case null: return "-";
-                case TriggerFireResultEnum.Waiting: return "Starts soon";
+                case TriggerFireResultEnum.Waiting: return "Waiting to start";
                 case TriggerFireResultEnum.Started: return fire.StartedKind.HasValue ? Started(fire.StartedKind.Value) : "Started";
-                case TriggerFireResultEnum.Previewed: return "Tried only";
+                case TriggerFireResultEnum.Previewed: return "Test only";
                 default: return fire.Result.Value.ToString();
             }
         }

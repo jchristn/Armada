@@ -15,7 +15,7 @@ namespace Armada.Helm.Commands
     /// parse each spec and resolve <c>captain=</c> and <c>login=</c> names to IDs.
     /// </summary>
     /// <typeparam name="TSettings">Settings type.</typeparam>
-    public abstract class EmployeeMatcherCommandBase<TSettings> : EmployeeCommandBase<TSettings> where TSettings : BaseSettings
+    public abstract class EmployeeMatcherCommandBase<TSettings> : EmployeeCommandBase<TSettings> where TSettings : OutputSettings
     {
         #region Protected-Methods
 

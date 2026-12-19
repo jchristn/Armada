@@ -1,4 +1,5 @@
 import { Stack, useRouter, type Href } from 'expo-router';
+import { View } from 'react-native';
 import { useState } from 'react';
 import { enumerateConversations, enumerateFreezes, enumerateLineages, enumerateOfficeMembers, enumerateWakes, getEmployeeDesk, getExecutive, getObjective, getOrganizationSubtree, removeOfficeMember, setOfficeMember } from 'armada-ai-client';
 import type { Desk as DeskSummary, Employee, Freeze, Objective, OfficeMember, OrganizationTreeNode, Wake } from 'armada-ai-client/types/models';
@@ -178,12 +179,14 @@ export function ExecutiveDetailScreen({ id, tab, onTabChange }: { id: string; ta
         {owner && executive.status !== 'Retired' ? <Button label={t('Freeze')} variant="danger" onPress={() => setPlacing(true)} accessibilityHint={t('Hold its work back until a person releases it.')} style={resourceStyles.action} testID="executive-freeze" /> : null}
         <Button label={t('Open employee page')} variant="secondary" onPress={() => go(employeePath(id))} style={resourceStyles.action} testID="executive-employee" />
       </ActionBar>
-      <SegmentedControl<ExecutiveTab>
-        label={t('Executive sections')}
-        value={tab}
-        onChange={onTabChange}
-        options={[{ value: 'desk', label: t('Desk'), testID: 'executive-tab-desk' }, { value: 'reports', label: t('Reports'), testID: 'executive-tab-reports' }, { value: 'orders', label: t('Orders'), testID: 'executive-tab-orders' }, { value: 'members', label: t('Members'), testID: 'executive-tab-members' }]}
-      />
+      <View style={resourceStyles.tabs}>
+        <SegmentedControl<ExecutiveTab>
+          label={t('Executive sections')}
+          value={tab}
+          onChange={onTabChange}
+          options={[{ value: 'desk', label: t('Desk'), testID: 'executive-tab-desk' }, { value: 'reports', label: t('Reports'), testID: 'executive-tab-reports' }, { value: 'orders', label: t('Orders'), testID: 'executive-tab-orders' }, { value: 'members', label: t('Members'), testID: 'executive-tab-members' }]}
+        />
+      </View>
       {tab === 'members' ? <Members executive={executive} canChange={owner} /> : null}
       {tab === 'reports' ? <ExecutiveReports id={id} name={executive.name} /> : null}
       {tab === 'orders' ? <EmployeeOrders employeeId={id} employeeName={executive.name} /> : null}

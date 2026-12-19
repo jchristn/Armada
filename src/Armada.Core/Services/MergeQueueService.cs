@@ -208,10 +208,16 @@ namespace Armada.Core.Services
         }
 
         /// <inheritdoc />
-        public async Task ProcessQueueAsync(CancellationToken token = default)
+        public Task ProcessQueueAsync(CancellationToken token = default)
         {
-            // ProcessQueueAsync is a background/system method (called from Admiral loop).
-            // It processes all tenants' entries, so unscoped calls are appropriate here.
+            return ProcessQueueAsync(null, token);
+        }
+
+        /// <inheritdoc />
+        public async Task ProcessQueueAsync(string? tenantId, CancellationToken token = default)
+        {
+            // The Admiral's own loop names no tenant and processes everybody's entries. A person or an employee that asks for a
+            // pass gets one over its own tenant.
             lock (_ProcessLock)
             {
                 if (_Processing) return;
@@ -242,7 +248,7 @@ namespace Armada.Core.Services
                 // status write keeps the entry.
                 DateTime staleBeforeUtc = DateTime.UtcNow - LeaseDuration;
                 List<MergeEntry> testing = await _Database.MergeEntries.EnumerateByStatusAsync(MergeStatusEnum.Testing, token).ConfigureAwait(false);
-                foreach (MergeEntry entry in testing)
+                foreach (MergeEntry entry in testing.Where(e => tenantId == null || e.TenantId == tenantId))
                 {
                     if (!entry.TestStartedUtc.HasValue || entry.TestStartedUtc.Value <= staleBeforeUtc)
                     {
@@ -257,6 +263,7 @@ namespace Armada.Core.Services
                 // Get all queued entries ordered by priority then created_utc
                 List<MergeEntry> queued = await _Database.MergeEntries.EnumerateByStatusAsync(MergeStatusEnum.Queued, token).ConfigureAwait(false);
 
+                if (tenantId != null) queued = queued.Where(e => e.TenantId == tenantId).ToList();
                 if (queued.Count == 0) return;
 
                 // Group by vessel + target branch (independent repos can process independently)

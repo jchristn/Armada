@@ -27,7 +27,7 @@ namespace Armada.Helm.Commands
 
             ArmadaSettings armadaSettings = await ArmadaSettings.LoadAsync().ConfigureAwait(false);
 
-            if (!settings.Force)
+            if (!settings.Force && !settings.Yes)
             {
                 AnsiConsole.MarkupLine("[bold red]WARNING: This will permanently delete:[/]");
                 AnsiConsole.MarkupLine($"  - Database:  [dim]{Markup.Escape(armadaSettings.DatabasePath)}[/]");
@@ -38,11 +38,7 @@ namespace Armada.Helm.Commands
                 AnsiConsole.MarkupLine("[dim]Settings file will be preserved.[/]");
                 AnsiConsole.MarkupLine("");
 
-                if (!AnsiConsole.Confirm("[bold red]Are you sure you want to reset?[/]", defaultValue: false))
-                {
-                    AnsiConsole.MarkupLine("[dim]Reset cancelled.[/]");
-                    return 0;
-                }
+                if (!HelmConfirmation.Ask(false, IsJsonMode(settings), "Are you sure you want to reset?", "Nothing of it can be brought back.")) return 1;
             }
 
             // Do not remove files until the local server refuses connections.

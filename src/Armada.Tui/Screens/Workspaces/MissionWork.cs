@@ -3,6 +3,7 @@ namespace Armada.Tui.Screens.Workspaces
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using System.Threading.Tasks;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Routing;
@@ -106,7 +107,7 @@ namespace Armada.Tui.Screens.Workspaces
                 ArtifactCount = page?.TotalRecords ?? 0;
                 _Changed();
             });
-            ScreenOps.Quiet(_Context, () => _Context.Client.Findings.EnumerateAsync(new FindingEnumerateRequest { MissionId = _MissionId, MaxResults = MaxListed }), page =>
+            ScreenOps.Quiet(_Context, () => FindingsAsync(mission), page =>
             {
                 Findings = page?.Objects ?? new List<Finding>();
                 FindingCount = page?.TotalRecords ?? 0;
@@ -212,6 +213,14 @@ namespace Armada.Tui.Screens.Workspaces
         #endregion
 
         #region Private-Methods
+
+        // A second review that stopped because of a dispute found nothing itself: what it waits for hangs on the first review.
+        private async Task<EnumerationResult<Finding>?> FindingsAsync(Mission mission)
+        {
+            EnumerationResult<Finding>? own = await _Context.Client.Findings.EnumerateAsync(new FindingEnumerateRequest { MissionId = _MissionId, MaxResults = MaxListed }).ConfigureAwait(false);
+            if (own?.TotalRecords > 0 || mission.Status != MissionStatusEnum.Failed || String.IsNullOrEmpty(mission.VoyageId)) return own;
+            return await _Context.Client.Findings.EnumerateAsync(new FindingEnumerateRequest { VoyageId = mission.VoyageId, UnsettledOnly = true, MaxResults = MaxListed }).ConfigureAwait(false);
+        }
 
         private static bool Finished(MissionStatusEnum status)
         {

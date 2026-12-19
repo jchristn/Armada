@@ -34,6 +34,7 @@ namespace Test.Shared.Suites.Services
                 Case("names", "A tool is employee_ and the handle unless renamed; armada_, a server tool, a bad shape and a taken name are refused", TestTags.Negative, NamesAsync),
                 Case("who_sees_them", "Only a person's session sees employee tools, at most 20, and only employees it may see; a run sees none", TestTags.Positive, WhoSeesAsync),
                 Case("call_creates_a_task", "A call asks the employee through a task, as any question; a remote employee's agent answers it, wrapped", TestTags.Positive, CallAsync),
+                Case("no_questions_no_tool", "An employee that takes no questions is not offered as a tool, also when it was saved as one before", TestTags.Negative, NoQuestionsAsync),
                 Case("offer_is_the_owners", "Only the owner or an admin offers or withdraws an employee as a tool, and a run never does", TestTags.Negative, OwnerAsync)
             };
             return new TestSuiteDescriptor(SuiteId, "Employees as MCP tools (AG-4.15)", cases);
@@ -41,6 +42,8 @@ namespace Test.Shared.Suites.Services
 
         private static async Task NamesAsync(Rig rig)
         {
+            await rig.ManageAsync(rig.Fx.Director);
+            await rig.ManageAsync(rig.Fx.Vp);
             EmployeeTool tool = await rig.Tools.OfferAsync(rig.Fx.Admin, rig.Fx.Director.Id, new EmployeeToolRequest());
             AssertEqual("employee_director", tool.ToolName);
             AssertEqual("employee_director", EmployeeToolService.DefaultName(rig.Fx.Director));
@@ -60,6 +63,7 @@ namespace Test.Shared.Suites.Services
             for (int i = 0; i < 22; i++)
             {
                 Employee employee = await rig.Fx.Employees.HireAsync(rig.Fx.Admin, "Helper " + i, rig.Fx.Vp);
+                await rig.ManageAsync(employee);
                 await rig.Tools.OfferAsync(rig.Fx.Admin, employee.Id, new EmployeeToolRequest());
             }
 
@@ -91,14 +95,23 @@ namespace Test.Shared.Suites.Services
             AssertEqual("usr_employees_admin_a@example.com asked through tool employee_outside_reviewer; sent to the agent of Outside Reviewer.", first, "the history names the person and the tool");
             await AssertThrowsAsync<ArgumentException>(() => rig.Tools.CallAsync(rig.Fx.Admin, tool.ToolName, new EmployeeToolCall()), "no text");
 
-            await rig.Tools.OfferAsync(rig.Fx.Admin, rig.Fx.Builder.Id, new EmployeeToolRequest());
-            await AssertThrowsAsync<ArgumentException>(() => rig.Tools.CallAsync(rig.Fx.Admin, "employee_builder", new EmployeeToolCall { Text = "hi" }), "an employee that runs no turns");
+        }
+
+        private static async Task NoQuestionsAsync(Rig rig)
+        {
+            await AssertThrowsAsync<ArgumentException>(() => rig.Tools.OfferAsync(rig.Fx.Admin, rig.Fx.Builder.Id, new EmployeeToolRequest()), "a builder takes no questions");
+            EmployeeTool stored = new EmployeeTool { EmployeeId = rig.Fx.Builder.Id, TenantId = rig.Fx.Builder.TenantId, ToolName = "employee_builder" };
+            await rig.Fx.Db.EmployeeTools.UpsertAsync(stored);
+            AssertEqual(0, (await rig.Tools.ListForAsync(rig.Fx.Admin)).Count, "a tool saved before is not listed");
+            AssertNull(await rig.Tools.CallAsync(rig.Fx.Admin, "employee_builder", new EmployeeToolCall { Text = "hi" }), "nor called");
+            AssertTrue(await rig.Tools.WithdrawAsync(rig.Fx.Admin, rig.Fx.Builder.Id), "and can be withdrawn");
         }
 
         private static async Task OwnerAsync(Rig rig)
         {
             await AssertThrowsAsync<UnauthorizedAccessException>(() => rig.Tools.OfferAsync(rig.Fx.RunOf(rig.Fx.Vp), rig.Fx.Director.Id, new EmployeeToolRequest()), "a run");
             Employee mine = await rig.Fx.Employees.HireAsync(rig.Fx.Employees.UserA, "Mine");
+            await rig.ManageAsync(mine);
             AuthContext other = rig.Fx.Employees.OtherA;
             await AssertThrowsAsync<Exception>(() => rig.Tools.OfferAsync(other, mine.Id, new EmployeeToolRequest()), "another person");
             AssertEqual("employee_mine", (await rig.Tools.OfferAsync(rig.Fx.Employees.UserA, mine.Id, new EmployeeToolRequest())).ToolName, "the owner");
@@ -117,6 +130,14 @@ namespace Test.Shared.Suites.Services
 
         private sealed class Rig
         {
+            // Only an employee that takes questions can be a tool; a manager does.
+            internal async Task ManageAsync(Employee employee)
+            {
+                Employee stored = (await Fx.Db.Employees.ReadAsync(employee.Id))!;
+                stored.Duties.Add(DutyEnum.Manage);
+                await Fx.Db.Employees.UpdateAsync(stored, null, null);
+            }
+
             internal AuthorityFixture Fx { get; }
 
             internal EmployeeToolService Tools { get; }

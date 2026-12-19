@@ -162,7 +162,7 @@ namespace Armada.Core.Database.Interfaces
         Task<bool> CompleteAsync(string id, InboxItemOutcomeEnum outcome, CancellationToken token = default);
 
         /// <summary>
-        /// Remove disposed items, and the speakers of turns that are gone.
+        /// Remove disposed items.
         /// </summary>
         /// <param name="beforeUtc">Items disposed of before this time.</param>
         /// <param name="token">Cancellation token.</param>

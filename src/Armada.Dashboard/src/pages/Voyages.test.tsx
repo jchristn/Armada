@@ -123,7 +123,7 @@ describe('Voyages landing mode column', () => {
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(listVoyages).toHaveBeenCalledTimes(2));
     expect(vi.mocked(purgeVoyage).mock.calls).toEqual([['vyg_1'], ['vyg_2']]);
-    expect(pushToast).toHaveBeenCalledWith('success', 'Deleted 2 voyages.');
+    expect(pushToast).toHaveBeenCalledWith('success', 'Voyages deleted: 2.');
     expect(screen.queryByRole('button', { name: /Delete Multiple/ })).not.toBeInTheDocument();
   });
 
@@ -135,7 +135,7 @@ describe('Voyages landing mode column', () => {
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }));
     await screen.findByText('Deleted 1 voyages, 1 failed. Failed voyages remain selected.');
     expect(purgeVoyage).toHaveBeenCalledTimes(2);
-    expect(pushToast).toHaveBeenCalledWith('warning', 'Deleted 1 voyages. 1 failed.');
+    expect(pushToast).toHaveBeenCalledWith('warning', 'Voyages deleted: 1. Failed: 1.');
     expect(within(screen.getByText('Gateway hardening').closest('tr')!).getByRole('checkbox')).toBeChecked();
     expect(within(screen.getByText('Docs sweep').closest('tr')!).getByRole('checkbox')).not.toBeChecked();
   });

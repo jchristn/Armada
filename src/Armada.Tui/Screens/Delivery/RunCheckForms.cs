@@ -110,8 +110,8 @@ namespace Armada.Tui.Screens.Delivery
             SelectField<string> type = form.Select("Check Type", EntityForm.EnumOptions<CheckRunTypeEnum>(), seed.Type.ToString(), null, true);
             SelectField<string> environment = form.Select("Environment", EnvironmentOptions(null, seed.EnvironmentName), seed.EnvironmentName, "Select an environment...");
             InputField label = form.Text("Label", seed.Label, context.Loc.T("Optional display label"));
-            InputField missionId = form.Text("Mission ID", seed.MissionId, "mis_...");
-            InputField voyageId = form.Text("Voyage ID", seed.VoyageId, "voy_...");
+            InputField missionId = form.Text("Mission ID", seed.MissionId, "msn_...");
+            InputField voyageId = form.Text("Voyage ID", seed.VoyageId, "vyg_...");
             InputField deploymentId = form.Text("Deployment ID", seed.DeploymentId, "dpl_...");
             InputField branch = form.Text("Branch", seed.BranchName);
             InputField commit = form.Text("Commit", seed.CommitHash);

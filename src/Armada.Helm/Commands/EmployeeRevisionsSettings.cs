@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for the employee revisions command.
     /// </summary>
-    public class EmployeeRevisionsSettings : EmployeeNameSettings
+    public class EmployeeRevisionsSettings : EmployeeRecordsSettings
     {
         /// <summary>
         /// One revision to read, or null to list them.

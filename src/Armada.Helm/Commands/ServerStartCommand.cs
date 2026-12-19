@@ -102,34 +102,21 @@ namespace Armada.Helm.Commands
                 AnsiConsole.MarkupLine($"[dim]  Dashboard:  {baseUrl}/dashboard[/]");
                 AnsiConsole.MarkupLine($"[dim]  MCP:        http://localhost:{GetSettings().McpPort}[/]");
 
-                // Poll until the server is ready
-                bool ready = false;
-                for (int i = 0; i < 30; i++)
+                using HttpClient pollClient = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
+                ServerStartResultEnum result = await WaitForStartAsync(
+                    () => process.HasExited,
+                    async token => (await pollClient.GetAsync(baseUrl + "/api/v1/status/health", token).ConfigureAwait(false)).IsSuccessStatusCode,
+                    30,
+                    TimeSpan.FromSeconds(1),
+                    cancellationToken).ConfigureAwait(false);
+
+                if (result == ServerStartResultEnum.Exited)
                 {
-                    await Task.Delay(1000, cancellationToken).ConfigureAwait(false);
-
-                    if (process.HasExited)
-                    {
-                        HelmConsole.Error.MarkupLine($"[red]Server process exited with code {process.ExitCode}.[/]");
-                        break;
-                    }
-
-                    try
-                    {
-                        using (HttpClient pollClient = new HttpClient { Timeout = TimeSpan.FromSeconds(2) })
-                        {
-                            HttpResponseMessage pollResp = await pollClient.GetAsync(baseUrl + "/api/v1/status/health", cancellationToken).ConfigureAwait(false);
-                            if (pollResp.IsSuccessStatusCode)
-                            {
-                                ready = true;
-                                break;
-                            }
-                        }
-                    }
-                    catch { }
+                    HelmConsole.Error.MarkupLine($"[red]Server process exited with code {process.ExitCode}.[/] Its log is in " + Markup.Escape(GetSettings().LogDirectory) + ".");
+                    return 1;
                 }
 
-                if (ready)
+                if (result == ServerStartResultEnum.Ready)
                 {
                     AnsiConsole.WriteLine();
                     AnsiConsole.MarkupLine("[green]Admiral server is running![/]");
@@ -142,12 +129,38 @@ namespace Armada.Helm.Commands
                         AnsiConsole.MarkupLine("Then run [green]armada login[/] or open the dashboard.");
                     }
                 }
-                else if (process.HasExited) return 1;
-                else if (!process.HasExited)
+                else
                     AnsiConsole.MarkupLine("[gold1]Server is still starting. Check [green]armada server status[/] in a few seconds.[/]");
 
                 return 0;
             }
+        }
+
+        /// <summary>
+        /// Wait until the started server answers, ends, or uses up its probes.
+        /// </summary>
+        /// <param name="hasExited">True when the server process ended.</param>
+        /// <param name="isUp">Health probe; a failed request counts as no answer yet.</param>
+        /// <param name="probes">How many probes to make.</param>
+        /// <param name="interval">Delay before each probe.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The outcome.</returns>
+        internal static async Task<ServerStartResultEnum> WaitForStartAsync(Func<bool> hasExited, Func<CancellationToken, Task<bool>> isUp, int probes, TimeSpan interval, CancellationToken token = default)
+        {
+            for (int i = 0; i < probes; i++)
+            {
+                await Task.Delay(interval, token).ConfigureAwait(false);
+                if (hasExited()) return ServerStartResultEnum.Exited;
+                try
+                {
+                    if (await isUp(token).ConfigureAwait(false)) return ServerStartResultEnum.Ready;
+                }
+                catch (Exception ex) when (ex is HttpRequestException || (ex is TaskCanceledException && !token.IsCancellationRequested))
+                {
+                }
+            }
+
+            return hasExited() ? ServerStartResultEnum.Exited : ServerStartResultEnum.StillStarting;
         }
 
         /// <summary>

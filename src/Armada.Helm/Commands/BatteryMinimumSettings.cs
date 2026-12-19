@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for the battery minimum command. Each value is a percent from 0 to 100, or <c>off</c>.
     /// </summary>
-    public class BatteryMinimumSettings : BaseSettings
+    public class BatteryMinimumSettings : OutputSettings
     {
         /// <summary>
         /// Minimum for Economy work.

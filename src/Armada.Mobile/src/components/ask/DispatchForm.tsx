@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { listPipelines, listVessels } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
@@ -6,6 +6,8 @@ import type { Pipeline, Vessel } from 'armada-ai-client/types/models';
 import { buildDispatchArguments, validateDispatch, type DispatchDraft } from '@dashboard/lib/askQuickActions';
 import { buildCaptainTarget, emptyTargetDraft, targetDraftError, type CaptainTargetDraft } from '@dashboard/lib/captainTarget';
 import { CaptainTargetPicker } from '../app/CaptainTargetPicker';
+import { usePickerData } from '../../data/usePickerData';
+import { PickerLoadError } from '../../components/app/PickerLoadError';
 import { useLocale } from '../../i18n/LocaleContext';
 import { spacing } from '../../theme/typography';
 import { AppText } from '../ui/AppText';
@@ -32,26 +34,19 @@ export function DispatchForm({ busy, onSubmit, onCancel }: QuickActionFormProps)
   const { t } = useLocale();
   const [vessels, setVessels] = useState<Vessel[]>([]);
   const [pipelines, setPipelines] = useState<Pipeline[]>([]);
-  const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(true);
   const [draft, setDraft] = useState<DispatchDraft>({ vesselId: '', title: '', missions: [{ title: '', description: '' }], pipelineId: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [target, setTarget] = useState<CaptainTargetDraft>(() => emptyTargetDraft());
 
-  useEffect(() => {
-    let active = true;
-    Promise.all([listAll(listVessels), listAll(listPipelines).catch(() => null)])
-      .then(([v, p]) => {
-        if (!active) return;
-        const list = (v?.objects || []).slice().sort((a, b) => a.name.localeCompare(b.name));
-        setVessels(list);
-        setPipelines(p?.objects || []);
-        if (list.length === 1) setDraft((d) => ({ ...d, vesselId: list[0].id }));
-      })
-      .catch((err: unknown) => { if (active) setLoadError(err instanceof Error ? err.message : t('Failed to load vessels.')); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [t]);
+  const pickers = usePickerData(() => [
+    listAll(listVessels).then((v) => {
+      const list = (v?.objects || []).slice().sort((a, b) => a.name.localeCompare(b.name));
+      setVessels(list);
+      if (list.length === 1) setDraft((d) => ({ ...d, vesselId: list[0].id }));
+    }).finally(() => setLoading(false)),
+    listAll(listPipelines).then((p) => setPipelines(p?.objects || [])),
+  ], t('Failed to load vessels.'));
 
   function updateMission(index: number, field: 'title' | 'description', value: string) {
     setDraft((d) => ({ ...d, missions: d.missions.map((m, i) => (i === index ? { ...m, [field]: value } : m)) }));
@@ -69,7 +64,7 @@ export function DispatchForm({ busy, onSubmit, onCancel }: QuickActionFormProps)
 
   return (
     <View testID="ask-dispatch-form">
-      {loadError ? <AppText color="danger" accessibilityRole="alert" style={styles.gap}>{loadError}</AppText> : null}
+      <PickerLoadError data={pickers} />
       <SelectField
         label={t('Vessel')}
         value={draft.vesselId}

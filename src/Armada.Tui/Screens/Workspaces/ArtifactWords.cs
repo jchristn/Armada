@@ -97,8 +97,8 @@ namespace Armada.Tui.Screens.Workspaces
             switch (origin)
             {
                 case ArtifactOriginEnum.Mission: return "A mission";
-                case ArtifactOriginEnum.Turn: return "A turn of a conversation";
-                case ArtifactOriginEnum.A2A: return "An outside task";
+                case ArtifactOriginEnum.Turn: return "An answer in a conversation";
+                case ArtifactOriginEnum.A2A: return "An outside agent";
                 default: return "A person";
             }
         }

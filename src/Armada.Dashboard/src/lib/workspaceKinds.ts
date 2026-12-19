@@ -1,4 +1,4 @@
-import type { CaptainTarget, DispatchRequest, Duty, MissionMode, ScratchWorkspace, WorkspaceKind } from 'armada-ai-client/types/models';
+import type { CaptainTarget, Duty, MissionDispatchRequest, MissionMode, ScratchWorkspace, WorkspaceKind } from 'armada-ai-client/types/models';
 
 // Where work runs: a repository, a directory of files or nowhere. Shared by the clients. Pure; every string is a catalog key.
 
@@ -33,7 +33,7 @@ export interface FreeDispatchDraft {
 }
 
 /** The mission a dispatch without a repository creates: POST /api/v1/missions, never a voyage. */
-export function buildFreeDispatch(draft: FreeDispatchDraft): DispatchRequest {
+export function buildFreeDispatch(draft: FreeDispatchDraft): MissionDispatchRequest {
   const task = draft.prompt.trim();
   const workspace = {
     ...(draft.template.trim() ? { template: draft.template.trim() } : {}),

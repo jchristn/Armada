@@ -77,6 +77,14 @@ the Admiral's data directory is never read. On a hosted Admiral all of these liv
 keeps no registry key, file or key pair: it stores only what it uses itself, such as a webhook secret. `MaxSecrets` of the
 tenant's plan limits how many it has.
 
+### Where a record sends a secret
+
+A notification endpoint, a tool server, a registry, a workflow profile and a remote employee can name a secret, and Armada then
+hands it to that address or that command. So naming a secret in one of them, and changing the address or the command of one that
+has a secret, takes a tenant admin, signed in, with a fresh [elevation](AUTHORITY.md#elevation). A token is refused
+(`PersonOnly`), also when it approves a proposal, and so is a session that came through the remote-access Proxy. Every other
+change of such a record works as before.
+
 ## Expiry
 
 `--expires` takes a date or a number of days. A secret is in its notice when a quarter of its life is left, urgent at three
@@ -158,7 +166,7 @@ profile. Look first, then grant:
 
 ```bash
 armada secret grant npm-publish --employee Publisher --vessel my-lib --variable NPM_TOKEN --preview
-armada secret grant npm-publish --employee Publisher --vessel my-lib --variable NPM_TOKEN --expires-days 30
+armada secret grant npm-publish --employee Publisher --vessel my-lib --variable NPM_TOKEN --days 30
 armada secret grant signing --employee Publisher --vessel my-lib --file --variable SIGNING_KEY_FILE --file-name key.pem
 armada secret grant test-db --workflow-profile wfp_abc123 --vessel my-lib --variable TEST_DB_URL
 armada secret grants

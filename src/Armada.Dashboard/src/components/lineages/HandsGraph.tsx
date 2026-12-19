@@ -59,7 +59,7 @@ export default function HandsGraph({ graph, nameOf, people, hopLimit }: HandsGra
             );
             return (
               <g key={node.id} className="cascade-node" data-i18n-skip="true">
-                {node.id === PERSON_NODE ? body : <a href={employeeHref(node.id)} aria-label={node.hop ? `${label}, ${hopText(node.hop)}` : label} onClick={(event) => { event.preventDefault(); navigate(employeeHref(node.id)); }}>{body}</a>}
+                {node.id === PERSON_NODE ? body : <a href={employeeHref(node.id)} aria-label={node.hop ? `${label} ${hopText(node.hop)}` : label} onClick={(event) => { event.preventDefault(); navigate(employeeHref(node.id)); }}>{body}</a>}
               </g>
             );
           })}

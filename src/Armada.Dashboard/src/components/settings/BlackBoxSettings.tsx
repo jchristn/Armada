@@ -342,7 +342,7 @@ export default function BlackBoxSettings({ blackBox, locked, onSaved, notify }: 
       <ConfirmDialog
         open={confirmMigrate}
         title="Migrate black box storage"
-        message={t('Copy every stored black box entry from {{from}} to {{to}}? It runs in the background; entries stay readable while they move.', { from: t(status?.target ?? storage.target), to: t(migrateTo || '-') })}
+        message={`${t('Copy every stored black box entry from {{from}} to {{to}}? It runs in the background; entries stay readable while they move.', { from: t(status?.target ?? storage.target), to: t(migrateTo || '-') })} ${deleteSource ? t('Each source copy is deleted once its copy is verified.') : t('The source copies are kept.')}`}
         confirmLabel="Migrate"
         onConfirm={() => void migrate()}
         onCancel={() => setConfirmMigrate(false)}

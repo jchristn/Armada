@@ -13,7 +13,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for watch command.
     /// </summary>
-    public class WatchSettings : BaseSettings
+    public class WatchSettings : OutputSettings
     {
         /// <summary>
         /// Refresh interval in seconds.

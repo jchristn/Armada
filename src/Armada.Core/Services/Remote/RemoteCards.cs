@@ -37,6 +37,16 @@ namespace Armada.Core.Services.Remote
         }
 
         /// <summary>
+        /// The addresses a card names for its interfaces.
+        /// </summary>
+        /// <param name="json">The card's JSON, or null.</param>
+        /// <returns>The addresses, in the order of the card.</returns>
+        public static List<string> Addresses(string? json)
+        {
+            return (Read(json)?.SupportedInterfaces ?? new List<RemoteCardInterface>()).Select(i => i.ProtocolBinding + " " + i.Url).ToList();
+        }
+
+        /// <summary>
         /// What changed from one card to another, one line a field, in a fixed order. Empty when nothing Armada compares
         /// changed.
         /// </summary>

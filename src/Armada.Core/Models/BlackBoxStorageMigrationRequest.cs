@@ -13,9 +13,9 @@ namespace Armada.Core.Models
     public class BlackBoxStorageMigrationRequest
     {
         /// <summary>
-        /// Target to move entries to.
+        /// Target to move entries to. Required: a request that names none is refused.
         /// </summary>
-        public BlackBoxStorageTargetEnum To { get; set; } = BlackBoxStorageTargetEnum.Database;
+        public BlackBoxStorageTargetEnum? To { get; set; } = null;
 
         /// <summary>
         /// Only move entries currently on this target; null moves every other target.

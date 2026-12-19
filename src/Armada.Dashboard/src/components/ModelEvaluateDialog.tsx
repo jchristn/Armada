@@ -194,7 +194,7 @@ export default function ModelEvaluateDialog({ open, captainId, submitting = fals
           </div>
           <SelectionRows label={t('Battery pack')} values={packs} onChange={setPacks}
             placeholder={t('Automatic (repository languages)')}
-            options={installedPacks.map(pack => ({ value: pack.id, label: `${pack.name ? `${pack.name} (${pack.id})` : pack.id}${pack.valid ? '' : ` — ${t('invalid')}`}`, disabled: !pack.valid }))} />
+            options={installedPacks.map(pack => ({ value: pack.id, label: `${pack.name ? `${pack.name} (${pack.id})` : pack.id}${pack.valid ? '' : ` (${t('invalid')})`}`, disabled: !pack.valid }))} />
           <p className="form-help text-dim">{t('None selected: the packs matching your repositories\' languages.')}</p>
           {!loading && installedPacks.length === 0 && <p className="form-help text-dim">{t('No battery packs are installed.')}</p>}
         </div>

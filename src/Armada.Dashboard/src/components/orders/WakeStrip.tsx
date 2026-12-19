@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { Wake, WakeOutcome } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
-import { wakeHref } from '../../lib/standingOrders';
+import { WAKE_OUTCOME_NAME, wakeHref } from '../../lib/standingOrders';
 
 /** A mark for each outcome, so that the strip does not depend on color. Quiet is a small dot: there are many of them. */
 const MARKS: Record<WakeOutcome, string> = { Quiet: '\u00b7', Acted: '\u2713', Attention: '!', Escalated: '\u2191', Failed: '\u00d7', Skipped: '\u2013', Unreported: '?' };
@@ -18,7 +18,7 @@ export default function WakeStrip({ wakes, links = false }: WakeStripProps) {
   const { t, formatRelativeTime } = useLocale();
   const shown = [...wakes].reverse();
   if (shown.length === 0) return <span className="text-dim">{t('No wakes yet')}</span>;
-  const nameOf = (wake: Wake) => t(wake.outcome ?? wake.state);
+  const nameOf = (wake: Wake) => t(wake.outcome ? WAKE_OUTCOME_NAME[wake.outcome] ?? wake.outcome : wake.state);
   const mark = (wake: Wake) => (wake.outcome ? MARKS[wake.outcome] : '\u2026');
   const kind = (wake: Wake) => `wake-mark wake-${(wake.outcome ?? 'open').toLowerCase()}`;
   if (links) {

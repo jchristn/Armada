@@ -58,7 +58,9 @@ def sync(
     SecretId of the key in the vault (or none), when the key ends, and the Packages each vessel
     publishes there: the name, the file pattern, and the commands where the defaults do not fit.
     Brokered lets Armada push itself, so no captain gets the key. The address holds no user name and no
-    password.
+    password. Naming a secret, or changing the address or a command of a record that has one, takes a
+    signed-in person with an elevation: a token is refused (403 PersonOnly, ElevationRequired or
+    AccountHeld).
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
@@ -89,7 +91,9 @@ async def asyncio(
     SecretId of the key in the vault (or none), when the key ends, and the Packages each vessel
     publishes there: the name, the file pattern, and the commands where the defaults do not fit.
     Brokered lets Armada push itself, so no captain gets the key. The address holds no user name and no
-    password.
+    password. Naming a secret, or changing the address or a command of a record that has one, takes a
+    signed-in person with an elevation: a token is refused (403 PersonOnly, ElevationRequired or
+    AccountHeld).
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the

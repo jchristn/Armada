@@ -39,6 +39,15 @@ namespace Armada.Core.Services.Releases
 
         #endregion
 
+        #region Public-Members
+
+        /// <summary>
+        /// What declaring a push lost means. The clients translate it as it is.
+        /// </summary>
+        public const string LostPushNote = "The release ends as failed. The version may be published, so Armada does not push it again. If the Harbor comes back, Armada corrects the record and pushes nothing.";
+
+        #endregion
+
         #region Public-Methods
 
         /// <summary>
@@ -97,6 +106,29 @@ namespace Armada.Core.Services.Releases
                 CommitHash = run.ReleaseCommit, RequestedByUserId = userId ?? run.UserId, RequestedByEmployeeId = employeeId, Lines = lines,
                 PermanenceNote = "Withdrawing hides the version from new installs. Whoever has it keeps it, and the number cannot be used again at most registries."
             }, "Asked to withdraw " + run.ApprovedVersion + ": " + reason.Trim(), token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Ask whether a push that nobody can confirm is lost.
+        /// </summary>
+        /// <param name="run">The release.</param>
+        /// <param name="unknown">The intents whose push began.</param>
+        /// <param name="registries">Their registries, as far as they exist.</param>
+        /// <param name="why">Why nobody knows.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The card.</returns>
+        public Task<ReleaseApproval> OpenLostPushAsync(ReleaseRun run, List<PublishIntent> unknown, List<PackageRegistry> registries, string why, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(run);
+            ArgumentNullException.ThrowIfNull(unknown);
+            ArgumentNullException.ThrowIfNull(registries);
+            List<ReleaseApprovalLine> lines = unknown.Select(i => new ReleaseApprovalLine { Kind = ReleaseApprovalLineKindEnum.Package, Label = i.Package + " " + i.Version, Detail = registries.FirstOrDefault(r => r.Id == i.RegistryId)?.Name ?? i.RegistryId, Reference = i.RegistryId }).ToList();
+            Number(lines);
+            return OpenAsync(new ReleaseApproval
+            {
+                TenantId = run.TenantId, ReleaseId = run.ReleaseId, VesselId = run.VesselId, LineageId = run.LineageId, Kind = ReleaseApprovalKindEnum.LostPush, CurrentVersion = run.ApprovedVersion, Reason = why,
+                CommitHash = run.ReleaseCommit, RequestedByUserId = run.UserId, RequestedByEmployeeId = run.EmployeeId, Lines = lines, PermanenceNote = LostPushNote
+            }, "Asked whether the push of " + run.ApprovedVersion + " is lost.", token);
         }
 
         /// <summary>

@@ -11,7 +11,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for fleet remove command.
     /// </summary>
-    public class FleetRemoveSettings : BaseSettings
+    public class FleetRemoveSettings : OutputSettings
     {
         /// <summary>
         /// Fleet name or ID.
@@ -19,5 +19,12 @@ namespace Armada.Helm.Commands
         [Description("Fleet name or ID")]
         [CommandArgument(0, "<fleet>")]
         public string Id { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Go ahead without asking.
+        /// </summary>
+        [Description("Do not ask (required without a terminal, and with --json)")]
+        [CommandOption("--yes|-y")]
+        public bool Yes { get; set; } = false;
     }
 }

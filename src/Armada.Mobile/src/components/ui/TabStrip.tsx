@@ -55,7 +55,13 @@ export function TabStrip<T extends string>({ options, value, onChange, label, te
               accessibilityRole="tab"
               accessibilityLabel={option.label}
               accessibilityState={{ selected }}
-              onLayout={(e) => { offsets.current[option.value] = e.nativeEvent.layout.x; }}
+              onLayout={(e) => {
+                const x = e.nativeEvent.layout.x;
+                const first = offsets.current[option.value] === undefined;
+                offsets.current[option.value] = x;
+                // A link opens a tab before the strip is measured, so the effect above had nothing to scroll to.
+                if (selected && first) scrollRef.current?.scrollTo({ x: Math.max(0, x - spacing.lg), animated: false });
+              }}
               onPress={() => onChange(option.value)}
               hitSlop={touchSlop(MIN_TOUCH - 8)}
               style={({ pressed }) => [

@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { createWorkflowProfile, deleteWorkflowProfile, listWorkflowProfiles, resolveWorkflowProfile, updateWorkflowProfile } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import type { WorkflowProfile } from 'armada-ai-client/types/models';
 import { countProfileCapabilities } from '@dashboard/lib/configuration';
+import { duplicateDefaults } from '@dashboard/lib/defaultProfiles';
 import { buildWorkflowProfileDuplicatePayload } from '@dashboard/lib/duplicates';
 import { useAuth } from '../../auth/AuthContext';
 import { FormSheet, str } from '../../components/resource/FormSheet';
@@ -10,6 +11,7 @@ import { MasterDetail, useSelection } from '../../components/resource/Hub';
 import { ResourceList, StatRow } from '../../components/resource/ResourceList';
 import { ResourceRow, useConfirm } from '../../components/resource/ResourceRow';
 import { resourceStyles } from '../../components/resource/styles';
+import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
@@ -68,6 +70,17 @@ export function WorkflowProfilesTab() {
     });
   }
 
+  // The server clears the default of the others when one is saved as the default.
+  async function keepDefault(p: WorkflowProfile) {
+    try {
+      const updated = await updateWorkflowProfile(p.id, p);
+      pushToast('success', t('Workflow profile "{{name}}" saved.', { name: updated.name }));
+      await reload();
+    } catch (err: unknown) {
+      pushToast('error', errorText(err, t('Save failed.')));
+    }
+  }
+
   async function duplicate(p: WorkflowProfile) {
     try {
       const created = await createWorkflowProfile(buildWorkflowProfileDuplicatePayload(p));
@@ -104,6 +117,12 @@ export function WorkflowProfilesTab() {
             { label: t('Defaults'), value: profiles.filter((p) => p.isDefault).length },
             { label: t('Environment Targets'), value: profiles.reduce((n, p) => n + p.environments.length, 0) },
           ]} />
+          {duplicateDefaults(profiles).map(({ used, others }) => (
+            <Fragment key={used.id}>
+              <Banner tone="warning" title={t('More than one default workflow profile has the same scope: {{names}}. Armada uses {{name}}.', { names: [used, ...others].map((p) => p.name).join(', '), name: used.name })} testID={`workflow-duplicates-${used.id}`} />
+              {canEditProfile(viewer, used) ? <Button label={t('Keep only {{name}} as default', { name: used.name })} variant="secondary" onPress={() => void keepDefault(used)} style={resourceStyles.create} testID={`workflow-keep-default-${used.id}`} /> : null}
+            </Fragment>
+          ))}
           <Button label={t('Workflow Profile')} icon="add" onPress={() => setEditing('new')} style={resourceStyles.create} testID="workflow-profiles-create" />
           <Button label={t('Resolve for vessel')} variant="secondary" icon="git-branch-outline" onPress={() => setResolving(true)} style={resourceStyles.create} testID="workflow-profiles-resolve" />
         </>

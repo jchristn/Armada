@@ -140,6 +140,7 @@ namespace Test.Shared.Suites.Client
                 AssertFalse(LiveServerSetup.OriginHasStubCommit(setup.BarePath), "the voyage's LocalMerge did not push");
 
                 VoyageCreateRequest bare = new VoyageCreateRequest();
+                bare.Draft = true;
                 bare.Title = "Contract bare voyage with a landing mode";
                 bare.VesselId = setup.Vessel.Id;
                 bare.LandingMode = LandingModeEnum.PullRequest;
@@ -147,6 +148,7 @@ namespace Test.Shared.Suites.Client
                 AssertEqual(LandingModeEnum.PullRequest, (await c.Voyages.GetAsync(bareVoyage.Id))?.LandingMode, "a bare voyage keeps its landing mode");
 
                 VoyageCreateRequest inherit = new VoyageCreateRequest();
+                inherit.Draft = true;
                 inherit.Title = "Contract bare voyage inheriting";
                 inherit.VesselId = setup.Vessel.Id;
                 Voyage inheritVoyage = (await c.Voyages.CreateAsync(inherit))!;
@@ -169,6 +171,7 @@ namespace Test.Shared.Suites.Client
                 AssertTrue(evalMissions.Count > 0 && evalMissions.All(m => m.IsEvaluation), "every voyage mission inherits the flag");
 
                 VoyageCreateRequest bareEval = new VoyageCreateRequest();
+                bareEval.Draft = true;
                 bareEval.Title = "Contract bare evaluation voyage";
                 bareEval.VesselId = setup.Vessel.Id;
                 bareEval.IsEvaluation = true;

@@ -825,7 +825,7 @@ namespace Test.Shared.Suites.E2E
         private static void EveryNameExists(ApiSurfaceDocument live)
         {
             List<string> missing = new List<string>();
-            string entityTypes = live.Mcp.Single(t => t.Name == "enumerate").Description ?? String.Empty;
+            string entityTypes = Armada.Server.Mcp.Tools.McpEnumerateTools.EntityTypes;
             foreach (NameTableRow row in _Rows)
             {
                 missing.AddRange(row.Routes.Where(r => !live.Rest.Any(l => l.Method + " " + l.Route == r)).Select(r => row.Concept + ": route " + r));

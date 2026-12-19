@@ -199,7 +199,8 @@ export function NotificationProvider({ children, scope = 'local', schedule = (fn
     lastSeenRef.current.set(key, seen);
     const notification = buildEntityNotification(entry, tRef.current, newNotificationId(), new Date().toISOString());
     updateItems((prev) => prependNotification(prev, notification));
-    pushToast(notification.severity, notification.message, notificationHref(notification));
+    // A step on the way (assigned, working) is in the notification center. As a toast, a busy fleet would cover the screen's header all day.
+    if (notification.severity !== 'info') pushToast(notification.severity, notification.message, notificationHref(notification));
   }), [subscribe, pushToast, updateItems]);
 
   const markRead = useCallback((id: string) => {

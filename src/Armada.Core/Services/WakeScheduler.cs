@@ -77,6 +77,7 @@ namespace Armada.Core.Services
         private readonly OrganizationTreeService _Tree;
         private readonly TimeProvider _Time;
         private readonly SemaphoreSlim _Kick = new SemaphoreSlim(0, 1);
+        private readonly SemaphoreSlim _Starting = new SemaphoreSlim(1, 1);
         private bool _HoldsLease = false;
 
         #endregion
@@ -385,13 +386,21 @@ namespace Armada.Core.Services
             foreach (Wake wake in await _Database.Wakes.EnumerateOpenAsync(500, token).ConfigureAwait(false))
             {
                 token.ThrowIfCancellationRequested();
-                if (wake.State == WakeStateEnum.Running)
+                try
                 {
-                    if (await _Outcomes.SettleAsync(wake, token).ConfigureAwait(false)) pass.Settled++;
-                    continue;
-                }
+                    if (wake.State == WakeStateEnum.Running)
+                    {
+                        if (await SettleRunningAsync(wake, token).ConfigureAwait(false)) pass.Settled++;
+                        continue;
+                    }
 
-                await StartAsync(wake, pass, token).ConfigureAwait(false);
+                    await StartAsync(wake, pass, token).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+                {
+                    // One wake that cannot go on does not keep the others from their pass.
+                    _Logging.Warn(_Header + "wake " + wake.Id + " was not moved on: " + ex.Message);
+                }
             }
         }
 
@@ -401,45 +410,98 @@ namespace Armada.Core.Services
             foreach (StandingOrder due in await _Database.StandingOrders.EnumerateDueAsync(now, 200, token).ConfigureAwait(false))
             {
                 token.ThrowIfCancellationRequested();
-                StandingOrder order = due;
-                if (!order.NextDueUtc.HasValue) continue;
-                if (order.State == StandingOrderStateEnum.Frozen)
+                try
                 {
-                    if (await IsFrozenAsync(order, token).ConfigureAwait(false) != null)
-                    {
-                        await MoveAsync(order, StandingOrderStateEnum.Frozen, now.AddMinutes(StandingOrderSchedule.MinMinutes(order.Definition, _Settings.Wakes)), token).ConfigureAwait(false);
-                        continue;
-                    }
-
-                    // The freeze is gone: the order is back in force, due now.
-                    if (!await MoveAsync(order, StandingOrderStateEnum.Active, order.NextDueUtc.Value, token).ConfigureAwait(false)) continue;
+                    await ClaimAsync(due, now, pass, token).ConfigureAwait(false);
                 }
-
-                if (await _Database.Wakes.ReadOpenAsync(order.Id, token).ConfigureAwait(false) != null) continue;
-                bool gap = StandingOrderSchedule.IsGap(order, _Settings.Wakes, now);
-                if (gap && order.Definition.CatchUp == WakeCatchUpEnum.Skip)
+                catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
                 {
-                    Wake missed = await NewWakeAsync(order, order.NextDueUtc.Value, WakeSourceEnum.Schedule, null, token).ConfigureAwait(false);
-                    missed.Summary = "Missed while the Admiral was stopped or asleep; the order catches up by skipping.";
-                    if (await _Database.Wakes.TryClaimAsync(missed, token).ConfigureAwait(false))
-                    {
-                        await _Outcomes.EndAsync(missed, WakeStateEnum.Claimed, WakeOutcomeEnum.Skipped, missed.Summary, token).ConfigureAwait(false);
-                        pass.Skipped++;
-                    }
-
-                    continue;
+                    _Logging.Warn(_Header + "standing order " + due.Id + " was not woken: " + ex.Message);
                 }
-
-                Wake wake = await NewWakeAsync(order, order.NextDueUtc.Value, WakeSourceEnum.Schedule, order.Definition.Schedule == StandingOrderScheduleEnum.Interval ? order.CurrentIntervalMinutes : (int?)null, token).ConfigureAwait(false);
-                if (!await _Database.Wakes.TryClaimAsync(wake, token).ConfigureAwait(false)) continue;
-                CrashPoints.Hit(CrashPointNames.WakeClaimed);
-                pass.Claimed++;
-                _Outcomes.Changed(wake, order);
-                await StartAsync(wake, pass, token).ConfigureAwait(false);
             }
         }
 
+        private async Task ClaimAsync(StandingOrder order, DateTime now, WakePass pass, CancellationToken token)
+        {
+            if (!order.NextDueUtc.HasValue) return;
+            if (order.State == StandingOrderStateEnum.Frozen)
+            {
+                if (await IsFrozenAsync(order, token).ConfigureAwait(false) != null)
+                {
+                    await MoveAsync(order, StandingOrderStateEnum.Frozen, now.AddMinutes(StandingOrderSchedule.MinMinutes(order.Definition, _Settings.Wakes)), token).ConfigureAwait(false);
+                    return;
+                }
+
+                // The freeze is gone: the order is back in force, due now.
+                if (!await MoveAsync(order, StandingOrderStateEnum.Active, order.NextDueUtc.Value, token).ConfigureAwait(false)) return;
+            }
+
+            if (await _Database.Wakes.ReadOpenAsync(order.Id, token).ConfigureAwait(false) != null) return;
+            bool gap = StandingOrderSchedule.IsGap(order, _Settings.Wakes, now);
+            if (gap && order.Definition.CatchUp == WakeCatchUpEnum.Skip)
+            {
+                Wake missed = await NewWakeAsync(order, order.NextDueUtc.Value, WakeSourceEnum.Schedule, null, token).ConfigureAwait(false);
+                missed.Summary = "Missed while the Admiral was stopped or asleep; the order catches up by skipping.";
+                if (await _Database.Wakes.TryClaimAsync(missed, token).ConfigureAwait(false))
+                {
+                    await _Outcomes.EndAsync(missed, WakeStateEnum.Claimed, WakeOutcomeEnum.Skipped, missed.Summary, token).ConfigureAwait(false);
+                    pass.Skipped++;
+                }
+                else await ApplyLatestAsync(order, token).ConfigureAwait(false);
+
+                return;
+            }
+
+            Wake wake = await NewWakeAsync(order, order.NextDueUtc.Value, WakeSourceEnum.Schedule, order.Definition.Schedule == StandingOrderScheduleEnum.Interval ? order.CurrentIntervalMinutes : (int?)null, token).ConfigureAwait(false);
+            if (!await _Database.Wakes.TryClaimAsync(wake, token).ConfigureAwait(false))
+            {
+                await ApplyLatestAsync(order, token).ConfigureAwait(false);
+                return;
+            }
+
+            CrashPoints.Hit(CrashPointNames.WakeClaimed);
+            pass.Claimed++;
+            _Outcomes.Changed(wake, order);
+            await StartAsync(wake, pass, token).ConfigureAwait(false);
+        }
+
+        // The instant was used already: its wake ended and its outcome did not reach the order, which would stay due for ever.
+        private async Task ApplyLatestAsync(StandingOrder order, CancellationToken token)
+        {
+            Wake? latest = (await _Database.Wakes.EnumerateRecentAsync(order.Id, 1, token).ConfigureAwait(false)).FirstOrDefault();
+            if (latest != null) await _Outcomes.ApplyAsync(latest, token).ConfigureAwait(false);
+        }
+
+        private async Task<bool> SettleRunningAsync(Wake wake, CancellationToken token)
+        {
+            if (!String.IsNullOrEmpty(wake.InboxItemId)) return await _Outcomes.SettleAsync(wake, token).ConfigureAwait(false);
+            if (String.Equals(wake.ClaimedBy, Holder, StringComparison.Ordinal)) return false;
+            // No turn reports a dispatch, and the Admiral that ran this one is gone. It may have dispatched, so it is not run again.
+            return await _Outcomes.EndAsync(wake, WakeStateEnum.Running, WakeOutcomeEnum.Failed, "Armada stopped while it dispatched the work. Check whether a voyage was started.", token).ConfigureAwait(false);
+        }
+
+        // The loop and a wake asked for now may reach the same wake: one starts it, and the other finds it started.
         private async Task StartAsync(Wake wake, WakePass pass, CancellationToken token)
+        {
+            if (pass.Full.Contains(wake.TenantId) && String.Equals(wake.ClaimedBy, Holder, StringComparison.Ordinal))
+            {
+                pass.Waiting++;
+                return;
+            }
+
+            await _Starting.WaitAsync(token).ConfigureAwait(false);
+            try
+            {
+                Wake? current = await _Database.Wakes.ReadAsync(wake.Id, token).ConfigureAwait(false);
+                if (current != null && current.State == WakeStateEnum.Claimed) await StartClaimedAsync(current, pass, token).ConfigureAwait(false);
+            }
+            finally
+            {
+                _Starting.Release();
+            }
+        }
+
+        private async Task StartClaimedAsync(Wake wake, WakePass pass, CancellationToken token)
         {
             StandingOrder? order = await _Database.StandingOrders.ReadAsync(wake.StandingOrderId, token).ConfigureAwait(false);
             if (order == null)
@@ -486,6 +548,7 @@ namespace Armada.Core.Services
 
             if (await _Database.Wakes.CountRunningAsync(order.TenantId, token).ConfigureAwait(false) >= _Settings.Wakes.MaxConcurrent)
             {
+                pass.Full.Add(order.TenantId);
                 pass.Waiting++;
                 return;
             }
@@ -562,22 +625,38 @@ namespace Armada.Core.Services
                 return;
             }
 
-            wake.State = WakeStateEnum.Running;
             wake.StartedUtc = Now();
             wake.LastUpdateUtc = wake.StartedUtc.Value;
-            if (!await _Database.Wakes.TryUpdateAsync(wake, WakeStateEnum.Claimed, wake.Attempt, token).ConfigureAwait(false)) return;
+            if (!await _Database.Wakes.TryStartDispatchAsync(wake, _Settings.Wakes.MaxConcurrent, token).ConfigureAwait(false))
+            {
+                // No place, or another attempt has it: the next pass looks at it again.
+                pass.Waiting++;
+                return;
+            }
+
+            wake.State = WakeStateEnum.Running;
             pass.Started++;
             WakeTelemetry.Started(wake);
-            StandingOrderDispatchResult result = await dispatcher.DispatchAsync(order, wake, token).ConfigureAwait(false);
-            await MarkWokenAsync(order.Id, wake.StartedUtc.Value, token).ConfigureAwait(false);
+            StandingOrderDispatchResult result;
+            try
+            {
+                result = await dispatcher.DispatchAsync(order, wake, token).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                result = StandingOrderDispatchResult.Refused(ex is OperationCanceledException ? "Armada stopped while it dispatched the work." : "The dispatch failed: " + ex.Message);
+            }
+
+            // Nothing else ends this wake, and it counts as running until it ends, so a stop does not interrupt the end.
+            await MarkWokenAsync(order.Id, wake.StartedUtc.Value, CancellationToken.None).ConfigureAwait(false);
             if (result.VoyageId != null)
             {
                 wake.VoyageId = result.VoyageId;
-                await _Outcomes.EndAsync(wake, WakeStateEnum.Running, WakeOutcomeEnum.Acted, "Dispatched voyage " + result.VoyageId + ".", token).ConfigureAwait(false);
+                await _Outcomes.EndAsync(wake, WakeStateEnum.Running, WakeOutcomeEnum.Acted, "Dispatched voyage " + result.VoyageId + ".", CancellationToken.None).ConfigureAwait(false);
             }
             else
             {
-                await _Outcomes.EndAsync(wake, WakeStateEnum.Running, result.Held ? WakeOutcomeEnum.Skipped : WakeOutcomeEnum.Failed, result.Reason, token).ConfigureAwait(false);
+                await _Outcomes.EndAsync(wake, WakeStateEnum.Running, result.Held ? WakeOutcomeEnum.Skipped : WakeOutcomeEnum.Failed, result.Reason, CancellationToken.None).ConfigureAwait(false);
             }
         }
 

@@ -15,10 +15,10 @@ namespace Armada.Helm.Commands
     /// <c>armada a2a directory &lt;url&gt;</c>: the Agent Cards an Admiral's tenant shows this caller.
     /// </summary>
     [Description("List the Agent Cards an Admiral's tenant shows you (its /a2a/{tenant} address)")]
-    public class A2ADirectoryCommand : A2ACommandBase<A2AUrlSettings>
+    public class A2ADirectoryCommand : A2ACommandBase<A2ADirectorySettings>
     {
         /// <inheritdoc />
-        public override async Task<int> ExecuteAsync(CommandContext context, A2AUrlSettings settings, CancellationToken cancellationToken)
+        public override async Task<int> ExecuteAsync(CommandContext context, A2ADirectorySettings settings, CancellationToken cancellationToken)
         {
             if (!IsUrl(settings.Url))
             {

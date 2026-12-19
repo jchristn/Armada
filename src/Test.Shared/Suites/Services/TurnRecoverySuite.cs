@@ -58,7 +58,7 @@ namespace Test.Shared.Suites.Services
                 Turn turn = await RunTokenFixture.StartTurnAsync(h.Db.Driver, owner.TenantId!, owner.UserId!, thread.Id).ConfigureAwait(false);
                 AssertEqual(TurnStateEnum.Running, turn.State);
                 AssertNotNull(turn.StartedUtc, "start time");
-                AssertFalse(await h.Db.Driver.Turns.TryClaimAsync(turn.Id, turn.CaptainId!, 32).ConfigureAwait(false), "a running turn is not claimed twice");
+                AssertFalse(await h.Db.Driver.Turns.TryClaimAsync(turn.Id, turn.CaptainId!, 32, 64).ConfigureAwait(false), "a running turn is not claimed twice");
                 AssertFalse(await h.Db.Driver.Turns.TryTransitionAsync(turn.Id, TurnStateEnum.Queued, TurnStateEnum.Cancelled, null).ConfigureAwait(false), "the state it is expected in must be the state it is in");
 
                 TurnService turns = new TurnService(h.Db.Driver, h.Logging);
@@ -184,11 +184,30 @@ namespace Test.Shared.Suites.Services
                 await new TurnService(h.Db.Driver, h.Logging).EndAsync(ended.Id, TurnStateEnum.Finished, null).ConfigureAwait(false);
                 Turn open = await RunTokenFixture.StartTurnAsync(h.Db.Driver, owner.TenantId!, owner.UserId!, thread.Id).ConfigureAwait(false);
                 DateTime later = DateTime.UtcNow.AddDays(h.Settings.DataRetentionDays + 2);
+                await h.Db.Driver.EmployeeInbox.AddSpeakerAsync(ended.Id, owner.UserId!).ConfigureAwait(false);
                 AssertEqual(0, await h.Db.Driver.Turns.DeleteEndedAsync(DateTime.UtcNow.AddDays(-1)).ConfigureAwait(false), "nothing is old yet");
                 AssertEqual(1, await h.Db.Driver.RunTokens.DeleteExpiredAsync(later).ConfigureAwait(false), "the token");
                 AssertEqual(1, await h.Db.Driver.Turns.DeleteEndedAsync(later).ConfigureAwait(false), "the ended turn");
                 AssertNull(await h.Db.Driver.Turns.ReadAsync(ended.Id).ConfigureAwait(false));
+                AssertEqual(0, (await h.Db.Driver.EmployeeInbox.EnumerateSpeakersAsync(ended.Id).ConfigureAwait(false)).Count, "its speakers go with it");
                 AssertNotNull(await h.Db.Driver.Turns.ReadAsync(open.Id).ConfigureAwait(false));
+            }));
+
+            cases.Add(CaseAsync("end_is_stored_once_the_database_is_back", "A turn whose end could not be stored is ended when the database answers again, and its slot is given back", async () =>
+            {
+                using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
+                AuthContext owner = AskTestHarness.User(Constants.DefaultUserId);
+                Conversation thread = await NewThreadAsync(h, owner).ConfigureAwait(false);
+                Turn turn = await RunTokenFixture.StartTurnAsync(h.Db.Driver, owner.TenantId!, owner.UserId!, thread.Id).ConfigureAwait(false);
+                TurnService turns = new TurnService(h.Db.Driver, h.Logging) { EndRetryDelay = TimeSpan.FromMilliseconds(50) };
+                TaskCompletionSource freed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                await RunSqlAsync(h.Db, "ALTER TABLE turns RENAME TO turns_away;").ConfigureAwait(false);
+                turns.EndLater(turn.Id, TurnStateEnum.Failed, "the model failed", () => freed.TrySetResult());
+                await Task.Delay(200).ConfigureAwait(false);
+                AssertFalse(freed.Task.IsCompleted, "the slot is held while the row says that the turn runs");
+                await RunSqlAsync(h.Db, "ALTER TABLE turns_away RENAME TO turns;").ConfigureAwait(false);
+                await freed.Task.WaitAsync(TimeSpan.FromSeconds(20)).ConfigureAwait(false);
+                AssertEqual(TurnStateEnum.Failed, (await h.Db.Driver.Turns.ReadAsync(turn.Id).ConfigureAwait(false))!.State);
             }));
 
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Turn recovery", cases: cases);
@@ -197,6 +216,15 @@ namespace Test.Shared.Suites.Services
         #endregion
 
         #region Private-Methods
+
+        private static async Task RunSqlAsync(TestDatabase database, string sql)
+        {
+            using System.Data.Common.DbConnection connection = database.Driver is Armada.Core.Database.Sqlite.SqliteDatabaseDriver ? new Microsoft.Data.Sqlite.SqliteConnection(database.ConnectionString) : new Npgsql.NpgsqlConnection(database.ConnectionString);
+            await connection.OpenAsync().ConfigureAwait(false);
+            using System.Data.Common.DbCommand command = connection.CreateCommand();
+            command.CommandText = sql;
+            await command.ExecuteNonQueryAsync().ConfigureAwait(false);
+        }
 
         private static async Task<Conversation> CrashSendAsync(AskTestHarness h, AuthContext owner, string crashPoint)
         {

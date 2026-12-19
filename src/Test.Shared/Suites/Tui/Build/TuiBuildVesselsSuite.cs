@@ -283,7 +283,7 @@ namespace Test.Shared.Suites.Tui.Build
                     AssertTrue(host.WaitForText("DemoRepo"), "rows");
                     host.Press("home");
                     host.Press("down");
-                    host.Press("c");
+                    host.Press("C");
                     AssertTrue(host.PumpUntil(() => host.App.Modals.Top is VesselCleanupDialog), "dialog opens");
                     VesselCleanupDialog dialog = (VesselCleanupDialog)host.App.Modals.Top!;
                     AssertTrue(host.WaitForText("dck_1"), "safe rows\n" + host.Screen());

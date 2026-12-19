@@ -1,3 +1,4 @@
+import { getHealth } from 'armada-ai-client';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useAuth } from '../auth/AuthContext';
@@ -44,12 +45,28 @@ export function UnlockScreen() {
   );
 }
 
+const RETRY_MS = 5_000;
+
 /** The stored session could not be checked because the server did not answer. */
 export function UnreachableScreen() {
   const { retry, activeProfile } = useAuth();
   const { signOut, signOutSheet } = useSignOut();
   const { t } = useLocale();
   const [busy, setBusy] = useState(false);
+
+  // Asked quietly, so the screen does not flicker while the server stays away; once it answers the session goes on.
+  useEffect(() => {
+    let cancelled = false;
+    const timer = setInterval(() => {
+      Promise.resolve().then(getHealth).then(() => {
+        if (cancelled) return;
+        cancelled = true;
+        void retry();
+      }).catch(() => undefined);
+    }, RETRY_MS);
+    return () => { cancelled = true; clearInterval(timer); };
+  }, [retry]);
+
   return (
     <Screen edges={['top', 'bottom', 'left', 'right']} testID="unreachable">
       <View style={styles.center}>

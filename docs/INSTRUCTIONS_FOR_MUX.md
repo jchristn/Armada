@@ -316,7 +316,7 @@ send_conversation_message({ conversationId: "ath_...", content: "...", waitSecon
 enumerate({ entityType: "conversation_messages", conversationId: "ath_..." })  -> the answer, when the wait ran out first
 ```
 
-What an executive may not do by itself becomes a proposal (`aap_`). Tell the person what it asks for and that it waits in Needs You. Approve it with `approve_proposal` only when the person told you to. If the answer is `PersonOnly`, their token was not lent that approval: they decide it in Armada, or lend it with `armada token create --kind harness --approve Proposal`. `reject_proposal` needs no loan.
+What an executive may not do by itself becomes a proposal (`aap_`). Tell the person what it asks for and that it waits in Needs You. Approve it with `approve_proposal` only when the person told you to. If the answer is `PersonOnly`, their token was not lent that approval: they decide it in Armada, or lend it with `armada token update <token id> --approve Proposal`. `reject_proposal` needs no loan.
 
 **Ask an employee as a tool.** Tools that are not in the reference below, usually named `employee_<handle>`, are employees that the person offers to you. Pass `text` with your question. A long answer comes back as a task: read it with `get_agent_task({ taskId })`.
 
@@ -503,6 +503,6 @@ If you were launched by Armada as a worker agent (not the orchestrator), these r
 - **Commit your work** with clear messages -- the admiral tracks your progress via commits
 - Do NOT push, create PRs, switch branches, or modify git config -- Armada handles all of that
 - Armada hands you a run token for its MCP server. Your calls act as the mission's employee: read your work, record what you learned, submit your result. Every other tool is refused, and the token stops when the mission ends
-- You run headless via `mux print --yolo` by default -- all tool calls are auto-approved. The `Refuse` CLI tool permission policy, on the captain or on your employee, turns this off (`--approval-policy deny`, unless the captain sets its own approval policy). Avoid destructive operations outside your worktree.
+- You run headless via `mux print --yolo` by default -- all tool calls are auto-approved. The `Refuse` CLI tool permission policy, on the captain or on your employee, turns this off (`--approval-policy deny`). Avoid destructive operations outside your worktree.
 - Report your result with the submit tool for your employee when Armada offers it: `armada_submit_result` (Worker, Test Engineer, Linter and the other report employees), `armada_submit_verdict` (Judge) or `armada_submit_plan` (Architect). The tool checks the submission at once and returns any errors in the same call, so fix them and submit again. The `[ARMADA:RESULT]` and verdict marker lines still work as a fallback
 - If you hit a blocking error, describe it clearly in your output and exit -- the orchestrator will see the failure and can redispatch

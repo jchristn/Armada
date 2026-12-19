@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for the remote refresh and accept commands.
     /// </summary>
-    public class RemoteEmployeeCommandSettings : BaseSettings
+    public class RemoteEmployeeCommandSettings : OutputSettings
     {
         /// <summary>
         /// Remote employee.

@@ -1,6 +1,7 @@
 namespace Armada.Core.Models
 {
     using System.Collections.Generic;
+    using Armada.Core.Services;
 
     /// <summary>
     /// One row of an Insights table: a thing, a part of it, a period, and its values by name.
@@ -20,6 +21,7 @@ namespace Armada.Core.Models
         public string? Bucket { get; set; } = null;
 
         /// <summary>Values by column.</summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
         public Dictionary<string, InsightValue> Values { get; set; } = new Dictionary<string, InsightValue>();
     }
 }

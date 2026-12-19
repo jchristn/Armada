@@ -4,9 +4,12 @@ namespace Test.Shared.Suites.Services
     using System.Collections.Generic;
     using System.IO;
     using System.Linq;
+    using System.Net;
+    using System.Net.Http;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Helm.Commands;
+    using Armada.Helm.Infrastructure;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
@@ -50,6 +53,15 @@ namespace Test.Shared.Suites.Services
                     .ToList();
                 AssertEqual(0, direct.Count, "WARN rows printed without Warn(), so the summary would not count them:\n" + String.Join("\n", direct));
                 AssertFalse(lines.Any(l => l.Contains("\"[green]All checks passed.[/]\"", StringComparison.Ordinal)), "the summary comes from DoctorSummary");
+            }));
+
+            cases.Add(Case("skip_says_why", "A skipped check says why: not signed in, not allowed, an older Admiral, or no answer", () =>
+            {
+                AssertContains("armada login", DoctorSkip.Reason(new AdmiralTargetException(AdmiralTargetErrorEnum.Unauthorized, "x")), "not signed in");
+                AssertContains("may not", DoctorSkip.Reason(new AdmiralTargetException(AdmiralTargetErrorEnum.Forbidden, "x")), "no permission");
+                AssertContains("older", DoctorSkip.Reason(new HttpRequestException("x", null, HttpStatusCode.NotFound)), "no such route");
+                AssertContains("could not be asked", DoctorSkip.Reason(new HttpRequestException("x")), "no connection");
+                AssertContains("did not answer", DoctorSkip.Reason(new HttpRequestException("x", null, HttpStatusCode.InternalServerError)), "a server error");
             }));
 
             return new TestSuiteDescriptor(SuiteId, "Helm doctor summary", cases);

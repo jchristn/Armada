@@ -77,7 +77,7 @@ export default function SecretGrants({ secretId, employee, canGive = true, start
     { key: 'state', label: t('Status'), render: (row) => <WordBadge badge={GRANT_STATE_BADGE[row.state]} /> },
     ...(admin ? [{
       key: 'actions', label: t('Actions'), fixed: true, interactive: true, className: 'text-right',
-      render: (row: SecretGrant) => row.state === 'Active' && <button type="button" className="btn btn-sm" onClick={() => setTaking(row)} aria-label={t('Take {{secret}} back from {{who}}', { secret: row.secretName ?? '', who: row.granteeName ?? '' })}>{t('Take back')}</button>,
+      render: (row: SecretGrant) => row.state === 'Active' && <button type="button" className="btn btn-sm" onClick={() => setTaking(row)} aria-label={`${t('Take back')}: ${row.secretName ?? ''}, ${row.granteeName ?? ''}`}>{t('Take back')}</button>,
     }] : []),
   ];
 

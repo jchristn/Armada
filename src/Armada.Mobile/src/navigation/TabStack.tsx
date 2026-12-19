@@ -4,6 +4,7 @@ import { HeaderActions } from '../components/app/HeaderActions';
 import { FreezeBanner } from '../components/freezes/FreezeBanner';
 import { LegacyScreen } from '../contract/legacy/LegacyScreen';
 import { useLayout } from './useLayout';
+import { webTitleStyle } from './webTitle';
 import { useTheme } from '../theme/ThemeContext';
 
 /**
@@ -12,7 +13,7 @@ import { useTheme } from '../theme/ThemeContext';
  */
 export function TabStack() {
   const { colors } = useTheme();
-  const { isTablet } = useLayout();
+  const { isTablet, contentWidth } = useLayout();
   return (
     <Stack
       screenLayout={({ route, children }) => (
@@ -26,7 +27,7 @@ export function TabStack() {
       screenOptions={{
         headerStyle: { backgroundColor: colors.surface },
         headerTintColor: colors.primary,
-        headerTitleStyle: { color: colors.text },
+        headerTitleStyle: [{ color: colors.text }, webTitleStyle(contentWidth, isTablet ? 0 : 2)],
         headerBackButtonDisplayMode: 'minimal',
         contentStyle: { backgroundColor: colors.background },
         headerRight: isTablet ? undefined : () => <HeaderActions />,

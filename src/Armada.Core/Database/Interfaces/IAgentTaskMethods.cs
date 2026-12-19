@@ -63,6 +63,14 @@ namespace Armada.Core.Database.Interfaces
         Task<List<AgentTask>> EnumerateByInboxItemsAsync(List<string> inboxItemIds, CancellationToken token = default);
 
         /// <summary>
+        /// The unfinished tasks that run in a conversation, oldest first.
+        /// </summary>
+        /// <param name="conversationId">Conversation id; null or empty finds none.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>At most 100 tasks.</returns>
+        Task<List<AgentTask>> EnumerateUnfinishedInConversationAsync(string? conversationId, CancellationToken token = default);
+
+        /// <summary>
         /// The newest unfinished task given to an employee in a lineage: the task its run works on.
         /// </summary>
         /// <param name="employeeId">Employee id.</param>

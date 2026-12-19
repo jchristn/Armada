@@ -22,6 +22,11 @@ namespace Armada.Core.Models
         public const string UnsupportedScheme = "unsupported_scheme";
 
         /// <summary>
+        /// The tunnel has no shared password, so it does not start.
+        /// </summary>
+        public const string MissingPassword = "missing_password";
+
+        /// <summary>
         /// Connecting to the proxy timed out.
         /// </summary>
         public const string ConnectTimeout = "connect_timeout";

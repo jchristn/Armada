@@ -181,6 +181,7 @@ namespace Armada.Tui.Screens.Configuration
             {
                 if (Entity != null) FillForm(Entity);
             };
+            Editor.MarkClean();
             ValidationCommands = CommandGrid("No resolved commands are available for this workflow profile.");
             PreviewCommands = CommandGrid("No resolved commands available.");
         }
@@ -252,6 +253,7 @@ namespace Armada.Tui.Screens.Configuration
                     return;
                 }
 
+                Editor.MarkClean();
                 Entity = saved;
                 Populate(saved);
                 EntityUi.Toast(Context, NotificationSeverityEnum.Success, EntityUi.T(Context, "Workflow profile \"{{name}}\" saved.", "name", saved.Name));
@@ -433,7 +435,8 @@ namespace Armada.Tui.Screens.Configuration
         protected override void Populate(WorkflowProfile entity)
         {
             ApplyReferenceOptions();
-            FillForm(entity);
+            // A refresh leaves what the person is typing alone.
+            if (!Editor.View.IsDirty) FillForm(entity);
             bool manage = CanManage;
             _Notice.Visible = !manage;
             foreach (TextAreaField area in _Commands.Values) area.ReadOnly = !manage;

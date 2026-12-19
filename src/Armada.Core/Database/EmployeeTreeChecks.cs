@@ -24,10 +24,11 @@ namespace Armada.Core.Database
             + "UNION SELECT p.id FROM employees p JOIN employees e ON e.parent_employee_id = p.id JOIN chain c ON c.id = e.id WHERE p.tenant_id = @tenant_id) ";
 
         /// <summary>
-        /// WITH clause naming "below": an employee (@top_id) and everyone below it in @tenant_id.
+        /// WITH clause naming "below": an employee (@top_id) and everyone below it in @tenant_id. CROSS JOIN makes SQLite read
+        /// the reports of each employee found through the index of tenant and manager. On its own it read the whole tenant each time.
         /// </summary>
         internal const string BelowSql = "WITH RECURSIVE below(id) AS (SELECT id FROM employees WHERE id = @top_id AND tenant_id = @tenant_id "
-            + "UNION SELECT e.id FROM employees e JOIN below b ON e.parent_employee_id = b.id WHERE e.tenant_id = @tenant_id) ";
+            + "UNION SELECT e.id FROM below b CROSS JOIN employees e WHERE e.parent_employee_id = b.id AND e.tenant_id = @tenant_id) ";
 
         // Deeper than any tree a person would build. It ends the walk when the stored tree holds a cycle.
         private const int _MaxWalk = 1000;
@@ -106,8 +107,8 @@ namespace Armada.Core.Database
         {
             return _Sql.ScalarLongAsync(conn, tx,
                 "WITH RECURSIVE levels(id, level) AS (SELECT id, 0 FROM employees WHERE id = @top_id AND tenant_id = @tenant_id "
-                + "UNION ALL SELECT e.id, l.level + 1 FROM employees e JOIN levels l ON e.parent_employee_id = l.id "
-                + "WHERE e.tenant_id = @tenant_id AND e.status <> 'Retired' AND l.level < " + _MaxWalk.ToString(CultureInfo.InvariantCulture) + ") SELECT MAX(level) FROM levels;", cmd =>
+                + "UNION ALL SELECT e.id, l.level + 1 FROM levels l CROSS JOIN employees e "
+                + "WHERE e.parent_employee_id = l.id AND e.tenant_id = @tenant_id AND e.status <> 'Retired' AND l.level < " + _MaxWalk.ToString(CultureInfo.InvariantCulture) + ") SELECT MAX(level) FROM levels;", cmd =>
                 {
                     _Sql.Add(cmd, "@top_id", employeeId);
                     _Sql.Add(cmd, "@tenant_id", tenantId);

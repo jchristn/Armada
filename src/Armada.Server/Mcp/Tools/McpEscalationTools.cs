@@ -41,10 +41,7 @@ namespace Armada.Server.Mcp.Tools
             };
 
             register("escalate",
-                "Ask your manager a question you cannot settle yourself. It answers or passes it up, at most to a person. Say what you would do: give options with a recommendation when you see choices. "
-                + "blocking true means your work cannot go on without the answer: a mission then ends here with its work kept, and starts again with the answer, so finish what does not depend on it first. "
-                + "Without blocking you go on and the answer comes to you as a note. The same question while one is open returns that one. Do not raise an answered question again: the second time it goes over your manager's head. "
-                + "Returns the escalation (esc_). When it would go to a person who reads another language the call is refused and names the language to write in.",
+                "Ask your manager a question you cannot settle. It answers or passes it up, at most to a person. Give options with a recommendation when you see choices. blocking true ends a mission here with its work kept, and starts it again with the answer, so first finish what does not depend on it; otherwise you go on and the answer comes as a note. Do not raise an answered question again: the second time it goes over your manager's head. Returns the escalation (esc_). Refused when the person it would go to reads another language, which it names.",
                 new
                 {
                     type = "object",

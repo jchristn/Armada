@@ -29,8 +29,8 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// The host an MCP client must use to reach a listener bound with the given REST hostname. The Admiral's MCP
-        /// listener only answers requests whose Host matches the name it was bound with, so a listener bound to
-        /// 127.0.0.1 must be addressed as 127.0.0.1 (localhost gets HTTP 404) and vice versa. Wildcard bindings
+        /// listener only answers requests whose Host matches the name it was bound with; one bound to a loopback name
+        /// answers to localhost, 127.0.0.1 and [::1]. Wildcard bindings
         /// (empty, "*", "+", "0.0.0.0", "::") accept any host and map to "localhost". An IPv6 literal is bracketed.
         /// </summary>
         /// <param name="restHostname">The configured REST hostname (Settings.Rest.Hostname), or null.</param>
@@ -51,26 +51,6 @@ namespace Armada.Core.Services
             }
 
             return host;
-        }
-
-        /// <summary>
-        /// The startup warning for a REST hostname that is a loopback IP literal (127.0.0.0/8 or ::1), or null for any
-        /// other hostname. Such a listener answers only that exact host, so MCP clients configured with "localhost" get
-        /// HTTP 404 (or a refused connection); the message names the URL Armada generates for its clients.
-        /// </summary>
-        /// <param name="restHostname">The configured REST hostname (Settings.Rest.Hostname), or null.</param>
-        /// <param name="mcpPort">The Admiral MCP port.</param>
-        /// <returns>The warning text, or null when no warning applies.</returns>
-        public static string? LoopbackLiteralHostWarning(string? restHostname, int mcpPort)
-        {
-            if (String.IsNullOrWhiteSpace(restHostname)) return null;
-            if (!IPAddress.TryParse(StripBrackets(restHostname), out IPAddress? address)) return null;
-            if (!IPAddress.IsLoopback(address)) return null;
-            string url = GetMcpUrl(mcpPort, ClientHostFor(restHostname));
-            return "rest.hostname is the loopback address " + restHostname.Trim() + ": the MCP listener only answers requests "
-                + "addressed to that exact host, so MCP clients must use " + url + " (requests to localhost get HTTP 404). "
-                + "Armada generates " + url + " for captains and 'armada mcp install'; re-run 'armada mcp install' if a client "
-                + "was configured with localhost, or set rest.hostname to localhost.";
         }
 
         /// <summary>

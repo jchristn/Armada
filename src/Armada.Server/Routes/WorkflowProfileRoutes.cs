@@ -9,6 +9,7 @@ namespace Armada.Server.Routes
     using WatsonWebserver;
     using WatsonWebserver.Core;
     using WatsonWebserver.Core.OpenApi;
+    using Armada.Core.Authorization;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -188,7 +189,8 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("WorkflowProfiles")
                 .WithSummary("Create a workflow profile")
-                .WithDescription("Creates a tenant-scoped workflow profile used to run builds, tests, release helpers, and deploy checks.")
+                .WithDescription("Creates a tenant-scoped workflow profile used to run builds, tests, release helpers, and deploy checks." + SecretDestinationRule.Note)
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not allowed, PersonOnly, ElevationRequired or AccountHeld"))
                 .WithRequestBody(OpenApiJson.BodyFor<WorkflowProfile>("Workflow profile", true))
                 .WithResponse(201, OpenApiJson.For<WorkflowProfile>("Created workflow profile"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
@@ -242,7 +244,8 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("WorkflowProfiles")
                 .WithSummary("Update a workflow profile")
-                .WithDescription("Updates an existing workflow profile.")
+                .WithDescription("Updates an existing workflow profile." + SecretDestinationRule.Note)
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not allowed, PersonOnly, ElevationRequired or AccountHeld"))
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Workflow profile ID (wfp_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<WorkflowProfile>("Workflow profile", true))
                 .WithResponse(200, OpenApiJson.For<WorkflowProfile>("Updated workflow profile"))

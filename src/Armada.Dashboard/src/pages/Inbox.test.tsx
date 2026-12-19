@@ -44,7 +44,7 @@ describe('Needs You approvals (F15)', () => {
     vi.mocked(getInboxItem).mockResolvedValue({ item: {} as InboxItem, proposal: { id: 'proposal_1', conversationId: 'ath_1', toolName: 'dispatch', summaryText: 'Dispatch voyage Fix login to vessel gateway', status: 'Pending', source: 'Captain' }, waitingPeerName: 'Partner Co' } as never);
     vi.mocked(getInbox).mockResolvedValue([
       item('failed', 'Failed: Append line', '/missions/msn_1', 'Critical'),
-      item('proposal', 'Ask approval: Dispatch voyage Fix login to vessel gateway', '/ask/ath_1'),
+      item('proposal', 'Waiting for your approval: Dispatch voyage Fix login to vessel gateway', '/ask/ath_1'),
       { ...item('deployment_approval', 'Deployment awaiting approval: Production', '/deployments/dpl_1'), entityName: 'Production', environmentName: 'Production', deploymentTitle: 'Release 2.3 hotfix' },
     ]);
 

@@ -61,6 +61,8 @@ namespace Test.Shared.Suites.Services
                 AssertOffends("return BlackBoxSqlPaging.PageAsync(_Sql, \"SELECT COUNT(*) FROM t\",", "    \"SELECT * FROM t ORDER BY created_utc ASC\",", "    bind, query, FromReader, token);");
                 AssertPasses("    + \" ORDER BY created_utc DESC, id DESC LIMIT @page_size OFFSET @offset;\";");
                 AssertPasses("return await SqliteBoundedPage.ReadAsync(conn,", "    \"FROM t WHERE a = @a\",", "    \"created_utc \" + direction + \", id \" + direction,");
+                AssertPasses("return _Sql.QueryAsync(\"SELECT \" + keys + \", COUNT(*) FROM t GROUP BY \" + keys + \" ORDER BY \" + keys + _Sql.Page(0, 10) + \";\", bind, read, token);");
+                AssertOffends("return _Sql.QueryAsync(\"SELECT \" + keys + \", COUNT(*) FROM t GROUP BY \" + keys + \" ORDER BY \" + day + _Sql.Page(0, 10) + \";\", bind, read, token);");
                 AssertEqual(1, PagedQueryOrderScanner.BuilderOffenders("x", new[] { "result.OrderBy = \" ORDER BY name \" + direction;" }).Count, "a builder without a tie-break");
             }));
 

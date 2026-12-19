@@ -53,7 +53,7 @@ describe('tooltip backfill: what each element says', () => {
     const root = mount('<a href="/x">Vessels</a><a href="https://x" target="_blank">Docs</a>');
     backfillTooltips(root, 'en', null);
     const [inner, outer] = Array.from(root.querySelectorAll('a'));
-    expect(inner.title).toBe('Go to Vessels');
+    expect(inner.title).toBe('Vessels: opens the page');
     expect(outer.title).toBe('Open Docs in a new tab');
   });
 

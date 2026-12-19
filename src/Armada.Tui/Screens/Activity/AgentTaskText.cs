@@ -22,9 +22,9 @@ namespace Armada.Tui.Screens.Activity
         {
             switch (state)
             {
-                case AgentTaskStateEnum.Submitted: return "Waits to start";
-                case AgentTaskStateEnum.InputRequired: return "Waits for an answer";
-                case AgentTaskStateEnum.AuthRequired: return "Waits for approval";
+                case AgentTaskStateEnum.Submitted: return "Received";
+                case AgentTaskStateEnum.InputRequired: return "Needs an answer";
+                case AgentTaskStateEnum.AuthRequired: return "Needs approval";
                 case AgentTaskStateEnum.Canceled: return "Cancelled";
                 case AgentTaskStateEnum.Rejected: return "Refused";
                 default: return state.ToString();

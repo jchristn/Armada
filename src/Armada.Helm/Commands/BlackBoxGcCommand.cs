@@ -7,6 +7,7 @@ namespace Armada.Helm.Commands
     using Armada.Core.Models;
     using Spectre.Console.Cli;
     using Spectre.Console;
+    using Armada.Helm.Infrastructure;
 
     /// <summary>
     /// <c>armada blackbox gc [--dry-run]</c> (Admin): runs black box garbage collection now, or with <c>--dry-run</c>
@@ -19,6 +20,9 @@ namespace Armada.Helm.Commands
         public override async Task<int> ExecuteAsync(CommandContext context, BlackBoxGcSettings settings, CancellationToken cancellationToken)
         {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
+            if (!HelmConfirmation.Ask(settings.Yes || settings.DryRun, settings.Json, "Delete the black box entries that have expired or are over the quota?",
+                "Their captured files, links and notes go too, and cannot be brought back. See them first with --dry-run.")) return 1;
+
             return await RunBlackBoxAsync(settings.Json, async client =>
             {
                 BlackBoxGcReport? report = await client.BlackBox.RunGcAsync(settings.DryRun, cancellationToken).ConfigureAwait(false);

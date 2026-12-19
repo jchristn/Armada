@@ -12,6 +12,7 @@ import {
 } from '../../lib/releases';
 import { useEmployeeNames } from '../../lib/useEmployeeNames';
 import { useLiveRefresh } from '../../lib/useLiveRefresh';
+import { lostPushCard } from '../../lib/lostPush';
 import { useRegistries } from '../../lib/useRegistries';
 import { useUserNames } from '../../lib/useUserNames';
 import ApprovalFacts, { type ApprovalFact } from '../approvals/ApprovalFacts';
@@ -54,6 +55,7 @@ export default function ReleasePipeline({ release, vesselName, approvalId, propa
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [proposedCard, setProposedCard] = useState<string | null>(null);
+  const [lostCard, setLostCard] = useState<string | null>(null);
   const [freeing, setFreeing] = useState<PublishIntent | null>(null);
   const employeeName = useEmployeeNames([run?.employeeId ?? null, run?.verifierEmployeeId ?? null]);
 
@@ -64,6 +66,7 @@ export default function ReleasePipeline({ release, vesselName, approvalId, propa
       // A release is published by an employee or by a workflow, never by both.
       const started = found ? null : await orNone(getReleaseWorkflow(release.id));
       setRun(found);
+      setLostCard(await lostPushCard(found));
       setIntents(claims.objects);
       setWorkflow(started);
       setError('');
@@ -97,7 +100,7 @@ export default function ReleasePipeline({ release, vesselName, approvalId, propa
   const registry = (id: string | null | undefined) => registries?.find((entry) => entry.id === id) ?? null;
   // A release that was written down by hand has no pipeline. Its record and its updates can still say something.
   // The card the release waits for comes first: a link, or a version proposed here, can name one that is settled.
-  const cardId = (run?.stage === 'ApproveVersion' ? run.approvalId : null) ?? proposedCard ?? approvalId;
+  const cardId = (run?.stage === 'ApproveVersion' ? run.approvalId : null) ?? proposedCard ?? lostCard ?? approvalId;
   const actions = run ? releaseActions(run) : null;
   const version = releaseVersionOf(run, release);
   const facts: ApprovalFact[] = [];

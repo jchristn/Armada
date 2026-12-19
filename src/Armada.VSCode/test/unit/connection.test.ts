@@ -203,10 +203,10 @@ describe('contract check', () => {
     assert.strictEqual(checkContract('2.7').compatible, true);
     const legacy = checkContract(undefined, '1.2.0');
     assert.deepStrictEqual([legacy.compatible, legacy.problem, legacy.summary], [false, 'serverTooOld', 'server too old']);
-    assert.match(legacy.reason, /Admiral 1\.2\.0 is too old.*reports no contract version.*install version 1\.8\.0 of this extension/);
+    assert.match(legacy.reason, /Admiral 1\.2\.0 is too old.*reports no contract version.*install version 1\.7\.0 of this extension/);
     const older = checkContract('1.0', '1.7.0');
     assert.deepStrictEqual([older.compatible, older.problem, older.summary], [false, 'serverTooOld', 'server too old']);
-    assert.match(older.reason, /Admiral 1\.7\.0 is too old.*install version 1\.8\.0 of this extension/);
+    assert.match(older.reason, /Admiral 1\.7\.0 is too old.*install version 1\.7\.0 of this extension/);
     const newer = checkContract('3.0');
     assert.deepStrictEqual([newer.compatible, newer.problem, newer.summary], [false, 'extensionTooOld', 'extension too old']);
     assert.match(newer.reason, /Update the Armada extension/);
@@ -458,6 +458,21 @@ describe('ConnectionManager', () => {
     fake.quickPick.push(pickLabel('Local Admiral'));
     assert.strictEqual(await conn.connect({ interactive: true }), true);
     assert.strictEqual(memento.get(MANUAL_DISCONNECT_KEY), undefined);
+  });
+
+  it('says once that the session ended, stops looking connected, and offers to sign in to the same Admiral', async () => {
+    admiral();
+    const { conn } = manager();
+    await conn.connect();
+    assert.strictEqual(conn.state.phase, 'connected');
+    const offered: string[] = [];
+    fake.warning.push('Sign in');
+    fake.quickPick.push((items: Array<{ label: string }>, options: { title?: string }) => { offered.push(options.title ?? ''); return undefined; });
+    await Promise.all([conn.sessionEnded(), conn.sessionEnded()]);
+    assert.strictEqual(conn.state.phase, 'failed');
+    assert.strictEqual(conn.state.failure?.kind, 'unauthorized');
+    assert.deepStrictEqual(fake.messages.map((m) => m.text), ['Armada: Your session expired. Sign in again.']);
+    assert.ok(offered[0].includes(LOCAL.baseUrl), offered[0]);
   });
 
   it('explains an unreachable Admiral with Retry, and Retry reconnects to the same Admiral', async () => {

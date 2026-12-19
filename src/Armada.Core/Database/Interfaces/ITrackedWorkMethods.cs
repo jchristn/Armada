@@ -84,5 +84,15 @@ namespace Armada.Core.Database.Interfaces
         /// <param name="token">Cancellation token.</param>
         /// <returns>The number of rows.</returns>
         Task<long> CountByConversationAsync(string tenantId, string conversationId, TrackedWorkStateEnum? state, CancellationToken token = default);
+
+        /// <summary>
+        /// Count the tracked work rows of several conversations with one query.
+        /// </summary>
+        /// <param name="tenantId">Tenant identifier.</param>
+        /// <param name="conversationIds">Conversation identifiers, one page of them.</param>
+        /// <param name="state">Only rows in this state.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The number of rows by conversation. A conversation without rows is absent.</returns>
+        Task<Dictionary<string, int>> CountByConversationsAsync(string tenantId, IReadOnlyList<string> conversationIds, TrackedWorkStateEnum state, CancellationToken token = default);
     }
 }

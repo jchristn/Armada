@@ -146,6 +146,40 @@ namespace Armada.Core.Services.Authority
             return shown;
         }
 
+        /// <summary>
+        /// Which of its tools a caller is sent, and the tokens they may cost.
+        /// </summary>
+        /// <param name="actor">Caller.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The plan.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when actor is null.</exception>
+        public async Task<ToolOfferPlan> PlanToolsAsync(AuthContext actor, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(actor);
+            if (CallerKinds.Of(actor) != AuthorityCallerEnum.Employee) return ToolOffers.ForPerson();
+            if (await IsConsultAsync(actor, token).ConfigureAwait(false)) return ToolOffers.ForConsult();
+            AuthorityActor employee = await ReadActorAsync(actor, null, token).ConfigureAwait(false);
+            HashSet<AuthorityKindEnum> kinds = employee.Items.Where(i => i.State == AuthorityItemStateEnum.Active).Select(i => i.Kind).ToHashSet();
+            List<string> held = McpToolAuthorizationRegistry.GetDeclaredTools()
+                .Where(name => McpToolAuthorizationRegistry.GetOrDefault(name).Authority is AuthorityKindEnum kind && kinds.Contains(kind))
+                .OrderBy(name => name, StringComparer.Ordinal).ToList();
+            return String.IsNullOrEmpty(actor.MissionId) ? ToolOffers.ForTurn(employee.Employee?.HasOffice == true, held) : ToolOffers.ForMission(employee.Mission, held);
+        }
+
+        /// <summary>
+        /// Whether a caller answers a consult: it reads, and may ask somebody else.
+        /// </summary>
+        /// <param name="actor">Caller.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True for a consult.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when actor is null.</exception>
+        public async Task<bool> IsConsultAsync(AuthContext actor, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(actor);
+            return !String.IsNullOrEmpty(actor.TurnId) && String.IsNullOrEmpty(actor.ConversationId)
+                && (await _Database.Turns.ReadAsync(actor.TurnId, token).ConfigureAwait(false))?.Kind == TurnKindEnum.Consult;
+        }
+
         #endregion
 
         #region Internal-Methods

@@ -298,7 +298,7 @@ namespace Test.Shared.Suites.E2E
 
                 JsonElement resp = await WsCommandAsync(restPort, "get_fleet", new { id = "flt_nonexistent" }).ConfigureAwait(false);
                 AssertEqual("command.error", resp.GetProperty("type").GetString());
-                AssertEqual("Fleet not found", resp.GetProperty("error").GetString());
+                AssertEqual("Fleet not found: flt_nonexistent", resp.GetProperty("error").GetString());
             }));
 
             cases.Add(CaseAsync("update_fleet_existing_fleet_returns_updated", "UpdateFleet_ExistingFleet_ReturnsUpdated", TestTags.Positive, async () =>
@@ -321,7 +321,7 @@ namespace Test.Shared.Suites.E2E
 
                 JsonElement resp = await WsCommandAsync(restPort, "update_fleet", new { id = "flt_nonexistent", data = new { Name = "x" } }).ConfigureAwait(false);
                 AssertEqual("command.error", resp.GetProperty("type").GetString());
-                AssertEqual("Fleet not found", resp.GetProperty("error").GetString());
+                AssertEqual("Fleet not found: flt_nonexistent", resp.GetProperty("error").GetString());
             }));
 
             cases.Add(CaseAsync("update_fleet_preserves_tenant_and_owner", "UpdateFleet_PreservesTenantAndOwner", TestTags.Positive, async () =>
@@ -478,7 +478,7 @@ namespace Test.Shared.Suites.E2E
 
                 JsonElement resp = await WsCommandAsync(restPort, "get_vessel", new { id = "vsl_nonexistent" }).ConfigureAwait(false);
                 AssertEqual("command.error", resp.GetProperty("type").GetString());
-                AssertEqual("Vessel not found", resp.GetProperty("error").GetString());
+                AssertEqual("Vessel not found: vsl_nonexistent", resp.GetProperty("error").GetString());
             }));
 
             cases.Add(CaseAsync("update_vessel_existing_vessel_returns_updated", "UpdateVessel_ExistingVessel_ReturnsUpdated", TestTags.Positive, async () =>
@@ -610,7 +610,7 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 int restPort = fx.RestPort;
 
-                JsonElement resp = await WsCommandAsync(restPort, "create_voyage", new { data = new { title = "ws-voyage", description = "test voyage" } }).ConfigureAwait(false);
+                JsonElement resp = await WsCommandAsync(restPort, "create_voyage", new { data = new { title = "ws-voyage", description = "test voyage", draft = true } }).ConfigureAwait(false);
                 AssertEqual("command.result", resp.GetProperty("type").GetString());
                 AssertEqual("create_voyage", resp.GetProperty("action").GetString());
                 Voyage data = DeserializeData<Voyage>(resp);
@@ -639,7 +639,7 @@ namespace Test.Shared.Suites.E2E
 
                 JsonElement resp = await WsCommandAsync(restPort, "get_voyage", new { id = "vyg_nonexistent" }).ConfigureAwait(false);
                 AssertEqual("command.error", resp.GetProperty("type").GetString());
-                AssertEqual("Voyage not found", resp.GetProperty("error").GetString());
+                AssertEqual("Voyage not found: vyg_nonexistent", resp.GetProperty("error").GetString());
             }));
 
             cases.Add(CaseAsync("cancel_voyage_existing_voyage_returns_cancelled", "CancelVoyage_ExistingVoyage_ReturnsCancelled", TestTags.Positive, async () =>
@@ -663,7 +663,7 @@ namespace Test.Shared.Suites.E2E
 
                 JsonElement resp = await WsCommandAsync(restPort, "cancel_voyage", new { id = "vyg_nonexistent" }).ConfigureAwait(false);
                 AssertEqual("command.error", resp.GetProperty("type").GetString());
-                AssertEqual("Voyage not found", resp.GetProperty("error").GetString());
+                AssertEqual("Voyage not found: vyg_nonexistent", resp.GetProperty("error").GetString());
             }));
 
             cases.Add(CaseAsync("purge_voyage_existing_voyage_returns_deleted", "PurgeVoyage_ExistingVoyage_ReturnsDeleted", TestTags.Positive, async () =>
@@ -690,7 +690,7 @@ namespace Test.Shared.Suites.E2E
 
                 JsonElement resp = await WsCommandAsync(restPort, "purge_voyage", new { id = "vyg_nonexistent" }).ConfigureAwait(false);
                 AssertEqual("command.error", resp.GetProperty("type").GetString());
-                AssertEqual("Voyage not found", resp.GetProperty("error").GetString());
+                AssertEqual("Voyage not found: vyg_nonexistent", resp.GetProperty("error").GetString());
             }));
 
             cases.Add(CaseAsync("list_voyages_after_create_returns_voyage", "ListVoyages_AfterCreate_ReturnsVoyage", TestTags.Positive, async () =>
@@ -698,7 +698,7 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 int restPort = fx.RestPort;
 
-                await WsCommandAsync(restPort, "create_voyage", new { data = new { title = "ws-list-voyage" } }).ConfigureAwait(false);
+                await WsCommandAsync(restPort, "create_voyage", new { data = new { title = "ws-list-voyage", draft = true } }).ConfigureAwait(false);
                 JsonElement resp = await WsCommandAsync(restPort, "list_voyages").ConfigureAwait(false);
                 EnumerationResult<Voyage> data = DeserializeData<EnumerationResult<Voyage>>(resp);
                 AssertTrue(data.TotalRecords >= 1);
@@ -760,7 +760,7 @@ namespace Test.Shared.Suites.E2E
 
                 JsonElement resp = await WsCommandAsync(restPort, "get_mission", new { id = "msn_nonexistent" }).ConfigureAwait(false);
                 AssertEqual("command.error", resp.GetProperty("type").GetString());
-                AssertEqual("Mission not found", resp.GetProperty("error").GetString());
+                AssertEqual("Mission not found: msn_nonexistent", resp.GetProperty("error").GetString());
             }));
 
             cases.Add(CaseAsync("update_mission_existing_mission_returns_updated", "UpdateMission_ExistingMission_ReturnsUpdated", TestTags.Positive, async () =>
@@ -829,7 +829,7 @@ namespace Test.Shared.Suites.E2E
 
                 JsonElement resp = await WsCommandAsync(restPort, "cancel_mission", new { id = "msn_nonexistent" }).ConfigureAwait(false);
                 AssertEqual("command.error", resp.GetProperty("type").GetString());
-                AssertEqual("Mission not found", resp.GetProperty("error").GetString());
+                AssertEqual("Mission not found: msn_nonexistent", resp.GetProperty("error").GetString());
             }));
 
             cases.Add(CaseAsync("transition_mission_status_pull_request_open_round_trip", "TransitionMissionStatus_PullRequestOpen_RoundTrip", TestTags.Positive, async () =>
@@ -923,7 +923,7 @@ namespace Test.Shared.Suites.E2E
 
                 JsonElement resp = await WsCommandAsync(restPort, "transition_mission_status", new { id = "msn_nonexistent", status = "InProgress" }).ConfigureAwait(false);
                 AssertEqual("command.error", resp.GetProperty("type").GetString());
-                AssertEqual("Mission not found", resp.GetProperty("error").GetString());
+                AssertEqual("Mission not found: msn_nonexistent", resp.GetProperty("error").GetString());
             }));
 
             cases.Add(CaseAsync("transition_mission_status_to_complete_sets_completed_utc", "TransitionMissionStatus_ToComplete_SetsCompletedUtc", TestTags.Positive, async () =>
@@ -1184,7 +1184,7 @@ namespace Test.Shared.Suites.E2E
 
                 JsonElement resp = await WsCommandAsync(restPort, "get_captain", new { id = "cpt_nonexistent" }).ConfigureAwait(false);
                 AssertEqual("command.error", resp.GetProperty("type").GetString());
-                AssertEqual("Captain not found", resp.GetProperty("error").GetString());
+                AssertEqual("Captain not found: cpt_nonexistent", resp.GetProperty("error").GetString());
             }));
 
             cases.Add(CaseAsync("update_captain_existing_captain_returns_updated", "UpdateCaptain_ExistingCaptain_ReturnsUpdated", TestTags.Positive, async () =>
@@ -1239,7 +1239,7 @@ namespace Test.Shared.Suites.E2E
 
                 JsonElement resp = await WsCommandAsync(restPort, "update_captain", new { id = "cpt_nonexistent", data = new { Name = "x" } }).ConfigureAwait(false);
                 AssertEqual("command.error", resp.GetProperty("type").GetString());
-                AssertEqual("Captain not found", resp.GetProperty("error").GetString());
+                AssertEqual("Captain not found: cpt_nonexistent", resp.GetProperty("error").GetString());
             }));
 
             cases.Add(CaseAsync("delete_captain_existing_captain_returns_deleted", "DeleteCaptain_ExistingCaptain_ReturnsDeleted", TestTags.Positive, async () =>
@@ -1262,7 +1262,7 @@ namespace Test.Shared.Suites.E2E
 
                 JsonElement resp = await WsCommandAsync(restPort, "delete_captain", new { id = "cpt_nonexistent" }).ConfigureAwait(false);
                 AssertEqual("command.error", resp.GetProperty("type").GetString());
-                AssertEqual("Captain not found", resp.GetProperty("error").GetString());
+                AssertEqual("Captain not found: cpt_nonexistent", resp.GetProperty("error").GetString());
             }));
 
             cases.Add(CaseAsync("stop_captain_existing_captain_returns_stopped", "StopCaptain_ExistingCaptain_ReturnsStopped", TestTags.Positive, async () =>
@@ -1367,7 +1367,7 @@ namespace Test.Shared.Suites.E2E
 
                 JsonElement resp = await WsCommandAsync(restPort, "get_merge_entry", new { id = "mrg_nonexistent" }).ConfigureAwait(false);
                 AssertEqual("command.error", resp.GetProperty("type").GetString());
-                AssertEqual("Merge entry not found", resp.GetProperty("error").GetString());
+                AssertEqual("Merge entry not found: mrg_nonexistent", resp.GetProperty("error").GetString());
             }));
 
             cases.Add(CaseAsync("cancel_merge_existing_entry_returns_cancelled", "CancelMerge_ExistingEntry_ReturnsCancelled", TestTags.Positive, async () =>
@@ -1695,7 +1695,7 @@ namespace Test.Shared.Suites.E2E
                 int restPort = fx.RestPort;
 
                 // Create bare voyage
-                JsonElement createResp = await WsCommandAsync(restPort, "create_voyage", new { data = new { title = "lifecycle-voyage", description = "test" } }).ConfigureAwait(false);
+                JsonElement createResp = await WsCommandAsync(restPort, "create_voyage", new { data = new { title = "lifecycle-voyage", description = "test", draft = true } }).ConfigureAwait(false);
                 AssertEqual("command.result", createResp.GetProperty("type").GetString());
                 Voyage createdVoyage = DeserializeData<Voyage>(createResp);
                 string voyageId = createdVoyage.Id;
@@ -1705,7 +1705,7 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual("command.result", getResp.GetProperty("type").GetString());
 
                 // Create another voyage for purge test
-                JsonElement create2Resp = await WsCommandAsync(restPort, "create_voyage", new { data = new { title = "purge-voyage" } }).ConfigureAwait(false);
+                JsonElement create2Resp = await WsCommandAsync(restPort, "create_voyage", new { data = new { title = "purge-voyage", draft = true } }).ConfigureAwait(false);
                 Voyage createdVoyage2 = DeserializeData<Voyage>(create2Resp);
                 string purgeId = createdVoyage2.Id;
 
@@ -2045,7 +2045,7 @@ namespace Test.Shared.Suites.E2E
         private static async Task<string> CreateVoyageViaRestAsync(HttpClient authClient, string title)
         {
             HttpResponseMessage resp = await authClient.PostAsync("/api/v1/voyages",
-                JsonHelper.ToJsonContent(new { Title = title })).ConfigureAwait(false);
+                JsonHelper.ToJsonContent(new { Title = title, Draft = true })).ConfigureAwait(false);
             resp.EnsureSuccessStatusCode();
             Voyage voyage = await JsonHelper.DeserializeAsync<Voyage>(resp).ConfigureAwait(false);
             return voyage.Id;

@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for <c>armada budget clear</c>.
     /// </summary>
-    public class BudgetClearSettings : BaseSettings
+    public class BudgetClearSettings : OutputSettings
     {
         /// <summary>
         /// Budget ID.
@@ -14,5 +14,12 @@ namespace Armada.Helm.Commands
         [Description("Budget ID (bdg_...)")]
         [CommandArgument(0, "<id>")]
         public string Id { get; set; } = "";
+
+        /// <summary>
+        /// Go ahead without asking.
+        /// </summary>
+        [Description("Do not ask (required without a terminal, and with --json)")]
+        [CommandOption("--yes|-y")]
+        public bool Yes { get; set; } = false;
     }
 }

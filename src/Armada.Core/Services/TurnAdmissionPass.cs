@@ -101,6 +101,8 @@ namespace Armada.Core.Services
             if (hold != null) blocker = Wait(MissionAssignmentBlockerReasonEnum.Frozen, "Frozen: " + (String.IsNullOrWhiteSpace(hold.Reason) ? "a freeze holds this employee." : hold.Reason));
             else if (memoryHold != null) blocker = Wait(MissionAssignmentBlockerReasonEnum.AwaitingDispatch, "Waiting for memory on the Armada host: " + memoryHold);
             else if (candidates.Count == 0) blocker = Wait(MissionAssignmentBlockerReasonEnum.NoEligibleCaptain, "No captain can take this employee's turn. One must be active, belong to the person who asked or the employee's owner (or to nobody), and fit the employee's captain routing.");
+            else if (!String.IsNullOrEmpty(turn.InboxItemId) && await _Database.Turns.IsOverWakeLimitAsync(turn.Id, _Context.Settings.Wakes.MaxConcurrent, token).ConfigureAwait(false))
+                blocker = Wait(MissionAssignmentBlockerReasonEnum.TenantConcurrencyLimit, "Waiting for another wake to end: " + _Context.Settings.Wakes.MaxConcurrent + " may run at once (Wakes.MaxConcurrent).");
             if (blocker == null)
             {
                 foreach (Captain candidate in candidates)
@@ -141,7 +143,7 @@ namespace Armada.Core.Services
                 _Context.MissionDispatchPass.PassRevalidateUnderLock();
                 MissionAssignmentBlocker? blocker = await FindBlockerAsync(turn, captain.Id, token).ConfigureAwait(false);
                 if (blocker != null) return blocker;
-                bool admitted = await _Database.Turns.TryClaimAsync(turn.Id, captain.Id, _Context.Settings.Concurrency.MaxCaptainConcurrency, token).ConfigureAwait(false);
+                bool admitted = await _Database.Turns.TryClaimAsync(turn.Id, captain.Id, _Context.Settings.Concurrency.MaxCaptainConcurrency, _Context.Settings.Wakes.MaxConcurrent, token).ConfigureAwait(false);
                 _Context.MissionDispatchPass.NoteClaimAttempt();
                 _Context.MissionDispatchPass.PassStateChanged();
                 return admitted ? null : Wait(MissionAssignmentBlockerReasonEnum.CaptainConcurrencyLimit, "Waiting for " + captain.Name + ": its last slot was just taken.");

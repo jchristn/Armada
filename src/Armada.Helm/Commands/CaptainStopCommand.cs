@@ -49,6 +49,9 @@ namespace Armada.Helm.Commands
                 }
             }
 
+            if (!HelmConfirmation.Ask(settings.Yes, IsJsonMode(settings), "Stop captain " + settings.Id + "?",
+                "The mission it runs stops. The captain stays and takes new work.")) return 1;
+
             await PostAsync($"/api/v1/captains/{captainId}/stop").ConfigureAwait(false);
             AnsiConsole.MarkupLine($"[gold1]Recall signal sent to captain:[/] [bold]{Markup.Escape(settings.Id)}[/]");
             return 0;

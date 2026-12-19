@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for the org disconnect command.
     /// </summary>
-    public class OrgDisconnectSettings : BaseSettings
+    public class OrgDisconnectSettings : OutputSettings
     {
         /// <summary>
         /// Team connection ID.
@@ -14,5 +14,12 @@ namespace Armada.Helm.Commands
         [Description("Team connection ID (tcn_ prefix)")]
         [CommandArgument(0, "<id>")]
         public string Id { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Go ahead without asking.
+        /// </summary>
+        [Description("Do not ask (required without a terminal, and with --json)")]
+        [CommandOption("--yes|-y")]
+        public bool Yes { get; set; } = false;
     }
 }

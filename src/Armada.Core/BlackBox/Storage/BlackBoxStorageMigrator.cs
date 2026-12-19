@@ -99,22 +99,23 @@ namespace Armada.Core.BlackBox.Storage
         /// <param name="token">Cancellation token.</param>
         /// <returns>The job.</returns>
         /// <exception cref="ArgumentNullException">Thrown when request is null.</exception>
-        /// <exception cref="ArgumentException">Thrown when the target is Unknown, equals From, or is misconfigured.</exception>
+        /// <exception cref="ArgumentException">Thrown when the target is missing or Unknown, equals From, or is misconfigured.</exception>
         /// <exception cref="InvalidOperationException">Thrown when a different migration is running.</exception>
         /// <exception cref="BlackBoxStoreUnavailableException">Thrown when the target store fails its health check.</exception>
         public async Task<BlackBoxStorageMigrationJob> StartAsync(BlackBoxStorageMigrationRequest request, bool runInBackground = true, CancellationToken token = default)
         {
             if (request == null) throw new ArgumentNullException(nameof(request));
-            if (request.To == BlackBoxStorageTargetEnum.Unknown) throw new ArgumentException("Choose a storage target to migrate to (Database, Disk, S3, AzureBlob, GoogleCloud, Cifs or Nfs).", nameof(request));
-            if (request.From.HasValue && request.From.Value == request.To) throw new ArgumentException("From and To are the same target (" + request.To + ").", nameof(request));
+            BlackBoxStorageTargetEnum to = request.To ?? BlackBoxStorageTargetEnum.Unknown;
+            if (to == BlackBoxStorageTargetEnum.Unknown) throw new ArgumentException("Choose a storage target to migrate to (Database, Disk, S3, AzureBlob, GoogleCloud, Cifs or Nfs).", nameof(request));
+            if (request.From.HasValue && request.From.Value == to) throw new ArgumentException("From and To are the same target (" + to + ").", nameof(request));
             if (request.From.HasValue && request.From.Value == BlackBoxStorageTargetEnum.Unknown) throw new ArgumentException("From is not a known storage target.", nameof(request));
-            List<string> errors = BlackBoxStorageSettingsValidator.Validate(_Settings.Storage, request.To);
-            if (errors.Count > 0) throw new ArgumentException("The " + request.To + " target is misconfigured: " + String.Join(" ", errors), nameof(request));
+            List<string> errors = BlackBoxStorageSettingsValidator.Validate(_Settings.Storage, to);
+            if (errors.Count > 0) throw new ArgumentException("The " + to + " target is misconfigured: " + String.Join(" ", errors), nameof(request));
 
             EnumerationResult<BlackBoxStorageMigrationJob> active = await _Database.BlackBoxMigrations.EnumerateActiveAsync(new EnumerationQuery { MaxResults = 10 }, token).ConfigureAwait(false);
             foreach (BlackBoxStorageMigrationJob running in active.Objects)
             {
-                if (running.To == request.To && running.From == request.From)
+                if (running.To == to && running.From == request.From)
                 {
                     if (runInBackground) EnsureRunning(running.Id);
                     return running;
@@ -122,15 +123,15 @@ namespace Armada.Core.BlackBox.Storage
                 throw new InvalidOperationException("Black box storage migration " + running.Id + " (" + (running.From?.ToString() ?? "any") + " to " + running.To + ") is still " + running.State + "; wait for it to finish.");
             }
 
-            IBlackBoxStore target = _Stores.Get(request.To);
+            IBlackBoxStore target = _Stores.Get(to);
             BlackBoxStoreHealth health = await target.CheckHealthAsync(token).ConfigureAwait(false);
-            if (!health.Healthy) throw new BlackBoxStoreUnavailableException("The " + request.To + " store is not healthy: " + health.Message);
+            if (!health.Healthy) throw new BlackBoxStoreUnavailableException("The " + to + " store is not healthy: " + health.Message);
 
             BlackBoxStorageMigrationJob job = new BlackBoxStorageMigrationJob
             {
                 State = BlackBoxJobStateEnum.Pending,
                 From = request.From,
-                To = request.To,
+                To = to,
                 DeleteSource = request.DeleteSource,
                 BatchSize = request.BatchSize
             };

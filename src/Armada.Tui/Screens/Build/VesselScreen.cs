@@ -201,7 +201,7 @@ namespace Armada.Tui.Screens.Build
             Action("history", "History", () => Context.Navigate(VesselsScreen.HistoryRoute(VesselId)), "H", () => Vessel != null, true);
             Action("release-plan", "Publishing", () => new Publishing.ReleaseRunDialogs(Context).Plan(VesselId, Vessel!.Name), "p", () => Vessel != null, true);
             Action("release-settings", "Release settings", () => new Publishing.VesselPublishingDialogs(Context).Open(VesselId, Vessel!.Name), "S", () => Vessel != null);
-            Action("cleanup", "Cleanup", ShowCleanup, "c", () => Vessel != null, true);
+            Action("cleanup", "Cleanup", ShowCleanup, "C", () => Vessel != null, true);
             Action("edit", "Edit", Edit, "e", () => Vessel != null);
             Action("duplicate", "Duplicate|verb", Duplicate, "u", () => Vessel != null);
             Action("json", "View JSON", () => ShowJson(Tr("Vessel: {{name}}", LocalizationArgs.Of("name", Vessel!.Name)), Vessel), "j", () => Vessel != null);
@@ -247,7 +247,6 @@ namespace Armada.Tui.Screens.Build
         /// <inheritdoc />
         public override void Load()
         {
-            bool initial = !Loaded;
             Call(async (c, t) =>
             {
                 ArmadaPageQuery missions = new ArmadaPageQuery();
@@ -294,7 +293,7 @@ namespace Armada.Tui.Screens.Build
                 }
             }, null, ex =>
             {
-                if (initial) LoadError = FailureText.Of(Context.Loc, "Failed to load vessel.", ex);
+                LoadError = FailureText.Of(Context.Loc, "Failed to load vessel.", ex);
             });
         }
 

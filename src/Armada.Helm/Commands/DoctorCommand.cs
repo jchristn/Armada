@@ -62,6 +62,16 @@ namespace Armada.Helm.Commands
                 issues += await CheckAdmiralAsync().ConfigureAwait(false);
 
                 CheckClearTextCopies();
+
+                // Nothing below can be read without a credential the Admiral accepts.
+                int refused = await CheckCredentialAsync(target).ConfigureAwait(false);
+                issues += refused;
+                if (refused > 0)
+                {
+                    Say("");
+                    WriteSummary(issues);
+                    return 1;
+                }
             }
             else
             {
@@ -292,6 +302,11 @@ namespace Armada.Helm.Commands
             if (target.SendsCredentialInsecurely)
                 Warn("The credential travels over plain HTTP; use an https:// URL through a TLS-terminating proxy");
 
+            return await CheckCredentialAsync(target).ConfigureAwait(false);
+        }
+
+        private async Task<int> CheckCredentialAsync(AdmiralTarget target)
+        {
             try
             {
                 await GetAsync<ArmadaStatus>("/api/v1/status").ConfigureAwait(false);
@@ -303,6 +318,21 @@ namespace Armada.Helm.Commands
                 Fail("" + Markup.Escape(ex.Message));
                 return 1;
             }
+            catch (Exception ex) when (ex is System.Net.Http.HttpRequestException || ex is TaskCanceledException)
+            {
+                Fail("The Admiral did not answer its status: " + Markup.Escape(ex.Message));
+                return 1;
+            }
+        }
+
+        // An Admiral without the route (404) is older than the check, which is a note. Anything else leaves something
+        // unchecked, and that warns, so the summary cannot say that all checks passed.
+        private void NotChecked(string what, Exception ex)
+        {
+            if (ex is System.Net.Http.HttpRequestException http && http.StatusCode == System.Net.HttpStatusCode.NotFound)
+                Say("[dim]SKIP  " + what + " (this Admiral is older than this check)[/]");
+            else
+                Warn(what + " could not be checked: " + Markup.Escape(DoctorSkip.Reason(ex)));
         }
 
         private async Task CheckSecretExpiryAsync()
@@ -314,6 +344,7 @@ namespace Armada.Helm.Commands
             }
             catch (Exception ex) when (ex is AdmiralTargetException || ex is System.Net.Http.HttpRequestException || ex is TaskCanceledException)
             {
+                NotChecked("Secrets near their expiry", ex);
                 return;
             }
 
@@ -351,7 +382,10 @@ namespace Armada.Helm.Commands
                     Pass("No stalled captains");
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                NotChecked("Stalled captains", ex);
+            }
 
             return 0;
         }
@@ -364,9 +398,9 @@ namespace Armada.Helm.Commands
                 // GET /api/v1/runtime-logins (1.6.0). An older Admiral has no such route.
                 loginResult = await GetAllAsync<RuntimeLogin>("/api/v1/runtime-logins").ConfigureAwait(false);
             }
-            catch
+            catch (Exception ex)
             {
-                Say("[dim]SKIP  Runtime logins (this Admiral does not report them)[/]");
+                NotChecked("Runtime logins", ex);
                 return 0;
             }
 
@@ -383,7 +417,10 @@ namespace Armada.Helm.Commands
                 EnumerationResult<Captain>? captainResult = await GetAllAsync<Captain>("/api/v1/captains").ConfigureAwait(false);
                 if (captainResult?.Objects != null) captains = captainResult.Objects;
             }
-            catch { }
+            catch (Exception ex)
+            {
+                NotChecked("The captains of each runtime login", ex);
+            }
 
             int warningDays = new RuntimeLoginSettings().ExpiryWarningDays;
             if (GetTarget().IsLocal)
@@ -426,9 +463,13 @@ namespace Armada.Helm.Commands
                 findings = ContainmentFinding.Select(lines);
                 if (lines != null) findings.AddRange(lines.Where(l => l.Name == AntigravityProfileEntries.CheckName || l.Name == DoctorCheckNames.ApprovalTokens || l.Name == DoctorCheckNames.RevealTokens || l.Name == DoctorCheckNames.ToolServers || l.Name == DoctorCheckNames.Toolchains || l.Name == DoctorCheckNames.KeyReaders || l.Name == DoctorCheckNames.ExecutiveCaptains || l.Name == DoctorCheckNames.ScratchStorage || l.Name == DoctorCheckNames.Triggers || l.Name == DoctorCheckNames.Budgets || l.Name == DoctorCheckNames.A2AAddress));
             }
-            catch { }
+            catch (Exception ex)
+            {
+                NotChecked("Containment", ex);
+                return 0;
+            }
 
-            if (findings.Count == 0) Say("[dim]SKIP  Containment (the Admiral could not be asked, or is older than this check)[/]");
+            if (findings.Count == 0) Say("[dim]SKIP  Containment (this Admiral is older than this check)[/]");
             foreach (ContainmentFinding finding in findings)
             {
                 string line = Markup.Escape(finding.Name + ": " + finding.Message);
@@ -448,9 +489,13 @@ namespace Armada.Helm.Commands
             {
                 status = await GetAsync<InsightsRollupStatus>("/api/v1/insights/status").ConfigureAwait(false);
             }
-            catch { }
+            catch (Exception ex)
+            {
+                NotChecked("Insights rollups", ex);
+                return;
+            }
 
-            if (status == null) Say("[dim]SKIP  Insights rollups (the Admiral could not be asked, or is older than this check)[/]");
+            if (status == null) Warn("Insights rollups could not be checked: the Admiral answered without them");
             else if (!status.Healthy) Warn(Markup.Escape("Insights: " + status.Problem));
             else Pass("Insights rollups are up to date (" + ((int)(status.Tables.Max(t => t.LagSeconds ?? 0) / 60)).ToString(CultureInfo.InvariantCulture) + " minutes behind)");
         }
@@ -462,11 +507,15 @@ namespace Armada.Helm.Commands
             {
                 guards = await GetAsync<GuardsInForce>("/api/v1/guards/effective").ConfigureAwait(false);
             }
-            catch { }
+            catch (Exception ex)
+            {
+                NotChecked("Guards", ex);
+                return;
+            }
 
             if (guards == null)
             {
-                Say("[dim]SKIP  Guards (the Admiral could not be asked, or is older than this check)[/]");
+                Warn("Guards could not be checked: the Admiral answered without them");
                 return;
             }
 
@@ -490,9 +539,9 @@ namespace Armada.Helm.Commands
             {
                 templates = await ArmadaPaging.ReadAllAsync(new PagedQuery(), (query, ct) => GetAsync<EnumerationResult<PromptTemplate>>("/api/v1/prompt-templates" + PagingArguments.Querystring(query))).ConfigureAwait(false);
             }
-            catch
+            catch (Exception ex)
             {
-                Say("[dim]SKIP  Prompt templates (could not be read from the Admiral)[/]");
+                NotChecked("Prompt templates", ex);
                 return;
             }
 
@@ -541,7 +590,10 @@ namespace Armada.Helm.Commands
                     return 0; // Warning, not failure
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                NotChecked("Failed missions", ex);
+            }
 
             return 0;
         }

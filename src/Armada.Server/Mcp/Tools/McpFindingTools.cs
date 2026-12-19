@@ -32,9 +32,7 @@ namespace Armada.Server.Mcp.Tools
             ArgumentNullException.ThrowIfNull(findings);
 
             register("file_finding",
-                "Raise a finding: something is wrong with what you work from. Say what it is about: Plan (the plan or a slice of it), Specification (the requirements), Instructions (your own), "
-                + "Report, Change (another mission's work) or Release. It goes to whoever made it, who must answer. A Blocking finding about a plan holds the slices that build on it until the planner has answered. "
-                + "Reviewers report defects in the work they review in their verdict or result instead. Returns the finding (fnd_).",
+                "Raise a finding: something is wrong with what you work from. It goes to whoever made that, who must answer. A Blocking finding about a plan holds the slices that build on it until the planner has answered. Reviewers report defects in the work they review in their verdict or result instead. Returns the finding (fnd_).",
                 new
                 {
                     type = "object",

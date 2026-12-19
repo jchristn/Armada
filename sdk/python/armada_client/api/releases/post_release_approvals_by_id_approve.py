@@ -51,8 +51,10 @@ def sync(
     """Approve a release
 
      A person's act from an elevated session: no token and no employee approves a version or a
-    withdrawal. Version takes another number than the proposed one. 409 Stale when more landed since the
-    question was asked: Armada asks again, and nothing is approved.
+    withdrawal, or declares a push lost. A lost push needs a comment that says why, and ends the release
+    as failed; the version counts as possibly published. Version takes another number than the proposed
+    one. 409 Stale when more landed since the question was asked: Armada asks again, and nothing is
+    approved.
 
     Args:
         id (str): Release approval ID (rap_ prefix)
@@ -78,8 +80,10 @@ async def asyncio(
     """Approve a release
 
      A person's act from an elevated session: no token and no employee approves a version or a
-    withdrawal. Version takes another number than the proposed one. 409 Stale when more landed since the
-    question was asked: Armada asks again, and nothing is approved.
+    withdrawal, or declares a push lost. A lost push needs a comment that says why, and ends the release
+    as failed; the version counts as possibly published. Version takes another number than the proposed
+    one. 409 Stale when more landed since the question was asked: Armada asks again, and nothing is
+    approved.
 
     Args:
         id (str): Release approval ID (rap_ prefix)

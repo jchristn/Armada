@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for employee commands that take an employee name.
     /// </summary>
-    public class EmployeeNameSettings : BaseSettings
+    public class EmployeeNameSettings : OutputSettings
     {
         /// <summary>
         /// Employee ID or name (for example Worker or Judge).

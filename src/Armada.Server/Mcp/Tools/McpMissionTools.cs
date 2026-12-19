@@ -45,7 +45,7 @@ namespace Armada.Server.Mcp.Tools
             DispatchTermsService terms = new DispatchTermsService(database, settings ?? new ArmadaSettings());
             register(
                 "mission_status",
-                "Get status of a specific mission. LastBlackBoxEntryId names its current black box entry when it failed (read it with get_blackbox). A Pending mission carries AssignmentBlocker; includeWaits adds Waits, its recorded scheduling waits (gate, start, end and detail).",
+                "Get status of a specific mission. LastBlackBoxEntryId names its current black box entry when it failed (read it with get_blackbox). A Pending mission carries AssignmentBlocker; includeWaits adds its scheduling waits.",
                 new
                 {
                     type = "object",
@@ -708,7 +708,7 @@ namespace Armada.Server.Mcp.Tools
 
                 register(
                     "get_mission_log",
-                    "Get the session log for a mission. Supports pagination.",
+                    "Get the session log for a mission.",
                     new
                     {
                         type = "object",

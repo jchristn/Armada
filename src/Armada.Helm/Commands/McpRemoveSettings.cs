@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for MCP remove command.
     /// </summary>
-    public class McpRemoveSettings : BaseSettings
+    public class McpRemoveSettings : OutputSettings
     {
         /// <summary>
         /// Only show what would be removed.
@@ -19,7 +19,7 @@ namespace Armada.Helm.Commands
         /// Apply changes without interactive confirmation prompts.
         /// </summary>
         [Description("Apply changes without confirmation prompts")]
-        [CommandOption("--yes")]
+        [CommandOption("--yes|-y")]
         public bool Yes { get; set; } = false;
     }
 }

@@ -425,7 +425,7 @@ export default function Incidents() {
             type="text"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder={t('Search by title, summary, impact, environment, or ID...')}
+            aria-label={t('Search by title, summary, impact, environment, or ID...')} placeholder={t('Search by title, summary, impact, environment, or ID...')}
             title={t('Filters the list to incidents whose title, summary, impact, environment, or ID contains this text.')}
           />
           <select aria-label={t('All statuses')} title={t('Show only incidents in this state.')} value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)}>

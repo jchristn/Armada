@@ -6,6 +6,7 @@ namespace Armada.Helm.Commands
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Client;
     using Armada.Core.Models;
     using Armada.Helm.Rendering;
     using Spectre.Console;
@@ -20,8 +21,8 @@ namespace Armada.Helm.Commands
         /// <inheritdoc />
         public override async Task<int> ExecuteAsync(CommandContext context, ReportListSettings settings, CancellationToken cancellationToken)
         {
-            object body = new { MaxResults = Math.Clamp(settings.Max, 1, 1000), EmployeeId = settings.Employee, BelowEmployeeId = settings.Below, settings.Kind, settings.Health };
-            EnumerationResult<Report>? page = await PostAsync<EnumerationResult<Report>>("/api/v1/reports/enumerate", body).ConfigureAwait(false);
+            object body = new { EmployeeId = settings.Employee, BelowEmployeeId = settings.Below, settings.Kind, settings.Health };
+            EnumerationResult<Report>? page = await PostAsync<EnumerationResult<Report>>("/api/v1/reports/enumerate" + PagingArguments.Querystring(settings.ApplyPaging(new PagedQuery(), 25)), body).ConfigureAwait(false);
             if (IsJsonMode(settings))
             {
                 WriteResponseJson(page);
@@ -40,7 +41,7 @@ namespace Armada.Helm.Commands
             }
 
             AnsiConsole.Write(table);
-            ListNotes.WriteRest(page, "--max");
+            TableRenderer.RenderPaginationHeader(page);
             return 0;
         }
     }

@@ -1,6 +1,6 @@
 import { Tabs } from 'expo-router/tabs';
 import { Sidebar } from '../../components/app/Sidebar';
-import { StyleSheet, View, type ColorValue } from 'react-native';
+import { Platform, StyleSheet, View, type ColorValue } from 'react-native';
 import { AppText, CountBadge, Icon, type IconName } from '../../components/ui';
 import { useLegacyServer } from '../../contract/legacy/server';
 import { useLocale } from '../../i18n/LocaleContext';
@@ -62,7 +62,7 @@ export default function AppTabsLayout() {
         tabBarPosition: isTablet ? 'left' : 'bottom',
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
+        tabBarStyle: [{ backgroundColor: colors.surface, borderTopColor: colors.border }, Platform.OS === 'web' ? styles.webBar : null],
         tabBarLabel: TabLabel,
         sceneStyle: { backgroundColor: colors.background },
       }}
@@ -77,7 +77,7 @@ export default function AppTabsLayout() {
           title: t('Needs You'),
           tabBarButtonTestID: 'tab-approvals',
           tabBarAccessibilityLabel: count > 0 ? `${t('Needs You')}, ${count}` : t('Needs You'),
-          tabBarIcon: tabIcon('checkmark-done-circle-outline', 'checkmark-done-circle', count),
+          tabBarIcon: tabIcon('file-tray-outline', 'file-tray', count),
         }}
       />
       <Tabs.Screen
@@ -96,7 +96,9 @@ export default function AppTabsLayout() {
 export const unstable_settings = { initialRouteName: '(ask)' };
 
 const styles = StyleSheet.create({
+  /** The web bar is 49 pixels high, which cuts the labels; on a phone the system adds its own room. */
+  webBar: { height: 60 },
   badge: { position: 'absolute', top: -6, right: -12 },
-  label: { fontSize: 12, lineHeight: 16 },
+  label: { fontSize: 11, lineHeight: 16 },
   focused: { fontWeight: '600' },
 });

@@ -75,6 +75,9 @@ namespace Armada.Server.Ask
 
         private const string _Header = "[ProposalDecisions] ";
         private const string _NotFound = "Proposal not found";
+        private const string _Interrupted = "Armada stopped while this ran, so its outcome is not known. Check whether it happened before you ask again.";
+        private readonly DateTime _StartedUtc = DateTime.UtcNow;
+        private bool _InterruptedSettled = false;
         private readonly AskActionService _Actions;
         private readonly DatabaseDriver _Database;
         private readonly ConversationService _Conversations;
@@ -265,6 +268,8 @@ namespace Armada.Server.Ask
             ProposalAnswer answer = new ProposalAnswer { EmployeeId = manager.Value.Id, Reason = String.IsNullOrWhiteSpace(reason) ? null : reason.Trim() };
             if (!await _Database.Proposals.TryAnswerAsync(proposal.TenantId!, proposal.Id, ProposalStatusEnum.Approved, answer, token).ConfigureAwait(false))
                 return await LostAsync(proposal, token).ConfigureAwait(false);
+            // The answer is stored: the act runs to its end even when the caller goes away.
+            token = CancellationToken.None;
             DecisionTelemetry.TakenOn(McpToolAuthorizationRegistry.GetOrDefault(proposal.ToolName).ActionClass, proposal.CreatedUtc, DateTime.UtcNow);
             proposal = await AnnounceAsync(proposal, token).ConfigureAwait(false);
 
@@ -312,6 +317,12 @@ namespace Armada.Server.Ask
         /// <returns>The number that lapsed.</returns>
         public async Task<int> LapseDueAsync(CancellationToken token = default)
         {
+            if (!_InterruptedSettled)
+            {
+                await SettleInterruptedAsync(_StartedUtc, token).ConfigureAwait(false);
+                _InterruptedSettled = true;
+            }
+
             int lapsed = 0;
             foreach (Proposal proposal in await _Database.Proposals.EnumerateLapsedAsync(DateTime.UtcNow, token).ConfigureAwait(false))
             {
@@ -325,6 +336,26 @@ namespace Armada.Server.Ask
         #endregion
 
         #region Internal-Methods
+
+        // An act that was approved before this Admiral started runs no more. Left Approved, its mission would wait for ever.
+        internal async Task<int> SettleInterruptedAsync(DateTime beforeUtc, CancellationToken token)
+        {
+            int settled = 0;
+            foreach (Proposal listed in await _Database.Proposals.EnumerateApprovedBeforeAsync(beforeUtc, token).ConfigureAwait(false))
+            {
+                token.ThrowIfCancellationRequested();
+                Proposal? proposal = await _Database.Proposals.ReadAsync(listed.TenantId!, listed.Id, token).ConfigureAwait(false);
+                if (proposal == null || proposal.Status != ProposalStatusEnum.Approved) continue;
+                AskExecutionOutcome outcome = new AskExecutionOutcome { Ok = false, ErrorText = _Interrupted };
+                proposal = await _Actions.RecordOutcomeAsync(await ConversationOfAsync(proposal, token).ConfigureAwait(false), proposal, outcome, token).ConfigureAwait(false);
+                _Logging.Warn(_Header + proposal.Id + " (" + proposal.ToolName + ") was approved and its act was cut short by a restart; it is now Failed");
+                await GoOnAsync(proposal, proposal.Id + " (" + proposal.SummaryText + ") was approved, but " + _Interrupted, token).ConfigureAwait(false);
+                if (proposal.OriginKey != null) await AskAgainAsync(proposal, token, true).ConfigureAwait(false);
+                settled++;
+            }
+
+            return settled;
+        }
 
         internal void UseAuthority(AuthorityService authority)
         {
@@ -360,6 +391,8 @@ namespace Armada.Server.Ask
             if (!await _Rules.MayApproveAsync(auth, proposal, token).ConfigureAwait(false)) return Fail(proposal, 403, await CannotApproveAsync(auth, proposal, token).ConfigureAwait(false));
             string? relayRefusal = auth.IsRelayed ? RelayedTrafficGuard.RefuseCommand(proposal.ToolName) : null;
             if (relayRefusal != null) return Fail(proposal, 403, relayRefusal);
+            ActRefusal? destination = await SecretDestinationRule.CheckApprovalAsync(_Database, auth, proposal, token).ConfigureAwait(false);
+            if (destination != null) return new AskProposalDecision(proposal, 403, destination.Message) { Code = destination.Code };
             bool asksAuthority = proposal.ToolName == AuthorityDelegation.RequestTool;
             if (asksAuthority)
             {
@@ -370,6 +403,8 @@ namespace Armada.Server.Ask
 
             if (!await _Database.Proposals.TryAnswerAsync(proposal.TenantId!, proposal.Id, ProposalStatusEnum.Approved, AnswerOf(auth, reason), token).ConfigureAwait(false))
                 return await LostAsync(proposal, token).ConfigureAwait(false);
+            // The answer is stored: the act runs to its end even when the caller goes away.
+            token = CancellationToken.None;
             proposal = await AnnounceAsync(proposal, token).ConfigureAwait(false);
 
             string? notGranted = null;
@@ -459,7 +494,8 @@ namespace Armada.Server.Ask
         }
 
         // A held landing has no employee waiting that could ask again, so the Admiral asks about the work as it is now.
-        private async Task AskAgainAsync(Proposal old, CancellationToken token)
+        // After a restart the work may be unchanged, so the new question names the old one to be a question of its own.
+        private async Task AskAgainAsync(Proposal old, CancellationToken token, bool interrupted = false)
         {
             Mission? mission = await ProposalRules.ReadMissionAsync(_Database, old, old.MissionId, token).ConfigureAwait(false);
             if (mission == null || !EffectiveLanding.IsHeld(mission)) return;
@@ -468,7 +504,7 @@ namespace Armada.Server.Ask
             {
                 TenantId = old.TenantId, UserId = old.UserId, EmployeeId = old.EmployeeId, ExecutiveId = old.ExecutiveId, LineageId = old.LineageId, MissionId = old.MissionId,
                 ToolName = old.ToolName, ArgumentsText = old.ArgumentsText, SummaryText = old.SummaryText, Source = old.Source, Status = ProposalStatusEnum.Pending,
-                Reason = old.Reason, MissingKind = old.MissingKind, OriginKey = LandingProposalService.OriginOf(mission.Id, mission.StartedUtc, mission.CommitHash),
+                Reason = old.Reason, MissingKind = old.MissingKind, OriginKey = LandingProposalService.OriginOf(mission.Id, mission.StartedUtc, mission.CommitHash) + (interrupted ? ":" + old.Id : ""),
                 BasisKind = ProposalBasisEnum.BranchHead, BasisReference = mission.Id, BasisValue = mission.CommitHash, DiffText = LandingProposalService.Cut(mission.DiffSnapshot),
                 FilesChanged = files.Count, LinesAdded = files.Sum(f => f.Added), LinesRemoved = files.Sum(f => f.Removed)
             };

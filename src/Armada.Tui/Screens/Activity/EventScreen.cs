@@ -156,7 +156,7 @@ namespace Armada.Tui.Screens.Activity
             {
                 using (System.Text.Json.JsonDocument doc = System.Text.Json.JsonDocument.Parse(payload))
                 {
-                    return System.Text.Json.JsonSerializer.Serialize(doc.RootElement, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+                    return System.Text.Json.JsonSerializer.Serialize(doc.RootElement, new System.Text.Json.JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
                 }
             }
             catch (System.Text.Json.JsonException)

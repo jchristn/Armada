@@ -290,6 +290,8 @@ namespace Armada.Core.Services
                 run.Status = FleetActionRunStatusEnum.Cancelled;
                 run.LastUpdateUtc = _UtcNow();
                 await _Database.FleetActionRuns.UpdateAsync(run, token).ConfigureAwait(false);
+                // A cancelled run cannot be cancelled again, so a caller that leaves does not stop what is left of it.
+                token = CancellationToken.None;
 
                 List<FleetActionRunTarget> targets = await _Database.FleetActionRunTargets.ReadAllByRunAsync(runId, token).ConfigureAwait(false);
                 foreach (FleetActionRunTarget target in targets)
@@ -1031,9 +1033,17 @@ namespace Armada.Core.Services
 
                 List<FleetActionRunTarget> targets = await _Database.FleetActionRunTargets.ReadAllByRunAsync(runId, token).ConfigureAwait(false);
 
-                foreach (FleetActionRunTarget target in targets.Where(t => t.Status == FleetActionTargetStatusEnum.Running && !String.IsNullOrEmpty(t.VoyageId)))
+                foreach (FleetActionRunTarget target in targets.Where(t => t.Status == FleetActionTargetStatusEnum.Running))
                 {
                     token.ThrowIfCancellationRequested();
+                    if (String.IsNullOrEmpty(target.VoyageId))
+                    {
+                        // A dispatch holds the lock of the run, so this one was cut off. It may have made its voyage: it is not dispatched again.
+                        await CompleteTargetAsync(run.Kind, target, FleetActionTargetStatusEnum.Failed, null, FleetActionReasonCodes.Interrupted,
+                            "Armada stopped while it dispatched this repository. Check whether a voyage was started before you run it again.", token).ConfigureAwait(false);
+                        continue;
+                    }
+
                     await ApplyVoyageOutcomeAsync(run, target, token).ConfigureAwait(false);
                 }
 
@@ -1163,6 +1173,10 @@ namespace Armada.Core.Services
 
             string title = "Fleet action: " + run.ActionName + " (" + vessel.Name + ")";
             target.StartedUtc = _UtcNow();
+            target.Status = FleetActionTargetStatusEnum.Running;
+            target.LastUpdateUtc = target.StartedUtc.Value;
+            // Stored before the dispatch, so that a stop in between does not dispatch it a second time.
+            await _Database.FleetActionRunTargets.UpdateAsync(target, token).ConfigureAwait(false);
 
             string voyageId;
             try
@@ -1195,9 +1209,9 @@ namespace Armada.Core.Services
             }
 
             target.VoyageId = voyageId;
-            target.Status = FleetActionTargetStatusEnum.Running;
             target.LastUpdateUtc = _UtcNow();
-            await _Database.FleetActionRunTargets.UpdateAsync(target, token).ConfigureAwait(false);
+            // The voyage runs: a target that does not name it would be dispatched a second time.
+            await _Database.FleetActionRunTargets.UpdateAsync(target, CancellationToken.None).ConfigureAwait(false);
             return true;
         }
 

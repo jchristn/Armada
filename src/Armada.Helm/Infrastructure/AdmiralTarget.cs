@@ -129,6 +129,16 @@ namespace Armada.Helm.Infrastructure
         }
 
         /// <summary>
+        /// The target as the subject of a sentence, for example "the Admiral at profile 'work' (...)" or "the local Admiral (...)".
+        /// </summary>
+        /// <returns>Description.</returns>
+        public string DescribeAdmiral()
+        {
+            string description = Describe();
+            return description.StartsWith("the ", StringComparison.Ordinal) ? description : "the Admiral at " + description;
+        }
+
+        /// <summary>
         /// Describe the credential source without revealing the credential.
         /// </summary>
         /// <returns>Description.</returns>

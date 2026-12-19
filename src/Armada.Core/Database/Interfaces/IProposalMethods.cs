@@ -103,6 +103,14 @@ namespace Armada.Core.Database.Interfaces
         Task<List<Proposal>> EnumeratePendingBeforeAsync(DateTime cutoffUtc, CancellationToken token = default);
 
         /// <summary>
+        /// Read the proposals of every tenant that were approved before a time and have no outcome yet.
+        /// </summary>
+        /// <param name="cutoffUtc">Time of the approval to read up to.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Approved proposals without an outcome, the oldest approval first.</returns>
+        Task<List<Proposal>> EnumerateApprovedBeforeAsync(DateTime cutoffUtc, CancellationToken token = default);
+
+        /// <summary>
         /// Read pending offers of every tenant whose deadline has passed.
         /// </summary>
         /// <param name="nowUtc">The present time.</param>

@@ -41,17 +41,8 @@ namespace Armada.Helm.Commands
                 return 1;
             }
 
-            LentApprovals lent = new LentApprovals();
-            foreach (string name in (settings.Approve ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            {
-                if (!Enum.TryParse(name, true, out LendableApprovalEnum approval) || !Enum.IsDefined(approval))
-                {
-                    HelmConsole.Error.MarkupLine("[red]Unknown approval " + Markup.Escape(name) + ".[/] Use " + String.Join(", ", Enum.GetNames<LendableApprovalEnum>()) + ".");
-                    return 1;
-                }
-
-                lent.Approvals.Add(new LentApproval { Kind = approval });
-            }
+            LentApprovals? lent = TokenUpdateCommand.ReadApprovals(settings.Approve);
+            if (lent == null) return 1;
 
             if (settings.Approve != null && (kind != CredentialKindEnum.Harness || lent.Approvals.Count == 0))
             {

@@ -64,6 +64,8 @@ namespace Armada.Core.Services
 
         #region Private-Members
 
+        private const string _DraftHint = " To create the voyage empty and add its missions later, send draft: true.";
+
         private readonly string _Header = "[VoyageCreationService] ";
         private readonly LoggingModule _Logging;
         private readonly DatabaseDriver _Database;
@@ -125,6 +127,11 @@ namespace Armada.Core.Services
             CollectionLimits.RequireConfigItems(request.CaptainOverrides, "CaptainOverrides");
             if (caller != null) request.ApprovalOptions?.ValidateFor(caller);
 
+            // Before the other checks: their answers would tell a caller that another tenant's objective exists.
+            if (caller != null && !String.IsNullOrWhiteSpace(request.ObjectiveId)
+                && await ObjectiveService().ReadAsync(caller, request.ObjectiveId!, token).ConfigureAwait(false) == null)
+                throw new KeyNotFoundException("Objective not found: " + request.ObjectiveId);
+
             DispatchValidationResult validation = await ValidateAsync(request.ObjectiveId, request.PipelineId, request.PipelineName,
                 request.VesselId, missions.Count, request.AllowBareVoyage, token).ConfigureAwait(false);
             if (!validation.IsValid)
@@ -135,10 +142,6 @@ namespace Armada.Core.Services
                 if (validation.Error == DispatchValidationErrorEnum.ObjectiveNotFound) throw new KeyNotFoundException(message);
                 throw new ArgumentException(message, nameof(request));
             }
-
-            if (caller != null && !String.IsNullOrWhiteSpace(request.ObjectiveId)
-                && await ObjectiveService().ReadAsync(caller, request.ObjectiveId!, token).ConfigureAwait(false) == null)
-                throw new KeyNotFoundException("Objective not found: " + request.ObjectiveId);
 
             Vessel? vessel = null;
             if (!String.IsNullOrWhiteSpace(request.VesselId))
@@ -180,7 +183,7 @@ namespace Armada.Core.Services
         /// <param name="pipelineName">Pipeline name, or null.</param>
         /// <param name="vesselId">Vessel id, or null.</param>
         /// <param name="missionCount">Number of missions.</param>
-        /// <param name="allowBareVoyage">Whether no vessel or no missions is a bare voyage rather than an error.</param>
+        /// <param name="allowBareVoyage">Whether the request asks for a bare voyage, which needs no vessel and takes no missions.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The result, with the resolved pipeline id.</returns>
         public async Task<DispatchValidationResult> ValidateAsync(
@@ -219,15 +222,17 @@ namespace Armada.Core.Services
                 resolvedPipelineId = namedPipeline.Id;
             }
 
-            bool isBareVoyage = String.IsNullOrWhiteSpace(vesselId) || missionCount == 0;
-            if (isBareVoyage && !allowBareVoyage)
+            if (!allowBareVoyage)
             {
                 if (String.IsNullOrWhiteSpace(vesselId))
-                    return DispatchValidationResult.Invalid(DispatchValidationErrorEnum.MissingVessel, "A vessel id is required to dispatch a voyage.");
-                return DispatchValidationResult.Invalid(DispatchValidationErrorEnum.NoMissions, "At least one mission is required to dispatch a voyage.");
+                    return DispatchValidationResult.Invalid(DispatchValidationErrorEnum.MissingVessel, "A voyage needs vesselId, the vessel its missions run on." + _DraftHint);
+                if (missionCount == 0) return DispatchValidationResult.Invalid(DispatchValidationErrorEnum.NoMissions, "A voyage needs at least one mission in missions." + _DraftHint);
             }
 
-            return DispatchValidationResult.Valid(resolvedPipelineId, isBareVoyage);
+            if (allowBareVoyage && missionCount > 0)
+                return DispatchValidationResult.Invalid(DispatchValidationErrorEnum.DraftWithMissions, "A draft voyage takes no missions. Leave draft out to dispatch them now, or add them later with the voyage's id.");
+
+            return DispatchValidationResult.Valid(resolvedPipelineId, allowBareVoyage);
         }
 
         #endregion

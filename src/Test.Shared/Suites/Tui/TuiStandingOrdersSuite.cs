@@ -34,7 +34,7 @@ namespace Test.Shared.Suites.Tui
                 using TuiTestHost host = TuiEntityFixtures.Open(stub, "/organization?tab=orders");
                 AssertTrue(host.WaitForText("Nightly build"), "listed\n" + host.Screen());
                 TuiCase.Contains(host.Screen(), "in 3 h", "next look");
-                TuiCase.Contains(host.Screen(), "Nothing new", "what it found");
+                TuiCase.Contains(host.Screen(), "Nothing found", "what it found");
                 StandingOrdersScreen screen = TuiEntityFixtures.Screen<StandingOrdersScreen>(host);
                 screen.StateFilter.Choose(screen.StateFilter.Options.First(o => o.Value == "Paused"));
                 TuiEntityFixtures.WaitFor(host, () => stub.LastBody<StandingOrderEnumerateRequest>("POST", Orders + "/enumerate").Status == "Paused", "filtered");
@@ -143,7 +143,7 @@ namespace Test.Shared.Suites.Tui
             {
                 StubHttpHandler stub = TuiStandingFixtures.Server();
                 using TuiTestHost host = TuiEntityFixtures.Open(stub, "/wakes/wak_7");
-                AssertTrue(host.WaitForText("It was due"), "why\n" + host.Screen());
+                AssertTrue(host.WaitForText("Its schedule"), "why\n" + host.Screen());
                 TuiCase.Contains(host.Screen(), "2 h", "how long it had waited");
                 TuiCase.Contains(host.Screen(), "After a quiet wake it waits twice as long", "what it means");
                 host.Press("o");

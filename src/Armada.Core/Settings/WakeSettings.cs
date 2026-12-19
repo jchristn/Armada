@@ -39,7 +39,8 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// Wakes of one tenant that run at once. The others that are due wait for a place, earliest first. 1 to 64. Default 4.
+        /// Wakes of one tenant that run at once. The others that are due wait for a place, earliest first. A wake
+        /// whose turn waits for a captain takes no place, and counts again when a captain is free: never more run than this. 1 to 64. Default 4.
         /// </summary>
         public int MaxConcurrent
         {

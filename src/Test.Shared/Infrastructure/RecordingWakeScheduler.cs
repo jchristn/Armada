@@ -21,6 +21,11 @@ namespace Test.Shared.Infrastructure
         /// </summary>
         public string? SkipReason { get; set; } = null;
 
+        /// <summary>
+        /// Called once a trigger's wake was recorded, or null.
+        /// </summary>
+        public System.Action? Woken { get; set; } = null;
+
         /// <inheritdoc />
         public Task<Wake> WakeNowAsync(WakeRequest request, CancellationToken token = default)
         {
@@ -34,6 +39,7 @@ namespace Test.Shared.Infrastructure
             TriggerWakeResult result = SkipReason != null
                 ? new TriggerWakeResult { Skipped = true, Reason = SkipReason }
                 : new TriggerWakeResult { WakeId = "wak_test" + Requests.Count };
+            Woken?.Invoke();
             return Task.FromResult(result);
         }
     }

@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for <c>armada pipeline compose</c>.
     /// </summary>
-    public class PipelineComposeSettings : BaseSettings
+    public class PipelineComposeSettings : OutputSettings
     {
         /// <summary>
         /// A stage as a duty, or duty:employee; repeat in order.

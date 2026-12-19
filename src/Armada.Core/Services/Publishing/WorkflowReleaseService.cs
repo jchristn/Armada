@@ -25,7 +25,7 @@ namespace Armada.Core.Services.Publishing
         /// <summary>
         /// How long a run may take to appear after the workflow was asked for.
         /// </summary>
-        public static readonly TimeSpan AppearsWithin = TimeSpan.FromMinutes(30);
+        internal TimeSpan AppearsWithin { get; set; } = TimeSpan.FromMinutes(30);
 
         /// <summary>
         /// Reads the approval of a release (AG-8.11), or null: then nothing is approved, so nothing starts.
@@ -335,9 +335,34 @@ namespace Armada.Core.Services.Publishing
             }
 
             GitHubRepositoryAddress address = _Api.AddressOf(vessel);
-            GitHubRun? run = workflow.RunId.HasValue
-                ? (await _Api.GetAsync<GitHubRun>(address, "/actions/runs/" + workflow.RunId.Value, token).ConfigureAwait(false)).Value
-                : await FindRunAsync(address, workflow, token).ConfigureAwait(false);
+            GitHubRun? run;
+            if (workflow.RunId.HasValue)
+            {
+                GitHubReply<GitHubRun> known = await _Api.GetAsync<GitHubRun>(address, "/actions/runs/" + workflow.RunId.Value, token).ConfigureAwait(false);
+                if (known.NotFound)
+                {
+                    await EndAsync(workflow, false, "GitHub no longer has run " + workflow.RunId.Value + ", so how it ended is not known. Check the registry.", token).ConfigureAwait(false);
+                    return;
+                }
+
+                run = known.Value;
+            }
+            else
+            {
+                GitHubReply<GitHubRuns> runs = await ListRunsAsync(address, workflow, token).ConfigureAwait(false);
+                if (!runs.Success && !runs.NotFound)
+                {
+                    // Not being told of a run is not the same as there being none: ending here would let it be started twice.
+                    string unread = "The runs of " + workflow.Workflow + " could not be read: " + runs.Message;
+                    if (workflow.Message == unread) return;
+                    workflow.Message = unread;
+                    await _Database.ReleaseWorkflows.UpdateAsync(workflow, token).ConfigureAwait(false);
+                    return;
+                }
+
+                run = Pick(runs.Value, workflow);
+            }
+
             if (run == null)
             {
                 if (!workflow.RunId.HasValue && DateTime.UtcNow - workflow.CreatedUtc > AppearsWithin)
@@ -355,19 +380,25 @@ namespace Armada.Core.Services.Publishing
             else if (before != ReleaseWorkflowStateEnum.Running)
             {
                 workflow.State = ReleaseWorkflowStateEnum.Running;
+                workflow.Message = null;
                 await _Database.ReleaseWorkflows.UpdateAsync(workflow, token).ConfigureAwait(false);
             }
         }
 
-        // A dispatch that raced with a push runs on another commit. It is still this release's run, so the commit is judged after.
-        private async Task<GitHubRun?> FindRunAsync(GitHubRepositoryAddress address, ReleaseWorkflow workflow, CancellationToken token)
+        private Task<GitHubReply<GitHubRuns>> ListRunsAsync(GitHubRepositoryAddress address, ReleaseWorkflow workflow, CancellationToken token)
         {
             bool tag = workflow.Publisher == ReleasePublisherEnum.WorkflowOnTag;
             string path = "/actions/workflows/" + Uri.EscapeDataString(workflow.Workflow!) + "/runs?per_page=50&event=" + (tag ? "push&branch=" + Uri.EscapeDataString(workflow.TagName) : "workflow_dispatch");
-            GitHubReply<GitHubRuns> runs = await _Api.GetAsync<GitHubRuns>(address, path, token).ConfigureAwait(false);
+            return _Api.GetAsync<GitHubRuns>(address, path, token);
+        }
+
+        // A dispatch that raced with a push runs on another commit. It is still this release's run, so the commit is judged after.
+        private static GitHubRun? Pick(GitHubRuns? runs, ReleaseWorkflow workflow)
+        {
+            bool tag = workflow.Publisher == ReleasePublisherEnum.WorkflowOnTag;
 
             // The two clocks may differ a little.
-            return runs.Value?.WorkflowRuns
+            return runs?.WorkflowRuns
                 .Where(r => r.CreatedAt.ToUniversalTime() >= workflow.CreatedUtc.AddMinutes(-2) && (!tag || r.HeadBranch == workflow.TagName))
                 .OrderByDescending(r => String.Equals(r.HeadSha, workflow.Commit, StringComparison.OrdinalIgnoreCase)).ThenBy(r => r.CreatedAt).FirstOrDefault();
         }
