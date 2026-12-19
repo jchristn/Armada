@@ -45,13 +45,13 @@ namespace Armada.Core.Services.Organization
 
         internal void Captain(string name, string employee)
         {
-            Add(ManifestChecklistKindEnum.Captain, "Add a captain named " + name.Trim() + ", or change the routing that names it. Until then the employees below run on any captain their duties allow.",
+            Add(ManifestChecklistKindEnum.Captain, "Add a captain named " + name.Trim() + ", then apply the manifest again to route to it, or change the routing that names it. Until then the employees below run on any captain their duties allow.",
                 new[] { employee }, "armada captain add " + Quote(name.Trim()));
         }
 
         internal void Login(string name, string employee)
         {
-            Add(ManifestChecklistKindEnum.Login, "Sign in a runtime login named " + name.Trim() + ", or change the routing that names it.", new[] { employee }, "armada runtime-login add " + Quote(name.Trim()));
+            Add(ManifestChecklistKindEnum.Login, "Sign in a runtime login named " + name.Trim() + ", then apply the manifest again to route to it, or change the routing that names it.", new[] { employee }, "armada runtime-login add " + Quote(name.Trim()));
         }
 
         internal void Skill(string name, string employee)

@@ -119,9 +119,11 @@ namespace Armada.Helm.Commands
                 {
                     AnsiConsole.WriteLine();
                     AnsiConsole.MarkupLine("[green]Admiral server is running![/]");
+                    string? notice = FirstSignInNotice.Read(GetSettings().DataDirectory);
+                    if (notice != null) AnsiConsole.MarkupLine(Markup.Escape(notice));
                 }
                 else
-                    AnsiConsole.MarkupLine("[gold1]Server is still starting. Check [green]armada server status[/] in a few seconds.[/]");
+                    AnsiConsole.MarkupLine("[gold1]Server is still starting. After an update it may still be upgrading the database; do not stop it. Check [green]armada server status[/] in a few seconds.[/]");
 
                 return 0;
             }

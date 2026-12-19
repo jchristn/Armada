@@ -41,14 +41,27 @@ let running missions finish first, and keep the backup until you are sure that y
 
 #### One machine
 
-1. Install the 2.0.0 CLI and see what the upgrade would do: `armada doctor --upgrade-check`. Fix what it calls a stop.
-2. Stop the Admiral, every `armada mcp stdio` process and the Harbor app on this machine.
-3. On PostgreSQL, take a `pg_dump` and confirm it ([how](#the-database-upgrade-to-20)). On SQLite the Admiral takes the backup.
-4. Update with the script or the package that you installed with ([which one](#upgrading-an-install)), and start the Admiral.
-5. `armada login`. Use `armada login --code` when the password was still `password`.
+1. Stop the Admiral (`armada server stop`), every `armada mcp stdio` process and the Harbor app on this machine. The update
+   replaces the files they run from.
+2. Update with the script or the package that you installed with ([which one](#upgrading-an-install)). The update scripts stop
+   the Admiral and start the new one themselves, so do step 4 before you run one.
+3. See what the upgrade would do: `armada doctor --upgrade-check`. Fix what it calls a stop.
+4. On PostgreSQL, take a `pg_dump` and confirm it ([how](#the-database-upgrade-to-20)). On SQLite the Admiral takes the backup.
+5. Start the Admiral (`armada server start`) and sign in with `armada login`. Use `armada login --code` when the password was
+   still `password`: the code is in `first-sign-in.txt` in the data directory, `~/.armada`.
 6. `armada mcp install`, and a new token for each script ([how](#scripts-that-sent-x-api-key)).
 7. `armada doctor`. It names what is left over: old keys, old copies of `settings.json`, captains that need a login.
 8. Update VS Code, the mobile app and, if you use one, the Harbor app on this machine, and pair it.
+
+Timed on 2026-12-19 with the .NET tool on a Mac: a 1.7.0 installation with one vessel, one captain, two missions and a SQLite
+database took 25 seconds for steps 1 to 7. That is the time of the commands, with a script typing the answers and the package already
+downloaded; reading the upgrade check comes on top. Where that run stumbled:
+
+- The 2.0.0 CLI could not stop the 1.7.0 Admiral, which knows no sign-in of 2.0. Stop it first, as above. When you have already
+  updated, `armada server stop` now uses the old key in `settings.json`.
+- The one-time code was not mentioned at the start. `armada server start` now names its file and the command that takes it.
+- The upgrade check listed settings that hold nothing. It now lists only the ones that were set.
+- In the first minute `armada doctor` warns that the numbers of Insights were never written. Run it again after that.
 
 #### Docker Compose
 
@@ -123,7 +136,8 @@ Because only a backup leads back, the backup rules are stricter than for any oth
 schema version 155 or lower, and to one whose upgrade has not finished. New databases and later upgrades keep the rules
 under [How an upgrade runs](#how-an-upgrade-runs).
 
-See what it would do first. Run the 2.0 CLI on the Admiral's host while 1.x is still installed there:
+See what it would do first. Run the 2.0 CLI on the Admiral's host before the new Admiral starts for the first time. The old one
+may run or be stopped:
 
 ```bash
 armada doctor --upgrade-check          # add --json for a machine-readable report

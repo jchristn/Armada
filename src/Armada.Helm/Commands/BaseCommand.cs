@@ -306,8 +306,8 @@ namespace Armada.Helm.Commands
                 Notice("[dim]Admiral not running -- starting embedded server...[/]");
                 await EmbeddedServer.StartAsync().ConfigureAwait(false);
 
-                string notice = Path.Combine((_CachedSettings ?? LoadLocalSettings()).DataDirectory, FirstCredentialService.NoticeFileName);
-                if (File.Exists(notice)) Console.Error.WriteLine("armada: the first sign-in of this Admiral is in " + notice + ". Read it, then run: armada login");
+                string? notice = FirstSignInNotice.Read((_CachedSettings ?? LoadLocalSettings()).DataDirectory);
+                if (notice != null) Console.Error.WriteLine("armada: " + notice);
             }
 
             // Mark server as available (whether external or embedded)
