@@ -35,6 +35,7 @@ namespace Armada.Core.Services.Triggers
                 case TriggerKindEnum.Webhook: return "webhook";
                 case TriggerKindEnum.Event: return "event";
                 case TriggerKindEnum.GitHub: return "github";
+                case TriggerKindEnum.Chat: return "chat";
                 default: return TelemetryLabel.Other;
             }
         }

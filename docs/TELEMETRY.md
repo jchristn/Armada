@@ -491,7 +491,7 @@ Added in 2.0.0. No id, name, reason or message text is ever a label. A value tha
 | `armada_memory_writes_total` | counter | `scope`, `origin` | Memory writes. `scope` is `Tenant`, `Employee`, `Team` or `Organization`; `origin` is `person`, `run` or `lesson` |
 | `armada_memory_injected_tokens` | histogram | `scope`, `origin` | Estimated tokens (characters / 4) of pinned notes placed in a prompt; `origin` is `mission` or `turn` |
 | `armada_sessions_turns_total`, `armada_sessions_prompt_chars` | counter, histogram | `outcome`, `runtime` | Conversation turns and their prompt length. `outcome` is `resumed` (continued the last turn's session), `fresh`, or `fell_back` (could not continue it and ran fresh) |
-| `armada_triggers_fires_total` | counter | `kind`, `outcome` | Deliveries triggers received. `kind` is `webhook`, `event` or `github`; `outcome` is `accepted`, `bad_signature`, `replayed`, `too_large`, `rate_limited`, `disabled` or `ignored` ([TRIGGERS.md](TRIGGERS.md)) |
+| `armada_triggers_fires_total` | counter | `kind`, `outcome` | Deliveries triggers received. `kind` is `webhook`, `event`, `github` or `chat`; `outcome` is `accepted`, `bad_signature`, `replayed`, `too_large`, `rate_limited`, `disabled` or `ignored` ([TRIGGERS.md](TRIGGERS.md)) |
 
 The gauges are counted by the health check, at most once a minute. "Armada Attention and Escalations", "Armada Guards and
 Freezes" and "Armada Organization" show these series, "Armada Agent Traffic" those of consults, messages and findings, and
