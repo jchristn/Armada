@@ -101,8 +101,8 @@ Nothing in the repository runs on a schedule. The full verification is manual: r
 Run `.github/workflows/security.yml` too: it fails on a NuGet package with a known vulnerability, a high or critical
 dashboard npm advisory, or a mobile advisory outside its reviewed allowlist.
 
-A rerun that turns a red job green is not a pass until you know why it was red. Intermittent end-to-end failures are
-tracked under W4.2 in [archive/V1_READINESS.md](../archive/V1_READINESS.md); note any you saw in the release notes.
+A rerun that turns a red job green is not a pass until you know why it was red. Note any intermittent end-to-end
+failure you saw in the release notes.
 
 ## 3. Provider parity is green
 
@@ -175,7 +175,7 @@ gets at least a week of real use on the maintainer's own repositories before pro
 
 ## 6. Build the packages
 
-Packaging is driven by `publisher.json` and `src/Armada.Publisher`. The 1.0 install paths (decision D1) are:
+Packaging is driven by `publisher.json` and `src/Armada.Publisher`. The install paths are:
 
 | Platform | Channel | Artifact |
 |----------|---------|----------|
@@ -348,5 +348,4 @@ end; a release with one failed OS job is a partial release and should be fixed o
 Confirm the GitHub Release lists every expected artifact and `SHA256SUMS`, that the NuGet package is live
 (`dotnet tool install -g Armada.Helm --version <version>`), that the Docker Hub tags `v<version>` and `latest` exist
 for `jchristn77/armada-server`, `jchristn77/armada-dashboard`, `jchristn77/armada-proxy` and `jchristn77/armada-onboarding`, and that `docker/update.sh`
-from the tagged checkout pulls those tags and brings up a healthy stack. Then add a dated row for the release to the Progress Log in
-[archive/V1_READINESS.md](../archive/V1_READINESS.md) while that plan is active, and tell users about any manual upgrade steps.
+from the tagged checkout pulls those tags and brings up a healthy stack. Then tell users about any manual upgrade steps.
