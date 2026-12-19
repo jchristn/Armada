@@ -186,7 +186,7 @@ namespace Test.Shared.Suites.Services
 
         private static async Task TelemetryAsync(Rig rig)
         {
-            using MeasurementLog log = new MeasurementLog("armada.inbox.", "armada.messages.");
+            using MeasurementLog log = new MeasurementLog("armada.inbox.");
             await AssertThrowsAsync<ArgumentException>(() => rig.Inbox.FileAsync(rig.Fx.Director, new EmployeeInboxItem { Kind = InboxItemKindEnum.Escalation, Body = " " }));
             EmployeeInboxItem stale = (await rig.Inbox.FileAsync(rig.Fx.Director, new EmployeeInboxItem { Kind = InboxItemKindEnum.ConsultTicket, Urgency = InboxUrgencyEnum.Urgent, Body = "Still there?", ExpiresUtc = rig.Now.AddMinutes(1) }))!;
             EmployeeInboxItem work = (await rig.Inbox.FileAsync(rig.Fx.Director, new EmployeeInboxItem { Kind = InboxItemKindEnum.Assignment, Body = "Work" }))!;
@@ -195,11 +195,11 @@ namespace Test.Shared.Suites.Services
             await rig.Inbox.SweepAsync();
             InboxTelemetry.Depth(3);
             InboxTelemetry.Message(work.Kind, work.Urgency, InboxTelemetry.Delivered, rig.Now - work.CreatedUtc);
-            AssertTrue(log.Sum("armada.messages.total", "kind=Escalation", "urgency=Normal", "outcome=refused") >= 1, "refused");
-            AssertTrue(log.Sum("armada.messages.total", "kind=ConsultTicket", "urgency=Urgent", "outcome=expired") >= 1, "expired");
+            AssertTrue(log.Sum("armada.inbox.items.total", "kind=Escalation", "urgency=Normal", "outcome=refused") >= 1, "refused");
+            AssertTrue(log.Sum("armada.inbox.items.total", "kind=ConsultTicket", "urgency=Urgent", "outcome=expired") >= 1, "expired");
             AssertTrue(log.Sum("armada.inbox.redeliveries.total") >= 1, "redelivered");
             AssertTrue(log.Entries.Any(e => e.Name == "armada.inbox.depth" && e.Value == 3), "depth");
-            AssertTrue(log.Entries.Any(e => e.Name == "armada.messages.delivery_lag" && e.Tags.Contains("kind=Assignment") && e.Value >= 120), "lag");
+            AssertTrue(log.Entries.Any(e => e.Name == "armada.inbox.delivery_lag" && e.Tags.Contains("kind=Assignment") && e.Value >= 120), "lag");
             AssertFalse(log.Entries.Any(e => e.Tags.Any(t => t.Contains(rig.Fx.Director.Id, StringComparison.Ordinal))), "no employee in a label");
             AssertEqual(InboxItemOutcomeEnum.Expired, (await rig.Fx.Db.EmployeeInbox.ReadAsync(stale.Id))!.Outcome);
         }

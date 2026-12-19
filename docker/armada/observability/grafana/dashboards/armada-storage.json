@@ -160,6 +160,156 @@
         },
         "overrides": []
       }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Artifacts stored",
+      "description": "Artifacts stored and refused, per hour.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 24
+      },
+      "targets": [
+        {
+          "expr": "sum by (origin) (increase(armada_artifacts_stored_total[1h]))",
+          "refId": "A",
+          "legendFormat": "stored {{origin}}"
+        },
+        {
+          "expr": "sum by (reason) (increase(armada_artifacts_refused_total[1h]))",
+          "refId": "B",
+          "legendFormat": "refused {{reason}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Bytes of artifacts stored",
+      "description": "Bytes of the artifacts stored, per hour.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 24
+      },
+      "targets": [
+        {
+          "expr": "sum by (origin) (increase(armada_artifacts_bytes_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{origin}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Workspaces created",
+      "description": "Scratch workspaces created, by kind, per hour.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 32
+      },
+      "targets": [
+        {
+          "expr": "sum by (kind) (increase(armada_workspaces_created_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{kind}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Black box size",
+      "description": "Bytes the black box holds, by target.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 32
+      },
+      "targets": [
+        {
+          "expr": "max by (target) (armada_blackbox_bytes)",
+          "refId": "A",
+          "legendFormat": "{{target}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Black box entries removed",
+      "description": "Entries the retention removed, by reason, per hour.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 40
+      },
+      "targets": [
+        {
+          "expr": "sum by (reason) (increase(armada_blackbox_gc_deleted_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{reason}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
     }
   ],
   "description": "Bounded background storage collection. File lengths and database allocation are separate. Missing hosts and shared mounts affect observed totals. No path, host ID or table labels."

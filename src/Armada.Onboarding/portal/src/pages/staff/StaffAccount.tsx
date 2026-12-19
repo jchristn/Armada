@@ -7,6 +7,7 @@ import { AuditTable } from '../../components/AuditTable';
 import { Meter } from '../../components/Meter';
 import { PageHeader } from '../../components/PageHeader';
 import { StatusTag } from '../../components/StatusTag';
+import { UsageRows } from '../../components/UsageRows';
 import { errorMessage, formatDate } from '../../lib/format';
 
 const STATES: AccountState[] = ['Active', 'Suspended'];
@@ -100,6 +101,7 @@ export function StaffAccount() {
             <Meter label="Registries" used={u.Registries} limit={e?.MaxRegistries} />
           </div>
         )}
+        {u && <dl className="details"><UsageRows usage={u} entitlements={e} /></dl>}
       </section>
 
       <div className="two-col">

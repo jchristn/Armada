@@ -1,5 +1,5 @@
-# Alert rules for the Armada metrics. Prometheus shows them at http://127.0.0.1:9090/alerts. The stack has no
-# Alertmanager, so to be notified, point Prometheus at yours in prometheus.yml (alerting.alertmanagers).
+# Alert rules for the Armada metrics. Prometheus shows them at http://127.0.0.1:9090/alerts. The stack has
+# an Alertmanager that is commented out. docs/ALERTS.md says how to turn it on, and describes every rule here.
 groups:
   - name: armada-guards
     rules:
@@ -39,16 +39,42 @@ groups:
         annotations:
           summary: "Many A2A requests carry a credential Armada refuses"
           description: "{{ $value | humanize }} requests in 15 minutes came with a wrong, suspended or removed credential. Either a peer still uses an old one, or somebody is guessing. See the Armada A2A dashboard, and the peers and their last use in Armada."
-  - name: armada-publishing
-    rules:
-      - alert: ArmadaSecretExpiresSoon
-        expr: sum by (service,stage) (armada_vault_secrets_expiring{stage=~"Urgent|Expired"}) > 0
+      - alert: ArmadaPushDeliveriesFail
+        expr: sum by (service) (increase(armada_a2a_push_deliveries_total{outcome="abandoned"}[1h])) > 0
         for: 5m
         labels:
           severity: warning
         annotations:
-          summary: "A secret expires within three days, or has expired"
-          description: "{{ $value }} secrets are {{ $labels.stage }}. Releases and runs that need one stop when it expires. Create a new key at its provider and replace the value in the Vault: every grant stays. See the Armada Publishing dashboard."
+          summary: "Push notifications of A2A tasks were given up"
+          description: "{{ $value | humanize }} push notifications of the last hour were given up after their last attempt, so a caller does not know how its task went. Its receiver is down or refuses the request. See the Armada A2A dashboard."
+      - alert: ArmadaNotificationsFail
+        expr: sum by (service) (increase(armada_notifications_attempts_total{state="Failed"}[1h])) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Deliveries to a notification endpoint were given up"
+          description: "{{ $value | humanize }} deliveries of the last hour were given up after their last attempt. See the delivery log of the endpoint in Armada, and the Armada Wakes and Triggers dashboard."
+  - name: armada-insights
+    rules:
+      - alert: ArmadaInsightsRollupLate
+        expr: sum by (service,table) (increase(armada_insights_rollup_lag_seconds_sum[2h])) / sum by (service,table) (increase(armada_insights_rollup_lag_seconds_count[2h])) > 3600
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Insights are more than an hour behind"
+          description: "The rollup of {{ $labels.table }} runs {{ $value | humanizeDuration }} behind the work it counts. Charts and briefs show old numbers until it catches up. armada doctor reports the lag."
+  - name: armada-publishing
+    rules:
+      - alert: ArmadaSecretExpiresSoon
+        expr: sum by (service,window) (armada_vault_secrets_expiring{window=~"expired|3d|7d"}) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "A secret expires within seven days, or has expired"
+          description: "{{ $value }} secrets: {{ $labels.window }} (3d and 7d are the days left). Releases and runs that need one stop when it expires. Create a new key at its provider and replace the value in the Vault: every grant stays. See the Armada Publishing dashboard."
       - alert: ArmadaRegistryKeyRefused
         expr: sum by (service) (increase(armada_publish_keys_suspect_total[1h])) > 0
         labels:

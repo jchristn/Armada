@@ -4,6 +4,7 @@ namespace Armada.Core.Services.Secrets
     using System.Collections.Generic;
     using System.Linq;
     using System.Threading;
+    using Armada.Core.Enums;
 
     /// <summary>
     /// The values this process handed to runs, so that none of them leaves it again (AG-8.7). <see cref="SecretRedactor"/> removes
@@ -77,21 +78,25 @@ namespace Armada.Core.Services.Secrets
         /// </summary>
         /// <param name="text">Text.</param>
         /// <param name="redacted">Whether anything was removed.</param>
+        /// <param name="stream">Where the text goes, for the count.</param>
         /// <returns>The text.</returns>
-        public static string Redact(string text, out bool redacted)
+        public static string Redact(string text, out bool redacted, RedactionStreamEnum stream = RedactionStreamEnum.Log)
         {
-            return Volatile.Read(ref _Set).Redact(text, out redacted);
+            string clean = Volatile.Read(ref _Set).Redact(text, out redacted);
+            if (redacted) SecretDeliveryTelemetry.RecordRedaction(stream);
+            return clean;
         }
 
         /// <summary>
         /// The text without any delivered value.
         /// </summary>
         /// <param name="text">Text.</param>
+        /// <param name="stream">Where the text goes, for the count.</param>
         /// <returns>The text, or null when it was null.</returns>
         [return: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(text))]
-        public static string? Redact(string? text)
+        public static string? Redact(string? text, RedactionStreamEnum stream = RedactionStreamEnum.Log)
         {
-            return text == null ? null : Redact(text, out _);
+            return text == null ? null : Redact(text, out _, stream);
         }
 
         #endregion

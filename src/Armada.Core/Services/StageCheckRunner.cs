@@ -75,6 +75,8 @@ namespace Armada.Core.Services
             if (mission == null) throw new ArgumentNullException(nameof(mission));
             if (captain == null) throw new ArgumentNullException(nameof(captain));
             DateTime started = DateTime.UtcNow;
+            await LineageTrace.EnsureAsync(_Database, mission.LineageId, token).ConfigureAwait(false);
+            using LineageSpan span = LineageTrace.Enter(LineageTrace.StageCheckSpan, RunWork.Of(mission));
             Dock? dock = String.IsNullOrEmpty(mission.DockId) ? null : await _Database.Docks.ReadAsync(mission.DockId, token).ConfigureAwait(false);
             SemaphoreSlim gate = _StageCheckGates.GetOrAdd(dock?.HarborId ?? "local", _ => new SemaphoreSlim(_Settings.StageCheckConcurrencyPerHarbor));
             await gate.WaitAsync(token).ConfigureAwait(false);
@@ -91,6 +93,7 @@ namespace Armada.Core.Services
             }
             result.CheckedUtc = DateTime.UtcNow;
             result.DurationMs = (long)(result.CheckedUtc - started).TotalMilliseconds;
+            span.End(result.IsBlocking ? "blocked" : "passed");
             return result;
         }
 

@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { translateTemplate } from '../i18n/runtime';
 
 const api = vi.hoisted(() => ({ getLineage: vi.fn(), closeLineage: vi.fn(), getEmployee: vi.fn(), listUsers: vi.fn() }));
-const auth = vi.hoisted(() => ({ isTenantAdmin: false, user: { user: { id: 'usr_1' } } }));
+const auth = vi.hoisted(() => ({ isAdmin: false, isTenantAdmin: false, user: { user: { id: 'usr_1' } } }));
 vi.mock('armada-ai-client', async (original) => ({ ...(await original<object>()), ...api }));
 vi.mock('../context/AuthContext', () => ({ useAuth: () => auth }));
 vi.mock('../context/NotificationContext', () => ({ useNotifications: () => ({ pushToast: vi.fn() }) }));
@@ -56,6 +56,27 @@ describe('LineageDetail', () => {
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(api.closeLineage).toHaveBeenCalledWith('lin_1'));
     expect(screen.getByRole('button', { name: 'Freeze' })).toBeInTheDocument();
+  });
+
+  it('links an administrator to the trace and the log lines of the lineage', async () => {
+    api.getLineage.mockResolvedValue({ ...DETAIL, lineage: { ...LINEAGE, traceParent: '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01' } });
+    auth.isAdmin = true;
+    try {
+      open();
+      const trace = decodeURIComponent((await screen.findByRole('link', { name: 'Trace' })).getAttribute('href')!);
+      expect(trace).toContain('"query":"0af7651916cd43dd8448eb211c80319c"');
+      expect(trace).toContain('armada-tempo');
+      expect(decodeURIComponent(screen.getByRole('link', { name: 'Log lines' }).getAttribute('href')!)).toContain('armada_lineage_id=\\"lin_1\\"');
+    } finally {
+      auth.isAdmin = false;
+    }
+  });
+
+  it('shows no such link to others, or when nothing collected traces', async () => {
+    open();
+    await screen.findByText('What employees did here');
+    expect(screen.queryByRole('link', { name: 'Trace' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Log lines' })).toBeNull();
   });
 
   it('says so when the lineage does not exist', async () => {

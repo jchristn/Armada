@@ -43,11 +43,11 @@ namespace Armada.Core.Services
             if (outcome == null) return;
             try
             {
-                string duty = DutyResolver.Of(outcome).ToString();
-                string runtime = outcome.Runtime?.ToString() ?? "none";
+                string duty = TelemetryLabel.Name(DutyResolver.Of(outcome));
+                string runtime = outcome.Runtime.HasValue ? TelemetryLabel.Name(outcome.Runtime.Value) : "none";
                 string model = Label(outcome.Model, "none");
-                string disposition = outcome.Disposition.ToString();
-                string failureKind = outcome.FailureKind?.ToString() ?? "None";
+                string disposition = TelemetryLabel.Name(outcome.Disposition);
+                string failureKind = outcome.FailureKind.HasValue ? TelemetryLabel.Name(outcome.FailureKind.Value) : "None";
 
                 ArmadaMetrics.StageOutcomes.Add(1,
                     new KeyValuePair<string, object?>("duty", duty),
@@ -55,8 +55,8 @@ namespace Armada.Core.Services
                     new KeyValuePair<string, object?>("model", model),
                     new KeyValuePair<string, object?>("disposition", disposition),
                     new KeyValuePair<string, object?>("failure_kind", failureKind),
-                    new KeyValuePair<string, object?>("runtime_failure_kind", outcome.RuntimeFailureKind?.ToString() ?? "None"),
-                    new KeyValuePair<string, object?>("contract_repair", outcome.ContractRepairKind?.ToString() ?? "None"));
+                    new KeyValuePair<string, object?>("runtime_failure_kind", outcome.RuntimeFailureKind.HasValue ? TelemetryLabel.Name(outcome.RuntimeFailureKind.Value) : "None"),
+                    new KeyValuePair<string, object?>("contract_repair", outcome.ContractRepairKind.HasValue ? TelemetryLabel.Name(outcome.ContractRepairKind.Value) : "None"));
 
                 if (outcome.DurationMs.HasValue && outcome.DurationMs.Value >= 0)
                 {
@@ -67,7 +67,7 @@ namespace Armada.Core.Services
                         new KeyValuePair<string, object?>("disposition", disposition));
                 }
 
-                if (outcome.ContractRepairKind.HasValue && outcome.ContractRepairKind.Value != ContractRepairKindEnum.None) Repair(duty, runtime, model, outcome.ContractRepairKind.Value.ToString());
+                if (outcome.ContractRepairKind.HasValue && outcome.ContractRepairKind.Value != ContractRepairKindEnum.None) Repair(duty, runtime, model, TelemetryLabel.Name(outcome.ContractRepairKind.Value));
                 if (outcome.Disposition == StageDispositionEnum.OutputRepair) Repair(duty, runtime, model, RerunRepairKind);
 
                 if (outcome.Disposition == StageDispositionEnum.TieredUp)

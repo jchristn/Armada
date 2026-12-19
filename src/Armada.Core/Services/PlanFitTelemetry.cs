@@ -26,8 +26,8 @@ namespace Armada.Core.Services
         public static void Checked(SliceFitResultEnum result, bool fits, string where, int slices)
         {
             ArgumentNullException.ThrowIfNull(where);
-            _Fits.Add(1, new TagList { { "result", TelemetryLabel.Of<SliceFitResultEnum>(result) }, { "fits", fits ? "true" : "false" }, { "where", where } });
-            _Slices.Record(slices, new TagList { { "where", where } });
+            _Fits.Add(1, new TagList { { "result", TelemetryLabel.Of<SliceFitResultEnum>(result) }, { "fits", fits ? "true" : "false" }, { "where", Where(where) } });
+            _Slices.Record(slices, new TagList { { "where", Where(where) } });
         }
 
         /// <summary>
@@ -38,7 +38,12 @@ namespace Armada.Core.Services
         public static void EnvelopeSet(string outcome)
         {
             ArgumentNullException.ThrowIfNull(outcome);
-            _Envelopes.Add(1, new TagList { { "outcome", outcome } });
+            _Envelopes.Add(1, new TagList { { "outcome", TelemetryLabel.Known(outcome, "cleared", "accepted", "configured") } });
+        }
+
+        private static string Where(string where)
+        {
+            return TelemetryLabel.Known(where, "preview", "plan", "voyage");
         }
     }
 }

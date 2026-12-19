@@ -57,6 +57,7 @@ namespace Test.Shared.Suites.Services
 
         private static async Task StoreAsync()
         {
+            using MeasurementLog measured = new MeasurementLog("armada.artifacts.");
             using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
             await db.Driver.Users.CreateAsync(new UserMaster { Id = "usr_a", TenantId = Constants.DefaultTenantId, Email = "usr_a@example.com" }).ConfigureAwait(false);
             ArtifactService service = Service(db, new ArmadaSettings());
@@ -79,6 +80,7 @@ namespace Test.Shared.Suites.Services
             Artifact binary = await service.PutAsync(Person("usr_a"), new ArtifactPutRequest { Name = "a.bin", ContentBase64 = Convert.ToBase64String(bytes) }).ConfigureAwait(false);
             AssertTrue(Enumerable.SequenceEqual(bytes, (await service.ReadContentAsync(Person("usr_a"), binary.Id).ConfigureAwait(false))!.Data), "bytes unchanged");
             AssertEqual(0L, (await service.PutAsync(Person("usr_a"), new ArtifactPutRequest { Name = "empty.txt", Text = "" }).ConfigureAwait(false)).SizeBytes);
+            AssertTrue(measured.Sum("armada.artifacts.stored.total", "origin=Person") >= 3 && measured.Sum("armada.artifacts.bytes", "origin=Person") >= stored.SizeBytes + 5, "files and bytes are counted");
         }
 
         private static async Task SecretAsync()
@@ -100,6 +102,7 @@ namespace Test.Shared.Suites.Services
 
         private static async Task LimitsAsync()
         {
+            using MeasurementLog measured = new MeasurementLog("armada.artifacts.refused");
             using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
             ArmadaSettings settings = new ArmadaSettings();
             settings.Artifacts.MaxBytes = 2048;
@@ -118,6 +121,7 @@ namespace Test.Shared.Suites.Services
             AssertEqual("TenantArtifacts", (await ThrowsAsync<StorageLimitExceededException>(() => service.PutAsync(Person("usr_a"), Text(1))).ConfigureAwait(false)).Limit);
             AssertTrue(await service.DeleteAsync(Person("usr_a"), fits.Id).ConfigureAwait(false));
             await service.PutAsync(Person("usr_a"), Text(1)).ConfigureAwait(false);
+            AssertTrue(measured.Sum("armada.artifacts.refused.total", "reason=StorageLimitExceeded") >= 3, "refusals are counted");
         }
 
         private static async Task BadRequestAsync()

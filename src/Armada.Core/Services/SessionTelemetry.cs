@@ -39,7 +39,7 @@ namespace Armada.Core.Services
         public static void Turn(string outcome, AgentRuntimeEnum runtime, int promptChars)
         {
             string label = outcome == OutcomeResumed || outcome == OutcomeFresh || outcome == OutcomeFellBack ? outcome : TelemetryLabel.Other;
-            TagList tags = new TagList { { "outcome", label }, { "runtime", runtime.ToString() } };
+            TagList tags = new TagList { { "outcome", label }, { "runtime", TelemetryLabel.Name(runtime) } };
             _Turns.Add(1, tags);
             _PromptChars.Record(promptChars < 0 ? 0 : promptChars, tags);
         }

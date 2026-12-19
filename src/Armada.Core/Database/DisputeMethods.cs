@@ -150,14 +150,14 @@ namespace Armada.Core.Database
             _Sql.Add(cmd, "@id", record.Id);
             _Sql.Add(cmd, "@tenant_id", record.TenantId);
             _Sql.Add(cmd, "@state", record.State.ToString());
-            _Sql.Add(cmd, "@subject", DeliveredSecrets.Redact(record.Subject));
+            _Sql.Add(cmd, "@subject", DeliveredSecrets.Redact(record.Subject, RedactionStreamEnum.Message));
             _Sql.Add(cmd, "@blocking", record.Blocking ? 1 : 0);
             _Sql.Add(cmd, "@author_employee_id", record.Author.EmployeeId);
-            _Sql.Add(cmd, "@author_text", DeliveredSecrets.Redact(record.Author.Text));
-            _Sql.Add(cmd, "@author_evidence", DeliveredSecrets.Redact(record.Author.Evidence));
+            _Sql.Add(cmd, "@author_text", DeliveredSecrets.Redact(record.Author.Text, RedactionStreamEnum.Message));
+            _Sql.Add(cmd, "@author_evidence", DeliveredSecrets.Redact(record.Author.Evidence, RedactionStreamEnum.Message));
             _Sql.Add(cmd, "@addressee_employee_id", record.Addressee.EmployeeId);
-            _Sql.Add(cmd, "@addressee_text", DeliveredSecrets.Redact(record.Addressee.Text));
-            _Sql.Add(cmd, "@addressee_evidence", DeliveredSecrets.Redact(record.Addressee.Evidence));
+            _Sql.Add(cmd, "@addressee_text", DeliveredSecrets.Redact(record.Addressee.Text, RedactionStreamEnum.Message));
+            _Sql.Add(cmd, "@addressee_evidence", DeliveredSecrets.Redact(record.Addressee.Evidence, RedactionStreamEnum.Message));
             _Sql.Add(cmd, "@level", record.Level.ToString());
             _Sql.Add(cmd, "@holder_employee_id", record.HolderEmployeeId);
             _Sql.AddDate(cmd, "@held_since_utc", record.HeldSinceUtc);
@@ -166,7 +166,7 @@ namespace Armada.Core.Database
             _Sql.Add(cmd, "@user_id", record.UserId);
             _Sql.Add(cmd, "@finding_key", record.FindingKey);
             _Sql.Add(cmd, "@decision", record.Decision?.ToString());
-            _Sql.Add(cmd, "@decision_reason", DeliveredSecrets.Redact(record.DecisionReason));
+            _Sql.Add(cmd, "@decision_reason", DeliveredSecrets.Redact(record.DecisionReason, RedactionStreamEnum.Message));
             _Sql.Add(cmd, "@decided_by_employee_id", record.DecidedByEmployeeId);
             _Sql.Add(cmd, "@decided_by_user_id", record.DecidedByUserId);
             _Sql.AddDate(cmd, "@decided_utc", record.DecidedUtc);

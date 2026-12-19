@@ -13,6 +13,10 @@ namespace Armada.Core.Services
 
         internal Dictionary<LineageRootKindEnum, long> Lineages { get; } = new Dictionary<LineageRootKindEnum, long>();
 
+        internal Dictionary<AgentTaskStateEnum, long> InboundTasks { get; } = new Dictionary<AgentTaskStateEnum, long>();
+
+        internal Dictionary<AgentTaskStateEnum, long> OutboundTasks { get; } = new Dictionary<AgentTaskStateEnum, long>();
+
         internal List<Freeze> Freezes { get; set; } = new List<Freeze>();
     }
 }

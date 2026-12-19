@@ -327,7 +327,9 @@ namespace Armada.Core.Services.Releases
         private async Task<bool> StepAsync(ReleaseRun run, CancellationToken token)
         {
             ReleaseStageEnum stage = run.Stage;
-            using System.Diagnostics.Activity? span = PublishTelemetry.StartSpan("stage", run.ReleaseId);
+            await LineageTrace.EnsureAsync(_Database, run.LineageId, token).ConfigureAwait(false);
+            using IDisposable logScope = RunLogScope.Push(new RunWork { LineageId = run.LineageId, EmployeeId = run.EmployeeId, Duty = DutyEnum.Release });
+            using System.Diagnostics.Activity? span = PublishTelemetry.StartSpan("stage", run.LineageId, run.ReleaseId);
             span?.SetTag("armada.release.stage", stage.ToString());
             try
             {

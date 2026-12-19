@@ -75,7 +75,7 @@ namespace Armada.Core.Services.Remote
 
             RemoteWorkRequest work = new RemoteWorkRequest
             {
-                Text = DeliveredSecrets.Redact(text),
+                Text = DeliveredSecrets.Redact(text, Armada.Core.Enums.RedactionStreamEnum.A2A),
                 Duty = task.Duty,
                 TaskId = task.Id,
                 ContextId = await ChainContextAsync(agent.TenantId ?? Constants.DefaultTenantId, task, token).ConfigureAwait(false),
@@ -118,6 +118,8 @@ namespace Armada.Core.Services.Remote
             result.Text = RemoteResultText.Wrap(Compose(result.RawText, result.DataJson), employee.Handle ?? employee.Name);
             await _Remotes.NoteReachAsync(agent, result.Unreachable ? result.Error : null, CancellationToken.None).ConfigureAwait(false);
             PeerTelemetry.RemoteTask(agent.Protocol.ToString(), result.State.ToString(), watch.Elapsed.TotalSeconds);
+            PeerTelemetry.Request(PeerTelemetry.Outbound, agent.Protocol == Enums.RemoteProtocolEnum.A2A ? "JSONRPC" : agent.Protocol.ToString(), "SendMessage", result.Unreachable ? "failed" : "ok", watch.Elapsed.TotalSeconds);
+            PeerTelemetry.Task(PeerTelemetry.Outbound, TelemetryLabel.Of<Enums.AgentTaskStateEnum>(result.State));
             if (result.State != Enums.AgentTaskStateEnum.Completed) span?.SetStatus(ActivityStatusCode.Error);
             _Logging.Debug(_Header + "task " + task.Id + " to " + employee.Id + " ended " + result.State + (result.Error == null ? "" : ": " + result.Error));
             return result;

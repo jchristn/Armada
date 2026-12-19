@@ -48,7 +48,7 @@ namespace Armada.Core.Services.Health
         {
             try
             {
-                ArmadaMetrics.HealthEvaluations.Add(1, new KeyValuePair<string, object?>("outcome", outcome));
+                ArmadaMetrics.HealthEvaluations.Add(1, new KeyValuePair<string, object?>("outcome", TelemetryLabel.Known(outcome, "Succeeded", "Failed", "Cancelled")));
             }
             catch (InvalidOperationException)
             {
@@ -64,7 +64,7 @@ namespace Armada.Core.Services.Health
         {
             try
             {
-                ArmadaMetrics.HealthCriterionDuration.Record(seconds, new KeyValuePair<string, object?>("criterion", criterion));
+                ArmadaMetrics.HealthCriterionDuration.Record(seconds, new KeyValuePair<string, object?>("criterion", CaptainSelectionTelemetry.Label(criterion)));
             }
             catch (InvalidOperationException)
             {

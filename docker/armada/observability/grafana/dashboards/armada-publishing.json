@@ -25,7 +25,7 @@
       "id": 1,
       "type": "stat",
       "title": "Keys close to their expiry",
-      "description": "Secrets of the vault in their last quarter (Notice), in their last three days (Urgent) or past their date (Expired). An alert fires for Urgent and Expired.",
+      "description": "Secrets close to their expiry by the days left: expired, 3d, 7d, 30d or later. An alert fires at seven days.",
       "datasource": {
         "type": "prometheus",
         "uid": "armada-prometheus"
@@ -38,9 +38,9 @@
       },
       "targets": [
         {
-          "expr": "sum by (stage) (armada_vault_secrets_expiring)",
+          "expr": "sum by (window) (armada_vault_secrets_expiring)",
           "refId": "A",
-          "legendFormat": "{{stage}}"
+          "legendFormat": "{{window}}"
         }
       ]
     },
@@ -330,21 +330,200 @@
       },
       "targets": [
         {
-          "expr": "sum by (armada_publish_state) (increase(armada_publish_outward_posts_total[1h]))",
+          "expr": "sum by (state) (increase(armada_publish_outward_posts_total[1h]))",
           "refId": "A",
-          "legendFormat": "post {{armada_publish_state}}"
+          "legendFormat": "post {{state}}"
         },
         {
-          "expr": "sum by (armada_publish_state) (increase(armada_publish_workflows_total[1h]))",
+          "expr": "sum by (state) (increase(armada_publish_workflows_total[1h]))",
           "refId": "B",
-          "legendFormat": "workflow {{armada_publish_state}}"
+          "legendFormat": "workflow {{state}}"
         },
         {
-          "expr": "sum by (armada_publish_state) (increase(armada_publish_propagation_targets_total[1h]))",
+          "expr": "sum by (state) (increase(armada_publish_propagation_targets_total[1h]))",
           "refId": "C",
-          "legendFormat": "update {{armada_publish_state}}"
+          "legendFormat": "update {{state}}"
         }
       ]
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "What publishing came to",
+      "description": "Packages a release tried to publish, by registry and outcome, per hour. already_published means the registry held the same content, so nothing was pushed.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 45
+      },
+      "targets": [
+        {
+          "expr": "sum by (registry,outcome) (increase(armada_publish_attempts_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{registry}} {{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "Time from a push to its outcome (p95)",
+      "description": "From the start of a push until the registry serves the version with the right digest, or until it is known that it does not.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 45
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le,registry,outcome) (rate(armada_publish_duration_seconds_bucket[1h])))",
+          "refId": "A",
+          "legendFormat": "{{registry}} {{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "Propagations",
+      "description": "Propagations opened by releases, and the repositories they finished with, by outcome, per hour.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 53
+      },
+      "targets": [
+        {
+          "expr": "sum(increase(armada_publish_propagations_total[1h]))",
+          "refId": "A",
+          "legendFormat": "opened"
+        },
+        {
+          "expr": "sum by (outcome) (increase(armada_publish_propagation_updates_total[1h]))",
+          "refId": "B",
+          "legendFormat": "{{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 17,
+      "type": "timeseries",
+      "title": "Secrets removed from text",
+      "description": "Texts a delivered secret was found in and removed from, by where they went, per hour. A steady rate means that a tool prints a secret: look at the runs that were given one.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 53
+      },
+      "targets": [
+        {
+          "expr": "sum by (stream) (increase(armada_vault_redactions_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{stream}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 18,
+      "type": "timeseries",
+      "title": "Secret references resolved",
+      "description": "Secret references the Admiral resolved or checked, by provider and outcome, per hour.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 61
+      },
+      "targets": [
+        {
+          "expr": "sum by (operation,provider,outcome) (increase(armada_vault_resolutions_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{operation}} {{provider}} {{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 19,
+      "type": "timeseries",
+      "title": "Acts on secret grants",
+      "description": "Grants made, passed down and revoked, per hour.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 61
+      },
+      "targets": [
+        {
+          "expr": "sum by (act) (increase(armada_vault_grants_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{act}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
     }
   ]
 }

@@ -5,12 +5,14 @@ namespace Armada.Core.Services
     using System.Diagnostics;
     using System.Diagnostics.Metrics;
     using System.Threading;
+    using Armada.Core.Enums;
 
     /// <summary>Best-effort usage telemetry on the existing Armada pipeline. No identity or error text labels.</summary>
     public static class UsageTelemetry
     {
         private static readonly Meter _Meter = new Meter(ArmadaMetrics.MeterName);
         private static readonly ActivitySource _Source = new ActivitySource(ArmadaMetrics.MeterName);
+        private static readonly string[] _OperationNames = { "schedule", "queued", "capture", "host", "provider", "parse", "storage", "query", "latest-query", "snapshots-query", "retention" };
         private static readonly Counter<long> _Operations = _Meter.CreateCounter<long>("armada.usage.operations");
         private static readonly Histogram<double> _Duration = _Meter.CreateHistogram<double>("armada.usage.duration", "s");
         private static readonly Histogram<double> _Age = _Meter.CreateHistogram<double>("armada.usage.observation_age_at_capture", "s");
@@ -48,14 +50,14 @@ namespace Armada.Core.Services
         /// <summary>Record skipped or joined scheduling decisions using a fixed outcome label.</summary>
         public static void Schedule(string outcome)
         {
-            try { _Operations.Add(1, new KeyValuePair<string, object?>("operation", "schedule"), new KeyValuePair<string, object?>("outcome", outcome)); }
+            try { _Operations.Add(1, new KeyValuePair<string, object?>("operation", "schedule"), new KeyValuePair<string, object?>("outcome", CaptainSelectionTelemetry.Label(outcome))); }
             catch (Exception) { }
         }
 
         /// <summary>Record raw or rollup retention deletions.</summary>
         public static void Deleted(string kind, int count)
         {
-            try { _Deleted.Add(count, new KeyValuePair<string, object?>("kind", kind)); }
+            try { _Deleted.Add(count, new KeyValuePair<string, object?>("kind", TelemetryLabel.Known(kind, "raw", "rollup", "metadata"))); }
             catch (Exception) { }
         }
 
@@ -68,7 +70,7 @@ namespace Armada.Core.Services
 
         internal static void Active(string operation, long delta)
         {
-            try { _Active.Add(delta, new KeyValuePair<string, object?>("operation", operation)); }
+            try { _Active.Add(delta, new KeyValuePair<string, object?>("operation", TelemetryLabel.Known(operation, _OperationNames))); }
             catch (Exception) { }
         }
 
@@ -76,7 +78,7 @@ namespace Armada.Core.Services
         {
             try
             {
-                TagList tags = new TagList { { "operation", operation }, { "runtime", runtime }, { "outcome", outcome } };
+                TagList tags = new TagList { { "operation", TelemetryLabel.Known(operation, _OperationNames) }, { "runtime", runtime == "all" || Enum.TryParse(runtime, out AgentRuntimeEnum known) && Enum.IsDefined(known) && known.ToString() == runtime ? runtime : TelemetryLabel.Other }, { "outcome", CaptainSelectionTelemetry.Label(outcome) } };
                 _Operations.Add(1, tags); _Duration.Record(seconds, tags);
             }
             catch (Exception) { }

@@ -38,8 +38,8 @@ namespace Armada.Core.Services
         private static readonly Histogram<long> _Depth = _Meter.CreateHistogram<long>("armada.inbox.depth", "{item}", "Items waiting in an employee's inbox when a run takes its items", null,
             new InstrumentAdvice<long> { HistogramBucketBoundaries = new long[] { 0, 1, 2, 5, 10, 20, 50, 100, 200, 500 } });
         private static readonly Counter<long> _Redeliveries = _Meter.CreateCounter<long>("armada.inbox.redeliveries.total", null, "Items a failed run returned for redelivery");
-        private static readonly Counter<long> _Messages = _Meter.CreateCounter<long>("armada.messages.total", null, "Inbox items by kind, urgency and outcome (delivered, expired, refused)");
-        private static readonly Histogram<double> _Lag = _Meter.CreateHistogram<double>("armada.messages.delivery_lag", "s", "Time from filing an inbox item to handing it to a run", null,
+        private static readonly Counter<long> _Messages = _Meter.CreateCounter<long>("armada.inbox.items.total", null, "Inbox items by kind, urgency and outcome (delivered, expired, refused)");
+        private static readonly Histogram<double> _Lag = _Meter.CreateHistogram<double>("armada.inbox.delivery_lag", "s", "Time from filing an inbox item to handing it to a run", null,
             new InstrumentAdvice<double> { HistogramBucketBoundaries = new double[] { 1, 5, 15, 60, 300, 900, 3600, 14400, 86400 } });
         private static readonly HashSet<string> _Outcomes = new HashSet<string>(StringComparer.Ordinal) { Delivered, Expired, Refused };
 
@@ -74,9 +74,9 @@ namespace Armada.Core.Services
         public static void Message(InboxItemKindEnum kind, InboxUrgencyEnum urgency, string outcome, TimeSpan? lag = null)
         {
             string label = _Outcomes.Contains(outcome) ? outcome : TelemetryLabel.Other;
-            TagList tags = new TagList { { "kind", kind.ToString() }, { "urgency", urgency.ToString() }, { "outcome", label } };
+            TagList tags = new TagList { { "kind", TelemetryLabel.Name(kind) }, { "urgency", TelemetryLabel.Name(urgency) }, { "outcome", label } };
             _Messages.Add(1, tags);
-            if (lag.HasValue && label == Delivered) _Lag.Record(Math.Max(0, lag.Value.TotalSeconds), new TagList { { "kind", kind.ToString() }, { "urgency", urgency.ToString() } });
+            if (lag.HasValue && label == Delivered) _Lag.Record(Math.Max(0, lag.Value.TotalSeconds), new TagList { { "kind", TelemetryLabel.Name(kind) }, { "urgency", TelemetryLabel.Name(urgency) } });
         }
 
         #endregion

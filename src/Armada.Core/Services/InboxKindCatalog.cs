@@ -229,7 +229,8 @@ namespace Armada.Core.Services
                         new InboxOption { Name = "ignore", Tool = "ignore_model_alert", ItemArgument = "id" }
                     }
                 },
-                new InboxKind { Name = InboxItemKinds.BudgetWarning, Tier = InboxTierEnum.Notice, IdPrefix = Constants.BudgetIdPrefix }
+                new InboxKind { Name = InboxItemKinds.BudgetWarning, Tier = InboxTierEnum.Notice, IdPrefix = Constants.BudgetIdPrefix },
+                new InboxKind { Name = InboxItemKinds.OrgAlert, Tier = InboxTierEnum.Notice, IdPrefix = Constants.OrgAlertIdPrefix }
             }.AsReadOnly();
         }
 

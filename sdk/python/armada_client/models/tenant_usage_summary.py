@@ -35,6 +35,8 @@ _WIRE_NAMES = camel_names(
     "Secrets",
     "Registries",
     "ReleasesInRange",
+    "WakesInRange",
+    "A2ATasksInRange",
 )
 
 
@@ -65,6 +67,8 @@ class TenantUsageSummary:
         secrets (int):
         registries (int):
         releases_in_range (int):
+        wakes_in_range (int):
+        a2a_tasks_in_range (int):
     """
 
     tenant_id: str
@@ -90,6 +94,8 @@ class TenantUsageSummary:
     secrets: int
     registries: int
     releases_in_range: int
+    wakes_in_range: int
+    a2a_tasks_in_range: int
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -139,6 +145,10 @@ class TenantUsageSummary:
 
         releases_in_range = self.releases_in_range
 
+        wakes_in_range = self.wakes_in_range
+
+        a2a_tasks_in_range = self.a2a_tasks_in_range
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -166,6 +176,8 @@ class TenantUsageSummary:
                 "Secrets": secrets,
                 "Registries": registries,
                 "ReleasesInRange": releases_in_range,
+                "WakesInRange": wakes_in_range,
+                "A2ATasksInRange": a2a_tasks_in_range,
             }
         )
 
@@ -220,6 +232,10 @@ class TenantUsageSummary:
 
         releases_in_range = d.pop("ReleasesInRange")
 
+        wakes_in_range = d.pop("WakesInRange")
+
+        a2a_tasks_in_range = d.pop("A2ATasksInRange")
+
         tenant_usage_summary = cls(
             tenant_id=tenant_id,
             from_utc=from_utc,
@@ -244,6 +260,8 @@ class TenantUsageSummary:
             secrets=secrets,
             registries=registries,
             releases_in_range=releases_in_range,
+            wakes_in_range=wakes_in_range,
+            a2a_tasks_in_range=a2a_tasks_in_range,
         )
 
         tenant_usage_summary.additional_properties = d

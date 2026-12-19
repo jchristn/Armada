@@ -237,6 +237,7 @@ export interface TenantEntitlements {
   MaxStandingOrders?: number | null;
   MaxWakesPerDay?: number | null;
   MaxTriggers?: number | null;
+  MaxPeerTasksPerHour?: number | null;
   LastUpdateUtc?: string | null;
 }
 
@@ -265,6 +266,8 @@ export interface TenantUsage {
   Secrets?: number;
   Registries?: number;
   ReleasesInRange?: number;
+  WakesInRange?: number;
+  A2ATasksInRange?: number;
 }
 
 export interface Plan {

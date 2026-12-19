@@ -105,7 +105,7 @@ namespace Armada.Core.Services
                 return;
             }
 
-            using IDisposable logScope = RunLogScope.Push(mission.LineageId);
+            using IDisposable logScope = RunLogScope.Push(RunWork.Of(mission));
 
             // A fast in-process captain (an ApiEndpoint loop against a quick or failing endpoint) can exit before
             // the launch path records the mission as InProgress. Assigned cannot move to WorkProduced or Failed, and

@@ -96,6 +96,7 @@ These kinds join the ones in [REST_API.md](REST_API.md#inbox):
 | `guard_freeze` | Decision | `release`: a guard froze work |
 | `lineage_renewal` | Decision | `release`: a lineage ran for its longest time, and goes on when released |
 | `budget_warning` | Notice | none |
+| `org_alert` | Notice | none |
 
 An item says who asks (`AskedBy`), what they recommend (`Recommendation`) and what waits (`Waits`). Items of one kind from one
 lineage share a `GroupKey`, so a client shows them together; `GroupAnswer` says whether one answer may go to all of them.

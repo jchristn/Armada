@@ -182,7 +182,7 @@ namespace Armada.Core.Database
                 _Sql.Add(cmd, "@by_employee", step.ByEmployeeId);
                 _Sql.Add(cmd, "@by_user", step.ByUserId);
                 _Sql.Add(cmd, "@to", step.ToEmployeeId);
-                _Sql.Add(cmd, "@text", DeliveredSecrets.Redact(step.Text));
+                _Sql.Add(cmd, "@text", DeliveredSecrets.Redact(step.Text, RedactionStreamEnum.Message));
                 _Sql.AddDate(cmd, "@created", step.CreatedUtc);
             }, token).ConfigureAwait(false);
         }
@@ -209,9 +209,9 @@ namespace Armada.Core.Database
             _Sql.Add(cmd, "@id", record.Id);
             _Sql.Add(cmd, "@tenant_id", record.TenantId);
             _Sql.Add(cmd, "@state", record.State.ToString());
-            _Sql.Add(cmd, "@question", DeliveredSecrets.Redact(record.Question));
-            _Sql.Add(cmd, "@context_text", DeliveredSecrets.Redact(record.Context));
-            _Sql.Add(cmd, "@options_json", DeliveredSecrets.Redact(record.Options.Count == 0 ? null : JsonSerializer.Serialize(record.Options)));
+            _Sql.Add(cmd, "@question", DeliveredSecrets.Redact(record.Question, RedactionStreamEnum.Message));
+            _Sql.Add(cmd, "@context_text", DeliveredSecrets.Redact(record.Context, RedactionStreamEnum.Message));
+            _Sql.Add(cmd, "@options_json", DeliveredSecrets.Redact(record.Options.Count == 0 ? null : JsonSerializer.Serialize(record.Options), RedactionStreamEnum.Message));
             _Sql.Add(cmd, "@recommendation", record.Recommendation);
             _Sql.Add(cmd, "@severity", record.Severity.ToString());
             _Sql.Add(cmd, "@blocking", record.Blocking ? 1 : 0);
@@ -226,7 +226,7 @@ namespace Armada.Core.Database
             _Sql.Add(cmd, "@user_id", record.UserId);
             _Sql.Add(cmd, "@question_key", record.QuestionKey);
             _Sql.Add(cmd, "@answer_option", record.AnswerOption);
-            _Sql.Add(cmd, "@answer_text", DeliveredSecrets.Redact(record.AnswerText));
+            _Sql.Add(cmd, "@answer_text", DeliveredSecrets.Redact(record.AnswerText, RedactionStreamEnum.Message));
             _Sql.Add(cmd, "@answered_by_employee_id", record.AnsweredByEmployeeId);
             _Sql.Add(cmd, "@answered_by_user_id", record.AnsweredByUserId);
             _Sql.AddDate(cmd, "@answered_utc", record.AnsweredUtc);

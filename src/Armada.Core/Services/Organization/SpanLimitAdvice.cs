@@ -56,7 +56,19 @@ namespace Armada.Core.Services.Organization
         public async Task<List<OrganizationAdvice>> ReadAsync(string tenantId, IReadOnlyList<Employee> employees, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(employees);
-            List<OrganizationAdvice> advice = new List<OrganizationAdvice>();
+            return (await ReadAtLimitAsync(tenantId, employees, token).ConfigureAwait(false)).Select(m => new OrganizationAdvice
+            {
+                Kind = OrganizationAdviceKindEnum.AtSpanLimit,
+                EmployeeId = m.Manager.Id,
+                EmployeeName = m.Manager.Name,
+                Message = m.Manager.Name + " has " + m.Reports + " direct reports and the span limit is " + m.Limit + "; a hire or a move under it is refused.",
+                Suggestion = "Move some reports under a new manager (armada employee move), or raise Guards.Span in the settings."
+            }).ToList();
+        }
+
+        internal async Task<List<ManagerAtLimit>> ReadAtLimitAsync(string tenantId, IReadOnlyList<Employee> employees, CancellationToken token)
+        {
+            List<ManagerAtLimit> managers = new List<ManagerAtLimit>();
             List<Employee> active = employees.Where(e => e.Status != EmployeeStatusEnum.Retired).ToList();
             Dictionary<string, int> reports = active.Where(e => !String.IsNullOrEmpty(e.ParentEmployeeId))
                 .GroupBy(e => e.ParentEmployeeId!, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
@@ -65,17 +77,10 @@ namespace Armada.Core.Services.Organization
                 if (!reports.TryGetValue(manager.Id, out int count)) continue;
                 GuardLimitSettings span = _Policy == null ? _Settings.Guards.Span : (await _Policy.EffectiveAsync(tenantId, manager.Id, null, token).ConfigureAwait(false)).Span;
                 if (!span.Enabled || count < span.Limit) continue;
-                advice.Add(new OrganizationAdvice
-                {
-                    Kind = OrganizationAdviceKindEnum.AtSpanLimit,
-                    EmployeeId = manager.Id,
-                    EmployeeName = manager.Name,
-                    Message = manager.Name + " has " + count + " direct reports and the span limit is " + span.Limit + "; a hire or a move under it is refused.",
-                    Suggestion = "Move some reports under a new manager (armada employee move), or raise Guards.Span in the settings."
-                });
+                managers.Add(new ManagerAtLimit(manager, count, (int)span.Limit));
             }
 
-            return advice;
+            return managers;
         }
     }
 }

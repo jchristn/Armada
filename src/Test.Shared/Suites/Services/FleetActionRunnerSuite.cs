@@ -45,6 +45,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(CaseAsync("command_success", "A successful command captures exit code and output", TestTags.Positive, async () =>
             {
+                using MeasurementLog measured = new MeasurementLog("armada.fleet_action.");
                 using FleetActionTestHarness h = await FleetActionTestHarness.CreateAsync().ConfigureAwait(false);
                 Vessel vessel = await h.CreateRepoVesselAsync("ok").ConfigureAwait(false);
                 FleetActionRun run = await h.StartCommandAsync("echo hello-{{vessel.defaultBranch}}", new List<string> { vessel.Id }).ConfigureAwait(false);
@@ -63,6 +64,8 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("echo hello-main", target.RenderedText);
                 AssertNotNull(target.DurationMs, "DurationMs");
                 AssertFalse(target.OutputTruncated, "not truncated");
+                AssertTrue(measured.Sum("armada.fleet_action.targets", "kind=Command", "outcome=Succeeded") >= 1, "the target is counted");
+                AssertTrue(measured.Entries.Any(e => e.Name == "armada.fleet_action.target_duration" && e.Tags.Contains("kind=Command")), "its time is recorded");
             }));
 
             cases.Add(CaseAsync("command_nonzero_exit", "A non-zero exit fails the target with NonZeroExit", TestTags.Negative, async () =>

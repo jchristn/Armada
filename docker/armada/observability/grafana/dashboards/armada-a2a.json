@@ -61,9 +61,9 @@
       },
       "targets": [
         {
-          "expr": "sum by (outcome) (increase(armada_a2a_tasks_total{outcome=~\"accepted|rejected\"}[1h]))",
+          "expr": "sum by (state) (increase(armada_a2a_tasks_total{direction=\"inbound\",state=~\"accepted|rejected\"}[1h]))",
           "refId": "A",
-          "legendFormat": "{{outcome}}"
+          "legendFormat": "{{state}}"
         }
       ]
     },
@@ -107,9 +107,9 @@
       },
       "targets": [
         {
-          "expr": "sum by (method) (rate(armada_a2a_requests_total[5m])) * 60",
+          "expr": "sum by (direction,method) (rate(armada_a2a_requests_total[5m])) * 60",
           "refId": "A",
-          "legendFormat": "{{method}}"
+          "legendFormat": "{{direction}} {{method}}"
         }
       ]
     },
@@ -130,9 +130,9 @@
       },
       "targets": [
         {
-          "expr": "sum by (kind) (rate(armada_a2a_cards_total[5m])) * 60",
+          "expr": "sum by (reason) (rate(armada_a2a_cards_fetches_total{direction=\"inbound\"}[5m])) * 60",
           "refId": "A",
-          "legendFormat": "{{kind}}"
+          "legendFormat": "{{reason}}"
         }
       ]
     },
@@ -199,9 +199,9 @@
       },
       "targets": [
         {
-          "expr": "sum by (outcome) (increase(armada_a2a_tasks_total{outcome!~\"accepted|rejected\"}[1h]))",
+          "expr": "sum by (direction,state) (increase(armada_a2a_tasks_total{state!~\"accepted|submitted|working\"}[1h]))",
           "refId": "A",
-          "legendFormat": "{{outcome}}"
+          "legendFormat": "{{direction}} {{state}}"
         }
       ]
     },
@@ -279,9 +279,9 @@
       },
       "targets": [
         {
-          "expr": "sum by (outcome) (increase(armada_a2a_card_fetches_total[1h]))",
+          "expr": "sum by (reason) (increase(armada_a2a_cards_fetches_total{direction=\"outbound\"}[1h]))",
           "refId": "A",
-          "legendFormat": "{{outcome}}"
+          "legendFormat": "{{reason}}"
         }
       ]
     },
@@ -307,6 +307,93 @@
           "legendFormat": "{{action}}"
         }
       ]
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Time a request takes (p95)",
+      "description": "How long A2A requests take in both directions. For a stream this is the time to its first event, and for a task sent to a remote employee the time to its end.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 45
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le,direction,method) (rate(armada_a2a_request_duration_seconds_bucket[1h])))",
+          "refId": "A",
+          "legendFormat": "{{direction}} {{method}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "Requests refused or failed",
+      "description": "Requests in either direction that were not answered as asked, per hour.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 45
+      },
+      "targets": [
+        {
+          "expr": "sum by (direction,binding,outcome) (increase(armada_a2a_requests_total{outcome!=\"ok\"}[1h]))",
+          "refId": "A",
+          "legendFormat": "{{direction}} {{binding}} {{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "Tasks that have not ended",
+      "description": "Tasks peers sent here and tasks with remote employees, by the state they are in now.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 53
+      },
+      "targets": [
+        {
+          "expr": "max by (direction,state) (armada_a2a_tasks_active)",
+          "refId": "A",
+          "legendFormat": "{{direction}} {{state}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
     }
   ]
 }

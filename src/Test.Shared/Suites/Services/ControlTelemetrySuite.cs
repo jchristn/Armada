@@ -24,8 +24,8 @@ namespace Test.Shared.Suites.Services
 
     /// <summary>
     /// Telemetry of turns, decisions, attention, guards, freezes and lineages (AG-2.43): the services record it, labels come
-    /// from short lists and never hold an id, a turn has one root span, and the shipped dashboards and alert rules query only
-    /// series that exist.
+    /// from short lists and never hold an id, and a turn has one span. The
+    /// dashboards and rules have their own suite, Services.GrafanaDashboards.
     /// </summary>
     public sealed class ControlTelemetrySuite : IArmadaTestSuite
     {
@@ -34,9 +34,6 @@ namespace Test.Shared.Suites.Services
         private const string SuiteId = "Services.ControlTelemetry";
         private static readonly string[] _Prefixes = { "armada.turns.", "armada.authority.", "armada.proposals.", "armada.approvals.", "armada.reveals.", "armada.elevations.", "armada.attention.", "armada.guards.", "armada.freezes.", "armada.lineages.", "armada.hires.", "armada.consults.", "armada.messages." };
         private static readonly HashSet<string> _Keys = new HashSet<string>(StringComparer.Ordinal) { "kind", "outcome", "result", "class", "actor", "via", "what", "client", "guard", "action", "scope", "origin", "root", "source", "urgency", "level", "severity", "target", "disposition", "verification" };
-        // The A2A series have their own bounded labels (docs/TELEMETRY.md).
-        private static readonly HashSet<string> _A2AKeys = new HashSet<string>(StringComparer.Ordinal) { "method", "protocol", "state", "reason" };
-        private static readonly string[] _PublishKeys = { "state", "stage", "dry_run", "condition", "kind", "settlement", "answer", "mode", "reason", "armada_publish_state" };
 
         #endregion
 
@@ -58,7 +55,7 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
-            cases.Add(Case("turn_has_one_root_span", "A turn has a root span of its own from its queueing to its end, with ids on the span and none on the metrics", async () =>
+            cases.Add(Case("turn_has_one_span", "A turn has one span from when it runs to its end, with ids on the span and none on the metrics", async () =>
             {
                 using EmployeeFixture fx = await EmployeeFixture.CreateAsync().ConfigureAwait(false);
                 using MeasurementLog log = new MeasurementLog("armada.turns.");
@@ -73,17 +70,19 @@ namespace Test.Shared.Suites.Services
                 using Activity request = new Activity("request").Start();
 
                 Turn turn = await RunTokenFixture.StartTurnAsync(fx.Db, EmployeeFixture.TenantA, fx.AdminA.UserId!, "conversation").ConfigureAwait(false);
+                AssertNull(HeldSpans.Find(turn.Id), "a turn in the queue holds no span");
+                TurnTelemetry.Started(turn);
                 AssertTrue(ReferenceEquals(request, Activity.Current), "the caller keeps its own span");
-                Activity span = TurnTelemetry.Find(turn.Id)!;
+                Activity span = HeldSpans.Find(turn.Id)!;
                 AssertNotNull(span, "span of a running turn");
-                AssertNull(span.ParentId, "a root");
+                AssertNull(span.ParentId, "not under the request that asked for it");
                 AssertEqual(ActivityIdFormat.W3C, span.IdFormat, "W3C trace context");
 
                 TurnService turns = new TurnService(fx.Db, Quiet());
                 AssertTrue(await turns.EndAsync(turn.Id, TurnStateEnum.Failed, "a private reason").ConfigureAwait(false), "ended");
                 await turns.EndAsync(turn.Id, TurnStateEnum.Finished, null).ConfigureAwait(false);
                 AssertTrue(ReferenceEquals(request, Activity.Current), "the caller keeps its own span at the end too");
-                AssertNull(TurnTelemetry.Find(turn.Id), "the span is let go");
+                AssertNull(HeldSpans.Find(turn.Id), "the span is let go");
                 Activity ended = stopped.Single(a => (a.GetTagItem("armada.turn.id") as string) == turn.Id);
                 AssertEqual("failed", ended.GetTagItem("outcome") as string, "outcome on the span");
                 AssertFalse(ended.TagObjects.Any(t => (t.Value as string ?? "").Contains("private", StringComparison.Ordinal)), "no reason on the span");
@@ -197,35 +196,6 @@ namespace Test.Shared.Suites.Services
                 AssertBounded(log, raised.Id, EmployeeFixture.TenantA, "private", "fnd_");
             }));
 
-            cases.Add(Case("dashboards_and_rules_query_emitted_series", "The dashboards explain every panel, and they and the alert rules query only series and labels that exist", () =>
-            {
-                HashSet<string> series = Series();
-                string folder = Path.Combine(DashboardSource.RepoRoot(), "docker", "armada", "observability");
-                foreach (string uid in new[] { "armada-attention", "armada-guards", "armada-organization", "armada-agent-traffic", "armada-wakes", "armada-a2a", "armada-publishing" })
-                {
-                    GrafanaDashboardFile dashboard = JsonSerializer.Deserialize<GrafanaDashboardFile>(File.ReadAllText(Path.Combine(folder, "grafana", "dashboards", uid + ".json")))!;
-                    AssertEqual(uid, dashboard.Uid, "uid");
-                    AssertTrue(dashboard.Panels.Count > 0, "panels");
-                    foreach (GrafanaPanelFile panel in dashboard.Panels)
-                    {
-                        AssertFalse(String.IsNullOrWhiteSpace(panel.Description), panel.Title + " explains itself");
-                        foreach (GrafanaTargetFile target in panel.Targets) AssertQueries(target.Expr, series, uid + " " + panel.Title);
-                    }
-                }
-
-                string rules = File.ReadAllText(Path.Combine(folder, "prometheus-rules.yml"));
-                List<string> expressions = Regex.Matches(rules, "expr: (.+)").Select(m => m.Groups[1].Value).ToList();
-                AssertTrue(expressions.Count > 0, "a rule");
-                foreach (string expression in expressions) AssertQueries(expression, series, "rules");
-                AssertContains("armada_lineages_frozen_longest_seconds) > 3600", rules, "a lineage frozen for more than an hour");
-                AssertContains("armada_wakes_lag_seconds_bucket[10m]))) > 60", rules, "wakes late by more than a minute");
-                AssertContains("armada_a2a_auth_failures_total[15m])) > 20", rules, "refused A2A credentials");
-                AssertContains("/etc/prometheus/prometheus-rules.yml", File.ReadAllText(Path.Combine(folder, "prometheus.yml")), "Prometheus loads the rules");
-                foreach (string compose in new[] { "compose.yaml", "compose.split.yaml" })
-                    AssertContains("./observability/prometheus-rules.yml:/etc/prometheus/prometheus-rules.yml", File.ReadAllText(Path.Combine(folder, "..", compose)), compose + " mounts the rules");
-                return Task.CompletedTask;
-            }));
-
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Control telemetry", cases: cases);
         }
 
@@ -249,38 +219,6 @@ namespace Test.Shared.Suites.Services
                     foreach (string value in forbidden) AssertFalse(tag.Contains(value, StringComparison.Ordinal), entry.Name + " shows " + value);
                 }
             }
-        }
-
-        private static void AssertQueries(string expression, HashSet<string> series, string where)
-        {
-            foreach (Match match in Regex.Matches(expression, "armada_[a-z0-9_]+").Where(m => !_PublishKeys.Contains(m.Value))) AssertTrue(series.Contains(match.Value), where + " queries " + match.Value + ", which nothing emits");
-            foreach (Match match in Regex.Matches(expression, "by \\(([a-z,_]+)\\)"))
-                foreach (string label in match.Groups[1].Value.Split(','))
-                    AssertTrue(label == "le" || label == "service" || _Keys.Contains(label) || (expression.Contains("armada_a2a_", StringComparison.Ordinal) && _A2AKeys.Contains(label)) || (Regex.IsMatch(expression, "armada_(publish|vault)_") && _PublishKeys.Contains(label)), where + " groups by " + label);
-        }
-
-        // The names the collector gives the instruments: dots become underscores, seconds become a suffix, a histogram has buckets.
-        private static HashSet<string> Series()
-        {
-            DecisionTelemetry.Elevation(null, false);
-            LineageTelemetry.Tripped(new GuardEvent());
-            HiringTelemetry.Hired(false, HireOutcomeEnum.Hired);
-            TurnTelemetry.Ended(new Turn(), TurnStateEnum.Finished, DateTime.UtcNow);
-            foreach (Type instruments in new[] { typeof(RetuneTelemetry), typeof(AgentTaskTelemetry), typeof(DirectoryTelemetry), typeof(OrganizationTelemetry), typeof(WakeTelemetry), typeof(TriggerTelemetry), typeof(InboxTelemetry), typeof(ConsultTelemetry), typeof(MessageTelemetry), typeof(FindingTelemetry), typeof(EscalationTelemetry), typeof(Armada.Core.Services.Peers.PeerTelemetry), typeof(Armada.Server.A2A.A2ATelemetry), typeof(Armada.Core.Services.Releases.PublishTelemetry), typeof(Armada.Core.Services.Publishing.PublishingTelemetry), typeof(Armada.Core.Services.Secrets.VaultTelemetry), typeof(Armada.Core.Services.Secrets.SecretDeliveryTelemetry) })
-                System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(instruments.TypeHandle);
-            using TestDatabase unused = TestDatabaseHelper.CreateDatabaseAsync().GetAwaiter().GetResult();
-            _ = new ControlTelemetry(unused.Driver);
-            System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(ControlTelemetry).TypeHandle);
-            HashSet<string> series = new HashSet<string>(StringComparer.Ordinal);
-            using MeterListener listener = new MeterListener();
-            listener.InstrumentPublished = (instrument, current) =>
-            {
-                if (instrument.Meter.Name != ArmadaMetrics.MeterName) return;
-                string name = instrument.Name.Replace('.', '_') + (instrument.Unit == "s" ? "_seconds" : "");
-                series.Add(instrument is Histogram<double> || instrument is Histogram<long> ? name + "_bucket" : name);
-            };
-            listener.Start();
-            return series;
         }
 
         private static LoggingModule Quiet()

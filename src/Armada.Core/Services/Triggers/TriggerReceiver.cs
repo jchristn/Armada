@@ -129,7 +129,7 @@ namespace Armada.Core.Services.Triggers
             TriggerDelivery delivery = trigger.Kind == TriggerKindEnum.GitHub
                 ? TriggerDeliveryReader.ReadGitHub(trigger, inbound.GitHubEvent, inbound.Body)
                 : TriggerDeliveryReader.ReadWebhook(inbound.Body);
-            return await AcceptAsync(trigger, delivery, deliveryId, Encoding.UTF8.GetString(inbound.Body), (int)size, false, token).ConfigureAwait(false);
+            return await AcceptAsync(trigger, delivery, deliveryId, Encoding.UTF8.GetString(inbound.Body), (int)size, false, LineageTrace.Accept(inbound.TraceParent), token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -152,7 +152,7 @@ namespace Armada.Core.Services.Triggers
             string payload = JsonSerializer.Serialize(armadaEvent, _Json);
             if (!_Rate.TryAcquire(trigger, _Settings.HostedMode))
                 return await RefuseAsync(trigger, armadaEvent.EventType, payload.Length, TriggerFireOutcomeEnum.RateLimited, 429, "SlowDown", "The trigger received more than its rate of events this minute.", token).ConfigureAwait(false);
-            return await AcceptAsync(trigger, delivery, armadaEvent.Id, payload, Encoding.UTF8.GetByteCount(payload), false, token).ConfigureAwait(false);
+            return await AcceptAsync(trigger, delivery, armadaEvent.Id, payload, Encoding.UTF8.GetByteCount(payload), false, null, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -169,18 +169,19 @@ namespace Armada.Core.Services.Triggers
             ArgumentNullException.ThrowIfNull(trigger);
             ArgumentNullException.ThrowIfNull(delivery);
             ArgumentNullException.ThrowIfNull(payload);
-            return AcceptAsync(trigger, delivery, null, payload, Encoding.UTF8.GetByteCount(payload), true, token);
+            return AcceptAsync(trigger, delivery, null, payload, Encoding.UTF8.GetByteCount(payload), true, null, token);
         }
 
         #endregion
 
         #region Private-Methods
 
-        private async Task<TriggerReceipt> AcceptAsync(Trigger trigger, TriggerDelivery delivery, string? deliveryId, string payload, int size, bool isTest, CancellationToken token)
+        private async Task<TriggerReceipt> AcceptAsync(Trigger trigger, TriggerDelivery delivery, string? deliveryId, string payload, int size, bool isTest, string? traceParent, CancellationToken token)
         {
             DateTime now = _Time.GetUtcNow().UtcDateTime;
             TriggerFire fire = NewFire(trigger, delivery.EventName, size, now);
             fire.IsTest = isTest;
+            fire.TraceParent = traceParent;
             fire.DeliveryId = deliveryId;
             fire.Action = Clip(delivery.Action, 64);
             fire.SourceId = Clip(delivery.SourceId, 256);

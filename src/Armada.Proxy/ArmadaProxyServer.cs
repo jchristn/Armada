@@ -1119,7 +1119,7 @@ namespace Armada.Proxy
             };
         }
 
-        private static object BuildInstanceSummaryPayload(RemoteInstanceSummary summary)
+        private object BuildInstanceSummaryPayload(RemoteInstanceSummary summary)
         {
             return new
             {
@@ -1136,7 +1136,9 @@ namespace Armada.Proxy
                 lastDisconnectUtc = summary.LastDisconnectUtc,
                 lastError = summary.LastError,
                 recentEventCount = summary.RecentEventCount,
-                pendingRequestCount = summary.PendingRequestCount
+                pendingRequestCount = summary.PendingRequestCount,
+                a2ARequestsRelayed = _A2A.CountOf(summary.InstanceId),
+                webhooksRelayed = _Webhooks.CountOf(summary.InstanceId)
             };
         }
 

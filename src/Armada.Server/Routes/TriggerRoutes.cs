@@ -160,6 +160,7 @@ namespace Armada.Server.Routes
                 TriggerInbound inbound = new TriggerInbound
                 {
                     DeclaredLength = req.Http.Request.ContentLength,
+                    TraceParent = req.Http.Request.Headers.Get(LineageTrace.TraceParentHeader),
                     ArmadaSignature = req.Http.Request.Headers.Get(TriggerSignature.ArmadaHeader),
                     GitHubSignature = req.Http.Request.Headers.Get(TriggerSignature.GitHubHeader),
                     GitHubEvent = req.Http.Request.Headers.Get(TriggerSignature.GitHubEventHeader),

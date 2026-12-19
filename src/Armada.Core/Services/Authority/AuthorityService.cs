@@ -99,8 +99,10 @@ namespace Armada.Core.Services.Authority
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
         public async Task<AuthorityDecision> EvaluateAsync(AuthContext actor, AuthorityAct act, CancellationToken token = default)
         {
+            DateTime started = DateTime.UtcNow;
             AuthorityDecision decision = await EvaluateAsync(actor, act, null, token).ConfigureAwait(false);
             DecisionTelemetry.Decided(decision.Outcome, act.Requirement?.ActionClass, CallerKinds.Of(actor));
+            if (CallerKinds.IsRun(actor)) LineageTrace.Record(LineageTrace.AuthoritySpan, RunWork.Of(actor), started, DateTime.UtcNow, TelemetryLabel.Name(decision.Outcome), "armada.act", act.Name);
             return decision;
         }
 
