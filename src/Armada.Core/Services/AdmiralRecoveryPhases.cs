@@ -175,9 +175,15 @@ namespace Armada.Core.Services
                 if (mergeQueue)
                 {
                     // A live entry is landing it, and a Landed one completes it (landing reconciliation); an entry that
-                    // failed or was cancelled leaves the mission to be enqueued again (R17-2.3, gap 2).
+                    // failed leaves the mission to be enqueued again (R17-2.3, gap 2). A cancelled one is a person's answer.
                     EnumerationResult<MergeEntry> entries = await _Database.MergeEntries.EnumerateAsync(new EnumerationQuery { MissionId = mission.Id, MaxResults = 100 }, token).ConfigureAwait(false);
                     if (entries.Objects.Any(e => e.Status != MergeStatusEnum.Failed && e.Status != MergeStatusEnum.Cancelled)) continue;
+                    MergeEntry? last = entries.Objects.OrderByDescending(e => e.CreatedUtc).FirstOrDefault();
+                    if (last?.Status == MergeStatusEnum.Cancelled)
+                    {
+                        await new UnlandedWorkHold(_Database, _Logging).HoldAsync(_Admiral.Transitions, mission, MissionStatusEnum.WorkProduced, UnlandedWorkHold.MergeCancelled(last), token).ConfigureAwait(false);
+                        continue;
+                    }
                 }
                 EnumerationResult<ArmadaEvent> checks = await _Database.Events.EnumerateAsync(new EnumerationQuery
                 {

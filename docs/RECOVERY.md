@@ -210,7 +210,7 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 |---|---|---|---|---|---|---|---|
 | D1 | `SCH` landing handoff | completion | WorkProduced with a dock, no dependents | all; MergeQueue must show a durable entry | none | exception: LandingFailed | "Landing handoff failed: ..." |
 | D2 | `MLH.HandleMissionCompleteAsync` | D1, D4b, D10 | WorkProduced (owner checks); review employees have untracked scratch removed | PR: PullRequestOpen; MergeAndPush/LocalMerge: Complete or LandingFailed; no snapshot or branch: stays WorkProduced; MergeQueue: enqueue (failure only logged); None or Harbor without checkout: stays WorkProduced | none | as listed | `mission.completed`, `mission.landing_failed`, `mission.pull_request_open`, `merge_queue.enqueued`, `mission.landing_target_advanced`, `mission.review_scratch_removed`, `mission.landing_deferred` |
-| D3 | `ARP.FlagMissingLandingHandoffsAsync` | health phase "missing landing handoff recovery" | WorkProduced over 5 min, completion not in flight, no review required, **no dependents**, latest stage check non-blocking | **None skipped**; MergeQueue with **any** entry skipped | `MergeQueueRequeueLimit` | D4a or D4b; neither ran: LandingFailed | `mission.landing_handoff_missing` |
+| D3 | `ARP.FlagMissingLandingHandoffsAsync` | health phase "missing landing handoff recovery" | WorkProduced over 5 min, completion not in flight, no review required, **no dependents**, latest stage check non-blocking and of this run | **None skipped**; MergeQueue with a live or Landed entry skipped, with a cancelled latest entry held for a person | `MergeQueueRequeueLimit` | D4a or D4b; neither ran: LandingFailed | `mission.landing_handoff_missing` |
 | D4a | `ARP.RequeueLostMergeHandoffAsync` | D3 | | MergeQueue | requeue events vs limit | new Queued merge entry | `mission.landing_handoff_requeued` |
 | D4b | `ARP.ResumeLostLandingAsync` to `LandingService.RetryLandingAsync` | D3 | | MergeAndPush, LocalMerge, PullRequest | resume events vs limit | D10; "ran" means **Complete only** | `mission.landing_handoff_resumed` |
 | D5 | `ARP.ReconcilePullRequestMissionsAsync` to `MLH.HandleReconcilePullRequestAsync` | health phase | PullRequestOpen, merged | PullRequest | 10 per tick | Complete; Harbor offline skipped | log only |
@@ -255,11 +255,12 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 1. A lost landing is handled differently per mode: None is never flagged, MergeQueue is requeued, the others are
    resumed through D10, which counts only Complete as "ran". A PullRequest resume that opens a PR is reported as not
    run; a retry that returns early without writing flags LandingFailed after one attempt.
-2. A MergeQueue mission with any entry is never flagged, so an operator-cancelled entry leaves it WorkProduced forever.
+2. A MergeQueue mission with any entry is never flagged, so an operator-cancelled entry left it WorkProduced forever (closed, see "Changed in 2.0.0").
 3. WorkProduced with any dependent is never landed or flagged; if the dependent is Cancelled or Blocked, or the Judge
    output is not a substantiated PASS, the mission rests in WorkProduced with no event.
 4. Closed in 2.0.0: orphan recovery (A15) held the work as WorkProduced, and D11 handed it on without any check.
-5. A PullRequestOpen mission whose PR was closed without merging, or whose Harbor never returns, stays open forever.
+5. A PullRequestOpen mission whose PR was closed without merging, or whose Harbor never returns, stays open forever
+   (the closed pull request is handled since 2.0.0).
 6. Most Infra landing failures have no automatic path (not rescue-eligible; D7.5 needs the commit on origin), and a
    LandingConflict on a pipeline stage is not rescue-eligible.
 7. Terminal side effects differ: only A7 halts the voyage and quarantines (escalation rules are gone in 2.0.0; an Event trigger on `mission.failed` takes their place); A10 and A11 emit
@@ -349,7 +350,7 @@ Lost landings (D3) use `UnlandedWorkRecovery.DecideLostLanding`: the restart all
 (`MergeQueueRequeueLimit` runs, counted from `mission.landing_handoff_resumed` / `_requeued` events). Each resume or
 requeue spends one Admiral restart; used up, the work is held (LandingFailed, kind Infra, branch kept) with a reason
 naming the cause. A resume that moved the mission out of WorkProduced (a pull request opened) counts as run, and a
-MergeQueue mission whose entries all failed or were cancelled is enqueued again (gaps 1 and 2). Dependents (gap 3)
+MergeQueue mission whose entries all failed is enqueued again (gaps 1 and 2; a cancelled entry since 2.0.0 is not). Dependents (gap 3)
 and the reconcilers in D5 to D11 keep their behavior.
 
 `Mission.RedispatchAttempts` is now history (every relaunch and requeue) and no longer a budget. A restart relaunch
@@ -381,3 +382,15 @@ for a work stage first). The others are unchanged in 1.7.0 and are tracked in [B
   else, the stage has no result. It starts again from its branch through the rows for ProcessExit and counts against
   `MaxProcessExitRecoveries`; its checks run after that run. Nothing is handed on or landed before. The passing check
   of an earlier run does not count for a lost landing either.
+- **A cancelled merge stays cancelled.** Cancelling a merge entry is a person's answer. The mission becomes
+  LandingFailed with kind OperatorAction, its branch stays, and Needs You says that the work waits. Armada never
+  enqueues it again by itself; Retry landing does, and cancelling the mission ends it. An entry that only failed is
+  still enqueued again. A cancel that comes after the push began is too late: the entry is Landed and the mission Complete.
+- **A remote that does not answer.** When git cannot fetch from or push to the remote of a repository and `ls-remote`
+  gets no answer either, its merge entries stay Queued with the reason, and nothing fails. The queue tries that
+  repository again after 1, 2, 4, 8, 16 and then every 30 minutes; the pause survives a restart, and processing an entry
+  by hand tries at once. After `waiting.managerNoticeMinutes` (60) Needs You shows one item for the repository. A
+  push whose answer was lost is safe to repeat: work that arrived is recognized on the target branch.
+- **A pull request closed without merging (gap 5).** The check of open pull requests moves the mission to LandingFailed
+  with kind OperatorAction and the reason "closed without merging". Retry landing uses the pull request when it was
+  opened again, and opens a new one otherwise. When the git host does not answer, nothing changes.

@@ -94,6 +94,9 @@ namespace Armada.Core.Services
         /// <summary>Entry host resolution (R17-3.2).</summary>
         internal MergeQueueHostResolver Hosts { get; }
 
+        /// <summary>Remotes that git cannot reach.</summary>
+        internal RemoteOutages Outages { get; }
+
         /// <summary>Shared with the MergeQueueService collaborators (R17-3.2).</summary>
         internal ConcurrentDictionary<string, byte> ActiveIntegrationBranches => _ActiveIntegrationBranches;
 
@@ -187,6 +190,7 @@ namespace Armada.Core.Services
             GitRunner = new MergeQueueGitRunner(this);
             BranchCleanup = new MergeQueueBranchCleanup(this);
             Hosts = new MergeQueueHostResolver(this);
+            Outages = new RemoteOutages(_Database, _Logging);
         }
 
         #endregion
@@ -331,6 +335,10 @@ namespace Armada.Core.Services
                     return;
                 }
                 _Logging.Info(_Header + "cancelled " + entryId);
+
+                // A cancel is an answer: nothing enqueues the work again until a person retries its landing.
+                Mission? mission = await ReadMissionAsync(entry.MissionId, entry.TenantId, token).ConfigureAwait(false);
+                if (mission != null) await new UnlandedWorkHold(_Database, _Logging).HoldAsync(Transitions, mission, MissionStatusEnum.WorkProduced, UnlandedWorkHold.MergeCancelled(entry), token).ConfigureAwait(false);
             }
         }
 
@@ -633,6 +641,12 @@ namespace Armada.Core.Services
                 }
 
                 if (host == null) continue;
+                RemoteOutage? outage = await Outages.ReadAsync(host, token).ConfigureAwait(false);
+                if (outage != null && (outage.NextTryUtc > DateTime.UtcNow || state.UnreachableReason(host) != null))
+                {
+                    await Hosts.WaitForHarborAsync(entry, RemoteOutages.Reason(outage), token).ConfigureAwait(false);
+                    continue;
+                }
                 if (batchSize <= 1)
                 {
                     await ProcessResolvedEntryAsync(entry, host, state, token).ConfigureAwait(false);
@@ -775,6 +789,16 @@ namespace Armada.Core.Services
                     return false;
                 }
 
+                if (ex is RemoteUnavailableException)
+                {
+                    // Nothing is known to be wrong with the branch: the entry stays in the queue.
+                    RemoteOutage outage = await Outages.RecordAsync(host, entry.VesselId, ex.Message, DateTime.UtcNow, token).ConfigureAwait(false);
+                    state.MarkUnreachable(host, ex.Message);
+                    await Hosts.WaitForHarborAsync(entry, RemoteOutages.Reason(outage), token).ConfigureAwait(false);
+                    await GitRunner.CleanupWorktreeAsync(host, repoPath, integrationPath, integrationBranch, token).ConfigureAwait(false);
+                    return false;
+                }
+
                 _Logging.Warn(_Header + "error processing " + entryTag + ": " + ex.ToString());
                 entry.Status = MergeStatusEnum.Failed;
                 entry.TestOutput = "Queue processing error: " + ex.Message;
@@ -878,18 +902,30 @@ namespace Armada.Core.Services
         /// a failed push the target is fetched, and when the remote target is not an ancestor of the verified commit
         /// (<c>merge-base --is-ancestor</c> exits 1) the target moved and the push was not a fast-forward.
         /// </summary>
-        /// <exception cref="TimeoutException">Thrown when git does not finish in time.</exception>
+        /// <exception cref="RemoteUnavailableException">Thrown when the remote does not answer; whether the push arrived is then unknown.</exception>
         internal async Task<MergeQueuePushResult> PushVerifiedAsync(MergeQueueHost host, string verifiedCommit, string targetBranch, CancellationToken token)
         {
             MergeQueuePushResult result = new MergeQueuePushResult();
-            HostCommandResult push = await GitRunner.RunGitCaptureAsync(host, host.RepoPath, token, "push", "origin", verifiedCommit + ":refs/heads/" + targetBranch).ConfigureAwait(false);
+            HostCommandResult push;
+            try
+            {
+                push = await GitRunner.RunGitCaptureAsync(host, host.RepoPath, token, "push", "origin", verifiedCommit + ":refs/heads/" + targetBranch).ConfigureAwait(false);
+            }
+            catch (TimeoutException ex) when (!Hosts.HarborGone(host))
+            {
+                throw new RemoteUnavailableException(ex.Message, ex);
+            }
             if (push.ExitCode == 0) return result;
 
             result.Outcome = MergeQueuePushOutcomeEnum.Rejected;
             result.Message = (push.StandardError ?? "").Trim();
             string trackingRef = "refs/remotes/origin/" + targetBranch;
             HostCommandResult fetch = await GitRunner.RunGitCaptureAsync(host, host.RepoPath, token, "fetch", "origin", "+refs/heads/" + targetBranch + ":" + trackingRef).ConfigureAwait(false);
-            if (fetch.ExitCode != 0) return result;
+            if (fetch.ExitCode != 0)
+            {
+                if (await GitRunner.RemoteAnswersAsync(host, token).ConfigureAwait(false)) return result;
+                throw new RemoteUnavailableException(result.Message);
+            }
             HostCommandResult contained = await GitRunner.RunGitCaptureAsync(host, host.RepoPath, token, "merge-base", "--is-ancestor", trackingRef, verifiedCommit).ConfigureAwait(false);
             if (contained.ExitCode == 1) result.Outcome = MergeQueuePushOutcomeEnum.NonFastForward;
             return result;
@@ -948,6 +984,7 @@ namespace Armada.Core.Services
         /// </summary>
         private async Task<bool> LandEntryAsync(MergeEntry entry, MergeQueueHost host, string verifiedCommit, string? targetCommit, MergeQueueGroupState state, int requeues, CancellationToken token)
         {
+            string? commit = (await ReadMissionAsync(entry.MissionId, entry.TenantId, token).ConfigureAwait(false))?.CommitHash;
             if (!await PrepareLandingAsync(entry, verifiedCommit, token).ConfigureAwait(false)) return false;
             MergeQueuePushResult push;
             try
@@ -961,6 +998,12 @@ namespace Armada.Core.Services
                 _Logging.Warn(_Header + "Harbor " + host.HarborId + " disconnected while landing " + entry.Id + ": " + ex.Message);
                 await Hosts.WaitForHarborAsync(entry, await Hosts.HarborWaitReasonAsync(entry, host.HarborId!, host.RepoPath, token).ConfigureAwait(false), token).ConfigureAwait(false);
                 return false;
+            }
+            catch (RemoteUnavailableException)
+            {
+                // A push that did arrive is recognized by the mission's own commit when the remote answers again.
+                await RestoreCommitAsync(entry, commit, verifiedCommit, token).ConfigureAwait(false);
+                throw;
             }
             catch (Exception ex)
             {

@@ -208,6 +208,18 @@ namespace Armada.Core.Services.Localization
         /// <summary>Inbox detail, when no reason is stored.</summary>
         public const string InboxLandingFailedDetail = "The work could not be landed.";
 
+        /// <summary>Inbox detail of work whose merge a person cancelled.</summary>
+        public const string InboxMergeCancelledDetail = "The merge was cancelled. The work waits on branch {{branch}}: retry the landing, or cancel the mission.";
+
+        /// <summary>Inbox title of merges that wait for their remote.</summary>
+        public const string InboxRemoteUnreachable = "The remote of {{vessel}} cannot be reached";
+
+        /// <summary>Inbox detail of merges that wait for their remote.</summary>
+        public const string InboxRemoteUnreachableDetail = "Merges into {{target}} wait in the queue and go on by themselves when it answers. Git said: {{error}}";
+
+        /// <summary>Inbox detail of work whose pull request was closed.</summary>
+        public const string InboxPullRequestClosedDetail = "Pull request {{url}} was closed without merging. Reopen it and retry the landing, retry the landing to open a new one, or cancel the mission.";
+
         /// <summary>Inbox title.</summary>
         public const string InboxFailed = "Failed: {{mission}}";
 
