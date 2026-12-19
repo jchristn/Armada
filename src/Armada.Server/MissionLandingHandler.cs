@@ -148,6 +148,10 @@ namespace Armada.Server
                     if (diffVessel != null) baseBranch = diffVessel.DefaultBranch;
                 }
 
+                // Built on work that has not landed: its own change is what it added to that.
+                Mission? parent = await new HeldLandingTree(_Database).FindUnlandedParentAsync(mission).ConfigureAwait(false);
+                if (parent != null) baseBranch = parent.BranchName!;
+
                 string diff = DeliveredSecrets.Redact(await git.DiffAsync(dock.WorktreePath, baseBranch).ConfigureAwait(false) ?? "", RedactionStreamEnum.Handoff);
                 if (!String.IsNullOrEmpty(diff))
                 {
