@@ -3,6 +3,7 @@ namespace Armada.Server
     using System;
     using System.Collections.Generic;
     using System.Threading;
+    using Armada.Core.Services.Secrets;
     using Microsoft.Extensions.Logging;
     using Radiant;
     using SyslogLogging;
@@ -72,6 +73,7 @@ namespace Armada.Server
         private readonly LoggingModule _Logging;
         private readonly string _Header = "[ArmadaTelemetryHost] ";
         private RadiantHost? _Host = null;
+        private SecretTagListener? _SecretTags = null;
         private List<string> _AdditionalSources = new List<string>();
 
         // When log export is active, we forward the SyslogLogging stream into a Radiant ILogger so every
@@ -158,6 +160,7 @@ namespace Armada.Server
                     radiant.Sources.AddActivitySource(source);
                 }
 
+                _SecretTags = new SecretTagListener();
                 _Host = RadiantHost.Start(radiant);
 
                 if (exportLogs && _Host.LoggerFactory != null)
@@ -256,6 +259,8 @@ namespace Armada.Server
                 }
                 _LokiLogger = null;
                 _Host?.Dispose();
+                _SecretTags?.Dispose();
+                _SecretTags = null;
             }
             catch (Exception ex)
             {

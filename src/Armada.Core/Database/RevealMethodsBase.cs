@@ -53,6 +53,13 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public async Task<bool> ExistsAsync(string id, CancellationToken token = default)
+        {
+            if (String.IsNullOrWhiteSpace(id)) throw new ArgumentNullException(nameof(id));
+            return await _Sql.ScalarLongAsync("SELECT COUNT(*) FROM reveals WHERE id = @id;", cmd => _Sql.Add(cmd, "@id", id), token).ConfigureAwait(false) > 0;
+        }
+
+        /// <inheritdoc />
         public async Task<EnumerationResult<Reveal>> EnumerateAsync(string? tenantId, string? ownerUserId, EnumerationQuery query, CancellationToken token = default)
         {
             if (query == null) throw new ArgumentNullException(nameof(query));

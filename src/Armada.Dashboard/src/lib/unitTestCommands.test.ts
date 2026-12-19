@@ -31,7 +31,6 @@ function profile(overrides: Partial<WorkflowProfile> = {}): WorkflowProfile {
     publishArtifactCommand: null,
     releaseVersioningCommand: null,
     changelogGenerationCommand: null,
-    requiredSecrets: [],
     requiredInputs: [],
     expectedArtifacts: [],
     environments: [],

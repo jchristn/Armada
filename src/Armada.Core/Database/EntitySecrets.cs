@@ -95,6 +95,19 @@ namespace Armada.Core.Database
             if (secret != null) await database.VaultSecrets.DeleteAsync(tenant, secret.Id, token).ConfigureAwait(false);
         }
 
+        /// <summary>
+        /// The record a secret belongs to, for a person ("API key of model endpoint Name"), or null when it belongs to none.
+        /// </summary>
+        internal static async Task<string?> FindOwnerAsync(DatabaseDriver database, Secret secret, CancellationToken token)
+        {
+            string? endpointId = EntitySecretColumn.ModelEndpointKey.RecordOf(secret.Name);
+            ModelEndpoint? endpoint = endpointId == null ? null : await database.ModelEndpoints.ReadAsync(endpointId, token).ConfigureAwait(false);
+            if (endpoint?.ApiKeySecretId == secret.Id) return EntitySecretColumn.ModelEndpointKey.Describe(endpoint.Name);
+            string? vesselId = EntitySecretColumn.VesselToken.RecordOf(secret.Name);
+            Vessel? vessel = vesselId == null ? null : await database.Vessels.ReadAsync(vesselId, token).ConfigureAwait(false);
+            return vessel?.GitHubTokenSecretId == secret.Id ? EntitySecretColumn.VesselToken.Describe(vessel.Name) : null;
+        }
+
         private static async Task<string> StoreAsync(DatabaseDriver database, EntitySecretColumn column, string? tenantId, string recordId, string value, CancellationToken token)
         {
             if (database.Secrets == null) throw new MasterKeyUnavailableException("The " + column.Describe(recordId) + " cannot be stored: this process has no master key.");

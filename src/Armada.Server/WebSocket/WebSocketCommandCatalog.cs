@@ -107,6 +107,12 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Tenants, users and credentials", "update_credential_reveal_scope", "PUT", "/credentials/{id}/reveal-scope"));
 
             // Vault (AG-4.1 to AG-4.3)
+            list.Add(List("Vault", "list_secret_grants", "/secret-grants/enumerate"));
+            list.Add(Call("Vault", "grant_secret", "POST", "/secret-grants"));
+            list.Add(Call("Vault", "preview_secret_grant", "POST", "/secret-grants/preview"));
+            list.Add(Call("Vault", "get_secret_grant", "GET", "/secret-grants/{id}"));
+            list.Add(Call("Vault", "revoke_secret_grant", "DELETE", "/secret-grants/{id}"));
+            list.Add(List("Vault", "list_secret_uses", "/secret-uses/enumerate"));
             list.Add(List("Tool servers", "list_tool_servers", "/tool-servers/enumerate"));
             list.Add(Call("Tool servers", "register_tool_server", "POST", "/tool-servers"));
             list.Add(Call("Tool servers", "get_tool_server", "GET", "/tool-servers/{id}"));
@@ -122,6 +128,7 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Vault", "update_secret", "PUT", "/secrets/{id}"));
             list.Add(Call("Vault", "delete_secret", "DELETE", "/secrets/{id}"));
             list.Add(Call("Vault", "reveal_secret", "POST", "/secrets/{id}/reveal"));
+            list.Add(Call("Vault", "rotate_master_key", "POST", "/vault/rotate-key"));
             list.Add(Call("Vault", "get_outbound_allowed_networks", "GET", "/outbound/allowed-networks"));
             list.Add(Call("Vault", "update_outbound_allowed_networks", "PUT", "/outbound/allowed-networks"));
             list.Add(List("Tenants, users and credentials", "list_account_notices", "/account-notices/enumerate"));
@@ -783,6 +790,8 @@ namespace Armada.Server.WebSocket
                 Type("captain_selection_candidate", "/captain-selection-decisions/{id}/candidates/enumerate", "captain_selection_candidates"),
                 Type("reveals", "/reveals/enumerate", "reveal"),
                 Type("secrets", "/secrets/enumerate", "secret"),
+                Type("secret_grants", "/secret-grants/enumerate", "secret_grant"),
+                Type("secret_uses", "/secret-uses/enumerate", "secret_use"),
                 Type("artifacts", "/artifacts/enumerate", "artifact"),
                 Type("scratch_workspaces", "/scratch-workspaces/enumerate", "scratch_workspace"),
                 Type("tool_servers", "/tool-servers/enumerate", "tool_server"),

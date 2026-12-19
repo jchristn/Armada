@@ -135,7 +135,29 @@ namespace Armada.Core.Services.Containment
             if (sharing.Count > 0)
                 findings.Add(new ContainmentFinding(ContainmentFinding.SharedHarborCheck, DoctorCheckStatusEnum.Warn, "Runs on one Harbor can read each other's tokens. " + List(sharing)
                     + ". Give that employee a Harbor of its own, as docs/CONTAINMENT.md describes."));
+            await InspectSecretsAsync(findings, tenantId, token).ConfigureAwait(false);
             return findings;
+        }
+
+        private async Task InspectSecretsAsync(List<ContainmentFinding> findings, string? tenantId, CancellationToken token)
+        {
+            List<string> exposed = new List<string>();
+            foreach (SecretGrant grant in await _Database.SecretGrants.ListOpenAsync(tenantId, token).ConfigureAwait(false))
+            {
+                if (grant.DeliveryMode == SecretDeliveryModeEnum.Brokered) continue;
+                Secret? secret = await _Database.VaultSecrets.ReadAsync(grant.TenantId, grant.SecretId, token).ConfigureAwait(false);
+                if (secret == null) continue;
+                string? harborId = secret.HarborId ?? grant.HarborId;
+                Harbor? harbor = harborId == null ? null : await _Database.Harbors.ReadAsync(harborId, token).ConfigureAwait(false);
+                List<string> readers = await FindReadersAsync(grant, harbor, token).ConfigureAwait(false);
+                if (readers.Count == 0) continue;
+                string line = secret.Name + " on " + (harbor == null ? "the Admiral's computer" : "Harbor " + harbor.Name) + " beside " + String.Join(", ", readers.Take(3)) + (readers.Count > 3 ? " and " + (readers.Count - 3) + " more" : "");
+                if (!exposed.Contains(line)) exposed.Add(line);
+            }
+
+            if (exposed.Count > 0)
+                findings.Add(new ContainmentFinding(ContainmentFinding.SecretHostCheck, DoctorCheckStatusEnum.Warn, "Granted secrets are used where captains of other employees run any command, which could read a value while a run has it: "
+                    + List(exposed) + ". Keep such a secret on a publishing Harbor, as docs/CONTAINMENT.md describes."));
         }
 
         /// <summary>
@@ -149,13 +171,81 @@ namespace Armada.Core.Services.Containment
             return (await _Database.Captains.EnumerateAsync(token).ConfigureAwait(false)).Any(c => c.Active && c.TenantId == tenantId && RunsAnything(c));
         }
 
+        /// <summary>
+        /// Say what protects a granted secret (AG-8.8). Separate host takes a secret that a publishing Harbor on another computer
+        /// holds, and no captain of another employee that runs any command there.
+        /// </summary>
+        /// <param name="grant">The grant.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The statement.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when grant is null.</exception>
+        public async Task<ContainmentStatement> AssessSecretAsync(SecretGrant grant, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(grant);
+            ContainmentFacts facts = await ReadFactsAsync(grant.TenantId, token).ConfigureAwait(false);
+            ContainmentStatement statement = ContainmentRules.Decide(facts);
+            Secret? secret = await _Database.VaultSecrets.ReadAsync(grant.TenantId, grant.SecretId, token).ConfigureAwait(false);
+            Harbor? harbor = secret?.HarborId == null ? null : await _Database.Harbors.ReadAsync(secret.HarborId, token).ConfigureAwait(false);
+            if (statement.Level == ContainmentLevelEnum.SeparateAccount && harbor != null && harbor.PublishingHost
+                && ContainmentRules.IsOnAnotherComputer(facts, harbor.Id) && (await FindReadersAsync(grant, harbor, token).ConfigureAwait(false)).Count == 0)
+                return ContainmentRules.SeparateHost(harbor.Name);
+            statement.Recommendation = ServerMessages.ContainmentSecretRecommendation;
+            statement.RecommendationKey = ServerMessages.ContainmentSecretRecommendation;
+            return statement;
+        }
+
+        /// <summary>
+        /// Add to the preview of a grant what a person should know about the host that holds the value.
+        /// </summary>
+        /// <param name="preview">Preview.</param>
+        /// <param name="grant">The grant.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public async Task WarnAboutSecretAsync(SecretGrantPreview preview, SecretGrant grant, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(preview);
+            ArgumentNullException.ThrowIfNull(grant);
+            Secret? secret = await _Database.VaultSecrets.ReadAsync(grant.TenantId, grant.SecretId, token).ConfigureAwait(false);
+            string? harborId = secret?.HarborId ?? grant.HarborId;
+            Harbor? harbor = harborId == null ? null : await _Database.Harbors.ReadAsync(harborId, token).ConfigureAwait(false);
+            List<string> readers = await FindReadersAsync(grant, harbor, token).ConfigureAwait(false);
+            if (secret?.HarborId == null && harbor != null) Warn(preview, new ServerMessage(ServerMessages.ContainmentSecretSent, "host", harbor.Name));
+            if (readers.Count > 0) Warn(preview, new ServerMessage(ServerMessages.ContainmentSecretShared, "host", harbor == null ? "the Admiral's computer" : "Harbor " + harbor.Name, "captains", String.Join(", ", readers.Take(_MaxNamed))));
+        }
+
         #endregion
 
         #region Private-Methods
 
+        private static void Warn(SecretGrantPreview preview, ServerMessage message)
+        {
+            preview.Warnings.Add(message.Text);
+            preview.WarningKeys.Add(message.Key);
+        }
+
+        // Captains of other employees that run any command they like where the value is used: on that Harbor, or on the Admiral's
+        // computer when no Harbor is named.
+        private async Task<List<string>> FindReadersAsync(SecretGrant grant, Harbor? harbor, CancellationToken token)
+        {
+            List<Captain> captains = (await _Database.Captains.EnumerateAsync(token).ConfigureAwait(false)).Where(c => c.Active && c.TenantId == grant.TenantId).ToList();
+            List<Employee> employees = (await _Database.Employees.EnumerateAsync(ScopedEnumerationFilter.ForTenant(grant.TenantId), null, token).ConfigureAwait(false))
+                .Where(e => e.Status == EmployeeStatusEnum.Active && e.RuntimeKind == EmployeeRuntimeKindEnum.Local && e.Id != grant.EmployeeId).ToList();
+            List<Captain> others = employees.SelectMany(e => CaptainsOf(e, captains)).Distinct().Where(RunsAnything).ToList();
+            if (harbor == null)
+            {
+                if (_Settings.HostedMode || _Settings.RequireHarborForLaunch) return new List<string>();
+                return others.Where(c => c.LaunchHarborId == null).Select(c => c.Name).Distinct(StringComparer.Ordinal).OrderBy(n => n, StringComparer.Ordinal).ToList();
+            }
+
+            // Work reaches a publishing host only when its captain's login lives there or the work is placed there for its secret.
+            ContainmentHarbor place = new ContainmentHarbor { Id = harbor.Id, TenantId = harbor.TenantId, Name = harbor.Name };
+            return others.Where(c => harbor.PublishingHost ? !String.IsNullOrEmpty(c.LoginId) && c.LaunchHarborId == harbor.Id : RunsOn(c, place)).Select(c => c.Name).Distinct(StringComparer.Ordinal).OrderBy(n => n, StringComparer.Ordinal).ToList();
+        }
+
         private static string Name(ContainmentLevelEnum level)
         {
-            return level == ContainmentLevelEnum.SharedAccount ? "Shared account" : level == ContainmentLevelEnum.SeparateAccount ? "Separate account" : "unknown";
+            return level == ContainmentLevelEnum.SharedAccount ? "Shared account" : level == ContainmentLevelEnum.SeparateAccount ? "Separate account" : level == ContainmentLevelEnum.SeparateHost ? "Separate host" : "unknown";
         }
 
         private static string Quote(string path)

@@ -1070,15 +1070,27 @@ namespace Armada.Helm
             {
                 secrets.SetDescription("Manage the vault: secrets the Admiral keeps encrypted");
                 secrets.AddCommand<SecretAddCommand>("add")
-                    .WithDescription("Store a secret, or replace its value with --replace (value from stdin, --from-file or a prompt)");
+                    .WithDescription("Store a secret (value from stdin, --from-file or a prompt), or name one that is on a Harbor or with a provider");
+                secrets.AddCommand<SecretReplaceCommand>("replace")
+                    .WithDescription("Replace the value of a secret (from stdin, --from-file or a prompt)");
                 secrets.AddCommand<SecretListCommand>("list")
                     .WithDescription("List secrets without their values");
+                secrets.AddCommand<SecretGrantCommand>("grant")
+                    .WithDescription("Let an employee, a tool server or a workflow profile use a secret (--preview says what it would do)");
+                secrets.AddCommand<SecretGrantsCommand>("grants")
+                    .WithDescription("List who may use which secret, where and how");
+                secrets.AddCommand<SecretRevokeCommand>("revoke")
+                    .WithDescription("Take a secret grant back");
+                secrets.AddCommand<SecretUsesCommand>("uses")
+                    .WithDescription("List which run received which secret, when and where");
                 secrets.AddCommand<SecretRemoveCommand>("remove")
                     .WithDescription("Delete a secret");
                 secrets.AddCommand<SecretRevealCommand>("reveal")
                     .WithDescription("Print the value of a secret and nothing else");
                 secrets.AddCommand<SecretRevealsCommand>("reveals")
                     .WithDescription("List who revealed which secret, when and why");
+                secrets.AddCommand<SecretRotateKeyCommand>("rotate-key")
+                    .WithDescription("Change the master key, and encrypt every stored value again under it");
             });
 
             config.AddBranch("profile", profile =>

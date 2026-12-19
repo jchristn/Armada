@@ -125,6 +125,7 @@ namespace Armada.Core.Services
             if (String.IsNullOrWhiteSpace(harbor.Name)) throw new ArgumentException("Harbor name is required.");
             CollectionBounds.Validate(harbor);
 
+            if (!Armada.Core.Authorization.CallerKinds.IsPerson(auth)) harbor.PublishingHost = false;
             harbor.TenantId = auth.TenantId;
             harbor.UserId = auth.UserId;
             harbor.ConnectionStatus = HarborConnectionStatusEnum.Unknown;
@@ -144,9 +145,11 @@ namespace Armada.Core.Services
         /// </summary>
         /// <param name="auth">Authentication context.</param>
         /// <param name="harbor">Harbor carrying updated fields (its Id selects the record).</param>
+        /// <param name="publishingHost">Whether it is a publishing host from now on, or null to leave that as it is (AG-8.8). Only a person changes it.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The updated Harbor.</returns>
-        public async Task<Harbor> UpdateAsync(AuthContext auth, Harbor harbor, CancellationToken token = default)
+        /// <exception cref="UnauthorizedAccessException">Thrown when a run or an automation token changes whether the Harbor publishes.</exception>
+        public async Task<Harbor> UpdateAsync(AuthContext auth, Harbor harbor, bool? publishingHost = null, CancellationToken token = default)
         {
             if (auth == null) throw new ArgumentNullException(nameof(auth));
             if (harbor == null) throw new ArgumentNullException(nameof(harbor));
@@ -158,6 +161,12 @@ namespace Armada.Core.Services
             existing.Name = harbor.Name;
             existing.MaxConcurrentJobs = harbor.MaxConcurrentJobs;
             existing.Enabled = harbor.Enabled;
+            if (publishingHost.HasValue && publishingHost.Value != existing.PublishingHost)
+            {
+                if (!Armada.Core.Authorization.CallerKinds.IsPerson(auth)) throw new UnauthorizedAccessException("A person decides whether a Harbor is a publishing host.");
+                existing.PublishingHost = publishingHost.Value;
+            }
+
             existing.LastUpdateUtc = DateTime.UtcNow;
 
             _Logging.Info(_Header + "updating harbor " + existing.Id);

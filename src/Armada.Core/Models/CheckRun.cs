@@ -99,6 +99,11 @@ namespace Armada.Core.Models
         public string? EnvironmentName { get; set; } = null;
 
         /// <summary>
+        /// Whether the starter gave the command instead of the profile. Such a run receives no secrets. Null on runs of before 2.0.0.
+        /// </summary>
+        public bool? CommandOverridden { get; set; } = null;
+
+        /// <summary>
         /// Command that was executed.
         /// </summary>
         public string Command

@@ -9,6 +9,7 @@ namespace Armada.Server.WebSocket
     using System.Text.Json.Serialization;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Services.Secrets;
     using SyslogLogging;
     using WatsonWebserver.Core;
     using WatsonWebserver.Core.WebSockets;
@@ -1008,7 +1009,7 @@ namespace Armada.Server.WebSocket
         {
             try
             {
-                string json = JsonSerializer.Serialize(payload, _JsonOptions);
+                string json = DeliveredSecrets.Redact(JsonSerializer.Serialize(payload, _JsonOptions));
 
                 foreach (KeyValuePair<Guid, WebSocketClientState> kvp in _Clients)
                 {

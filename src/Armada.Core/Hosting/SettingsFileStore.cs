@@ -141,7 +141,7 @@ namespace Armada.Core.Hosting
             if (String.IsNullOrWhiteSpace(path)) throw new ArgumentNullException(nameof(path));
             ArgumentNullException.ThrowIfNull(content);
             string full = Path.GetFullPath(path);
-            full = File.ResolveLinkTarget(full, true)?.FullName ?? full;
+            if (File.Exists(full)) full = File.ResolveLinkTarget(full, true)?.FullName ?? full;
             string directory = Path.GetDirectoryName(full) ?? throw new IOException("No directory for " + full);
             Directory.CreateDirectory(directory);
             byte[] bytes = new UTF8Encoding(false).GetBytes(content);

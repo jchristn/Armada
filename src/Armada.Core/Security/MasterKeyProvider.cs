@@ -25,6 +25,11 @@ namespace Armada.Core.Security
         public const string StoreService = "armada-admiral";
 
         /// <summary>
+        /// Service name a Harbor's key has in the credential store.
+        /// </summary>
+        public const string HarborStoreService = "armada-harbor";
+
+        /// <summary>
         /// Length of the key in bytes.
         /// </summary>
         public const int KeyBytes = 32;
@@ -85,8 +90,22 @@ namespace Armada.Core.Security
             if (settings == null) throw new ArgumentNullException(nameof(settings));
             string dataDirectory = Path.GetFullPath(settings.DataDirectory);
             string file = settings.Vault.MasterKeyFile ?? Path.Combine(dataDirectory, "master.key");
-            ICredentialStore? store = ResolveSource(settings) == MasterKeySourceEnum.CredentialStore ? PlatformStore() : null;
+            ICredentialStore? store = ResolveSource(settings) == MasterKeySourceEnum.CredentialStore ? PlatformStore(StoreService) : null;
             return new MasterKeyProvider(store, "master-key:" + dataDirectory, file);
+        }
+
+        /// <summary>
+        /// The key of the secrets a Harbor holds (AG-8.33). It is another key than the Admiral's, also on the same computer.
+        /// </summary>
+        /// <param name="directory">The directory of the Harbor's secrets.</param>
+        /// <param name="useCredentialStore">Whether this computer's credential store keeps it, when there is one.</param>
+        /// <returns>The provider.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="directory"/> is null or empty.</exception>
+        public static MasterKeyProvider ForHarbor(string directory, bool useCredentialStore)
+        {
+            if (String.IsNullOrWhiteSpace(directory)) throw new ArgumentNullException(nameof(directory));
+            string full = Path.GetFullPath(directory);
+            return new MasterKeyProvider(useCredentialStore ? PlatformStore(HarborStoreService) : null, "held-secrets:" + full, Path.Combine(full, "held.key"));
         }
 
         /// <summary>
@@ -424,13 +443,13 @@ namespace Armada.Core.Security
             }
         }
 
-        private static ICredentialStore? PlatformStore()
+        private static ICredentialStore? PlatformStore(string service)
         {
-            MacKeychainCredentialStore mac = new MacKeychainCredentialStore { Service = StoreService };
+            MacKeychainCredentialStore mac = new MacKeychainCredentialStore { Service = service };
             if (mac.IsAvailable) return mac;
-            WindowsCredentialStore windows = new WindowsCredentialStore { Prefix = StoreService + ":" };
+            WindowsCredentialStore windows = new WindowsCredentialStore { Prefix = service + ":" };
             if (windows.IsAvailable) return windows;
-            SecretToolCredentialStore secretTool = new SecretToolCredentialStore { Service = StoreService };
+            SecretToolCredentialStore secretTool = new SecretToolCredentialStore { Service = service };
             return secretTool.IsAvailable ? secretTool : null;
         }
 

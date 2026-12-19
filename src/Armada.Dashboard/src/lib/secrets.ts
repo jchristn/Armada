@@ -3,7 +3,7 @@ import type { SecretKind } from 'armada-ai-client/types/models';
 /** Secrets of the vault as the clients show them. No React and no DOM. */
 
 /** The kinds a person stores. Armada stores a peer's credential itself, when the peer is registered. */
-export const SECRET_KINDS: readonly SecretKind[] = ['Token', 'Password', 'SigningKey', 'WebhookSecret', 'Other'];
+export const SECRET_KINDS: readonly SecretKind[] = ['Token', 'Password', 'RegistryKey', 'File', 'KeyPair', 'SigningKey', 'WebhookSecret', 'Other'];
 
 /** The name of each kind (English, translate with t()). */
 export const SECRET_KIND_TEXT: Record<SecretKind, string> = {
@@ -12,6 +12,9 @@ export const SECRET_KIND_TEXT: Record<SecretKind, string> = {
   SigningKey: 'Signing key',
   WebhookSecret: 'Webhook secret',
   PeerCredential: 'Credential of a peer',
+  RegistryKey: 'Registry key',
+  File: 'File',
+  KeyPair: 'Key pair',
   Other: 'Other',
 };
 

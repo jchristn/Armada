@@ -178,13 +178,13 @@ namespace Armada.Core.Models
         public string? ChangelogGenerationCommand { get; set; } = null;
 
         /// <summary>
-        /// What the profile's checks need: variables, files and directories of the host that runs them, and secrets.
+        /// Configuration and secrets its commands need: where each one is, never a value.
         /// </summary>
         [CollectionBound(CollectionLimits.MaxConfigItems)]
         public List<WorkflowInputReference> RequiredInputs
         {
             get => _RequiredInputs;
-            set => _RequiredInputs = value?.Where(item => item != null).ToList() ?? new List<WorkflowInputReference>();
+            set => _RequiredInputs = value?.Where(item => item != null && !String.IsNullOrWhiteSpace(item.Key)).ToList() ?? new List<WorkflowInputReference>();
         }
 
         /// <summary>
@@ -209,8 +209,8 @@ namespace Armada.Core.Models
         /// </summary>
         public DateTime LastUpdateUtc { get; set; } = DateTime.UtcNow;
 
+        private List<WorkflowInputReference> _RequiredInputs = new List<WorkflowInputReference>();
         private string _Id = Constants.IdGenerator.GenerateKSortable(Constants.WorkflowProfileIdPrefix, 24);
         private string _Name = "Default Workflow";
-        private List<WorkflowInputReference> _RequiredInputs = new List<WorkflowInputReference>();
     }
 }

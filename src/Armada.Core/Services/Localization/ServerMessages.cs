@@ -343,6 +343,21 @@ namespace Armada.Core.Services.Localization
         /// <summary>Containment advice beside a grant.</summary>
         public const string ContainmentRecommendation = "Run captains under a separate account before you grant this.";
 
+        /// <summary>What the Separate host level protects.</summary>
+        public const string ContainmentHostProtects = "Only a run that is given this secret can reach it: no other captain runs any command it likes on the computer that holds it. That run itself can read the value while it lasts.";
+
+        /// <summary>Containment reason.</summary>
+        public const string ContainmentSeparateHost = "Harbor {{harbor}} is a publishing host on another computer than the Admiral, and the secret is stored there.";
+
+        /// <summary>Containment advice beside a secret grant.</summary>
+        public const string ContainmentSecretRecommendation = "Keep this secret on a publishing Harbor, so that no other captain can read it.";
+
+        /// <summary>Warning beside a secret grant.</summary>
+        public const string ContainmentSecretShared = "On {{host}} these captains run any command they like for other employees, and could read the value while a run has it: {{captains}}.";
+
+        /// <summary>Warning beside a secret grant.</summary>
+        public const string ContainmentSecretSent = "The Admiral keeps this value and sends it to Harbor {{host}} for each run.";
+
         /// <summary>Authority preview: what authority does not cover.</summary>
         public const string AuthorityNotOwnTools = "What the employee's agent does on its computer with tools of its own, such as a shell command or a file write. The command rules of its captain decide that.";
 

@@ -85,6 +85,8 @@ namespace Armada.Server.Routes
                 Pair("/credentials", query, _Dates),
                 Pair("/reveals", query, _Dates),
                 Pair("/secrets", query, _Dates),
+                Pair("/secret-grants", typeof(Armada.Core.Models.SecretGrantQuery), With(new string[] { "*" }, _Dates)),
+                Pair("/secret-uses", typeof(Armada.Core.Models.SecretUseQuery), With(new string[] { "*" }, _Dates)),
                 Pair("/tool-servers", query, With(_Dates, "status")),
                 Pair("/account-notices", query, With(_Dates, "?unsent")),
                 Post("/push/devices/enumerate", query, _Owner),

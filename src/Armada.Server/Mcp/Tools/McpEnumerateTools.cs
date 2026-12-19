@@ -51,7 +51,8 @@ namespace Armada.Server.Mcp.Tools
         /// <param name="conversations">Optional conversation service, for entityTypes conversations, conversation_messages, conversation_tool_calls and proposals.</param>
         /// <param name="artifacts">Optional artifact service, for entityType artifacts.</param>
         /// <param name="scratchWorkspaces">Optional scratch workspaces, for entityType scratch_workspaces.</param>
-        public static void Register(RegisterToolDelegate register, DatabaseDriver database, IMergeQueueService? mergeQueue = null, InboxService? inbox = null, CliPermissionService? cliPermissions = null, Armada.Core.BlackBox.IBlackBoxService? blackBox = null, CaptainSelectionAccessService? selections = null, RuntimeLoginAccessService? runtimeLogins = null, EmployeeService? employees = null, FreezeService? freezes = null, LineageService? lineages = null, AgentAuditService? agentAudit = null, ConversationService? conversations = null, AgentTaskService? agentTasks = null, TrialService? trials = null, Armada.Core.Services.Hiring.EmployeeTemplateService? employeeTemplates = null, Armada.Core.Services.Hiring.HiringService? hiring = null, ArtifactService? artifacts = null, ScratchWorkspaceService? scratchWorkspaces = null)
+        /// <param name="secretGrants">Optional secret grants, for entityType secret_grants.</param>
+        public static void Register(RegisterToolDelegate register, DatabaseDriver database, IMergeQueueService? mergeQueue = null, InboxService? inbox = null, CliPermissionService? cliPermissions = null, Armada.Core.BlackBox.IBlackBoxService? blackBox = null, CaptainSelectionAccessService? selections = null, RuntimeLoginAccessService? runtimeLogins = null, EmployeeService? employees = null, FreezeService? freezes = null, LineageService? lineages = null, AgentAuditService? agentAudit = null, ConversationService? conversations = null, AgentTaskService? agentTasks = null, TrialService? trials = null, Armada.Core.Services.Hiring.EmployeeTemplateService? employeeTemplates = null, Armada.Core.Services.Hiring.HiringService? hiring = null, ArtifactService? artifacts = null, ScratchWorkspaceService? scratchWorkspaces = null, Armada.Core.Services.Secrets.SecretGrantService? secretGrants = null)
         {
             register(
                 "enumerate",
@@ -842,6 +843,19 @@ namespace Armada.Server.Mcp.Tools
                         case "tool_servers":
                         case "tool_server":
                             return (object)await database.ToolServers.EnumerateAsync(query, callerCtx.TenantId ?? Constants.DefaultTenantId).ConfigureAwait(false);
+                        case "secret_grants":
+                        case "secret_grant":
+                            // Who receives which secret, where and how. Never a value.
+                            if (secretGrants == null) return (object)McpToolError.Unavailable("Secret grants are not available on this server.");
+                            return (object)await secretGrants.EnumerateAsync(callerCtx.TenantId ?? Constants.DefaultTenantId,
+                                new SecretGrantQuery { EmployeeId = request.EmployeeId, MaxResults = query.MaxResults, Skip = query.Skip, ContinuationToken = query.ContinuationToken, Order = query.Order, CreatedAfter = query.CreatedAfter, CreatedBefore = query.CreatedBefore }).ConfigureAwait(false);
+                        case "secret_uses":
+                        case "secret_use":
+                            return (object)await database.SecretUses.EnumerateAsync(new SecretUseQuery
+                            {
+                                TenantId = callerCtx.TenantId ?? Constants.DefaultTenantId, EmployeeId = request.EmployeeId, RunId = request.RunId,
+                                MaxResults = query.MaxResults, Skip = query.Skip, ContinuationToken = query.ContinuationToken, Order = query.Order, CreatedAfter = query.CreatedAfter, CreatedBefore = query.CreatedBefore
+                            }).ConfigureAwait(false);
                         case "secrets":
                         case "secret":
                             // The tenant's secrets by name and kind. A value is never listed, and no tool reveals one.
@@ -857,7 +871,7 @@ namespace Armada.Server.Mcp.Tools
                             if (scratchWorkspaces == null) return (object)McpToolError.Unavailable("Scratch workspaces are not available on this server.");
                             return (object)await scratchWorkspaces.EnumerateAsync(callerCtx, query).ConfigureAwait(false);
                         default:
-                            return (object)McpToolError.InvalidArgument("Unknown entity type: " + entityType + ". Valid types: inbox, cli_permission_rules, cli_permission_requests, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, trials, agent_audit, agent_tasks, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, jobs, model_endpoints, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, blackbox, reveals, secrets, artifacts, scratch_workspaces, tool_servers");
+                            return (object)McpToolError.InvalidArgument("Unknown entity type: " + entityType + ". Valid types: inbox, cli_permission_rules, cli_permission_requests, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, trials, agent_audit, agent_tasks, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, jobs, model_endpoints, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, blackbox, reveals, secrets, secret_grants, secret_uses, artifacts, scratch_workspaces, tool_servers");
                     }
                 });
         }

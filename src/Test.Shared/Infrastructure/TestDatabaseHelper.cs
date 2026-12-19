@@ -10,6 +10,7 @@ namespace Test.Shared.Infrastructure
     using Armada.Core.Database;
     using Armada.Core.Database.Sqlite;
     using Armada.Core.Models;
+    using Armada.Core.Security;
     using Armada.Core.Settings;
     using SyslogLogging;
 
@@ -28,6 +29,8 @@ namespace Test.Shared.Infrastructure
     {
         #region Private-Members
 
+        // One key for the run, in a temporary file: never the machine's credential store.
+        private static readonly Lazy<ISecretProtector> _Secrets = new Lazy<ISecretProtector>(() => new SecretProtector(new MasterKeyProvider(null, "test-databases", Path.Combine(TestTemp.NewDirectory("test-keys"), "master.key"))));
         private static readonly object _TemplateLock = new object();
         private static string? _TemplatePath;
 
@@ -94,7 +97,7 @@ namespace Test.Shared.Infrastructure
             string connectionString = "Data Source=" + tempFile + ";Pooling=False";
             // Schema and seed data are already present from the template copy, so InitializeAsync (all
             // migrations + seeding) is intentionally not run here.
-            SqliteDatabaseDriver driver = new SqliteDatabaseDriver(connectionString, logging);
+            SqliteDatabaseDriver driver = new SqliteDatabaseDriver(connectionString, logging) { Secrets = _Secrets.Value };
             return new TestDatabase(driver, connectionString, () => TestTemp.TryDelete(tempFile));
         }
 
@@ -124,6 +127,7 @@ namespace Test.Shared.Infrastructure
             await TestDatabaseProvisioner.ResetDatabaseAsync(_SharedServerConnectionString!, _SharedServerTables!).ConfigureAwait(false);
             await _SharedServerDriver!.InitializeAsync().ConfigureAwait(false);
             await SetAdminPasswordAsync(_SharedServerDriver!).ConfigureAwait(false);
+            _SharedServerDriver!.Secrets = _Secrets.Value;
 
             return new TestDatabase(_SharedServerDriver!, _SharedServerConnectionString!, cleanup: null, ownsDriver: false);
         }

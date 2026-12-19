@@ -13,6 +13,7 @@ namespace Armada.Harbor
     using Armada.Core.Settings;
     using Armada.Core.Storage;
     using SyslogLogging;
+    using System.Net.Http;
 
     /// <summary>
     /// Runs this computer's link to the Admiral: connects, takes work, reconnects after drops. It has no UI of its own,
@@ -68,6 +69,9 @@ namespace Armada.Harbor
         /// <summary>The job runner, created with the first session and kept for the host's lifetime; null before.</summary>
         public Armada.Runtimes.LocalHarborJobRunner? JobRunner => _JobRunner;
 
+        /// <summary>The secrets that live only on this computer (AG-8.33).</summary>
+        public HostSecretStore HeldSecrets { get; } = HarborAppSettings.OpenHeldSecrets();
+
         #endregion
 
         #region Private-Members
@@ -121,6 +125,11 @@ namespace Armada.Harbor
             if (_JobRunner == null || _Executor == null || _DockManager == null)
             {
                 _Executor = new LocalHostCommandExecutor();
+                // Values the Admiral sent and those held here, for runs and commands on this host only (AG-8.5).
+                Armada.Core.Services.Secrets.SecretMaterialBuilder secrets = new Armada.Core.Services.Secrets.SecretMaterialBuilder(
+                    Armada.Core.Services.Secrets.HeldSecretProvider.ForHarbor(_Settings.HarborId, HeldSecrets, new[] { HarborAppSettings.SettingsDirectory() }, SendToVaultAsync));
+                secrets.Sweep();
+                _Executor.Secrets = secrets;
 
                 // Runtime logins hosted here: this process's planner and Antigravity probe follow the Harbor's RuntimeLogins
                 // settings, and every launch, usage check and exclusive login operation on this host shares the one lease
@@ -146,7 +155,7 @@ namespace Armada.Harbor
                 _UsageProbeRunner = new Armada.Runtimes.UsageProbeHostRunner(_Logging, usageAccounts, usageProbes.Resolve);
                 _Executor.UsageProbe = _UsageProbeRunner;
 
-                _JobRunner = new Armada.Runtimes.LocalHarborJobRunner(_Logging);
+                _JobRunner = new Armada.Runtimes.LocalHarborJobRunner(_Logging) { Secrets = secrets };
                 // Each job's output is also kept on this computer, so its log can be read here (Status > Logs) even when
                 // the Admiral is on another machine.
                 _JobRunner.JobLogs = new HarborLogPaths(HarborAppSettings.LogDirectory());
@@ -196,6 +205,7 @@ namespace Armada.Harbor
                     client.RuntimeLoginCleanup = (request, cleanupToken) => new Armada.Runtimes.Logins.RuntimeLoginHostCleanup().HandleAsync(request, cleanupToken);
                     // Probe, discovery, sign-in and import requests for this Harbor's logins run here.
                     client.RuntimeLoginHandler = runtimeLoginHandler;
+                    client.HeldSecrets = HeldSecrets;
                     client.StorageCollector = async storageToken =>
                     {
                         HarborDockSettings storageDocks = _Settings.BuildDockSettings();
@@ -283,6 +293,14 @@ namespace Armada.Harbor
         #endregion
 
         #region Private-Methods
+
+        // Asks a key vault for a leased value. Nothing is followed, so its token goes to no other address.
+        private static async Task<HttpResponseMessage> SendToVaultAsync(string? tenantId, HttpRequestMessage request, CancellationToken token)
+        {
+            using HttpClientHandler handler = new HttpClientHandler { AllowAutoRedirect = false };
+            using HttpClient client = new HttpClient(handler, false) { Timeout = TimeSpan.FromSeconds(30) };
+            return await client.SendAsync(request, HttpCompletionOption.ResponseContentRead, token).ConfigureAwait(false);
+        }
 
         private List<HarborCapability> BuildCapabilities()
         {

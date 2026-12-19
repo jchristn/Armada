@@ -8,6 +8,7 @@ namespace Armada.Core.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Secrets;
     using Armada.Core.Services.Untrusted;
     using Armada.Core.Settings;
     using SyslogLogging;
@@ -187,7 +188,7 @@ namespace Armada.Core.Services
 
         #region Private-Methods
 
-        internal async Task<HostCommandResult> RunStageCommandAsync(IHostCommandExecutor executor, bool windows, string workingDirectory, string command, DateTime deadline, CancellationToken token)
+        internal async Task<HostCommandResult> RunStageCommandAsync(IHostCommandExecutor executor, bool windows, string workingDirectory, string command, DateTime deadline, CancellationToken token, SecretRunMaterial? secrets = null)
         {
             if (DateTime.UtcNow >= deadline) return new HostCommandResult { TimedOut = true };
             return await executor.RunAsync(new HostCommandRequest
@@ -197,7 +198,9 @@ namespace Armada.Core.Services
                 Arguments = windows ? new List<string> { "/c", command } : new List<string> { "-lc", command },
                 TimeoutMs = Math.Max(1, (int)(deadline - DateTime.UtcNow).TotalMilliseconds),
                 Kind = HostCommandKindEnum.CheckRun,
-                Label = "Stage check: " + command
+                Label = "Stage check: " + command,
+                SecretMaterial = secrets,
+                Secrets = secrets == null || secrets.ForHarbor.Count == 0 ? null : secrets.ForHarbor.ToList()
             }, token).ConfigureAwait(false);
         }
 
@@ -230,7 +233,7 @@ namespace Armada.Core.Services
             }
         }
 
-        internal async Task<bool?> FailsOnBaseCommitAsync(IHostCommandExecutor executor, bool windows, string vesselId, string worktree, string baseCommit, string command, DateTime deadline, CancellationToken token)
+        internal async Task<bool?> FailsOnBaseCommitAsync(IHostCommandExecutor executor, bool windows, string vesselId, string worktree, string baseCommit, string command, DateTime deadline, CancellationToken token, SecretRunMaterial? secrets = null)
         {
             string key = vesselId + "|" + baseCommit + "|" + command;
             if (_BaseCommitCheckFailures.TryGetValue(key, out bool known)) return known;
@@ -248,7 +251,7 @@ namespace Armada.Core.Services
                     return null;
                 }
 
-                HostCommandResult result = await RunStageCommandAsync(executor, windows, baseline, command, deadline, token).ConfigureAwait(false);
+                HostCommandResult result = await RunStageCommandAsync(executor, windows, baseline, command, deadline, token, secrets).ConfigureAwait(false);
                 if (result.TimedOut || result.ExitCode == -1 || result.ExitCode == 126 || result.ExitCode == 127) return null;
                 fails = result.ExitCode != 0;
             }
@@ -345,11 +348,13 @@ namespace Armada.Core.Services
                 }
 
                 HashSet<string> dirtyBefore = await ReadModifiedTrackedFilesAsync(executor, windows, dock.WorktreePath!, token).ConfigureAwait(false);
+                SecretRunMaterial? secrets = null;
                 try
                 {
+                    secrets = await PrepareSecretsAsync(mission, vessel, profile, harborHost, token).ConfigureAwait(false);
                     foreach (string command in commands)
                     {
-                        HostCommandResult commandResult = await RunStageCommandAsync(executor, windows, dock.WorktreePath!, command, deadline, token).ConfigureAwait(false);
+                        HostCommandResult commandResult = await RunStageCommandAsync(executor, windows, dock.WorktreePath!, command, deadline, token, secrets).ConfigureAwait(false);
                         if (commandResult.TimedOut || commandResult.ExitCode == -1 || commandResult.ExitCode == 126 || commandResult.ExitCode == 127)
                         {
                             _Logging.Warn(_Header + "stage check for mission " + mission.Id + " timed out running " + command);
@@ -370,7 +375,7 @@ namespace Armada.Core.Services
                             // With no recorded start commit there is no baseline to compare, so the head failure stands;
                             // only a baseline that was attempted but could not finish is unverified.
                             bool? baseFails = String.IsNullOrEmpty(startCommit) ? false
-                                : await FailsOnBaseCommitAsync(executor, windows, vessel.Id, dock.WorktreePath!, startCommit!, command, deadline, token).ConfigureAwait(false);
+                                : await FailsOnBaseCommitAsync(executor, windows, vessel.Id, dock.WorktreePath!, startCommit!, command, deadline, token, secrets).ConfigureAwait(false);
                             if (baseFails == true)
                             {
                                 _Logging.Warn(_Header + "stage check for mission " + mission.Id + " fails on its base commit too: " + command);
@@ -398,6 +403,12 @@ namespace Armada.Core.Services
                 }
                 finally
                 {
+                    if (secrets != null)
+                    {
+                        await secrets.DisposeAsync().ConfigureAwait(false);
+                        await _Service.CheckSecrets!.EndAsync(mission.Id, CancellationToken.None).ConfigureAwait(false);
+                    }
+
                     // The check's own build can rewrite tracked files (generated XML docs, lock files). Put those back so
                     // the check never adds changes the stage did not make.
                     await RevertCheckArtifactsAsync(executor, windows, dock.WorktreePath!, dirtyBefore, mission.Id).ConfigureAwait(false);
@@ -415,6 +426,25 @@ namespace Armada.Core.Services
                 result.FailureMessage = "The stage verification could not run: " + ex.Message + ". Restore dependencies and rerun the configured checks.";
                 return result;
             }
+        }
+
+        // The check of a stage gets what its profile declares and the stage's employee is granted.
+        private async Task<SecretRunMaterial?> PrepareSecretsAsync(Mission mission, Vessel vessel, WorkflowProfile profile, DockHost? harborHost, CancellationToken token)
+        {
+            if (_Service.CheckSecrets == null || String.IsNullOrEmpty(mission.EmployeeId)) return null;
+            return await _Service.CheckSecrets.PrepareAsync(new SecretRun
+            {
+                TenantId = mission.TenantId ?? Constants.DefaultTenantId,
+                Kind = SecretRunKindEnum.CheckRun,
+                RunId = mission.Id,
+                MissionId = mission.Id,
+                EmployeeId = mission.EmployeeId,
+                Duty = DutyResolver.Of(mission),
+                VesselId = vessel.Id,
+                WorkflowProfileId = profile.Id,
+                HarborId = harborHost?.HarborId,
+                Declared = CheckRunSecrets.Declared(profile, null)
+            }, token).ConfigureAwait(false);
         }
 
         private async Task<UnitTestScopeEnum> ResolveStageUnitTestScopeAsync(Mission mission, CancellationToken token)

@@ -719,6 +719,17 @@ namespace Armada.Core.Authorization
             Add("PUT", "/api/v1/secrets/{id}", "Secret", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
             Add("DELETE", "/api/v1/secrets/{id}", "Secret", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
             Add("POST", "/api/v1/secrets/{id}/reveal", "Secret", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/vault/rotate-key", "Secret", ResourceOperationEnum.Update, PermissionLevel.AdminOnly);
+
+            // SecretGrantRoutes (AG-8.4, AG-8.5)
+            Add("GET", "/api/v1/secret-grants", "Secret", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/secret-grants/enumerate", "Secret", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/secret-grants", "Secret", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
+            Add("POST", "/api/v1/secret-grants/preview", "Secret", ResourceOperationEnum.Read, PermissionLevel.TenantAdmin);
+            Add("GET", "/api/v1/secret-grants/{id}", "Secret", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("DELETE", "/api/v1/secret-grants/{id}", "Secret", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
+            Add("GET", "/api/v1/secret-uses", "Secret", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/secret-uses/enumerate", "Secret", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
 
             // ToolServerRoutes (AG-6.10)
             Add("GET", "/api/v1/tool-servers", "ToolServer", ResourceOperationEnum.Read, PermissionLevel.Authenticated);

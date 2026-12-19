@@ -255,6 +255,7 @@ namespace Test.Shared.Infrastructure.OpenApi
             Step("DELETE", "vessels/{id}/health/overrides/{criterion}"),
             Step("DELETE", "cli-permissions/rules/{id}"),
             Step("DELETE", "failure-cause-rules/{id}"),
+            Step("DELETE", "secret-grants/{id}"),
             Step("DELETE", "secrets/{id}"),
             Step("DELETE", "artifacts/{id}"),
             Step("POST", "scratch-workspaces/{id}/clean"),
