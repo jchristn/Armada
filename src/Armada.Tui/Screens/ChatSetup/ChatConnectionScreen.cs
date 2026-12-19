@@ -115,8 +115,8 @@ namespace Armada.Tui.Screens.ChatSetup
             Prepare(Links, manage ? "No channel yet. Link one to talk to an executive there, or to follow work." : "No channel yet. Ask an admin of your organization to do it.");
             Links.AddColumn(new GridColumn<ChatLink>("channel", "Channel", l => ChatWords.Channel(Context.Loc, l.ChannelId, l.ChannelName) + (l.Enabled ? "" : " (" + T("Off") + ")")) { Weight = 2, MinWidth = 14, Primary = true, Style = (l, t) => l.Enabled ? t.Link : t.Muted });
             Links.AddColumn(new GridColumn<ChatLink>("purpose", "What it is for", l => ChatWords.Purpose(Context.Loc, l, Context.Names.Employee(l.EmployeeId))) { Weight = 3, MinWidth = 16 });
-            Links.AddColumn(new GridColumn<ChatLink>("listen", "It listens to", l => T(ChatWords.Listen(l.Listen))) { Weight = 3, MinWidth = 14 });
-            Links.AddColumn(new GridColumn<ChatLink>("show", "It shows", l => T(ChatWords.Show(l.Show))) { Weight = 3, MinWidth = 14 });
+            Links.AddColumn(new GridColumn<ChatLink>("listen", "It listens to", l => ChatWords.Listens(l) ? T(ChatWords.Listen(l.Listen)) : "-") { Weight = 4, MinWidth = 14 });
+            Links.AddColumn(new GridColumn<ChatLink>("show", "It shows", l => T(ChatWords.Show(l.Show))) { Weight = 3, MinWidth = 14, DefaultVisible = false });
             Links.AddColumn(new GridColumn<ChatLink>("outside", "Outside people", l => T(l.HasOutsidePeople ? "Yes" : "No")) { Width = 15, DefaultVisible = false, Style = (l, t) => l.HasOutsidePeople ? t.Warning : t.Muted });
             Links.Activated += (s, l) =>
             {

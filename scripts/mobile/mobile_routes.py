@@ -165,6 +165,8 @@ DASHBOARD_ONLY_ROUTES = {
     "/pipelines/compose": ("AG-6.26", "Pipelines are put together at a desk; nothing is configured on a phone."),
     "/tool-servers/:id": ("AG-6.26", "Tool servers are registered and granted at a desk; nothing is configured on a phone."),
     "/workspace/scratch/:id": ("AG-6.26", "The files of work without a repository are browsed at a desk; on a phone its answer is an artifact, which opens in a viewer."),
+    "/chat/connections/new": ("AG-16.17", "Slack and Teams are connected at a desk; the phone links to the dashboard for it."),
+    "/chat/connections/:id": ("AG-16.17", "Channels are linked at a desk; Settings, Chat on the phone says how each connection stands and links to this page."),
     "/peers/:id": ("AG-4.29", "Peers and remote employees are set up at a desk."),
     "/insights": ("AG-9.16", "Charts are read at a desk; on the phone their numbers stand where the work is: Needs You, Home, the organization, an employee, a lineage and Captain Usage."),
     "/registries/:id": ("AG-8.31", "A registry holds a key and is set up at a desk; the phone names the registries a release goes to and says when a key ends."),

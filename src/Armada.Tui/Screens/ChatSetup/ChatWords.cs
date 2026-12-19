@@ -137,13 +137,24 @@ namespace Armada.Tui.Screens.ChatSetup
             ArgumentNullException.ThrowIfNull(loc);
             ArgumentNullException.ThrowIfNull(link);
             string name = employee ?? link.EmployeeId ?? "-";
-            switch (link.Kind)
-            {
-                case ChatLinkKindEnum.Office: return loc.T("talk to {{name}}", LocalizationArgs.Of("name", name));
-                case ChatLinkKindEnum.TeamFeed: return loc.T("follow the team of {{name}}", LocalizationArgs.Of("name", name));
-                case ChatLinkKindEnum.Lineage: return loc.T("follow the work \"{{name}}\"", LocalizationArgs.Of("name", link.LineageId ?? "-"));
-                default: return loc.T("what needs you");
-            }
+            string text = link.Kind == ChatLinkKindEnum.Office ? loc.T("talk to {{name}}", LocalizationArgs.Of("name", name))
+                : link.Kind == ChatLinkKindEnum.TeamFeed ? loc.T("follow the team of {{name}}", LocalizationArgs.Of("name", name))
+                : link.Kind == ChatLinkKindEnum.Lineage ? loc.T("follow the work \"{{name}}\"", LocalizationArgs.Of("name", link.LineageId ?? "-"))
+                : loc.T("what needs you");
+            // The dashboard has these words inside a sentence; here they start one.
+            return Char.ToUpperInvariant(text[0]) + text.Substring(1);
+        }
+
+        /// <summary>
+        /// Whether a link has to choose what it listens to: only a conversation in a channel does.
+        /// </summary>
+        /// <param name="link">Link.</param>
+        /// <returns>True when the choice matters.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the link is null.</exception>
+        public static bool Listens(ChatLink link)
+        {
+            ArgumentNullException.ThrowIfNull(link);
+            return link.Kind == ChatLinkKindEnum.Office && link.ChannelId != ChatLink.Direct;
         }
 
         /// <summary>

@@ -43,20 +43,15 @@ namespace Armada.Helm.Rendering
         // One sentence for a link: what it is for, what it hears and how much it shows.
         internal static string Sentence(ChatLink link, string? employee)
         {
-            return First(ChatWords.Purpose(OrganizationWords.English, link, employee)) + ". " + (link.Kind == ChatLinkKindEnum.Office && link.ChannelId != ChatLink.Direct ? ChatWords.Listen(link.Listen) + ". " : "") + ChatWords.Show(link.Show) + "."
+            return ChatWords.Purpose(OrganizationWords.English, link, employee) + ". " + (ChatWords.Listens(link) ? ChatWords.Listen(link.Listen) + ". " : "") + ChatWords.Show(link.Show) + "."
                 + (link.Posters == ChatPostersEnum.NamedPeople ? " Only " + link.UserIds.Count + " named may write." : "") + (link.HasOutsidePeople ? " People from outside read it." : "");
-        }
-
-        private static string First(string text)
-        {
-            return Char.ToUpperInvariant(text[0]) + text.Substring(1);
         }
 
         internal static void WriteLink(ChatLink link, EntityNames names)
         {
             AnsiConsole.MarkupLine("[bold]" + Markup.Escape(ChatWords.Channel(OrganizationWords.English, link.ChannelId, link.ChannelName)) + "[/] (" + link.Id + ")" + (link.Enabled ? "" : " [gold1]Turned off[/]"));
-            AnsiConsole.MarkupLine("  For: " + Markup.Escape(First(ChatWords.Purpose(OrganizationWords.English, link, names.Of(link.EmployeeId)))));
-            AnsiConsole.MarkupLine("  Listens to: " + Markup.Escape(ChatWords.Listen(link.Listen)));
+            AnsiConsole.MarkupLine("  For: " + Markup.Escape(ChatWords.Purpose(OrganizationWords.English, link, names.Of(link.EmployeeId))));
+            if (ChatWords.Listens(link)) AnsiConsole.MarkupLine("  Listens to: " + Markup.Escape(ChatWords.Listen(link.Listen)));
             AnsiConsole.MarkupLine("  Shows: " + Markup.Escape(ChatWords.Show(link.Show)));
             AnsiConsole.MarkupLine("  May write: " + Markup.Escape(ChatWords.Posters(link.Posters)) + (link.Posters == ChatPostersEnum.NamedPeople ? ": " + Markup.Escape(String.Join(", ", link.UserIds.Select(names.Of))) : ""));
             WriteOutside(link);

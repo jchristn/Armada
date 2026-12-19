@@ -310,6 +310,7 @@ namespace Armada.Tui.Routing
             r.Add(Screen("/registries/:id", "Registry", "RegistryScreen", "AG-8.29"));
             r.Add(Redirect("/vault", TabLinks.VaultPath));
             r.Add(Redirect("/chat", TabLinks.ChatPath));
+            r.Add(Redirect("/chat/connections/new", TabLinks.ChatPath));
             r.Add(Screen("/chat/connections/:id", "Chat connection", "ChatConnectionScreen", "AG-16.17"));
             r.Add(Redirect("/incidents", "/delivery?tab=incidents"));
             r.Add(Screen("/incidents/:id", "Incident", "IncidentScreen", "W5.4"));
