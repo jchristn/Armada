@@ -2,10 +2,12 @@ namespace Test.Shared.Suites.Services
 {
     using System;
     using System.Collections.Generic;
+    using System.Diagnostics.Metrics;
     using System.IO;
     using System.Linq;
     using System.Text.RegularExpressions;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
@@ -50,6 +52,19 @@ namespace Test.Shared.Suites.Services
             { "armada.workspaces.created.total", "ScratchWorkspacesSuite" }
         };
 
+        // Histograms in seconds whose values are often under 5 s, or run to days: each needs limits of its own, since the
+        // default limits begin at 5 s (every p95 under 5 s read as about 4.75 s) and end at 10000 s.
+        private static readonly string[] _SecondsWithLimits = new[]
+        {
+            "armada.a2a.remote_task.duration", "armada.a2a.request.duration", "armada.consults.duration", "armada.escalations.time_to_answer",
+            "armada.findings.time_to_disposition", "armada.fleet_action.target_duration", "armada.messages.delivery_lag", "armada.publish.confirm.duration",
+            "armada.publish.duration", "armada.selection.stage.duration", "armada.storage.collection_duration", "armada.storage.stage_duration",
+            "armada.turns.duration", "armada.turns.queue_wait", "armada.usage.duration", "armada.usage.observation_age_at_capture"
+        };
+
+        // Of those, the ones that wait for an answer, which can take days.
+        private static readonly string[] _AnswersInDays = new[] { "armada.escalations.time_to_answer", "armada.findings.time_to_disposition" };
+
         /// <summary>
         /// Build the descriptor for the suite.
         /// </summary>
@@ -60,6 +75,7 @@ namespace Test.Shared.Suites.Services
             {
                 Case("every_instrument_is_seen", "The instruments the source creates are the ones the running code publishes, each by one owner", SeenAsync),
                 Case("labels_are_bounded_and_documented", "Every instrument is recorded by a test, with the labels its row names and no text from outside", LabelsAsync),
+                Case("seconds_histograms_have_limits", "Histograms in seconds have bucket limits that begin under 1 s, and the ones that wait for an answer reach days", LimitsAsync),
                 Case("every_instrument_has_a_row_and_a_panel", "docs/TELEMETRY.md lists every instrument with its series, kind and labels, and the dashboards that show it or API only", RowsAsync)
             });
         }
@@ -114,6 +130,32 @@ namespace Test.Shared.Suites.Services
 
             foreach (string name in _MeasuredIn.Keys.Except(published.Select(r => r.Name))) problems.Add(name + " is gone: remove it from the list of this suite");
             AssertEqual("", String.Join("\n", problems.Distinct()), "labels");
+        }
+
+        private static Task LimitsAsync()
+        {
+            InstrumentCatalog.Published();
+            Dictionary<string, IReadOnlyList<double>?> limits = new Dictionary<string, IReadOnlyList<double>?>(StringComparer.Ordinal);
+            using (MeterListener listener = new MeterListener())
+            {
+                listener.InstrumentPublished = (instrument, current) =>
+                {
+                    if (instrument.Meter.Name == ArmadaMetrics.MeterName && instrument is Histogram<double> histogram) limits[instrument.Name] = histogram.Advice?.HistogramBucketBoundaries;
+                };
+                listener.Start();
+            }
+
+            List<string> problems = new List<string>();
+            foreach (string name in _SecondsWithLimits)
+            {
+                if (!limits.TryGetValue(name, out IReadOnlyList<double>? found)) problems.Add(name + " is not a histogram of doubles on the Armada meter");
+                else if (found == null || found.Count == 0) problems.Add(name + " has no bucket limits");
+                else if (found[0] >= 1) problems.Add(name + " has its first limit at " + found[0] + " s");
+                else if (_AnswersInDays.Contains(name) && found[found.Count - 1] < 604800) problems.Add(name + " ends at " + found[found.Count - 1] + " s, under a week");
+            }
+
+            AssertEqual("", String.Join("\n", problems), "bucket limits");
+            return Task.CompletedTask;
         }
 
         private static Task RowsAsync()

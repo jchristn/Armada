@@ -43,8 +43,8 @@ namespace Armada.Core.Services
         private const int _MaxKinds = 10000;
         private static readonly Meter _Meter = new Meter(ArmadaMetrics.MeterName);
         private static readonly Counter<long> _Total = _Meter.CreateCounter<long>("armada.turns.total", null, "Turns that ended, by kind and outcome");
-        private static readonly Histogram<double> _Duration = _Meter.CreateHistogram<double>("armada.turns.duration", "s", "Time from the start of a turn to its end");
-        private static readonly Histogram<double> _QueueWait = _Meter.CreateHistogram<double>("armada.turns.queue_wait", "s", "Time a turn waited before it started");
+        private static readonly Histogram<double> _Duration = _Meter.CreateHistogram<double>("armada.turns.duration", "s", "Time from the start of a turn to its end", null, TelemetryBuckets.Work);
+        private static readonly Histogram<double> _QueueWait = _Meter.CreateHistogram<double>("armada.turns.queue_wait", "s", "Time a turn waited before it started", null, TelemetryBuckets.Work);
         private static readonly ConcurrentDictionary<string, string> _Kinds = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
 
         /// <summary>

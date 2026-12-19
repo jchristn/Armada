@@ -22,7 +22,7 @@ namespace Armada.Core.Services
 
         private static readonly Meter _Meter = new Meter(ArmadaMetrics.MeterName);
         private static readonly Counter<long> _Total = _Meter.CreateCounter<long>("armada.messages.total", null, "Messages to employees, by sender kind, urgency and outcome");
-        private static readonly Histogram<double> _Lag = _Meter.CreateHistogram<double>("armada.messages.delivery_lag", "s", "Time from sending a message to the turn that took it up");
+        private static readonly Histogram<double> _Lag = _Meter.CreateHistogram<double>("armada.messages.delivery_lag", "s", "Time from sending a message to the turn that took it up", null, TelemetryBuckets.Work);
 
         /// <summary>
         /// Count a message.
