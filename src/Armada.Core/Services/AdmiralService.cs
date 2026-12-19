@@ -392,7 +392,7 @@ namespace Armada.Core.Services
             _VoyageCreation = new VoyageCreationService(_Logging, _Database, _Settings, _Missions, _Playbooks);
             _Escalation = escalation;
             // DockHosts is assigned after construction, so the provenance probe resolves the host on each probe.
-            _StageOutcomes = new StageOutcomeService(_Database, _Logging, new StageProvenanceProbe(_Logging, ProvenanceCommandsFor) { OutboundGuard = new OutboundUrlGuard(_Settings) }, () => (_Missions as MissionService)?.DockHosts);
+            _StageOutcomes = new StageOutcomeService(_Database, _Logging, new StageProvenanceProbe(_Logging, ProvenanceCommandsFor) { OutboundGuard = new OutboundUrlGuard(_Settings) }, () => (_Missions as MissionService)?.DockHosts, (_Missions as MissionService)?.Findings);
             if (_Missions is MissionService wired) wired.DispatchRequested = RequestDispatch;
             _VoyageCreation.DispatchRequested = RequestDispatch;
             _Hosts = hosts ?? new AdmiralHosts();

@@ -148,7 +148,8 @@ namespace Test.Shared.Suites.E2E
                     AssertEqual(entry.Replacement, removed.Data!.Replacement, route + " Data.Replacement");
                     AssertEqual(entry.RetiredIn, removed.Data!.RemovedIn, route + " Data.RemovedIn");
                     AssertEqual(RetiredSurface.UpgradeGuideUrl, removed.Data!.Link, route + " Data.Link");
-                    AssertContains(entry.Replacement, removed.Message ?? "", route + " Message");
+                    // A replacement that starts with "nothing: " is told as "Nothing replaces it: ".
+                    AssertContains(entry.Replacement.Replace("nothing: ", "Nothing replaces it: ", StringComparison.Ordinal), removed.Message ?? "", route + " Message");
                 }
             }));
 

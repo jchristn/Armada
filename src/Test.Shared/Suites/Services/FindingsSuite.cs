@@ -8,6 +8,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using SyslogLogging;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
@@ -29,6 +30,7 @@ namespace Test.Shared.Suites.Services
                 Case("stored_transitions", "A finding goes through its whole life, its history says who did what, and each step is announced", TestTags.Positive, WholeLifeAsync),
                 Case("stale_change_refused", "A change written from an old state is refused and leaves the finding alone", TestTags.Negative, StaleAsync),
                 Case("review_becomes_findings", "The findings of a rejecting review become rows addressed to the builder, once for each attempt, and the artifact names them", TestTags.Positive, ReviewAsync),
+                Case("recorded_review_is_announced", "The recorder of a finished attempt raises the findings of a review nobody else read, and tells the listeners once", TestTags.Positive, RecordedAsync),
                 Case("passing_verifier_files_nothing", "A test stage that passed and only wrote headings files nothing", TestTags.Negative, PassingVerifierAsync),
                 Case("spec_conflict_files_about_the_specification", "SPEC_CONFLICT files a finding about the specification, addressed to the specifier or to the person", TestTags.Positive, SpecConflictAsync),
                 Case("file_finding_addresses", "A filed finding goes to whoever made its subject; instructions go to the manager that last revised the employee", TestTags.Positive, FileAsync),
@@ -165,6 +167,20 @@ namespace Test.Shared.Suites.Services
             await rig.Findings.RecordReviewAsync(review, artifact);
             AssertEqual(id, artifact.Findings[0].FindingId, "the same attempt finds its rows again");
             AssertEqual(2, (await rig.Db.Findings.EnumerateByVoyageAsync(rig.Voyage.Id, true, 10)).Count);
+        }
+
+        private static async Task RecordedAsync(FindingRig rig)
+        {
+            Mission review = (await rig.ReviewedAsync())[1];
+            review.StartedUtc = DateTime.UtcNow;
+            review.Status = MissionStatusEnum.Failed;
+            review.AgentOutput = "## Findings\n- [blocking] src/Parser.cs:42 - Empty input is accepted. Required fix: return 400.\n\n[ARMADA:VERDICT] FAIL";
+            await rig.Db.Missions.UpdateAsync(review);
+            rig.Changes.Clear();
+            StageOutcomeService recorder = new StageOutcomeService(rig.Db, new LoggingModule(), null, null, rig.Findings);
+            AssertNotNull(await recorder.RecordAttemptAsync(new StageAttemptCapture { Claimed = true, MissionId = review.Id, StartedUtc = review.StartedUtc, ExitCode = 0 }), "the attempt is recorded");
+            Finding finding = (await rig.Db.Findings.EnumerateByVoyageAsync(rig.Voyage.Id, true, 10)).Single();
+            AssertEqual(finding.Id, rig.Changes.Single().Id, "a finding raised by the recorder is announced like any other");
         }
 
         private static async Task PassingVerifierAsync(FindingRig rig)
