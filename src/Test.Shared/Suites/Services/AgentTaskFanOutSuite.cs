@@ -36,6 +36,7 @@ namespace Test.Shared.Suites.Services
                 Case("quorum_unmeetable", "Quorum: when too few can still complete, the fan-out fails and the rest are cancelled", TestTags.Negative, QuorumAsync),
                 Case("time_limit", "Past its time limit a fan-out closes as timed out, with the answers it has", TestTags.Negative, TimeLimitAsync),
                 Case("width_refused", "An act that names more reports than the fan-out width is refused and recorded as a guard trip", TestTags.Negative, WidthAsync),
+                Case("hop_limit_refused", "A fan-out past the hop limit is refused as a single assignment is, and nothing is made", TestTags.Negative, HopAsync),
                 Case("refusal_makes_nothing", "One branch that cannot take the work refuses the whole act, and nothing is made", TestTags.Negative, RefusalAsync),
                 Case("dispatch_branches", "A mission for each report is dispatched, and the first voyage that completes cancels the others", TestTags.Positive, DispatchAsync),
                 Case("dispatch_all_or_nothing", "Without Dispatch no branch is dispatched", TestTags.Negative, NoAuthorityAsync)
@@ -151,6 +152,23 @@ namespace Test.Shared.Suites.Services
             AssertEqual(1L, (await rig.Db.GuardEvents.EnumeratePageAsync(new EnumerationQuery(), new ScopedEnumerationFilter(), new GuardEventCriteria { Guard = GuardEnum.FanOutWidth })).TotalRecords);
             AssertEqual(0L, (await rig.Tasks.EnumerateAsync(rig.Fx.Admin, new EnumerationQuery())).TotalRecords);
             AssertEqual(GuardActionEnum.Refuse, GuardDecisionTable.For(GuardEnum.FanOutWidth).Action);
+        }
+
+        private static async Task HopAsync(Rig rig)
+        {
+            Turn last = await rig.Db.Turns.CreateAsync(new Turn { TenantId = EmployeeFixture.TenantA, EmployeeId = rig.Fx.Vp.Id, ConversationId = "cnv_hops", Hop = rig.Settings.Guards.HopLimit.Limit });
+            AuthContext run = rig.Fx.RunOf(rig.Fx.Vp);
+            run.TurnId = last.Id;
+            GuardTrippedException? tripped = null;
+            try
+            {
+                await rig.Tasks.AssignAsync(run, new AssignWorkRequest { Employees = new List<string> { "Director", "Reviewer One" }, Kind = AgentTaskKindEnum.Question, Instructions = "q" });
+            }
+            catch (GuardTrippedException ex) { tripped = ex; }
+
+            AssertEqual(GuardEnum.HopLimit, tripped?.Guard);
+            AssertEqual(0, rig.Turns.Filed.Count, "nobody was asked");
+            AssertEqual(0L, (await rig.Tasks.EnumerateAsync(rig.Fx.Admin, new EnumerationQuery())).TotalRecords);
         }
 
         private static async Task RefusalAsync(Rig rig)
