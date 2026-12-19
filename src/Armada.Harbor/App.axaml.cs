@@ -38,7 +38,7 @@ namespace Armada.Harbor
                     case HarborLinkStateEnum.Connecting: return HarborText.T("Connecting to {{server}}...", "server", server);
                     case HarborLinkStateEnum.Disconnected: return HarborText.T("Disconnected from {{server}} (retrying)", "server", server);
                     case HarborLinkStateEnum.Error: return HarborText.T("Cannot reach {{server}} (retrying)", "server", server);
-                    case HarborLinkStateEnum.Refused: return Armada.Core.Harbor.HarborRefusalText.Tray(server, _Window.RefusalReason);
+                    case HarborLinkStateEnum.Refused: return HarborText.Say(Armada.Core.Harbor.HarborRefusalText.TrayMessage(server, _Window.RefusalReason));
                     default: return HarborText.T("Not connected");
                 }
             }
@@ -671,7 +671,7 @@ namespace Armada.Harbor
             IClipboard? clipboard = (ActiveWindow() ?? _Window)?.Clipboard;
             if (clipboard == null)
             {
-                ShowFailure(HarborText.T("Could not copy the {{what}}: {{error}}", "what", HarborText.T(what), "error", HarborText.T("no clipboard is available")));
+                ShowFailure(HarborText.T("Could not copy the {{what}}: {{error}}", "what", HarborText.T(what), "error", HarborText.T("no clipboard is available")), HarborText.English("Could not copy the {{what}}: {{error}}", "what", what, "error", "no clipboard is available"));
                 return;
             }
 
@@ -682,7 +682,7 @@ namespace Armada.Harbor
             }
             catch (Exception ex)
             {
-                ShowFailure(HarborText.T("Could not copy the {{what}}: {{error}}", "what", HarborText.T(what), "error", ex.Message));
+                ShowFailure(HarborText.T("Could not copy the {{what}}: {{error}}", "what", HarborText.T(what), "error", ex.Message), HarborText.English("Could not copy the {{what}}: {{error}}", "what", what, "error", ex.Message));
             }
         }
 
@@ -690,12 +690,13 @@ namespace Armada.Harbor
         private void Report(bool succeeded, string sentence, string? error)
         {
             if (succeeded) return;
-            ShowFailure(HarborText.T(sentence, "error", error ?? HarborText.T("unknown error")));
+            ShowFailure(HarborText.T(sentence, "error", error ?? HarborText.T("unknown error")), HarborText.English(sentence, "error", error ?? "unknown error"));
         }
 
-        private void ShowFailure(string message)
+        // The Activity log is a record and stays English, as the event logs of the TUI and the dashboard do.
+        private void ShowFailure(string message, string english)
         {
-            _Window?.ReportActivity(message);
+            _Window?.ReportActivity(english);
             // Seen even when the command came from the tray with every window closed.
             _ = HarborDialog.ShowMessageAsync(ActiveWindow(), "Armada Harbor", message);
         }

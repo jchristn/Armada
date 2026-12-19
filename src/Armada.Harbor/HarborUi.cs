@@ -55,6 +55,21 @@ namespace Armada.Harbor
         }
 
         /// <summary>
+        /// A state or enum name from the Admiral (such as <c>InProgress</c> or <c>healthy</c>) in the active language: the
+        /// catalog's word for the name when it has one, as the TUI draws an enum value, else its words translated.
+        /// </summary>
+        /// <param name="state">State name.</param>
+        /// <returns>Label.</returns>
+        /// <exception cref="ArgumentNullException">state is null.</exception>
+        public static string StateLabel(string state)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            string translated = HarborText.T(state);
+            if (!String.Equals(translated, state, StringComparison.Ordinal)) return translated;
+            return HarborText.T(StateWords(state));
+        }
+
+        /// <summary>
         /// A grid with a fixed label column and a stretching value column.
         /// </summary>
         /// <param name="labelWidth">Label column width.</param>

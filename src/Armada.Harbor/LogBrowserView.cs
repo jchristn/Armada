@@ -7,6 +7,7 @@ namespace Armada.Harbor
     using System.Threading.Tasks;
     using Armada.Client;
     using Armada.Core.Hosting;
+    using Armada.Core.Services.Localization;
     using Avalonia;
     using Avalonia.Automation;
     using Avalonia.Controls;
@@ -280,6 +281,7 @@ namespace Armada.Harbor
         {
             FillSeverities();
             if (_CurrentPath == null) ShowNothing(HarborText.T("Select a log on the left."));
+            RefreshSources();
             RefreshList();
         }
 
@@ -292,16 +294,23 @@ namespace Armada.Harbor
             RefreshList();
         }
 
+        private static string SourceLabel(LogSource source)
+        {
+            if (source.AdmiralCategory.HasValue) return HarborText.T(HarborMessages.AdmiralLogs, "category", HarborText.T(LogSourceCatalog.CategoryLabel(source.AdmiralCategory.Value)));
+            return HarborText.T(source.Label);
+        }
+
         private void RefreshSources()
         {
             // Harbor's own log and the jobs run here are always offered; the Admiral's groups only when it is local.
             List<LogSource> sources = LogSourceCatalog.Discover(_HarborLogs, _Session.Admiral);
-            string? selected = (_Category.SelectedItem as LogSource)?.Label;
+            foreach (LogSource source in sources) source.Label = SourceLabel(source);
+            LogSource? selected = _Category.SelectedItem as LogSource;
             _UpdatingSources = true;
             try
             {
                 _Category.ItemsSource = sources;
-                LogSource? again = sources.FirstOrDefault(source => source.Label == selected);
+                LogSource? again = selected == null ? null : sources.FirstOrDefault(source => source.Kind == selected.Kind && source.AdmiralCategory == selected.AdmiralCategory);
                 _Category.SelectedItem = again ?? sources[0];
             }
             finally

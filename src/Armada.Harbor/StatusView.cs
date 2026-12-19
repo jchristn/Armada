@@ -200,7 +200,7 @@ namespace Armada.Harbor
                 case HarborLinkStateEnum.Connecting: return HarborText.T("Connecting");
                 case HarborLinkStateEnum.Error: return HarborText.T("Error (retrying)");
                 case HarborLinkStateEnum.Disconnected: return HarborText.T("Disconnected (retrying)");
-                case HarborLinkStateEnum.Refused: return HarborRefusalText.Status(refusal);
+                case HarborLinkStateEnum.Refused: return HarborText.Say(HarborRefusalText.StatusMessage(refusal));
                 default: return HarborText.T("Disconnected");
             }
         }
@@ -235,7 +235,7 @@ namespace Armada.Harbor
                         return;
                     }
 
-                    _HealthValue.Text = String.IsNullOrEmpty(health?.Status) ? HarborText.T("Unknown") : HarborUi.StateWords(health.Status);
+                    _HealthValue.Text = String.IsNullOrEmpty(health?.Status) ? HarborText.T("Unknown") : HarborUi.StateLabel(health.Status);
                     _VersionValue.Text = health?.Version ?? "-";
                     _UptimeValue.Text = health?.Uptime == null ? "-" : !health.StartUtc.HasValue ? health.Uptime
                         : HarborText.T("{{uptime}}  (since {{time}})", "uptime", health.Uptime, "time", HarborUi.LocalTime(health.StartUtc.Value));
@@ -249,7 +249,7 @@ namespace Armada.Harbor
                             "total", HarborText.Number(status.TotalCaptains), "working", HarborText.Number(status.WorkingCaptains), "idle", HarborText.Number(status.IdleCaptains), "stalled", HarborText.Number(status.StalledCaptains));
                         _MissionsValue.Text = status.MissionsByStatus == null || status.MissionsByStatus.Count == 0
                             ? HarborText.T("None")
-                            : String.Join(", ", status.MissionsByStatus.Where(p => p.Value > 0).Select(p => HarborText.T("{{status}} {{count}}", "status", HarborUi.StateWords(p.Key), "count", HarborText.Number(p.Value))));
+                            : String.Join(", ", status.MissionsByStatus.Where(p => p.Value > 0).Select(p => HarborText.T("{{status}} {{count}}", "status", HarborUi.StateLabel(p.Key), "count", HarborText.Number(p.Value))));
                         _VoyagesValue.Text = HarborText.Number(status.ActiveVoyages);
                     }
                     catch (ArmadaApiException ex)

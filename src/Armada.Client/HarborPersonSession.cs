@@ -7,6 +7,7 @@ namespace Armada.Client
     using System.Threading.Tasks;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Localization;
 
     /// <summary>
     /// The person at this computer, signed in to the linked Admiral for the acts a Harbor credential may not do: changing
@@ -44,7 +45,6 @@ namespace Armada.Client
 
         #region Private-Members
 
-        private const string _Failed = "Sign-in failed. Check the email and password, or the code.";
         private const int _TimeoutMs = 60000;
         private const int _PageSize = 500;
         private readonly Func<string?> _BaseUrl;
@@ -102,13 +102,13 @@ namespace Armada.Client
         /// </summary>
         /// <param name="request">Email, tenant and password, or a one-time code. The client is filled in.</param>
         /// <param name="token">Cancellation token.</param>
-        /// <returns>Null when signed in, else why not, in words for the person.</returns>
+        /// <returns>Null when signed in, else why not, as a message the Harbor app words in its language.</returns>
         /// <exception cref="ArgumentNullException">request is null.</exception>
-        public async Task<string?> SignInAsync(AuthenticateRequest request, CancellationToken token = default)
+        public async Task<ServerMessage?> SignInAsync(AuthenticateRequest request, CancellationToken token = default)
         {
             if (request == null) throw new ArgumentNullException(nameof(request));
             string? baseUrl = _BaseUrl();
-            if (baseUrl == null) return "The Admiral address in General is not a ws:// or wss:// address; fix it there first.";
+            if (baseUrl == null) return new ServerMessage(HarborMessages.SignInBadAddress);
             request.Client = CredentialClientEnum.Harbor;
             if (String.IsNullOrEmpty(request.Locale)) request.Locale = AcceptLanguage;
             ArmadaClientOptions options = NewOptions(baseUrl);
@@ -117,11 +117,11 @@ namespace Armada.Client
                 using (ArmadaClient client = new ArmadaClient(options, _Handler))
                 {
                     AuthenticateResult? result = await client.Auth.AuthenticateAsync(request, token).ConfigureAwait(false);
-                    if (result == null || !result.Success || String.IsNullOrEmpty(result.Token)) return _Failed;
-                    if (result.PasswordChangeRequired) return "This account has no password yet. Sign in to the dashboard with a one-time code and choose one first.";
+                    if (result == null || !result.Success || String.IsNullOrEmpty(result.Token)) return new ServerMessage(HarborMessages.SignInFailed);
+                    if (result.PasswordChangeRequired) return new ServerMessage(HarborMessages.SignInNoPassword);
                     options.Token = result.Token;
                     WhoAmIResult? me = await client.Auth.WhoamiAsync(token).ConfigureAwait(false);
-                    if (me?.User == null) return _Failed;
+                    if (me?.User == null) return new ServerMessage(HarborMessages.SignInFailed);
                     options.AskPassword = _AskPassword;
                     Email = me.User.Email;
                     _Options = options;
@@ -129,12 +129,12 @@ namespace Armada.Client
             }
             catch (ArmadaContractMismatchException mismatch)
             {
-                return mismatch.Message;
+                return new ServerMessage(HarborMessages.ContractMismatch, "detail", mismatch.Message);
             }
             catch (ArmadaApiException ex)
             {
-                if (ex.StatusCode == 429) return "Too many failed sign-in attempts. Wait a few minutes and try again.";
-                return ex.StatusCode == 0 ? "Could not reach the Admiral at " + baseUrl + "." : _Failed;
+                if (ex.StatusCode == 429) return new ServerMessage(HarborMessages.SignInTooMany);
+                return ex.StatusCode == 0 ? new ServerMessage(HarborMessages.Unreachable, "address", baseUrl) : new ServerMessage(HarborMessages.SignInFailed);
             }
 
             Changed?.Invoke(this, EventArgs.Empty);
@@ -178,17 +178,17 @@ namespace Armada.Client
             if (String.IsNullOrWhiteSpace(harborId)) throw new ArgumentNullException(nameof(harborId));
             using (ArmadaClient? client = CreateClient())
             {
-                if (client == null) return HarborPairing.Failed("Sign in to the Admiral first.");
+                if (client == null) return HarborPairing.Failed(new ServerMessage(HarborMessages.SignInFirst));
                 try
                 {
                     Credential? created = await client.Credentials.CreateHarborAsync(new CredentialIssueRequest { HarborId = harborId.Trim(), Name = name }, token).ConfigureAwait(false);
-                    return String.IsNullOrEmpty(created?.BearerToken) ? HarborPairing.Failed("The Admiral returned no credential.") : HarborPairing.Paired(created.BearerToken);
+                    return String.IsNullOrEmpty(created?.BearerToken) ? HarborPairing.Failed(new ServerMessage(HarborMessages.NoCredential)) : HarborPairing.Paired(created.BearerToken);
                 }
                 catch (ArmadaApiException ex)
                 {
-                    if (ex.StatusCode == 0) return HarborPairing.Failed("Could not reach the Admiral at " + client.BaseUrl + ".");
-                    if (ex.StatusCode == 401) return HarborPairing.Failed("The session has ended. Sign in again.");
-                    return HarborPairing.Failed("The Admiral did not pair this Harbor: " + ex.Message);
+                    if (ex.StatusCode == 0) return HarborPairing.Failed(new ServerMessage(HarborMessages.Unreachable, "address", client.BaseUrl));
+                    if (ex.StatusCode == 401) return HarborPairing.Failed(new ServerMessage(HarborMessages.SessionEnded));
+                    return HarborPairing.Failed(new ServerMessage(HarborMessages.PairRefused, "error", ex.Message));
                 }
             }
         }
@@ -198,15 +198,15 @@ namespace Armada.Client
         /// </summary>
         /// <param name="harborId">This Harbor's ID.</param>
         /// <param name="token">Cancellation token.</param>
-        /// <returns>Null when none is left, also when there was none; else why not, in words for the person.</returns>
+        /// <returns>Null when none is left, also when there was none; else why not, as a message the Harbor app words in its language.</returns>
         /// <exception cref="ArgumentNullException">harborId is empty.</exception>
-        public async Task<string?> UnpairAsync(string harborId, CancellationToken token = default)
+        public async Task<ServerMessage?> UnpairAsync(string harborId, CancellationToken token = default)
         {
             if (String.IsNullOrWhiteSpace(harborId)) throw new ArgumentNullException(nameof(harborId));
             string scope = harborId.Trim();
             using (ArmadaClient? client = CreateClient())
             {
-                if (client == null) return "Sign in to the Admiral first.";
+                if (client == null) return new ServerMessage(HarborMessages.SignInFirst);
                 try
                 {
                     List<string> found = new List<string>();
@@ -238,9 +238,9 @@ namespace Armada.Client
                 }
                 catch (ArmadaApiException ex)
                 {
-                    if (ex.StatusCode == 0) return "Could not reach the Admiral at " + client.BaseUrl + ".";
-                    if (ex.StatusCode == 401) return "The session has ended. Sign in again.";
-                    return "The Admiral did not revoke this Harbor's credential: " + ex.Message;
+                    if (ex.StatusCode == 0) return new ServerMessage(HarborMessages.Unreachable, "address", client.BaseUrl);
+                    if (ex.StatusCode == 401) return new ServerMessage(HarborMessages.SessionEnded);
+                    return new ServerMessage(HarborMessages.RevokeRefused, "error", ex.Message);
                 }
             }
         }

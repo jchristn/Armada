@@ -2,6 +2,7 @@ namespace Armada.Core.Hosting
 {
     using System;
     using System.Collections.Generic;
+    using Armada.Core.Services.Localization;
 
     /// <summary>
     /// Which logs Harbor can show, and their files. Harbor's own log and the logs of jobs run on Harbor's machine are
@@ -35,7 +36,7 @@ namespace Armada.Core.Hosting
                     {
                         Kind = LogSourceEnum.Admiral,
                         AdmiralCategory = category,
-                        Label = "Admiral: " + CategoryLabel(category),
+                        Label = new ServerMessage(HarborMessages.AdmiralLogs, "category", CategoryLabel(category)).Text,
                         Directory = logs.DirectoryFor(category)
                     });
                 }

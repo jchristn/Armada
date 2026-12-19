@@ -258,14 +258,14 @@ namespace Armada.Harbor
                             delay = reconnect.AfterRefusal();
                             OnRefusal?.Invoke(client.RefusalReason);
                             OnLinkState?.Invoke(HarborLinkStateEnum.Refused);
-                            OnDetail?.Invoke(HarborRefusalText.Detail(client.RefusalReason, delay));
+                            OnDetail?.Invoke(HarborText.Say(HarborRefusalText.DetailMessage(client.RefusalReason, delay), "delay", HarborText.Say(HarborReconnectPolicy.DescribeMessage(delay))));
                             Info("Link refused; retrying in " + HarborReconnectPolicy.Describe(delay), HarborLogCategoryEnum.Link, HarborLogOutcomeEnum.Failed);
                         }
                         else
                         {
                             delay = reconnect.AfterDrop();
                             OnLinkState?.Invoke(HarborLinkStateEnum.Disconnected);
-                            OnDetail?.Invoke(HarborText.T("The connection to the Admiral closed. Trying again in {{delay}}.", "delay", HarborReconnectPolicy.Describe(delay)));
+                            OnDetail?.Invoke(HarborText.T("The connection to the Admiral closed. Trying again in {{delay}}.", "delay", HarborText.Say(HarborReconnectPolicy.DescribeMessage(delay))));
                             Info("Link closed; retrying in " + HarborReconnectPolicy.Describe(delay), HarborLogCategoryEnum.Link, HarborLogOutcomeEnum.Failed);
                         }
                     }
@@ -365,7 +365,7 @@ namespace Armada.Harbor
 
         private string DescribeConnectError(Exception ex, TimeSpan delay)
         {
-            string wait = HarborReconnectPolicy.Describe(delay);
+            string wait = HarborText.Say(HarborReconnectPolicy.DescribeMessage(delay));
             if (ex is WebSocketException || ex.InnerException is WebSocketException)
             {
                 return HarborText.T("Could not connect to the Admiral at {{address}}: {{error}} Check that the Admiral is running, and the Admiral address and access key in Settings. Trying again in {{delay}}.",

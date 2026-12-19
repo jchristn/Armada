@@ -5,6 +5,7 @@ namespace Armada.Harbor
     using System.Collections.Generic;
     using System.Diagnostics;
     using System.IO;
+    using System.Linq;
     using System.Net.WebSockets;
     using System.Threading;
     using System.Threading.Tasks;
@@ -101,6 +102,7 @@ namespace Armada.Harbor
         private readonly HarborLinkHost _Host;
         private string? _LastRuntimeSummary = null;
         private List<HarborCapability>? _LastRuntimes = null;
+        private HarborCapabilityReport? _LastCapabilities = null;
         private const string _UpdateHelpUrl = "https://github.com/jchristn/armada/blob/main/docs/HARBOR.md#installing-and-running-the-harbor-app";
         private readonly DispatcherTimer _JobsTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         // Entries logged from any thread wait here; the UI thread takes them in batches (DrainActivity).
@@ -476,6 +478,7 @@ namespace Armada.Harbor
             _LastRuntimes = runtimes;
             List<string> available = new List<string>();
             List<string> missing = new List<string>();
+            List<string> missingEnglish = new List<string>();
             List<string> details = new List<string>();
             foreach (HarborCapability runtime in runtimes)
             {
@@ -483,18 +486,26 @@ namespace Armada.Harbor
                 if (command == null) continue;
                 string name = Armada.Runtimes.Logins.RuntimeLoginLocalInventory.RuntimeNameOf(runtime.Name);
                 if (runtime.Available) available.Add(name);
-                else missing.Add(HarborText.T("{{name}} ({{command}})", "name", name, "command", command));
+                else
+                {
+                    missing.Add(HarborText.T("{{name}} ({{command}})", "name", name, "command", command));
+                    missingEnglish.Add(HarborText.English("{{name}} ({{command}})", "name", name, "command", command));
+                }
+
                 details.Add(HarborText.T("{{name}}: {{detail}}", "name", name, "detail", runtime.Detail ?? (runtime.Available ? HarborText.T("found") : HarborText.T("not found"))));
             }
 
             string summary = HarborText.T("Agents this computer can run: {{agents}}.", "agents", available.Count > 0 ? String.Join(", ", available) : HarborText.T("none"));
             if (missing.Count > 0) summary = HarborText.T("{{summary}} Not found on PATH: {{missing}}.", "summary", summary, "missing", String.Join(", ", missing));
+            // The Activity log is a record and stays English, as the event logs of the TUI and the dashboard do.
+            string record = HarborText.English("Agents this computer can run: {{agents}}.", "agents", available.Count > 0 ? String.Join(", ", available) : "none");
+            if (missing.Count > 0) record = HarborText.English("{{summary}} Not found on PATH: {{missing}}.", "summary", record, "missing", String.Join(", ", missingEnglish));
             details.Add(HarborText.T("PATH: {{path}}", "path", Environment.GetEnvironmentVariable("PATH") ?? String.Empty));
             string tip = String.Join(Environment.NewLine, details);
-            if (!String.Equals(summary, _LastRuntimeSummary, StringComparison.Ordinal))
+            if (!String.Equals(record, _LastRuntimeSummary, StringComparison.Ordinal))
             {
-                _LastRuntimeSummary = summary;
-                AppendInfo(summary, HarborLogCategoryEnum.General, missing.Count > 0 ? HarborLogOutcomeEnum.Failed : HarborLogOutcomeEnum.Ok);
+                _LastRuntimeSummary = record;
+                AppendInfo(record, HarborLogCategoryEnum.General, missing.Count > 0 ? HarborLogOutcomeEnum.Failed : HarborLogOutcomeEnum.Ok);
             }
 
             Dispatcher.UIThread.Post(() =>
@@ -506,11 +517,14 @@ namespace Armada.Harbor
 
         private void ShowCapabilities(HarborCapabilityReport report)
         {
-            string? prompt = report.UpdatePrompt;
-            string tip = String.Join(Environment.NewLine, report.Details);
+            _LastCapabilities = report;
             Dispatcher.UIThread.Post(() =>
             {
-                CapabilitiesText.Text = report.Summary;
+                // Worded on the UI thread, in the language that is active now.
+                string? prompt = report.UpdatePromptMessage == null ? null
+                    : HarborText.Say(report.UpdatePromptMessage, "features", String.Join(", ", report.Missing.Select(flag => HarborText.T(HarborCapabilityCatalog.Describe(flag)))));
+                string tip = String.Join(Environment.NewLine, report.DetailMessages.Select(line => HarborText.Say(line, "feature", HarborText.T(line.Params["feature"]))));
+                CapabilitiesText.Text = HarborText.Say(report.SummaryMessage);
                 CapabilitiesText.IsVisible = true;
                 ToolTip.SetTip(CapabilitiesText, tip);
                 UpdateText.Text = prompt ?? String.Empty;
@@ -618,6 +632,7 @@ namespace Armada.Harbor
             UpdateConnectButton();
             RefreshJobs();
             if (_LastRuntimes != null) ShowRuntimes(_LastRuntimes);
+            if (_LastCapabilities != null) ShowCapabilities(_LastCapabilities);
             ShowDiscoveredContexts();
         }
 

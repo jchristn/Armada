@@ -10,6 +10,7 @@ namespace Armada.Harbor
     using System.Text.Json;
     using Armada.Client.Localization;
     using Armada.Client.Models;
+    using Armada.Core.Services.Localization;
     using Avalonia;
     using Avalonia.Automation;
     using Avalonia.Controls;
@@ -78,6 +79,7 @@ namespace Armada.Harbor
         private const string _Resource = "Armada.Harbor.i18n.armada.json";
         private static readonly LocalizationService _Loc = new LocalizationService();
         private static readonly ConditionalWeakTable<AvaloniaObject, Dictionary<AvaloniaProperty, HarborTextSource>> _Sources = new ConditionalWeakTable<AvaloniaObject, Dictionary<AvaloniaProperty, HarborTextSource>>();
+        private static readonly HashSet<string> _Phrases = FixedPhrases();
         private static bool _Installed = false;
         private static bool _Writing = false;
 
@@ -159,6 +161,44 @@ namespace Armada.Harbor
             Dictionary<string, object?> args = new Dictionary<string, object?>(StringComparer.Ordinal);
             for (int i = 0; i < pairs.Length; i += 2) args[Convert.ToString(pairs[i], CultureInfo.InvariantCulture) ?? ""] = pairs[i + 1];
             return _Loc.T(text, args);
+        }
+
+        /// <summary>
+        /// Fill an English sentence with <c>{{name}}</c> placeholders without translating it, for records that stay
+        /// English (the Activity log and the log file).
+        /// </summary>
+        /// <param name="text">English text.</param>
+        /// <param name="pairs">Placeholder names and values, alternating.</param>
+        /// <returns>The English sentence.</returns>
+        /// <exception cref="ArgumentException">The pairs are not names and values.</exception>
+        public static string English(string text, params object?[] pairs)
+        {
+            if (pairs == null || pairs.Length % 2 != 0) throw new ArgumentException("Pass names and values in pairs.", nameof(pairs));
+            Dictionary<string, string> values = new Dictionary<string, string>(StringComparer.Ordinal);
+            for (int i = 0; i < pairs.Length; i += 2) values[Convert.ToString(pairs[i], CultureInfo.InvariantCulture) ?? ""] = Convert.ToString(pairs[i + 1], CultureInfo.InvariantCulture) ?? "";
+            return ServerMessage.Fill(text, values);
+        }
+
+        /// <summary>
+        /// Word a message that Core or the client built (<see cref="HarborMessages"/>) in the active language, as
+        /// <see cref="ServerWords"/> words a server message: the key is translated and the values are filled after. A value
+        /// that is itself a fixed Harbor phrase (such as "No reason was given.") is translated too; pass other worded values
+        /// (a delay, feature names) as overrides.
+        /// </summary>
+        /// <param name="message">Message, or null.</param>
+        /// <param name="overrides">Placeholder names and values that replace the message's own, alternating.</param>
+        /// <returns>The sentence in the active language, or an empty string for null.</returns>
+        /// <exception cref="ArgumentException">The overrides are not names and values.</exception>
+        public static string Say(ServerMessage? message, params object?[] overrides)
+        {
+            if (overrides == null || overrides.Length % 2 != 0) throw new ArgumentException("Pass names and values in pairs.", nameof(overrides));
+            if (message == null) return String.Empty;
+            Dictionary<string, string> values = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (KeyValuePair<string, string> pair in message.Params)
+                values[pair.Key] = _Phrases.Contains(pair.Value) ? _Loc.T(pair.Value) : pair.Value;
+            for (int i = 0; i < overrides.Length; i += 2)
+                values[Convert.ToString(overrides[i], CultureInfo.InvariantCulture) ?? ""] = Convert.ToString(overrides[i + 1], CultureInfo.CurrentCulture) ?? "";
+            return ServerWords.Say(_Loc, message.Key, values, message.Text);
         }
 
         /// <summary>
@@ -272,6 +312,14 @@ namespace Armada.Harbor
             {
                 _Writing = false;
             }
+        }
+
+        private static HashSet<string> FixedPhrases()
+        {
+            HashSet<string> phrases = new HashSet<string>(StringComparer.Ordinal);
+            foreach (FieldInfo field in typeof(HarborMessages).GetFields(BindingFlags.Public | BindingFlags.Static))
+                if (field.IsLiteral && field.GetRawConstantValue() is string text && !text.Contains("{{", StringComparison.Ordinal)) phrases.Add(text);
+            return phrases;
         }
 
         private static I18nCatalog? Load(string locale)

@@ -821,7 +821,7 @@ namespace Armada.Core.Services.Localization
                 [DeploymentApprovalLabel.TitleOnlyTemplate] = DeploymentApprovalLabel.TitleOnlyTemplate,
                 [DeploymentApprovalLabel.UnnamedText] = DeploymentApprovalLabel.UnnamedText
             };
-            foreach (Type list in new[] { typeof(ServerMessages), typeof(UpgradeMessages) })
+            foreach (Type list in new[] { typeof(ServerMessages), typeof(UpgradeMessages), typeof(HarborMessages) })
                 foreach (FieldInfo field in list.GetFields(BindingFlags.Public | BindingFlags.Static))
                     if (field.IsLiteral && field.GetRawConstantValue() is string template) templates[template] = template;
             foreach (string key in UsageSelectionText.Keys)

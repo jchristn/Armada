@@ -4,6 +4,7 @@ namespace Armada.Core.Harbor
     using System.Collections.Generic;
     using System.Globalization;
     using System.Linq;
+    using Armada.Core.Services.Localization;
 
     /// <summary>
     /// What the Harbor app's banner says while a freeze holds work on this computer (AG-9.19).
@@ -15,12 +16,28 @@ namespace Armada.Core.Harbor
         /// <summary>
         /// What is frozen.
         /// </summary>
-        public string Title { get; set; } = String.Empty;
+        public string Title
+        {
+            get { return TitleMessage?.Text ?? String.Empty; }
+        }
+
+        /// <summary>
+        /// <see cref="Title"/> as a message the Harbor app words in its language.
+        /// </summary>
+        public ServerMessage? TitleMessage { get; set; } = null;
 
         /// <summary>
         /// What that means for the work here.
         /// </summary>
-        public string Detail { get; set; } = String.Empty;
+        public string Detail
+        {
+            get { return DetailMessage?.Text ?? String.Empty; }
+        }
+
+        /// <summary>
+        /// <see cref="Detail"/> as a message the Harbor app words in its language.
+        /// </summary>
+        public ServerMessage? DetailMessage { get; set; } = null;
 
         /// <summary>
         /// The dashboard page that lists the freezes, or null without a dashboard address.
@@ -44,16 +61,21 @@ namespace Armada.Core.Harbor
             HarborFreezeNotice notice = new HarborFreezeNotice { DashboardLink = HarborRunningJobView.DashboardPage(dashboardUrl, "/server?tab=guards") };
             if (allWorkHeld)
             {
-                notice.Title = "All work is frozen";
-                notice.Detail = (jobs.Count == 0 ? "Nothing" : jobs.Count == 1 ? "The job running here finishes. Nothing" : "The " + Number(jobs.Count) + " jobs running here finish. Nothing")
-                    + " new starts on this computer until a person releases the freeze.";
+                notice.TitleMessage = new ServerMessage(HarborMessages.FreezeAll);
+                notice.DetailMessage = jobs.Count == 0 ? new ServerMessage(HarborMessages.FreezeAllNoJobs)
+                    : jobs.Count == 1 ? new ServerMessage(HarborMessages.FreezeAllOneJob)
+                    : new ServerMessage(HarborMessages.FreezeAllJobs, "count", Number(jobs.Count));
                 return notice;
             }
 
-            notice.Title = held.Count == jobs.Count ? (held.Count == 1 ? "The job running here is frozen" : "All " + Number(held.Count) + " jobs running here are frozen") : Number(held.Count) + " of " + Number(jobs.Count) + " jobs running here " + (held.Count == 1 ? "is" : "are") + " frozen";
+            if (held.Count == jobs.Count) notice.TitleMessage = held.Count == 1 ? new ServerMessage(HarborMessages.FreezeTheJob) : new ServerMessage(HarborMessages.FreezeEveryJob, "count", Number(held.Count));
+            else notice.TitleMessage = held.Count == 1 ? new ServerMessage(HarborMessages.FreezeOneOf, "total", Number(jobs.Count)) : new ServerMessage(HarborMessages.FreezeSomeOf, "held", Number(held.Count), "total", Number(jobs.Count));
             List<string> names = held.Select(j => j.Display?.EmployeeName?.Trim()).Where(n => !String.IsNullOrEmpty(n)).Select(n => n!).Distinct(StringComparer.Ordinal).ToList();
-            string who = names.Count == 0 ? String.Empty : "Work of " + String.Join(", ", names.Take(_MaxNames)) + (names.Count > _MaxNames ? " and " + Number(names.Count - _MaxNames) + " more" : String.Empty) + ". ";
-            notice.Detail = who + (held.Count == 1 ? "The run finishes" : "The runs finish") + ", and nothing follows until a person releases the freeze.";
+            bool one = held.Count == 1;
+            string shown = String.Join(", ", names.Take(_MaxNames));
+            if (names.Count == 0) notice.DetailMessage = new ServerMessage(one ? HarborMessages.FreezeRun : HarborMessages.FreezeRuns);
+            else if (names.Count <= _MaxNames) notice.DetailMessage = new ServerMessage(one ? HarborMessages.FreezeWhoRun : HarborMessages.FreezeWhoRuns, "names", shown);
+            else notice.DetailMessage = new ServerMessage(one ? HarborMessages.FreezeWhoMoreRun : HarborMessages.FreezeWhoMoreRuns, "names", shown, "more", Number(names.Count - _MaxNames));
             return notice;
         }
 

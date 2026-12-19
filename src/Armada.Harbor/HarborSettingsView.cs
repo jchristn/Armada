@@ -6,6 +6,7 @@ namespace Armada.Harbor
     using System.Threading.Tasks;
     using Armada.Client;
     using Armada.Core.Hosting;
+    using Armada.Core.Services.Localization;
     using Avalonia;
     using Avalonia.Automation;
     using Avalonia.Controls;
@@ -317,7 +318,7 @@ namespace Armada.Harbor
                 HarborPairing pairing = await _Session.Person.PairAsync(_Session.Settings.HarborId, _Session.Settings.Name).ConfigureAwait(true);
                 if (pairing.AccessKey == null)
                 {
-                    SetPairMessage(HarborText.T("Not paired. {{problem}}", "problem", pairing.Problem), true);
+                    SetPairMessage(HarborText.T("Not paired. {{problem}}", "problem", HarborText.Say(pairing.ProblemMessage)), true);
                     return;
                 }
 
@@ -366,7 +367,8 @@ namespace Armada.Harbor
                     return;
                 }
 
-                string? problem = await _Session.Person.UnpairAsync(_Session.Settings.HarborId).ConfigureAwait(true);
+                ServerMessage? unpaired = await _Session.Person.UnpairAsync(_Session.Settings.HarborId).ConfigureAwait(true);
+                string? problem = unpaired == null ? null : HarborText.Say(unpaired);
                 if (problem != null) await UnpairHereAsync(owner, problem).ConfigureAwait(true);
                 else if (ForgetCredential()) SetPairMessage("The Admiral revoked the credential. Pair again to connect.", false);
             }
