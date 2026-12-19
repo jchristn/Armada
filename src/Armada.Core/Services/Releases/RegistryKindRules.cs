@@ -171,19 +171,17 @@ namespace Armada.Core.Services.Releases
         /// <summary>
         /// How close a key is to its expiry: a notice from the last quarter of its life, and a decision in its last three days.
         /// </summary>
-        /// <param name="registry">Registry.</param>
+        /// <param name="expires">When the key expires, or null.</param>
+        /// <param name="issued">When it was made.</param>
         /// <param name="now">The time.</param>
         /// <returns>The window.</returns>
-        public static RegistryKeyWindowEnum KeyWindow(PackageRegistry registry, DateTime now)
+        public static RegistryKeyWindowEnum KeyWindow(DateTime? expires, DateTime issued, DateTime now)
         {
-            ArgumentNullException.ThrowIfNull(registry);
-            if (!registry.KeyExpiresUtc.HasValue) return RegistryKeyWindowEnum.None;
-            DateTime expires = registry.KeyExpiresUtc.Value;
-            if (expires <= now) return RegistryKeyWindowEnum.Expired;
-            TimeSpan left = expires - now;
+            if (!expires.HasValue) return RegistryKeyWindowEnum.None;
+            if (expires.Value <= now) return RegistryKeyWindowEnum.Expired;
+            TimeSpan left = expires.Value - now;
             if (left <= TimeSpan.FromDays(3)) return RegistryKeyWindowEnum.Decision;
-            DateTime issued = registry.KeyIssuedUtc ?? registry.CreatedUtc;
-            TimeSpan life = expires - issued;
+            TimeSpan life = expires.Value - issued;
             return life > TimeSpan.Zero && left <= life / 4 ? RegistryKeyWindowEnum.Notice : RegistryKeyWindowEnum.Fine;
         }
 
@@ -200,7 +198,7 @@ namespace Armada.Core.Services.Releases
             if (page == null || !Uri.TryCreate(registry.Url, UriKind.Absolute, out Uri? url) || url.IsFile) return null;
             string host = new Uri(page).Host;
             string domain = String.Join(".", host.Split('.').TakeLast(2));
-            bool same = url.Host.EndsWith(domain, StringComparison.OrdinalIgnoreCase);
+            bool same = url.Host.EndsWith(domain, StringComparison.OrdinalIgnoreCase) || registry.Kind == RegistryKindEnum.Oci && url.Host.EndsWith("docker.io", StringComparison.OrdinalIgnoreCase);
             return same || registry.Kind == RegistryKindEnum.VsCodeMarketplace ? page : null;
         }
 

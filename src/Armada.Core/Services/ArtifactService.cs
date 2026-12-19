@@ -432,7 +432,12 @@ namespace Armada.Core.Services
         /// that ran out on a large file would pass it unread. A window that still runs out is refused, under the rule's name
         /// with Timeout, so nothing is stored unscanned.
         /// </summary>
-        private string? FindSecret(string text)
+        /// <summary>
+        /// The first redaction rule that finds a secret in a text, or null when none does.
+        /// </summary>
+        /// <param name="text">Text.</param>
+        /// <returns>Name of the rule, or null.</returns>
+        public string? FindSecret(string text)
         {
             for (int start = 0; start < text.Length; start += _ScanWindow - _ScanOverlap)
             {

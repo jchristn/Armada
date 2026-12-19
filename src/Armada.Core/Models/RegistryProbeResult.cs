@@ -47,6 +47,11 @@ namespace Armada.Core.Models
         public bool? PackageExists { get; set; } = null;
 
         /// <summary>
+        /// Whether the registry says that it removed this version, where a removed version never returns.
+        /// </summary>
+        public bool RemovedForever { get; set; } = false;
+
+        /// <summary>
         /// Whether the answer needed the key.
         /// </summary>
         public bool UsedCredential { get; set; } = false;

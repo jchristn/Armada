@@ -178,7 +178,9 @@ namespace Armada.Core.Services.Releases
             {
                 RegistryProbeResult absent = Absent(result, true);
                 // npm keeps the time of a version that was unpublished, which is the only sign that its number is used up.
-                if (package.Time != null && package.Time.ContainsKey(result.Version)) result.Message = "The registry removed " + result.Package + " " + result.Version + ", and never lets that version be published again.";
+                if (package.Time == null || !package.Time.ContainsKey(result.Version)) return absent;
+                absent.RemovedForever = true;
+                absent.Message = "The registry removed " + result.Package + " " + result.Version + ", and never lets that version be published again.";
                 return absent;
             }
 

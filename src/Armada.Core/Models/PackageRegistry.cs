@@ -100,5 +100,10 @@ namespace Armada.Core.Models
         /// </summary>
         [CollectionBound(CollectionLimits.MaxConfigItems)]
         public List<RegistryPackage> Packages { get; set; } = new List<RegistryPackage>();
+
+        /// <summary>
+        /// How its key stands, filled when the registry is read. Null for a registry that takes pushes without a key.
+        /// </summary>
+        public RegistryKeyStatus? Key { get; set; } = null;
     }
 }

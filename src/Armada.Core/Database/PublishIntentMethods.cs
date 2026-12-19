@@ -71,14 +71,14 @@ namespace Armada.Core.Database
         /// <inheritdoc />
         public Task<bool> TryStartPushAsync(string id, string? missionId, CancellationToken token = default)
         {
-            return ChangeAsync("push_started_utc = @now, attempts = attempts + 1, mission_id = @mission_id", "state = 'Intent' AND claim_key IS NOT NULL AND push_started_utc IS NULL", id,
+            return ChangeAsync("push_started_utc = @now, attempts = attempts + 1, mission_id = @mission_id", "state IN ('Intent', 'Partial') AND claim_key IS NOT NULL AND push_started_utc IS NULL", id,
                 cmd => _Sql.Add(cmd, "@mission_id", missionId), token);
         }
 
         /// <inheritdoc />
         public Task<bool> TryClearPushAsync(string id, int attempts, CancellationToken token = default)
         {
-            return ChangeAsync("push_started_utc = NULL", "state = 'Intent' AND attempts = @attempts", id, cmd => _Sql.Add(cmd, "@attempts", attempts), token);
+            return ChangeAsync("push_started_utc = NULL", "state IN ('Intent', 'Partial') AND attempts = @attempts", id, cmd => _Sql.Add(cmd, "@attempts", attempts), token);
         }
 
         /// <inheritdoc />
