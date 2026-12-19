@@ -1,6 +1,6 @@
 # Data quality
 
-Two teams. Data Quality runs your checks every morning through the tool servers you grant it. When something is wrong it writes to the Data
+Two teams that keep your data right. Data Quality runs your checks every morning through the tool servers you grant it. When something is wrong it writes to the Data
 Platform Lead, whose engineer repairs the job that produces the data. You land the repair.
 
 Files: [manifest.yaml](manifest.yaml) is the organization, [scenario.json](scenario.json) is the example run Armada tests it with. [The walkthrough](../../../docs/walkthroughs/data-quality.md) shows the screens.
@@ -26,8 +26,8 @@ other, which the team connection allows; neither gives the other orders.
 
 ## Apply it
 
-It expects a fleet named Data with the repositories of your jobs and models. The first command below shows what would change and changes nothing. `--grant-authority` gives what the table above
-lists and asks for your password; leave it out, and each item waits on the checklist with its own command.
+It expects a fleet named Data with the repositories of your jobs and models. `--dry-run` shows what would change and changes nothing. `--grant-authority` gives what
+the table above lists and asks for your password; leave it out, and each item waits on the checklist with its own command.
 
 ```bash
 armada fleet add Data

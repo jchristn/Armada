@@ -48,8 +48,9 @@ need a signed-in person (below).
 | `ReadAcross` | Read about employees outside its own team | `Subtree` (required) |
 | `PostOutward` | Post where outsiders read ([PUBLISHING.md](PUBLISHING.md#outward-posts)). `RatePerHour` bounds the posts to a channel. Without `AfterUntrusted`, a run that read text from outside asks a person first | `Channel` (required) |
 
-`Publish`, `ConsultOutside` and `SetStandingOrders` are named already, but nothing in this
-version uses them, and a grant of one is refused. `UseToolServer` is held through the [tool servers](TOOL_SERVERS.md) an employee is
+`Publish` (scopes `Registry`, required, and `Vessel`) lets an employee publish approved releases ([PUBLISHING.md](PUBLISHING.md)),
+`ConsultOutside` (`RemoteEmployee`) ask a [remote employee](REMOTE_EMPLOYEES.md), and `SetStandingOrders` (no scope) change its own
+[standing orders](STANDING_ORDERS.md). `UseToolServer` is held through the [tool servers](TOOL_SERVERS.md) an employee is
 granted, and is shown with its other authority.
 
 A scope is a kind and a value. The value `*` means any, so a wide grant is written out: a kind with a required scope is

@@ -22,8 +22,8 @@ both, or when the other organization has no owner.
 
 ## Apply it
 
-It expects at least one other organization, for example [watcher](../watcher). The first command below shows what would change and changes nothing. `--grant-authority` gives what the table above
-lists and asks for your password; leave it out, and each item waits on the checklist with its own command.
+It expects at least one other organization, for example [watcher](../watcher). `--dry-run` shows what would change and changes nothing. `--grant-authority` gives what
+the table above lists and asks for your password; leave it out, and each item waits on the checklist with its own command.
 
 ```bash
 armada org apply examples/organizations/watcher/manifest.yaml --reason "Something to read"

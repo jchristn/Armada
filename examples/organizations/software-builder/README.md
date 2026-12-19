@@ -25,8 +25,8 @@ is private. It cannot land or publish.
 
 ## Apply it
 
-It expects a fleet named Projects, and an account where new repositories may be created. The first command below shows what would change and changes nothing. `--grant-authority` gives what the table above
-lists and asks for your password; leave it out, and each item waits on the checklist with its own command.
+It expects a fleet named Projects, and an account where new repositories may be created. `--dry-run` shows what would change and changes nothing. `--grant-authority` gives what
+the table above lists and asks for your password; leave it out, and each item waits on the checklist with its own command.
 
 ```bash
 armada fleet add Projects

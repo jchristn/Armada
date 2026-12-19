@@ -12,6 +12,7 @@ namespace Test.Shared.Infrastructure.Scenarios
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
 
     /// <summary>
     /// Plays the parts of a scenario: finds out which employee a launched captain runs for, and does what its next part says.
@@ -118,7 +119,8 @@ namespace Test.Shared.Infrastructure.Scenarios
                 bool wake = !run.IsMission && run.Prompt.Contains("armada_submit_wake_outcome", StringComparison.Ordinal);
                 if (part == null)
                 {
-                    if (run.IsMission || wake) throw new InvalidOperationException("the scenario has no part for this " + (wake ? "wake" : "mission") + (mission == null ? "" : " (" + mission.Title + ", " + mission.Status + ", earlier failure: " + mission.FailureReason + ")") + ": " + Tail(run.Prompt));
+                    if (run.IsMission || wake) throw new InvalidOperationException("the scenario has no part for this " + (wake ? "wake" : "mission") + (mission == null ? "" : " (" + mission.Title + ", " + mission.Status + ", before: "
+                        + String.Join("; ", (await _Database.Events.EnumerateByMissionAsync(mission.Id).ConfigureAwait(false)).OrderBy(e => e.CreatedUtc).Select(e => e.EventType + " " + e.Message)) + "; " + MissionNotes.Get(mission, MissionNoteKindEnum.OutputRepair) + ")") + ": " + Tail(run.Prompt));
                     run.Say("Noted.");
                     return;
                 }
@@ -137,10 +139,11 @@ namespace Test.Shared.Infrastructure.Scenarios
             }
         }
 
-        // A turn may ask who it is. A mission may not, and is found by its captain.
+        // A turn may ask who it is. A mission may not, and is found by its captain. The update of a repository that uses a release
+        // belongs to no employee.
         private async Task<string> WhoAsync(ScriptedCaptainRun run, Mission? mission)
         {
-            if (mission != null) return (await _Database.Employees.ReadAsync(mission.EmployeeId!).ConfigureAwait(false))!.Name;
+            if (mission != null) return mission.EmployeeId == null ? "Armada" : (await _Database.Employees.ReadAsync(mission.EmployeeId).ConfigureAwait(false))!.Name;
             ScriptedCaptainCall self = await run.CallAsync("whoami").ConfigureAwait(false);
             if (self.IsError) throw new InvalidOperationException("whoami: " + self.Text);
             return JsonHelper.Deserialize<EmployeeSelf>(self.Text).Employee.Name;

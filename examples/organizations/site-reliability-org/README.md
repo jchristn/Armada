@@ -27,8 +27,8 @@ It cannot deploy, land or turn off an alert. The On-call Engineer reaches no rep
 
 ## Apply it
 
-It expects a fleet named Production with the repositories of your services. The first command below shows what would change and changes nothing. `--grant-authority` gives what the table above
-lists and asks for your password; leave it out, and each item waits on the checklist with its own command.
+It expects a fleet named Production with the repositories of your services. `--dry-run` shows what would change and changes nothing. `--grant-authority` gives what
+the table above lists and asks for your password; leave it out, and each item waits on the checklist with its own command.
 
 ```bash
 armada fleet add Production

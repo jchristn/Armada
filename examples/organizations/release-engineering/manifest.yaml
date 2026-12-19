@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/jchristn/Armada/main/docs/schemas/organization-manifest.v1.schema.json
 #
-# A release desk: it says what is ready to ship, prepares and publishes what a person approved, and looks after the
-# repositories that use it. It holds no right to publish until you add a registry. See README.md.
+# A release desk: it says what is ready to ship, and the Publisher prepares and publishes what a person approved. It asks for
+# no authority, and nobody may publish until you add a registry and say so. See README.md.
 apiVersion: armada.organization/v1
 kind: Organization
 name: Release engineering
@@ -23,16 +23,8 @@ employees:
       - Warn two weeks before a registry key expires.
 
       ## Your limits
-      - You hold no key and publish nothing. Never ask anyone for the value of a key, and never repeat one you see.
+      - You hold no key and publish nothing. Armada opens the updates of the repositories that use a release; you do not. Never ask anyone for the value of a key, and never repeat one you see.
       - A refusal is an answer. Say what it would need and who can give it.
-    authority:
-      - kind: Dispatch
-        scopes: [{ kind: Fleet, value: Product }]
-        parallelLimit: 4
-        reason: Opens the updates of the repositories that use a release.
-      - kind: OpenPullRequest
-        scopes: [{ kind: Fleet, value: Product }]
-        reason: Puts those updates up for review.
     standingOrders:
       - title: What waits to ship
         objective: Know what has landed in the fleet Product and was not released, and which registry keys end soon.
@@ -51,23 +43,3 @@ employees:
     routing:
       captainPriorities:
         - runtime: ClaudeCode
-
-  - name: Release Checker
-    title: Release checker
-    manager: Release Desk
-    duties: [Judge]
-    routing:
-      captainPriorities:
-        - runtime: ClaudeCode
-          minimumTier: Standard
-
-  - name: Update Engineer
-    title: Update engineer
-    manager: Release Desk
-    duties: [Build]
-    instructions: |
-      You move a repository to a new version of something it uses.
-
-      - Change the version where the repository names it, then build and run the tests.
-      - Fix what the new version breaks when the fix is small and clear. Otherwise stop and say what broke, with the first error.
-      - Change nothing else, and never release anything.

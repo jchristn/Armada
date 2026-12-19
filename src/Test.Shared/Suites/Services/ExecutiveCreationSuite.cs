@@ -124,7 +124,7 @@ namespace Test.Shared.Suites.Services
             AssertEqual(ServerMessages.AuthorityPlaces, place.TextKey);
             AssertContains(fx.Vessel1.Name, place.Text);
             AssertTrue(preview.NotCovered.Contains(ServerMessages.AuthorityNotBypass), "what authority does not cover");
-            AssertFalse(preview.Lines.Single(l => l.Kind == AuthorityKindEnum.PostOutward).CanBeGranted, "not grantable yet");
+            AssertTrue(preview.Lines.Single(l => l.Kind == AuthorityKindEnum.PostOutward).CanBeGranted, "outside the starting point, and a person can grant it");
 
             Employee made = (await Service(fx).CreateAsync(fx.Admin, request)).Employee!;
             AuthorityPreview after = (await fx.Grants.PreviewAsync(fx.Admin, made.Id, null)).Value!;
@@ -246,7 +246,7 @@ namespace Test.Shared.Suites.Services
             return new TestCaseDescriptor(SuiteId, id, name, async ct =>
             {
                 using AuthorityFixture fixture = await AuthorityFixture.CreateAsync().ConfigureAwait(false);
-                foreach (string template in new[] { "executive.system", ExecutiveTemplateCatalog.VpOfProductPrompt })
+                foreach (string template in ExecutiveTemplateCatalog.All().Select(t => t.PromptTemplateName).Append("executive.system"))
                     await fixture.Db.PromptTemplates.CreateAsync(new PromptTemplate(template, "Talk to people.") { TenantId = EmployeeFixture.TenantA }).ConfigureAwait(false);
                 await body(fixture).ConfigureAwait(false);
             }, tags: new List<string> { tag, TestTags.Database });

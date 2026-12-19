@@ -23,8 +23,8 @@ It cannot post. It holds no `PostOutward`, so each reply is a card that shows th
 
 ## Apply it
 
-It expects the repository whose issues it answers. The first command below shows what would change and changes nothing. `--grant-authority` gives what the table above
-lists and asks for your password; leave it out, and each item waits on the checklist with its own command.
+It expects the repository whose issues it answers. `--dry-run` shows what would change and changes nothing. `--grant-authority` gives what
+the table above lists and asks for your password; leave it out, and each item waits on the checklist with its own command.
 
 ```bash
 armada fleet add Support

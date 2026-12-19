@@ -34,6 +34,7 @@ namespace Test.Shared.Suites.Services
                 Case("org_chart_health", "The org chart shows the health of each employee from its latest report and what was measured, as its desk does", TestTags.Positive, ChartHealthAsync),
                 Case("report_fields_checked", "A report needs a title, keeps to its limits, and its metrics are the employee's own", TestTags.Negative, ReportFieldsAsync),
                 Case("report_audience", "A Manager report is read by the manager, a Chain report by every manager above, and neither by a peer", TestTags.Positive, AudienceAsync),
+                Case("report_read_across", "ReadAcross reads the reports of the teams it names, and one for an owner only when both organizations have that owner", TestTags.Positive, AcrossAsync),
                 Case("brief_by_root_only", "Only a root executive files a brief; it is for the owner, in the owner's language, opened with counted figures", TestTags.Positive, BriefAsync),
                 Case("unhealthy_is_announced", "An Unhealthy report raises report.unhealthy and a brief raises brief.filed", TestTags.Positive, AnnouncedAsync),
                 Case("person_lists", "A tenant admin lists every report; a person who may not talk to the executive lists none; a run lists what it may read", TestTags.Negative, ListsAsync)
@@ -170,6 +171,33 @@ namespace Test.Shared.Suites.Services
             Report root = await rig.Reports.FileAsync(rig.Fx.Vp, new ReportFiling { Title = "from the top" }, null, null);
             AssertEqual(ReportAudienceEnum.Owner, root.Audience, "a root reports to its owner");
             AssertFalse(await rig.Reports.CanEmployeeReadAsync(rig.Fx.Director, root), "not below");
+        }
+
+        private static async Task AcrossAsync(Rig rig)
+        {
+            rig.Reports.Authority = rig.Fx.Authority;
+            Employee vp = await rig.OfficeAsync();
+            Employee reader = rig.Fx.Other;
+            reader.OwnerUserId = "usr_somebody_else";
+            await rig.Fx.Db.Employees.UpdateAsync(reader, null, null);
+            Report inside = await rig.Reports.FileAsync(rig.Fx.Builder, new ReportFiling { Title = "inside" }, null, null);
+            Report owner = await rig.Reports.FileAsync(vp, new ReportFiling { Title = "for the owner" }, null, null);
+            AssertFalse(await rig.Reports.CanEmployeeReadAsync(reader, inside), "not without the authority");
+            AuthorityItem item = await rig.Fx.GrantAsync(reader, AuthorityKindEnum.ReadAcross, null, new AuthorityScope(AuthorityScopeKindEnum.Subtree, rig.Fx.Director.Id));
+            AssertTrue(await rig.Reports.CanEmployeeReadAsync(reader, inside), "the team it names");
+            AssertFalse(await rig.Reports.CanEmployeeReadAsync(reader, owner), "nothing above that team");
+            AssertEqual("inside", String.Join(",", (await rig.Reports.EnumerateForEmployeeAsync(reader, new ReportEnumerateRequest())).Objects.Select(r => r.Title)));
+            AssertEqual(EmployeeWriteStatusEnum.Ok, (await rig.Fx.Grants.RevokeAsync(rig.Fx.Grantor, reader.Id, item.Id)).Status);
+            AssertFalse(await rig.Reports.CanEmployeeReadAsync(reader, inside), "not after it was revoked");
+
+            await rig.Fx.GrantAsync(reader, AuthorityKindEnum.ReadAcross, null, new AuthorityScope(AuthorityScopeKindEnum.Subtree, AuthorityScope.Any));
+            AssertFalse(await rig.Reports.CanEmployeeReadAsync(reader, owner), "another person's report");
+            AssertEqual("inside", String.Join(",", (await rig.Reports.EnumerateForEmployeeAsync(reader, new ReportEnumerateRequest())).Objects.Select(r => r.Title)));
+            Employee owned = (await rig.Fx.Db.Employees.ReadAsync(reader.Id))!;
+            owned.OwnerUserId = vp.OwnerUserId;
+            await rig.Fx.Db.Employees.UpdateAsync(owned, null, null);
+            AssertTrue(await rig.Reports.CanEmployeeReadAsync(owned, owner), "the same owner");
+            AssertEqual(2, (await rig.Reports.EnumerateForEmployeeAsync(owned, new ReportEnumerateRequest())).Objects.Count);
         }
 
         private static async Task BriefAsync(Rig rig)

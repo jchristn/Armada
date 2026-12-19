@@ -22,8 +22,8 @@ It cannot read or change your repositories, and it publishes nothing.
 
 ## Apply it
 
-It expects nothing else. The first command below shows what would change and changes nothing. `--grant-authority` gives what the table above
-lists and asks for your password; leave it out, and each item waits on the checklist with its own command.
+It expects nothing else. `--dry-run` shows what would change and changes nothing. `--grant-authority` gives what
+the table above lists and asks for your password; leave it out, and each item waits on the checklist with its own command.
 
 ```bash
 armada org apply examples/organizations/research-team/manifest.yaml --dry-run

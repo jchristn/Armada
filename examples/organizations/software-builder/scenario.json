@@ -57,7 +57,7 @@
           "who": "Slice Tester",
           "do": [
             {"commit": "tests/sheet.txt", "content": "three photos, one page\n"},
-            {"call": "armada_submit_result", "with": {"status": "complete", "summary": "A folder with three photos gives one page with three."}},
+            {"call": "armada_submit_result", "with": {"status": "complete", "summary": "A folder with three photos gives one page with three.", "sections": [{"heading": "Coverage Added", "body": "A folder with three photos."}, {"heading": "Negative Paths", "body": "An empty folder writes no page."}, {"heading": "Residual Risks", "body": "None."}]}},
             {"say": "Done."}
           ]
         },

@@ -134,11 +134,14 @@ armada executive create "Product" --start dispatch --vessel my-app --dry-run
 | Choice | Meaning |
 |---|---|
 | Name, title, description | Only the name is required |
-| Template | `VpOfProduct`, which looks after one product: decides what to work on next, turns it into missions, follows them and reports back. Without one, a blank executive with the built-in instructions |
+| Template | `VpOfProduct`, `ReleaseDesk`, `Watcher`, `ResearchLead`, `SupportDesk`, `SiteReliability` or `ChiefOfStaff`. Each sets the title, the description and the instructions. Without one, a blank executive with the built-in instructions |
 | Owner | The person it answers to: you, unless an admin names somebody else |
 | Captains | The captains it may use, in order. Empty means any |
 | Starting point | `ask-first` (nothing without asking, the default), `dispatch` (start work and choose its pipeline and captains), `run-a-team` (also hire, change and retire employees below it, up to 5 unless `--headcount` says otherwise), `ship` (also open pull requests, or merge with `--ship-by merge`) |
 | Reach | Where it may work: `--fleet`, `--vessel`, or `--anywhere`. Needed by every starting point but `ask-first` |
+
+A template is the executive alone. To get its team, its standing orders and what it asks to do as well, apply its manifest from
+[examples/organizations](../examples/organizations/README.md).
 
 Nothing is granted by default, and a template carries no authority. Creating an executive is a person's act, and giving it
 authority needs your password again, from every client. You can only give it what you could do yourself.

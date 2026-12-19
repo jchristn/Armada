@@ -93,6 +93,7 @@ change the table, not the page. With `--check` the script fails when a file has 
 | Migration guides of earlier releases | `docs/SDK_MIGRATION_1.5.md`, `docs/SDK_MIGRATION_1.6.md` | No change. History: a record of work already done. It keeps the words of its time. |
 | Migration guide of this release | `docs/SDK_MIGRATION_2.0.md` | AG-1.23 |
 | Results and validation records | `docs/HYBRID_DEVELOPMENT_RESULTS.md`, `docs/SIMULATED_USER_TESTING_RESULTS_1.0.md`, `docs/captain-usage-plan/`, `docs/concurrency/` and 3 more | No change. History: a record of work already done. It keeps the words of its time. |
+| Walkthroughs, one for each reference organization | `docs/walkthroughs/` | AG-10.7 |
 | TUI screens shown in the docs | `docs/tui-screens/` | AG-12.9 |
 | This inventory | `docs/RELEASE_INVENTORY_2.0.md` | No change. Generated. |
 

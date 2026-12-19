@@ -21,7 +21,7 @@ It starts no missions, writes to nobody else and changes nothing outside its own
 
 ## Apply it
 
-It expects nothing else. The first command below shows what would change and changes nothing.
+It expects nothing else. `--dry-run` shows what would change and changes nothing.
 
 ```bash
 armada org apply examples/organizations/watcher/manifest.yaml --dry-run

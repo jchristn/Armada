@@ -12,8 +12,10 @@ A remote employee is not written either, because its agent's address and credent
 the export's notes name each one to add again ([REMOTE_EMPLOYEES.md](REMOTE_EMPLOYEES.md)).
 
 The JSON Schema is [docs/schemas/organization-manifest.v1.schema.json](schemas/organization-manifest.v1.schema.json).
-An exported file starts with a `yaml-language-server` comment that points editors at it. A complete example is
-[examples/organizations/platform-team.yaml](../examples/organizations/platform-team.yaml).
+An exported file starts with a `yaml-language-server` comment that points editors at it. A small example is
+[examples/organizations/platform-team.yaml](../examples/organizations/platform-team.yaml), and
+[examples/organizations](../examples/organizations/README.md) holds whole organizations to apply or to copy from, each with what it may do
+and what you do after applying it. [The walkthroughs](walkthroughs/README.md) show them at work.
 
 ## A first manifest
 
@@ -80,10 +82,10 @@ Each employee:
 | `shared` | `true` when every manager may give it work. |
 | `retired` | `true` retires the employee. |
 | `duties` | `General`, `Plan`, `Specify`, `Build`, `Test`, `Lint`, `ReviewUsability`, `Judge`, `Record`, `Manage`, `Converse`, `Research`, `Triage`, `Release`. |
-| `promptTemplate` | The prompt template it uses. Without one a new employee uses the template of its first duty. |
+| `promptTemplate` | The prompt template it uses. Without one a new employee uses the template of its first duty, or the one for Build when that duty has none. |
 | `instructions` | The text of its own prompt template. With no `promptTemplate` the template is `custom.<name>`. The templates that ship with Armada are never changed from a manifest. |
 | `routing` | `defaultCaptain`, `selectionStrategy`, `priorityAvailability`, `priorityExhaustion`, `captainPriorities`, `ladder`, `firstResponseTimeoutMs`, `stageBudgetMinutes`, `overrunAction`, as in [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md). A matcher has `captain`, `login`, `runtime`, `model`, `endpoint` and `minimumTier`. |
-| `authority` | What it asks to do without asking: `kind`, `scopes` (`kind` and `value`), `delegable`, `parallelLimit`, `headcountLimit`, `depthLimit`, `retuneLimit`, `retunePeriodHours`, `trialRequired`, `reason`. See [AUTHORITY.md](AUTHORITY.md). |
+| `authority` | What it asks to do without asking: `kind`, `scopes` (`kind` and `value`), `delegable`, `parallelLimit`, `headcountLimit`, `depthLimit`, `retuneLimit`, `retunePeriodHours`, `trialRequired`, `afterUntrusted`, `ratePerHour`, `reason`. See [AUTHORITY.md](AUTHORITY.md). |
 | `skills` | The skills attached to it, by name or id. The list replaces what is attached. See [SKILLS.md](SKILLS.md). |
 | `card` | What is written over its Agent Card: `description`, `documentationUrl`, `iconUrl`, `providerOrganization`, `providerUrl`, and `defaultInputModes` and `defaultOutputModes` comma-separated. The fields replace those written before; what is written over the card's skills stays. See [AGENT_CARDS.md](AGENT_CARDS.md). |
 | `handle` | The handle on its Agent Card. Set when the employee is hired; a handle does not change, so for an employee that exists it must be the one it has. |
@@ -115,9 +117,10 @@ Each employee:
   and no diff a person accepted: it uses `retune_employee`.
 - **Missing captains and logins.** A captain or login the Admiral does not have is left out of the routing, and the
   checklist says to add it. The employee runs on any captain its duties allow until then.
+- **Missing skills.** A skill the Admiral does not have goes on the checklist. Create it, then apply the file again to attach it.
 
 Every apply is recorded (`mfa_` id) with each step, what became of it and how to undo it, and ends with a setup
-checklist in the order to do it: captains, logins, executives, authority, and answers in Needs You.
+checklist in the order to do it: captains, logins, skills, executives, authority, and answers in Needs You.
 
 ## Revert
 

@@ -1,8 +1,8 @@
 # Release engineering
 
-A release desk. Each working day it tells you what has landed and was not released, and which keys end soon. You start a release and
-approve its number; the Publisher builds, the Release Checker verifies, and each package is published once. The repositories that use
-it then get their update for review.
+A release desk that tells you each working day what has landed and was not released, and which keys end soon. You start a release and
+approve its number; the Publisher builds, the Judge that comes with Armada verifies, and each package is published once. Armada
+then prepares the update of each repository that uses it and lands it the way that repository lands, for example as a pull request.
 
 Files: [manifest.yaml](manifest.yaml) is the organization, [scenario.json](scenario.json) is the example run Armada tests it with. [The walkthrough](../../../docs/walkthroughs/release-engineering.md) shows the screens.
 
@@ -12,30 +12,26 @@ Files: [manifest.yaml](manifest.yaml) is the organization, [scenario.json](scena
 |---|---|---|
 | Release Desk | Manage, Converse | Knows what waits to ship |
 | Publisher | Release | Prepares and publishes |
-| Release Checker | Judge | Verifies what will be published |
-| Update Engineer | Build | Moves other repositories to the new version |
 
 ## What it may do without asking you
 
 | Who | What |
 |---|---|
-| Release Desk | `Dispatch` on the fleet Product, at most 4 unfinished missions, for the updates |
-| Release Desk | `OpenPullRequest` on the fleet Product, for the same |
+| Release Desk | Nothing. It reads, files reports and drafts, which needs no authority |
 
 It never starts a release or approves a number. It cannot publish at all until you add a registry and grant it, per package.
 It never sees a key when the registry is brokered: Armada pushes.
 
 ## Apply it
 
-It expects a fleet named Product that holds the library and the repositories that use it. The first command below shows what would change and changes nothing. `--grant-authority` gives what the table above
-lists and asks for your password; leave it out, and each item waits on the checklist with its own command.
+It expects a fleet named Product that holds the library and the repositories that use it. `--dry-run` shows what would change and changes nothing.
 
 ```bash
 armada fleet add Product
 armada vessel add my-library https://github.com/OWNER/my-library.git --fleet Product
 armada vessel add my-app https://github.com/OWNER/my-app.git --fleet Product
 armada org apply examples/organizations/release-engineering/manifest.yaml --dry-run
-armada org apply examples/organizations/release-engineering/manifest.yaml --grant-authority --reason "Try Release engineering"
+armada org apply examples/organizations/release-engineering/manifest.yaml --reason "Try Release engineering"
 ```
 
 ## What you do after applying it, in order
@@ -62,7 +58,8 @@ armada org apply examples/organizations/release-engineering/manifest.yaml --gran
    armada release start my-library
    armada inbox
    ```
-6. **Replace the key before it ends.** The desk warns you two weeks ahead.
+6. **Who verifies.** The built-in Judge does. To name somebody else, edit the pipeline `Release`.
+7. **Replace the key before it ends.** The desk warns you two weeks ahead.
 
 ## The example run
 

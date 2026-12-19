@@ -12,7 +12,7 @@ armada fleet add Product
 armada vessel add my-library https://github.com/OWNER/my-library.git --fleet Product
 armada vessel add my-app https://github.com/OWNER/my-app.git --fleet Product
 armada org apply examples/organizations/release-engineering/manifest.yaml --dry-run
-armada org apply examples/organizations/release-engineering/manifest.yaml --grant-authority --reason "Try Release engineering"
+armada org apply examples/organizations/release-engineering/manifest.yaml --reason "Try Release engineering"
 armada org tree
 ```
 
@@ -46,6 +46,6 @@ The card says what changed and what will be published where. It asks for your pa
 
 Repositories that use the package get a change with the new version. Nothing of theirs is released.
 
-**What you see.** The release, **Dependent updates**: one line per repository. **Needs You**: each update to land.
+**What you see.** The release names each repository that uses it and how far its update is. A repository that lands by pull request has one to review.
 
 `armada order list` shows the id to use for `ORDER_ID`.

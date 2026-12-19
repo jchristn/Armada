@@ -22,8 +22,8 @@ It cannot pay, book, change a record or write to a supplier. A question it asks 
 
 ## Apply it
 
-It expects read-only access to your books and your bank records. The first command below shows what would change and changes nothing. `--grant-authority` gives what the table above
-lists and asks for your password; leave it out, and each item waits on the checklist with its own command.
+It expects read-only access to your books and your bank records. `--dry-run` shows what would change and changes nothing. `--grant-authority` gives what
+the table above lists and asks for your password; leave it out, and each item waits on the checklist with its own command.
 
 ```bash
 armada org apply examples/organizations/finance-operations/manifest.yaml --dry-run
@@ -43,10 +43,11 @@ armada org apply examples/organizations/finance-operations/manifest.yaml --grant
    armada toolserver grant NAME "Reconciler"
    ```
 3. **Who decides.** The executive has one owner, and its questions go to them. Add others who may approve under **Members**.
-4. **The record.** The audit export says which questions were asked and who answered, for the people who check you:
+4. **The record.** For the people who check you: the escalations list says what was asked and who answered, and this one what each employee did and who
+   allowed it.
 
    ```bash
-   armada audit export --help
+   armada audit agents --employee "Finance Lead"
    ```
 5. **The hour.** It matches on Mondays at 05:00 UTC.
 

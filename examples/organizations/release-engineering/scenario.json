@@ -6,15 +6,10 @@
     {
       "name": "app",
       "fleet": "Product",
-      "files": {"package.json": "{\n  \"name\": \"app\",\n  \"version\": \"1.0.0\",\n  \"dependencies\": { \"release-rig\": \"^1.0.0\" }\n}\n"}
+      "files": {"web/package.json": "{\n  \"name\": \"app\",\n  \"version\": \"1.0.0\",\n  \"dependencies\": { \"release-rig\": \"^1.0.0\" }\n}\n"}
     }
   ],
-  "captains": [
-    {"name": "desk", "runtime": "ClaudeCode"},
-    {"name": "publisher", "runtime": "ClaudeCode"},
-    {"name": "checker", "runtime": "ClaudeCode"},
-    {"name": "updates", "runtime": "ClaudeCode"}
-  ],
+  "captains": [{"name": "desk", "runtime": "ClaudeCode"}, {"name": "publisher", "runtime": "ClaudeCode"}, {"name": "checker", "runtime": "ClaudeCode"}],
   "steps": [
     {
       "title": "The desk says what waits",
@@ -35,10 +30,10 @@
       "release": {"vessel": "library", "employee": "Publisher", "registries": ["NuGet", "Npm"]},
       "parts": [
         {
-          "who": "Update Engineer",
+          "who": "Armada",
           "do": [
             {
-              "commit": "package.json",
+              "commit": "web/package.json",
               "content": "{\n  \"name\": \"app\",\n  \"version\": \"1.0.0\",\n  \"dependencies\": { \"release-rig\": \"^1.1.0\" }\n}\n"
             },
             {"call": "armada_submit_result", "with": {"status": "complete", "summary": "app uses release-rig 1.1.0."}},
@@ -49,9 +44,9 @@
     }
   ],
   "end": {
-    "missions": {"Publisher": 3, "Release Checker": 1, "Update Engineer": 1},
+    "missions": {"Publisher": 3, "Judge": 1, "Armada": 1},
     "wakes": {"Acted": 1},
     "reports": ["library has a feature that was not released"],
-    "published": ["Release.Rig 1.1.0", "release-rig 1.1.0"]
+    "published": ["release.rig 1.1.0", "release-rig 1.1.0"]
   }
 }

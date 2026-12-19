@@ -338,7 +338,7 @@ namespace Test.Shared.Infrastructure.Scenarios
             AssertEqual(Sorted(end.Idle), Sorted(employees.Where(e => !Player.Worked.ContainsKey(e))), _Name + ": who had nothing to do. " + Tale());
 
             List<Mission> missions = await Db.Missions.EnumerateAsync().ConfigureAwait(false);
-            AssertEqual(Counted(end.Missions), Counted(missions.Where(m => m.Status == MissionStatusEnum.Complete).GroupBy(m => m.EmployeeName ?? "?").ToDictionary(g => g.Key, g => g.Count())),
+            AssertEqual(Counted(end.Missions), Counted(missions.Where(m => m.Status == MissionStatusEnum.Complete).GroupBy(m => m.EmployeeName ?? "Armada").ToDictionary(g => g.Key, g => g.Count())),
                 _Name + ": completed missions. The rest: " + String.Join(" | ", missions.Where(m => m.Status != MissionStatusEnum.Complete).Select(m => m.Title + " " + m.Status + " " + m.FailureReason)));
             List<Wake> wakes = (await Admiral.Person.Wakes.EnumerateAsync(new WakeEnumerateRequest { MaxResults = 100 }).ConfigureAwait(false))!.Objects;
             AssertEqual(Counted(end.Wakes), Counted(wakes.GroupBy(w => w.Outcome?.ToString() ?? w.State.ToString()).ToDictionary(g => g.Key, g => g.Count())), _Name + ": wakes by outcome. " + String.Join(" | ", wakes.Select(w => w.Outcome + " " + w.Summary)));

@@ -26,8 +26,8 @@ problem before it is fixed.
 
 ## Apply it
 
-It expects a fleet named Product with the repositories it watches over. The first command below shows what would change and changes nothing. `--grant-authority` gives what the table above
-lists and asks for your password; leave it out, and each item waits on the checklist with its own command.
+It expects a fleet named Product with the repositories it watches over. `--dry-run` shows what would change and changes nothing. `--grant-authority` gives what
+the table above lists and asks for your password; leave it out, and each item waits on the checklist with its own command.
 
 ```bash
 armada fleet add Product
