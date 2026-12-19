@@ -31,6 +31,13 @@ namespace Armada.Core.Harbor
 
         /// <summary>Structured runtime failure metadata, never assistant output.</summary>
         [EnumMember(Value = "ProviderError")]
-        ProviderError
+        ProviderError,
+
+        /// <summary>
+        /// What the Harbor handed to the run and what it could not, a serialized <see cref="HarborSecretReport"/> without values
+        /// (AG-8.5). Sent only for a launch that carried secrets.
+        /// </summary>
+        [EnumMember(Value = "Secrets")]
+        Secrets
     }
 }

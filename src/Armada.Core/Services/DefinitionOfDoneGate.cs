@@ -9,6 +9,7 @@ namespace Armada.Core.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Secrets;
 
     /// <summary>
     /// Runs the in-dock Definition-of-Done gate: the vessel's build and unit-test commands executed inside a
@@ -195,6 +196,7 @@ namespace Armada.Core.Services
                     startInfo.ArgumentList.Add(command);
                 }
 
+                LaunchEnvironment.Strip(startInfo.Environment);
                 using Process process = new Process { StartInfo = startInfo };
 
                 try

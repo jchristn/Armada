@@ -20,6 +20,21 @@ namespace Armada.Core.Models
         public const string RevealedEventType = "secret.revealed";
 
         /// <summary>
+        /// Event raised when a secret comes closer to its expiry.
+        /// </summary>
+        public const string ExpiringEventType = "secret.expiring";
+
+        /// <summary>
+        /// Shortest value a person may store, in characters. A shorter one cannot be taken out of logs safely.
+        /// </summary>
+        public const int MinValueLength = 8;
+
+        /// <summary>
+        /// Longest provider key, field or lease part, in characters.
+        /// </summary>
+        public const int MaxReferenceLength = 2048;
+
+        /// <summary>
         /// Longest name.
         /// </summary>
         public const int MaxNameLength = 128;
@@ -119,6 +134,11 @@ namespace Armada.Core.Models
         public DateTime? ExpiresUtc { get; set; } = null;
 
         /// <summary>
+        /// How close the expiry is, as last announced with <see cref="ExpiringEventType"/>. Replacing the value starts over.
+        /// </summary>
+        public SecretExpiryStageEnum ExpiryStage { get; set; } = SecretExpiryStageEnum.None;
+
+        /// <summary>
         /// The person who created it, or null when the Admiral did.
         /// </summary>
         public string? CreatedByUserId { get; set; } = null;
@@ -143,6 +163,13 @@ namespace Armada.Core.Models
         /// </summary>
         [CollectionBound(CollectionLimits.MaxRequestItems)]
         public List<SecretRevealScope>? RevealScopes { get; set; } = null;
+
+        /// <summary>
+        /// When and by whom the value was written, newest first, at most 100. Never a value. Filled when one secret is read, null
+        /// in a list.
+        /// </summary>
+        [CollectionBound(CollectionLimits.MaxRequestItems)]
+        public List<SecretValueChange>? ValueChanges { get; set; } = null;
 
         /// <summary>
         /// Created, in UTC.

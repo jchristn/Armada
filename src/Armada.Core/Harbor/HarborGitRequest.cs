@@ -64,6 +64,13 @@ namespace Armada.Core.Harbor
         public string? UsageProbeJson { get; set; } = null;
 
         /// <summary>
+        /// The secrets this command is handed (AG-8.5), or null for none. Sent only to a Harbor that advertises
+        /// <see cref="HarborCapabilityFlags.SecretDelivery"/>.
+        /// </summary>
+        [Armada.Core.Services.CollectionBound(Armada.Core.Services.CollectionLimits.MaxConfigItems)]
+        public List<HarborSecret>? Secrets { get; set; } = null;
+
+        /// <summary>
         /// When set on a <see cref="Armada.Core.Services.HostCommandKindEnum.UsageProbe"/> request, this message
         /// runs nothing: it cancels the usage probe the same Admiral sent earlier with this
         /// <see cref="RequestId"/>. The Harbor cancels only that probe (unrelated concurrent probes and commands

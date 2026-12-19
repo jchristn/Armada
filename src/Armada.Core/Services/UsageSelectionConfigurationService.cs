@@ -96,6 +96,8 @@ namespace Armada.Core.Services
             long revision = checked(_Settings.UsageSelectionRevision + 1);
             CaptainSelectionPolicyRevision evidence = CaptainSelectionPolicyRevision.FromSettings(caller.TenantId ?? Constants.DefaultTenantId, policy);
             ArmadaSettings copy = ArmadaSettings.Parse(JsonSerializer.Serialize(_Settings));
+            // The copy holds secret values. Without this the file would get those the vault already has.
+            SettingsSecretSlot.KeepAllReferences(copy, _Settings);
             copy.UsageSelection = policy;
             copy.UsageSelectionRevision = revision;
             token.ThrowIfCancellationRequested();

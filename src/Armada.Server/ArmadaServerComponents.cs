@@ -411,6 +411,21 @@ namespace Armada.Server
         /// <summary>Reveal scopes of personal tokens (AG-4.2).</summary>
         internal RevealScopeService RevealScopes { get; set; } = null!;
 
+        /// <summary>
+        /// Resolves secrets whose value is at the Admiral or on its host (AG-8.2).
+        /// </summary>
+        internal ISecretProvider SecretProviders { get; set; } = null!;
+
+        /// <summary>
+        /// Keeps the secrets of the settings in the vault (AG-8.3).
+        /// </summary>
+        internal Armada.Core.Services.Secrets.SettingsSecretService SettingsSecrets { get; set; } = null!;
+
+        /// <summary>
+        /// Changes the master key (AG-8.1).
+        /// </summary>
+        internal Armada.Core.Services.Secrets.MasterKeyChangeService MasterKeyChange { get; set; } = null!;
+
         /// <summary>Reveals secrets (AG-4.2).</summary>
         internal SecretRevealService SecretReveals { get; set; } = null!;
 

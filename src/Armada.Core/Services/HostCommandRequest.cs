@@ -77,6 +77,19 @@ namespace Armada.Core.Services
         public string? UsageProbeJson { get; set; } = null;
 
         /// <summary>
+        /// The secrets this command is handed (AG-8.5), or null for none. Read by a Harbor,
+        /// which hands them to the command. A command on the Admiral's host gets its secrets from <see cref="SecretMaterial"/>.
+        /// </summary>
+        [Armada.Core.Services.CollectionBound(Armada.Core.Services.CollectionLimits.MaxConfigItems)]
+        public List<Armada.Core.Harbor.HarborSecret>? Secrets { get; set; } = null;
+
+        /// <summary>
+        /// What a command of this host is handed, or null. It holds values and is never sent or stored.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public Armada.Core.Services.Secrets.SecretRunMaterial? SecretMaterial { get; set; } = null;
+
+        /// <summary>
         /// Optional short name for the command in a Harbor's activity log (for example the check's name), or null.
         /// </summary>
         public string? Label { get; set; } = null;

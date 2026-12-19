@@ -178,21 +178,13 @@ namespace Armada.Core.Models
         public string? ChangelogGenerationCommand { get; set; } = null;
 
         /// <summary>
-        /// Required secret or configuration references.
-        /// </summary>
-        [CollectionBound(CollectionLimits.MaxConfigItems)]
-        public List<string> RequiredSecrets { get; set; } = new List<string>();
-
-        /// <summary>
-        /// Structured workflow input references exposed over the API and dashboard.
-        /// These are persisted through the legacy RequiredSecrets backing list to avoid
-        /// a dedicated schema migration for readiness/preflight support.
+        /// What the profile's checks need: variables, files and directories of the host that runs them, and secrets.
         /// </summary>
         [CollectionBound(CollectionLimits.MaxConfigItems)]
         public List<WorkflowInputReference> RequiredInputs
         {
-            get => WorkflowInputReference.ParseMany(RequiredSecrets);
-            set => RequiredSecrets = WorkflowInputReference.SerializeMany(value?.Where(item => item != null) ?? Enumerable.Empty<WorkflowInputReference>());
+            get => _RequiredInputs;
+            set => _RequiredInputs = value?.Where(item => item != null).ToList() ?? new List<WorkflowInputReference>();
         }
 
         /// <summary>
@@ -219,5 +211,6 @@ namespace Armada.Core.Models
 
         private string _Id = Constants.IdGenerator.GenerateKSortable(Constants.WorkflowProfileIdPrefix, 24);
         private string _Name = "Default Workflow";
+        private List<WorkflowInputReference> _RequiredInputs = new List<WorkflowInputReference>();
     }
 }

@@ -44,6 +44,11 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
+        /// The vault secret that holds <see cref="AccessKey"/>, by name or id. The value itself is never written to the settings file.
+        /// </summary>
+        public string? AccessKeySecret { get; set; } = null;
+
+        /// <summary>
         /// Secret key (secret).
         /// </summary>
         public string? SecretKey
@@ -51,6 +56,11 @@ namespace Armada.Core.Settings
             get => _SecretKey;
             set => _SecretKey = String.IsNullOrWhiteSpace(value) ? null : value.Trim();
         }
+
+        /// <summary>
+        /// The vault secret that holds <see cref="SecretKey"/>, by name or id. The value itself is never written to the settings file.
+        /// </summary>
+        public string? SecretKeySecret { get; set; } = null;
 
         /// <summary>
         /// Use path-style addressing. Default true.

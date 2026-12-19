@@ -17,7 +17,7 @@ namespace Armada.Core.Database
     /// </summary>
     internal static class TenantHostingStore
     {
-        private const string _EntitlementColumns = "tenant_id, plan_name, max_users, max_captains, max_harbors, max_vessels, max_concurrent_missions, retention_days, last_update_utc, max_employees, max_executives, max_shadow_replays_per_day, max_peers, max_peer_tasks_per_hour, max_artifact_storage_bytes, max_scratch_storage_bytes, max_tool_servers";
+        private const string _EntitlementColumns = "tenant_id, plan_name, max_users, max_captains, max_harbors, max_vessels, max_concurrent_missions, retention_days, last_update_utc, max_employees, max_executives, max_shadow_replays_per_day, max_peers, max_peer_tasks_per_hour, max_artifact_storage_bytes, max_scratch_storage_bytes, max_tool_servers, max_secrets, max_registries";
 
         internal static async Task WriteStateAsync(DbConnection connection, DbTransaction? transaction, bool isoText, TenantMetadata tenant, CancellationToken token)
         {
@@ -69,6 +69,8 @@ namespace Armada.Core.Database
             entitlements.MaxArtifactStorageBytes = NullableLong(reader, 14);
             entitlements.MaxScratchStorageBytes = NullableLong(reader, 15);
             entitlements.MaxToolServers = NullableInt(reader, 16);
+            entitlements.MaxSecrets = NullableInt(reader, 17);
+            entitlements.MaxRegistries = NullableInt(reader, 18);
             return entitlements;
         }
 
@@ -76,11 +78,11 @@ namespace Armada.Core.Database
         {
             using DbCommand command = connection.CreateCommand();
             command.CommandText = "INSERT INTO " + HostedTenancySchema.EntitlementsTable + " (" + _EntitlementColumns + ") VALUES (@tenant_id, @plan_name, "
-                + "@max_users, @max_captains, @max_harbors, @max_vessels, @max_concurrent_missions, @retention_days, @last_update_utc, @max_employees, @max_executives, @max_shadow_replays_per_day, @max_peers, @max_peer_tasks_per_hour, @max_artifact_storage_bytes, @max_scratch_storage_bytes, @max_tool_servers) "
+                + "@max_users, @max_captains, @max_harbors, @max_vessels, @max_concurrent_missions, @retention_days, @last_update_utc, @max_employees, @max_executives, @max_shadow_replays_per_day, @max_peers, @max_peer_tasks_per_hour, @max_artifact_storage_bytes, @max_scratch_storage_bytes, @max_tool_servers, @max_secrets, @max_registries) "
                 + "ON CONFLICT (tenant_id) DO UPDATE SET plan_name = @plan_name, max_users = @max_users, max_captains = @max_captains, "
                 + "max_harbors = @max_harbors, max_vessels = @max_vessels, max_concurrent_missions = @max_concurrent_missions, "
                 + "retention_days = @retention_days, last_update_utc = @last_update_utc, max_employees = @max_employees, max_executives = @max_executives, max_shadow_replays_per_day = @max_shadow_replays_per_day, max_peers = @max_peers, max_peer_tasks_per_hour = @max_peer_tasks_per_hour, "
-                + "max_artifact_storage_bytes = @max_artifact_storage_bytes, max_scratch_storage_bytes = @max_scratch_storage_bytes, max_tool_servers = @max_tool_servers;";
+                + "max_artifact_storage_bytes = @max_artifact_storage_bytes, max_scratch_storage_bytes = @max_scratch_storage_bytes, max_tool_servers = @max_tool_servers, max_secrets = @max_secrets, max_registries = @max_registries;";
             CaptainTargetColumns.Add(command, "@tenant_id", entitlements.TenantId);
             CaptainTargetColumns.Add(command, "@plan_name", entitlements.PlanName);
             CaptainTargetColumns.Add(command, "@max_users", entitlements.MaxUsers);
@@ -97,6 +99,8 @@ namespace Armada.Core.Database
             CaptainTargetColumns.Add(command, "@max_artifact_storage_bytes", entitlements.MaxArtifactStorageBytes);
             CaptainTargetColumns.Add(command, "@max_scratch_storage_bytes", entitlements.MaxScratchStorageBytes);
             CaptainTargetColumns.Add(command, "@max_tool_servers", entitlements.MaxToolServers);
+            CaptainTargetColumns.Add(command, "@max_secrets", entitlements.MaxSecrets);
+            CaptainTargetColumns.Add(command, "@max_registries", entitlements.MaxRegistries);
             CaptainTargetColumns.Add(command, "@last_update_utc", DateParameter(isoText, entitlements.LastUpdateUtc));
             await command.ExecuteNonQueryAsync(token).ConfigureAwait(false);
         }

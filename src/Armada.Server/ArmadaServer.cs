@@ -327,8 +327,6 @@ namespace Armada.Server
                         + " email(s) belong to users in more than one tenant: " + String.Join(", ", duplicates));
             }
 
-            Maintenance.WriteSettingsBack();
-
             // Credentials: the driver got the installation's master key before it migrated.
             _Components.Secrets = _Components.Database.Secrets ?? throw new InvalidOperationException("The database driver has no secret protector.");
             _Components.Credentials = new CredentialService(_Components.Database, _Components.Secrets);
@@ -338,6 +336,8 @@ namespace Armada.Server
                 OnChanged = evt => _Components.WebSocketHub?.BroadcastAccountChangedFromOutside(evt)
             };
             ServerVaultWiring.Wire(_Components);
+            await ServerVaultWiring.StartAsync(_Components).ConfigureAwait(false);
+            Maintenance.WriteSettingsBack();
             _Components.FirstCredential = new FirstCredentialService(_Components.Database, _Components.Logging, _Components.Settings.DataDirectory);
             await Maintenance.EnsureFirstCredentialAsync().ConfigureAwait(false);
 

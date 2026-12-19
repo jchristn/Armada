@@ -4,6 +4,7 @@ namespace Armada.Core.Services
     using System.Diagnostics;
     using System.IO;
     using System.Text;
+    using Armada.Core.Services.Secrets;
 
     /// <summary>
     /// Shared launch settings for git and gh processes: credential prompts are disabled, and a fixed C locale
@@ -20,6 +21,8 @@ namespace Armada.Core.Services
         public static void Apply(ProcessStartInfo startInfo)
         {
             if (startInfo == null) throw new ArgumentNullException(nameof(startInfo));
+            // A hook of the repository runs as a child of git.
+            LaunchEnvironment.Strip(startInfo.Environment);
             startInfo.Environment["LC_ALL"] = "C";
             startInfo.Environment["LANG"] = "C";
             startInfo.Environment.Remove("LANGUAGE");

@@ -61,6 +61,16 @@ namespace Armada.Onboarding.Models
         public int? MaxToolServers { get; set; } = null;
 
         /// <summary>
+        /// Most secrets in the tenant's vault, or null for unlimited.
+        /// </summary>
+        public int? MaxSecrets { get; set; } = null;
+
+        /// <summary>
+        /// Most package registries, or null for unlimited.
+        /// </summary>
+        public int? MaxRegistries { get; set; } = null;
+
+        /// <summary>
         /// Copy these limits.
         /// </summary>
         /// <returns>A new instance.</returns>
@@ -78,7 +88,9 @@ namespace Armada.Onboarding.Models
                 RetentionDays = RetentionDays,
                 MaxArtifactStorageBytes = MaxArtifactStorageBytes,
                 MaxScratchStorageBytes = MaxScratchStorageBytes,
-                MaxToolServers = MaxToolServers
+                MaxToolServers = MaxToolServers,
+                MaxSecrets = MaxSecrets,
+                MaxRegistries = MaxRegistries
             };
         }
     }

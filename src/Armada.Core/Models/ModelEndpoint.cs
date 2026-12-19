@@ -178,13 +178,26 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
+        /// The vault secret that holds the key (sec_), or null when the endpoint has none. Never serialized.
+        /// </summary>
+        [JsonIgnore]
+        public string? ApiKeySecretId { get; set; } = null;
+
+        /// <summary>
+        /// The key as the vault held it when this endpoint was read. A write stores the key only when it differs, so saving
+        /// another field never puts back a key that was replaced in between. Never serialized.
+        /// </summary>
+        [JsonIgnore]
+        internal string? StoredApiKey { get; set; } = null;
+
+        /// <summary>
         /// Whether an API key is configured for this endpoint. Serialized in read responses; the key itself
         /// is not.
         /// </summary>
         [JsonInclude]
         public bool HasApiKey
         {
-            get => _HasApiKey ?? !String.IsNullOrWhiteSpace(ApiKey);
+            get => _HasApiKey ?? (ApiKeySecretId != null || !String.IsNullOrWhiteSpace(ApiKey));
             private set => _HasApiKey = value;
         }
 

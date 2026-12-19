@@ -407,6 +407,8 @@ namespace Armada.Core.Database.Postgresql
             Artifacts = new ArtifactMethods(new PostgresqlBlackBoxSqlDialect(this));
             OutboundAllowedNetworks = new OutboundAllowedNetworkMethods(new PostgresqlBlackBoxSqlDialect(this));
             ToolServers = new ToolServerMethods(new PostgresqlBlackBoxSqlDialect(this));
+            SecretGrants = new SecretGrantMethods(new PostgresqlBlackBoxSqlDialect(this));
+            SecretUses = new SecretUseMethods(new PostgresqlBlackBoxSqlDialect(this));
             EmployeeToolGrants = new EmployeeToolGrantMethods(new PostgresqlBlackBoxSqlDialect(this));
             ManifestApplies = new ManifestApplyMethods(new PostgresqlBlackBoxSqlDialect(this));
             Organization = new OrganizationReadMethods(new PostgresqlBlackBoxSqlDialect(this));

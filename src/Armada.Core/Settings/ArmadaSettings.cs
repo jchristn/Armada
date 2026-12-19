@@ -2,6 +2,7 @@ namespace Armada.Core.Settings
 {
     using System.Text.Json;
     using System.Text.Json.Serialization;
+    using System.Text.Json.Serialization.Metadata;
     using Armada.Core.Enums;
     using Armada.Core.Hosting;
     using Armada.Core.Models;
@@ -1007,6 +1008,10 @@ namespace Armada.Core.Settings
             set => _Publishing = value ?? new PublishingSettings();
         }
 
+        /// The vault secret that holds <see cref="GitHubToken"/>, by name or id. The value itself is never written to the settings file.
+        /// </summary>
+        public string? GitHubTokenSecret { get; set; } = null;
+
         /// <summary>
         /// New repositories: the template directory and where repositories are created (AG-6.16).
         /// </summary>
@@ -1705,7 +1710,7 @@ namespace Armada.Core.Settings
             path ??= EffectiveSettingsFilePath;
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             string json = JsonSerializer.Serialize(this, _SerializerOptions);
-            await File.WriteAllTextAsync(path, json).ConfigureAwait(false);
+            await Task.Run(() => SettingsFileStore.Replace(path, json)).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -1838,23 +1843,12 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// Resolve the effective GitHub token for the supplied vessel.
+        /// The Admiral's own GitHub token. A vessel's token is a secret of the vault, which comes before this one.
         /// </summary>
-        /// <param name="vessel">Optional vessel context.</param>
-        /// <returns>Vessel override first, otherwise the global settings token.</returns>
-        public string? ResolveGitHubToken(Vessel? vessel = null)
+        /// <returns>The token, or null when none is configured.</returns>
+        public string? ResolveGitHubToken()
         {
-            if (vessel != null && !String.IsNullOrWhiteSpace(vessel.GitHubTokenOverride))
-            {
-                return vessel.GitHubTokenOverride!.Trim();
-            }
-
-            if (!String.IsNullOrWhiteSpace(GitHubToken))
-            {
-                return GitHubToken!.Trim();
-            }
-
-            return null;
+            return String.IsNullOrWhiteSpace(GitHubToken) ? null : GitHubToken.Trim();
         }
 
         #endregion
@@ -1913,7 +1907,8 @@ namespace Armada.Core.Settings
             PropertyNameCaseInsensitive = true,
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
             WriteIndented = true,
-            DefaultIgnoreCondition = JsonIgnoreCondition.Never
+            DefaultIgnoreCondition = JsonIgnoreCondition.Never,
+            TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { SettingsSecretSlot.LeaveValuesOut } }
         };
 
         #endregion

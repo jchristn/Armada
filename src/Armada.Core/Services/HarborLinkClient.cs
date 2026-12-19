@@ -12,6 +12,7 @@ namespace Armada.Core.Services
     using Armada.Core.Harbor;
     using Armada.Core.Models;
     using Armada.Core.Services.Containment;
+    using Armada.Core.Services.Secrets;
     using Armada.Core.Storage;
     using SyslogLogging;
 
@@ -616,7 +617,8 @@ namespace Armada.Core.Services
                     {
                         Executable = git.Executable,
                         WorkingDirectory = git.WorkingDirectory,
-                        Arguments = git.Arguments
+                        Arguments = git.Arguments,
+                        Secrets = git.Secrets
                     };
                     if (git.TimeoutMs > 0) command.TimeoutMs = git.TimeoutMs;
                     result = await _CommandExecutor.RunAsync(command, token).ConfigureAwait(false);
@@ -1170,7 +1172,8 @@ namespace Armada.Core.Services
 
         private async Task SendMessageAsync(IHarborTransport transport, HarborMessage message, CancellationToken token)
         {
-            string serialized = HarborProtocol.Serialize(message);
+            // Nothing that this Harbor handed to a run goes to the Admiral, in any message (AG-8.7).
+            string serialized = DeliveredSecrets.Redact(HarborProtocol.Serialize(message));
 
             // Time a heartbeat from when it goes to the socket, so output queued ahead of it does not count as link
             // latency.

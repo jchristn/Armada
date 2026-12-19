@@ -162,6 +162,8 @@ namespace Armada.Core.Database.Sqlite
             Artifacts = new ArtifactMethods(new SqliteBlackBoxSqlDialect(this));
             OutboundAllowedNetworks = new OutboundAllowedNetworkMethods(new SqliteBlackBoxSqlDialect(this));
             ToolServers = new ToolServerMethods(new SqliteBlackBoxSqlDialect(this));
+            SecretGrants = new SecretGrantMethods(new SqliteBlackBoxSqlDialect(this));
+            SecretUses = new SecretUseMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeToolGrants = new EmployeeToolGrantMethods(new SqliteBlackBoxSqlDialect(this));
             ManifestApplies = new ManifestApplyMethods(new SqliteBlackBoxSqlDialect(this));
             Organization = new OrganizationReadMethods(new SqliteBlackBoxSqlDialect(this));
@@ -307,6 +309,8 @@ namespace Armada.Core.Database.Sqlite
             Artifacts = new ArtifactMethods(new SqliteBlackBoxSqlDialect(this));
             OutboundAllowedNetworks = new OutboundAllowedNetworkMethods(new SqliteBlackBoxSqlDialect(this));
             ToolServers = new ToolServerMethods(new SqliteBlackBoxSqlDialect(this));
+            SecretGrants = new SecretGrantMethods(new SqliteBlackBoxSqlDialect(this));
+            SecretUses = new SecretUseMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeToolGrants = new EmployeeToolGrantMethods(new SqliteBlackBoxSqlDialect(this));
             ManifestApplies = new ManifestApplyMethods(new SqliteBlackBoxSqlDialect(this));
             Organization = new OrganizationReadMethods(new SqliteBlackBoxSqlDialect(this));
@@ -770,8 +774,7 @@ namespace Armada.Core.Database.Sqlite
             vessel.ModelContext = NullableString(reader["model_context"]);
             try
             {
-                vessel.GitHubTokenOverride = NullableString(reader["github_token_override"]);
-                vessel.NormalizeGitHubTokenOverride();
+                vessel.GitHubTokenSecretId = NullableString(reader["github_token_secret_id"]);
             }
             catch { }
             string? landingModeStr = NullableString(reader["landing_mode"]);

@@ -200,7 +200,7 @@ namespace Armada.Core.Services
 
             Vessel vessel = await ReadAccessibleVesselAsync(auth, mission.VesselId, token).ConfigureAwait(false)
                 ?? throw new KeyNotFoundException("Mission vessel not found or not accessible.");
-            string tokenValue = ResolveToken(vessel);
+            string tokenValue = await ResolveTokenAsync(vessel, token).ConfigureAwait(false);
             GitHubPullRequestReference reference = ParsePullRequestReference(mission.PrUrl);
             RequireAllowedApiBase(reference.ApiBaseUrl);
             return await ReadPullRequestDetailAsync(reference, tokenValue, mission.Id, token).ConfigureAwait(false);
@@ -326,7 +326,7 @@ namespace Armada.Core.Services
 
             Vessel vessel = await ReadAccessibleVesselAsync(auth, release.VesselId, token).ConfigureAwait(false)
                 ?? throw new KeyNotFoundException("Release vessel not found or not accessible.");
-            string tokenValue = ResolveToken(vessel);
+            string tokenValue = await ResolveTokenAsync(vessel, token).ConfigureAwait(false);
 
             // The distinct pull requests come from the release's links (bounded by MaxLinkedIds), not from GitHub.
             List<GitHubPullRequestReference> references = new List<GitHubPullRequestReference>();
@@ -666,7 +666,7 @@ namespace Armada.Core.Services
             sourceQuery.BindTo(mission.Id);
             return new GitHubSourcePage
             {
-                Token = ResolveToken(vessel),
+                Token = await ResolveTokenAsync(vessel, token).ConfigureAwait(false),
                 RepositoryApiUrl = repositoryApiUrl,
                 PullRequestApiUrl = repositoryApiUrl + "/pulls/" + number,
                 IssueApiUrl = repositoryApiUrl + "/issues/" + number,
@@ -782,25 +782,23 @@ namespace Armada.Core.Services
                 Owner = reference.Owner,
                 Repository = reference.Repository,
                 ApiBaseUrl = reference.ApiBaseUrl,
-                Token = ResolveToken(vessel)
+                Token = await ResolveTokenAsync(vessel, token).ConfigureAwait(false)
             };
         }
 
-        private string ResolveToken(Vessel vessel)
+        private async Task<string> ResolveTokenAsync(Vessel vessel, CancellationToken token)
         {
+            string? own = await EntitySecrets.ReadTokenAsync(_Database, vessel, token).ConfigureAwait(false);
+            if (own != null) return own;
+            if (vessel.HasGitHubTokenOverride)
+                throw new InvalidOperationException("The GitHub token of this vessel cannot be read from the vault. Set it again on the vessel.");
+
             // A hosted Admiral (2.0.0) lends its own GitHub token only to the default tenant; every other tenant sets a
             // token on its vessel.
             if (!_Policy.MayUseGlobalGitHubToken(vessel.TenantId))
-            {
-                if (String.IsNullOrWhiteSpace(vessel.GitHubTokenOverride))
-                    throw new InvalidOperationException("No GitHub token is configured for this vessel. Set the vessel's GitHub token; this hosted Admiral does not lend its own.");
-                return vessel.GitHubTokenOverride!.Trim();
-            }
+                throw new InvalidOperationException("No GitHub token is configured for this vessel. Set the vessel's GitHub token; this hosted Admiral does not lend its own.");
 
-            string? tokenValue = _Settings.ResolveGitHubToken(vessel);
-            if (String.IsNullOrWhiteSpace(tokenValue))
-                throw new InvalidOperationException("No GitHub token is configured for this vessel or server.");
-            return tokenValue.Trim();
+            return _Settings.ResolveGitHubToken() ?? throw new InvalidOperationException("No GitHub token is configured for this vessel or server.");
         }
 
         private async Task<Vessel?> ReadAccessibleVesselAsync(AuthContext auth, string vesselId, CancellationToken token)
