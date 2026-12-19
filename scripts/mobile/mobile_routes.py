@@ -68,6 +68,7 @@ EXTENSION_ROUTES = {
     "/notification-center": (None, "notification-center.tsx", "In-app notification history (the dashboard's bell menu), a modal over every tab"),
     "/sign-in": (None, "sign-in.tsx", "Sign-in, biometric unlock, and unreachable-server states (the dashboard shows LoginFlow in place)"),
     "/password-change": (None, "password-change.tsx", "Default-password change with Skip (the dashboard shows PasswordChangeRequired in place)"),
+    "/artifacts/:id": ("work", "artifacts/[id].tsx", "One artifact in its viewer: Markdown, text, JSON, CSV and pictures, and the share sheet for any other file (AG-6.26)"),
 }
 
 

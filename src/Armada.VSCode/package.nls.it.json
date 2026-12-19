@@ -211,6 +211,7 @@
   "command.armada.reports.briefsOnly": "Mostra solo i briefing",
   "command.armada.reports.showAll": "Mostra tutti i rapporti",
   "command.armada.report.open": "Apri briefing o rapporto...",
+  "command.armada.artifact.open": "Apri artefatto...",
   "command.armada.orders.refresh": "Aggiorna ordini permanenti",
   "command.armada.orders.more": "Carica altri ordini permanenti",
   "command.armada.order.open": "Apri ordine permanente...",

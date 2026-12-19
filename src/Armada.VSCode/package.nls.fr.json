@@ -211,6 +211,7 @@
   "command.armada.reports.briefsOnly": "Afficher uniquement les points",
   "command.armada.reports.showAll": "Afficher tous les rapports",
   "command.armada.report.open": "Ouvrir un point ou un rapport...",
+  "command.armada.artifact.open": "Ouvrir un artefact...",
   "command.armada.orders.refresh": "Actualiser les consignes permanentes",
   "command.armada.orders.more": "Charger plus de consignes permanentes",
   "command.armada.order.open": "Ouvrir une consigne permanente...",

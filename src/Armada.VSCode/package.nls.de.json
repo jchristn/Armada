@@ -211,6 +211,7 @@
   "command.armada.reports.briefsOnly": "Nur Briefings anzeigen",
   "command.armada.reports.showAll": "Alle Berichte anzeigen",
   "command.armada.report.open": "Briefing oder Bericht öffnen...",
+  "command.armada.artifact.open": "Artefakt öffnen...",
   "command.armada.orders.refresh": "Daueraufträge aktualisieren",
   "command.armada.orders.more": "Weitere Daueraufträge laden",
   "command.armada.order.open": "Dauerauftrag öffnen...",

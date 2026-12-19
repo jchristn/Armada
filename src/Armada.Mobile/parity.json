@@ -65,6 +65,14 @@
     },
     {
       "kind": "route",
+      "key": "/artifacts/:id",
+      "status": "extension",
+      "mobile": "src/app/(app)/(work)/artifacts/[id].tsx",
+      "workstream": "W0.5",
+      "notes": "One artifact in its viewer: Markdown, text, JSON, CSV and pictures, and the share sheet for any other file (AG-6.26)"
+    },
+    {
+      "kind": "route",
       "key": "/ask",
       "status": "implemented",
       "mobile": "src/app/(app)/(ask)/ask/index.tsx",
@@ -1282,10 +1290,10 @@
     {
       "kind": "api",
       "key": "attachArtifact",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Artifacts (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "Files are attached to work at a desk, where they are; a phone reads artifacts and shares them"
     },
     {
       "kind": "api",
@@ -1442,10 +1450,10 @@
     {
       "kind": "api",
       "key": "cleanScratchWorkspace",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Scratch workspaces (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "The files of work without a repository are browsed, searched and edited on the dashboard; on a phone the answer of that work is an artifact, which the mission lists and the viewer opens"
     },
     {
       "kind": "api",
@@ -1474,10 +1482,10 @@
     {
       "kind": "api",
       "key": "composePipeline",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-4.29",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "workstream": "AG-6.26",
+      "notes": "Pipelines are put together on the dashboard; nothing is configured on a phone"
     },
     {
       "kind": "api",
@@ -1842,10 +1850,10 @@
     {
       "kind": "api",
       "key": "deleteArtifact",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Artifacts (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "Artifacts expire by themselves, and an administrator deletes one early on the dashboard"
     },
     {
       "kind": "api",
@@ -2314,9 +2322,9 @@
     {
       "kind": "api",
       "key": "downloadArtifact",
-      "status": "planned",
-      "mobile": "",
-      "workstream": "W4.4",
+      "status": "implemented",
+      "mobile": "src/screens/artifacts/ArtifactScreen.tsx",
+      "workstream": "AG-6.26",
       "notes": "Artifacts (2.0.0)"
     },
     {
@@ -2410,9 +2418,9 @@
     {
       "kind": "api",
       "key": "enumerateArtifacts",
-      "status": "planned",
-      "mobile": "",
-      "workstream": "W4.4",
+      "status": "implemented",
+      "mobile": "src/screens/artifacts/MissionArtifacts.tsx",
+      "workstream": "AG-6.26",
       "notes": "Artifacts (2.0.0)"
     },
     {
@@ -2802,10 +2810,10 @@
     {
       "kind": "api",
       "key": "enumerateScratchWorkspaces",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Scratch workspaces (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "The files of work without a repository are browsed, searched and edited on the dashboard; on a phone the answer of that work is an artifact, which the mission lists and the viewer opens"
     },
     {
       "kind": "api",
@@ -2842,10 +2850,10 @@
     {
       "kind": "api",
       "key": "enumerateToolServers",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Tool servers (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "Tool servers are registered and granted at a desk, where their address, their secret and their tools are checked together: the dashboard, the TUI and the CLI (armada tool-server). Nothing is configured on a phone"
     },
     {
       "kind": "api",
@@ -2970,10 +2978,10 @@
     {
       "kind": "api",
       "key": "explainAssignment",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-4.29",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "workstream": "AG-6.26",
+      "notes": "The mission screen names the employee, the captain and the reason the captain was chosen (Captain Selection, getCaptainSelection); the full explanation is on the dashboard, in the TUI, in VS Code and in the CLI"
     },
     {
       "kind": "api",
@@ -3034,9 +3042,9 @@
     {
       "kind": "api",
       "key": "getArtifact",
-      "status": "planned",
-      "mobile": "",
-      "workstream": "W4.4",
+      "status": "implemented",
+      "mobile": "src/screens/artifacts/ArtifactScreen.tsx",
+      "workstream": "AG-6.26",
       "notes": "Artifacts (2.0.0)"
     },
     {
@@ -3322,10 +3330,10 @@
     {
       "kind": "api",
       "key": "getEmployeeEnvelopes",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-2.40",
-      "notes": "Executives"
+      "workstream": "AG-6.26",
+      "notes": "What size of task an employee does reliably is set on the dashboard; the phone shows the size, the limit and the fit of each slice of a plan (getPlanFit)"
     },
     {
       "kind": "api",
@@ -3786,9 +3794,9 @@
     {
       "kind": "api",
       "key": "getPlanFit",
-      "status": "planned",
-      "mobile": "",
-      "workstream": "AG-2.40",
+      "status": "implemented",
+      "mobile": "src/components/plan/PlanSlices.tsx",
+      "workstream": "AG-6.26",
       "notes": "Executives"
     },
     {
@@ -3946,26 +3954,26 @@
     {
       "kind": "api",
       "key": "getScratchFile",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Scratch workspaces (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "The files of work without a repository are browsed, searched and edited on the dashboard; on a phone the answer of that work is an artifact, which the mission lists and the viewer opens"
     },
     {
       "kind": "api",
       "key": "getScratchTree",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Scratch workspaces (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "The files of work without a repository are browsed, searched and edited on the dashboard; on a phone the answer of that work is an artifact, which the mission lists and the viewer opens"
     },
     {
       "kind": "api",
       "key": "getScratchWorkspace",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Scratch workspaces (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "The files of work without a repository are browsed, searched and edited on the dashboard; on a phone the answer of that work is an artifact, which the mission lists and the viewer opens"
     },
     {
       "kind": "api",
@@ -4058,10 +4066,10 @@
     {
       "kind": "api",
       "key": "getToolServer",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Tool servers (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "Tool servers are registered and granted at a desk, where their address, their secret and their tools are checked together: the dashboard, the TUI and the CLI (armada tool-server). Nothing is configured on a phone"
     },
     {
       "kind": "api",
@@ -4378,10 +4386,10 @@
     {
       "kind": "api",
       "key": "grantToolServer",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Tool servers (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "Tool servers are registered and granted at a desk, where their address, their secret and their tools are checked together: the dashboard, the TUI and the CLI (armada tool-server). Nothing is configured on a phone"
     },
     {
       "kind": "api",
@@ -4522,10 +4530,10 @@
     {
       "kind": "api",
       "key": "listArtifacts",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Artifacts (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "The paged enumerateArtifacts reads the same list"
     },
     {
       "kind": "api",
@@ -4642,10 +4650,10 @@
     {
       "kind": "api",
       "key": "listEmployeeToolGrants",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Tool servers (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "Tool servers are registered and granted at a desk, where their address, their secret and their tools are checked together: the dashboard, the TUI and the CLI (armada tool-server). Nothing is configured on a phone"
     },
     {
       "kind": "api",
@@ -4930,10 +4938,10 @@
     {
       "kind": "api",
       "key": "listScratchWorkspaces",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Scratch workspaces (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "The files of work without a repository are browsed, searched and edited on the dashboard; on a phone the answer of that work is an artifact, which the mission lists and the viewer opens"
     },
     {
       "kind": "api",
@@ -4986,10 +4994,10 @@
     {
       "kind": "api",
       "key": "listToolServers",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Tool servers (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "Tool servers are registered and granted at a desk, where their address, their secret and their tools are checked together: the dashboard, the TUI and the CLI (armada tool-server). Nothing is configured on a phone"
     },
     {
       "kind": "api",
@@ -5322,10 +5330,10 @@
     {
       "kind": "api",
       "key": "previewPlanFit",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-2.40",
-      "notes": "Executives"
+      "workstream": "AG-6.26",
+      "notes": "Checks a plan that is still being written, for scripts and agents; a submitted plan shows its fit through getPlanFit"
     },
     {
       "kind": "api",
@@ -5354,10 +5362,10 @@
     {
       "kind": "api",
       "key": "previewVesselScaffold",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W3.1",
-      "notes": "Vessels"
+      "workstream": "AG-6.26",
+      "notes": "A repository is set up at a desk, with its files in reach: the dashboard and the CLI"
     },
     {
       "kind": "api",
@@ -5370,10 +5378,10 @@
     {
       "kind": "api",
       "key": "probeToolServer",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Tool servers (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "Tool servers are registered and granted at a desk, where their address, their secret and their tools are checked together: the dashboard, the TUI and the CLI (armada tool-server). Nothing is configured on a phone"
     },
     {
       "kind": "api",
@@ -5514,10 +5522,10 @@
     {
       "kind": "api",
       "key": "registerToolServer",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Tool servers (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "Tool servers are registered and granted at a desk, where their address, their secret and their tools are checked together: the dashboard, the TUI and the CLI (armada tool-server). Nothing is configured on a phone"
     },
     {
       "kind": "api",
@@ -5554,10 +5562,10 @@
     {
       "kind": "api",
       "key": "removeToolServer",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Tool servers (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "Tool servers are registered and granted at a desk, where their address, their secret and their tools are checked together: the dashboard, the TUI and the CLI (armada tool-server). Nothing is configured on a phone"
     },
     {
       "kind": "api",
@@ -5746,10 +5754,10 @@
     {
       "kind": "api",
       "key": "revokeToolServerGrant",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Tool servers (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "Tool servers are registered and granted at a desk, where their address, their secret and their tools are checked together: the dashboard, the TUI and the CLI (armada tool-server). Nothing is configured on a phone"
     },
     {
       "kind": "api",
@@ -5858,10 +5866,10 @@
     {
       "kind": "api",
       "key": "saveScratchFile",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Scratch workspaces (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "The files of work without a repository are browsed, searched and edited on the dashboard; on a phone the answer of that work is an artifact, which the mission lists and the viewer opens"
     },
     {
       "kind": "api",
@@ -5874,10 +5882,10 @@
     {
       "kind": "api",
       "key": "scaffoldVessel",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W3.1",
-      "notes": "Vessels"
+      "workstream": "AG-6.26",
+      "notes": "A repository is set up at a desk, with its files in reach: the dashboard and the CLI"
     },
     {
       "kind": "api",
@@ -5890,10 +5898,10 @@
     {
       "kind": "api",
       "key": "searchScratchWorkspace",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Scratch workspaces (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "The files of work without a repository are browsed, searched and edited on the dashboard; on a phone the answer of that work is an artifact, which the mission lists and the viewer opens"
     },
     {
       "kind": "api",
@@ -5954,10 +5962,10 @@
     {
       "kind": "api",
       "key": "setEmployeeEnvelope",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-2.40",
-      "notes": "Executives"
+      "workstream": "AG-6.26",
+      "notes": "What size of task an employee does reliably is set on the dashboard; the phone shows the size, the limit and the fit of each slice of a plan (getPlanFit)"
     },
     {
       "kind": "api",
@@ -6010,10 +6018,10 @@
     {
       "kind": "api",
       "key": "setSliceTarget",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-2.40",
-      "notes": "Executives"
+      "workstream": "AG-6.26",
+      "notes": "Nothing is configured on a phone: the review card says who does each slice and why it fits, and the dashboard gives a slice to someone else"
     },
     {
       "kind": "api",
@@ -6098,10 +6106,10 @@
     {
       "kind": "api",
       "key": "suggestPipelines",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-4.29",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "workstream": "AG-6.26",
+      "notes": "Pipelines are put together on the dashboard; nothing is configured on a phone"
     },
     {
       "kind": "api",
@@ -6474,10 +6482,10 @@
     {
       "kind": "api",
       "key": "updateToolServer",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Tool servers (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "Tool servers are registered and granted at a desk, where their address, their secret and their tools are checked together: the dashboard, the TUI and the CLI (armada tool-server). Nothing is configured on a phone"
     },
     {
       "kind": "api",
@@ -6522,10 +6530,10 @@
     {
       "kind": "api",
       "key": "uploadArtifact",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Artifacts (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "Files are attached to work at a desk, where they are; a phone reads artifacts and shares them"
     },
     {
       "kind": "api",

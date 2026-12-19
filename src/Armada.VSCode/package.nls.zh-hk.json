@@ -211,6 +211,7 @@
   "command.armada.reports.briefsOnly": "淨係顯示簡報",
   "command.armada.reports.showAll": "顯示所有報告",
   "command.armada.report.open": "打開簡報或者報告...",
+  "command.armada.artifact.open": "開啟產物...",
   "command.armada.orders.refresh": "重新整理長期指示",
   "command.armada.orders.more": "載入更多長期指示",
   "command.armada.order.open": "打開長期指示...",

@@ -211,6 +211,7 @@
   "command.armada.reports.briefsOnly": "仅显示简报",
   "command.armada.reports.showAll": "显示全部报告",
   "command.armada.report.open": "打开简报或报告...",
+  "command.armada.artifact.open": "打开产物...",
   "command.armada.orders.refresh": "刷新长期指令",
   "command.armada.orders.more": "加载更多长期指令",
   "command.armada.order.open": "打开长期指令...",

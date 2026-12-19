@@ -211,6 +211,7 @@
   "command.armada.reports.briefsOnly": "Mostrar solo resúmenes",
   "command.armada.reports.showAll": "Mostrar todos los informes",
   "command.armada.report.open": "Abrir resumen o informe...",
+  "command.armada.artifact.open": "Abrir artefacto...",
   "command.armada.orders.refresh": "Actualizar órdenes permanentes",
   "command.armada.orders.more": "Cargar más órdenes permanentes",
   "command.armada.order.open": "Abrir orden permanente...",

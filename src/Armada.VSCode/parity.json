@@ -1186,9 +1186,9 @@
     {
       "kind": "api",
       "key": "attachArtifact",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Artifacts (2.0.0)"
     },
     {
@@ -1346,9 +1346,9 @@
     {
       "kind": "api",
       "key": "cleanScratchWorkspace",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Scratch workspaces (2.0.0)"
     },
     {
@@ -1378,9 +1378,9 @@
     {
       "kind": "api",
       "key": "composePipeline",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
@@ -1746,9 +1746,9 @@
     {
       "kind": "api",
       "key": "deleteArtifact",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Artifacts (2.0.0)"
     },
     {
@@ -2218,9 +2218,9 @@
     {
       "kind": "api",
       "key": "downloadArtifact",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.artifact.open",
+      "milestone": "V5",
       "notes": "Artifacts (2.0.0)"
     },
     {
@@ -2314,9 +2314,9 @@
     {
       "kind": "api",
       "key": "enumerateArtifacts",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.artifact.open",
+      "milestone": "V5",
       "notes": "Artifacts (2.0.0)"
     },
     {
@@ -2706,9 +2706,9 @@
     {
       "kind": "api",
       "key": "enumerateScratchWorkspaces",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Scratch workspaces (2.0.0)"
     },
     {
@@ -2746,9 +2746,9 @@
     {
       "kind": "api",
       "key": "enumerateToolServers",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Tool servers (2.0.0)"
     },
     {
@@ -2874,9 +2874,9 @@
     {
       "kind": "api",
       "key": "explainAssignment",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.mission.open",
+      "milestone": "V5",
       "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
@@ -2938,9 +2938,9 @@
     {
       "kind": "api",
       "key": "getArtifact",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.artifact.open",
+      "milestone": "V5",
       "notes": "Artifacts (2.0.0)"
     },
     {
@@ -3226,9 +3226,9 @@
     {
       "kind": "api",
       "key": "getEmployeeEnvelopes",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Executives"
     },
     {
@@ -3690,9 +3690,9 @@
     {
       "kind": "api",
       "key": "getPlanFit",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.mission.open",
+      "milestone": "V5",
       "notes": "Executives"
     },
     {
@@ -3850,25 +3850,25 @@
     {
       "kind": "api",
       "key": "getScratchFile",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Scratch workspaces (2.0.0)"
     },
     {
       "kind": "api",
       "key": "getScratchTree",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Scratch workspaces (2.0.0)"
     },
     {
       "kind": "api",
       "key": "getScratchWorkspace",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Scratch workspaces (2.0.0)"
     },
     {
@@ -3962,9 +3962,9 @@
     {
       "kind": "api",
       "key": "getToolServer",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Tool servers (2.0.0)"
     },
     {
@@ -4282,9 +4282,9 @@
     {
       "kind": "api",
       "key": "grantToolServer",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Tool servers (2.0.0)"
     },
     {
@@ -4426,10 +4426,10 @@
     {
       "kind": "api",
       "key": "listArtifacts",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Artifacts (2.0.0)"
+      "notes": "The paged enumerateArtifacts reads the same list"
     },
     {
       "kind": "api",
@@ -4546,9 +4546,9 @@
     {
       "kind": "api",
       "key": "listEmployeeToolGrants",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Tool servers (2.0.0)"
     },
     {
@@ -4834,9 +4834,9 @@
     {
       "kind": "api",
       "key": "listScratchWorkspaces",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Scratch workspaces (2.0.0)"
     },
     {
@@ -4890,9 +4890,9 @@
     {
       "kind": "api",
       "key": "listToolServers",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Tool servers (2.0.0)"
     },
     {
@@ -5194,10 +5194,10 @@
     {
       "kind": "api",
       "key": "previewPlanFit",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Executives"
+      "notes": "Checks a plan that is still being written, for scripts and agents; a submitted plan shows its fit on the mission page (getPlanFit)"
     },
     {
       "kind": "api",
@@ -5226,9 +5226,9 @@
     {
       "kind": "api",
       "key": "previewVesselScaffold",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Vessels"
     },
     {
@@ -5242,9 +5242,9 @@
     {
       "kind": "api",
       "key": "probeToolServer",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Tool servers (2.0.0)"
     },
     {
@@ -5386,9 +5386,9 @@
     {
       "kind": "api",
       "key": "registerToolServer",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Tool servers (2.0.0)"
     },
     {
@@ -5426,9 +5426,9 @@
     {
       "kind": "api",
       "key": "removeToolServer",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Tool servers (2.0.0)"
     },
     {
@@ -5618,9 +5618,9 @@
     {
       "kind": "api",
       "key": "revokeToolServerGrant",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Tool servers (2.0.0)"
     },
     {
@@ -5730,9 +5730,9 @@
     {
       "kind": "api",
       "key": "saveScratchFile",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Scratch workspaces (2.0.0)"
     },
     {
@@ -5746,9 +5746,9 @@
     {
       "kind": "api",
       "key": "scaffoldVessel",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Vessels"
     },
     {
@@ -5762,9 +5762,9 @@
     {
       "kind": "api",
       "key": "searchScratchWorkspace",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Scratch workspaces (2.0.0)"
     },
     {
@@ -5826,9 +5826,9 @@
     {
       "kind": "api",
       "key": "setEmployeeEnvelope",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Executives"
     },
     {
@@ -5882,9 +5882,9 @@
     {
       "kind": "api",
       "key": "setSliceTarget",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Executives"
     },
     {
@@ -5970,9 +5970,9 @@
     {
       "kind": "api",
       "key": "suggestPipelines",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
@@ -6346,9 +6346,9 @@
     {
       "kind": "api",
       "key": "updateToolServer",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Tool servers (2.0.0)"
     },
     {
@@ -6394,9 +6394,9 @@
     {
       "kind": "api",
       "key": "uploadArtifact",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Artifacts (2.0.0)"
     },
     {

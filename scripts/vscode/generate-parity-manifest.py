@@ -63,6 +63,23 @@ MILESTONES = {
 
 # Calls the extension makes today, and the command or view that reaches each one.
 IMPLEMENTED_API = {
+    # Work breakdown, work without a repository and artifacts (AG-6.27). The mission page and the editor show what a person
+    # reads; what is set up (tool servers, envelopes, pipelines, scratch files, a slice's owner) is on the embedded
+    # dashboard's pages.
+    "getPlanFit": "command:armada.mission.open",
+    "explainAssignment": "command:armada.mission.open",
+    "enumerateArtifacts": "command:armada.artifact.open",
+    "getArtifact": "command:armada.artifact.open",
+    "downloadArtifact": "command:armada.artifact.open",
+    **{name: "view:armadaNav" for name in (
+        "listToolServers", "enumerateToolServers", "getToolServer", "grantToolServer",
+        "listEmployeeToolGrants", "probeToolServer", "registerToolServer", "removeToolServer",
+        "revokeToolServerGrant", "updateToolServer", "cleanScratchWorkspace", "enumerateScratchWorkspaces",
+        "getScratchFile", "getScratchTree", "getScratchWorkspace", "listScratchWorkspaces", "saveScratchFile",
+        "searchScratchWorkspace", "composePipeline", "suggestPipelines", "getEmployeeEnvelopes",
+        "setEmployeeEnvelope", "setSliceTarget", "previewVesselScaffold", "scaffoldVessel", "uploadArtifact",
+        "attachArtifact", "deleteArtifact",
+    )},
     # The embedded Credentials tab (dashboard page); the extension itself also reveals a token.
     "createEnrollmentCode": "view:armadaNav",
     "createHarborCredential": "view:armadaNav",
@@ -168,6 +185,8 @@ _NOTICES = "An outbox that the onboarding portal reads and marks to send mail; n
 _TEMPLATES = "A template is imported, read and deleted on the dashboard's Templates page, which opens from Manage; its definition is written in a file and imported, not edited in a form"
 _MANIFESTS = "The Org Chart page in Manage exports, previews and applies a manifest; its history and revert are in the CLI (armada org revert) and over MCP"
 NOT_APPLICABLE_API = {
+    "listArtifacts": "The paged enumerateArtifacts reads the same list",
+    "previewPlanFit": "Checks a plan that is still being written, for scripts and agents; a submitted plan shows its fit on the mission page (getPlanFit)",
     **{name: _LOCKS for name in ("getEmployeeLocks", "lockEmployee", "unlockEmployee")},
     **{name: _EVALUATION_SETS for name in ("approveEvaluationSet", "listEvaluationSets", "withdrawEvaluationSet")},
     **{name: _NOTICES for name in ("enumerateAccountNotices", "markAccountNoticeSent")},

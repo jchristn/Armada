@@ -211,6 +211,7 @@
   "command.armada.reports.briefsOnly": "ブリーフのみ表示",
   "command.armada.reports.showAll": "すべてのレポートを表示",
   "command.armada.report.open": "ブリーフまたはレポートを開く...",
+  "command.armada.artifact.open": "成果物を開く...",
   "command.armada.orders.refresh": "常設指示を更新",
   "command.armada.orders.more": "常設指示をさらに読み込む",
   "command.armada.order.open": "常設指示を開く...",
