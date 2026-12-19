@@ -196,6 +196,10 @@ namespace Armada.Tui.Screens.Admin
                     await Context.Client.Auth.ChangePasswordAsync(new PasswordChangeRequest { CurrentPassword = current.Value, NewPassword = next.Value }).ConfigureAwait(false);
                     return null;
                 }
+                catch (ArmadaApiException ex) when (ex.StatusCode == 403)
+                {
+                    return Context.Loc.T("Current password is incorrect.");
+                }
                 catch (Exception ex) when (ex is ArmadaApiException || ex is System.Net.Http.HttpRequestException)
                 {
                     return FailureText.Of(Context.Loc, "The password could not be saved.", ex);

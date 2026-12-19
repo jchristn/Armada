@@ -119,7 +119,7 @@ namespace Test.Shared.Suites.Tui
                 stub.Json("POST", "/api/v1/inbox/enumerate", "{\"Message\":\"The database is busy.\"}", System.Net.HttpStatusCode.InternalServerError);
                 using (TuiTestHost host = TuiCase.SignedIn(80, 24, "/inbox", stub))
                 {
-                    AssertTrue(host.WaitForText("Failed to load inbox."), "failed\n" + host.Screen());
+                    AssertTrue(host.WaitForText("Failed to load:"), "failed\n" + host.Screen());
                     TuiCase.Contains(host.Screen(), "The database is busy.", "reason");
                     AssertFalse(host.Screen().Contains("You are all caught up."), "not empty");
                     stub.Page("/api/v1/inbox/enumerate", "[]");

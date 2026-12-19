@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 const api = vi.hoisted(() => ({ changePassword: vi.fn() }));
 const pushToast = vi.hoisted(() => vi.fn());
-vi.mock('armada-ai-client', () => ({ ...api, apiErrorMessage: (e: Error) => e.message }));
+vi.mock('armada-ai-client', () => ({ ...api, apiErrorMessage: (e: Error) => e.message, isApiStatus: (e: { status?: number }, status: number) => e.status === status }));
 vi.mock('../../context/LocaleContext', () => ({ useLocale: () => ({ t: (text: string) => text }) }));
 vi.mock('../../context/NotificationContext', () => ({ useNotifications: () => ({ pushToast }) }));
 
@@ -20,8 +20,8 @@ describe('ChangePasswordDialog', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('do not match');
     expect(api.changePassword).not.toHaveBeenCalled();
     fill('Confirm new password', 'a-better-one');
-    api.changePassword.mockRejectedValueOnce(new Error('CurrentPassword is incorrect')); save();
-    expect(await screen.findByText('CurrentPassword is incorrect')).toBeTruthy();
+    api.changePassword.mockRejectedValueOnce(Object.assign(new Error('Refused'), { status: 403 })); save();
+    expect(await screen.findByText('Current password is incorrect.')).toBeTruthy();
     api.changePassword.mockResolvedValueOnce({}); save();
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(api.changePassword).toHaveBeenLastCalledWith({ CurrentPassword: 'the-old-one', NewPassword: 'a-better-one' });

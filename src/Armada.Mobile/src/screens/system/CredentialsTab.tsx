@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { changePassword, deleteCredential, listCredentials, listTenants, listUsers, updateCredential, apiErrorMessage } from 'armada-ai-client';
+import { changePassword, deleteCredential, listCredentials, listTenants, listUsers, updateCredential, apiErrorMessage, isApiStatus } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import type { Credential, CredentialKind, TenantMetadata } from 'armada-ai-client/types/models';
 import { MIN_PASSWORD_LENGTH } from '@dashboard/lib/password';
@@ -214,7 +214,7 @@ export function CredentialsTab() {
           try {
             await changePassword({ CurrentPassword: str(v, 'current'), NewPassword: next });
           } catch (err: unknown) {
-            throw new Error(apiErrorMessage(err, t('The password could not be saved.')));
+            throw new Error(isApiStatus(err, 403) ? t('Current password is incorrect.') : apiErrorMessage(err, t('The password could not be saved.')));
           }
           await updateSavedPassword(next);
           pushToast('success', t('Your password is changed, and your other sessions are ended.'));

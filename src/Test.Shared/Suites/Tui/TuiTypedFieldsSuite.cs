@@ -139,6 +139,14 @@ namespace Test.Shared.Suites.Tui
                 AssertTrue(HomeScreen.ComputeAlerts(status, true).All(x => x.Hint == "Ask an executive what to do about it." && x.Route == TabLinks.ExecutivesPath), "a member restarts nothing");
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "home_alerts_wrap", "A long Home alert continues on the next row instead of being cut", () =>
+            {
+                OpsLinkList list = new OpsLinkList { Wrap = true, Items = new List<OpsLinkItem> { new OpsLinkItem("! " + String.Join(" ", Enumerable.Repeat("word", 20)), null, null, "[View]"), new OpsLinkItem("short") } };
+                AssertEqual(4, list.HeightFor(60), "three rows and one");
+                list.Wrap = false;
+                AssertEqual(2, list.HeightFor(60), "one row each");
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "event_route_by_entity_type", "Event entity links route by EntityType, never by id prefix", () =>
             {
                 AssertEqual("/missions/msn_1", ScreenOps.EntityRoute("mission", "msn_1"), "mission");

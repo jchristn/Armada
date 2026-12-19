@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { apiErrorMessage, changePassword } from 'armada-ai-client';
+import { apiErrorMessage, changePassword, isApiStatus } from 'armada-ai-client';
 import DialogShell from '../shared/DialogShell';
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';
@@ -26,7 +26,7 @@ export default function ChangePasswordDialog({ onClose }: { onClose: () => void 
       pushToast('success', t('Your password is changed, and your other sessions are ended.'));
       onClose();
     } catch (err) {
-      setError(apiErrorMessage(err, t('The password could not be saved.')));
+      setError(isApiStatus(err, 403) ? t('Current password is incorrect.') : apiErrorMessage(err, t('The password could not be saved.')));
       setBusy(false);
     }
   }

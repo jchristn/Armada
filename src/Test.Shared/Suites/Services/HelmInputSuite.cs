@@ -49,7 +49,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(Case("refusal_says_its_cause", "A 403 prints what the Admiral says, such as a wrong password, and the advice about roles only when it says nothing more", TestTags.Negative, () =>
             {
-                AssertEqual("CurrentPassword is incorrect", Cause("CurrentPassword is incorrect"));
+                AssertEqual("Current password is incorrect.", Cause("Current password is incorrect."));
                 AssertNull(Cause("You do not have permission to perform this action"));
                 static string? Cause(string message) => BaseCommand<OutputSettings>.RefusalCause(null, message);
             }));

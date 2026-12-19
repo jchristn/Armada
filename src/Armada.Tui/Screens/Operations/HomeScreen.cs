@@ -50,7 +50,7 @@ namespace Armada.Tui.Screens.Operations
         /// <summary>
         /// Alert banners.
         /// </summary>
-        public OpsLinkList Alerts { get; } = new OpsLinkList();
+        public OpsLinkList Alerts { get; } = new OpsLinkList { Wrap = true };
 
         /// <summary>
         /// KPI tiles.
@@ -222,9 +222,9 @@ namespace Armada.Tui.Screens.Operations
             _Ops = new MissionOps(this);
             Reference.Ensure("vessels", "captains", "fleets");
 
-            _Actions.Add(new OpsScreenAction("setup", "Setup Wizard", () => Context.Navigate("/setup"), "w"));
+            _Actions.Add(new OpsScreenAction("setup", "Setup Wizard", () => Context.Navigate("/setup"), "w", () => IsTenantAdmin));
             _Actions.Add(new OpsScreenAction("dispatch", "+ Dispatch", () => Context.Navigate("/dispatch"), "D"));
-            _Actions.Add(new OpsScreenAction("voyage", "+ Voyage", () => Context.Navigate("/voyages/create"), "V"));
+            _Actions.Add(new OpsScreenAction("voyage", "+ Voyage", () => Context.Navigate("/voyages/create"), "V", () => IsTenantAdmin));
             _Actions.Add(new OpsScreenAction("ask", "Executives", () => Context.Navigate(TabLinks.ExecutivesPath), "a"));
             _Actions.Add(new OpsScreenAction("inbox", "Needs You", () => Context.Navigate("/inbox"), "i"));
             _Actions.Add(new OpsScreenAction("diagnostics", "Diagnostics", () => Context.Navigate("/server?tab=diagnostics"), "G"));
@@ -232,9 +232,13 @@ namespace Armada.Tui.Screens.Operations
             _Actions.Add(new OpsScreenAction("run-action", "Run fleet action", () => Context.Navigate("/fleet-actions?tab=actions&run=new"), "F", () => IsTenantAdmin));
             _Actions.Add(new OpsScreenAction("missions", "View All", () => Context.Navigate("/missions"), "M"));
 
-            HeaderButtons.Add(Btn("Setup Wizard", "w", () => RunAction("setup")));
-            HeaderButtons.Add(Btn("+ Dispatch", "D", () => RunAction("dispatch")));
-            HeaderButtons.Add(Btn("+ Voyage", "V", () => RunAction("voyage")));
+            // As in the dashboard, a member starts work from a conversation or the Dispatch button below.
+            if (IsTenantAdmin)
+            {
+                HeaderButtons.Add(Btn("Setup Wizard", "w", () => RunAction("setup")));
+                HeaderButtons.Add(Btn("+ Dispatch", "D", () => RunAction("dispatch")));
+                HeaderButtons.Add(Btn("+ Voyage", "V", () => RunAction("voyage")));
+            }
             AskButtons.Add(Btn("Executives ->", "a", () => RunAction("ask")));
             AskButtons.Add(Btn("Needs You", "i", () => RunAction("inbox")));
             AskButtons.Add(Btn("Dispatch", null, () => RunAction("dispatch")));
@@ -746,7 +750,7 @@ namespace Armada.Tui.Screens.Operations
             string captainDetail = Tr("{{count}} idle", LocalizationArgs.Of("count", s?.IdleCaptains ?? 0)) + "  " + Tr("{{count}} working", LocalizationArgs.Of("count", s?.WorkingCaptains ?? 0))
                 + ((s?.StalledCaptains ?? 0) > 0 ? "  " + Tr("{{count}} stalled", LocalizationArgs.Of("count", s!.StalledCaptains)) : "");
             string voyageDetail = (s?.MemoryPressureDeferrals ?? 0) > 0 ? Tr("{{count}} deferred for memory pressure", LocalizationArgs.Of("count", s!.MemoryPressureDeferrals)) : "";
-            string missionDetail = s?.MissionsByStatus == null ? "" : String.Join("  ", s.MissionsByStatus.Select(kv => kv.Value + " " + kv.Key));
+            string missionDetail = s?.MissionsByStatus == null ? "" : String.Join("  ", s.MissionsByStatus.Select(kv => kv.Value + " " + EnumWords.Say(Context.Loc, kv.Key)));
             int[]? runs = ActiveRuns;
             string runsValue = runs != null ? Context.Loc.FormatNumber(runs[0] + runs[1]) : "-";
             string runsDetail = runs != null
@@ -821,7 +825,8 @@ namespace Armada.Tui.Screens.Operations
             st.Spacer();
             if (Alerts.Items.Count > 0)
             {
-                blocks.Add(HomeBlock.For(Alerts, st.Place(Alerts, Alerts.Items.Count).Y, Alerts.Items.Count));
+                int alertRows = Alerts.HeightFor(width);
+                blocks.Add(HomeBlock.For(Alerts, st.Place(Alerts, alertRows).Y, alertRows));
                 st.Spacer();
             }
 
