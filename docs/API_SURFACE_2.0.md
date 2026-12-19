@@ -1549,7 +1549,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada employee retune` | `<name>*` | `--continuation-token`, `--dry-run`, `--duty`, `--evidence`, `--fleet`, `--instructions`, `--instructions-file`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--shadow`, `--skip`, `--template`, `--token`, `--trial`, `--verbose`, `--vessel` |
 | `armada employee revisions` | `<name>*` | `--against`, `--continuation-token`, `--diff`, `--effect`, `--json`, `--max-results`, `--number`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada employee rollback` | `<name>*` `<number>*` | `--continuation-token`, `--evidence`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada employee say` | `<message>*` `<name>*` | `--continuation-token`, `--conversation`, `--follow`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose`, `--vessel` |
+| `armada employee say` | `<message>*` `<name>*` | `--continuation-token`, `--conversation`, `--follow`, `--json`, `--max-results`, `--profile`, `--server`, `--shared`, `--skip`, `--token`, `--verbose`, `--vessel` |
 | `armada employee show` | `<name>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada employee stage-time` | `<name>*` | `--continuation-token`, `--first-response-timeout`, `--json`, `--max-results`, `--overrun-action`, `--profile`, `--server`, `--skip`, `--stage-budget`, `--token`, `--verbose` |
 | `armada employee unlock` | `<name>*` | `--continuation-token`, `--field`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
@@ -1566,7 +1566,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada executive members list` | `<name>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada executive members remove` | `<name>*` `<user>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada executive retire` | `<name>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--successor`, `--token`, `--verbose`, `--yes\|-y` |
-| `armada executive say` | `<message>*` `<name>*` | `--continuation-token`, `--conversation`, `--follow`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada executive say` | `<message>*` `<name>*` | `--continuation-token`, `--conversation`, `--follow`, `--json`, `--max-results`, `--profile`, `--server`, `--shared`, `--skip`, `--token`, `--verbose` |
 | `armada executive show` | `<name>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada finding dispose` | `<disposition>*` `<finding>*` | `--commit`, `--continuation-token`, `--duplicate-of`, `--json`, `--max-results`, `--objective`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada finding list` |  | `--all`, `--continuation-token`, `--employee`, `--json`, `--max-results`, `--mission`, `--profile`, `--server`, `--skip`, `--status`, `--token`, `--verbose`, `--voyage` |
