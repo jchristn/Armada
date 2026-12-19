@@ -580,7 +580,7 @@ export default function CaptainDetail() {
           <span>{captain.model || <span className="text-dim">{t('Runtime default')}</span>}</span>
         </div>
         <div className="detail-field">
-          <span className="detail-label" title={t('Idle is free for work, Working is on a mission, Planning, Refining and Analyzing are reserved, Stalled has gone silent, Quarantined is skipped by dispatch for a while.')}>{t('State')}</span>
+          <span className="detail-label" title={t('Idle is free for work, Working is on a mission, Analyzing is reserved, Stalled has gone silent, Quarantined is skipped by dispatch for a while.')}>{t('State')}</span>
           <StatusBadge status={captain.state} />
           <span>{t('Active')}: {t(captain.active === false ? 'No' : 'Yes')}</span>
           <span>{t('Running missions')}: {captain.activeMissionCount ?? 0} / {captain.maxConcurrency ?? 1}</span>

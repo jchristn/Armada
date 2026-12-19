@@ -19057,7 +19057,7 @@
           "required": false
         }
       ],
-      "description": "Allow once, allow and remember (store an allow rule; admins only), allow for the conversation (set the conversation to Bypass; the admin thread owner only), or deny a pending CLI permission request. Deciding requires a global admin or a tenant admin of the request's tenant, or the mission or conversation owner when Permissions.AllowOwnerApproval is on. Requires a credential (not the unauthenticated loopback identity) and is refused for captain sessions, so a captain can never approve its own prompt.",
+      "description": "Allow once, allow and remember (store an allow rule; admins only), allow for the conversation (set the conversation to Bypass; the admin thread owner only), or deny a pending CLI permission request. Deciding requires a global admin or a tenant admin of the request's tenant, or the mission or conversation owner when Permissions.AllowOwnerApproval is on. Is refused for captain sessions, so a captain can never approve its own prompt.",
       "experimental": false
     },
     {
