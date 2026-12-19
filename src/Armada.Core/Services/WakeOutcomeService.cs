@@ -397,7 +397,13 @@ namespace Armada.Core.Services
 
             if (order.State != StandingOrderStateEnum.Active || (manual && !order.IsHeld)) return null;
             if (order.IsHeld) order.NextDueUtc = now.AddMinutes(max);
-            else if (wake.RequestedNextUtc.HasValue) order.NextDueUtc = wake.RequestedNextUtc.Value;
+            else if (wake.RequestedNextUtc.HasValue)
+            {
+                // A wake that found nothing may ask to look again sooner. It may not go past the backoff, which grows step by step.
+                DateTime step = now.AddMinutes(order.CurrentIntervalMinutes);
+                bool backsOff = order.Definition.Schedule == StandingOrderScheduleEnum.Interval && (outcome == WakeOutcomeEnum.Quiet || outcome == WakeOutcomeEnum.Failed);
+                order.NextDueUtc = backsOff && wake.RequestedNextUtc.Value > step ? step : wake.RequestedNextUtc.Value;
+            }
             else order.NextDueUtc = StandingOrderSchedule.NextAfter(order, _Settings.Wakes, now, Sample()) ?? now.AddMinutes(max);
             return null;
         }

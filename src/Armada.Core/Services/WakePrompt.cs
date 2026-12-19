@@ -86,7 +86,7 @@ namespace Armada.Core.Services
                 .Append("- Attention: a person needs to look. Give the condition.\n")
                 .Append("- Escalated: you raised it with your manager. Give the condition.\n")
                 .Append("- Failed: you could not check.\n")
-                .Append("You may add nextWakeMinutes to look again sooner or later; it is kept within the order's shortest and longest interval.");
+                .Append("You may add nextWakeMinutes to look again at another time, within the order's shortest and longest interval. After Quiet or Failed it can only bring the next wake forward.");
             return text.ToString();
         }
 

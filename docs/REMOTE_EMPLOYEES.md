@@ -25,6 +25,10 @@ Armada uses, and a credential: the ID of a secret in the vault that Armada sends
 - **The card** is fetched from `/.well-known/agent-card.json` under the tenant's outbound address policy (see
   docs/VAULT.md): public addresses, and the private networks a tenant admin allowed with `PUT /api/v1/outbound/allowed-networks`. A signed card is checked; a signature that does not
   verify is refused. The card is fetched again every `RemoteEmployees.CardRefreshMinutes`.
+- **A signed card needs an HTTPS endpoint.** The key that checks the signature comes from the endpoint's own origin, and over
+  plain HTTP anyone on the way could replace both. A signed card under an `http` address is therefore refused, and no setting
+  trusts a key for one. An Armada signs the cards of its employees, so to add an employee of a second Armada, put that Admiral
+  behind HTTPS first (a reverse proxy or the Armada proxy), also on your own network. An unsigned card works over HTTP.
 - **A changed card** is not used. It is kept aside, the employee is `CardChanged` and takes no work, and
   `GET /api/v1/remote-employees/{id}` shows the change as a list of lines. It is in Needs You (`card_changed`) for the
   employee's owner and administrators until it is accepted. Accepting it is a person's act:

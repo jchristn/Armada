@@ -169,6 +169,16 @@ namespace Test.Shared.Suites.Services
             AssertEqual(30, after.CurrentIntervalMinutes, "Acted leaves it");
             AssertEqual(rig.Now.AddMinutes(600), after.NextDueUtc, "the time the turn asked for, inside the bounds");
             AssertEqual(WakeOutcomeEnum.Acted, acted.Outcome);
+
+            // A quiet wake cannot jump over the backoff; it may come back sooner.
+            await rig.DueAsync(order);
+            await rig.ReportAsync(await rig.OpenWakeAsync(order), rig.Fx.Director, WakeOutcomeEnum.Quiet, null, 600);
+            after = await rig.ReadAsync(order);
+            AssertEqual(60, after.CurrentIntervalMinutes);
+            AssertEqual(rig.Now.AddMinutes(60), after.NextDueUtc, "600 minutes asked, the backoff is at 60");
+            await rig.DueAsync(order);
+            await rig.ReportAsync(await rig.OpenWakeAsync(order), rig.Fx.Director, WakeOutcomeEnum.Quiet, null, 20);
+            AssertEqual(rig.Now.AddMinutes(20), (await rig.ReadAsync(order)).NextDueUtc, "sooner is its choice");
             AssertTrue(changes.Any(c => c.WakeId == wake.Id && c.State == WakeStateEnum.Ended), "wake.changed for the end");
         }
 
