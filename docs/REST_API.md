@@ -13,7 +13,7 @@ Migrations 119–121 complete the storage transition. Captain responses contain 
 
 Mission metadata adds `RescueOfMissionId`, `BranchStrategy`, `BaseBranchName`, `ReadyUtc`, `AssignedUtc`, `Depth`, `OwnedPathsJson` and `ReadsPathsJson`. Rescue links migrate out of `ParentMissionId`; deleting the original clears the rescue link. Assignment time is recorded atomically with the slot claim. A live agent’s `Testing` marker is progress information; execution remains `InProgress` so capacity and exit ownership are retained. Migration 121 normalizes live legacy Testing jobs and preserves their process handles. Hierarchy execution, branch strategies and wait reporting remain separate plan items; persisted metadata and wait storage do not imply those operations are available yet.
 
-This is an owner-approved compatibility exception for v1.3.0; see [compatibility](COMPATIBILITY.md#v130-concurrency-exception) and [upgrade guidance](UPGRADING.md#v120-to-v130). Back up before upgrading and restore that backup before running an older release.
+This is an owner-approved compatibility exception for v1.3.0; see [compatibility](COMPATIBILITY.md#history) and [upgrade guidance](UPGRADING.md#v120-to-v130). Back up before upgrading and restore that backup before running an older release.
 
 
 ## v1.3.0: parallelization and concurrency
@@ -3720,7 +3720,7 @@ Only global/tenant administrators using their own credentials can choose `Approv
 
 With `TimeoutDecision: Approve` the server allows a tool request that nobody answered in time. With `Deny` it stops the run with its work kept and leaves the request open ([CAPTAINS.md](CAPTAINS.md#when-nobody-answers)). A manual decision before the deadline wins; cancellation, failed delivery, and abandoned tool sessions still deny/cancel regardless of the timeout default. Timeout decisions record `DecisionSource: Timeout` and never imemployeete a reviewer. Timed mission review `Approve` continues through the normal review lifecycle; timed `Deny` fails the pipeline. The dashboard shows the server deadline and default answer in Needs You, tool-permission cards, and mission review dialogs. Countdown zero can precede the mission watchdog's next sweep by one heartbeat.
 
-For tool requests outside a run override (Ask Armada included), `Permissions.PromptParkSeconds` is the time. A settings change affects new requests only. Existing reviews without run approval options retain their previous overdue-review behavior.
+For tool requests outside a run override (conversations included), `Permissions.PromptParkSeconds` is the time. A settings change affects new requests only. Existing reviews without run approval options retain their previous overdue-review behavior.
 
 The C# SDK exposes `VoyageCreateRequest.ApprovalOptions` and `FleetActionRunOverrides.ApprovalOptions`. CLI equivalents:
 
@@ -6115,7 +6115,7 @@ command line is split at `&&`, `||`, `;`, `|`, `|&`, `&`, and newlines outside q
 subcommand matches an allow rule, and denied when any subcommand matches a deny rule. A command with command substitution
 or unbalanced quotes is never allowed by a `Bash(...)` rule, so it goes to an approver. A specifier on any other tool is
 not interpreted and never matches. Rule scope: `Global` (every captain of the rule's tenant, or of every tenant when a
-global admin leaves `TenantId` empty), `Vessel` (missions on one vessel), `Captain` (one captain, missions and Ask
+global admin leaves `TenantId` empty), `Vessel` (missions on one vessel), `Captain` (one captain, missions and conversations
 turns), or `Employee` (one employee, whichever captain it runs on).
 
 | Method | Path | Body | Response |
@@ -7115,7 +7115,7 @@ curl -OJ -H "Authorization: Bearer $ARMADA_TOKEN" "$ARMADA_URL/api/v1/blackbox/b
 
 #### GET /api/v1/blackbox/{id}/notes
 
-One page of the entry's notes (operator, agent, Ask Armada and system annotations, including the record of every
+One page of the entry's notes (operator, agent, executive and system annotations, including the record of every
 recovery dry run and run), newest first. Paging: `maxResults` (1 to 1000, default 10), `skip`, `continuationToken`.
 
 **Permission:** Authenticated
@@ -12391,7 +12391,7 @@ The collection does not create these fixtures or contain real credentials.
 
 ### Token Usage
 
-Armada records per-model token usage for every mission run, conversation turn, and planning turn. Counts are normalized across providers: `input` covers prompt tokens, `output` covers completion tokens, `cached` is the cache-read subset of input (informational), and `total` is input + output. Counts are measured where the runtime reports usage (for example Claude Code's `output_tokens`) and estimated from text length otherwise; estimated records set `estimated: true` and are counted in the summary's `estimatedCount`.
+Armada records per-model token usage for every mission run and conversation turn. Counts are normalized across providers: `input` covers prompt tokens, `output` covers completion tokens, `cached` is the cache-read subset of input (informational), and `total` is input + output. Counts are measured where the runtime reports usage (for example Claude Code's `output_tokens`) and estimated from text length otherwise; estimated records set `estimated: true` and are counted in the summary's `estimatedCount`.
 
 #### GET /api/v1/token-usage/summary
 
@@ -12400,7 +12400,7 @@ Return token usage aggregated into time buckets (each with a per-model breakdown
 **Permission:** Authenticated
 
 - Query: `fromUtc`, `toUtc`, `bucketMinutes` (fractional allowed, at most 527040), `modelLimit` (1 to 100, default 10), `model`, `runtime`, `source`, `sourceId`, `vesselId`, `captainId`, `harborId`, `tenantId`, `userId`
-- `harborId` keeps the usage of work that ran on that Harbor (mission runs, chat and conversation turns, and planning turns
+- `harborId` keeps the usage of work that ran on that Harbor (mission runs, chat and conversation turns
   launched there)
 - Defaults: last 24 hours, 15-minute buckets
 - `source` is one of `mission`, `chat`, `planning`, `synthetic`
@@ -13149,7 +13149,7 @@ A worker AI agent instance executing missions.
 | `ReasoningEffort` | string? | null | Reasoning-effort level (`ReasoningEffortEnum`) translated to each runtime's native control; null uses the runtime default |
 | `Tier` | string? | null | Capability/cost tier (`CaptainTierEnum`); null auto-classifies from the model name (8B parameters or fewer is Economy, unknown is Standard; a Claude Code, Codex or Gemini captain with no model can also take Premium work) |
 | `RuntimeOptionsJson` | string? | null | Runtime-specific options as JSON |
-| `Active` | bool | true | New-work eligibility, independent of State. POST defaults true; PUT changes only when supplied. False excludes automatic and explicit assignments, Ask, planning, refinement and evaluation. Running work is preserved; true restores eligibility. |
+| `Active` | bool | true | New-work eligibility, independent of State. POST defaults true; PUT changes only when supplied. False excludes automatic and explicit assignments, conversations and evaluation. Running work is preserved; true restores eligibility. |
 | `CliPermissionPolicy` | [CliPermissionPolicyEnum](#clipermissionpolicyenum)? | null | CLI tool permission policy for the captain's own tools; null inherits the server default. Accepted on create; captain updates keep it; change it with `PUT /api/v1/captains/{id}/cli-permission-policy` |
 | `QuarantineUntilUtc` | datetime? | null | Captain is excluded from dispatch until this time |
 | `QuarantineReason` | string? | null | Why the captain was quarantined |

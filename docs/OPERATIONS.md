@@ -615,7 +615,7 @@ confidence; a triage verdict saying whose fix it most likely is; and ranked reco
 logs: it quotes the evidence and names the next step.
 
 - **Dashboard:** the mission (or voyage) page has a Black box panel. **Copy FIX THIS** copies the brief, ready to paste
-  into a coding agent; **Ask Armada about this failure** opens Ask Armada with a prompt about
+  into a coding agent; **Ask an Executive About This Failure** opens a conversation with a prompt about
   it; the panel also downloads the brief (.md) and every object (.zip), and resolves, pins and reanalyzes the entry.
 - **REST:** `GET /api/v1/missions/{id}/blackbox` (the entry and its record) and
   `GET /api/v1/missions/{id}/blackbox/brief` (the FIX THIS brief as Markdown); the voyage routes are the same under

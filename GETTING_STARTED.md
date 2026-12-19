@@ -1,6 +1,15 @@
 # Getting Started with Armada
 
-Go from zero to three AI agents working in parallel in under five minutes.
+Armada runs AI coding agents for you: you can hand work to them yourself, or talk to an executive that runs a team of them. Pick
+where you start:
+
+| You want to | Read |
+|---|---|
+| Ask an executive about your own repository | [Install](#install), [Start the server and sign in](#start-the-server-and-sign-in), [Your first executive's answer](#your-first-executives-answer) |
+| Have several agents change code in parallel | The same, then [Three agents in parallel](#three-agents-in-parallel) |
+| Set up a team with an executive of its own | [Your first organization from a file](#your-first-organization-from-a-file) |
+| Upgrade an installation of 1.7.0 | [Upgrading from 1.7.0](#upgrading-from-170) |
+| Run it in containers | [Running with Docker](#running-with-docker) |
 
 > **Security Note:** Armada runs AI agent captains with permission-bypassing flags enabled by default (e.g. `--dangerously-skip-permissions` for Claude Code, `--approval-mode yolo` for Gemini, `--force` for Cursor; Codex runs non-interactively in its `workspace-write` sandbox). Agents can read, write, and execute code without user confirmation. Be aware of this before proceeding; the **CLI tool permissions** policy of a captain or an employee turns the flags off (`Refuse`, or `Approve in Armada` to be asked).
 
@@ -8,7 +17,7 @@ Go from zero to three AI agents working in parallel in under five minutes.
 
 ```bash
 # Requires: .NET 10 SDK (https://dot.net/download)
-# Requires: Claude Code on your PATH (https://docs.anthropic.com/en/docs/claude-code)
+# Requires: an agent on your PATH and signed in, for example Claude Code (https://docs.anthropic.com/en/docs/claude-code)
 
 dotnet tool install -g Armada.Helm
 ```
@@ -31,14 +40,17 @@ Windows: `scripts\windows\install.bat`
 
 Those scripts build the solution, deploy dashboard assets, and install `Armada.Helm` as a global tool from the repo.
 
-## Start the server
+## Start the server and sign in
 
 ```bash
 armada server start
+armada login          # admin@armada, and the password from first-sign-in.txt
 ```
 
-This launches the Admiral in the background and returns once it answers its health check. `armada server status`
-shows it and `armada server stop` stops it.
+The first command starts the server, called the Admiral, in the background and returns once it answers. `armada server status`
+shows it and `armada server stop` stops it. The password of `admin@armada` is made at the first start and kept in
+`~/.armada/first-sign-in.txt` until somebody signs in with it. Choose your own instead by setting
+`ARMADA_INITIAL_ADMIN_PASSWORD` before the first start. You sign in once: the CLI and the terminal UI share the session.
 
 If you want Armada managed as a local deployment on your machine instead of a foreground terminal process, use the source-deployment scripts:
 
@@ -62,16 +74,9 @@ Repo-relative deployment script paths:
 - macOS: `scripts/macos/install-startup.sh`, `scripts/macos/update-startup.sh`, `scripts/macos/healthcheck-server.sh`
 - Windows: `scripts/windows/install-startup.bat`, `scripts/windows/update-startup.bat`, `scripts/windows/healthcheck-server.bat`
 
-## Connect Claude Code
+## Your first executive's answer
 
-```bash
-armada login          # once
-armada mcp install    # asks for your password once
-```
-
-This configures Armada MCP for Claude Code, Codex, Gemini, and Cursor (plus Mux, OpenCode, pi and Antigravity when they are installed), and installs the Claude Code orchestrator agent. The entries use a harness token that Armada makes for you: it has your permissions on the MCP endpoint and works nowhere else. Use `armada mcp remove` to remove the entries and revoke the token later.
-
-## Your first answer with the setup wizard
+### In the dashboard
 
 The setup wizard takes you from an empty Armada to an answer about your own repository. It opens on its own the first
 time you sign in to an empty Armada (and later from Dashboard, Setup Wizard). You can close it at any step: what you
@@ -93,88 +98,152 @@ created stays.
 Select Keep Talking to ask for a first change, for example "Add the line 'Armada was here.' to README.md". Prepare
 Repository opens the checklist that gets the repository ready for more work.
 
----
-
-## Planning Workflow
-
-If you want to work out the plan with a captain before dispatching anything, use the dashboard planning screen:
-
-```text
-Dashboard Planning UI
-    |
-    +--> Reserve captain + dock/worktree
-    +--> Chat with the captain inside the UI
-    +--> Keep the transcript as the source of truth
-    +--> Select the reply you want to use
-    +--> Summarize it, open it in Dispatch, or dispatch directly
-```
-
-1. Start Armada and open `http://localhost:7890/dashboard`
-2. Go to `Planning`
-3. Pick a captain, vessel, optional pipeline, and playbooks
-4. Chat until you have a plan you trust
-5. Select the assistant response you want
-6. Either summarize it into a cleaner draft, open that draft in the main `Dispatch` page, or dispatch it directly from the planning page
-7. Delete the session when you no longer need the transcript, or let Armada clean it up through retention settings
-
-Current planning-session constraints:
-
-- Planning supports the CLI runtimes `ClaudeCode`, `Codex`, `Gemini`, `Cursor`, `Mux`, `OpenCode`, and `Pi`. `Custom` and `ApiEndpoint` captains and Harbor-hosted captains are blocked there.
-- A planning session reserves the selected captain and a dock/worktree for the selected vessel until you stop the session.
-- The captain can inspect and modify the repository while planning.
-- Planning is transcript-backed today. Each turn relaunches the runtime with the preserved transcript and repo context instead of keeping a persistent interactive stdin session alive.
-- Planning-session persistence is SQLite-first. Non-SQLite backends currently return an explicit unsupported response for planning-session endpoints.
-- Armada can summarize a selected planning reply into a dispatch-ready draft before launch.
-- You can open that draft in the main `Dispatch` page without copy/paste or dispatch directly from the planning screen.
-- Optional cleanup controls are available through `PlanningSessionInactivityTimeoutMinutes` and `PlanningSessionRetentionDays`.
-
----
-
-## Backlog Workflow
-
-If you want to capture and refine future work before repository-aware planning starts, use the backlog surface:
-
-```text
-Dashboard Backlog UI
-    |
-    +--> Capture title, priority, rank, kind, and vessel links
-    +--> Start captain-backed refinement (optional vessel)
-    +--> Summarize and apply refinement output
-    +--> Start repository-aware planning when vessel/captain are chosen
-    +--> Dispatch implementation or draft a release from the same backlog item
-```
-
-1. Start Armada and open `http://localhost:7890/dashboard`
-2. Go to `Backlog`
-3. Create a backlog item with the title, description, and any known metadata
-4. Optionally start `Refinement` from the backlog detail page and explicitly choose the captain that should refine the work
-5. Send refinement messages until you have a scoped summary you want to keep
-6. Apply the refinement summary back to the backlog item to update acceptance criteria, non-goals, rollout constraints, and backlog readiness
-7. Start `Planning` once you are ready to choose the repository-aware vessel, captain, pipeline, and playbooks
-8. Dispatch from planning or draft a release from the same backlog item without copy/paste
-
-Important backlog rules:
-
-- Backlog refinement is lighter than planning: it records a captain-backed transcript but does not provision a dock or mutate a repository by default.
-- A backlog item does not need a vessel to start refinement, but it does need a vessel before repository-aware planning or dispatch can begin.
-- The same backlog item stays linked to refinement sessions, planning sessions, voyages, releases, deployments, incidents, and history entries.
-- The legacy `/api/v1/objectives/...` routes still work, but the dashboard and user-facing docs prefer `Backlog`.
-
-CLI examples:
+### In the terminal
 
 ```bash
-armada backlog list
-armada backlog create --title "Stabilize release rollout" --priority P1 --backlog-state Inbox
-armada backlog update obj_abc123 --kind Feature --target-version 1.2.0
-armada backlog reorder obj_abc123 --rank 10
-armada backlog show obj_abc123
+armada vessel add hello ~/code/hello                     # the repository; a clone URL works too
+armada captain add claude-1 --runtime claude             # the agent that does the thinking
+armada executive say "Ask Armada" "What is in the hello repository, and what would you improve first?" --follow
 ```
 
-See `docs/BACKLOG.md` for the full backlog, refinement, planning, REST, MCP, and Helm guide.
+Ask Armada is the executive that every installation starts with. It reads without asking. When it wants to change something it
+makes a proposal: `armada inbox` lists what waits for you, and `armada inbox answer <id> approve` or `deny` answers it.
+
+To have an executive of your own for one product, see [Your first organization from a file](#your-first-organization-from-a-file), or
+create one now:
+
+```bash
+armada executive create "Product" --template VpOfProduct
+```
+
+How all of it fits together is in [docs/ORGANIZATIONS.md](docs/ORGANIZATIONS.md).
+
+## Connect your own agent
+
+Do this when you want Claude Code or another agent of yours to use Armada. Executives and captains do not need it.
+
+```bash
+armada mcp install    # asks for your password once
+```
+
+This configures Armada MCP for Claude Code, Codex, Gemini, and Cursor (plus Mux, OpenCode, pi and Antigravity when they are installed), and installs the Claude Code orchestrator agent. The entries use a harness token that Armada makes for you: it has your permissions on the MCP endpoint and works nowhere else. Use `armada mcp remove` to remove the entries and revoke the token later.
 
 ---
 
-## Create a project
+## Your first organization from a file
+
+A manifest describes an organization in one YAML file: who is in it, who reports to whom, and what each is told to do. Save this
+as `product-team.yaml`:
+
+```yaml
+apiVersion: armada.organization/v1
+kind: Organization
+name: My Product
+employees:
+  - name: Product
+    title: VP of Product
+    executive: true
+    duties: [Converse, Manage]
+    instructions: |
+      You look after one product. Decide what to work on next and say why.
+      Hand the work to your team, follow it, and report what landed and what did not.
+
+  - name: Product Builder
+    title: Software engineer
+    manager: Product
+    duties: [Build]
+    instructions: |
+      Keep changes small. Run the tests before you finish, and say what you changed.
+
+  - name: Product Reviewer
+    title: Reviewer
+    manager: Product
+    duties: [Judge]
+    instructions: |
+      Review the change against what was asked. Name each fault with its file and line.
+```
+
+Look at what it would do, apply it, and talk to your executive:
+
+```bash
+armada org apply product-team.yaml --dry-run
+armada org apply product-team.yaml --reason "First organization"    # asks for your password: it creates an executive
+armada org tree
+armada executive say "Product" "What should we work on first?" --follow
+```
+
+Nothing it asks for runs without your approval yet. When you want it to start work by itself on one repository, grant that. Pipeline
+and captain choices need authority of their own:
+
+```bash
+armada authority grant "Product" Dispatch --scope Vessel=hello --reason "Trusted with this repository"
+armada authority show "Product"
+```
+
+The apply prints the command that undoes all of it, `armada org revert <id>`. The fields of a manifest are in
+[docs/ORG_MANIFESTS.md](docs/ORG_MANIFESTS.md), and the 31 job descriptions you can hire from are in [docs/HIRING.md](docs/HIRING.md).
+
+---
+
+## Upgrading from 1.7.0
+
+Only 1.7.0 and later upgrade to 2.0.0. From an older release, install 1.7.0 and start it once first.
+
+```bash
+dotnet tool update -g Armada.Helm      # or the update script or package that you installed with
+armada doctor --upgrade-check          # changes nothing; says what moves and what would stop the upgrade
+```
+
+Let running missions finish. Then stop the old Admiral and start the new one. The first start backs up a SQLite database and upgrades it;
+on PostgreSQL take a `pg_dump` first.
+
+```bash
+armada server stop
+armada server start
+armada login                           # add --code when your password was still "password"
+armada mcp install                     # entries of 1.x no longer work
+armada token create --name my-script   # one for each script that sent X-Api-Key
+armada doctor                          # names what is left to do
+```
+
+Settings > What Changed in the dashboard lists what the upgrade did to your data. Personas are now employees, Ask Armada is an
+executive, and it holds no authority, so it asks you before it starts work. The whole procedure, with Docker, Kubernetes and
+Harbors, is in [docs/UPGRADING.md](docs/UPGRADING.md#runbooks-for-200).
+
+---
+
+## Planning before dispatch
+
+To work out a plan first, talk it through in a conversation on the repository:
+
+1. Open the vessel's Workspace and select **Plan**, or select **Plan This** on a backlog item. A conversation opens with the
+   planning prompt as a draft.
+2. Send it, and go on until you trust the plan. The captain reads the code in a checkout of its own. Nothing lands from there.
+3. Dispatch from the conversation. The voyage remembers which conversation it came from.
+
+## Backlog
+
+Keep work you do not want to start yet in the backlog, under **Dispatch > Backlog** (`/dispatch?tab=backlog`) or from the CLI:
+
+```bash
+armada backlog create --title "Stabilize release rollout" --priority P1 --backlog-state Inbox
+armada backlog list
+armada backlog update obj_abc123 --kind Feature --target-version 1.2.0
+armada backlog reorder obj_abc123 --rank 10
+```
+
+An item needs no repository until you plan or dispatch it. It stays linked to its conversations, voyages, releases, deployments
+and incidents. See [docs/BACKLOG.md](docs/BACKLOG.md).
+
+---
+
+## Three agents in parallel
+
+This part builds a small project with Claude Code as the orchestrator: your own agent tells Armada what to do. Run
+`armada mcp install` first ([Connect your own agent](#connect-your-own-agent)). The same without it is
+[below](#without-the-orchestrator).
+
+### Create a project
 
 We'll create an empty repo and let Armada's agents build the whole thing.
 
@@ -194,23 +263,21 @@ git push -u origin main
 
 A local-only repo works fine too - agents work in local worktrees.
 
-## Launch the orchestrator
+### Launch the orchestrator
 
 ```bash
 claude --agent armada
 ```
 
-Everything below happens inside this Claude session.
+Everything up to [When a mission fails](#when-a-mission-fails) happens inside this Claude session.
 
----
-
-## Register the project
+### Register the project
 
 > Create a fleet called "demo" and add a vessel named "bookshelf" pointing to ~/code/bookshelf.
 
 Claude calls `create_fleet` and `add_vessel`. You'll see IDs like `flt_...` and `vsl_...` in the response.
 
-## Scaffold the project
+### Scaffold the project
 
 > Create a mission on bookshelf: "Initialize a Python project. Create pyproject.toml with FastAPI, uvicorn, and pytest as dependencies. Create src/main.py with a FastAPI app that has a GET /health endpoint returning {"status": "ok"}. Create a README.md with the project name and a one-line description. Run no tests yet."
 
@@ -220,7 +287,7 @@ One captain spins up, creates a worktree, builds the scaffold, and completes. Th
 
 Wait until it shows Complete.
 
-## Dispatch a parallel voyage
+### Dispatch a parallel voyage
 
 Now three agents work simultaneously on non-overlapping parts of the codebase:
 
@@ -236,7 +303,7 @@ Three captains spin up in isolated worktrees, each working on their own files.
 
 Each running mission takes one captain slot. A CLI captain such as Claude Code has one slot, so three parallel missions need three CLI captains; with fewer, the rest wait as Pending until a slot frees. An `ApiEndpoint` or `Mux` captain has four slots by default and can run several missions at once. The vessel's per-voyage limit (`MaxParallelMissionsPerVoyage`, default 4) also applies. See [SCHEDULING.md](docs/SCHEDULING.md#capacity).
 
-## Monitor progress
+### Monitor progress
 
 > Check voyage status.
 
@@ -250,7 +317,7 @@ Review the code changes. You can do this while other missions are still running.
 
 See what the agent is doing in real time.
 
-## Review and land
+### Review and land
 
 Once all three missions show Complete:
 
@@ -266,7 +333,7 @@ Armada tests and merges each branch into main in order. Your project is built.
 
 Every failed mission or voyage gets a black box entry that says where it failed, how, why, and what to do next. Open
 the mission in the dashboard and read its Black box panel; **Copy FIX THIS** copies a brief you can paste straight into
-a coding agent, and **Ask Armada about this failure** opens Ask Armada with the question already written. Without the
+a coding agent, and **Ask an Executive About This Failure** opens a conversation with an executive, with the question already written. Without the
 dashboard, `curl -H "Authorization: Bearer <token>" "http://localhost:7890/api/v1/missions/msn_mvu1fjp0_9Wd6Uuyp262/blackbox/brief"`
 returns the same brief as Markdown, and from Claude Code you can ask:
 
@@ -313,9 +380,11 @@ armada log captain-1
 
 ## Next Steps
 
-**CLI reference**
+**CLI** - The most used commands. Every command is in [docs/CLI_REFERENCE.md](docs/CLI_REFERENCE.md).
 
 ```
+armada login                   Sign in
+armada executive list|say|create  Executives and conversations
 armada go <prompt>             Dispatch a task (infers repo from CWD; repeat --task for several missions)
 armada watch                   Live dashboard
 armada diff [mission]          Review changes
@@ -341,7 +410,8 @@ armada server   start|status|stop|restart
 armada config   show|set|init
 armada mcp      install|remove|stdio
 armada employee  list|show|priorities|stage-time|ladder|revisions|rollback
-armada org      tree
+armada org      tree|apply|export|revert|advice
+armada authority show|grant|revoke
 armada model-profile list|show|update
 armada battery  runs|cancel|report
 ```
@@ -350,9 +420,9 @@ armada battery  runs|cancel|report
 
 **Web dashboard** - Built-in web UI with live dashboards, diff viewer, log viewer, and settings editor. Served by the Admiral server at `http://localhost:7890/dashboard/`.
 
-**REST API** - Full CRUD on port 7890 under `/api/v1/`. See `docs/REST_API.md`.
+**REST API** - Full CRUD on port 7890 under `/api/v1/`. See [docs/REST_API.md](docs/REST_API.md).
 
-**MCP tools** - 146 tools for fleets, vessels, voyages, missions, captains, signals, events, docks, the merge queue, backlog, fleet actions, and more. Any MCP client can orchestrate Armada. See `docs/MCP_API.md` and `docs/CLAUDE_CODE_AS_ORCHESTRATOR.md`.
+**MCP tools** - Tools for fleets, vessels, voyages, missions, employees, executives, authority, the merge queue, the backlog and the rest of Armada. Any MCP client can orchestrate Armada. See [docs/MCP_API.md](docs/MCP_API.md) and [docs/CLAUDE_CODE_AS_ORCHESTRATOR.md](docs/CLAUDE_CODE_AS_ORCHESTRATOR.md).
 
 **Open models in the same pipeline** - Run Qwen3.8 or another open model through an `ApiEndpoint` captain next to
 Opus and GPT-6.1. Give an employee a ladder so stuck work moves up to a stronger model, and keep the

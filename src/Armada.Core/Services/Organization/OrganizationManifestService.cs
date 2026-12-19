@@ -148,7 +148,8 @@ namespace Armada.Core.Services.Organization
         /// <returns>The record of the apply, with the setup checklist.</returns>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
         /// <exception cref="ManifestInvalidException">Thrown when the manifest does not validate, with each error and its line.</exception>
-        /// <exception cref="PersonOnlyException">Thrown when the apply grants authority and the caller is not a signed-in person with an elevation.</exception>
+        /// <exception cref="PersonOnlyException">Thrown when the apply grants authority or creates an executive and the person has no elevation, or when it grants
+        /// authority and the caller is not a signed-in person.</exception>
         public async Task<ManifestApply> ApplyAsync(AuthContext caller, ManifestApplyRequest request, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(caller);
@@ -167,6 +168,10 @@ namespace Armada.Core.Services.Organization
             if (!document.Valid) throw new ManifestInvalidException(document.Errors);
             if (request.GrantAuthority && steps.Any(s => s.Step.Kind == ManifestStepKindEnum.GrantAuthority && s.Step.Outcome == ManifestStepOutcomeEnum.Planned))
                 PersonProof.Require(caller, "grant authority from a manifest");
+
+            // A person is asked before anything is written, so that no file is left applied in part for want of a password.
+            if (CallerKinds.IsPerson(caller) && steps.Any(s => s.Step.Kind == ManifestStepKindEnum.Create && s.Step.Outcome == ManifestStepOutcomeEnum.Planned && s.Draft?.HasOffice == true))
+                PersonProof.Require(caller, "create an executive");
 
             ManifestApply apply = new ManifestApply
             {

@@ -120,7 +120,7 @@ The exact reason an act was refused. A program that can act on the reason reads 
 | `NotSelected` | The candidate was not selected for the import. | Select it and import again. |
 | `OutboundUrlRefused` | The address is private or otherwise not allowed. | Use an address the Admiral may call. |
 | `OutsideRevealScope` | The personal token may not reveal this secret: its reveal scope does not name it. | Ask a tenant admin to add the secret to the token's reveal scope. |
-| `PagingStyleMixed` | A list query combined ContinuationToken with Skip, or with BeforeSequence for Ask messages. | Send one of them. |
+| `PagingStyleMixed` | A list query combined ContinuationToken with Skip, or with BeforeSequence for the messages of a conversation. | Send one of them. |
 | `PagingValueInvalid` | A paging number in the querystring of a list is not a whole number. | Send a whole number, or leave it out. |
 | `PathMissing` | The directory was gone when the import ran. | Check the path and import again. |
 | `PathNotAllowed` | The path is outside the allowed import roots. | Use an allowed root, or have it added. |

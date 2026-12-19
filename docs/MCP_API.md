@@ -13,7 +13,7 @@ Migrations 119–121 complete the storage transition. Captain responses contain 
 
 Mission metadata adds `RescueOfMissionId`, `BranchStrategy`, `BaseBranchName`, `ReadyUtc`, `AssignedUtc`, `Depth`, `OwnedPathsJson` and `ReadsPathsJson`. Rescue links migrate out of `ParentMissionId`; deleting the original clears the rescue link. Assignment time is recorded atomically with the slot claim. A live agent’s `Testing` marker is progress information; execution remains `InProgress` so capacity and exit ownership are retained. Migration 121 normalizes live legacy Testing jobs and preserves their process handles. Hierarchy execution, branch strategies and wait reporting remain separate plan items; persisted metadata and wait storage do not imply those operations are available yet.
 
-This is an owner-approved compatibility exception for v1.3.0; see [compatibility](COMPATIBILITY.md#v130-concurrency-exception) and [upgrade guidance](UPGRADING.md#v120-to-v130). Back up before upgrading and restore that backup before running an older release.
+This is an owner-approved compatibility exception for v1.3.0; see [compatibility](COMPATIBILITY.md#history) and [upgrade guidance](UPGRADING.md#v120-to-v130). Back up before upgrading and restore that backup before running an older release.
 
 
 ## v1.3.0: parallelization and concurrency
@@ -592,7 +592,7 @@ token too, in an isolated launch. Antigravity and Custom captains cannot, so a t
 is refused. What a turn may do, and who answers its proposals, is in [AUTHORITY.md](AUTHORITY.md).
 
 The MCP authentication handler checks that the turn is still running and adds an `conversationId` claim. Every tool
-handler is registered through the Ask gate, which checks that claim:
+handler is registered through the approval gate, which checks that claim:
 
 - **Read-only tools** run normally: `status`, `enumerate` (including the `inbox`, `cli_permission_rules`, and
   `cli_permission_requests` entity types), `voyage_status`, `mission_status`,
@@ -1425,7 +1425,7 @@ Changes nothing.
 
 Releases a freeze, and the work it held starts again. It takes an approver of the frozen scope: the owner of its executive,
 a member of its office who may approve, or a tenant admin; a global admin for a freeze of the server. Anyone else gets
-`Forbidden` with a message that names the executive whose approvers may. A run or an Ask captain gets `Code` `PersonOnly`,
+`Forbidden` with a message that names the executive whose approvers may. A run or the captain of an executive gets `Code` `PersonOnly`,
 and so does every token for a freeze that a guard placed, since MCP takes no session.
 
 ### explain_guard
@@ -1879,7 +1879,7 @@ same service. Errors are `McpToolError`s: `NotFound` (missing, or another tenant
 act, or a captain session), `InvalidArgument` (bad enum value, date, or an invalid rule: no name, a name over 200
 characters, no criterion, cause `None`, or an invalid `textPattern`), `Conflict` (a duplicate rule name, or drafting
 from an outcome without a cause).
-These tools are not on the Ask read-only list, so inside a conversation each call becomes a proposal.
+These tools are not on the list of tools that executives call without approval, so inside a conversation each call becomes a proposal.
 
 | Tool | Caller |
 |---|---|
@@ -2000,7 +2000,7 @@ order are in
 |---|---|
 | `get_handoff_artifact`, `list_handoff_artifacts` | Any authenticated person: global admins every tenant, everyone else their own tenant. A captain session (a mission's run token) sees its own voyage, or its own mission and the stage it depends on. Ask sessions get `Forbidden` |
 
-Errors are `McpToolError`s: `NotFound` (missing or out of scope), `Forbidden` (an Ask session) and `InvalidArgument`
+Errors are `McpToolError`s: `NotFound` (missing or out of scope), `Forbidden` (a conversation) and `InvalidArgument`
 (arguments that do not parse). A missing required argument is refused by the MCP layer before the tool runs.
 
 ### get_handoff_artifact
@@ -2047,7 +2047,7 @@ logged. Without a submission, or when a block in the output does not validate, t
 | `armada_submit_result` | Worker, Test Engineer, Linter, Usability Engineer, Product Manager | Same |
 | `get_mission_submissions` | Any | Any authenticated person, with the handoff artifact access rules; Ask sessions get `Forbidden` |
 
-A call from a caller without a mission's run token, or from an Ask session, is `Forbidden`. A tool that does not match
+A call from a caller without a mission's run token, or from a conversation, is `Forbidden`. A tool that does not match
 the mission's employee (a Worker calling `armada_submit_verdict`) returns `accepted: false` naming the right tool. Every
 employee's `ARMADA_MCP_TOOL_SCOPE` includes its submit tool. API endpoint captains are offered the same tool natively
 (see [CAPTAINS.md](CAPTAINS.md#apiendpoint)).
@@ -2119,7 +2119,7 @@ same access rules through the same service. Errors are `McpToolError`s: `NotFoun
 `Forbidden` (not an admin for a captain, a Full Evaluate or a cancel, or a captain session), `InvalidArgument` (not
 exactly one id, an unknown depth or status, an unknown pack, an employee the captain is not allowed, a run count outside 1
 to 10). `get_model_probe_run` and `list_model_probe_runs` are on the
-Ask read-only list; `evaluate_captain` becomes a proposal inside a conversation.
+list of tools that executives call without approval; `evaluate_captain` becomes a proposal inside a conversation.
 
 | Tool | Caller |
 |---|---|
@@ -2179,7 +2179,7 @@ model digest, sampling, tool configuration, `compatibleWith`, `firstSeenUtc`); a
 or sampling starts a new revision and a runtime minor or patch release pools into the current one. Profiles are advisory:
 they do not set a captain's tier or change routing. Updating the mutable parts (capabilities, rendering overrides, notes)
 and marking revisions compatible are REST only ([REST_API.md](REST_API.md#model-profiles)). All three tools are on the
-Ask read-only list. Errors are `McpToolError`s: `NotFound` (missing, or another tenant's); a non-integer page argument is refused by the schema before the tool runs.
+list of tools that executives call without approval. Errors are `McpToolError`s: `NotFound` (missing, or another tenant's); a non-integer page argument is refused by the schema before the tool runs.
 
 | Tool | Caller |
 |---|---|
@@ -2249,7 +2249,7 @@ items (kind `model_alert`) with suggested actions. Same rules, defaults and shap
 ([REST_API.md](REST_API.md#model-alerts)): evaluation reads scorecard data only, alerts are deduplicated per condition and
 resolve themselves when the condition no longer holds, and a suggested action changes something only when applied. The
 alert is resolved before the other arguments are validated, so another tenant's alert is `NotFound`. `list_model_alerts`,
-`get_model_alert` and `get_model_alert_thresholds` are on the Ask read-only list.
+`get_model_alert` and `get_model_alert_thresholds` are on the list of tools that executives call without approval.
 
 | Tool | Caller |
 |---|---|
@@ -2337,7 +2337,7 @@ Errors are `McpToolError`s:
 - `InvalidArgument`: no packs, an unknown or malformed pack, a bad run count, or a missing fixture vessel without
   `createFixtureVessel`.
 
-`list_battery_packs`, `get_battery_run` and `list_battery_results` are on the Ask read-only list. `run_battery` becomes a proposal inside an
+`list_battery_packs`, `get_battery_run` and `list_battery_results` are on the list of tools that executives call without approval. `run_battery` becomes a proposal inside an
 conversation.
 
 | Tool | Caller |
@@ -2562,7 +2562,7 @@ or voyage's **current** entry. One of the three is required (`InvalidArgument` o
 **Conversations.** The 14 read tools (`get_blackbox`, `read_blackbox_section`, `list_blackbox_objects`,
 `read_blackbox_object`, `list_blackbox_entries`, `search_blackbox`, `list_blackbox_notes`, `get_blackbox_bundle`,
 `list_blackbox_hotspots`, `list_blackbox_fingerprints`, `list_blackbox_resilience_gaps`, `get_blackbox_fingerprint_trend`,
-`get_blackbox_retention`, `get_blackbox_storage`) are on the Ask read-only allowlist (`AskToolPolicy`), so they run directly inside a
+`get_blackbox_retention`, `get_blackbox_storage`) are on the list of tools that executives call without approval (`AskToolPolicy`), so they run directly inside a
 conversation (still subject to their permission level). The write tools become proposals there.
 
 ### get_blackbox
@@ -3495,7 +3495,7 @@ tool descriptions and both prompts carry this guidance (`McpBlackBoxTools.Safety
 > the confirmed call must pass `dryRun: false`. The plan's section 8.2 also lists neither `get_blackbox_fingerprint_trend`
 > nor `export_blackbox_fixture`, and treats the resources and prompts as conditional on Voltaic support; the code
 > registers all of them (resources and prompts on the HTTP server only), and `get_blackbox_retention` and
-> `get_blackbox_storage` require a tenant admin and a global admin even though they are on the Ask read-only list.
+> `get_blackbox_storage` require a tenant admin and a global admin even though they are on the list of tools that executives call without approval.
 
 ---
 
@@ -3542,7 +3542,7 @@ collections: read them with [enumerate](#enumerate) (`conversation_messages`, `c
 | `vesselId` | string | No | Vessel the conversation is about |
 | `objectiveId` | string | No | Objective the conversation is focused on |
 | `shared` | boolean | No | Let the executive's owner and the members of its office read it (default `false`) |
-| `captainId` | string | No | Captain that answers; the server's Ask captain otherwise. A captain the caller cannot see is `NotFound` |
+| `captainId` | string | No | Captain that answers; the server's default captain of executives otherwise. A captain the caller cannot see is `NotFound` |
 | `harborId` | string | No | Harbor (hbr_) in your tenant that runs every turn, so the captain works on that Harbor's machine; turns fail while it is not connected. A Harbor outside your tenant is `NotFound` |
 | `workingDirectory` | string | No | Folder the captain runs in, on the machine that runs the turn; a leading `~` is that machine's home directory. At most 1024 characters; a temporary scratch folder otherwise |
 
@@ -3561,7 +3561,7 @@ Only the fields supplied change.
 | `shared` | boolean | No | Let the executive's owner and the members of its office read it |
 | `cliPermissionPolicy` | string | No | Command policy of the captain's own tools: `Refuse`, `ApproveInArmada`, or `Bypass` (an administrator's, and only from a signed-in session); an empty string clears it |
 | `captainId` | string | No | Captain that answers from now on |
-| `clearCaptain` | boolean | No | `true` to go back to the server's default Ask captain |
+| `clearCaptain` | boolean | No | `true` to go back to the server's default captain of executives |
 | `pinned` | boolean | No | Pin or unpin |
 | `archived` | boolean | No | Archive or unarchive |
 | `harborId` | string | No | Harbor (hbr_) that runs every turn from now on; an empty string clears it |
@@ -9024,7 +9024,7 @@ Set `captainAssignments[].strictCaptain` to `true` alongside `captainId` to wait
 
 ## Account usage
 
-`usage_status` is an authenticated, read-only Ask tool. Optional `captainId`,
+`usage_status` is an authenticated, read-only tool that executives call without approval. Optional `captainId`,
 `harborId`, `hostId`, `runtime`, `provider`, `accountKey`, `from`, `to`, `tenantId`,
 `maxResults`, `skip` and `continuationToken` select the same tenant-scoped public views as REST.
 Without dates it returns latest account groups; dates select bounded snapshots.
@@ -9034,7 +9034,7 @@ can explicitly select one tenant; omission does not combine tenants.
 `capture_captain_usage` requires `captainId`; optional `harborId` selects and saves
 the credential Harbor for this captain, including idle and scheduled capture. The
 Harbor must belong to the captain's tenant. It requires tenant administration and
-remains an Ask mutation. Without a saved Harbor, automatic resolution uses the
+remains a mutation of a conversation. Without a saved Harbor, automatic resolution uses the
 current dock or standalone Admiral; a dockless split captain returns HostUnresolved.
 A call that omits `captainId` (an empty or absent `arguments` object) is a
 JSON-RPC protocol error, not a tool result:
@@ -9147,4 +9147,4 @@ Example (admin):
 - `create_mission` accepts `parentMissionId` (visible to the caller, same voyage or a standalone mission on the same vessel) and `branchStrategy` (`New`, `ContinueParent` or `ForkFromParent`; anything else is `InvalidArgument`).
 - `restart_mission` results carry `RestoredMissionIds`.
 
-All of these are read-only except `create_mission` and `restart_mission`; `voyage_tree` and `vessel_concurrency` are available to Ask Armada.
+All of these are read-only except `create_mission` and `restart_mission`; `voyage_tree` and `vessel_concurrency` are available to executives.

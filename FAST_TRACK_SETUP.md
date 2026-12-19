@@ -89,7 +89,7 @@ In whichever agent you're using, ask:
 
 > Do you have access to Armada via MCP?
 
-Expected: the agent confirms a long list of Armada tools (fleets, vessels, captains, missions, voyages, merge queue, employees, playbooks, signals, status, backup, restore). If it can't see them, confirm Armada is running locally (`armada status` or check `http://localhost:7891/mcp` returns a JSON-RPC error rather than a connection refused) and that the URL in your agent config matches. A `401` means that the entry has no token or that its token was revoked: run `armada mcp install` again.
+Expected: the agent confirms a long list of Armada tools (fleets, vessels, captains, missions, voyages, merge queue, employees, executives, playbooks, status, backup, restore). If it can't see them, confirm Armada is running locally (`armada status` or check `http://localhost:7891/mcp` returns a JSON-RPC error rather than a connection refused) and that the URL in your agent config matches. A `401` means that the entry has no token or that its token was revoked: run `armada mcp install` again.
 
 ## Step 2: Point the agent at your code
 
@@ -226,6 +226,19 @@ The agent calls `create_playbook` once per file with the markdown content. Skip 
 
 After this step you can reference the playbooks in mission descriptions: "Implement the user-management endpoints following the AUTHENTICATION playbook."
 
+## Step 8: Talk to an executive
+
+Your repositories, captains and playbooks are in place, so you can now ask Armada itself instead of your coding agent:
+
+```bash
+armada executive say "Ask Armada" "Which of my repositories need attention first, and why?" --follow
+```
+
+You signed in with `armada login` in Step 1, and that is all it needs. An executive reads without asking. What it wants to change
+comes to you as a proposal: `armada inbox` lists them, and the dashboard shows them in the conversation under **Executives**.
+To give one product an executive of its own, see
+[Your first organization from a file](GETTING_STARTED.md#your-first-organization-from-a-file).
+
 ## Agent differences worth knowing
 
 The prompts above work against either Claude Code or Codex, but a few practical things differ:
@@ -258,10 +271,11 @@ If you'd rather hand the whole thing to the agent in one shot, the minimal promp
 - `enumerate entityType=vessels maxResults=100` returns every vessel with non-zero `ProjectContextLength` and `StyleGuideLength`.
 - `enumerate entityType=captains` returns one row per agent harness you registered (Claude Code, Codex, Gemini, Cursor as appropriate), each with a `Runtime` and non-empty system-instructions length.
 - `enumerate entityType=playbooks` returns the markdown set you loaded.
+- `armada executive say "Ask Armada" "What can you see?" --follow` answers with your fleets and vessels.
 - Any new repos that needed initialization show a `main` branch on GitHub with the initial commit.
 
 From here, you can dispatch missions, open voyages, and route work between captains.
 
 ## Where captains execute (local vs. Harbor)
 
-By default the Admiral launches captains as child processes on its own machine (Local mode) -- the setup above is all you need. If the Admiral runs in Split mode (`deploymentMode: "Split"`, for example in a container or on a remote host; experimental in 1.0), or you set `RequireHarborForLaunch`, captains instead execute on a host-side **Harbor** runner that dials out to the Admiral and runs the CLIs where your logins and repos already live. In that case, install and start the Harbor app on your machine, point it at the Admiral, and mint it a credential (see `docs/HARBOR.md`); dispatched missions then run on your Harbor rather than the Admiral. Each user's launches require that user's own connected Harbor.
+By default the Admiral launches captains as child processes on its own machine (Local mode) -- the setup above is all you need. If the Admiral runs in Split mode (`deploymentMode: "Split"`, for example in a container or on a remote host; experimental), or you set `RequireHarborForLaunch`, captains instead execute on a host-side **Harbor** runner that dials out to the Admiral and runs the CLIs where your logins and repos already live. In that case, install and start the Harbor app on your machine, point it at the Admiral, and mint it a credential (see `docs/HARBOR.md`); dispatched missions then run on your Harbor rather than the Admiral. Each user's launches require that user's own connected Harbor.

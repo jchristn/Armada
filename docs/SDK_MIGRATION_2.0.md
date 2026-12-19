@@ -1,7 +1,49 @@
 # Armada SDK 2.0.0 migration
 
-What changes for a program that uses `Armada.Client` or the TypeScript client (`sdk/typescript`). Each part of 2.0.0 that
-changes the SDKs has its own section.
+How to convert a program of 1.x to 2.0.0. First come the steps in order, one client at a time. After them, each part of 2.0.0 that
+changes the clients has its own section with the old and the new call side by side. [SDKS.md](SDKS.md) shows one whole 2.0.0
+program in each language, and [REMOVED_IN_2.0.md](REMOVED_IN_2.0.md) lists every removed name.
+
+Convert one program at a time against a 2.0.0 Admiral that is not your working one. A name you missed fails with the code
+`Removed` and a message that names its replacement, so run each path of the program once.
+
+## .NET: `Armada.Client`
+
+1. Reference `Armada.Client` of 2.0.0 ([SDKS.md](SDKS.md) says where it is) and build. The compiler names most of what changed.
+2. Replace `ApiKey` with a token or a sign-in ([Credentials](#credentials)). Do this first at run time too: nothing else answers
+   without it.
+3. `client.Personas` becomes `client.Employees` ([Employees](#employees-and-the-organization)), and `Persona` on records and
+   requests becomes `EmployeeName` or `Employee` ([Renamed types](#renamed-types-and-members)).
+4. `client.Ask` becomes `client.Conversations` and `client.Executives` ([Conversations](#conversations-and-executives)).
+5. Planning sessions, refinement and the backlog methods go
+   ([Planning](#planning-refinement-and-the-backlog-aliases)), and so does `client.Signals`
+   ([Findings, and signals removed](#findings-and-signals-removed)).
+6. Page numbers become `MaxResults` and a continuation token ([Paging](#paging-in-armadaclient)).
+7. `StopAllAsync` becomes a freeze ([Freezes](#freezes-instead-of-stop-all)).
+8. Handle the new mission status `WaitingForApproval` wherever the program waits for a mission to end.
+
+## TypeScript: `armada-ai-client`
+
+1.x had no TypeScript package. A program that copied the dashboard's `api/client.ts` installs `armada-ai-client` and deletes the copy.
+
+1. Call `configureClient` once with the server and a token, or sign in ([SDKS.md](SDKS.md)). There is no API key.
+2. Change the imports. The functions keep their names, except where a section below gives a new one: employees for personas,
+   conversations for Ask threads, objectives for backlog items.
+3. Replace `pageNumber` and `pageSize` ([Paging](#paging-in-armada-ai-client-typescript)).
+4. Run `tsc`. A removed function or field is a compile error.
+5. Change the socket events: `conversation.*`, `turn.changed` and `proposal.changed` for the `ask.*` events, and `conversation.*` for
+   the events of planning sessions and refinement. The old and new name of each is in [REMOVED_IN_2.0.md](REMOVED_IN_2.0.md).
+
+## Python: `armada-ai-client`
+
+1.x had no Python package. A program that used `requests`, or a client generated from the OpenAPI document, changes to
+`armada_client`.
+
+1. Create the client with `token=`, or sign in ([SDKS.md](SDKS.md)). `api_key` is gone.
+2. Call the generated modules (`armada_client.api.employees`, `.conversations`, `.objectives` and so on) instead of building URLs.
+3. Where the program sent `persona`, send `employee` or `duty`. Where it sent `PageNumber` and `PageSize`, send `MaxResults` and then
+   the `ContinuationToken` of the last answer.
+4. Catch `ElevationRequiredError` where the program makes tokens or grants authority. Those acts need a person.
 
 ## Employees and the organization
 

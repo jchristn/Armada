@@ -2560,7 +2560,7 @@ export const chatWithCaptain = (captainId: string, body: CaptainChatRequest, opt
   // An optional signal lets the Stop button abort the request (the server then cancels the runtime).
   post<CaptainChatResponse>(`/api/v1/captains/${captainId}/chat`, body, { timeout: 330000, signal: opts?.signal });
 
-// ==================== Conversations (docs/ASK_ARMADA_HOME_BASE.md) ====================
+// ==================== Conversations (docs/EXECUTIVES.md) ====================
 // Request bodies are PascalCase for the C# server; responses are camelized by `request`.
 
 const CONVERSATIONS = '/api/v1/conversations';

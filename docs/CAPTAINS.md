@@ -6,9 +6,9 @@ Since v1.3.0 a captain runs up to `MaxConcurrency` (JSON `maxConcurrency`) missi
 
 REST, MCP and WebSocket return the server-owned `ActiveMissionCount`, `ActiveMissionIds` and `CurrentSessionId`; client writes cannot replace them. The singular `CurrentMissionId` and `CurrentDockId` fields were removed: use `ActiveMissionIds`, and each mission's own `DockId` and `ProcessId`.
 
-An Ask Armada turn takes one slot of its captain while it runs, like a mission, and counts against the captain's login, tenant, runtime, endpoint and global limits. With one slot, a captain that is on a mission answers when the mission is done, and the conversation says what it waits for.
+The turn of an executive takes one slot of its captain while it runs, like a mission, and counts against the captain's login, tenant, runtime, endpoint and global limits. With one slot, a captain that is on a mission answers when the mission is done, and the conversation says what it waits for.
 
-A captain takes a new mission only when it is active, has a free slot, holds no exclusive session, and is `Idle` or `Working`. Planning, Refining and Analyzing are exclusive: they start only on a captain with no active missions, and the captain takes no missions while in them. A `Stopping` or `Quarantined` captain takes no new missions; missions already running on it continue. A stalled mission is handled on its own, and the captain becomes `Stalled` (and takes nothing new) only when all of its active missions are stalled. Routing prefers the eligible captain with the fewest active missions (see [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#busy-classes-and-exhausted-hierarchies)). For how slots combine with vessel, endpoint, runtime and global limits, see [SCHEDULING.md](SCHEDULING.md#capacity). See also [testing](CONCURRENCY_TESTING.md).
+A captain takes a new mission only when it is active, has a free slot, holds no exclusive session, and is `Idle` or `Working`. Analyzing is exclusive: it starts only on a captain with no active missions, and the captain takes no missions while in it. A `Stopping` or `Quarantined` captain takes no new missions; missions already running on it continue. A stalled mission is handled on its own, and the captain becomes `Stalled` (and takes nothing new) only when all of its active missions are stalled. Routing prefers the eligible captain with the fewest active missions (see [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#busy-classes-and-exhausted-hierarchies)). For how slots combine with vessel, endpoint, runtime and global limits, see [SCHEDULING.md](SCHEDULING.md#capacity). See also [testing](CONCURRENCY_TESTING.md).
 
 A captain is whatever actually does the work on a mission: a coding-agent CLI that Armada launches as a child
 process, or an in-process loop that talks to an inference endpoint directly. Armada ships nine runtimes. They are not
@@ -36,7 +36,7 @@ code is the thing to check first.
 `armada doctor` lists each runtime it finds; when it finds none it prints only the Claude Code hint.
 
 A `Custom` value also exists in the enum. It is a hook for code that registers its own `IAgentRuntime` with
-`AgentRuntimeFactory.Register`; it is not a product runtime, it cannot be used for planning or Ask, and the rest of
+`AgentRuntimeFactory.Register`; it is not a product runtime, it cannot be used for conversations, and the rest of
 this document ignores it.
 
 ## Versions
@@ -61,8 +61,8 @@ captain hosts and upgrade them on purpose.
 | Feature | Claude Code | Codex | Gemini | Cursor | Mux | OpenCode | pi | Antigravity | ApiEndpoint |
 |---------|:-----------:|:-----:|:------:|:------:|:---:|:--------:|:--:|:-----------:|:-----------:|
 | Missions | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
-| Ask Armada threads | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
-| Ask approval gating | Yes | Yes | Yes | Yes | Yes | Yes | Yes | No | Yes |
+| Conversations with an executive | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Approval of an executive's acts | Yes | Yes | Yes | Yes | Yes | Yes | Yes | No | Yes |
 | CLI tool approval in Armada (`ApproveInArmada`) | Yes | Runs as `Refuse` | Runs as `Refuse` | Runs as `Refuse` | Mux 1.5.0 or later | Runs as `Refuse` | Runs as `Refuse` | Runs as `Refuse` | `run_process` only |
 | Streaming replies (chat and planning) | Token deltas | Line by line | Line by line | Line by line | Token deltas | JSON events | JSON events | JSON events | Per model response |
 | Thinking display | Prompted block | Prompted block | Prompted block | Prompted block | Native | Native | Native | Prompted block | Prompted block |
@@ -74,16 +74,16 @@ captain hosts and upgrade them on purpose.
 
 A few of those cells need more than one word.
 
-**Ask approval gating** is the one that matters most. Ask threads hold mutating Armada tool calls for a human to
+**Approval of an executive's acts** is the one that matters most. Conversations hold mutating Armada tool calls for a human to
 approve unless the authority of the executive covers them. That only works when the captain's connection to Armada's MCP server
 carries the turn's run token, because the token is how the server knows which thread a tool call belongs to.
 ApiEndpoint captains get the token through `ARMADA_MCP_URL` and `ARMADA_MCP_TOKEN`. Every CLI runtime gets it from
-`CaptainThreadMcpPlanner` for each Ask turn, using the CLI's own per-invocation override so its login stays where the
+`CaptainThreadMcpPlanner` for each conversation turn, using the CLI's own per-invocation override so its login stays where the
 CLI expects it (no `HOME`, `CODEX_HOME`, or config-directory redirect). The token travels in the `ARMADA_MCP_TOKEN`
 environment variable and is sent as an `X-Token` header; where the CLI expands environment variables in its MCP
 configuration the token is not written to disk or put on the command line.
 
-| Runtime | How an Ask turn reaches Armada with its run token | Other Armada entries in the user's config |
+| Runtime | How a conversation turn reaches Armada with its run token | Other Armada entries in the user's config |
 |---------|------------------------------------------------------|--------------------------------------------|
 | Claude Code | `--strict-mcp-config --mcp-config <per-launch file>` (token in the file, deleted when the process exits) | Ignored (strict) |
 | Codex | `-c mcp_servers.<name>={ url, env_http_headers = { "X-Token" = "ARMADA_MCP_TOKEN" }, default_tools_approval_mode = "approve" }` | Disabled with `-c mcp_servers.<alias>.enabled=false`; the scoped entry is named `armada`, or `armada_ask` when the user already has an `armada` entry |
@@ -97,7 +97,7 @@ An "alias" is any server whose name contains `armada`, whose URL targets the Adm
 the `armada` CLI or `Armada.Helm`. Codex and OpenCode merge an override into an existing entry of the same name (an
 `Authorization` header in the user's entry would survive and win over `X-Token`), which is why they get a fresh entry
 instead. Codex needs `default_tools_approval_mode = "approve"` because `codex exec` never prompts and otherwise refuses
-every MCP call; the human approval happens in the Ask thread. The Gemini trust variable applies only to the throwaway
+every MCP call; the human approval happens in the conversation. The Gemini trust variable applies only to the throwaway
 directory (an untrusted folder loads no MCP servers at all). Verified on macOS on 2026-10-04 with real CLIs: full Ask
 turns with Codex 0.159.3 (signed in), Claude Code 2.1.289, and OpenCode 1.18.34 (free `opencode/big-pickle` model)
 produced a pending proposal and nothing ran until approval; Gemini CLI 0.62.0, cursor-agent 2026.10.01, and Mux 1.1.1
@@ -129,15 +129,15 @@ out: Armada refuses to start the captain while the profile holds one, and `armad
 Captain chat is isolated too and gets no Armada token, so a captain in chat cannot call an Armada tool.
 
 A `Custom` runtime is not gated, and neither is a captain on a server whose MCP listener is off. The dashboard reads
-`askApprovalGated` from `GET /api/v1/captains/{id}/tools`; when it is false, the Ask conversation shows a persistent
+`askApprovalGated` from `GET /api/v1/captains/{id}/tools`; when it is false, the conversation shows a persistent
 note under the header: "Actions from this captain run without approval cards."
 
 **Planning** is a conversation turn since 2.0.0: planning sessions, and the captain fields
 `SupportsPlanningSessions` and `PlanningSessionSupportReason`, were removed. A conversation on a vessel runs its turns
 in a reading dock, on the Admiral host or on a Harbor.
 
-**Streaming.** Claude Code switches to `--output-format stream-json --include-partial-messages` for Ask and interactive
-planning turns, which gives real token deltas plus a clean final message and token counts from the `result` event.
+**Streaming.** Claude Code switches to `--output-format stream-json --include-partial-messages` for conversation
+turns, which gives real token deltas plus a clean final message and token counts from the `result` event.
 Missions keep plain `--print` output. Mux streams `assistant_text` JSONL events, OpenCode streams `--format json`
 events, and pi streams `--mode json` events. Codex, Gemini, and Cursor are read one stdout line at a time. The ApiEndpoint loop emits each model response
 whole, between tool calls.
@@ -227,7 +227,7 @@ pi 1.4 offers the tools of a server only through its `codemode` tool unless the 
 
 ## Where interactive turns run
 
-Ask Armada turns and narrations, direct captain chat, planning turns and summaries, objective refinement, and vessel
+Turns and narrations of executives, direct captain chat, conversation summaries, and vessel
 Model Context builds are routed exactly like missions (see
 [HARBOR.md](HARBOR.md#dock-affinity-and-routing)): when an eligible Harbor is connected (enabled, under capacity,
 advertising the captain's runtime and the vessel's required capabilities, the vessel's preferred Harbor first, a
@@ -236,7 +236,7 @@ pinned dock's Harbor only), the CLI runs on that Harbor and its output streams b
 "No Harbor is connected to run this captain" instead of running on the Admiral host. With the policy off and no eligible
 Harbor, the turn runs on the Admiral host as before. On a Harbor:
 
-- A chat or Ask turn runs in a scratch directory the Harbor creates for the job and removes when it ends. An Ask turn's
+- A chat or conversation turn runs in a scratch directory the Harbor creates for the job and removes when it ends. A conversation turn's
   prompt then gets a "Repository checkouts on this machine" section: the conversation owner's active vessels that the
   Harbor has a checkout of (mapped in its settings or found under its root folders, not its own clones), with each
   checkout's path, because a vessel's `LocalPath` and `WorkingDirectory` describe the Admiral's machine. The Admiral
@@ -326,7 +326,7 @@ claude --print --verbose [--output-format stream-json [--include-partial-message
 ```
 
 Missions run with `--output-format stream-json` so their progress is visible while they run (see
-[Mission progress streaming](#mission-progress-streaming)); Ask and interactive planning turns add
+[Mission progress streaming](#mission-progress-streaming)); conversation turns add
 `--include-partial-messages` to stream the reply token by token. Without auto-approve (the `Refuse` and
 `ApproveInArmada` policies, see [CLI tool permissions](#cli-tool-permissions)) Claude Code accepts file edits, allows
 Armada's own MCP tools, and refuses any other tool, including shell commands, that the project's Claude Code settings do
@@ -356,7 +356,7 @@ turns, which read its typed events.
 
 The approval mode defaults to `full-auto`, sent as `--sandbox workspace-write` (Codex 0.159 removed the `--full-auto`
 alias from `codex exec`, which never prompts). A captain without auto-approve always gets `--sandbox workspace-write`,
-on every OS. `--skip-git-repo-check` lets chat and planning turns start in their
+on every OS. `--skip-git-repo-check` lets chat and conversation turns start in their
 throwaway directory, which is not a git repository. On Windows, `full-auto` is sent as
 `--dangerously-bypass-approvals-and-sandbox` instead, and a `dangerous` mode sends that flag on every OS. The final reply is read from the
 `--output-last-message` file. Launches keep `CODEX_HOME` where the login puts it (it holds `auth.json`):
@@ -401,7 +401,7 @@ prints (`authentication_error`, `usage_limit_reached`, `model_not_found`); other
 Google RPC status or a network error.
 
 `agy` reads MCP servers only from `<profile>/config/mcp_config.json` (`~/.gemini` unless `--gemini_dir` moves it), so
-a run token and Ask approval gating are not expressed for it: redirecting the profile would also move its login. A launch is
+a run token and the approval of an executive's acts are not expressed for it: redirecting the profile would also move its login. A launch is
 refused while that file holds an Armada entry (see [Captains without a run token](#run-tokens)).
 
 **Logins.** A Google-account login runs with `--gemini_dir <login directory>`, `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true`
@@ -511,7 +511,7 @@ the dashboard) and runs a tool-calling loop inside the Admiral, up to 100 iterat
 coding tools: read, write, edit, multi-edit, glob, grep, list and manage directories, file metadata, delete, run
 process, and a task-plan pair. The model comes from the endpoint; a captain-level model overrides it. When Armada
 supplies `ARMADA_MCP_URL` and `ARMADA_MCP_TOKEN`, the loop also connects to Armada's own MCP server as that caller and
-exposes its tools to the model. Ask turns and missions always supply them.
+exposes its tools to the model. Conversation turns and missions always supply them.
 
 A run ends when the model replies without calling a tool. The Admiral sets `ARMADA_REQUIRES_COMPLETION_LINE=1` on
 mission launches whose employee must end with `[ARMADA:RESULT] COMPLETE` (every employee except Judge, Architect and
@@ -536,7 +536,7 @@ Armada's MCP catalog has about 270 tools, and their schemas are resent on every 
 for the whole catalog). A mission launch therefore names the few Armada tools its employee uses in
 `ARMADA_MCP_TOOL_SCOPE` (see [MCP API](MCP_API.md#calls-of-a-mission)); those are sent up front (about 700 to
 900 tokens, 1,800 for the Recorder) and the rest stay available through `armada_discover_mcp_tools`. Without a scope
-(Ask turns), a catalog of more than 32 tools is deferred behind discovery as before. The context-window check that
+(conversation turns), a catalog of more than 32 tools is deferred behind discovery as before. The context-window check that
 compacts earlier tool output counts the tool schemas sent, not only the messages.
 
 Since 1.5.0 the loop also absorbs three common open-model tool-calling failures:
@@ -572,7 +572,7 @@ stream (a CLI warning, or a CLI that ignores the flag) is passed through as text
 lines plus one `> ` line per activity, never the raw JSON. Each activity is typed (`RuntimeActivity`: `Kind` ToolCall,
 Text, or Thinking; `ToolName`; `Description`; `Detail`, the short input such as the command for Bash or the path for
 an edit; and a one-line `Summary` such as `Running tests: dotnet test src/App.sln`), parsed by
-`RuntimeActivityParser` in Core from the same stream models Ask turns use.
+`RuntimeActivityParser` in Core from the same stream models conversation turns use.
 
 The latest activity counts as output for stall detection, is the mission's `Activity` on `GET /api/v1/missions/{id}`
 and on the `mission.changed` WebSocket event, and is broadcast as `mission.activity` at most about once a second. On a
@@ -608,10 +608,10 @@ These settings turn the switch off (the full resolution order is under [CLI tool
   launch into `Refuse`.
 - **Server defaults:** `Permissions.MissionDefaultPolicy` (default `Bypass`, the behavior before CLI tool permissions)
   and `Permissions.TurnDefaultPolicy` (default `ApproveInArmada`) in `settings.json` or Settings > CLI Tool Permissions.
-- **Ask Armada:** the turns of an executive resolve their own policy: the conversation, the executive, its captain, then
+- **Executives:** the turns of an executive resolve their own policy: the conversation, the executive, its captain, then
   `Permissions.TurnDefaultPolicy`. A captain's `Bypass` applies to a turn only when `Permissions.TurnDefaultPolicy` is
   `Bypass` too, because any signed-in user can start a turn. Set that default to `Bypass` only when everyone who can use
-  Ask Armada is trusted with a shell on the Admiral host.
+  an executive is trusted with a shell on the Admiral host.
 
 The per-captain and per-vessel `autoApprove` switches of 1.x are gone. The upgrade turned each one that was set into a
 policy or a rule ([UPGRADING.md](UPGRADING.md#command-policies-replace-the-auto-approve-switches)).
@@ -620,19 +620,19 @@ Every command Armada itself runs on a user's behalf (workspace exec, fleet actio
 merge-queue tests) is recorded as an `audit.command` event. See [SECURITY_REVIEW.md](SECURITY_REVIEW.md#running-agents-safely) for the threat
 model.
 
-Ask thread proposals cover Armada's own MCP tools, not the agent's shell or file tools. Those are governed by CLI tool
+Proposals of a conversation cover Armada's own MCP tools, not the agent's shell or file tools. Those are governed by CLI tool
 permissions, which under `ApproveInArmada` put a person in front of each tool call that needs approval.
 
 ## CLI tool permissions
 
 A CLI tool permission policy decides what happens when a captain's own tool needs permission (a shell command, a web
 fetch, a file tool outside the accepted edits). Armada's own MCP tools are not affected: they are authorized per tool
-for the captain's caller, and Ask threads turn state changes into proposals.
+for the captain's caller, and conversations turn state changes into proposals.
 
 | Policy | Effect |
 |--------|--------|
 | `Refuse` | Tools that need approval are refused; the turn or mission continues without them. |
-| `ApproveInArmada` | The CLI's permission prompt becomes a CLI permission request that an approver allows or denies in Armada (dashboard Approvals and CLI Tool Permissions, TUI Approvals, the inbox, the Ask conversation, REST, MCP, or WebSocket). A matching rule decides without asking. When nobody answers within `Permissions.PromptParkSeconds` (default 600), the run is stopped with its work kept and the request stays open ([below](#when-nobody-answers)). |
+| `ApproveInArmada` | The CLI's permission prompt becomes a CLI permission request that an approver allows or denies in Armada (dashboard Approvals and CLI Tool Permissions, TUI Approvals, the inbox, the conversation, REST, MCP, or WebSocket). A matching rule decides without asking. When nobody answers within `Permissions.PromptParkSeconds` (default 600), the run is stopped with its work kept and the request stays open ([below](#when-nobody-answers)). |
 | `Bypass` | The runtime's own permission-bypass flag: the captain can run any command as the Admiral's (or Harbor's) user. |
 
 **Resolution.** Each launch resolves one policy, most specific first, in `CliPermissionPolicyResolver`:
@@ -655,7 +655,7 @@ host is missing or older than 1.5.0), or when a Claude Code or Mux launch has no
 (`Requested`, `Effective`, `Source`, `FallbackReason`, and a one-line `Note` that says where to change it) is shown in
 the conversation header (`Conversation.CliPermission`) and written as the first Armada line of every mission log.
 
-Why the defaults differ: missions run unattended, and a prompting default would hold every mission on approvals. Ask turns can be started by any user of the tenant and someone is watching the
+Why the defaults differ: missions run unattended, and a prompting default would hold every mission on approvals. Conversation turns can be started by any user of the tenant and someone is watching the
 conversation, so they ask instead.
 
 ### When nobody answers
@@ -692,13 +692,13 @@ answers to, and the admins. For work a person dispatched directly, the owner may
 
 `Refuse` and `Bypass` are carried by the policy of the launched captain, so a Mux captain with an explicit
 `muxApprovalPolicy` keeps that policy in both. Under `ApproveInArmada` the prompt tool replaces an explicit `ask` or
-`auto`, and an explicit `deny` stays (it is stricter). Harbor launches (missions, and Ask turns that run on a Harbor) apply `Refuse` and `Bypass` the same way (through the
+`auto`, and an explicit `deny` stays (it is stricter). Harbor launches (missions, and conversation turns that run on a Harbor) apply `Refuse` and `Bypass` the same way (through the
 launched captain's policy). `ApproveInArmada` works on a Harbor that advertises the `cli-permission-prompt`
 capability for the captain's runtime (its detail lists the runtimes: Claude Code always, Mux when the Harbor's `mux` is
 1.5.0 or later): the launch request carries `CliPermissionPolicy` and the prompt timeout, and the Harbor sets up the
 same prompt tool flags as the Admiral host against the scoped MCP server it binds the token to. On an older Harbor, a
 Harbor without that runtime in the list, or a launch without a run token, `ApproveInArmada` runs as `Refuse`
-(`RemoteHarbor`). An Ask turn's policy is resolved before the turn is routed, so it counts any connected Harbor of the
+(`RemoteHarbor`). A conversation turn's policy is resolved before the turn is routed, so it counts any connected Harbor of the
 tenant that can prompt for the runtime; if the turn then lands somewhere that cannot, it runs as `Refuse` and the Admiral
 logs why.
 
@@ -727,11 +727,11 @@ cannot read denies the call. A denial's message is returned to the model as the 
 **How a request flows (Claude Code).** Claude Code calls `cli_permission_prompt` on the scoped `armada` MCP server with
 the tool name and input. Armada checks the applicable rules: a matching deny rule denies, a matching allow rule allows,
 and either way the request is recorded with `DecisionSource` `DenyRule` or `AllowRule`. Otherwise it stores a `Pending`
-request (input redacted; the original stays only in memory), posts a permission card when the request comes from an Ask
-thread, announces `cli_permission.requested`, and holds the call until an approver decides, the run is parked, or the
+request (input redacted; the original stays only in memory), posts a permission card when the request comes from a
+conversation, announces `cli_permission.requested`, and holds the call until an approver decides, the run is parked, or the
 turn or mission ends, or the captain cancels the call (`Cancelled`; Claude Code sends `notifications/cancelled` when a tool
 call is interrupted, and the request is resolved at once). An allowed call runs with its original input; a denied one
-returns a message that tells the model not to retry. On an Ask permission card, the conversation's owner (when an admin)
+returns a message that tells the model not to retry. On a permission card, the conversation's owner (when an admin)
 can also choose **Allow for this conversation**: the call is allowed, the thread's policy becomes `Bypass` for later turns,
 and the rest of the running turn's prompts are allowed without asking (`DecisionSource` `ConversationBypass`). Requests are listed in Settings > CLI Tool Permissions (`/server?tab=cli-permissions`; the old `/cli-permissions` URL redirects there) in the dashboard and the
 TUI (also in the TUI Approvals center). Decided, expired, and cancelled requests are deleted after
@@ -741,9 +741,9 @@ thread.
 **Who decides.** Global admins and tenant admins of the request's tenant. The owner of the thread or mission can decide
 too when `Permissions.AllowOwnerApproval` is `true` (default `false`). "Allow and remember" also stores an allow rule
 (pattern defaulting to the request's suggested rule, scope `Captain`, `Vessel`, or `Global`) and is for admins only. A
-captain session can never decide, and an Ask thread's captain cannot call the decide, rule, or policy tools.
+captain session can never decide, and a conversation's captain cannot call the decide, rule, or policy tools.
 
-**Rules.** Rules use Claude Code permission rule syntax and apply to the captain (`Captain` scope, missions and Ask
+**Rules.** Rules use Claude Code permission rule syntax and apply to the captain (`Captain` scope, missions and conversations
 turns), the vessel (`Vessel` scope, missions), or every captain of the tenant (`Global`; a global admin can leave the
 tenant empty for every tenant).
 

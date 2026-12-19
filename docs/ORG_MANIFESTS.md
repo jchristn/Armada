@@ -13,7 +13,9 @@ the export's notes name each one to add again ([REMOTE_EMPLOYEES.md](REMOTE_EMPL
 
 The JSON Schema is [docs/schemas/organization-manifest.v1.schema.json](schemas/organization-manifest.v1.schema.json).
 An exported file starts with a `yaml-language-server` comment that points editors at it. A complete example is
-[examples/organizations/platform-team.yaml](../examples/organizations/platform-team.yaml).
+[examples/organizations/platform-team.yaml](../examples/organizations/platform-team.yaml), and
+[examples/organizations/product-team.yaml](../examples/organizations/product-team.yaml) is a first organization: a VP of Product
+with a builder and a reviewer.
 
 ## A first manifest
 
@@ -75,7 +77,7 @@ Each employee:
 | `name` | Unique. The key a manifest matches employees by. |
 | `template` | An employee template, by name or id ([HIRING.md](HIRING.md)). Its title, description, duties and instructions fill whatever the entry leaves out, as they do for a hire. |
 | `title`, `description` | As on the employee's page. |
-| `executive` | `true` for an executive with an office. Only a signed-in person creates one, and an executive has no manager. |
+| `executive` | `true` for an executive with an office. Only a signed-in person creates one, and an executive has no manager. The CLI and the TUI ask for your password before they apply a file that creates one. |
 | `manager` | The manager's name, in this file or already in the organization. |
 | `shared` | `true` when every manager may give it work. |
 | `retired` | `true` retires the employee. |

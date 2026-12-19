@@ -1421,7 +1421,7 @@ v1.3.0 adds concurrency limits and the mission hierarchy, usage-based captain se
 
 #### Breaking changes
 
-These are an owner-approved [compatibility exception](COMPATIBILITY.md#v130-concurrency-exception) with no deprecation period.
+These are an owner-approved [compatibility exception](COMPATIBILITY.md#history) with no deprecation period.
 
 | Removed | Replacement |
 |---|---|

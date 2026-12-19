@@ -137,7 +137,7 @@ pi never prompts for permission and has no sandbox. Armada maps the captain's CL
 
 Armada ships a pi extension, `Pi/armada-permission-gate.ts`, next to its binaries (Admiral and Harbor) and loads it with `--extension` when a pi captain runs under Approve in Armada. Its `tool_call` hook calls Armada's `cli_permission_prompt` MCP tool over the launch's scoped MCP connection (`ARMADA_MCP_URL`, `ARMADA_MCP_TOKEN`) and waits:
 
-- The request appears under Approvals in the dashboard and, for an Ask turn, as an approval card in the conversation. CLI permission rules apply; pi's `bash` is reported as `Bash`, so `Bash(...)` rules match it.
+- The request appears under Approvals in the dashboard and, for a conversation turn, as an approval card in the conversation. CLI permission rules apply; pi's `bash` is reported as `Bash`, so `Bash(...)` rules match it.
 - Allow: the command runs. Deny: the tool call is blocked and the approver's reason becomes the tool's error result, so the model sees it and the mission continues.
 - If Armada cannot be reached, returns no decision, or does not answer within the prompt timeout (Armada's `Permissions.PromptParkSeconds` plus 120 seconds, passed as `ARMADA_PERMISSION_TIMEOUT_SECONDS`), the call is blocked: the gate fails closed.
 - File tools (`read`, `edit`, `write`, `grep`, `find`, `ls`), `tool_search`, `codemode` (its nested tool calls go through the same hook) and Armada's own MCP tools run without a prompt, like Claude Code's `acceptEdits`. Every other tool, including `powershell` and tools added by repository extensions, needs approval.
@@ -147,7 +147,7 @@ In a [Publish stage](PUBLISHING.md#the-publish-stage) Armada also sets `ARMADA_P
 
 The gate needs a scoped MCP token: without one (or when the extension file is missing) the launch runs as Refuse. A Harbor runs the same extension from its own installation.
 
-Armada's own MCP tools stay governed by Ask proposals and per-tool authorization regardless of the CLI policy.
+Armada's own MCP tools stay governed by proposals and per-tool authorization regardless of the CLI policy.
 
 #### Harbor detection
 
@@ -157,7 +157,7 @@ A Harbor reports pi as available when `pi` is on PATH and the first line of `pi 
 
 `armada mcp install` configures Claude Code, Codex, Gemini CLI, and Cursor, plus Mux, OpenCode, and pi when they are detected (see Option A). You can also edit `mcp.json` as shown above.
 
-Verify the connection with `pi mcp list` -- the `armada` server should be connected with a non-zero tool count. Once connected, the Ask Armada page stops showing the "not connected to Armada over MCP" banner for this captain.
+Verify the connection with `pi mcp list` -- the `armada` server should be connected with a non-zero tool count. Once connected, a conversation with an executive stops showing the "not connected to Armada over MCP" banner for this captain.
 
 Windows behavior of the pi runtime (install, launch, stop, and MCP binding) has not been verified yet.
 
@@ -346,7 +346,7 @@ For a quick system-wide overview:
 status()
 ```
 
-To see everything that needs a human's attention or action right now -- missions in Review, deployments pending approval, Ask Armada action proposals awaiting approval, failed missions/landings/merges/deployments, and stalled captains -- most-urgent first:
+To see everything that needs a human's attention or action right now -- missions in Review, deployments pending approval, proposals of employees awaiting approval, failed missions/landings/merges/deployments, and stalled captains -- most-urgent first:
 
 ```
 enumerate({ entityType: "inbox", maxResults: 25 })
@@ -392,7 +392,7 @@ a stronger model. Look at what was tried before you redispatch, or you may repea
 | Tool | Parameters | Description |
 |------|-----------|-------------|
 | `status` | -- | Aggregate status: captain counts, mission counts by status, active voyages |
-| `enumerate` with `entityType` `inbox` | `maxResults`, `continuationToken` | The operator's inbox, one page at a time (the `inbox` tool was removed): everything that needs a human's attention or action right now -- missions in Review to approve or reject, deployments pending approval, Ask Armada action proposals awaiting approval, failed missions, landing failures, failed merges, failed deployments, and stalled captains -- most-urgent first. Use this to answer "is anything waiting on me?" |
+| `enumerate` with `entityType` `inbox` | `maxResults`, `continuationToken` | The operator's inbox, one page at a time (the `inbox` tool was removed): everything that needs a human's attention or action right now -- missions in Review to approve or reject, deployments pending approval, proposals of employees awaiting approval, failed missions, landing failures, failed merges, failed deployments, and stalled captains -- most-urgent first. Use this to answer "is anything waiting on me?" |
 | `stop_server` | -- | Graceful shutdown of the Admiral server |
 
 ### Enumeration

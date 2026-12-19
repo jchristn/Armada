@@ -1007,7 +1007,7 @@ One Armada resilience gap: a failure mode (fingerprint) triaged ArmadaDefect in 
 
 ### BlackBoxNote
 
-A note on a black box entry by an operator, an agent, Ask Armada or Armada (blackbox_notes).
+A note on a black box entry by an operator, an agent, an executive or Armada (blackbox_notes).
 
 | Field | Type | Null | Required | Bounds | Description |
 |---|---|---|---|---|---|

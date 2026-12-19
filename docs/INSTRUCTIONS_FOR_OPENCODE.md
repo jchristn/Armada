@@ -72,7 +72,7 @@ The `--model` value is an OpenCode `provider/model` identifier (for example `ope
 
 `armada mcp install` configures Claude Code, Codex, Gemini CLI, and Cursor, plus OpenCode when it is detected (see Option A). You can also edit the config as shown above.
 
-Verify the connection with `opencode mcp list` -- the `armada` server should appear online with a non-zero tool count. Once connected, the Ask Armada page stops showing the "not connected to Armada over MCP" banner for this captain.
+Verify the connection with `opencode mcp list` -- the `armada` server should appear online with a non-zero tool count. Once connected, a conversation with an executive stops showing the "not connected to Armada over MCP" banner for this captain.
 
 ---
 
@@ -259,7 +259,7 @@ For a quick system-wide overview:
 status()
 ```
 
-To see everything that needs a human's attention or action right now -- missions in Review, deployments pending approval, Ask Armada action proposals awaiting approval, failed missions/landings/merges/deployments, and stalled captains -- most-urgent first:
+To see everything that needs a human's attention or action right now -- missions in Review, deployments pending approval, proposals of employees awaiting approval, failed missions/landings/merges/deployments, and stalled captains -- most-urgent first:
 
 ```
 enumerate({ entityType: "inbox", maxResults: 25 })
@@ -305,7 +305,7 @@ a stronger model. Look at what was tried before you redispatch, or you may repea
 | Tool | Parameters | Description |
 |------|-----------|-------------|
 | `status` | -- | Aggregate status: captain counts, mission counts by status, active voyages |
-| `enumerate` with `entityType` `inbox` | `maxResults`, `continuationToken` | The operator's inbox, one page at a time (the `inbox` tool was removed): everything that needs a human's attention or action right now -- missions in Review to approve or reject, deployments pending approval, Ask Armada action proposals awaiting approval, failed missions, landing failures, failed merges, failed deployments, and stalled captains -- most-urgent first. Use this to answer "is anything waiting on me?" |
+| `enumerate` with `entityType` `inbox` | `maxResults`, `continuationToken` | The operator's inbox, one page at a time (the `inbox` tool was removed): everything that needs a human's attention or action right now -- missions in Review to approve or reject, deployments pending approval, proposals of employees awaiting approval, failed missions, landing failures, failed merges, failed deployments, and stalled captains -- most-urgent first. Use this to answer "is anything waiting on me?" |
 | `stop_server` | -- | Graceful shutdown of the Admiral server |
 
 ### Enumeration

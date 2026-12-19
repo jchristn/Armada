@@ -25,7 +25,7 @@ AREA_FILES = {
     "Merge Queue": "MergeQueue", "Prompt Templates": "PromptTemplates", "Playbooks": "Playbooks",
     "Workflow Profiles": "WorkflowProfiles", "Project profiles": "ProjectProfiles", "Skills directory": "Skills",
     "Harbors (host runners)": "Harbors", "Model endpoints (embedding/inference)": "ModelEndpoints",
-    "Memories": "Memories", "Captain chat": "Captains", "Conversations (docs/ASK_ARMADA_HOME_BASE.md)": "Conversations", "Executives": "Executives", "Agent audit (2.0.0)": "AgentAudit", "Account notices (2.0.0)": "Users",
+    "Memories": "Memories", "Captain chat": "Captains", "Conversations (docs/EXECUTIVES.md)": "Conversations", "Executives": "Executives", "Agent audit (2.0.0)": "AgentAudit", "Account notices (2.0.0)": "Users",
     "Needs-you inbox": "Inbox", "Environments": "Environments", "Deployments": "Deployments",
     "Incidents": "Incidents", "Runbooks": "Runbooks", "Releases": "Releases", "Check Runs": "CheckRuns",
     "Pipelines": "Pipelines", "Docks": "Docks", "Findings": "Findings",

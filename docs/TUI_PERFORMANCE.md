@@ -25,7 +25,7 @@ the start of W8.5 measured with the same harness; times are means unless noted.
 
 | Measurement | Before | After |
 |-------------|--------|-------|
-| Idle CPU, Ask with 5,000 messages open | 10.2 % of a core | 1.1 % |
+| Idle CPU, a conversation with 5,000 messages open | 10.2 % of a core | 1.1 % |
 | Idle CPU, Jobs list | 4.1 % of a core | 0.6 % |
 | Frames composed while idle | 60 per second | about 4 per second (1 when the terminal is unfocused) |
 | Ask, 5,000 messages: streaming chunk plus frame | 51 ms | 4.4 ms |

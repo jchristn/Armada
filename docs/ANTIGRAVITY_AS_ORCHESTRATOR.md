@@ -107,7 +107,7 @@ Judge's findings. See [OPEN_MODELS.md](OPEN_MODELS.md).
 - **Auto-updater.** Armada sets `AGY_CLI_DISABLE_AUTO_UPDATE=true` for every captain run.
 - **MCP.** `agy` reads MCP servers only from its profile directory, so a captain cannot be handed its run token and has no
   Armada tools; it reports through its output. A captain whose profile holds an Armada entry is refused at launch (see
-  [Setup](#setup)). Ask Armada approval gating is not available for it.
+  [Setup](#setup)). Asking in Armada before a command is not available for it.
 - **Logins.** Google-account logins run with `--gemini_dir <login directory>`, `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true`
   and a nonempty `SSH_CONNECTION`. Before a Google-account session Armada checks that the `agy` executable honors the
   profile directory and the file token store, and refuses the launch only if one of them is missing or the version is
