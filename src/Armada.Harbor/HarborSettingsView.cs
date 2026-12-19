@@ -216,7 +216,7 @@ namespace Armada.Harbor
             int row = form.RowDefinitions.Count;
             form.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
 
-            TextBlock labelBlock = new TextBlock { Text = label, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 6, 8, 0), VerticalAlignment = VerticalAlignment.Top };
+            TextBlock labelBlock = new TextBlock { Text = label, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 6, 8, 0), VerticalAlignment = VerticalAlignment.Top, TextWrapping = TextWrapping.Wrap };
             string? hover = tip ?? help;
             if (!String.IsNullOrEmpty(hover))
             {
