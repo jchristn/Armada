@@ -131,13 +131,18 @@ namespace Armada.Server.Mcp.Tools
             {
                 Range = report.Period.From + " to " + report.Period.To + " (" + report.TimeZone + ")",
                 Scope = report.Scope.Kind == InsightScopeKindEnum.Tenant ? "the whole tenant" : "the subtree of " + (report.Scope.EmployeeIds.Count == 0 ? "nobody" : String.Join(", ", report.Scope.EmployeeIds)),
-                Values = report.Values.ToDictionary(v => v.Key, v => v.Value.Text, StringComparer.Ordinal),
+                Values = report.Values.ToDictionary(v => v.Key, v => Text(v.Value), StringComparer.Ordinal),
                 AgainstBefore = report.Comparisons.Where(c => c.Verdict != InsightVerdictEnum.Unavailable).Select(c => c.Text).ToList(),
                 Tables = report.Tables.Take(tables).Select(Cut).ToList(),
                 OtherTables = report.Tables.Skip(tables).Select(t => t.Id).ToList(),
                 Notes = report.Notes
             };
             return result;
+        }
+
+        internal static string Text(InsightValue value)
+        {
+            return value.Estimated ? value.Text + " (estimate)" : value.Text;
         }
 
         private static InsightToolTable Cut(InsightTable table)
@@ -160,7 +165,7 @@ namespace Armada.Server.Mcp.Tools
                 if (group) cells.Add(row.Group ?? "");
                 cells.Add(row.Key);
                 if (name) cells.Add(row.Name ?? "");
-                cells.AddRange(table.Columns.Select(c => row.Values.TryGetValue(c, out InsightValue? value) ? value.Text : ""));
+                cells.AddRange(table.Columns.Select(c => row.Values.TryGetValue(c, out InsightValue? value) ? Text(value) : ""));
                 cut.Rows.Add(cells);
             }
 

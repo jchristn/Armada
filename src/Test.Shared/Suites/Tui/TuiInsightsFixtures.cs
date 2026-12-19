@@ -44,7 +44,7 @@ namespace Test.Shared.Suites.Tui
                     Compare(report, "attentionPerChange", Value("attentionPerChange", 44, 18), Value("attentionPerChange", 12, 16));
                     Compare(report, "attentionActs", Value("attentionActs", 44), Value("attentionActs", 12));
                     Compare(report, "changesShipped", Value("changesShipped", 18), Value("changesShipped", 16));
-                    Compare(report, "attentionHandling", InsightNumbers.Unavailable(Definition("attentionHandling"), "Nothing in this range has this time."), Time("attentionHandling", 4, 9, 11));
+                    Compare(report, "attentionHandling", InsightNumbers.Unavailable(Definition("attentionHandling"), "Nothing to measure in this range."), Time("attentionHandling", 4, 9, 11));
                     Compare(report, "attentionWait", Time("attentionWait", 184, 1600, 44), Time("attentionWait", 95, 700, 12));
                     report.Values["attentionBacklog"] = Value("attentionBacklog", 4);
                     report.Values["attentionOldest"] = Value("attentionOldest", 3 * 86400000L + 7200000L);
@@ -52,7 +52,7 @@ namespace Test.Shared.Suites.Tui
                         i == 2 ? InsightNumbers.Unavailable(Definition("attentionPerChange"), "This day was not rolled up.") : Value("attentionPerChange", 3 + i * 2, 1 + i), i == 2 ? InsightNumbers.Unavailable(Definition("attentionActs"), "This day was not rolled up.") : Value("attentionActs", 3 + i * 2),
                         i == 2 ? InsightNumbers.Unavailable(Definition("changesShipped"), "This day was not rolled up.") : Value("changesShipped", 1 + i), Time("attentionWait", 30 + i * 20, 300, 4 + i))));
                     Add(report, "by_kind_trend", "Attention by kind over time", new[] { "attentionActs" }, Days((d, i) => d).SelectMany((d, i) => new[] { "Proposal", "MissionReview", "CliPermission", "Mission", "Escalation", "Freeze", "OrgAlert", "Conversation" }.Take(3 + i).Select((k, n) => Row(Day(d), null, k, Day(d), Value("attentionActs", 1 + (i + n) % 4)))).ToArray());
-                    Add(report, "by_kind", "Attention by kind", new[] { "attentionActs", "attentionWait", "attentionHandling" }, new[] { "MissionReview", "CliPermission", "Mission", "OrgAlert" }.Select((k, i) => Row(k, null, null, null, Value("attentionActs", 20 - i * 6), Time("attentionWait", 60 * (i + 1), 900, 20 - i * 6), InsightNumbers.Unavailable(Definition("attentionHandling"), "Nothing in this range has this time."))).ToArray());
+                    Add(report, "by_kind", "Attention by kind", new[] { "attentionActs", "attentionWait", "attentionHandling" }, new[] { "MissionReview", "CliPermission", "Mission", "OrgAlert" }.Select((k, i) => Row(k, null, null, null, Value("attentionActs", 20 - i * 6), Time("attentionWait", 60 * (i + 1), 900, 20 - i * 6), InsightNumbers.Unavailable(Definition("attentionHandling"), "Nothing to measure in this range."))).ToArray());
                     ByEmployee(report, "by_employee", "Attention by the employee that caused it", "attentionActs", "escalations", "missionsFinished");
                     Add(report, "heatmap", "When people act", new[] { "attentionActs" }, Enumerable.Range(0, 168).Select(n => Row((n % 24).ToString("00", CultureInfo.InvariantCulture), null, ((DayOfWeek)((n / 24 + 1) % 7)).ToString(), null, Value("attentionActs", n % 24 is > 7 and < 19 && n / 24 < 5 ? n * 7 % 13 : 0))).ToArray());
                     report.Tables[^1].Note = "Hours are those of Europe/Berlin.";

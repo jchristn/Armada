@@ -435,11 +435,12 @@ namespace Armada.Tui.Screens.Operations
         {
             if (Voyage == null) return;
             string name = Name();
-            Confirm("Cancel Voyage", Tr("Cancel this voyage? All pending missions will be cancelled."), () =>
+            Confirm("Cancel Voyage", Tr("Cancel this voyage? Missions that wait are cancelled. Missions that already run go on."), () =>
             {
-                Run((c, t) => c.Voyages.CancelAsync(VoyageId, t), () =>
+                Call((c, t) => c.Voyages.CancelAsync(VoyageId, t), result =>
                 {
                     Toast(NotificationSeverityEnum.Warning, Tr("Voyage \"{{title}}\" cancelled.", LocalizationArgs.Of("title", name)));
+                    if (VoyageRemainderText.Of(Context.Loc, result) is string left) ScreenOps.ShowText(Context, "Cancelled, but not everything stopped", left);
                     Load();
                 }, null, ex => ShowMessage(Tr("Cancel failed: {{message}}", LocalizationArgs.Of("message", ex.Message))));
             }, "Cancel Voyage");

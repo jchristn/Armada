@@ -24,7 +24,7 @@ export default function InsightTiles({ report, ids, words }: { report: InsightsR
             {said && (
               <div className={`insight-tile-before insight-verdict-${compared.verdict.toLowerCase()}`} title={t(INSIGHT_VERDICT_HELP_TEXT[compared.verdict])}>
                 {t('Before: {{value}}', { value: insightShort(t, compared.before) ?? t('No number') })}
-                {compared.verdict !== 'NotCompared' && <> <strong>{SIGN[compared.verdict] && <span aria-hidden="true">{SIGN[compared.verdict]} </span>}{t(INSIGHT_VERDICT_TEXT[compared.verdict])}</strong></>}
+                {compared.verdict !== 'NotCompared' && <strong>{SIGN[compared.verdict] && <span aria-hidden="true">{SIGN[compared.verdict]} </span>}{t(INSIGHT_VERDICT_TEXT[compared.verdict])}</strong>}
               </div>
             )}
           </div>

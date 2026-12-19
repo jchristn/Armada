@@ -218,7 +218,8 @@ namespace Armada.Tui.Screens.Insights
                 new ArmadaCommand(ScreenKey + ".values", "All values", CommandMenuEnum.Actions, ShowValues, "v"),
                 new ArmadaCommand(ScreenKey + ".chart", "Show or hide the chart", CommandMenuEnum.Actions, ToggleCharts, "h"),
                 new ArmadaCommand(ScreenKey + ".meaning", "What these values mean", CommandMenuEnum.Actions, ShowMeaning, "i"),
-                new ArmadaCommand(ScreenKey + ".export", "Export CSV", CommandMenuEnum.Actions, Export, "e")
+                new ArmadaCommand(ScreenKey + ".export", "Export CSV", CommandMenuEnum.Actions, () => Export("Export CSV", ".csv"), "e"),
+                new ArmadaCommand(ScreenKey + ".export-json", "Export JSON", CommandMenuEnum.Actions, () => Export("Export JSON", ".json"), "j")
             };
             ArmadaCommand team = new ArmadaCommand(ScreenKey + ".team", "Only this team", CommandMenuEnum.Actions, () => Limit(RowEmployee()), "t");
             team.IsEnabled = () => RowEmployee() != null;
@@ -334,7 +335,7 @@ namespace Armada.Tui.Screens.Insights
         }
 
         /// <summary>
-        /// Write the rows of the shown table, or of the whole view, to a path.
+        /// Write every row of the shown table, or of the whole view, to a path: JSON when the name ends in .json, else CSV.
         /// </summary>
         /// <param name="path">Path.</param>
         /// <returns>The background task.</returns>
@@ -344,11 +345,8 @@ namespace Armada.Tui.Screens.Insights
             InsightsQuery query = Query();
             query.Table = Section?.Table.Id;
             ArmadaClient client = Context.Client;
-            return ScreenOps.Run(Context, () => client.Insights.ExportCsvAsync(view, query), csv =>
-            {
-                string written = Context.External.SaveText(path, csv ?? "");
-                ScreenOps.Toast(Context, NotificationSeverityEnum.Success, "Exported to {{path}}.", LocalizationArgs.Of("path", written));
-            }, "Export CSV");
+            if (path.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) return ScreenOps.Run(Context, () => client.Insights.ExportAsync(view, query), report => Saved(path, DataExport.Json(report)), "Export JSON");
+            return ScreenOps.Run(Context, () => client.Insights.ExportCsvAsync(view, query), csv => Saved(path, csv ?? ""), "Export CSV");
         }
 
         #endregion
@@ -507,10 +505,16 @@ namespace Armada.Tui.Screens.Insights
             if (parts.Count > 0) ScreenOps.ShowText(Context, "What these values mean", String.Join("\n\n", parts));
         }
 
-        private void Export()
+        private void Saved(string path, string text)
         {
-            string name = "armada-insights-" + (Section?.Key ?? Views[0].ToString()).Replace('/', '-').ToLowerInvariant() + ".csv";
-            PathPrompt.AskSave(Context, "Export CSV", name, path => ExportTo(path));
+            string written = Context.External.SaveText(path, text);
+            ScreenOps.Toast(Context, NotificationSeverityEnum.Success, "Exported to {{path}}.", LocalizationArgs.Of("path", written));
+        }
+
+        private void Export(string title, string extension)
+        {
+            string name = "armada-insights-" + (Section?.Key ?? Views[0].ToString()).Replace('/', '-').ToLowerInvariant() + extension;
+            PathPrompt.AskSave(Context, title, name, path => ExportTo(path));
         }
 
         // Back, Forward and a copied route come back to the same range, table and team.

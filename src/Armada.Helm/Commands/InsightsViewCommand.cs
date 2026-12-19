@@ -3,7 +3,6 @@ namespace Armada.Helm.Commands
     using System;
     using System.Collections.Generic;
     using System.ComponentModel;
-    using System.Globalization;
     using System.Threading;
     using System.Threading.Tasks;
     using Spectre.Console.Cli;
@@ -22,10 +21,9 @@ namespace Armada.Helm.Commands
             {
                 ["bucket"] = settings.Bucket, ["table"] = settings.Table, ["executiveId"] = direct ? "direct" : await EmployeeIdAsync(settings.Executive).ConfigureAwait(false), ["subtreeId"] = await EmployeeIdAsync(settings.Subtree).ConfigureAwait(false),
                 ["employeeId"] = await EmployeeIdAsync(settings.Employee).ConfigureAwait(false), ["duty"] = settings.Duty, ["captainId"] = settings.Captain, ["loginId"] = settings.Login, ["vesselId"] = settings.Vessel,
-                ["limit"] = (settings.Limit ?? 20).ToString(CultureInfo.InvariantCulture), ["viewerTimeZone"] = TimeZoneInfo.Local.HasIanaId ? TimeZoneInfo.Local.Id : null
+                ["viewerTimeZone"] = TimeZoneInfo.Local.HasIanaId ? TimeZoneInfo.Local.Id : null
             };
-            // 168 cells of hours are a picture, not a list to read: --table heatmap prints them.
-            return await ShowAsync(context.Name, settings, filters, settings.Csv, settings.Table == null, cancellationToken).ConfigureAwait(false);
+            return await ShowAsync(context.Name, settings, filters, settings.Limit, settings.Csv, settings.Table == null, cancellationToken).ConfigureAwait(false);
         }
     }
 }

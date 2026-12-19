@@ -6,9 +6,11 @@ import { translateTemplate } from '../i18n/runtime';
 import { clearInsights } from '../lib/useInsights';
 import { comparison, countValue, insightRow, insightsReport, insightTableOf, rateValue, ratioValue, unavailableValue } from '../test/insightFixtures';
 
-const api = vi.hoisted(() => ({ getInsights: vi.fn(), getInsightsDefinitions: vi.fn(), getEmployeeRevisionEffect: vi.fn(), getInbox: vi.fn(), exportInsights: vi.fn(), enumerateSecrets: vi.fn(), listEmployees: vi.fn(), enumerateEmployees: vi.fn(), getSettings: vi.fn() }));
+const api = vi.hoisted(() => ({ getInsights: vi.fn(), getInsightsDefinitions: vi.fn(), getEmployeeRevisionEffect: vi.fn(), getInbox: vi.fn(), exportInsights: vi.fn(), exportInsightsJson: vi.fn(), enumerateSecrets: vi.fn(), listEmployees: vi.fn(), enumerateEmployees: vi.fn(), getSettings: vi.fn() }));
 const auth = vi.hoisted(() => ({ isAdmin: false, isTenantAdmin: true }));
 const toast = vi.hoisted(() => vi.fn());
+const saveBlob = vi.hoisted(() => vi.fn());
+vi.mock('../components/shared/saveBlob', () => ({ saveBlob }));
 vi.mock('armada-ai-client', async (original) => ({ ...(await original<object>()), ...api }));
 vi.mock('../lib/employees', async (original) => ({ ...(await original<object>()), listWorkingEmployees: () => Promise.resolve([{ id: 'emp_1', name: 'Scout' }, { id: 'emp_2', name: 'Ranger' }]) }));
 vi.mock('../context/AuthContext', () => ({ useAuth: () => auth }));
@@ -92,6 +94,33 @@ describe('InsightsHub', () => {
     const table = within(card.getByRole('table'));
     expect(table.getByRole('link', { name: 'Scout' })).toHaveAttribute('href', '/employees/emp_1');
     expect(table.getByText('2 of 3 (too few for a rate)')).toBeInTheDocument();
+  });
+
+  it('saves a chart and a table as CSV and as JSON', async () => {
+    api.exportInsightsJson.mockResolvedValue({ view: 'People' });
+    open('/insights?tab=people');
+    const card = within(await screen.findByRole('region', { name: 'First-pass rate by employee' }));
+    await card.findByText('6 of 20 (30%, 15 to 52)');
+    await userEvent.click(card.getByRole('button', { name: 'Actions' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Save as CSV' }));
+    await waitFor(() => expect(saveBlob).toHaveBeenLastCalledWith(expect.any(Blob), 'armada-insights-people-by_employee.csv'));
+    await userEvent.click(card.getByRole('button', { name: 'Actions' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Save as JSON' }));
+    await waitFor(() => expect(saveBlob).toHaveBeenLastCalledWith(expect.any(Blob), 'armada-insights-people-by_employee.json'));
+    expect(api.exportInsightsJson).toHaveBeenCalledWith('People', expect.objectContaining({ table: 'by_employee' }));
+  });
+
+  it('folds the employees with nothing in the time, and shows them when asked', async () => {
+    const none = (id: string) => insightRow(id, { firstPassRate: rateValue(0, 0, 0, 0), missionsFinished: countValue(0) }, { name: id });
+    const uncounted = insightRow('emp_7', { firstPassRate: unavailableValue(), missionsFinished: unavailableValue() }, { name: 'Uncounted' });
+    api.getInsights.mockResolvedValue(insightsReport('People', {}, [insightTableOf('by_employee', ['firstPassRate', 'missionsFinished'], [...peopleTable.rows, none('Idle1'), none('Idle2'), none('Idle3'), uncounted])]));
+    open('/insights?tab=people');
+    const card = within(await screen.findByRole('region', { name: 'First-pass rate by employee' }));
+    await userEvent.click(await card.findByRole('button', { name: 'Table' }));
+    expect(card.queryByText('Idle1')).toBeNull();
+    expect(card.getByText('Uncounted')).toBeInTheDocument();
+    await userEvent.click(card.getByRole('button', { name: 'Show 3 more with nothing in this time' }));
+    expect(card.getByText('Idle1')).toBeInTheDocument();
   });
 
   it('hatches a day that was not counted and names it', async () => {

@@ -136,6 +136,30 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "export_as_json", "j offers a .json file, and that name saves the API's JSON export", () =>
+            {
+                StubHttpHandler stub = TuiInsightsFixtures.Server();
+                stub.Json("GET", "/api/v1/insights/capacity/export", ArmadaJson.Serialize(TuiInsightsFixtures.Report(InsightViewEnum.Capacity)));
+                using TuiTestHost host = TuiEntityFixtures.Open(stub, InsightLinks.Tab("capacity", "Capacity/by_gate"));
+                InsightsScreen screen = Loaded(host);
+                host.Press("j");
+                AssertTrue(host.WaitForText("Export JSON"), "dialog");
+                TuiCase.Contains(host.Screen(), "by_gate.json", "file name");
+                host.Press("esc");
+                string path = Path.Combine(Path.GetTempPath(), "armada-insights-" + Guid.NewGuid().ToString("N") + ".json");
+                try
+                {
+                    screen.ExportTo(path);
+                    TuiEntityFixtures.WaitFor(host, () => File.Exists(path), "written");
+                    TuiCase.Contains(stub.Last("GET", "/api/v1/insights/capacity/export").Query, "format=json", "JSON was asked");
+                    AssertEqual(InsightViewEnum.Capacity, ArmadaJson.Deserialize<InsightsReport>(File.ReadAllText(path))!.View, "a report");
+                }
+                finally
+                {
+                    File.Delete(path);
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "a_retune_says_whether_it_helped", "Enter on a retune sets it beside the revision before", () =>
             {
                 using TuiTestHost host = TuiEntityFixtures.Open(TuiInsightsFixtures.Server(), InsightLinks.Tab("organization", "Organization/retunes"));

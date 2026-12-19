@@ -388,7 +388,7 @@ namespace Armada.Core.Services
                         facts.Add(new ReportMetric
                         {
                             Name = "week_" + definition.Id, Label = definition.Name + ", last seven days" + (rate || value.Denominator.HasValue ? ": " + value.Text : ""), Value = Math.Round(rate ? value.Value.Value * 100 : value.Value.Value, 2), Unit = rate ? "%" : null,
-                            Source = "/insights?view=" + view.ToString().ToLowerInvariant() + "&range=7d&subtreeId=" + Uri.EscapeDataString(root.Id), Counted = true
+                            Source = "/insights?tab=" + view.ToString().ToLowerInvariant() + "&range=7d&subtreeId=" + Uri.EscapeDataString(root.Id), Counted = true
                         });
                     }
                 }

@@ -19,6 +19,7 @@ export default function LineageList() {
   const { t, formatRelativeTime, formatDateTime } = useLocale();
   const navigate = useNavigate();
   const [state, setState] = useState<LineageState | ''>('');
+  const [wanted, setWanted] = useState('');
   const userName = useUserNames();
   const read = useCallback((page: PageParams) => enumerateLineages({ ...page, status: state || null }), [state]);
   const table = useServerTable(read, 'lineages', t('The lineages could not be read.'));
@@ -48,11 +49,16 @@ export default function LineageList() {
         tableKey="lineages" columns={columns} rows={table.rows} rowKey={(row) => row.id} onRowClick={(row) => navigate(lineageHref(row.id))}
         pagination={table.pagination} loading={table.loading} onRefresh={table.reload} ariaLabel={t('Lineages')}
         toolbarExtra={(
+          <>
+          <form className="table-toolbar-check" onSubmit={(e) => { e.preventDefault(); if (wanted.trim()) navigate(lineageHref(wanted.trim())); }}>
+            <input type="text" className="filter-input" value={wanted} onChange={(e) => setWanted(e.target.value)} placeholder="lin_..." aria-label={t('Open a lineage by its ID')} title={t('Paste an ID from a log line or an event and press Enter.')} />
+          </form>
           <label className="table-toolbar-check">{t('Show')}{' '}
             <select className="filter-select" value={state} onChange={(e) => setState(e.target.value as LineageState | '')}>
               <option value="">{t('All')}</option><option value="Open">{t('Open')}</option><option value="Frozen">{t('Frozen')}</option><option value="Closed">{t('Closed')}</option>
             </select>
           </label>
+          </>
         )}
         emptyMessage={t('No lineages match. Every piece of work that an employee starts appears here.')}
       />
