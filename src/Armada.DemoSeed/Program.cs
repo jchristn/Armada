@@ -10,7 +10,10 @@ namespace Armada.DemoSeed
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Security;
     using Armada.Core.Settings;
+    using Armada.DemoSeed.Organization;
+    using Armada.DemoSeed.StandIns;
     using SyslogLogging;
 
     /// <summary>
@@ -28,6 +31,8 @@ namespace Armada.DemoSeed
         /// <returns>0 on success, 2 on bad arguments, 1 on failure.</returns>
         public static async Task<int> Main(string[] args)
         {
+            if (args.Length > 1 && args[0] == "stand-in") return await StandInCaptain.RunAsync(args[1], args[2..]).ConfigureAwait(false);
+
             DemoSeedOptions options;
             try
             {
@@ -36,7 +41,7 @@ namespace Armada.DemoSeed
             catch (ArgumentException ex)
             {
                 Console.Error.WriteLine("ERROR: " + ex.Message);
-                Console.Error.WriteLine("Usage: Armada.DemoSeed --data-dir <dir> [--settings-data-dir /app/data] [--admiral-port 7890] [--mcp-port 7891] [--hostname 127.0.0.1] [--reviewer-email reviewer@example.com] [--tunnel-url http://proxy.example:7893/tunnel] [--instance-id armada-demo]");
+                Console.Error.WriteLine("Usage: Armada.DemoSeed --data-dir <dir> [--settings-data-dir /app/data] [--admiral-port 7890] [--mcp-port 7891] [--hostname 127.0.0.1] [--reviewer-email reviewer@example.com] [--tunnel-url http://proxy.example:7893/tunnel] [--instance-id armada-demo] [--captains none|scripted|real] [--owner reviewer|admin]");
                 Console.Error.WriteLine("Passwords: --admin-password and --reviewer-password, or " + DemoSeedOptions.AdminPasswordVariable + " and " + DemoSeedOptions.ReviewerPasswordVariable + "; the tunnel password comes from " + DemoSeedOptions.TunnelPasswordVariable + ".");
                 return 2;
             }
@@ -49,7 +54,7 @@ namespace Armada.DemoSeed
                 string dbPath = Path.Combine(dbDirectory, Constants.DefaultDatabaseFilename);
                 if (File.Exists(dbPath)) throw new IOException(dbPath + " already exists; seed into an empty directory (the reset helper removes it first).");
 
-                await WriteSettingsAsync(options).ConfigureAwait(false);
+                ArmadaSettings settings = await WriteSettingsAsync(options).ConfigureAwait(false);
 
                 LoggingModule logging = new LoggingModule();
                 logging.Settings.EnableConsole = false;
@@ -64,7 +69,12 @@ namespace Armada.DemoSeed
                     UserMaster reviewer = await SeedUsersAsync(db, logging, options).ConfigureAwait(false);
                     // The seeded logins live on the Admiral host, so their usage is keyed by the host id the Admiral will load.
                     string admiralHostId = UsageIdentityFile.Load(options.DataDirectory, logging).HostId;
-                    ids = await new DemoWorldSeeder(db, reviewer.Id, admiralHostId).SeedAsync().ConfigureAwait(false);
+                    string owner = options.AdministratorOwns ? Constants.DefaultUserId : reviewer.Id;
+                    ids = await new DemoWorldSeeder(db, owner, admiralHostId).SeedAsync().ConfigureAwait(false);
+                    ArmadaSettings here = new ArmadaSettings { DataDirectory = options.DataDirectory };
+                    here.Vault.MasterKeySource = MasterKeySourceEnum.File;
+                    DemoPeople people = new DemoPeople(Constants.DefaultUserId, reviewer.Id, !options.AdministratorOwns);
+                    await new OrganizationStorySeeder(db, dbPath, settings, new SecretProtector(MasterKeyProvider.ForSettings(here)), logging, people, options).SeedAsync().ConfigureAwait(false);
                 }
 
                 string idsPath = Path.Combine(options.DataDirectory, "demo-ids.json");
@@ -95,7 +105,7 @@ namespace Armada.DemoSeed
             return await db.Users.CreateAsync(reviewer).ConfigureAwait(false);
         }
 
-        private static async Task WriteSettingsAsync(DemoSeedOptions options)
+        private static async Task<ArmadaSettings> WriteSettingsAsync(DemoSeedOptions options)
         {
             string root = options.SettingsDataDirectory ?? options.DataDirectory;
             string dbPath = Path.Combine(root, "db", Constants.DefaultDatabaseFilename);
@@ -120,6 +130,9 @@ namespace Armada.DemoSeed
             settings.RuntimeLogins.VerificationEnabled = false;
             settings.RuntimeLogins.RenewalEnabled = false;
             settings.UsageCapture.Enabled = false;
+            settings.Vault.MasterKeySource = MasterKeySourceEnum.File;
+            // Nothing in the demo may reach a registry of the outside world.
+            settings.Publishing.LoopbackOnly = true;
             if (!String.IsNullOrWhiteSpace(options.TunnelUrl))
             {
                 settings.RemoteControl.Enabled = true;
@@ -133,6 +146,7 @@ namespace Armada.DemoSeed
             }
 
             await settings.SaveAsync(Path.Combine(options.DataDirectory, "settings.json")).ConfigureAwait(false);
+            return settings;
         }
     }
 }
