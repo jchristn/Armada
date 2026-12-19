@@ -237,7 +237,7 @@ namespace Armada.Tui.Widgets
 
         private bool Tall()
         {
-            return RowsOf(_Cursor) > _ViewRows;
+            return _ViewRows > 0 && RowsOf(_Cursor) > _ViewRows;
         }
 
         // Rows of the value under the cursor that are still below the pane.

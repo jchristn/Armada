@@ -447,6 +447,22 @@
     },
     {
       "kind": "route",
+      "key": "/reports",
+      "status": "extension",
+      "tui": "ReportsScreen",
+      "workstream": "AG-5.23",
+      "notes": "Opens the Reports tab of Organization (the dashboard page comes with AG-5.24)"
+    },
+    {
+      "kind": "route",
+      "key": "/reports/:id",
+      "status": "extension",
+      "tui": "ReportScreen",
+      "workstream": "AG-5.23",
+      "notes": "One report or brief, with the records behind each figure (the dashboard page comes with AG-5.24)"
+    },
+    {
+      "kind": "route",
       "key": "/requests/:id",
       "status": "implemented",
       "tui": "RequestHistoryScreen",
@@ -500,6 +516,38 @@
       "tui": "SkillScreen",
       "workstream": "W6.3",
       "notes": "detail"
+    },
+    {
+      "kind": "route",
+      "key": "/standing-orders",
+      "status": "extension",
+      "tui": "StandingOrdersScreen",
+      "workstream": "AG-5.23",
+      "notes": "Opens the Standing Orders tab of Organization (the dashboard page comes with AG-5.24)"
+    },
+    {
+      "kind": "route",
+      "key": "/standing-orders/:id",
+      "status": "extension",
+      "tui": "StandingOrderScreen",
+      "workstream": "AG-5.23",
+      "notes": "One standing order: its next look, its wakes with the interval drawn over time, and its revisions (the dashboard page comes with AG-5.24)"
+    },
+    {
+      "kind": "route",
+      "key": "/triggers",
+      "status": "extension",
+      "tui": "TriggersScreen",
+      "workstream": "AG-5.23",
+      "notes": "Opens the Triggers tab of Organization (the dashboard page comes with AG-5.24)"
+    },
+    {
+      "kind": "route",
+      "key": "/triggers/:id",
+      "status": "extension",
+      "tui": "TriggerScreen",
+      "workstream": "AG-5.23",
+      "notes": "One trigger: how the sender is set up, and the log of what arrived (the dashboard page comes with AG-5.24)"
     },
     {
       "kind": "route",
@@ -564,6 +612,22 @@
       "tui": "VoyageCreateScreen",
       "workstream": "W3.9",
       "notes": "create voyage form with missions list"
+    },
+    {
+      "kind": "route",
+      "key": "/wakes",
+      "status": "extension",
+      "tui": "WakesScreen",
+      "workstream": "AG-5.23",
+      "notes": "Opens the Wakes tab of Organization (the dashboard page comes with AG-5.24)"
+    },
+    {
+      "kind": "route",
+      "key": "/wakes/:id",
+      "status": "extension",
+      "tui": "WakeScreen",
+      "workstream": "AG-5.23",
+      "notes": "One wake: what it found, what it said and why it woke (the dashboard page comes with AG-5.24)"
     },
     {
       "kind": "route",
@@ -951,6 +1015,14 @@
     },
     {
       "kind": "tab",
+      "key": "OrganizationHub:orders",
+      "status": "extension",
+      "tui": "StandingOrdersScreen",
+      "workstream": "AG-5.23",
+      "notes": "Standing Orders: what employees look after by themselves, and when they look next (the dashboard page comes with AG-5.24)"
+    },
+    {
+      "kind": "tab",
       "key": "OrganizationHub:peers",
       "status": "implemented",
       "tui": "PeersScreen",
@@ -959,11 +1031,35 @@
     },
     {
       "kind": "tab",
+      "key": "OrganizationHub:reports",
+      "status": "extension",
+      "tui": "ReportsScreen",
+      "workstream": "AG-5.23",
+      "notes": "Reports and briefs (the dashboard page comes with AG-5.24)"
+    },
+    {
+      "kind": "tab",
       "key": "OrganizationHub:templates",
       "status": "not-applicable",
       "tui": "/organization?tab=templates",
       "workstream": "AG-3.23",
       "notes": "Templates are picked in the hire form (AG-3.23); the library is managed in the dashboard"
+    },
+    {
+      "kind": "tab",
+      "key": "OrganizationHub:triggers",
+      "status": "extension",
+      "tui": "TriggersScreen",
+      "workstream": "AG-5.23",
+      "notes": "Triggers: what starts work when something happens outside (the dashboard page comes with AG-5.24)"
+    },
+    {
+      "kind": "tab",
+      "key": "OrganizationHub:wakes",
+      "status": "extension",
+      "tui": "WakesScreen",
+      "workstream": "AG-5.23",
+      "notes": "Wakes: every time an employee woke by itself, why, and what it found (the dashboard page comes with AG-5.24)"
     },
     {
       "kind": "tab",
@@ -1004,6 +1100,14 @@
       "tui": "FreezesScreen",
       "workstream": "AG-2.38",
       "notes": "Freezes"
+    },
+    {
+      "kind": "tab",
+      "key": "ServerHub:notifications",
+      "status": "extension",
+      "tui": "NotificationsScreen",
+      "workstream": "AG-5.23",
+      "notes": "Notifications: what reaches you, webhooks and their deliveries (the dashboard page comes with AG-5.24)"
     },
     {
       "kind": "tab",

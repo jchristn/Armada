@@ -72,6 +72,9 @@ def main():
     def add(kind, key, status, tui, workstream="", notes=""):
         prev = old.get((kind, key))
         if prev:
+            # The dashboard now has what only the TUI had: the entry becomes an ordinary one.
+            if prev["status"] == "extension" and status != "extension":
+                prev = dict(prev, status="implemented", notes=prev.get("notes", "").split(" (the dashboard ")[0])
             entries.append(prev)
             return
         entries.append({"kind": kind, "key": key, "status": status, "tui": tui, "workstream": workstream, "notes": notes})
@@ -103,19 +106,33 @@ def main():
         add("route", route, "extension", "", "", "TUI-only route")
     # Pages and tabs the TUI has before the dashboard does; once the dashboard has one, its own entry above stands.
     later = " (the dashboard page comes with AG-4.28)"
-    for key, screen, notes in [
-            ("/agent-tasks", "AgentTasksScreen", "Opens the Tasks tab of Activity" + later),
-            ("/agent-tasks/:id", "AgentTaskScreen", "One agent task: who asked, the answer, its steps and artifacts" + later),
-            ("/peers", "PeersScreen", "Opens the Peers tab of Organization" + later),
-            ("/peers/:id", "PeerScreen", "One peer: the employees it reaches and its rates" + later)]:
+    phase5 = " (the dashboard page comes with AG-5.24)"
+    for key, screen, workstream, notes in [
+            ("/agent-tasks", "AgentTasksScreen", "AG-4.27", "Opens the Tasks tab of Activity" + later),
+            ("/agent-tasks/:id", "AgentTaskScreen", "AG-4.27", "One agent task: who asked, the answer, its steps and artifacts" + later),
+            ("/peers", "PeersScreen", "AG-4.27", "Opens the Peers tab of Organization" + later),
+            ("/peers/:id", "PeerScreen", "AG-4.27", "One peer: the employees it reaches and its rates" + later),
+            ("/standing-orders", "StandingOrdersScreen", "AG-5.23", "Opens the Standing Orders tab of Organization" + phase5),
+            ("/standing-orders/:id", "StandingOrderScreen", "AG-5.23", "One standing order: its next look, its wakes with the interval drawn over time, and its revisions" + phase5),
+            ("/wakes", "WakesScreen", "AG-5.23", "Opens the Wakes tab of Organization" + phase5),
+            ("/wakes/:id", "WakeScreen", "AG-5.23", "One wake: what it found, what it said and why it woke" + phase5),
+            ("/triggers", "TriggersScreen", "AG-5.23", "Opens the Triggers tab of Organization" + phase5),
+            ("/triggers/:id", "TriggerScreen", "AG-5.23", "One trigger: how the sender is set up, and the log of what arrived" + phase5),
+            ("/reports", "ReportsScreen", "AG-5.23", "Opens the Reports tab of Organization" + phase5),
+            ("/reports/:id", "ReportScreen", "AG-5.23", "One report or brief, with the records behind each figure" + phase5)]:
         if not any(e["kind"] == "route" and e["key"] == key for e in entries):
-            add("route", key, "extension", screen, "AG-4.27", notes)
+            add("route", key, "extension", screen, workstream, notes)
     for key, screen, workstream, notes in [
             ("OrganizationHub:directory", "DirectoryScreen", "AG-3.23", "Directory: find employees by words, duty, skill or tag, with how to reach each (the dashboard tab comes with AG-3.24)"),
             ("OrganizationHub:peers", "PeersScreen", "AG-4.27", "Peers: agent systems of others that may send tasks, what each may ask for" + later),
             ("Activity:tasks", "AgentTasksScreen", "AG-4.27", "Tasks employees were given, with who asked and where each stands" + later),
             ("ServerHub:vault", "VaultScreen", "AG-4.27", "Vault: secrets by name and kind; a value is shown after a reason" + later),
-            ("ServerHub:a2a", "A2AScreen", "AG-4.27", "The keys that sign Agent Cards" + later)]:
+            ("ServerHub:a2a", "A2AScreen", "AG-4.27", "The keys that sign Agent Cards" + later),
+            ("OrganizationHub:orders", "StandingOrdersScreen", "AG-5.23", "Standing Orders: what employees look after by themselves, and when they look next" + phase5),
+            ("OrganizationHub:wakes", "WakesScreen", "AG-5.23", "Wakes: every time an employee woke by itself, why, and what it found" + phase5),
+            ("OrganizationHub:triggers", "TriggersScreen", "AG-5.23", "Triggers: what starts work when something happens outside" + phase5),
+            ("OrganizationHub:reports", "ReportsScreen", "AG-5.23", "Reports and briefs" + phase5),
+            ("ServerHub:notifications", "NotificationsScreen", "AG-5.23", "Notifications: what reaches you, webhooks and their deliveries" + phase5)]:
         if not any(e["kind"] == "tab" and e["key"] == key for e in entries):
             add("tab", key, "extension", screen, workstream, notes)
     for name in ["Support.GetI18nCatalogAsync", "Support.GetOpenApiDocumentAsync", "SendRawAsync"]:
