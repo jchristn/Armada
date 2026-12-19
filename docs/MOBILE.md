@@ -118,6 +118,22 @@ On a tablet (768 dp and wider) the tabs become the dashboard's sidebar and lists
 Links work both ways: `armada://` links and pasted dashboard URLs (`https://admiral.example.com/dashboard/missions/msn_...`)
 open the same screen in the app, and every screen can open its page on the web dashboard.
 
+### Plans, artifacts and work without a repository
+
+- **A plan that waits for review** shows its slices on its Needs You card and on its mission, above the buttons that answer
+  it. One line sums them up ("1 of 3 slices does not fit"). Each slice then says who does it, on which captain, how large it
+  is, and whether it **Fits**, is **Too large**, has no captain that can take it, or was not checked for size. A slice that
+  does not fit says why and what to do about it; tap any slice for the same, who checks it and who chose it. A slice is
+  given to someone else on the dashboard. See [WORK_BREAKDOWN.md](WORK_BREAKDOWN.md).
+- **Artifacts** that a mission stored are listed on it and open in a viewer: Markdown, text, JSON, CSV tables and pictures.
+  The viewer shows the first 100,000 characters or 200 rows, and nothing over 2 MiB of text or 20 MiB of picture. **Share**
+  hands any file, whole, to another app. See [ARTIFACTS.md](ARTIFACTS.md).
+- **A mission without a repository** says where it works and has no branch, changes, checks or landing on its screen. Its
+  answer is under **Artifacts**.
+
+Nothing of this is set up on a phone: what size of task an employee takes, pipelines, tool servers and files to attach are
+on the dashboard.
+
 ## Getting the app
 
 Until the app is published in the App Store and Google Play, install a build from the person who builds it for

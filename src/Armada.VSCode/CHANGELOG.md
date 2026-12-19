@@ -12,6 +12,11 @@
   opens the list behind it.
 - **Standing Orders view**: what employees look after by themselves, with the next wake, the latest wakes and why each
   started. Pause, resume and wake an order; a wake item in Needs You opens its order.
+- **A mission says who does it and why**: the employee and the reason it has the work, the captain and who chose it, and the
+  captains passed over. The mission of a plan lists its slices with who does each, its size, whether it fits and why.
+- **Artifacts in editor tabs**: the files a mission stored are listed on its page and open as Markdown, text, JSON, CSV or
+  a picture, read-only; new command Open Artifact. A file the editor cannot show is offered for saving.
+- **Work without a repository** has no repository, branch or changes on its page, and says where it works.
 - **Employees replace personas**: the record kind has the employee's duties, manager, revisions and rollback, everyone
   below it, and previews of its captain priorities and prompt. An employee is retired and never deleted. No command id
   left the extension.

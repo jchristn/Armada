@@ -1853,7 +1853,7 @@
       "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-6.26",
-      "notes": "Artifacts expire by themselves, and an administrator deletes one early on the dashboard"
+      "notes": "The person who stored an artifact, or an administrator, deletes it on the dashboard; a phone reads artifacts and shares them"
     },
     {
       "kind": "api",

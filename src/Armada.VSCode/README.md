@@ -359,6 +359,7 @@ From source: `./build-vscode.sh --install` (or `build-vscode.bat --install`) at 
 | Armada: Open Standing Order... | Its schedule, what it is asked to do and its latest wakes |
 | Armada: Pause Standing Order..., Resume Standing Order... | Stop an order from waking, or put it back on its schedule |
 | Armada: Wake Standing Order Now... | One wake now; the schedule stays |
+| Armada: Open Artifact... | A file that a mission or an employee stored, in an editor tab |
 | Armada: Refresh Briefs and Reports, Refresh Standing Orders | Read the list again |
 | Armada: Refresh Organization | Read the organization again |
 | Armada: Process Merge Queue | Land everything queued |

@@ -99,7 +99,8 @@ The same check is `POST /api/v1/plans/fit/preview` over REST and `preview_fit` o
 
 ### Changing a slice before it runs
 
-`GET /api/v1/plans/{id}/fit` shows the slices of a Plan stage's plan with their fit. While a plan waits, for example for a
+`GET /api/v1/plans/{id}/fit` shows the slices of a Plan stage's plan with their fit. The mobile app shows them on the review
+card and on the mission, and the VS Code extension on the mission's page. While a plan waits, for example for a
 review of the Plan stage, a person can change who does a slice, on what captain or
 at which tier with `PUT /api/v1/plans/{id}/slices/{n}/target`. An executive uses `set_slice_target`, which needs
 `ChooseCaptain`. The plan is named by its Plan stage mission. That choice wins over the planner's.
