@@ -82,6 +82,7 @@ If the selected deployment disconnects or the tunnel drops, the proxy closes the
     - [blackbox.gc_completed](#blackboxgc_completed)
     - [blackbox.recovery_run](#blackboxrecovery_run)
   - [Generic Events](#generic-events)
+  - [Every event](#every-event)
 - [Command Actions](#command-actions)
   - [How a command fills its route](#how-a-command-fills-its-route)
   - [enumerate](#enumerate)
@@ -1477,6 +1478,129 @@ message carries the generic fields; the stored event's payload (`GET /api/v1/eve
 `Trigger` (`Budget` or `FirstResponse`), `Action`, `Reason`, the effective `FirstResponseTimeoutMs`, `StageBudgetMinutes`
 and `OverrunAction` each with its `*Source` (`Stage`, `Employee`, `Captain`, `Endpoint`, `Server`), `ElapsedMinutes`,
 `FirstResponseTimeouts`, `FromCaptainId`, `FromCaptainName` and `ToCaptainName`.
+
+---
+
+### Every event
+
+The complete list for this version, [generic events](#generic-events) included. All of them go to sockets that may read what the
+event is about.
+
+<!-- BEGIN GENERATED: events (scripts/common/generate-api-surface.sh) -->
+
+107 events.
+
+| Event | Fields of `data` |
+|---|---|
+| `account.changed_from_outside` | `ArmadaEvent` |
+| `approval-needed` | `entityType`, `entityId`, `missionId`, `title`, `status`, `vesselId`, `voyageId`, `reviewRequestedUtc` |
+| `artifact.created` | `ArmadaEvent` |
+| `blackbox.analyzed` | `BlackBoxAnalyzedPayload` |
+| `blackbox.capture_failed` | `BlackBoxCaptureFailedPayload` |
+| `blackbox.captured` | `BlackBoxCapturedPayload` |
+| `blackbox.deleted` | `BlackBoxDeletedPayload` |
+| `blackbox.gc_completed` | `BlackBoxGcReport` |
+| `blackbox.recovery_run` | `BlackBoxRecoveryRunPayload` |
+| `blackbox.resolved` | `BlackBoxResolvedPayload` |
+| `blackbox.storage_fallback` | `BlackBoxStorageFallbackPayload` |
+| `captain-selection.changed` | `missionId`, `voyageId`, `decisionId`, `outcome` |
+| `captain.batch_deleted` | [Generic](#generic-events) |
+| `captain.changed` | `id`, `name`, `state`, `loginId` |
+| `captain.launched` | [Generic](#generic-events) |
+| `check-run.changed` | `CheckRun` |
+| `cli_permission.requested` | `requestId`, `status`, `request` |
+| `cli_permission.resolved` | `requestId`, `status`, `request` |
+| `concurrency.limit_exceeded` | `ArmadaEvent` |
+| `consult.changed` | `id`, `state`, `askerEmployeeId`, `employeeId`, `lineageId` |
+| `conversation.changed` | `conversationId`, `conversation` |
+| `conversation.chunk` | `conversationId`, `turnId`, `delta` |
+| `conversation.message` | `conversationId`, `message` |
+| `conversation.thinking` | `conversationId`, `turnId`, `delta` |
+| `conversation.tool` | `conversationId`, `turnId`, `phase`, `id`, `name`, `arguments`, `ok`, `elapsedMs`, `result`, `permissionDenied` |
+| `conversation.work` | `conversationId`, `trackedWorkId`, `snapshot`, `trackedWork` |
+| `credential.revealed` | `revealId`, `credentialId`, `ownerUserId`, `revealedByUserId`, `reason`, `createdUtc` |
+| `deployment.changed` | `Deployment` |
+| `deployment.progress` | `id`, `title`, `status`, `verificationStatus`, `environmentId`, `environmentName`, `startedUtc`, `completedUtc`, `lastUpdateUtc` |
+| `dispute.changed` | `id`, `state`, `level`, `holderEmployeeId`, `lineageId`, `missionId` |
+| `dock.batch_deleted` | [Generic](#generic-events) |
+| `dock.deleted` | [Generic](#generic-events) |
+| `dock.purged` | [Generic](#generic-events) |
+| `dock.repaired` | [Generic](#generic-events) |
+| `dock.unstuck` | [Generic](#generic-events) |
+| `employee.changed` | `employeeId`, `name`, `kind`, `status`, `parentEmployeeId`, `revisionId`, `changedUtc` |
+| `employee.hired` | `ArmadaEvent` |
+| `employee.inbox.changed` | `employeeId`, `conversationId`, `queuedMessageIds`, `waitReason`, `waitDetail` |
+| `employee.retuned` | `employeeId`, `revisionId`, `origin`, `classes`, `effect`, `trialId`, `changedUtc` |
+| `environment.health` | `environmentId`, `environmentName`, `id`, `title`, `status`, `verificationStatus`, `lastMonitoredUtc`, `lastRegressionAlertUtc`, `latestMonitoringSummary`, `monitoringFailureCount` |
+| `escalation.changed` | `id`, `state`, `level`, `holderEmployeeId`, `lineageId`, `missionId` |
+| `event.batch_deleted` | [Generic](#generic-events) |
+| `event.deleted` | [Generic](#generic-events) |
+| `finding.changed` | `id`, `state`, `subjectKind`, `severity`, `disposition`, `authorEmployeeId`, `addresseeEmployeeId`, `lineageId`, `voyageId`, `missionId` |
+| `fleet.batch_deleted` | [Generic](#generic-events) |
+| `freeze.changed` | `id`, `scope`, `scopeId`, `state` |
+| `guard.tripped` | `id`, `guard`, `action`, `lineageId`, `employeeId`, `freezeId`, `limit`, `used` |
+| `incident.changed` | `Incident` |
+| `lineage.changed` | `id`, `rootLineageId`, `state` |
+| `login.changed` | `loginId`, `name`, `runtime`, `harborId`, `kind`, `status`, `captainId`, `changedUtc` |
+| `login.renewal_failed` | `ArmadaEvent` |
+| `merge.batch_purged` | [Generic](#generic-events) |
+| `merge.purged` | [Generic](#generic-events) |
+| `message.sent` | `id`, `messageThreadId`, `senderEmployeeId`, `urgency`, `lineageId` |
+| `mission.activity` | `id`, `voyageId`, `activity` |
+| `mission.amendment_received` | [Generic](#generic-events) |
+| `mission.answer_received` | [Generic](#generic-events) |
+| `mission.approval_answered` | [Generic](#generic-events) |
+| `mission.attempt_changed` | `MissionAttemptChange` |
+| `mission.awaiting_amendment` | [Generic](#generic-events) |
+| `mission.awaiting_answer` | [Generic](#generic-events) |
+| `mission.batch_deleted` | [Generic](#generic-events) |
+| `mission.changed` | `id`, `title`, `status`, `voyageId`, `activity`, `employee`, `mode`, `captainId`, `tier`, `tierUpCount`, `redispatchAttempts`, `outputRepairAttempts` |
+| `mission.completed` | [Generic](#generic-events) |
+| `mission.deleted` | [Generic](#generic-events) |
+| `mission.landing_failed` | [Generic](#generic-events) |
+| `mission.manual_complete_no_dock` | [Generic](#generic-events) |
+| `mission.pull_request_open` | [Generic](#generic-events) |
+| `mission.repaired` | `MissionAttemptChange` |
+| `mission.restarted` | [Generic](#generic-events) |
+| `mission.review_approved` | [Generic](#generic-events) |
+| `mission.review_denied` | [Generic](#generic-events) |
+| `mission.stage_over_budget` | [Generic](#generic-events) |
+| `mission.stage_rerouted` | [Generic](#generic-events) |
+| `mission.stage_tiered_up_for_time` | [Generic](#generic-events) |
+| `mission.starving` | `ArmadaEvent` |
+| `mission.status_changed` | [Generic](#generic-events) |
+| `mission.tiered_up` | `MissionAttemptChange` |
+| `mission.waiting_for_approval` | [Generic](#generic-events) |
+| `mission.waiting_gate_changed` | `MissionWaitGateChange` |
+| `mission.waiting_long` | [Generic](#generic-events) |
+| `mission.work_produced` | [Generic](#generic-events) |
+| `objective.changed` | `Objective` |
+| `peer.changed` | `id`, `change`, `peerState`, `agentState` |
+| `plan.fit` | `ArmadaEvent` |
+| `proposal.changed` | `conversationId`, `proposal` |
+| `release.approval` | `id`, `entityType`, `message`, `vesselId`, `employeeId`, `missionId`, `lineageId` |
+| `release.intent` | `id`, `entityType`, `message`, `vesselId`, `employeeId`, `missionId`, `lineageId` |
+| `release.progress` | `id`, `entityType`, `message`, `vesselId`, `employeeId`, `missionId`, `lineageId` |
+| `report.filed` | `id`, `employeeId`, `kind`, `health`, `audience` |
+| `runbook-execution.changed` | `RunbookExecution` |
+| `secret.expiring` | `secretId`, `stage`, `message`, `createdUtc` |
+| `secret.grant_revoked` | `grantId`, `secretId`, `employeeId`, `workflowProfileId`, `toolServerId`, `message`, `createdUtc` |
+| `secret.granted` | `grantId`, `secretId`, `employeeId`, `workflowProfileId`, `toolServerId`, `message`, `createdUtc` |
+| `secret.revealed` | `revealId`, `secretId`, `revealedByUserId`, `tokenId`, `scopedByUserId`, `reason`, `createdUtc` |
+| `secret.withheld` | `grantId`, `secretId`, `missionId`, `reason`, `message`, `createdUtc` |
+| `status.snapshot` | `ArmadaStatus` |
+| `task.changed` | `id`, `kind`, `state`, `employeeId`, `callerEmployeeId`, `lineageId` |
+| `trial.changed` | `trialId`, `employeeId`, `revisionId`, `state`, `outcome`, `changedUtc` |
+| `trigger.fired` | `id`, `triggerId`, `kind`, `outcome`, `result`, `startedKind`, `startedId`, `lineageId` |
+| `turn.changed` | `conversationId`, `turnId`, `state`, `messageId`, `error` |
+| `usage.snapshot` | `tenantId`, `snapshotId`, `hostId`, `runtime`, `provider`, `captainIds`, `capturedUtc`, `status` |
+| `vessel.batch_deleted` | [Generic](#generic-events) |
+| `voyage.batch_deleted` | [Generic](#generic-events) |
+| `voyage.changed` | `id`, `title`, `status` |
+| `voyage.deleted` | [Generic](#generic-events) |
+| `wake.changed` | `id`, `standingOrderId`, `employeeId`, `state`, `outcome`, `orderState` |
+
+<!-- END GENERATED: events -->
 
 ---
 

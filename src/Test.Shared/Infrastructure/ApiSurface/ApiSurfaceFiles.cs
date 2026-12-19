@@ -128,6 +128,12 @@ namespace Test.Shared.Infrastructure.ApiSurface
                 File.WriteAllText(reference, WebSocketCommandMarkdown.Apply(File.ReadAllText(reference), document.Rest), new UTF8Encoding(false));
             string insights = Path.Combine(outputDirectory, InsightDefinitionMarkdown.FileName);
             if (File.Exists(insights)) File.WriteAllText(insights, InsightDefinitionMarkdown.Apply(File.ReadAllText(insights)), new UTF8Encoding(false));
+            foreach (string name in ReferenceIndexMarkdown.FileNames)
+            {
+                string path = Path.Combine(outputDirectory, name);
+                if (File.Exists(path)) File.WriteAllText(path, ReferenceIndexMarkdown.Apply(name, File.ReadAllText(path), document), new UTF8Encoding(false));
+            }
+
             return document;
         }
 
