@@ -17,7 +17,7 @@ namespace Armada.Helm.Commands
     /// Let a person talk to an executive, or change whether that person may approve.
     /// </summary>
     [Description("Let a person talk to an executive")]
-    public class ExecutiveMemberAddCommand : ExecutiveMemberCommandBase<ExecutiveMemberAddSettings>
+    public class ExecutiveMemberAddCommand : ExecutiveCommandBase<ExecutiveMemberAddSettings>
     {
         /// <inheritdoc />
         public override async Task<int> ExecuteAsync(CommandContext context, ExecutiveMemberAddSettings settings, CancellationToken cancellationToken)

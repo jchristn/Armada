@@ -7,6 +7,7 @@ namespace Armada.Tui.Screens.Ask
     using Armada.Core.Models;
     using Armada.Tui.Ask;
     using Armada.Tui.Approvals;
+    using Armada.Tui.Screens.ChatSetup;
     using Armada.Tui.Services;
     using Armada.Tui.Text;
     using Armada.Tui.Theming;
@@ -406,6 +407,8 @@ namespace Armada.Tui.Screens.Ask
             else if (message.Role == ConversationMessageRoleEnum.User)
             {
                 lines.Add(Header(StyledText.From(loc.T("You"), theme.Accent.WithAttribute(CellAttributes.Bold, true)), local ? loc.T("Sending...") : conv.QueuedMessageIds.Contains(message.Id) ? loc.T("Queued") + "  " + when : when, theme, w));
+                // Where it was written, so nobody takes a message from a channel for one typed here.
+                if (message.ChatSource != null) lines.AddRange(AskCardRenderer.Para(ChatWords.Source(loc, message.ChatSource), theme.Muted, w, "  "));
                 lines.AddRange(AskCardRenderer.Para(text, theme.Text, w, "  "));
             }
             else if (message.Role == ConversationMessageRoleEnum.System)

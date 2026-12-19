@@ -158,6 +158,7 @@
   "command.armada.findings.open": "Mostrar los hallazgos de este espacio de trabajo...",
   "command.armada.employee.leaveMessage": "Dejar un mensaje...",
   "command.armada.employee.talk": "Hablar con un empleado...",
+  "command.armada.chat.accounts": "Slack y Microsoft Teams...",
   "command.armada.employee.send": "Enviar a un empleado...",
   "command.armada.employee.restore": "Reincorporar a un empleado...",
   "command.armada.organization.search": "Buscar en el directorio...",

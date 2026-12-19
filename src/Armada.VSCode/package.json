@@ -1445,6 +1445,12 @@
         "icon": "$(comment-discussion)"
       },
       {
+        "command": "armada.chat.accounts",
+        "title": "%command.armada.chat.accounts%",
+        "category": "Armada",
+        "icon": "$(comment-discussion)"
+      },
+      {
         "command": "armada.employee.send",
         "title": "%command.armada.employee.send%",
         "category": "Armada",
@@ -2146,6 +2152,10 @@
         },
         {
           "command": "armada.employee.talk",
+          "when": "armada.connected"
+        },
+        {
+          "command": "armada.chat.accounts",
           "when": "armada.connected"
         },
         {

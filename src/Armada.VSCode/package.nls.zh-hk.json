@@ -158,6 +158,7 @@
   "command.armada.findings.open": "顯示呢個工作區嘅發現...",
   "command.armada.employee.leaveMessage": "留低訊息...",
   "command.armada.employee.talk": "與員工交談...",
+  "command.armada.chat.accounts": "Slack 同 Microsoft Teams...",
   "command.armada.employee.send": "傳送給員工...",
   "command.armada.employee.restore": "仲原員工...",
   "command.armada.organization.search": "搜尋目錄...",

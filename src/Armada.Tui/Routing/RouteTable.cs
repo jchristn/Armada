@@ -189,6 +189,7 @@ namespace Armada.Tui.Routing
                 new HubTab("access", "Access", "AccessScreen", "AG-2.38"),
                 new HubTab("vault", "Vault", "VaultSectionsScreen", "AG-8.29"),
                 new HubTab("a2a", "Outside Agents", "A2AScreen", "AG-4.27", false, true),
+                new HubTab("chat", "Chat", "ChatConnectionsScreen", "AG-16.17"),
                 new HubTab("guards", "Guards", "GuardSectionsScreen", "AG-7.24"),
                 new HubTab("notifications", "Notifications", "NotificationsScreen", "AG-5.23"),
                 new HubTab("what-changed", "What Changed", "WhatChangedScreen", "AG-2.31") { UpgradedOnly = true });
@@ -308,6 +309,8 @@ namespace Armada.Tui.Routing
             r.Add(Redirect("/registries", TabLinks.RegistriesPath));
             r.Add(Screen("/registries/:id", "Registry", "RegistryScreen", "AG-8.29"));
             r.Add(Redirect("/vault", TabLinks.VaultPath));
+            r.Add(Redirect("/chat", TabLinks.ChatPath));
+            r.Add(Screen("/chat/connections/:id", "Chat connection", "ChatConnectionScreen", "AG-16.17"));
             r.Add(Redirect("/incidents", "/delivery?tab=incidents"));
             r.Add(Screen("/incidents/:id", "Incident", "IncidentScreen", "W5.4"));
             r.Add(Redirect("/runbooks", "/delivery?tab=runbooks"));

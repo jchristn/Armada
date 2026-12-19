@@ -206,6 +206,7 @@ namespace Armada.Helm
             HelpRow("wake", "The wakes of standing orders");
             HelpRow("trigger", "What starts work on a webhook, an event or a GitHub delivery");
             HelpRow("notify", "Addresses Armada posts events to");
+            HelpRow("chat connection | link | person | post", "Slack and Microsoft Teams: connect them, link channels and your own account");
 
             HelpHeading("Publishing and secrets");
             HelpRow("release start <vessel> --dry-run", "What a release would publish, and what is missing");
@@ -1375,6 +1376,46 @@ namespace Armada.Helm
                 briefs.AddCommand<BriefShowCommand>("show")
                     .WithDescription("Show a brief, the newest when no id is given");
             });
+            config.AddBranch("chat", chat =>
+            {
+                chat.SetDescription("Slack and Microsoft Teams: talk to executives there, and follow what employees do");
+                chat.AddBranch("connection", connections =>
+                {
+                    connections.SetDescription("The Slack workspaces and Teams bots Armada is connected to");
+                    connections.AddCommand<ChatConnectionListCommand>("list").WithDescription("List connections and how they stand");
+                    connections.AddCommand<ChatConnectionShowCommand>("show").WithDescription("Show a connection: how it stands, and what helps");
+                    connections.AddCommand<ChatConnectionAddCommand>("add").WithDescription("Connect Slack or Teams; its tokens are typed without echo or read from files")
+                        .WithExample("chat", "connection", "add", "acme", "--provider", "Slack")
+                        .WithExample("chat", "connection", "add", "contoso", "--provider", "Teams", "--tenant-id", "<id>", "--app-id", "<id>", "--client-secret-file", "./secret.txt");
+                    connections.AddCommand<ChatConnectionUpdateCommand>("update").WithDescription("Change a connection, turn it on or off, or replace its credentials");
+                    connections.AddCommand<ChatConnectionRemoveCommand>("remove").WithDescription("Remove a connection, its links and its linked accounts; conversations stay");
+                });
+                chat.AddBranch("link", links =>
+                {
+                    links.SetDescription("The channels Armada works in, and what each is for");
+                    links.AddCommand<ChatLinkListCommand>("list").WithDescription("List linked channels");
+                    links.AddCommand<ChatLinkShowCommand>("show").WithDescription("Show a linked channel");
+                    links.AddCommand<ChatLinkAddCommand>("add").WithDescription("Link a channel to an executive, a team, a piece of work or Needs You")
+                        .WithExample("chat", "link", "add", "acme", "https://acme.slack.com/archives/C0123456789", "--kind", "Office", "--employee", "Ava")
+                        .WithExample("chat", "link", "add", "acme", "direct", "--kind", "NeedsYou");
+                    links.AddCommand<ChatLinkUpdateCommand>("update").WithDescription("Change a linked channel, or turn it on or off");
+                    links.AddCommand<ChatLinkRemoveCommand>("remove").WithDescription("Remove the link of a channel; conversations stay");
+                    links.AddCommand<ChatLinkTestCommand>("test").WithDescription("Post a short test and say whether it arrived");
+                });
+                chat.AddBranch("person", people =>
+                {
+                    people.SetDescription("Which chat account acts as which person");
+                    people.AddCommand<ChatPersonListCommand>("list").WithDescription("List your linked accounts; an administrator sees all");
+                    people.AddCommand<ChatPersonLinkCommand>("link").WithDescription("Link your own account: prints a code that you send to the app");
+                    people.AddCommand<ChatPersonUnlinkCommand>("unlink").WithDescription("Unlink an account; it counts as a stranger at once");
+                });
+                chat.AddBranch("post", posts =>
+                {
+                    posts.SetDescription("What Armada posted");
+                    posts.AddCommand<ChatPostListCommand>("list").WithDescription("List posts, and why one waits or was not delivered");
+                });
+            });
+
             config.AddBranch("notify", notify =>
             {
                 notify.SetDescription("Notification endpoints: addresses Armada posts signed JSON events to");

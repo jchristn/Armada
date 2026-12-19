@@ -158,6 +158,7 @@
   "command.armada.findings.open": "このワークスペースの指摘を表示...",
   "command.armada.employee.leaveMessage": "メッセージを残す...",
   "command.armada.employee.talk": "従業員と話す...",
+  "command.armada.chat.accounts": "Slack と Microsoft Teams...",
   "command.armada.employee.send": "従業員に送信...",
   "command.armada.employee.restore": "従業員を復帰させる...",
   "command.armada.organization.search": "ディレクトリを検索...",

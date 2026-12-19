@@ -1,0 +1,145 @@
+namespace Test.Shared.Suites.Tui
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+    using Armada.Tui.Modals;
+    using Armada.Tui.Screens.ChatSetup;
+    using Armada.Tui.Screens.Kit;
+    using Armada.Tui.Services;
+    using Armada.Tui.Widgets;
+    using Test.Shared.Infrastructure;
+    using Touchstone.Core;
+    using static Test.Shared.Infrastructure.Asserts;
+
+    /// <summary>
+    /// Slack and Teams in the terminal (AG-16.17): connections and their state, channels, the person's own account, and the mark on a message.
+    /// </summary>
+    public sealed class TuiChatSuite : IArmadaTestSuite
+    {
+        private const string Suite = "Tui.Chat";
+        private const string BotToken = "xoxb-1-secret-value";
+
+        /// <inheritdoc />
+        public TestSuiteDescriptor Build()
+        {
+            List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
+            foreach (int[] size in new[] { new[] { 80, 24 }, new[] { 120, 40 } })
+            {
+                int width = size[0];
+                int height = size[1];
+                string suffix = width + "x" + height;
+                cases.Add(TuiCase.Sync(Suite, "pages_" + suffix, "The connections, one of them and its channels say what works and what helps at " + suffix, () =>
+                {
+                    StubHttpHandler stub = TuiChatFixtures.Server();
+                    using TuiTestHost host = TuiEntityFixtures.Open(stub, "/server?tab=chat", width, height);
+                    AssertTrue(host.WaitForText("acme"), "listed\n" + host.Screen());
+                    string list = TuiUxCaptureSuite.Save(host, "chat-connections-" + suffix);
+                    foreach (string text in new[] { "Needs you to act", "Microsoft refused" }) TuiCase.Contains(list, text, "the list");
+                    TuiCase.NotContains(list, "invalid_auth", "no codes");
+                    host.Press("n");
+                    TuiUxCaptureSuite.Save(host, "chat-connect-" + suffix);
+                    host.Press("esc").Press("enter");
+                    AssertTrue(host.WaitForText("Acme Corporation"), "page\n" + host.Screen());
+                    TuiUxCaptureSuite.Save(host, "chat-connection-" + suffix);
+                    ChatConnectionScreen screen = (ChatConnectionScreen)host.Tui.Shell.Screen!;
+                    screen.ShowPanel("channels");
+                    AssertTrue(host.WaitForText("#builds"), "channels\n" + host.Screen());
+                    string channels = TuiUxCaptureSuite.Save(host, "chat-channels-" + suffix);
+                    TuiCase.Contains(channels, "Direct messages", "the link for direct messages");
+                    host.Press("n");
+                    TuiUxCaptureSuite.Save(host, "chat-link-" + suffix);
+                    host.Press("esc");
+                    screen.ShowPanel("messages");
+                    AssertTrue(host.WaitForText("Not delivered"), "posts\n" + host.Screen());
+                    TuiCase.Contains(TuiUxCaptureSuite.Save(host, "chat-posts-" + suffix), "The app is not in", "why it did not arrive");
+                }));
+            }
+
+            cases.Add(TuiCase.Sync(Suite, "connect", "Connecting hides what is typed, refuses the wrong token before it is sent, and sends both", () =>
+            {
+                StubHttpHandler stub = TuiChatFixtures.Server();
+                using TuiTestHost host = TuiEntityFixtures.Open(stub, "/server?tab=chat");
+                AssertTrue(host.WaitForText("acme"), "listed\n" + host.Screen());
+                host.Press("n");
+                FormModal form = TuiOutsideFixtures.Form(host);
+                TuiOutsideFixtures.Field<InputField>(form, "Name in Armada").Value = "acme";
+                InputField app = TuiOutsideFixtures.Field<InputField>(form, "App-level token");
+                InputField bot = TuiOutsideFixtures.Field<InputField>(form, "Bot token");
+                app.Value = BotToken;
+                bot.Value = BotToken;
+                host.Pump();
+                TuiCase.NotContains(host.Screen(), BotToken, "a token is not shown");
+                host.Press("ctrl+s");
+                AssertTrue(host.PumpUntil(() => form.Error != null), "refused\n" + host.Screen());
+                TuiCase.Contains(form.Error!, "This is the bot token", "which one it is");
+                AssertEqual(0, stub.CountFor("POST", "/api/v1/chat/connections"), "nothing was sent");
+                app.Value = "xapp-1-value";
+                host.Press("ctrl+s");
+                AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/chat/connections") == 1), "sent\n" + host.Screen());
+                ChatConnectionRequest sent = stub.LastBody<ChatConnectionRequest>("POST", "/api/v1/chat/connections");
+                AssertEqual(ChatProviderEnum.Slack, sent.Provider, "service");
+                AssertEqual(BotToken, sent.BotToken, "bot token");
+                AssertEqual("xapp-1-value", sent.AppToken, "app-level token");
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "channel", "A channel is linked from its copied link, and a test says what became of it", () =>
+            {
+                StubHttpHandler stub = TuiChatFixtures.Server();
+                using TuiTestHost host = TuiEntityFixtures.Open(stub, "/chat/connections/" + TuiChatFixtures.Slack);
+                AssertTrue(host.WaitForText("Acme Corporation"), "page\n" + host.Screen());
+                host.Press("n");
+                FormModal form = TuiOutsideFixtures.Form(host);
+                InputField channel = TuiOutsideFixtures.Field<InputField>(form, "Which channel?");
+                SelectField<string> employee = TuiOutsideFixtures.Field<SelectField<string>>(form, "Executive or manager");
+                AssertTrue(host.PumpUntil(() => employee.Options.Count > 1), "employees");
+                employee.Choose(employee.Options.Last());
+                channel.Value = "#builds";
+                host.Press("ctrl+s");
+                AssertTrue(host.PumpUntil(() => form.Error != null), "a bare name is not enough\n" + host.Screen());
+                channel.Value = "https://acme.slack.com/archives/C0123456789";
+                host.Press("ctrl+s");
+                AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/chat/links") == 1), "sent\n" + host.Screen());
+                ChatLinkRequest sent = stub.LastBody<ChatLinkRequest>("POST", "/api/v1/chat/links");
+                AssertEqual("C0123456789", sent.ChannelId, "channel");
+                AssertEqual(ChatLinkKindEnum.Office, sent.Kind, "kind");
+                AssertEqual(ChatListenEnum.Mentions, sent.Listen, "only mentions at first");
+                ((ChatConnectionScreen)host.Tui.Shell.Screen!).ShowPanel("channels");
+                AssertTrue(host.WaitForText("#builds"), "channels\n" + host.Screen());
+                host.Press("k");
+                AssertTrue(host.WaitForText("The test arrived in the channel."), "test\n" + host.Screen());
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "own_account", "A person links their own account with a code and unlinks it after a question; only an admin sets up", () =>
+            {
+                StubHttpHandler stub = TuiChatFixtures.Server();
+                using TuiTestHost host = TuiEntityFixtures.Open(stub, "/chat/connections/" + TuiChatFixtures.Slack);
+                AssertTrue(host.WaitForText("Acme Corporation"), "page\n" + host.Screen());
+                host.Press("c");
+                AssertTrue(host.WaitForText("link " + TuiChatFixtures.Code), "code\n" + host.Screen());
+                host.Press("esc");
+                ((ChatConnectionScreen)host.Tui.Shell.Screen!).ShowPanel("people");
+                AssertTrue(host.WaitForText("dana"), "people\n" + host.Screen());
+                host.Press("x");
+                AssertTrue(host.PumpUntil(() => host.App.Modals.Top is ConfirmDialog), "asked\n" + host.Screen());
+                AssertEqual(0, stub.CountFor("DELETE", "/api/v1/chat/people/" + TuiChatFixtures.Person), "not yet");
+                host.Press("y");
+                AssertTrue(host.PumpUntil(() => stub.CountFor("DELETE", "/api/v1/chat/people/" + TuiChatFixtures.Person) == 1), "unlinked\n" + host.Screen());
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "source", "A message says where it was written and what became of it there", () =>
+            {
+                LocalizationService loc = new LocalizationService();
+                ChatMessageSource source = new ChatMessageSource { Provider = ChatProviderEnum.Slack, ChannelName = "builds" };
+                AssertEqual("Written in Slack, #builds", ChatWords.Source(loc, source), "a channel");
+                source.DeletedUtc = DateTime.UtcNow;
+                AssertEqual("Written in Slack, #builds (deleted there since). Armada keeps the text as it was first written.", ChatWords.Source(loc, source), "deleted");
+                AssertEqual("Written in Microsoft Teams", ChatWords.Source(loc, new ChatMessageSource { Provider = ChatProviderEnum.Teams, IsDirect = true }), "a direct message");
+            }));
+
+            return new TestSuiteDescriptor(suiteId: Suite, displayName: "TUI Slack and Teams", cases: cases);
+        }
+    }
+}
