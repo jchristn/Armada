@@ -20,6 +20,8 @@ namespace Armada.Helm.Commands
         public override async Task<int> ExecuteAsync(CommandContext context, ChatConnectionAddSettings settings, CancellationToken cancellationToken)
         {
             ChatProviderEnum provider = BlackBoxCli.ParseEnum<ChatProviderEnum>("--provider", settings.Provider) ?? throw new ArgumentException("--provider is Slack or Teams.");
+            if (provider == ChatProviderEnum.Teams && (String.IsNullOrWhiteSpace(settings.WorkspaceId) || String.IsNullOrWhiteSpace(settings.AppId)))
+                throw new ArgumentException("Teams needs --tenant-id and --app-id. Both are on the Overview page of the app registration in Microsoft Entra.");
             if (!SecretInput.TryReadExpiry(settings.SecretExpires, out DateTime? expires)) return 1;
             ChatConnectionRequest request = new ChatConnectionRequest
             {

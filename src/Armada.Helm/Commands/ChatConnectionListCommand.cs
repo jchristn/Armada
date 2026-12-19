@@ -27,7 +27,7 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
-            if (ListNotes.WroteEmpty(connections.Count, "Nothing is connected.", "Connect one with: armada chat connection add <name> --provider Slack|Teams")) return 0;
+            if (ListNotes.WroteEmpty(connections.Count, "No chat service is connected yet.", "Connect one with: armada chat connection add <name> --provider Slack|Teams")) return 0;
             Table table = TableRenderer.CreateTable("Chat connections (" + connections.Count + ")", null);
             table.AddColumn(ListNotes.NamedColumn("Connection", connections.Select(c => c.Id)));
             table.AddColumn("Service");

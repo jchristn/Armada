@@ -404,6 +404,7 @@ namespace Armada.Tui.Screens.ChatSetup
                 string text = _Context.Loc.T("Send this to the app in {{service}}, as a direct message:", LocalizationArgs.Of("service", ChatWords.Provider(connection.Provider))) + "\n\n" + line
                     + "\n\n" + _Context.Loc.T("It works once, until {{time}}.", LocalizationArgs.Of("time", _Context.Loc.FormatDateTime(code.ExpiresUtc)))
                     + "\n\n" + _Context.Loc.T("Only linked people are heard, with the rights they have in Armada. Writing yes in a channel approves nothing.");
+                if (connection.State != ChatConnectionStateEnum.Connected) text += "\n\n" + _Context.Loc.T("This works once the connection does.");
                 ViewerModal viewer = new ViewerModal("Link your chat account", new JsonOrTextViewer(text), _Context.Loc, _Context.Theme.Current);
                 viewer.CopyRequested += (s, e) => _Context.Clipboard.Copy(line, "Code");
                 _Context.Modals.Show(viewer, _ => closed?.Invoke());

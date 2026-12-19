@@ -4,6 +4,7 @@ namespace Armada.Helm.Commands
     using System.ComponentModel;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Spectre.Console;
     using Spectre.Console.Cli;
@@ -30,6 +31,7 @@ namespace Armada.Helm.Commands
             AnsiConsole.MarkupLine("Code: [bold]" + Markup.Escape(code.Code) + "[/]");
             AnsiConsole.MarkupLine(Markup.Escape(code.Instruction));
             AnsiConsole.MarkupLine("It works once, until " + ListNotes.When(code.ExpiresUtc) + ". Then see it with: [green]armada chat person list[/]");
+            if (connection.State != ChatConnectionStateEnum.Connected) AnsiConsole.MarkupLine("[gold1]The connection does not work at the moment.[/] The code is read once it does: armada chat connection show " + connection.Id);
             return 0;
         }
     }
