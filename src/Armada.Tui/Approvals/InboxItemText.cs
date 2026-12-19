@@ -41,7 +41,7 @@ namespace Armada.Tui.Approvals
             string detail = ServerWords.Detail(loc, item);
             if (last == null || String.IsNullOrEmpty(last.Result)) return detail;
             Dictionary<string, object?> args = LocalizationArgs.Of("result", last.Result);
-            string text = loc != null ? loc.T("Last action: {{result}}", args) : "Last action: " + last.Result;
+            string text = (loc ?? new LocalizationService()).T("Last action: {{result}}", args);
             return String.IsNullOrEmpty(detail) ? text : detail + " | " + text;
         }
 

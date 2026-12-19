@@ -166,6 +166,25 @@ namespace Armada.Tui.Screens.Operations
         }
 
         /// <summary>
+        /// Remove a panel tab that does not apply to this record. The first panel is shown when the removed one was open.
+        /// </summary>
+        /// <param name="key">Key.</param>
+        public void RemovePanel(string key)
+        {
+            int idx = Tabs.Keys.IndexOf(key);
+            if (idx < 0 || _Panels.Count < 2) return;
+            string? open = Tabs.SelectedKey;
+            Tabs.SelectKey(Tabs.Keys[idx == 0 ? 1 : 0]);
+            string fallback = Tabs.SelectedKey!;
+            Tabs.Keys.RemoveAt(idx);
+            Tabs.Labels.RemoveAt(idx);
+            _Panels.RemoveAt(idx);
+            Tabs.SelectedIndex = Math.Max(0, Tabs.Keys.IndexOf(open == null || open == key ? fallback : open));
+            Tabs.CanFocus = _Panels.Count > 1;
+            ShowPanel();
+        }
+
+        /// <summary>
         /// Select a panel by key.
         /// </summary>
         /// <param name="key">Key.</param>
@@ -289,7 +308,7 @@ namespace Armada.Tui.Screens.Operations
             int x = SurfaceText.Draw(surface, 0, y, heading, Theme.Accent.WithAttribute(CellAttributes.Bold, true), width - 20);
             if (!String.IsNullOrEmpty(Status))
             {
-                string badge = "  " + StatusBadge.Label(Status) + " ";
+                string badge = "  " + StatusBadge.Label(Status, Context.Loc) + " ";
                 x += SurfaceText.Draw(surface, x, y, badge, StatusBadge.Style(Status, Theme), width - x);
             }
 
@@ -337,7 +356,8 @@ namespace Armada.Tui.Screens.Operations
                 {
                     // The record never loaded: the panels have nothing to show, and their own placeholders ("Loading...",
                     // "Open this tab to ...") would contradict the error above.
-                    SurfaceText.Draw(surface, 0, area.Y, Tr("Nothing to show until this record loads. Press F5 to retry."), Theme.Muted, width);
+                    List<string> message = TextCells.Wrap(Tr("Nothing to show until this record loads. Press F5 to retry."), Math.Max(1, width));
+                    for (int i = 0; i < message.Count && i < area.Height; i++) SurfaceText.Draw(surface, 0, area.Y + i, message[i], Theme.Muted, width);
                     Scope.Place(panel, area);
                 }
                 else if (!area.IsEmpty)

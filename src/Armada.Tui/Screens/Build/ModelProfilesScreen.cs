@@ -49,8 +49,8 @@ namespace Armada.Tui.Screens.Build
             Column("runtime", "Runtime", p => p.Identity.Runtime, 2);
             Column("provider", "Provider", p => p.Identity.Provider ?? "-", 2);
             Column("context", "Served Context", p => p.Identity.ServedContextTokens.HasValue ? p.Identity.ServedContextTokens.Value.ToString("N0", CultureInfo.InvariantCulture) : "-", 0, 15);
-            Column("tier", "Tier", p => p.Tiering.Tier?.ToString() ?? "-", 0, 10);
-            Column("suggested", "Suggested", p => p.Tiering.SuggestedTier?.ToString() ?? "", 0, 10);
+            Column("tier", "Tier", p => p.Tiering.Tier == null ? "-" : Tr(p.Tiering.Tier.Value.ToString()), 0, 10);
+            Column("suggested", "Suggested", p => p.Tiering.SuggestedTier == null ? "" : Tr(p.Tiering.SuggestedTier.Value.ToString()), 0, 10);
             Column("lastUpdateUtc", "Updated", p => Context.Loc.FormatRelative(p.LastUpdateUtc, Context.Clock.UtcNow), 0, 14, p => p.LastUpdateUtc);
 
             RowActions.Add(new OpsAction<ModelProfile>("view", "View Detail", p => OpenRow(p), "o"));

@@ -107,11 +107,11 @@ namespace Armada.Tui.Screens.Configuration
         protected override void BuildColumns(ArmadaGrid<WorkflowProfile> grid)
         {
             grid.AddColumn(new GridColumn<WorkflowProfile>("name", "Profile", p => p.Name) { Weight = 3, MinWidth = 16, Sortable = true, Pinned = true });
-            grid.AddColumn(new GridColumn<WorkflowProfile>("scope", "Scope", p => p.Scope.ToString() + (p.IsDefault ? " (" + T("Default") + ")" : "")) { Width = 18, Sortable = true });
+            grid.AddColumn(new GridColumn<WorkflowProfile>("scope", "Scope", p => T(p.Scope.ToString()) + (p.IsDefault ? " (" + T("Default") + ")" : "")) { Width = 18, Sortable = true });
             grid.AddColumn(new GridColumn<WorkflowProfile>("visibility", "Visibility", p => T(ScopeRules.Label(p.OwnershipScope))) { Width = 13, Sortable = true });
             grid.AddColumn(new GridColumn<WorkflowProfile>("capabilities", "Capabilities", p => WorkflowProfileForms.CountCapabilities(p).ToString(CultureInfo.InvariantCulture) + " " + T("commands")) { Width = 14, Sortable = true });
             grid.AddColumn(new GridColumn<WorkflowProfile>("targets", "Targets", p => (p.Environments?.Count ?? 0).ToString(CultureInfo.InvariantCulture) + " " + T("environments")) { Width = 16, Sortable = true });
-            grid.AddColumn(new GridColumn<WorkflowProfile>("status", "Status", p => StatusBadge.Label(p.Active ? "Active" : "Inactive")) { Width = 11, Sortable = true, Style = (p, t) => StatusBadge.Style(p.Active ? "Active" : "Inactive", t) });
+            grid.AddColumn(new GridColumn<WorkflowProfile>("status", "Status", p => StatusBadge.Label(p.Active ? "Active" : "Inactive", Context.Loc)) { Width = 11, Sortable = true, Style = (p, t) => StatusBadge.Style(p.Active ? "Active" : "Inactive", t) });
             grid.AddColumn(new GridColumn<WorkflowProfile>("updated", "Last Updated", p => EntityUi.When(Context, p.LastUpdateUtc)) { Width = 13, Sortable = true });
             grid.AddColumn(new GridColumn<WorkflowProfile>("description", "Description", p => EntityUi.Dash(p.Description)) { Weight = 3, DefaultVisible = false });
             grid.AddColumn(new GridColumn<WorkflowProfile>("id", "ID", p => p.Id) { Width = 28, DefaultVisible = false });

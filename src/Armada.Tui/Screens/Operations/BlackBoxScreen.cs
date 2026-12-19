@@ -121,10 +121,10 @@ namespace Armada.Tui.Screens.Operations
             Column("createdUtc", "Captured", e => Context.Loc.FormatRelative(e.CreatedUtc, Context.Clock.UtcNow), 0, 14, e => e.CreatedUtc);
             Column("subject", "Subject", e => (String.IsNullOrEmpty(e.MissionTitle) ? (e.MissionId ?? e.VoyageId ?? e.Id) : e.MissionTitle!), 3);
             Column("vessel", "Vessel", e => String.IsNullOrEmpty(e.VesselName) ? Reference.VesselName(e.VesselId) : e.VesselName!, 2);
-            Column("where", "Where", e => BlackBoxText.Where(e.Phase, e.Step), 2);
-            Column("kind", "Kind", e => e.FailureKind?.ToString() ?? "-", 0, 16);
-            Column("triage", "Triage", e => e.Triage.ToString(), 0, 13);
-            Column("resolution", "Resolution", e => e.Resolution.ToString() + (e.Pinned ? " *" : ""), 0, 13);
+            Column("where", "Where", e => BlackBoxText.Where(e.Phase, e.Step, Context.Loc), 2);
+            Column("kind", "Kind", e => e.FailureKind == null ? "-" : Tr(e.FailureKind.Value.ToString()), 0, 16);
+            Column("triage", "Triage", e => Tr(e.Triage.ToString()), 0, 13);
+            Column("resolution", "Resolution", e => Tr(e.Resolution.ToString()) + (e.Pinned ? " *" : ""), 0, 13);
             GridColumn<BlackBoxEntrySummary> reason = Column("reason", "Reason", e => e.ReasonExcerpt ?? "", 3);
             reason.DefaultVisible = false;
             GridColumn<BlackBoxEntrySummary> id = Column("id", "ID", e => e.Id, 0, 26);
@@ -198,7 +198,7 @@ namespace Armada.Tui.Screens.Operations
                 foreach (BlackBoxFingerprintSummary f in Fingerprints)
                 {
                     BlackBoxFingerprintSummary fp = f;
-                    string label = fp.Count.ToString(CultureInfo.InvariantCulture) + "x  " + BlackBoxText.Where(fp.Phase, fp.Step) + "  " + (fp.FailureKind?.ToString() ?? "-")
+                    string label = fp.Count.ToString(CultureInfo.InvariantCulture) + "x  " + BlackBoxText.Where(fp.Phase, fp.Step, Context.Loc) + "  " + (fp.FailureKind == null ? "-" : Tr(fp.FailureKind.Value.ToString()))
                         + "  " + Tr("{{open}} open", LocalizationArgs.Of("open", fp.OpenCount)) + "  " + Short(fp.Fingerprint);
                     items.Add(new ActionMenuItem(label, () => SetFingerprint(fp.Fingerprint), ""));
                 }

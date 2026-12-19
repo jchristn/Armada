@@ -50,3 +50,23 @@ export function conversationHref(conversationId: string, extra: Params = {}): st
   const hasExtra = Object.values(extra).some((value) => first(value) !== undefined);
   return hasExtra ? build(path, {}, extra, []) : path;
 }
+
+/** The page of one standing order, as the server links to it. */
+export function standingOrderPath(id: string): string {
+  return `/standing-orders/${encodeURIComponent(id)}`;
+}
+
+/** One wake of a standing order: why it started, and what came of it. */
+export function wakePath(id: string): string {
+  return `/wakes/${encodeURIComponent(id)}`;
+}
+
+/** The briefs and reports of an executive, or with `reportId` one of them as a page (what the push of a brief opens). */
+export function reportsPath(employeeId: string, reportId?: string | null): string {
+  return build(`/executives/${encodeURIComponent(employeeId)}`, { tab: 'reports' }, { report: reportId }, []);
+}
+
+/** One artifact in its viewer. */
+export function artifactPath(id: string): string {
+  return `/artifacts/${encodeURIComponent(id)}`;
+}

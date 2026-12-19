@@ -199,6 +199,7 @@ namespace Armada.Tui.Screens.Ask
             Func<bool> hasThread = () => Ask.Conversation.Thread != null;
             list.Add(Cmd("ask.screen.new", "New conversation", () => StartNewConversation(false), null, "n"));
             list.Add(Cmd("ask.screen.employee", "Open the executive's page", () => Context.Navigate("/employees/" + Uri.EscapeDataString(Ask.ConversationExecutiveId!) + "?tab=authority"), () => Ask.ConversationExecutiveId != null));
+            list.Add(Cmd("ask.screen.artifacts", "Artifacts of this conversation", () => Context.Navigate(Armada.Tui.Routing.TabLinks.ConversationArtifacts(Ask.Conversation.Thread!.Id)), hasThread));
             list.Add(Cmd("ask.screen.rename", "Rename conversation", () => BeginTitleEdit(), hasThread, "e"));
             list.Add(Cmd("ask.screen.captain", "Choose captain...", () => PickCaptain(), () => !Ask.Conversation.TurnActive, "c"));
             list.Add(Cmd("ask.screen.cli-policy", "CLI tools permission policy...", () => PickCliPolicy(), hasThread, "p"));
@@ -218,7 +219,7 @@ namespace Armada.Tui.Screens.Ask
             foreach (ConversationAction action in Ask.QuickActions)
             {
                 ConversationAction a = action;
-                ArmadaCommand qa = Cmd("ask.screen.qa." + a.Name, AskQuickActions.CommandOf(a) + " " + (String.IsNullOrEmpty(a.Title) ? a.Name : a.Title), () => { Scope.Focus(Composer); Composer.Choose(a); }, null);
+                ArmadaCommand qa = Cmd("ask.screen.qa." + a.Name, AskQuickActions.CommandOf(a) + " " + (String.IsNullOrEmpty(a.Title) ? a.Name : T(a.Title)), () => { Scope.Focus(Composer); Composer.Choose(a); }, null);
                 qa.SlashAliases.Add(AskQuickActions.CommandOf(a));
                 list.Add(qa);
             }
@@ -529,7 +530,7 @@ namespace Armada.Tui.Screens.Ask
             foreach (Captain c in shortlist ?? Ask.Captains)
             {
                 string detail = !String.IsNullOrEmpty(c.Model) ? c.Model! : c.Runtime.ToString();
-                options.Add(new SelectOption<string>(c.Id, c.Name + " (" + detail + ")", c.State.ToString()));
+                options.Add(new SelectOption<string>(c.Id, c.Name + " (" + detail + ")", T(c.State.ToString())));
             }
 
             PickerModal<string> picker = new PickerModal<string>("Captain", options, Context.Loc, Context.Theme.Current);
@@ -815,7 +816,7 @@ namespace Armada.Tui.Screens.Ask
                 for (int i = 0; i < work.Count && x < x0 + cw - 4; i++)
                 {
                     TrackedWork item = work[i];
-                    string chip = (AskWorkLogic.IsActive(item) ? "* " : "") + T(AskWorkLogic.EntityLabel(item.EntityType)) + " " + (String.IsNullOrEmpty(item.Title) ? item.EntityId : item.Title) + " " + StatusBadge.Label(item.Status ?? "");
+                    string chip = (AskWorkLogic.IsActive(item) ? "* " : "") + T(AskWorkLogic.EntityLabel(item.EntityType)) + " " + (String.IsNullOrEmpty(item.Title) ? item.EntityId : item.Title) + " " + StatusBadge.Label(item.Status ?? "", Context.Loc);
                     CellStyle style = i == WorkIndex ? Theme.Selection : StatusBadge.Style(item.Status, Theme);
                     x += SurfaceText.Draw(surface, x, y, "[" + chip.Trim() + "]", style, x0 + cw - x) + 1;
                 }

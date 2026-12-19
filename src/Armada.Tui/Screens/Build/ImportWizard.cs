@@ -1166,7 +1166,7 @@ namespace Armada.Tui.Screens.Build
                 _Captains = (r?.Objects ?? new List<Captain>()).Where(c => String.IsNullOrEmpty(tenantId) || c.TenantId == null || c.TenantId == tenantId).ToList();
                 CategorizeCaptain.Options = _Captains.Select(c =>
                 {
-                    SelectOption<string> o = new SelectOption<string>(c.Id, c.Name, c.State.ToString() + (String.IsNullOrEmpty(c.Model) ? "" : " - " + c.Model));
+                    SelectOption<string> o = new SelectOption<string>(c.Id, c.Name, Context.Loc.T(c.State.ToString()) + (String.IsNullOrEmpty(c.Model) ? "" : " - " + c.Model));
                     o.Enabled = c.State == CaptainStateEnum.Idle;
                     return o;
                 }).ToList();

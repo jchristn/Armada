@@ -40,7 +40,7 @@ namespace Armada.Tui.Screens.Operations
                 }
                 catch (Exception ex)
                 {
-                    context.Dispatcher.Post(() => context.Notifications.Attention(String.IsNullOrEmpty(ex.Message) ? "Failed to open a conversation." : ex.Message));
+                    context.Dispatcher.Post(() => context.Notifications.Attention(String.IsNullOrEmpty(ex.Message) ? context.Loc.T("Failed to open a conversation.") : ex.Message));
                 }
             });
         }

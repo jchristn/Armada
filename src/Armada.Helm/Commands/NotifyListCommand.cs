@@ -3,12 +3,13 @@ namespace Armada.Helm.Commands
     using System;
     using System.Collections.Generic;
     using System.ComponentModel;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
-    using Spectre.Console;
-    using Spectre.Console.Cli;
     using Armada.Core.Models;
     using Armada.Helm.Rendering;
+    using Spectre.Console;
+    using Spectre.Console.Cli;
 
     /// <summary>
     /// List the tenant's notification endpoints, without secrets.
@@ -28,10 +29,11 @@ namespace Armada.Helm.Commands
 
             if (ListNotes.WroteEmpty(endpoints.Count, "No notification endpoints.", "Add one with: armada notify add <name> <url>")) return 0;
             Table table = TableRenderer.CreateTable("Notification endpoints (" + endpoints.Count + ")", null);
-            foreach (string column in new[] { "Name", "URL", "Events", "Severity", "Active", "Id" }) table.AddColumn(column);
+            table.AddColumn(ListNotes.NamedColumn("Endpoint", endpoints.Select(e => e.Id)));
+            foreach (string column in new[] { "URL", "Events", "Severity", "Active" }) table.AddColumn(column);
             foreach (NotificationEndpoint endpoint in endpoints)
             {
-                table.AddRow(Markup.Escape(endpoint.Name), Markup.Escape(endpoint.Url), Markup.Escape(String.Join(", ", endpoint.Events)), endpoint.MinSeverity.ToString(), endpoint.Active ? "yes" : "no", Markup.Escape(endpoint.Id));
+                table.AddRow(ListNotes.Named(endpoint.Name, endpoint.Id), Markup.Escape(endpoint.Url), Markup.Escape(endpoint.Events.Count == 0 ? "all" : String.Join(", ", endpoint.Events)), endpoint.MinSeverity.ToString(), endpoint.Active ? "yes" : "no");
             }
 
             AnsiConsole.Write(table);

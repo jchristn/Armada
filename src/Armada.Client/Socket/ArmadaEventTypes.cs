@@ -61,6 +61,8 @@ namespace Armada.Client.Socket
         /// <summary>trigger.fired: a trigger received a delivery, or what it started changed (id, triggerId, kind, outcome, result,
         /// startedKind, startedId, lineageId). Read the fire for its payload.</summary>
         public const string TriggerFired = "trigger.fired";
+        /// <summary>report.filed: an employee filed a report or a brief (id, employeeId, kind, health, audience).</summary>
+        public const string ReportFiled = "report.filed";
 
         /// <summary>freeze.changed: a freeze was placed or released (id, scope, scopeId, state). The missions it holds change
         /// with it. One of the server reaches only the global administrators.</summary>

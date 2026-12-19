@@ -6,6 +6,7 @@ namespace Armada.Tui.Screens.Operations
     using System.Text.RegularExpressions;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Tui.Services;
 
     /// <summary>Text for the voyage mission tree: flattening, titles, pipeline and branch labels.</summary>
     public static class MissionTreeText
@@ -39,14 +40,15 @@ namespace Armada.Tui.Screens.Operations
 
         /// <summary>The pipeline as "Worker: Complete > Judge: InProgress".</summary>
         /// <param name="row">Row.</param>
+        /// <param name="loc">Text localizer, or null for English.</param>
         /// <returns>Pipeline text, or "-" for a single-stage mission without an employee tag.</returns>
-        public static string Pipeline(MissionTreeRow row)
+        public static string Pipeline(MissionTreeRow row, ITextLocalizer? loc = null)
         {
             if (row == null) throw new ArgumentNullException(nameof(row));
             List<MissionSummary> chain = new List<MissionSummary> { row.Mission };
             chain.AddRange(row.Stages);
             if (row.Stages.Count == 0 && !_EmployeeSuffix.IsMatch(row.Mission.Title ?? String.Empty)) return "-";
-            return String.Join(" > ", chain.Select(m => Stage(m) + ": " + m.Status));
+            return String.Join(" > ", chain.Select(m => Stage(m, loc) + ": " + (loc == null ? m.Status.ToString() : loc.T(m.Status.ToString()))));
         }
 
         /// <summary>The branch relationship to the parent: "continues parent", "forks from parent", "integration" or "-".</summary>
@@ -74,10 +76,10 @@ namespace Armada.Tui.Screens.Operations
                 .Any(m => m.Status == MissionStatusEnum.Assigned || m.Status == MissionStatusEnum.InProgress));
         }
 
-        private static string Stage(MissionSummary mission)
+        private static string Stage(MissionSummary mission, ITextLocalizer? loc)
         {
             Match match = _EmployeeSuffix.Match(mission.Title ?? String.Empty);
-            return match.Success ? match.Groups[1].Value : String.IsNullOrEmpty(mission.EmployeeName) ? "Stage" : mission.EmployeeName!;
+            return match.Success ? match.Groups[1].Value : String.IsNullOrEmpty(mission.EmployeeName) ? (loc == null ? "Stage" : loc.T("Stage")) : mission.EmployeeName!;
         }
 
         private static IEnumerable<MissionTreeNode> Ordered(IEnumerable<MissionTreeNode> nodes)

@@ -63,8 +63,8 @@ namespace Armada.Tui.Screens.Operations
 
             Column("title", "Title", v => v.Title, 4, null, v => v.Title);
             Column("id", "ID", v => v.Id, 0, 24);
-            Column("status", "Status", v => StatusBadge.Label(v.Status), 0, 14, v => v.Status.ToString(), (v, t) => StatusBadge.Style(v.Status, t));
-            Column("landingMode", "Landing Mode", v => (v.LandingMode?.ToString() ?? Tr("Default")) + " (" + Tr(LandingModeInfo.ForVoyage(v.LandingMode?.ToString()).Short) + ")", 1);
+            Column("status", "Status", v => StatusBadge.Label(v.Status, Context.Loc), 0, 14, v => v.Status.ToString(), (v, t) => StatusBadge.Style(v.Status, t));
+            Column("landingMode", "Landing Mode", v => Tr(v.LandingMode?.ToString() ?? "Default") + " (" + Tr(LandingModeInfo.ForVoyage(v.LandingMode?.ToString()).Short) + ")", 1);
             GridColumn<Voyage> created = Column("createdUtc", "Created", v => Context.Loc.FormatRelative(v.CreatedUtc, Context.Clock.UtcNow), 0, 14, v => v.CreatedUtc);
             created.DefaultVisible = false;
 

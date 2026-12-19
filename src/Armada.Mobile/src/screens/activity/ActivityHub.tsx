@@ -11,6 +11,7 @@ import { LineageDetail } from '../operations/LineageDetail';
 import { LineagesList } from '../operations/LineagesList';
 import { SignalDetail } from '../operations/SignalDetail';
 import { SignalsList } from '../operations/SignalsList';
+import { AgentActsList } from './AgentActsList';
 import { ConcurrencyTab } from './ConcurrencyTab';
 import { HistoryTab } from './HistoryTab';
 import { JobsScreen } from './JobsScreen';
@@ -24,7 +25,7 @@ const signalRoute = (id: string) => `/signals/${id}`;
 const LineagesSource = ({ onSelect, selectedId }: OperationsListProps) => <LineagesList onOpen={onSelect} selectedId={selectedId} />;
 
 /**
- * The Activity hub (/activity): All Activity (history), API Requests, Events, Signals, Lineages, Token Usage, Concurrency (slot and gate waits), and Jobs (background
+ * The Activity hub (/activity): All Activity (history), API Requests, Events, Signals, Agent Acts (what employees did without asking), Lineages, Token Usage, Concurrency (slot and gate waits), and Jobs (background
  * jobs; /jobs redirects to ?source=jobs), the active source in ?source= as on the dashboard (Needs You and the dashboard link here pre-filtered). All Activity also
  * takes the History page's query filters (?objectiveId=, ?vesselId=, ?sourceType=, ?postmortemOnly=, ?text=, ?actor=).
  */
@@ -50,6 +51,7 @@ export function ActivityHub() {
     { key: 'requests', label: 'API Requests', render: () => <RequestsTab /> },
     { key: 'events', label: 'Events', render: () => <OperationsTab List={EventsList} Detail={EventDetail} route={eventRoute} /> },
     { key: 'signals', label: 'Signals', render: () => <OperationsTab List={SignalsList} Detail={SignalDetail} route={signalRoute} /> },
+    { key: 'agent-acts', label: 'Agent Acts', render: () => <AgentActsList /> },
     { key: 'lineages', label: 'Lineages', render: () => <OperationsTab List={LineagesSource} Detail={LineageDetail} route={lineageHref} /> },
     { key: 'usage-limits', label: 'Account Limits', render: () => <UsageView /> },
     { key: 'tokens', label: 'Token Usage', render: () => <TokenUsageTab /> },

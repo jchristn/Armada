@@ -859,6 +859,7 @@ Every route above has a command, such as `create_employee`, `enumerate_pipelines
 
 - **Employees** (**Organization > Employees**, `/organization?tab=employees`; detail at `/employees/{id}`) -- List, create, edit, retire. Prompt template name is a dropdown.
 - **Pipelines** (**Configuration > Pipelines**, `/configuration?tab=pipelines`; detail at `/pipelines/{name}`) -- List, create, edit with up/down stage reordering. Employee name is a dropdown, and each stage has review-gate and deny-action settings; the stage chain shows `[review]` on gated stages.
+- **Compose a pipeline** (`/pipelines/compose`, from **Pipelines**) -- Put steps together for one piece of work, see the policy's objections beside each step, then use the result in Dispatch or save it under a name.
 - **Prompt Templates** (**Configuration > Prompts**, `/configuration?tab=prompts`) -- List with a category filter. Click to open the two-column editor.
 - **Prompt Template Editor** (`/prompt-templates/{name}`) -- Monospace editor + parameter reference panel with click-to-insert.
 

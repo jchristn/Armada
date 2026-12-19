@@ -357,7 +357,7 @@ namespace Armada.Tui.Screens.Configuration
 
         private static string AuthSummary(ModelEndpoint endpoint, ITextLocalizer loc)
         {
-            string summary = endpoint.AuthType.ToString();
+            string summary = loc.T(endpoint.AuthType.ToString());
             if (endpoint.AuthType == ModelEndpointAuthTypeEnum.Basic && !String.IsNullOrEmpty(endpoint.AuthUsername)) summary += " (" + endpoint.AuthUsername + ")";
             if (endpoint.AuthType == ModelEndpointAuthTypeEnum.Header && !String.IsNullOrEmpty(endpoint.AuthHeaderName)) summary += " (" + endpoint.AuthHeaderName + ")";
             if (endpoint.AuthType == ModelEndpointAuthTypeEnum.QueryParameter && !String.IsNullOrEmpty(endpoint.AuthQueryParameter)) summary += " (?" + endpoint.AuthQueryParameter + "=)";

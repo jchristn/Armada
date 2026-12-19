@@ -41,7 +41,7 @@ namespace Armada.Helm.Commands
                 return 1;
             }
 
-            ReportRendering.Write(brief);
+            ReportRendering.Write(brief, GetBaseUrl());
             return 0;
         }
     }

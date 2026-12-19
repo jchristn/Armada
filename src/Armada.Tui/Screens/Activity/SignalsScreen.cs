@@ -140,7 +140,7 @@ namespace Armada.Tui.Screens.Activity
             AddFixed(ColumnFilters, w => ColumnFilters.HeightFor(w));
 
             Grid.AddColumn(new GridColumn<Signal>("id", "ID", s => s.Id) { Width = 20, Sortable = true, Style = (s, t) => t.Link });
-            Grid.AddColumn(new GridColumn<Signal>("type", "Type", s => s.Type.ToString()) { Width = 12, Sortable = true });
+            Grid.AddColumn(new GridColumn<Signal>("type", "Type", s => Context.Loc.T(s.Type.ToString())) { Width = 12, Sortable = true });
             Grid.AddColumn(new GridColumn<Signal>("fromCaptainId", "From", s => CaptainName(s.FromCaptainId)) { Width = 14, Sortable = true });
             Grid.AddColumn(new GridColumn<Signal>("toCaptainId", "To", s => CaptainName(s.ToCaptainId)) { Width = 14, Sortable = true });
             Grid.AddColumn(new GridColumn<Signal>("read", "Read", s => Context.Loc.T(s.Read ? "Yes" : "No")) { Width = 5 });

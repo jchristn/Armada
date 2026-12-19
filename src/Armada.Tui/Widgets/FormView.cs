@@ -43,6 +43,19 @@ namespace Armada.Tui.Widgets
         public Button DiscardButton { get; }
 
         /// <summary>
+        /// True to continue a label that is wider than its column on the next rows. False, the default, cuts it.
+        /// </summary>
+        public bool WrapLabels { get; set; } = false;
+
+        /// <summary>
+        /// True when the last render left fields out below.
+        /// </summary>
+        public bool MoreBelow
+        {
+            get { return _MoreBelow; }
+        }
+
+        /// <summary>
         /// True when any field differs from the clean snapshot.
         /// </summary>
         public bool IsDirty
@@ -77,6 +90,7 @@ namespace Armada.Tui.Widgets
         private readonly List<FormRow> _Rows = new List<FormRow>();
         private List<object?> _Clean = new List<object?>();
         private int _Scroll = 0;
+        private bool _MoreBelow = false;
         private ButtonRow _ButtonRow = new ButtonRow();
 
         #endregion
@@ -175,6 +189,18 @@ namespace Armada.Tui.Widgets
             if (handler != null) handler(this, EventArgs.Empty);
         }
 
+        /// <summary>
+        /// Rows that all fields take at a width, without the buttons.
+        /// </summary>
+        /// <param name="width">Width in cells.</param>
+        /// <returns>Rows.</returns>
+        public int ContentRows(int width)
+        {
+            int labelWidth = LabelColumn(width);
+            int fieldWidth = Math.Max(4, width - labelWidth - 1);
+            return _Rows.Sum(r => RowHeight(r, labelWidth, fieldWidth));
+        }
+
         /// <inheritdoc />
         public IReadOnlyList<KeyHint>? GetKeyHints()
         {
@@ -225,7 +251,7 @@ namespace Armada.Tui.Widgets
             if (width < 4 || height < 1) return;
             SurfaceText.FillRect(surface, new Rect(0, 0, width, height), Theme.Text);
 
-            int labelWidth = Math.Min(Math.Max(12, _Rows.Where(r => !r.IsSection).Select(r => TextCells.Width(T(r.Label))).DefaultIfEmpty(10).Max() + 2), Math.Max(10, width / 3));
+            int labelWidth = LabelColumn(width);
             int fieldWidth = Math.Max(4, width - labelWidth - 1);
 
             List<int> tops = new List<int>();
@@ -233,7 +259,7 @@ namespace Armada.Tui.Widgets
             foreach (FormRow row in _Rows)
             {
                 tops.Add(y);
-                y += RowHeight(row, fieldWidth);
+                y += RowHeight(row, labelWidth, fieldWidth);
             }
 
             int buttonsTop = y + 1;
@@ -243,7 +269,7 @@ namespace Armada.Tui.Widgets
             if (focusIdx >= 0)
             {
                 int top = tops[focusIdx];
-                int bottom = top + RowHeight(_Rows[focusIdx], fieldWidth);
+                int bottom = top + RowHeight(_Rows[focusIdx], labelWidth, fieldWidth);
                 if (top < _Scroll) _Scroll = top;
                 if (bottom > _Scroll + viewport) _Scroll = bottom - viewport;
             }
@@ -253,12 +279,13 @@ namespace Armada.Tui.Widgets
             }
 
             _Scroll = Math.Clamp(_Scroll, 0, Math.Max(0, total - viewport));
+            _MoreBelow = _Scroll + viewport < y;
 
             for (int i = 0; i < _Rows.Count; i++)
             {
                 FormRow row = _Rows[i];
                 int ry = tops[i] - _Scroll;
-                int rh = RowHeight(row, fieldWidth);
+                int rh = RowHeight(row, labelWidth, fieldWidth);
                 if (rh == 0) continue;
                 if (ry + rh <= 0 || ry >= height) continue;
                 if (row.IsSection)
@@ -268,7 +295,12 @@ namespace Armada.Tui.Widgets
                 }
 
                 bool focused = ReferenceEquals(row.Field, Scope.Focused);
-                if (ry >= 0) SurfaceText.Draw(surface, 0, ry, T(row.Label), focused ? Theme.Accent : Theme.Muted, labelWidth - 1);
+                List<string> label = LabelLines(row, labelWidth);
+                for (int l = 0; l < label.Count; l++)
+                {
+                    if (ry + l >= 0 && ry + l < height) SurfaceText.Draw(surface, 0, ry + l, label[l], focused ? Theme.Accent : Theme.Muted, labelWidth - 1);
+                }
+
                 int fy = Math.Max(0, ry);
                 int fh = Math.Min(row.Height, height - fy);
                 if (fh > 0 && row.Field != null) Scope.RenderChild(surface, row.Field, new Rect(labelWidth, fy, fieldWidth, fh));
@@ -306,14 +338,24 @@ namespace Armada.Tui.Widgets
 
         #region Private-Methods
 
-        private int RowHeight(FormRow row, int fieldWidth)
+        private int LabelColumn(int width)
+        {
+            return Math.Min(Math.Max(12, _Rows.Where(r => !r.IsSection).Select(r => TextCells.Width(T(r.Label))).DefaultIfEmpty(10).Max() + 2), Math.Max(10, LabelColumnLimit(width)));
+        }
+
+        private List<string> LabelLines(FormRow row, int labelWidth)
+        {
+            return WrapLabels ? TextCells.Wrap(T(row.Label), Math.Max(1, labelWidth - 1)) : new List<string> { T(row.Label) };
+        }
+
+        private int RowHeight(FormRow row, int labelWidth, int fieldWidth)
         {
             if (IsHidden(row)) return 0;
             if (row.IsSection) return 2;
             int h = row.Height;
             if ((row.Field as IFormField)?.FieldError != null) h++;
             if (!String.IsNullOrEmpty(row.Hint)) h += HintLines(row, fieldWidth).Count;
-            return h;
+            return WrapLabels ? Math.Max(h, LabelLines(row, labelWidth).Count) : h;
         }
 
         private List<string> HintLines(FormRow row, int fieldWidth)

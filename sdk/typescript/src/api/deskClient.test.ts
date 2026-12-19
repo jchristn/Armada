@@ -62,6 +62,10 @@ describe('inboxes, desks, reports, notification endpoints and delivery preferenc
     await enumerateEmployeeInbox('Chief', { kind: 'Escalation', urgency: 'Urgent' });
     expect(JSON.parse(String(onlyCallArgs(fetchMock)[1].body))).toEqual({ kind: 'Escalation', urgency: 'Urgent' });
     vi.unstubAllGlobals();
+    fetchMock = stub(200, {});
+    await enumerateReports({ kind: 'Brief', maxResults: 25, skip: 50 });
+    expect(JSON.parse(String(onlyCallArgs(fetchMock)[1].body))).toEqual({ kind: 'Brief', maxResults: 25, skip: 50 });
+    vi.unstubAllGlobals();
     fetchMock = stub(201, {});
     await createNotificationEndpoint({ name: 'pager', url: 'https://hooks.example.com/a', events: ['freeze.placed'], credentialSecret: 'pager-token' });
     expect(JSON.parse(String(onlyCallArgs(fetchMock)[1].body))).toEqual({ name: 'pager', url: 'https://hooks.example.com/a', events: ['freeze.placed'], credentialSecret: 'pager-token' });

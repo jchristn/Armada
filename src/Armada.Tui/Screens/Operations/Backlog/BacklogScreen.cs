@@ -180,7 +180,7 @@ namespace Armada.Tui.Screens.Operations
 
             Column("rank", "Rank", o => o.Rank.ToString(CultureInfo.InvariantCulture), 0, 6).Align = TUIKit.Widgets.CellAlignment.Right;
             Column("item", "Backlog Item", ItemText, 5);
-            Column("shape", "Shape", o => o.Kind + " " + o.Priority + " " + o.Effort, 0, 18);
+            Column("shape", "Shape", o => Tr(o.Kind.ToString()) + " " + Tr(o.Priority.ToString()) + " " + Tr(o.Effort.ToString()), 0, 18);
             Column("state", "State", StateText, 3, null, null, (o, t) => StatusBadge.Style(o.Status, t));
             Column("scope", "Scope", ScopeText, 3);
             Column("due", "Due / Updated", DueText, 3);
@@ -412,7 +412,7 @@ namespace Armada.Tui.Screens.Operations
 
         private string StateText(Objective o)
         {
-            string text = StatusBadge.Label(o.Status) + " " + o.BacklogState;
+            string text = StatusBadge.Label(o.Status, Context.Loc) + " " + Tr(o.BacklogState.ToString());
             int blocked = o.BlockedByObjectiveIds?.Count ?? 0;
             if (blocked > 0) text += "  " + Tr("Blocked by") + " " + blocked;
             return text;

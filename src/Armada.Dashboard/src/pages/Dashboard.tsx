@@ -17,6 +17,7 @@ import { useAuth } from '../context/AuthContext';
 import type { MissionSummary, Vessel, Captain, Signal, Fleet } from 'armada-ai-client/types/models';
 import { useWebSocket } from '../context/WebSocketContext';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
+import LatestBriefs from '../components/reports/LatestBriefs';
 import PageHeader from '../components/shared/PageHeader';
 import ErrorModal from '../components/shared/ErrorModal';
 import type { WebSocketMessage } from 'armada-ai-client/types/models';
@@ -335,6 +336,8 @@ export default function Dashboard() {
         </div>
       )}
 
+      <LatestBriefs />
+
       {/* KPI Cards */}
       <div className="cards">
         <div
@@ -586,7 +589,7 @@ export default function Dashboard() {
                 render: (m) => <strong className="line-clamp-2">{m.title}</strong>,
               },
               { key: 'status', label: t('Status'), headerTitle: t('Lifecycle state: Pending waits for a captain, InProgress is running, WorkProduced awaits landing, then Complete, Failed or Cancelled.'), cellClassName: 'cell-nowrap', render: (m) => <StatusBadge status={m.status} /> },
-              { key: 'vessel', label: t('Vessel'), headerTitle: t('Repository the mission works in.'), render: (m) => vesselName(m.vesselId) },
+              { key: 'vessel', label: t('Vessel'), headerTitle: t('Repository the mission works in.'), render: (m) => (m.vesselId ? vesselName(m.vesselId) : <span className="text-dim">{t('No repository')}</span>) },
               { key: 'captain', label: t('Captain'), headerTitle: t('Agent that ran or is running the mission. Shows - until dispatch assigns one.'), render: (m) => captainName(m.captainId) },
               {
                 key: 'created', label: t('Created'), headerTitle: t('When the mission was created. Hover a cell for the exact time.'), cellClassName: 'text-dim cell-nowrap',

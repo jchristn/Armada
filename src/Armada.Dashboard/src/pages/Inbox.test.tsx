@@ -72,6 +72,31 @@ describe('Needs You approvals (F15)', () => {
   });
 });
 
+describe('Needs You opened from a number in a brief or from a push', () => {
+  const open = (address: string) => render(<MemoryRouter initialEntries={[address]}><Routes><Route path="*" element={<><Inbox /><Probe /></>} /></Routes></MemoryRouter>);
+
+  it('shows only the tier or the kind in the address, says so, and goes back to everything', async () => {
+    vi.mocked(getInbox).mockResolvedValue([
+      { ...item('failed', 'Failed: Append line', '/missions/msn_1', 'Critical'), tier: 'Problem' } as InboxItem,
+      { ...item('background_job_failed', 'Background task failed', '/activity'), tier: 'Notice' } as InboxItem,
+    ]);
+    open('/inbox?tier=Problem');
+    expect(await screen.findByText('Failed: Append line')).toBeInTheDocument();
+    expect(screen.queryByText('Background task failed')).not.toBeInTheDocument();
+    expect(screen.getByRole('note')).toHaveTextContent('Only: Problems');
+    fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+    expect(await screen.findByText('Background task failed')).toBeInTheDocument();
+    expect(screen.getByTestId('location').textContent).toBe('/inbox');
+  });
+
+  it('does not say that all is done when only the filter is empty', async () => {
+    vi.mocked(getInbox).mockResolvedValue([{ ...item('failed', 'Failed: Append line', '/missions/msn_1'), tier: 'Problem' } as InboxItem]);
+    open('/inbox?tier=Decision');
+    expect(await screen.findByText('Nothing matches this filter.')).toBeInTheDocument();
+    expect(screen.queryByText('You are all caught up.')).not.toBeInTheDocument();
+  });
+});
+
 describe('Needs You background failures', () => {
   it('offers a focusable intervention link to the existing workflow, preserving its scope', async () => {
     vi.mocked(getInbox).mockResolvedValue([

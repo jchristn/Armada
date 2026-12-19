@@ -76,7 +76,7 @@ namespace Armada.Tui.Screens.Build
             RuntimeFilter = TextFilter("Runtime", 12, "Filter...");
             StateFilter = TextFilter("State", 12, "Filter...");
 
-            Column("active", "Active", c => c.Active ? "Yes" : "No", 1);
+            Column("active", "Active", c => Tr(c.Active ? "Yes" : "No"), 1);
             Column("name", "Name", c => c.Name + (c.Tier.HasValue ? "  [" + Tr(c.Tier.Value.ToString()) + "]" : ""), 3, null, c => c.Name.ToLowerInvariant()).Pinned = true;
             Column("id", "ID", c => c.Id, 0, 26);
             Column("usage", "Usage", c => !c.UsageCaptureActive ? Tr("Capture disabled") : _UsageError ?? UsagePresentation.Headline(_UsageViews.Where(v => v.CaptainIds.Contains(c.Id)), Context.Clock.UtcNow, Context.Loc), 0, 25);
@@ -200,7 +200,7 @@ namespace Armada.Tui.Screens.Build
 
         private string StateText(Captain c)
         {
-            string text = StatusBadge.Label(c.State);
+            string text = StatusBadge.Label(c.State, Context.Loc);
             if (c.State == CaptainStateEnum.Quarantined)
             {
                 text += c.QuarantineUntilUtc.HasValue

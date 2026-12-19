@@ -101,8 +101,8 @@ namespace Armada.Tui.Screens.Delivery
         protected override void BuildColumns(ArmadaGrid<Incident> grid)
         {
             grid.AddColumn(new GridColumn<Incident>("title", "Incident", i => i.Title) { Weight = 3, MinWidth = 16, Sortable = true, Pinned = true });
-            grid.AddColumn(new GridColumn<Incident>("status", "Status", i => StatusBadge.Label(i.Status)) { Width = 14, Sortable = true, Style = (i, t) => StatusBadge.Style(i.Status, t) });
-            grid.AddColumn(new GridColumn<Incident>("severity", "Severity", i => SeverityLabel(i.Severity)) { Width = 12, Sortable = true, Style = (i, t) => SeverityStyle(i.Severity, t) });
+            grid.AddColumn(new GridColumn<Incident>("status", "Status", i => StatusBadge.Label(i.Status, Context.Loc)) { Width = 14, Sortable = true, Style = (i, t) => StatusBadge.Style(i.Status, t) });
+            grid.AddColumn(new GridColumn<Incident>("severity", "Severity", i => SeverityMarker(i.Severity) + T(i.Severity.ToString())) { Width = 12, Sortable = true, Style = (i, t) => SeverityStyle(i.Severity, t) });
             grid.AddColumn(new GridColumn<Incident>("environment", "Environment", i => !String.IsNullOrEmpty(i.EnvironmentId) ? EntityLookups.Name(_Environments, i.EnvironmentId, i.EnvironmentName ?? "-") : EntityUi.Dash(i.EnvironmentName)) { Weight = 2, Sortable = true });
             grid.AddColumn(new GridColumn<Incident>("deployment", "Deployment", i => EntityLookups.Name(_Deployments, i.DeploymentId)) { Weight = 2, Sortable = true });
             grid.AddColumn(new GridColumn<Incident>("release", "Release", i => EntityLookups.Name(_Releases, i.ReleaseId)) { Weight = 2, Sortable = true });
@@ -213,10 +213,10 @@ namespace Armada.Tui.Screens.Delivery
 
         #region Private-Methods
 
-        private static string SeverityLabel(IncidentSeverityEnum severity)
+        private static string SeverityMarker(IncidentSeverityEnum severity)
         {
             string marker = severity == IncidentSeverityEnum.Critical || severity == IncidentSeverityEnum.High ? "x" : severity == IncidentSeverityEnum.Medium ? "!" : "-";
-            return marker + " " + severity;
+            return marker + " ";
         }
 
         private static TUIKit.CellStyle? SeverityStyle(IncidentSeverityEnum severity, Armada.Tui.Theming.ArmadaTheme theme)

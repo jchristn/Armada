@@ -104,11 +104,11 @@ namespace Armada.Tui.Screens.Operations
 
             if (IsSuspected(entry)) doc.Text(doc.Loc.T("Suspected Armada defect: only the handoff and landing prior voted ArmadaDefect."), doc.Theme.Warning);
             doc.Field("Scope", res.InScope ? doc.Loc.T("Armada handoff and landing") + (String.IsNullOrEmpty(res.ScopeReason) ? "" : " (" + res.ScopeReason + ")") : doc.Loc.T("Outside handoff and landing"));
-            doc.Field("Self-healable", res.SelfHealable.ToString(), res.SelfHealable == BlackBoxSelfHealableEnum.Yes ? doc.Theme.Warning : null);
+            doc.Field("Self-healable", doc.Loc.T(res.SelfHealable.ToString()), res.SelfHealable == BlackBoxSelfHealableEnum.Yes ? doc.Theme.Warning : null);
             if (!String.IsNullOrEmpty(res.SelfHealingProposal)) doc.Text(doc.Loc.T("Armada could have") + " " + res.SelfHealingProposal!.TrimEnd('.') + ".");
-            if (!String.IsNullOrEmpty(res.DetectionGap)) doc.Field("Detection gap", res.DetectionGapKind + ": " + res.DetectionGap);
+            if (!String.IsNullOrEmpty(res.DetectionGap)) doc.Field("Detection gap", doc.Loc.T(res.DetectionGapKind.ToString()) + ": " + res.DetectionGap);
             if (!String.IsNullOrEmpty(res.Invariant)) doc.Field("Invariant", res.Invariant);
-            doc.Field("Severity", res.Severity + "  " + Recurrence(res, doc.Loc), res.Severity == BlackBoxSeverityEnum.Critical || res.Severity == BlackBoxSeverityEnum.High ? doc.Theme.Error : null);
+            doc.Field("Severity", doc.Loc.T(res.Severity.ToString()) + "  " + Recurrence(res, doc.Loc), res.Severity == BlackBoxSeverityEnum.Critical || res.Severity == BlackBoxSeverityEnum.High ? doc.Theme.Error : null);
             if (res.AttemptedRecoveries.Count > 0) doc.Field("Already tried", String.Join("; ", res.AttemptedRecoveries));
             if (res.CodePointers.Count > 0)
             {

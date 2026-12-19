@@ -6,6 +6,7 @@ namespace Armada.Tui.Screens.Delivery
     using System.Linq;
     using Armada.Core.Models;
     using Armada.Tui.Screens.Entities;
+    using Armada.Tui.Services;
     using Armada.Tui.Widgets;
 
     /// <summary>
@@ -22,12 +23,13 @@ namespace Armada.Tui.Screens.Delivery
         /// One-line summary of a definition.
         /// </summary>
         /// <param name="definition">Definition.</param>
+        /// <param name="loc">Localizer, or null for English.</param>
         /// <returns>Text.</returns>
-        public static string Describe(DeploymentVerificationDefinition definition)
+        public static string Describe(DeploymentVerificationDefinition definition, ITextLocalizer? loc = null)
         {
             string status = definition.ExpectedStatusCode.HasValue ? definition.ExpectedStatusCode.Value.ToString(CultureInfo.InvariantCulture) : "-";
             return (definition.Active ? "[x] " : "[ ] ") + definition.Name + "  " + definition.Method + " " + definition.Path + "  -> " + status
-                + (String.IsNullOrEmpty(definition.MustContainText) ? "" : "  contains \"" + definition.MustContainText + "\"");
+                + (String.IsNullOrEmpty(definition.MustContainText) ? "" : "  " + (loc ?? new LocalizationService()).T("contains \"{{text}}\"", LocalizationArgs.Of("text", definition.MustContainText)));
         }
 
         /// <summary>

@@ -1,0 +1,18 @@
+/* Artifacts (AG-6.25). Content is always untrusted: it is shown as text, rows or a picture and never run. */
+.artifact-viewer pre { margin: 0; max-height: 70vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--mono); font-size: 0.82rem; }
+.artifact-viewer img { display: block; max-width: 100%; max-height: 70vh; object-fit: contain; }
+.artifact-viewer .markdown { max-width: 90ch; overflow-wrap: anywhere; }
+.artifact-viewer .table-wrap { max-height: 70vh; overflow: auto; }
+.artifact-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.artifact-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; min-width: 0; }
+.artifact-list a { overflow-wrap: anywhere; }
+.artifact-card { margin-bottom: 1rem; }
+.artifact-card h3 { margin-top: 0; }
+.scratch-search { padding: 0 0.6rem 0.6rem; }
+.scratch-editor { width: 100%; min-height: 55vh; }
+.form-label-row > span { font-size: 0.85rem; font-weight: 500; color: var(--text-dim); }
+.artifact-add { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.artifact-add select { width: auto; max-width: 100%; }
+.free-dispatch-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 0.75rem 1.5rem; margin-bottom: 1rem; }
+.artifact-strip { padding: 0.5rem 0.75rem; }
+.artifact-strip[open] { max-height: 40vh; overflow: auto; }

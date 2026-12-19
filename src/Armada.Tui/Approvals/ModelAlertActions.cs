@@ -28,13 +28,14 @@ namespace Armada.Tui.Approvals
         {
             ArgumentNullException.ThrowIfNull(alert);
             ArgumentNullException.ThrowIfNull(apply);
+            ITextLocalizer words = loc ?? new LocalizationService();
             List<ActionMenuItem> items = new List<ActionMenuItem>();
             foreach (ModelAlertSuggestedAction suggested in alert.SuggestedActions ?? new List<ModelAlertSuggestedAction>())
             {
                 ModelAlertSuggestedAction chosen = suggested;
                 string label = chosen.Label;
-                if (chosen.Recommended) label += " (" + (loc != null ? loc.T("Recommended") : "Recommended") + ")";
-                if (!chosen.Available) label += " - " + (String.IsNullOrEmpty(chosen.UnavailableReason) ? "unavailable" : chosen.UnavailableReason);
+                if (chosen.Recommended) label += " (" + words.T("Recommended") + ")";
+                if (!chosen.Available) label += " - " + (String.IsNullOrEmpty(chosen.UnavailableReason) ? words.T("unavailable") : chosen.UnavailableReason);
                 ActionMenuItem row = new ActionMenuItem(label, () => apply(chosen));
                 row.Key = chosen.Action.ToString();
                 row.Enabled = chosen.Available;

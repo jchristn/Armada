@@ -30,7 +30,8 @@ export default function AgentActs({ employeeId: fixedEmployeeId }: AgentActsProp
   const [params, setParams] = useSearchParams();
   const employeeId = fixedEmployeeId ?? params.get('employee') ?? '';
   const lineageId = params.get('lineage') ?? '';
-  const [decision, setDecision] = useState<AgentActDecision | ''>('Allowed');
+  const createdAfter = params.get('createdAfter') ?? '';
+  const [decision, setDecision] = useState<AgentActDecision | ''>(() => { const asked = params.get('decision'); return asked && Object.prototype.hasOwnProperty.call(DECISION_TEXT, asked) ? asked as AgentActDecision : 'Allowed'; });
   const [reads, setReads] = useState(false);
   const [revoking, setRevoking] = useState<AgentAct | null>(null);
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -40,13 +41,13 @@ export default function AgentActs({ employeeId: fixedEmployeeId }: AgentActsProp
     listAll(enumerateEmployees).then((page) => setEmployees(page.objects)).catch(() => undefined);
   }, [fixedEmployeeId]);
   const read = useCallback((page: PageParams) => enumerateAgentActs({
-    ...page, employeeId: employeeId || null, lineageId: lineageId || null, decision: decision || null, includeReads: reads,
-  }), [employeeId, lineageId, decision, reads]);
+    ...page, employeeId: employeeId || null, lineageId: lineageId || null, decision: decision || null, includeReads: reads, createdAfter: createdAfter || null,
+  }), [employeeId, lineageId, decision, reads, createdAfter]);
   const table = useServerTable(read, 'agent-acts', t('The acts could not be read.'));
   const employeeName = useEmployeeNames(table.rows.map((row) => row.employeeId));
   const { itemOf, reload: reloadItems } = useAuthorityItems(useMemo(() => table.rows.filter((row) => row.authorityItemId).map((row) => row.employeeId), [table.rows]));
 
-  function filterBy(key: 'employee' | 'lineage', value: string) {
+  function filterBy(key: 'employee' | 'lineage' | 'createdAfter', value: string) {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value); else next.delete(key);
     setParams(next, { replace: true });
@@ -83,6 +84,7 @@ export default function AgentActs({ employeeId: fixedEmployeeId }: AgentActsProp
       {!fixedEmployeeId && <PageHeader title={t('Agent Acts')} subtitle={t('What employees did on their own, with the permission that allowed each act. Take a permission back, and they ask you first.')} />}
       {table.error && <ErrorState message={table.error} onRetry={() => void table.reload()} />}
       {lineageId && <p className="alert alert-info" role="note">{t('Only the acts of one lineage.')} <button type="button" className="btn btn-sm" onClick={() => filterBy('lineage', '')}>{t('Show all')}</button></p>}
+      {createdAfter && <p className="alert alert-info" role="note">{t('Only the acts since {{when}}.', { when: formatDateTime(createdAfter) })} <button type="button" className="btn btn-sm" onClick={() => filterBy('createdAfter', '')}>{t('Show all')}</button></p>}
       <DataTable
         tableKey={fixedEmployeeId ? 'employee-acts' : 'agent-acts'} columns={columns} rows={table.rows} rowKey={(row) => row.id} pagination={table.pagination} loading={table.loading} onRefresh={table.reload} ariaLabel={t('Agent Acts')}
         toolbarExtra={(

@@ -25,6 +25,11 @@ namespace Armada.Tui.Screens.Operations
         public const string FromWorkspace = "workspace";
 
         /// <summary>
+        /// Source: the pipeline composer.
+        /// </summary>
+        public const string FromComposer = "composer";
+
+        /// <summary>
         /// Source: Incident.
         /// </summary>
         public const string FromIncident = "incident";
@@ -70,6 +75,35 @@ namespace Armada.Tui.Screens.Operations
             Put(q, "objectiveId", objectiveId);
             if (playbooks != null && playbooks.Count > 0) q["playbooks"] = ArmadaJson.Serialize(playbooks);
             return "/dispatch" + RouteMatch.BuildQuery(q);
+        }
+
+        /// <summary>
+        /// Build a Dispatch route for a pipeline composed for one piece of work. It is in no list, so it travels along.
+        /// </summary>
+        /// <param name="pipeline">Stored composed pipeline.</param>
+        /// <param name="prompt">Description, or null.</param>
+        /// <returns>Route path and query.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="pipeline"/> is null.</exception>
+        public static string Composed(Pipeline pipeline, string? prompt)
+        {
+            ArgumentNullException.ThrowIfNull(pipeline);
+            Dictionary<string, string> q = new Dictionary<string, string>(StringComparer.Ordinal) { ["from"] = FromComposer, ["composed"] = ArmadaJson.Serialize(pipeline) };
+            Put(q, "pipelineName", pipeline.Name);
+            Put(q, "prompt", prompt);
+            return "/dispatch" + RouteMatch.BuildQuery(q);
+        }
+
+        /// <summary>
+        /// The composed pipeline of a Dispatch handoff, or null.
+        /// </summary>
+        /// <param name="route">Route.</param>
+        /// <returns>Pipeline or null.</returns>
+        public static Pipeline? ComposedPipeline(RouteMatch route)
+        {
+            string? json = Get(route, "composed");
+            if (json == null) return null;
+            try { return ArmadaJson.Deserialize<Pipeline>(json); }
+            catch (Exception) { return null; }
         }
 
         /// <summary>

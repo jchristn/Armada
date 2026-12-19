@@ -3,6 +3,7 @@ namespace Armada.Helm.Commands
     using System;
     using System.Collections.Generic;
     using System.ComponentModel;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
     using Spectre.Console;
@@ -33,11 +34,13 @@ namespace Armada.Helm.Commands
             }
 
             Table table = TableRenderer.CreateTable("Scratch workspaces (" + workspaces.Count + ")", null);
-            foreach (string column in new[] { "Id", "Kind", "Status", "Used", "Limit", "Mission", "Host", "Expires" }) table.AddColumn(column);
+            table.AddColumn(ListNotes.NamedColumn("Kind", workspaces.Select(w => w.Id)));
+            table.AddColumn(new TableColumn("Mission").NoWrap());
+            foreach (string column in new[] { "Status", "Used" }) table.AddColumn(column);
             foreach (ScratchWorkspace workspace in workspaces)
-                table.AddRow(Markup.Escape(workspace.Id), workspace.Kind.ToString(), workspace.Status.ToString(), BlackBoxCli.Bytes(workspace.BytesUsed), BlackBoxCli.Bytes(workspace.MaxBytes),
-                    Markup.Escape(workspace.MissionId ?? "-"), Markup.Escape(workspace.HarborId ?? "Admiral"), workspace.ExpiresUtc?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? "-");
+                table.AddRow(ListNotes.Named(workspace.Kind.ToString(), workspace.Id), Markup.Escape(workspace.MissionId ?? "-"), workspace.Status.ToString(), BlackBoxCli.Bytes(workspace.BytesUsed));
             AnsiConsole.Write(table);
+            AnsiConsole.MarkupLine("[dim]armada scratch show <id> says where one is, its limit and when it is cleaned up.[/]");
             return 0;
         }
     }

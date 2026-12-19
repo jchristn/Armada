@@ -120,6 +120,9 @@ wake reads them. Disposed inbox items are deleted after `retention.inboxItemRete
 | MCP | `create_standing_order`, `update_standing_order`, `pause_standing_order`, `resume_standing_order`, `wake_standing_order`, `armada_submit_wake_outcome`; `enumerate` with `standing_orders` or `wakes` |
 | WebSocket | `wake.changed` with `id`, `standingOrderId`, `employeeId`, `state`, `outcome`, `orderState` |
 | CLI | `armada order list/show/create/update/pause/resume/wake`, `armada wake list/show` |
+| Mobile app | Organization > Standing orders, an executive's Orders tab, a push for a wake that needs a person: read, pause, resume, wake |
+| VS Code | The Standing Orders view and `Armada: Open`, `Pause`, `Resume` and `Wake Standing Order Now` |
+| Dashboard | Standing Orders in Organization and in each executive's office, `/standing-orders/{id}` and `/wakes/{id}` ([DASHBOARD_NAVIGATION.md](DASHBOARD_NAVIGATION.md#standing-orders-triggers-reports-and-notifications)) |
 | .NET client | `client.StandingOrders`, `client.Wakes` |
 | Metrics | `armada.wakes.total`, `armada.wakes.lag`, `armada.wakes.interval`, labelled `source` and `outcome` |
 | Doctor | `Wake Scheduler` (who holds the lease), `Wake Lag` (warns past 5 minutes) |

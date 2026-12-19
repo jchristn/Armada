@@ -46,6 +46,7 @@ namespace Armada.Tui.Screens
             screens.Register("CliPermissionRequestsScreen", (m, c) => new CliPermissionRequestsScreen(m, c));
             screens.Register("CliPermissionRulesScreen", (m, c) => new CliPermissionRulesScreen(m, c));
             screens.Register("CliPermissionsScreen", (m, c) => new CliPermissionsScreen(m, c));
+            screens.Register("NotificationsScreen", (m, c) => new NotificationsScreen(m, c));
             screens.Register("SetupWizard", (m, c) => new SetupWizardScreen(m, c));
         }
 

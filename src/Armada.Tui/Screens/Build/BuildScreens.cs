@@ -36,7 +36,7 @@ namespace Armada.Tui.Screens.Build
             screens.Register("VesselOnboardingScreen", (m, c) => new VesselOnboardingScreen(m, c));
             screens.Register("VesselHistoryScreen", (m, c) => new VesselHistoryScreen(m, c));
             screens.Register("ImportWizard", (m, c) => new ImportWizard(m, c));
-            screens.Register("WorkspaceScreen", (m, c) => String.IsNullOrEmpty(m.Param("vesselId")) ? new WorkspacePickerScreen(m, c) : new WorkspaceScreen(m, c));
+            screens.Register("WorkspaceScreen", (m, c) => String.IsNullOrEmpty(m.Param("vesselId")) ? new Workspaces.WorkspacesScreen(m, c) : new WorkspaceScreen(m, c));
         }
 
         #endregion

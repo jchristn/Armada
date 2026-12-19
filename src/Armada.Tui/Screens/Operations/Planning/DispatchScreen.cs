@@ -139,6 +139,7 @@ namespace Armada.Tui.Screens.Operations
                 hints.Add(new KeyValuePair<string, string>("Ctrl+S", "Dispatch"));
                 hints.Add(new KeyValuePair<string, string>("Ctrl+E", "Editor"));
                 hints.Add(new KeyValuePair<string, string>("Alt+P", "Preview overlaps"));
+                hints.Add(new KeyValuePair<string, string>("Alt+N", "No repository"));
                 if (!String.IsNullOrEmpty(Vessel.Value)) hints.Add(new KeyValuePair<string, string>("Alt+R", "Vessel Readiness"));
                 if (ObjectiveId != null) hints.Add(new KeyValuePair<string, string>("Alt+B", "Open Backlog Item"));
                 return hints;
@@ -154,6 +155,7 @@ namespace Armada.Tui.Screens.Operations
         private readonly HashSet<string> _TouchedCaptain = new HashSet<string>(StringComparer.Ordinal);
         private string? _PendingVessel = null;
         private string? _PendingPipeline = null;
+        private readonly Pipeline? _Composed = null;
         private int _ReadinessGeneration = 0;
         private Timer? _NavigateTimer = null;
         private List<string> _Steps = new List<string>();
@@ -191,6 +193,7 @@ namespace Armada.Tui.Screens.Operations
             {
                 _PendingVessel = OpsHandoff.Get(route, "vesselId");
                 _PendingPipeline = OpsHandoff.Get(route, "pipelineName");
+                _Composed = OpsHandoff.ComposedPipeline(route);
                 string? prompt = OpsHandoff.Get(route, "prompt");
                 if (prompt != null) Description.Text = prompt;
                 string? title = OpsHandoff.Get(route, "voyageTitle");
@@ -289,7 +292,8 @@ namespace Armada.Tui.Screens.Operations
             mission.Priority = priority;
             req.Missions = new List<DispatchRequest> { mission };
             if (!String.IsNullOrEmpty(ObjectiveId)) req.ObjectiveId = ObjectiveId;
-            if (!String.IsNullOrEmpty(Pipeline.Value)) req.Pipeline = Pipeline.Value;
+            if (_Composed != null && Pipeline.Value == _Composed.Name) req.PipelineId = _Composed.Id;
+            else if (!String.IsNullOrEmpty(Pipeline.Value)) req.Pipeline = Pipeline.Value;
             if (Playbooks.Value.Count > 0) req.SelectedPlaybooks = Playbooks.Value.ToList();
             if (assignments.Count > 0) req.CaptainAssignments = assignments;
             CaptainTarget? captainTarget = Target.Build();
@@ -370,6 +374,7 @@ namespace Armada.Tui.Screens.Operations
             list.Add(backlog);
             list.Add(Cmd("edit-description", "Edit description in $EDITOR", () => Description.EditExternally(), "ctrl+e"));
             list.Add(Cmd("preview", "Preview overlaps and brief lint", Preview, "alt+p"));
+            list.Add(Cmd("no-repository", "Work without a repository", () => new Armada.Tui.Screens.Workspaces.NoRepositoryDialogs(Context).Open(Description.Text), "alt+n"));
             list.Add(Cmd("manage-pipelines", "Manage pipelines", () => Context.Navigate("/configuration?tab=pipelines"), null));
             list.Add(Cmd("manage-employees", "Manage employee defaults", () => Context.Navigate(TabLinks.EmployeesPath), null));
             list.Add(Cmd("manage-playbooks", "Manage playbooks", () => Context.Navigate("/configuration?tab=playbooks"), null));
@@ -385,6 +390,12 @@ namespace Armada.Tui.Screens.Operations
                 if (c == 'r' && !String.IsNullOrEmpty(Vessel.Value))
                 {
                     OpsReadiness.ShowDetails(this, Readiness, LoadingReadiness);
+                    return true;
+                }
+
+                if (c == 'n')
+                {
+                    new Armada.Tui.Screens.Workspaces.NoRepositoryDialogs(Context).Open(Description.Text);
                     return true;
                 }
 
@@ -490,12 +501,14 @@ namespace Armada.Tui.Screens.Operations
         {
             string name = Pipeline.Value ?? "";
             if (name.Length == 0) return null;
+            if (_Composed != null && name == _Composed.Name) return _Composed;
             return Reference.Pipelines.FirstOrDefault(p => p.Name == name);
         }
 
         private List<SelectOption<string>> PipelineOptions()
         {
             List<SelectOption<string>> options = new List<SelectOption<string>> { new SelectOption<string>("", Tr("Inherit (vessel, then fleet, then WorkerOnly)")) };
+            if (_Composed != null) options.Add(new SelectOption<string>(_Composed.Name, Tr("The one you just put together") + " (" + String.Join(" -> ", _Composed.Stages.OrderBy(s => s.Order).Select(s => s.EmployeeName)) + ")"));
             options.AddRange(Reference.Pipelines.Select(p => new SelectOption<string>(p.Name, p.Name + " (" + String.Join(" -> ", p.Stages.OrderBy(s => s.Order).Select(s => s.EmployeeName)) + ")")));
             return options;
         }

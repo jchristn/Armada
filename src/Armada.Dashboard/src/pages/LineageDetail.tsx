@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ApiError, apiErrorMessage, closeLineage, getLineage } from 'armada-ai-client';
 import type { LineageDetail as Detail } from 'armada-ai-client/types/models';
+import ArtifactsCard from '../components/artifacts/ArtifactsCard';
 import PlaceFreezeDialog from '../components/freezes/PlaceFreezeDialog';
 import EmployeeRef from '../components/employees/EmployeeRef';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
@@ -106,6 +107,7 @@ export default function LineageDetail() {
           <div><dt>{t('Records')}</dt><dd><Link to={`/activity?source=agent-acts&lineage=${encodeURIComponent(lineage.id)}`}>{t('What employees did here')}</Link></dd></div>
         </dl>
       </div>
+      <ArtifactsCard of={{ lineageId: lineage.id }} />
       <h3>{t('Timeline')}</h3>
       <ol className="lineage-timeline">
         {lineageSteps(detail).map((step) => (

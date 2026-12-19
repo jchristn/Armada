@@ -3,12 +3,15 @@ namespace Armada.Helm.Commands
     using System;
     using System.Collections.Generic;
     using System.ComponentModel;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
-    using Spectre.Console;
-    using Spectre.Console.Cli;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Helm.Rendering;
+    using Armada.Tui.Screens.Organization;
+    using Spectre.Console;
+    using Spectre.Console.Cli;
 
     /// <summary>
     /// List the fires of a trigger: every delivery it received and what it started.
@@ -29,15 +32,22 @@ namespace Armada.Helm.Commands
 
             if (ListNotes.WroteEmpty(fires.Count, "It has not fired yet.", "Try it with: armada trigger test " + settings.Name)) return 0;
             Table table = TableRenderer.CreateTable("Fires (" + fires.Count + " of " + (page?.TotalRecords ?? 0) + ")", null);
-            foreach (string column in new[] { "When", "Outcome", "Result", "Started", "Event", "Id" }) table.AddColumn(column);
+            table.AddColumn(ListNotes.NamedColumn("When", fires.Select(f => f.Id)));
+            foreach (string column in new[] { "What arrived", "Outcome", "Started" }) table.AddColumn(column);
             foreach (TriggerFire fire in fires)
             {
-                string started = fire.StartedKind == null ? "" : fire.StartedKind + " " + fire.StartedId;
-                table.AddRow(fire.CreatedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss"), fire.Outcome.ToString(), fire.Result?.ToString() ?? "", Markup.Escape(started),
-                    Markup.Escape((fire.EventName ?? "") + (fire.Action != null ? "/" + fire.Action : "")), Markup.Escape(fire.Id) + (fire.IsTest ? " (test)" : ""));
+                string started = fire.StartedKind == null ? fire.Result?.ToString() ?? "" : fire.StartedKind + " " + fire.StartedId;
+                string arrived = fire.Summary ?? (fire.EventName ?? "") + (fire.Action != null ? "/" + fire.Action : "");
+                table.AddRow(ListNotes.Named(ListNotes.When(fire.CreatedUtc) + (fire.IsTest ? " (test)" : ""), fire.Id), Markup.Escape(ListNotes.Line(arrived)), fire.Outcome.ToString(), Markup.Escape(started));
             }
 
             AnsiConsole.Write(table);
+            foreach (TriggerFireOutcomeEnum outcome in fires.Select(f => f.Outcome).Distinct())
+            {
+                string? advice = TriggerText.Advice(outcome);
+                if (advice != null) AnsiConsole.MarkupLine(outcome + ": [dim]" + Markup.Escape(advice) + "[/]");
+            }
+
             return 0;
         }
     }

@@ -3,6 +3,7 @@ namespace Armada.Helm.Commands
     using System;
     using System.Collections.Generic;
     using System.ComponentModel;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
     using Spectre.Console;
@@ -34,9 +35,10 @@ namespace Armada.Helm.Commands
             }
 
             Table table = TableRenderer.CreateTable("Artifacts (" + artifacts.Count + ")", null);
-            foreach (string column in new[] { "Id", "Name", "Type", "Size", "Mission", "Stored" }) table.AddColumn(column);
+            table.AddColumn(ListNotes.NamedColumn("Name", artifacts.Select(a => a.Id)));
+            foreach (string column in new[] { "Type", "Size", "From", "Stored" }) table.AddColumn(column);
             foreach (Artifact artifact in artifacts)
-                table.AddRow(Markup.Escape(artifact.Id), Markup.Escape(artifact.Name), Markup.Escape(artifact.MediaType), BlackBoxCli.Bytes(artifact.SizeBytes), Markup.Escape(artifact.MissionId ?? "-"), artifact.CreatedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm"));
+                table.AddRow(ListNotes.Named(artifact.Name, artifact.Id), Markup.Escape(artifact.MediaType), BlackBoxCli.Bytes(artifact.SizeBytes), artifact.Origin.ToString(), ListNotes.When(artifact.CreatedUtc));
             AnsiConsole.Write(table);
             return 0;
         }

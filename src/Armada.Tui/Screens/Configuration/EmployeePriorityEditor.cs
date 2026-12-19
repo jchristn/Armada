@@ -205,9 +205,9 @@ namespace Armada.Tui.Screens.Configuration
             if (priority?.LoginId != null && !loginOptions.Any(o => o.Value == priority.LoginId)) loginOptions.Add(new SelectOption<string>(priority.LoginId, priority.LoginId));
             SelectField<string> login = form.Select("Login", loginOptions, priority?.LoginId, "Any", false, "Match any captain bound to this runtime login.");
             List<SelectOption<string>> targets = Enum.GetNames<AgentRuntimeEnum>().Where(v => v != "ApiEndpoint").Select(v => new SelectOption<string>(v, v)).ToList();
-            targets.AddRange(choices.Endpoints.Where(e => e.Kind == ModelEndpointKindEnum.Inference).Select(e => new SelectOption<string>("endpoint:" + e.Id, "API Endpoint: " + e.Name + " (" + e.Provider + " / " + e.Model + ")")));
+            targets.AddRange(choices.Endpoints.Where(e => e.Kind == ModelEndpointKindEnum.Inference).Select(e => new SelectOption<string>("endpoint:" + e.Id, context.Loc.T("API Endpoint") + ": " + e.Name + " (" + e.Provider + " / " + e.Model + ")")));
             string? selected = priority?.Runtime == AgentRuntimeEnum.ApiEndpoint && priority.Endpoint != null ? "endpoint:" + priority.Endpoint : priority?.Runtime?.ToString();
-            if (selected != null && !targets.Any(t => t.Value == selected)) targets.Add(new SelectOption<string>(selected, "API Endpoint: " + (priority?.Endpoint ?? "Any")));
+            if (selected != null && !targets.Any(t => t.Value == selected)) targets.Add(new SelectOption<string>(selected, context.Loc.T("API Endpoint") + ": " + (priority?.Endpoint ?? context.Loc.T("Any"))));
             SelectField<string> runtime = form.Select("Runtime", targets, selected, "Any");
             InputField model = form.Text("Model", priority?.Model);
             InputField endpoint = form.Text("Endpoint", priority?.Endpoint, "", false, "Mux endpoint name, or choose a specific API endpoint in Runtime.");

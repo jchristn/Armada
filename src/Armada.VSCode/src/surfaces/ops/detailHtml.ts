@@ -5,6 +5,7 @@
  */
 
 import { activeLocale, t, tf } from '../../i18n';
+import { renderMarkdown } from '../ask/markdown';
 
 /** Tone of a status pill. */
 export type Tone = 'info' | 'ok' | 'warn' | 'error' | 'muted';
@@ -33,6 +34,8 @@ export interface DetailField {
 export interface DetailListItem {
   label: string;
   description?: string;
+  /** A sentence that explains the item, on a line of its own. */
+  detail?: string;
   status?: { label: string; tone: Tone };
   link?: DetailLink;
 }
@@ -41,6 +44,7 @@ export interface DetailListItem {
 export type DetailSection =
   | { kind: 'fields'; title?: string; rows: DetailField[] }
   | { kind: 'text'; title: string; text: string; tone?: Tone }
+  | { kind: 'markdown'; text: string }
   | { kind: 'pre'; title: string; text: string; note?: string }
   | { kind: 'list'; title: string; items: DetailListItem[]; empty?: string }
   | { kind: 'progress'; title?: string; done: number; failed: number; running: number; total: number }
@@ -49,6 +53,8 @@ export type DetailSection =
 /** A detail page. */
 export interface DetailPage {
   title: string;
+  /** What the page is, over its title; already in the display language. */
+  kicker?: string;
   status?: { label: string; tone: Tone };
   subtitle?: string;
   actions: DetailAction[];
@@ -91,14 +97,16 @@ function renderSection(section: DetailSection): string {
       return `<section>${section.title ? `<h2>${escapeHtml(t(section.title))}</h2>` : ''}<table class="fields">${rows}</table></section>`;
     }
     case 'text':
-      return `<section><h2>${escapeHtml(t(section.title))}</h2><div class="text ${section.tone ?? ''}">${escapeHtml(section.text)}</div></section>`;
+      return `<section>${section.title ? `<h2>${escapeHtml(t(section.title))}</h2>` : ''}<div class="text ${section.tone ?? ''}">${escapeHtml(section.text)}</div></section>`;
+    case 'markdown':
+      return `<section class="prose">${renderMarkdown(section.text)}</section>`;
     case 'pre':
       return `<section><h2>${escapeHtml(t(section.title))}${section.note ? ` <span class="muted">${escapeHtml(t(section.note))}</span>` : ''}</h2><pre class="pre">${escapeHtml(section.text)}</pre></section>`;
     case 'list': {
       if (!section.items.length) return `<section><h2>${escapeHtml(t(section.title))}</h2><p class="muted">${escapeHtml(t(section.empty ?? 'None.'))}</p></section>`;
       const items = section.items.map((item) => {
         const label = item.link ? `<a href="#" ${linkAttrs(item.link)}>${escapeHtml(item.label)}</a>` : escapeHtml(item.label);
-        return `<li>${item.status ? `${pill(item.status)} ` : ''}${label}${item.description ? ` <span class="muted">${escapeHtml(item.description)}</span>` : ''}</li>`;
+        return `<li>${item.status ? `${pill(item.status)} ` : ''}${label}${item.description ? ` <span class="muted">${escapeHtml(item.description)}</span>` : ''}${item.detail ? `<div class="detail">${escapeHtml(item.detail)}</div>` : ''}</li>`;
       }).join('');
       return `<section><h2>${escapeHtml(t(section.title))}</h2><ul class="list">${items}</ul></section>`;
     }
@@ -124,7 +132,7 @@ function renderSection(section: DetailSection): string {
 /** The page body (everything that live updates replace). */
 export function renderDetailContent(page: DetailPage): string {
   const actions = page.actions.map((a) => `<button class="${a.primary ? '' : 'secondary'}" ${linkAttrs(a)}>${escapeHtml(t(a.label))}</button>`).join('');
-  return `<header><h1>${escapeHtml(page.title)} ${page.status ? pill(page.status) : ''}</h1>${page.subtitle ? `<div class="subtitle"><code>${escapeHtml(page.subtitle)}</code> <a href="#" ${linkAttrs({ command: 'armada.copyText', args: [page.subtitle] })} title="${escapeHtml(t('Copy'))}">${escapeHtml(t('Copy'))}</a></div>` : ''}</header>
+  return `<header>${page.kicker ? `<div class="kicker">${escapeHtml(page.kicker)}</div>` : ''}<h1>${escapeHtml(page.title)} ${page.status ? pill(page.status) : ''}</h1>${page.subtitle ? `<div class="subtitle"><code>${escapeHtml(page.subtitle)}</code> <a href="#" ${linkAttrs({ command: 'armada.copyText', args: [page.subtitle] })} title="${escapeHtml(t('Copy'))}">${escapeHtml(t('Copy'))}</a></div>` : ''}</header>
 <div class="toolbar" role="toolbar" aria-label="${escapeHtml(t('Actions'))}">${actions}</div>
 ${page.sections.map(renderSection).join('\n')}`;
 }
@@ -142,6 +150,13 @@ body { font-family: var(--vscode-font-family); font-size: var(--vscode-font-size
 header { padding-top: 16px; }
 h1 { font-size: 1.35em; font-weight: 600; margin: 0 0 2px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 h2 { font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.04em; color: var(--vscode-descriptionForeground); font-weight: 600; margin: 22px 0 6px; }
+.kicker { color: var(--vscode-descriptionForeground); font-size: 0.92em; }
+.prose { max-width: 70ch; line-height: 1.6; margin-top: 16px; }
+.prose h3, .prose h4, .prose h5, .prose h6 { font-size: 1.05em; margin: 18px 0 4px; }
+.prose table { border-collapse: collapse; } .prose th, .prose td { border: 1px solid var(--vscode-panel-border); padding: 3px 8px; text-align: left; }
+.prose blockquote { margin: 8px 0; padding: 2px 12px; border-left: 3px solid var(--vscode-textBlockQuote-border); background: var(--vscode-textBlockQuote-background); }
+.prose pre { overflow: auto; background: var(--vscode-textCodeBlock-background); padding: 8px 10px; }
+.text.warn { border-left-color: var(--vscode-charts-yellow); }
 .subtitle { color: var(--vscode-descriptionForeground); font-size: 0.92em; }
 a { color: var(--vscode-textLink-foreground); text-decoration: none; cursor: pointer; }
 a:hover { text-decoration: underline; color: var(--vscode-textLink-activeForeground); }
@@ -153,6 +168,7 @@ button:hover { background: var(--vscode-button-hoverBackground); }
 button.secondary { background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); }
 button.secondary:hover { background: var(--vscode-button-secondaryHoverBackground); }
 table.fields { border-collapse: collapse; }
+section + section > table.fields:first-child { margin-top: 14px; }
 table.fields th { text-align: left; font-weight: normal; color: var(--vscode-descriptionForeground); padding: 3px 18px 3px 0; vertical-align: top; white-space: nowrap; }
 table.fields td { padding: 3px 0; }
 .text { white-space: pre-wrap; background: var(--vscode-textBlockQuote-background); border-left: 3px solid var(--vscode-textBlockQuote-border); padding: 8px 12px; }
@@ -160,7 +176,8 @@ table.fields td { padding: 3px 0; }
 .pre { white-space: pre; overflow: auto; max-height: 360px; background: var(--vscode-textCodeBlock-background); padding: 8px 10px; margin: 0; }
 .muted { color: var(--vscode-descriptionForeground); font-weight: normal; text-transform: none; letter-spacing: 0; }
 ul.list { list-style: none; padding: 0; margin: 0; }
-ul.list li { padding: 4px 0; border-bottom: 1px solid var(--vscode-widget-border, transparent); }
+ul.list .detail { margin-top: 2px; }
+ul.list li { overflow-wrap: anywhere; padding: 4px 0; border-bottom: 1px solid var(--vscode-widget-border, transparent); }
 .pill { font-size: 0.72rem; font-weight: 600; padding: 1px 8px; border-radius: 10px; white-space: nowrap; border: 1px solid; vertical-align: middle; }
 .pill.info { color: var(--vscode-charts-blue); border-color: var(--vscode-charts-blue); }
 .pill.ok { color: var(--vscode-testing-iconPassed); border-color: var(--vscode-testing-iconPassed); }

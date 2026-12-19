@@ -240,8 +240,13 @@ export function registerOpsCommands(deps: OpsCommandDeps): vscode.Disposable[] {
       const answer = await vscode.window.showQuickPick([
         { label: `$(debug-continue) ${t('Resume the order')}`, detail: t('The order goes back to its schedule.'), value: 'resume' },
         { label: `$(debug-pause) ${t('Pause the order')}`, detail: t('The order stops waking until someone resumes it.'), value: 'pause' },
+        { label: `$(watch) ${t('See the standing order')}`, detail: t('What it is asked to do, and its latest wakes.'), value: 'open' },
       ], { title: inboxTitle(item), placeHolder: inboxDetail(item) });
       if (!answer) return;
+      if (answer.value === 'open') {
+        await vscode.commands.executeCommand('armada.order.open', decodeURIComponent((item.href ?? '').split('/').pop() ?? ''));
+        return;
+      }
       await answerInboxItem(item.id, { option: answer.value });
       void vscode.window.showInformationMessage(t('Answered "{{title}}".').replace('{{title}}', inboxTitle(item)));
       void store.refresh('inbox');

@@ -27,6 +27,7 @@ import { DetailPanelManager } from './surfaces/ops/detailPanels';
 import { registerExtraCommands } from './surfaces/ops/extraCommands';
 import { registerLocalCommands, watchNeedsYou } from './surfaces/ops/localCommands';
 import { registerLoginCommands } from './surfaces/ops/loginCommands';
+import { ARTIFACT_EVENT, registerArtifacts } from './surfaces/artifacts/artifactFiles';
 import { registerVesselWorkspace } from './surfaces/workspace/vesselFileSystem';
 import { ARMADA_DOCUMENT_SCHEME, ArmadaDocumentProvider } from './surfaces/ops/opsDocuments';
 import { registerOpsCommands, workspaceVessel } from './surfaces/ops/opsCommands';
@@ -34,6 +35,8 @@ import { OpsStatusBar } from './surfaces/ops/opsStatusBar';
 import { OpsStore } from './surfaces/ops/opsStore';
 import { CaptainsTreeProvider, FleetTreeProvider, MergeQueueTreeProvider, MissionsTreeProvider, NEEDS_YOU_MORE_COMMAND, NeedsYouTreeProvider, OPS_VIEW_IDS, VoyagesTreeProvider } from './surfaces/ops/opsTrees';
 import { answerProposal, ProposalAnswer } from './surfaces/ask/proposalAnswers';
+import { REPORT_EVENT, ReportsTreeProvider, registerReports } from './surfaces/executive/reportsTree';
+import { registerStandingOrders, StandingOrdersTreeProvider } from './surfaces/executive/standingOrdersTree';
 import { OPEN_EXECUTIVE_COMMAND } from './surfaces/dashboard/protocol';
 import { dashboardHubs, LEGACY_TAB_TARGETS } from './surfaces/nav/navLayout';
 import { isNavNode, NAV_REVEAL_COMMAND, NAV_VIEW_ID, navPages, NavTreeProvider } from './surfaces/nav/navTree';
@@ -64,6 +67,10 @@ export interface ArmadaExtensionApi {
   nav: NavTreeProvider;
   /** The Organization tree (every employee under its manager). */
   organization: OrganizationTreeProvider;
+  /** The briefs and reports that executives and their teams filed. */
+  reports: ReportsTreeProvider;
+  /** The standing orders with their latest wakes. */
+  standingOrders: StandingOrdersTreeProvider;
   /** The dashboard page tabs. */
   pages: DashboardPages;
   liveMode(): LiveMode;
@@ -230,6 +237,31 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
     // employee.changed, and from 2.0.0 also employee.hired, employee.retuned and employee.moved.
     if (event.type === EMPLOYEE_EVENT || event.type.startsWith('employee.')) organization.refreshIfLoaded();
   }));
+  // Briefs and reports, and the standing orders: reloaded when a report is filed or a wake changes.
+  const requireConnected = async (): Promise<boolean> => connection.connected || connection.connect({ interactive: true });
+  const reports = new ReportsTreeProvider(() => connection.connected);
+  const standingOrders = new StandingOrdersTreeProvider(() => connection.connected);
+  const ordersChanged = (): void => {
+    standingOrders.refreshIfLoaded();
+    details.reloadKinds('order', 'wake');
+  };
+  context.subscriptions.push(...registerReports(reports, requireConnected, (id) => details.open('report', id)));
+  context.subscriptions.push(...registerStandingOrders(standingOrders, {
+    requireConnected,
+    openOrder: (id) => details.open('order', id),
+    openWake: (id) => details.open('wake', id),
+    onChanged: (id) => {
+      details.reload('order', id);
+      void ops.refresh('inbox');
+    },
+  }));
+  context.subscriptions.push(bus.onPoll(() => {
+    reports.refreshIfLoaded();
+    ordersChanged();
+  }), bus.subscribe((event) => {
+    if (event.type === REPORT_EVENT) reports.refreshIfLoaded();
+    if (event.type.startsWith('wake.')) ordersChanged();
+  }));
   context.subscriptions.push(nav, navView, connection.onDidChange(() => nav.refresh()), ops.onDidChange(() => {
     navView.badge = opsTrees.needsYou.badge();
     const count = badgeCount(navView.badge) ?? 0;
@@ -254,6 +286,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
 
   context.subscriptions.push(...registerExtraCommands({ store: ops, connection, openPlanningConversation }));
   context.subscriptions.push(...registerLocalCommands(connection, String((context.extension.packageJSON as { version?: string } | undefined)?.version ?? '')));
+  // Artifacts open in an editor tab; a mission's page lists them, so it reads again when one is stored.
+  context.subscriptions.push(...registerArtifacts(requireConnected, (id) => details.open('artifact', id)), bus.subscribe((event) => {
+    if (event.type === ARTIFACT_EVENT) details.reloadKinds('mission');
+  }));
   context.subscriptions.push(...registerVesselWorkspace((vesselId) => ops.vesselName(vesselId)));
   context.subscriptions.push(watchNeedsYou(ops, () => vscode.workspace.getConfiguration('armada').get<boolean>('notifications.needsYou', true) !== false));
 
@@ -356,6 +392,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
       void store.refresh();
       void ops.refreshAll();
       organization.clear();
+      reports.clear();
+      standingOrders.clear();
       restartBus();
       return;
     }
@@ -365,6 +403,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
       void ops.refreshAll();
       resources.clear();
       organization.clear();
+      reports.clear();
+      standingOrders.clear();
     }
   }));
 
@@ -396,6 +436,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
     void ops.refreshAll();
     void store.refresh();
     organization.refreshIfLoaded();
+    reports.refreshIfLoaded();
+    standingOrders.refreshIfLoaded();
     nav.refresh();
     pages.reload();
   });
@@ -451,7 +493,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   const startup = setTimeout(() => void connection.restore(), 0);
   context.subscriptions.push({ dispose: () => clearTimeout(startup) });
 
-  return { connection, events: bus, store, commands, ops, details, ask: askView, resources: { specs, store: resources }, nav, organization, pages, liveMode: () => bus.mode };
+  return { connection, events: bus, store, commands, ops, details, ask: askView, resources: { specs, store: resources }, nav, organization, reports, standingOrders, pages, liveMode: () => bus.mode };
 }
 
 /** The language for Armada's labels: armada.language, or VS Code's display language when it is "auto". */

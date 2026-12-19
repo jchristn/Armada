@@ -339,6 +339,8 @@ namespace Test.Shared.Suites.Tui
             routes.Add(new TuiFocusRoute("/activity?source=tokens", 160, 44, TuiTokenUsageSuite.Stub));
             routes.Add(new TuiFocusRoute("/requests/req_1", 160, 50, TuiRequestHistorySuite.Stub));
             routes.Add(new TuiFocusRoute("/setup", 140, 50, TuiSetupWizardSuite.PopulatedServer));
+            foreach (string path in new[] { "/organization?tab=orders", "/standing-orders/sor_1", "/standing-orders/sor_1?tab=wakes", "/standing-orders/sor_1?tab=revisions", "/organization?tab=orders&view=wakes", "/wakes/wak_2", "/organization?tab=orders&view=triggers", "/triggers/trg_1", "/triggers/trg_1?tab=fires", "/organization?tab=reports", "/reports/rpt_1", "/reports/rpt_1?tab=figures", "/employees/emp_ada?tab=desk", "/employees/emp_ada?tab=incoming", "/employees/emp_ada?tab=memory", "/server?tab=notifications", "/server?tab=notifications&section=endpoints" })
+                routes.Add(new TuiFocusRoute(path, 150, 45, () => TuiStandingFixtures.Server()));
             return routes;
         }
 

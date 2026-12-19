@@ -21,6 +21,9 @@ describe('push deep link validation', () => {
     ['armada://missions/msn_1', '/missions/msn_1'],
     ['https://admiral.example/dashboard/missions/msn_1', '/missions/msn_1'],
     ['/approvals', '/approvals'],
+    ['/executives/emp_1?tab=reports&report=rpt_1', '/executives/emp_1?tab=reports&report=rpt_1'],
+    ['/standing-orders/sor_1', '/standing-orders/sor_1'],
+    ['/wakes/wak_1', '/wakes/wak_1'],
   ])('accepts %s', (link, expected) => {
     expect(appPathForPushLink(link)).toBe(expected);
   });
@@ -61,6 +64,20 @@ describe('push payload parsing', () => {
     expect(parsePushData(base)).toEqual({
       kind: 'proposal', path: '/ask/ath_t1', entityId: 'aap_p1', conversationId: 'ath_t1', deviceId: 'pdv_d1', category: 'Proposal',
     });
+  });
+
+  it('opens a brief as a page, and a wake that needs a person or a paused order at the order; none can be approved', () => {
+    const brief = parsePushData({ url: '/executives/emp_1?tab=reports&report=rpt_1', kind: 'brief', entityId: 'rpt_1', category: 'Brief', deviceId: 'pdv_d1' })!;
+    expect([brief.path, brief.category]).toEqual(['/executives/emp_1?tab=reports&report=rpt_1', 'Brief']);
+    const wake = parsePushData({ url: '/standing-orders/sor_1', kind: 'wake_attention', entityId: 'wak_1', category: 'WakeAttention', deviceId: 'pdv_d1' })!;
+    expect([wake.path, wake.category]).toEqual(['/standing-orders/sor_1', 'WakeAttention']);
+    const paused = parsePushData({ url: '/standing-orders/sor_1', kind: 'standing_order_paused', entityId: 'sor_1', category: 'WakeAttention' })!;
+    expect(paused.path).toBe('/standing-orders/sor_1');
+    expect([brief, wake, paused].some(canAct)).toBe(false);
+  });
+
+  it('reads a withdrawal, which names the item and the device and opens nothing', () => {
+    expect(parsePushData({ url: '/', kind: 'withdrawn', entityId: 'wak_1', deviceId: 'pdv_d1' })).toMatchObject({ kind: 'withdrawn', path: null, entityId: 'wak_1', deviceId: 'pdv_d1' });
   });
 
   it('ignores anything that is not an Armada push', () => {
