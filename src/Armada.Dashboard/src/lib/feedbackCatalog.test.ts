@@ -24,7 +24,7 @@ const PATTERNS = [
 const TABLE = /_TEXT[^=]*=\s*\{([\s\S]*?)\n?\}(?: as const)?;/g;
 
 /** Code that the patterns also find: values of the API and class names. */
-const isText = (key: string) => !/^(?:M?\d|\s)|usage-bar|text-dim/.test(key) && key.includes(' ') || /^[A-Z][a-z]+$/.test(key);
+const isText = (key: string) => !/^(?:M?-?\d|\s)|usage-bar|text-dim/.test(key) && key.includes(' ') || /^[A-Z][a-z]+$/.test(key);
 const CODE = new Set(['Unsettled', 'Enter', 'Revert', 'Uphold', 'Overrule', 'Escalate', 'Subtree', 'Duplicate', 'Open', 'Unknown', 'Refuse', 'Tenant', 'Server', 'Employee', 'Lineage']);
 
 function keys(): string[] {

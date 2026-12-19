@@ -36,6 +36,7 @@ vi.mock('armada-ai-client', () => ({
   updateCaptain: vi.fn(), deleteCaptain: vi.fn(), setCaptainCliPermissionPolicy: vi.fn(),
   deleteCheckRun: vi.fn(), getCheckRun: vi.fn(), getVessel: vi.fn(), getWorkflowProfile: vi.fn(), listCheckRuns: vi.fn(), retryCheckRun: vi.fn(),
   getDoctor: vi.fn(),
+  getInsights: vi.fn(() => Promise.reject(new Error('not used'))),
   getFleet: vi.fn(), listFleets: vi.fn(), listVessels: vi.fn(), listPipelines: vi.fn(), createFleet: vi.fn(), updateFleet: vi.fn(), deleteFleet: vi.fn(),
   createPipeline: vi.fn(), getPipeline: vi.fn(), updatePipeline: vi.fn(), deletePipeline: vi.fn(), enumerateEmployees: vi.fn(), createVoyage: vi.fn(),
   getStatus: vi.fn(), listCaptains: vi.fn(), deleteMission: vi.fn(), restartMission: vi.fn(), enumerateFleetActionRuns: vi.fn(),
