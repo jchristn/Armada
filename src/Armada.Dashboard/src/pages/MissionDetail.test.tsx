@@ -6,6 +6,7 @@ import { translateTemplate } from '../i18n/runtime';
 import type { Captain, Harbor, LandingPreviewResult, Mission } from 'armada-ai-client/types/models';
 import { blackBoxEntryFixture } from '../test/fixtures/blackbox';
 
+vi.mock('../components/feedback/FindingsCard', () => ({ default: () => null }));
 vi.mock('armada-ai-client', () => ({
   getMission: vi.fn(),
   getMissionAttempts: vi.fn(() => Promise.reject(new Error('not found'))),

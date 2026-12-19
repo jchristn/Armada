@@ -11,7 +11,7 @@ const SOURCES = import.meta.glob<string>([
   '!/src/**/*.test.tsx', '!/src/**/*.test.ts',
 ], { eager: true, query: '?raw', import: 'default' });
 
-const S = "'((?:[^'\\\\]|\\\\.)*)'";
+const S = "'((?:[^'\\\\\n]|\\\\.)*)'";
 const PATTERNS = [
   new RegExp(`\\bt\\(\\s*${S}`, 'g'),
   // A choice between two texts inside t().
