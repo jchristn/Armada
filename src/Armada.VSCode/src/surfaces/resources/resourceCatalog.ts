@@ -425,7 +425,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     {
       key: 'fleetActionRun', label: 'Fleet Action Run', plural: 'Runs', icon: 'play-circle', view: 'fleetActions',
       list: async () => rowsOf(await api.enumerateFleetActionRuns({ maxResults: 100 } as never)),
-      get: async (i) => asRecord(await api.getFleetActionRun(i)),
+      get: async (i) => asRecord((await api.getFleetActionRun(i)).run),
       describe: (r) => join(str(r, 'status'), str(r, 'actionName')),
       actions: [{
         label: 'Cancel Run',
@@ -716,7 +716,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     {
       key: 'vesselHealth', label: 'Vessel Health', plural: 'Vessel Health', icon: 'heart', view: 'activity', idKey: 'vesselId',
       list: async () => rowsOf(await api.enumerateVesselHealth({ MaxResults: 1000 })).map((r) => ({ name: r.vesselName ?? r.vesselId, ...r })),
-      get: async (i) => asRecord(await api.getVesselHealth(i)),
+      get: async (i) => asRecord((await api.getVesselHealth(i)).health),
       describe: (r) => join(str(r, 'overallStatus'), str(r, 'currentBranch'), r.isDirty ? 'dirty' : ''),
       actions: [{ label: 'Evaluate All Vessels', run: () => api.evaluateVesselHealth({}) }],
       route: (r) => `/vessels/${str(r, 'vesselId')}`,

@@ -9,7 +9,8 @@
 import * as vscode from 'vscode';
 import * as api from 'armada-ai-client';
 import { describeError } from '../../transport/errors';
-import type { WeathertopSettingsData } from 'armada-ai-client/types/models';
+import type { BlackBoxStorageTarget } from 'armada-ai-client/types/blackbox';
+import type { CaptainSelectionSummary, UsageFilter, VesselHealthCriterion, VesselHealthStatus, WeathertopSettingsData } from 'armada-ai-client/types/models';
 import { t, tf } from '../../i18n';
 import { showForm } from '../ops/formPanel';
 import { humanize } from '../ops/presentation';
@@ -24,6 +25,17 @@ const id = (r: ResourceRecord): string => String(r.id ?? '');
 const asRecord = (value: unknown): ResourceRecord => (value && typeof value === 'object' ? (value as ResourceRecord) : {});
 /** Check run types (CheckRunType). */
 const CHECK_TYPES = ['Lint', 'Build', 'UnitTest', 'AbbreviatedUnitTest', 'IntegrationTest', 'Migration', 'SecurityScan', 'Performance', 'Package', 'DeploymentVerification', 'RollbackVerification', 'PublishArtifact', 'ReleaseVersioning', 'Changelog', 'Deploy', 'Rollback'];
+/** Where black box entries can be stored (BlackBoxStorageTarget). */
+const STORAGE_TARGETS: BlackBoxStorageTarget[] = ['Database', 'Disk', 'S3', 'AzureBlob', 'GoogleCloud', 'Cifs', 'Nfs'];
+/** What a vessel's health is judged by (VesselHealthCriterion), and the verdicts an override can set. */
+const HEALTH_CRITERIA: VesselHealthCriterion[] = ['Overall', 'GitDivergence', 'WorkingTree', 'Branches', 'CommitRecency', 'Dependencies', 'Vulnerabilities', 'TestInfrastructure', 'ContinuousIntegration', 'ArmadaReadiness', 'MissionOutcomes'];
+const HEALTH_STATUSES: VesselHealthStatus[] = ['Pass', 'Warn', 'Fail', 'NotApplicable', 'Unknown'];
+const DAY_MS = 86400000;
+/** The last seven days of the account a usage row is about. */
+function usageWeek(r: ResourceRecord): UsageFilter & { from: string; to: string } {
+  const now = Date.now();
+  return { from: new Date(now - 7 * DAY_MS).toISOString(), to: new Date(now).toISOString(), provider: str(r, 'provider'), accountKey: str(r, 'accountKey') || undefined, hostId: str(r, 'hostId') || undefined, runtime: str(r, 'runtime') || undefined };
+}
 const join = (...parts: Array<string | false | null | undefined>): string => parts.filter(Boolean).join(' · ');
 
 /** The extra kinds. */
@@ -248,14 +260,14 @@ function extendCatalogFirst(specs: ResourceSpec[]): void {
       {
         label: 'Override a Criterion...',
         run: async (r) => {
-          const criterion = await vscode.window.showInputBox({ title: t('Override health'), prompt: t('Criterion (for example Dependencies, TestInfra)'), ignoreFocusOut: true });
+          const criterion = await pickValue(HEALTH_CRITERIA, { title: t('Override health') });
           if (!criterion) return undefined;
-          const status = await pickValue(['Healthy', 'Warning', 'Critical', 'Unknown'], { title: tf('Status for {{criterion}}', { criterion }) });
+          const status = await pickValue(HEALTH_STATUSES, { title: tf('Status for {{criterion}}', { criterion: humanize(criterion) }) });
           if (!status) return undefined;
-          return api.setVesselHealthOverride(str(r, 'vesselId'), criterion as never, status as never);
+          return api.setVesselHealthOverride(str(r, 'vesselId'), criterion, status);
         },
       },
-      { label: 'Clear an Override...', run: async (r) => { const c = await vscode.window.showInputBox({ title: t('Clear override'), prompt: t('Criterion'), ignoreFocusOut: true }); return c ? api.deleteVesselHealthOverride(str(r, 'vesselId'), c as never) : undefined; } },
+      { label: 'Clear an Override...', run: async (r) => { const c = await pickValue(HEALTH_CRITERIA, { title: t('Clear override') }); return c ? api.deleteVesselHealthOverride(str(r, 'vesselId'), c) : undefined; } },
     ],
   });
   add('captain', {
@@ -504,7 +516,7 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
           const days = await ask(t('Purge black box entries'), t('Delete unpinned entries older than this many days'), '180');
           if (!days || !/^\d+$/.test(days)) return undefined;
           if ((await vscode.window.showWarningMessage(tf('Delete every unpinned black box entry older than {{days}} days?', { days }), { modal: true }, t('Purge'))) !== t('Purge')) return undefined;
-          return api.purgeBlackBox({ olderThanDays: Number(days) } as never);
+          return api.purgeBlackBox({ createdBefore: new Date(Date.now() - Number(days) * DAY_MS).toISOString(), dryRun: false });
         },
         showResult: 'Purge',
       },
@@ -517,10 +529,13 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
       {
         label: 'Migrate Black Box Storage...',
         run: async () => {
-          const target = await ask(t('Migrate black box storage'), t('Target storage id (from the storage targets listed on this page)'));
+          const target = await pickValue(STORAGE_TARGETS, { title: t('Migrate black box storage'), placeHolder: t('Move entries to') });
           if (!target) return undefined;
-          if ((await vscode.window.showWarningMessage(tf('Move black box storage to {{target}}?', { target }), { modal: true }, t('Migrate'))) !== t('Migrate')) return undefined;
-          return api.migrateBlackBoxStorage({ id: target } as never);
+          const source = await vscode.window.showQuickPick([{ label: t('Keep the source copies'), remove: false }, { label: t('Delete the source copy after each entry moves'), remove: true }], { title: t('Migrate black box storage') });
+          if (!source) return undefined;
+          const question = `${tf('Move black box storage to {{target}}?', { target: t(target) })} ${t(source.remove ? 'Each source copy is deleted once its copy is verified.' : 'The source copies are kept.')}`;
+          if ((await vscode.window.showWarningMessage(question, { modal: true }, t('Migrate'))) !== t('Migrate')) return undefined;
+          return api.migrateBlackBoxStorage({ to: target, deleteSource: source.remove });
         },
         showResult: 'Migration',
       },
@@ -537,8 +552,8 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
   add('captainUsage', {
     actions: [
       { label: 'Show Snapshot History', showResult: 'Usage snapshots', run: () => api.getUsageSnapshots({}) },
-      { label: 'Show Usage by Mission', showResult: 'Usage by mission', run: () => api.getUsageMissions({} as never) },
-      { label: 'Show Usage Series', showResult: 'Usage series', run: () => api.getUsageSeries({} as never) },
+      { label: 'Show Usage by Mission', when: (r) => !!str(r, 'provider'), showResult: 'Usage by mission', run: (r) => api.getUsageMissions({ ...usageWeek(r), provider: str(r, 'provider') }) },
+      { label: 'Show Usage Series', showResult: 'Usage series', run: (r) => api.getUsageSeries({ ...usageWeek(r), provider: str(r, 'provider') || undefined, metric: 'tokens', groupBy: 'account', bucketMinutes: 60 }) },
       { label: 'Weathertop status', showResult: 'Weathertop status', run: async () => pricingStatusRecord(await api.getUsagePricingStatus()) },
     ],
   });
@@ -688,12 +703,12 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
       {
         label: 'Authorize Selection Recovery...',
         run: async (r) => {
-          const summary = asRecord(await api.getCaptainSelection(id(r)));
+          const summary: CaptainSelectionSummary = await api.getCaptainSelection(id(r));
           const reason = await ask(t('Authorize captain selection recovery'), t('Why this mission may use a fallback captain or a reserved account'));
           if (!reason) return undefined;
           const allowFallback = (await vscode.window.showQuickPick([t('Allow a fallback captain'), t('Do not allow a fallback')], { title: t('Fallback') })) === t('Allow a fallback captain');
           const reserveException = (await vscode.window.showQuickPick([t('Allow using reserved capacity'), t('Keep the reserve')], { title: t('Reserve') })) === t('Allow using reserved capacity');
-          return api.authorizeCaptainSelectionRecovery(id(r), { expectedRevision: Number(summary.revision ?? summary.selectionRevision ?? 0), allowFallback, reserveException, reason });
+          return api.authorizeCaptainSelectionRecovery(id(r), { expectedRevision: summary.recovery?.revision ?? 0, allowFallback, reserveException, reason });
         },
         showResult: 'Selection recovery',
       },
@@ -702,7 +717,7 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
   specs.push({
     key: 'importBatch', label: 'Import Batch', plural: 'Vessel Import Batches', icon: 'cloud-download', view: 'activity',
     list: async () => rowsOf(await api.enumerateVesselImportBatches({ maxResults: 100 })),
-    get: async (i) => asRecord(await api.getVesselImportBatch(i)),
+    get: async (i) => asRecord((await api.getVesselImportBatch(i)).batch),
     describe: (r) => join(str(r, 'status'), `${String(r.importedCount ?? r.itemCount ?? '')}`),
     actions: [
       {
@@ -719,13 +734,12 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
         label: 'Apply Fleet Recommendations',
         confirm: () => 'Create the recommended fleets and move the imported vessels into them?',
         run: async (r) => {
-          const batch = asRecord(await api.getVesselImportBatch(id(r)));
-          const recommendations = (asRecord(batch.batch).fleetRecommendations ?? batch.fleetRecommendations ?? []) as Array<{ name?: string; description?: string; vesselIds?: string[] }>;
+          const recommendations = (await api.getVesselImportBatch(id(r))).fleetRecommendations ?? [];
           if (!recommendations.length) {
             void vscode.window.showInformationMessage(`Armada: ${t('This batch has no fleet recommendations yet; sort it first.')}`);
             return undefined;
           }
-          return api.applyFleetRecommendations(id(r), { Fleets: recommendations.map((x) => ({ Name: x.name ?? 'Fleet', Description: x.description ?? null, VesselIds: x.vesselIds ?? [] })) });
+          return api.applyFleetRecommendations(id(r), { Fleets: recommendations.map((x) => ({ Name: x.name, Description: x.description, VesselIds: x.vesselIds })) });
         },
         showResult: 'Fleets applied',
       },

@@ -18859,7 +18859,10 @@
         "Press F to open all {{count}}.": "Pulsa F para abrir los {{count}}.",
         "Press F to open it.": "Pulsa F para abrirlo.",
         "Press F to open them.": "Pulsa F para abrirlos.",
-        "Findings ({{count}})": "Hallazgos ({{count}})"
+        "Findings ({{count}})": "Hallazgos ({{count}})",
+        "Each source copy is deleted once its copy is verified.": "Cada copia de origen se elimina cuando se ha verificado su copia.",
+        "The source copies are kept.": "Las copias de origen se conservan.",
+        "Keep the source copies": "Conservar las copias de origen"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -37191,7 +37194,10 @@
         "Press F to open all {{count}}.": "按 F 打开全部 {{count}} 个。",
         "Press F to open it.": "按 F 打开。",
         "Press F to open them.": "按 F 打开它们。",
-        "Findings ({{count}})": "发现 ({{count}})"
+        "Findings ({{count}})": "发现 ({{count}})",
+        "Each source copy is deleted once its copy is verified.": "每个源副本会在其新副本通过验证后删除。",
+        "The source copies are kept.": "源副本会保留。",
+        "Keep the source copies": "保留源副本"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -55494,7 +55500,10 @@
         "Press F to open all {{count}}.": "按 F 開啟全部 {{count}} 個。",
         "Press F to open it.": "按 F 開啟。",
         "Press F to open them.": "按 F 開啟它們。",
-        "Findings ({{count}})": "發現 ({{count}})"
+        "Findings ({{count}})": "發現 ({{count}})",
+        "Each source copy is deleted once its copy is verified.": "每個來源副本會在新副本通過驗證後刪除。",
+        "The source copies are kept.": "來源副本會保留。",
+        "Keep the source copies": "保留來源副本"
       },
       "sections": {}
     },
@@ -73778,7 +73787,10 @@
         "Press F to open all {{count}}.": "撳 F 開晒 {{count}} 個。",
         "Press F to open it.": "撳 F 打開。",
         "Press F to open them.": "撳 F 打開佢哋。",
-        "Findings ({{count}})": "發現 ({{count}})"
+        "Findings ({{count}})": "發現 ({{count}})",
+        "Each source copy is deleted once its copy is verified.": "每個來源副本會喺新副本通過驗證之後刪除。",
+        "The source copies are kept.": "來源副本會保留。",
+        "Keep the source copies": "保留來源副本"
       },
       "sections": {}
     },
@@ -92069,7 +92081,10 @@
         "Press F to open all {{count}}.": "F で {{count}} 件すべてを開きます。",
         "Press F to open it.": "F で開きます。",
         "Press F to open them.": "F で一覧を開きます。",
-        "Findings ({{count}})": "検出結果 ({{count}})"
+        "Findings ({{count}})": "検出結果 ({{count}})",
+        "Each source copy is deleted once its copy is verified.": "各コピー元は、コピーの検証が済むと削除されます。",
+        "The source copies are kept.": "コピー元は残ります。",
+        "Keep the source copies": "コピー元を残す"
       },
       "sections": {}
     },
@@ -110357,7 +110372,10 @@
         "Press F to open all {{count}}.": "Drücken Sie F, um alle {{count}} zu öffnen.",
         "Press F to open it.": "Drücken Sie F, um es zu öffnen.",
         "Press F to open them.": "Drücken Sie F, um sie zu öffnen.",
-        "Findings ({{count}})": "Befunde ({{count}})"
+        "Findings ({{count}})": "Befunde ({{count}})",
+        "Each source copy is deleted once its copy is verified.": "Jede Quellkopie wird gelöscht, sobald ihre Kopie geprüft ist.",
+        "The source copies are kept.": "Die Quellkopien bleiben erhalten.",
+        "Keep the source copies": "Quellkopien behalten"
       },
       "sections": {}
     },
@@ -128643,7 +128661,10 @@
         "Press F to open all {{count}}.": "Appuyez sur F pour ouvrir les {{count}}.",
         "Press F to open it.": "Appuyez sur F pour l'ouvrir.",
         "Press F to open them.": "Appuyez sur F pour les ouvrir.",
-        "Findings ({{count}})": "Constats ({{count}})"
+        "Findings ({{count}})": "Constats ({{count}})",
+        "Each source copy is deleted once its copy is verified.": "Chaque copie source est supprimée une fois sa copie vérifiée.",
+        "The source copies are kept.": "Les copies sources sont conservées.",
+        "Keep the source copies": "Conserver les copies sources"
       },
       "sections": {}
     },
@@ -146929,7 +146950,10 @@
         "Press F to open all {{count}}.": "Premi F per aprirli tutti ({{count}}).",
         "Press F to open it.": "Premi F per aprirlo.",
         "Press F to open them.": "Premi F per aprirli.",
-        "Findings ({{count}})": "Risultati ({{count}})"
+        "Findings ({{count}})": "Risultati ({{count}})",
+        "Each source copy is deleted once its copy is verified.": "Ogni copia di origine viene eliminata dopo la verifica della sua copia.",
+        "The source copies are kept.": "Le copie di origine vengono conservate.",
+        "Keep the source copies": "Conserva le copie di origine"
       },
       "sections": {}
     }
