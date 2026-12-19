@@ -6,6 +6,7 @@ namespace Armada.Tui.Screens.Delivery
     using System.Linq;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Tui.Services;
 
     /// <summary>
     /// Port of the dashboard's <c>checkRunComparison.ts</c>: finds each run's baseline (previous Passed or Failed run of
@@ -104,26 +105,27 @@ namespace Armada.Tui.Screens.Delivery
         /// One-line summary ("status Passed -> Failed | +2 failed | lines -1.5% | duration +3 s").
         /// </summary>
         /// <param name="c">Comparison.</param>
+        /// <param name="loc">Localizer.</param>
         /// <returns>Summary.</returns>
-        public static string Summary(CheckRunComparison c)
+        public static string Summary(CheckRunComparison c, ITextLocalizer loc)
         {
             List<string> parts = new List<string>();
             if (c.StatusChanged)
             {
                 string to = c.Baseline.Status == CheckRunStatusEnum.Passed && c.HasRegression ? "Failed"
                     : c.Baseline.Status == CheckRunStatusEnum.Failed && c.HasImprovement ? "Passed" : "changed";
-                parts.Add("status " + c.Baseline.Status + " -> " + to);
+                parts.Add(loc.T("status {{from}} -> {{to}}", LocalizationArgs.Of("from", loc.T(c.Baseline.Status.ToString()), "to", loc.T(to))));
             }
 
-            string? failed = CountDelta(c.FailedDelta, "failed");
+            string? failed = CountDelta(c.FailedDelta, loc.T("failed"));
             if (failed != null) parts.Add(failed);
-            string? lines = PercentDelta(c.LinesPctDelta, "lines");
+            string? lines = PercentDelta(c.LinesPctDelta, loc.T("lines"));
             if (lines != null) parts.Add(lines);
             string? duration = DurationDelta(c.DurationDeltaMs);
-            if (duration != null) parts.Add("duration " + duration);
-            string? artifacts = CountDelta(c.ArtifactCountDelta, "artifacts");
+            if (duration != null) parts.Add(loc.T("duration") + " " + duration);
+            string? artifacts = CountDelta(c.ArtifactCountDelta, loc.T("artifacts"));
             if (artifacts != null) parts.Add(artifacts);
-            return parts.Count > 0 ? String.Join(" | ", parts) : "No material change";
+            return parts.Count > 0 ? String.Join(" | ", parts) : loc.T("No material change");
         }
 
         /// <summary>
@@ -179,21 +181,22 @@ namespace Armada.Tui.Screens.Delivery
         /// Parsed result summary ("12 passed, 1 failed | 85% coverage"), or empty.
         /// </summary>
         /// <param name="run">Run.</param>
+        /// <param name="loc">Localizer.</param>
         /// <returns>Text.</returns>
-        public static string ParsingSummary(CheckRun run)
+        public static string ParsingSummary(CheckRun run, ITextLocalizer loc)
         {
             List<string> parts = new List<string>();
             if (run.TestSummary != null)
             {
                 List<string> tests = new List<string>();
-                if (run.TestSummary.Passed.HasValue) tests.Add(run.TestSummary.Passed.Value.ToString(CultureInfo.InvariantCulture) + " passed");
-                if (run.TestSummary.Failed.HasValue) tests.Add(run.TestSummary.Failed.Value.ToString(CultureInfo.InvariantCulture) + " failed");
-                if (run.TestSummary.Skipped.HasValue && run.TestSummary.Skipped.Value > 0) tests.Add(run.TestSummary.Skipped.Value.ToString(CultureInfo.InvariantCulture) + " skipped");
+                if (run.TestSummary.Passed.HasValue) tests.Add(run.TestSummary.Passed.Value.ToString(CultureInfo.InvariantCulture) + " " + loc.T("passed"));
+                if (run.TestSummary.Failed.HasValue) tests.Add(run.TestSummary.Failed.Value.ToString(CultureInfo.InvariantCulture) + " " + loc.T("failed"));
+                if (run.TestSummary.Skipped.HasValue && run.TestSummary.Skipped.Value > 0) tests.Add(run.TestSummary.Skipped.Value.ToString(CultureInfo.InvariantCulture) + " " + loc.T("skipped"));
                 if (tests.Count > 0) parts.Add(String.Join(", ", tests));
             }
 
             double? coverage = run.CoverageSummary?.Lines?.Percentage ?? run.CoverageSummary?.Statements?.Percentage;
-            if (coverage.HasValue) parts.Add(coverage.Value.ToString(coverage.Value % 1 == 0 ? "0" : "0.00", CultureInfo.InvariantCulture) + "% coverage");
+            if (coverage.HasValue) parts.Add(coverage.Value.ToString(coverage.Value % 1 == 0 ? "0" : "0.00", CultureInfo.InvariantCulture) + "% " + loc.T("coverage"));
             return String.Join(" | ", parts);
         }
 

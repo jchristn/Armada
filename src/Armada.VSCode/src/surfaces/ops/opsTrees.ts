@@ -6,7 +6,7 @@
 
 import * as vscode from 'vscode';
 import type { Captain, Fleet, InboxItem, MergeEntry, MissionSummary, Vessel, VoyageProgress } from 'armada-ai-client/types/models';
-import { t, tf } from '../../i18n';
+import { keys, t, tf } from '../../i18n';
 import { formatAge } from '../../util/format';
 import { ACTIVE_MISSION_STATUSES, FINISHED_MISSION_STATUSES, OpsDomain, OpsStore, QUEUED_MISSION_STATUSES, REVIEW_MISSION_STATUSES } from './opsStore';
 import { APPROVAL_KINDS } from '@dashboard/lib/inboxKinds';
@@ -98,8 +98,8 @@ export abstract class OpsTreeProvider implements vscode.TreeDataProvider<OpsNode
     const primary = this._Domains[0];
     const state = this.store.state(primary);
     if (state === 'disconnected') return [];
-    if (state === 'loading') return [{ kind: 'message', key: 'loading', label: 'Loading...', icon: 'loading~spin' }];
-    if (state === 'error') return [{ kind: 'message', key: 'error', label: `Could not load: ${this.store.error(primary) ?? 'error'}`, icon: 'error', tooltip: this.store.error(primary) }];
+    if (state === 'loading') return [{ kind: 'message', key: 'loading', label: t('Loading...'), icon: 'loading~spin' }];
+    if (state === 'error') return [{ kind: 'message', key: 'error', label: tf('Could not load: {{error}}', { error: this.store.error(primary) ?? t('error') }), icon: 'error', tooltip: this.store.error(primary) }];
     const roots = this.roots();
     return roots.length ? roots : [this.empty()];
   }
@@ -117,10 +117,10 @@ export abstract class OpsTreeProvider implements vscode.TreeDataProvider<OpsNode
       case 'voyage': return voyageItem(node.progress, this.idPrefix(), this.now());
       case 'captain': return captainItem(node.captain, this.idPrefix(), this.store);
       case 'fleet': {
-        const item = new vscode.TreeItem(node.fleet?.name ?? 'No Fleet', vscode.TreeItemCollapsibleState.Expanded);
+        const item = new vscode.TreeItem(node.fleet?.name ?? t('No Fleet'), vscode.TreeItemCollapsibleState.Expanded);
         item.id = `${this.idPrefix()}:fleet:${node.fleet?.id ?? 'none'}`;
         item.iconPath = new vscode.ThemeIcon('folder-library');
-        item.description = `${node.vessels.length} ${node.vessels.length === 1 ? 'vessel' : 'vessels'}`;
+        item.description = tf('{count, plural, one {# vessel} other {# vessels}}', { count: node.vessels.length });
         item.tooltip = node.fleet?.description ?? undefined;
         item.contextValue = node.fleet ? 'armadaFleet armadaFleet.real' : 'armadaFleet';
         return item;
@@ -164,10 +164,12 @@ export function inboxTier(item: Pick<InboxItem, 'tier' | 'kind' | 'severity'>): 
   return String(item.severity) === 'Info' ? 'Notice' : 'Problem';
 }
 
+const TIER_TEXT = keys({ decision: 'Waiting for your answer', problem: 'Problems to fix', notice: 'Good to know' });
+
 const TIERS: ReadonlyArray<{ tier: InboxTier; label: string; icon: string }> = [
-  { tier: 'Decision', label: 'Waiting for your answer', icon: 'bell-dot' },
-  { tier: 'Problem', label: 'Problems to fix', icon: 'warning' },
-  { tier: 'Notice', label: 'Good to know', icon: 'info' },
+  { tier: 'Decision', label: TIER_TEXT.decision, icon: 'bell-dot' },
+  { tier: 'Problem', label: TIER_TEXT.problem, icon: 'warning' },
+  { tier: 'Notice', label: TIER_TEXT.notice, icon: 'info' },
 ];
 
 /** Needs You: what waits for your answer, then problems to fix, then what is good to know, a page at a time. */
@@ -186,7 +188,7 @@ export class NeedsYouTreeProvider extends OpsTreeProvider {
 
   public badge(): vscode.ViewBadge | undefined {
     const count = this.store.inbox.length;
-    return count ? { value: count, tooltip: `${count} ${count === 1 ? 'item needs' : 'items need'} you` } : undefined;
+    return count ? { value: count, tooltip: tf('{count, plural, one {# item needs you} other {# items need you}}', { count }) } : undefined;
   }
 
   protected idPrefix(): string {
@@ -208,7 +210,7 @@ export class NeedsYouTreeProvider extends OpsTreeProvider {
   }
 
   protected empty(): OpsNode {
-    return { kind: 'message', key: 'empty', label: 'Nothing needs you right now', icon: 'check-all' };
+    return { kind: 'message', key: 'empty', label: t('Nothing needs you right now'), icon: 'check-all' };
   }
 }
 
@@ -220,7 +222,7 @@ export class MissionsTreeProvider extends OpsTreeProvider {
 
   public badge(): vscode.ViewBadge | undefined {
     const count = this.store.missionsIn(ACTIVE_MISSION_STATUSES).length;
-    return count ? { value: count, tooltip: `${count} active ${count === 1 ? 'mission' : 'missions'}` } : undefined;
+    return count ? { value: count, tooltip: tf('{count, plural, one {# active mission} other {# active missions}}', { count }) } : undefined;
   }
 
   protected idPrefix(): string {
@@ -231,7 +233,7 @@ export class MissionsTreeProvider extends OpsTreeProvider {
     const group = (key: string, label: string, icon: string, missions: MissionSummary[], expanded: boolean): OpsNode | undefined =>
       missions.length ? { kind: 'group', key, label: `${t(label)} (${missions.length})`, icon, expanded, children: missions.map((mission) => ({ kind: 'mission', mission, parentKey: key })) } : undefined;
     return [
-      group('review', 'Needs Review', 'eye', this.store.missionsIn(REVIEW_MISSION_STATUSES), true),
+      group('review', t('Needs Review'), 'eye', this.store.missionsIn(REVIEW_MISSION_STATUSES), true),
       group('active', 'Active', 'pulse', this.store.missionsIn(ACTIVE_MISSION_STATUSES), true),
       group('queued', 'Queued', 'list-ordered', this.store.missionsIn(QUEUED_MISSION_STATUSES), true),
       group('recent', 'Recent', 'history', this.store.missionsIn(FINISHED_MISSION_STATUSES).slice(0, RECENT_LIMIT), false),
@@ -240,7 +242,7 @@ export class MissionsTreeProvider extends OpsTreeProvider {
   }
 
   protected empty(): OpsNode {
-    return { kind: 'message', key: 'empty', label: 'No missions yet. Dispatch one with the + button.', icon: 'rocket' };
+    return { kind: 'message', key: 'empty', label: t('No missions yet. Dispatch one with the + button.'), icon: 'rocket' };
   }
 }
 
@@ -258,19 +260,19 @@ export class VoyagesTreeProvider extends OpsTreeProvider {
     const active = this.store.voyages.filter((v) => v.voyage.status === 'Open' || v.voyage.status === 'InProgress');
     const recent = this.store.voyages.filter((v) => v.voyage.status !== 'Open' && v.voyage.status !== 'InProgress').slice(0, RECENT_LIMIT);
     const roots: OpsNode[] = active.map((progress) => ({ kind: 'voyage', progress }));
-    if (recent.length) roots.push({ kind: 'group', key: 'recent', label: `Recent (${recent.length})`, icon: 'history', expanded: active.length === 0, children: recent.map((progress) => ({ kind: 'voyage', progress })) });
+    if (recent.length) roots.push({ kind: 'group', key: 'recent', label: tf('Recent ({{count}})', { count: recent.length }), icon: 'history', expanded: active.length === 0, children: recent.map((progress) => ({ kind: 'voyage', progress })) });
     const more = leftOut(this.store.voyages.length, this.store.voyageTotal);
     return more ? [...roots, more] : roots;
   }
 
   protected empty(): OpsNode {
-    return { kind: 'message', key: 'empty', label: 'No voyages yet', icon: 'rocket' };
+    return { kind: 'message', key: 'empty', label: t('No voyages yet'), icon: 'rocket' };
   }
 
   protected childrenOf(node: OpsNode): OpsNode[] {
     if (node.kind !== 'voyage') return super.childrenOf(node);
     const missions = this.store.missionsOfVoyage(node.progress.voyage.id);
-    if (!missions.length) return [{ kind: 'message', key: `none:${node.progress.voyage.id}`, label: `${node.progress.totalMissions} missions (open the voyage for details)`, icon: 'info' }];
+    if (!missions.length) return [{ kind: 'message', key: `none:${node.progress.voyage.id}`, label: tf('{{count}} missions (open the voyage for details)', { count: node.progress.totalMissions }), icon: 'info' }];
     return missions.map((mission) => ({ kind: 'mission', mission, parentKey: `voyage:${node.progress.voyage.id}` }));
   }
 }
@@ -291,7 +293,7 @@ export class CaptainsTreeProvider extends OpsTreeProvider {
   }
 
   protected empty(): OpsNode {
-    return { kind: 'message', key: 'empty', label: 'No captains configured', icon: 'person-add' };
+    return { kind: 'message', key: 'empty', label: t('No captains configured'), icon: 'person-add' };
   }
 
   protected childrenOf(node: OpsNode): OpsNode[] {
@@ -320,7 +322,7 @@ export class FleetTreeProvider extends OpsTreeProvider {
   }
 
   protected empty(): OpsNode {
-    return { kind: 'message', key: 'empty', label: 'No vessels yet', icon: 'repo' };
+    return { kind: 'message', key: 'empty', label: t('No vessels yet'), icon: 'repo' };
   }
 
   protected childrenOf(node: OpsNode): OpsNode[] {
@@ -337,7 +339,7 @@ export class MergeQueueTreeProvider extends OpsTreeProvider {
 
   public badge(): vscode.ViewBadge | undefined {
     const count = this.store.mergeQueue.filter((e) => e.status === 'Queued' || e.status === 'Testing').length;
-    return count ? { value: count, tooltip: `${count} queued for landing` } : undefined;
+    return count ? { value: count, tooltip: tf('{{count}} queued for landing', { count }) } : undefined;
   }
 
   protected idPrefix(): string {
@@ -348,13 +350,13 @@ export class MergeQueueTreeProvider extends OpsTreeProvider {
     const pending = this.store.mergeQueue.filter((e) => e.status === 'Queued' || e.status === 'Testing' || e.status === 'Passed');
     const done = this.store.mergeQueue.filter((e) => !pending.includes(e)).slice(0, RECENT_LIMIT);
     const roots: OpsNode[] = pending.map((entry) => ({ kind: 'merge', entry }));
-    if (done.length) roots.push({ kind: 'group', key: 'done', label: `Recent (${done.length})`, icon: 'history', expanded: pending.length === 0, children: done.map((entry) => ({ kind: 'merge', entry })) });
+    if (done.length) roots.push({ kind: 'group', key: 'done', label: tf('Recent ({{count}})', { count: done.length }), icon: 'history', expanded: pending.length === 0, children: done.map((entry) => ({ kind: 'merge', entry })) });
     const more = leftOut(this.store.mergeQueue.length, this.store.mergeTotal);
     return more ? [...roots, more] : roots;
   }
 
   protected empty(): OpsNode {
-    return { kind: 'message', key: 'empty', label: 'The merge queue is empty', icon: 'git-merge' };
+    return { kind: 'message', key: 'empty', label: t('The merge queue is empty'), icon: 'git-merge' };
   }
 }
 
@@ -388,13 +390,13 @@ export function missionItem(mission: MissionSummary, idPrefix: string, store: Op
   item.tooltip = md([
     `$(${missionLook(mission.status).icon}) **${escapeMd(mission.title)}**`,
     `${humanize(mission.status)} · ${code(mission.id)}`,
-    mission.vesselId && `Vessel: ${escapeMd(store.vesselName(mission.vesselId))}`,
-    mission.captainId && `Captain: ${escapeMd(store.captainName(mission.captainId))}`,
-    mission.branchName && `Branch: ${code(mission.branchName)}`,
+    mission.vesselId && tf('Vessel: {{name}}', { name: escapeMd(store.vesselName(mission.vesselId)) }),
+    mission.captainId && tf('Captain: {{name}}', { name: escapeMd(store.captainName(mission.captainId)) }),
+    mission.branchName && tf('Branch: {{branch}}', { branch: code(mission.branchName) }),
     mission.failureReason && `$(error) ${escapeMd(mission.failureReason)}`,
   ]);
   item.contextValue = `armadaMission armadaMission.${mission.status}${mission.prUrl ? ' armadaMission.hasPr' : ''}`;
-  item.command = { command: OPEN_MISSION_COMMAND, title: 'Open Mission', arguments: [mission.id] };
+  item.command = { command: OPEN_MISSION_COMMAND, title: t('Open Mission'), arguments: [mission.id] };
   return item;
 }
 
@@ -403,8 +405,8 @@ export function voyageBlockerLines(progress: VoyageProgress): string[] {
   const report = progress.blockers;
   if (!report || report.finished || report.blockers.length === 0) return [];
   const main = report.blockers[0];
-  const lines = [`**${escapeMd(BLOCKER_REASON_LABEL[main.reason] ?? 'Unknown')}:** ${escapeMd(main.summary)}`];
-  if (report.blockerCount > 1) lines.push(`${report.blockerCount - 1} more blocker${report.blockerCount === 2 ? '' : 's'} (\`armada voyage why ${progress.voyage.id}\`)`);
+  const lines = [`**${escapeMd(t(BLOCKER_REASON_LABEL[main.reason] ?? 'Unknown'))}:** ${escapeMd(main.summary)}`];
+  if (report.blockerCount > 1) lines.push(`${tf('{count, plural, one {# more blocker} other {# more blockers}}', { count: report.blockerCount - 1 })} (\`armada voyage why ${progress.voyage.id}\`)`);
   return lines;
 }
 
@@ -414,15 +416,15 @@ function voyageItem(progress: VoyageProgress, idPrefix: string, now: Date): vsco
   item.id = `${idPrefix}:voyage:${voyage.id}`;
   item.iconPath = themeIcon(voyageLook(voyage.status));
   const done = progress.completedMissions + progress.failedMissions;
-  item.description = `${done}/${progress.totalMissions} · ${humanize(voyage.status)}${progress.failedMissions ? ` · ${progress.failedMissions} failed` : ''} · ${formatAge(voyage.lastUpdateUtc ?? voyage.createdUtc, now)}`;
+  item.description = `${done}/${progress.totalMissions} · ${humanize(voyage.status)}${progress.failedMissions ? ` · ${tf('{{count}} failed', { count: progress.failedMissions })}` : ''} · ${formatAge(voyage.lastUpdateUtc ?? voyage.createdUtc, now)}`;
   item.tooltip = md([
     `$(${voyageLook(voyage.status).icon}) **${escapeMd(voyage.title)}**`,
     `${humanize(voyage.status)} · ${code(voyage.id)}`,
-    `${progress.completedMissions} complete, ${progress.inProgressMissions} in progress, ${progress.failedMissions} failed, ${progress.totalMissions} total`,
+    tf('{{done}} complete, {{running}} in progress, {{failed}} failed, {{total}} total', { done: progress.completedMissions, running: progress.inProgressMissions, failed: progress.failedMissions, total: progress.totalMissions }),
     ...voyageBlockerLines(progress),
   ]);
   item.contextValue = `armadaVoyage armadaVoyage.${voyage.status}`;
-  item.command = { command: OPEN_VOYAGE_COMMAND, title: 'Open Voyage', arguments: [voyage.id] };
+  item.command = { command: OPEN_VOYAGE_COMMAND, title: t('Open Voyage'), arguments: [voyage.id] };
   return item;
 }
 
@@ -444,11 +446,11 @@ function captainItem(captain: Captain, idPrefix: string, store: OpsStore): vscod
       ? escapeMd(tf(LOGIN_TOOLTIP.bound, { account: login.accountEmail && login.accountEmail !== login.name ? `${login.accountEmail} (${login.name})` : login.accountEmail || login.name, host: loginHostText(login), status: statusText(login.status) }))
       : t(LOGIN_TOOLTIP.hostDefault),
     signedOut ? `$(warning) ${t(LOGIN_TOOLTIP.signedOut)}` : undefined,
-    captain.maxConcurrency ? `Concurrency: ${active}/${captain.maxConcurrency}` : undefined,
-    captain.quarantineReason && `$(error) Quarantined: ${escapeMd(captain.quarantineReason)}`,
+    captain.maxConcurrency ? tf('Concurrency: {{active}}/{{limit}}', { active, limit: captain.maxConcurrency }) : undefined,
+    captain.quarantineReason && `$(error) ${tf('Quarantined: {{reason}}', { reason: escapeMd(captain.quarantineReason) })}`,
   ]);
   item.contextValue = `armadaCaptain armadaCaptain.${captain.state}`;
-  item.command = { command: OPEN_CAPTAIN_COMMAND, title: 'Open Captain', arguments: [captain.id] };
+  item.command = { command: OPEN_CAPTAIN_COMMAND, title: t('Open Captain'), arguments: [captain.id] };
   return item;
 }
 
@@ -457,16 +459,16 @@ function vesselItem(vessel: Vessel, idPrefix: string, store: OpsStore): vscode.T
   item.id = `${idPrefix}:vessel:${vessel.id}`;
   item.iconPath = new vscode.ThemeIcon(vessel.active === false ? 'repo-forked' : 'repo');
   const activeMissions = store.missions.filter((m) => m.vesselId === vessel.id && ACTIVE_MISSION_STATUSES.includes(m.status)).length;
-  item.description = [vessel.defaultBranch, activeMissions ? `${activeMissions} active` : undefined].filter(Boolean).join(' · ');
+  item.description = [vessel.defaultBranch, activeMissions ? tf('{{count}} active', { count: activeMissions }) : undefined].filter(Boolean).join(' · ');
   item.tooltip = md([
     `$(repo) **${escapeMd(vessel.name)}**`,
     code(vessel.id),
-    vessel.repoUrl && `Repository: ${escapeMd(vessel.repoUrl)}`,
-    vessel.localPath && `Local path: ${code(vessel.localPath)}`,
-    `Default branch: ${code(vessel.defaultBranch)}`,
+    vessel.repoUrl && tf('Repository: {{url}}', { url: escapeMd(vessel.repoUrl) }),
+    vessel.localPath && tf('Local path: {{path}}', { path: code(vessel.localPath) }),
+    tf('Default branch: {{branch}}', { branch: code(vessel.defaultBranch) }),
   ]);
   item.contextValue = `armadaVessel${vessel.localPath ? ' armadaVessel.local' : ''}`;
-  item.command = { command: 'armada.resource.open', title: 'Open Vessel', arguments: ['vessel', vessel.id] };
+  item.command = { command: 'armada.resource.open', title: t('Open Vessel'), arguments: ['vessel', vessel.id] };
   return item;
 }
 
@@ -476,13 +478,13 @@ function mergeItem(entry: MergeEntry, idPrefix: string, store: OpsStore, now: Da
   item.iconPath = themeIcon(mergeLook(entry.status));
   item.description = [humanize(entry.status), store.vesselName(entry.vesselId), formatAge(entry.lastUpdateUtc ?? entry.createdUtc, now)].filter(Boolean).join(' · ');
   item.tooltip = md([
-    `$(${mergeLook(entry.status).icon}) **${escapeMd(entry.branchName)}** into ${code(entry.targetBranch)}`,
+    `$(${mergeLook(entry.status).icon}) **${escapeMd(entry.branchName)}** → ${code(entry.targetBranch)}`,
     `${humanize(entry.status)} · ${code(entry.id)}`,
-    entry.missionId && `Mission: ${code(entry.missionId)}`,
-    entry.testCommand && `Test: ${code(entry.testCommand)}${entry.testExitCode !== null ? ` (exit ${entry.testExitCode})` : ''}`,
+    entry.missionId && tf('Mission: {{id}}', { id: code(entry.missionId) }),
+    entry.testCommand && `${tf('Test: {{command}}', { command: code(entry.testCommand) })}${entry.testExitCode !== null ? ` (${tf('exit code {{code}}', { code: entry.testExitCode })})` : ''}`,
   ]);
   item.contextValue = `armadaMerge armadaMerge.${entry.status}`;
-  item.command = { command: OPEN_MERGE_ENTRY_COMMAND, title: 'Open Merge Entry', arguments: [entry.id] };
+  item.command = { command: OPEN_MERGE_ENTRY_COMMAND, title: t('Open Merge Entry'), arguments: [entry.id] };
   return item;
 }
 
@@ -492,10 +494,10 @@ function inboxItem(entry: InboxItem, index: number, idPrefix: string, now: Date)
   item.id = `${idPrefix}:inbox:${entry.kind}:${entry.entityId ?? index}`;
   // A hire or retune request says so first; opening it shows the proposed definition or the diff.
   item.iconPath = request ? new vscode.ThemeIcon(request === 'hire' ? 'person-add' : 'edit', new vscode.ThemeColor('list.warningForeground')) : themeIcon(inboxLook(entry.severity));
-  item.description = [request ? t(request === 'hire' ? REQUEST_TEXT.hireRequest : REQUEST_TEXT.retuneRequest) : undefined, entry.entityName ?? undefined, entry.expiresUtc ? `expires ${formatAge(entry.expiresUtc, now)}` : undefined].filter(Boolean).join(' · ') || humanize(entry.kind);
+  item.description = [request ? t(request === 'hire' ? REQUEST_TEXT.hireRequest : REQUEST_TEXT.retuneRequest) : undefined, entry.entityName ?? undefined, entry.expiresUtc ? tf('expires {{time}}', { time: formatAge(entry.expiresUtc, now) }) : undefined].filter(Boolean).join(' · ') || humanize(entry.kind);
   item.tooltip = md([`$(${inboxLook(entry.severity).icon}) **${escapeMd(inboxTitle(entry))}**`, escapeMd(inboxDetail(entry)), entry.entityId && code(entry.entityId)]);
   item.contextValue = `armadaInbox armadaInbox.${entry.kind}${entry.entityType ? ` armadaInbox.entity.${entry.entityType}` : ''}${entry.id ? ' armadaInbox.answerable' : ''}${request ? ` armadaInbox.request.${request}` : ''}`;
-  item.command = { command: OPEN_INBOX_ITEM_COMMAND, title: 'Open', arguments: [entry] };
+  item.command = { command: OPEN_INBOX_ITEM_COMMAND, title: t('Open'), arguments: [entry] };
   return item;
 }
 

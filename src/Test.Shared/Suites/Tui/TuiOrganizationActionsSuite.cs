@@ -4,6 +4,7 @@ namespace Test.Shared.Suites.Tui
     using System.Collections.Generic;
     using System.IO;
     using System.Linq;
+    using System.Net;
     using Armada.Client;
     using Armada.Client.Models;
     using Armada.Core.Enums;
@@ -110,6 +111,71 @@ namespace Test.Shared.Suites.Tui
                 TuiEntityFixtures.WaitFor(host, () => stub.CountFor("POST", Worker + "/retire") == 1, "retired");
                 AssertNull(stub.LastBody<RetireRequest>("POST", Worker + "/retire").SuccessorId, "its manager takes the reports");
             }));
+
+            cases.Add(TuiCase.Sync(Suite, "restore_from_tree", "u brings a retired employee back from the tree after a confirmation; no leaves it retired", () =>
+            {
+                StubHttpHandler stub = RetiredServer("usr_admin");
+                using TuiTestHost host = TuiEntityFixtures.Open(stub, "/organization");
+                OnWorker(host);
+                OrgTreeScreen screen = TuiEntityFixtures.Screen<OrgTreeScreen>(host);
+                AssertFalse(screen.RunAction("retire"), "already retired");
+                AssertTrue(screen.Hints.Any(h => h.Key == "u" && h.Value == "Bring back"), "the key is named");
+                AssertRestores(host, stub);
+                TuiEntityFixtures.WaitFor(host, () => stub.CountFor("GET", "/api/v1/organization/tree") > 1, "the tree is read again");
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "restore_from_list_and_page", "u brings a retired employee back from the Employees list and from its own page, where it cannot be edited or retired", () =>
+            {
+                StubHttpHandler listed = RetiredServer("usr_admin");
+                using (TuiTestHost host = TuiEntityFixtures.Open(listed, "/organization?tab=employees"))
+                {
+                    EmployeesScreen screen = TuiEntityFixtures.Screen<EmployeesScreen>(host);
+                    TuiEntityFixtures.WaitFor(host, () => screen.Grid.Rows.Count == 1, "rows", 15000);
+                    host.Press(".");
+                    AssertTrue(host.WaitForText("Bring back"), "in the row menu\n" + host.Screen());
+                    TuiCase.NotContains(host.Screen(), "Edit  ", "no edit while retired");
+                    host.Press("esc");
+                    AssertRestores(host, listed);
+                }
+
+                StubHttpHandler opened = RetiredServer("usr_admin");
+                using (TuiTestHost host = TuiEntityFixtures.Open(opened, "/employees/emp_worker"))
+                {
+                    EmployeeScreen screen = TuiEntityFixtures.Screen<EmployeeScreen>(host);
+                    TuiEntityFixtures.WaitFor(host, () => screen.Entity != null, "employee", 15000);
+                    IReadOnlyList<string> actions = screen.VisibleActions().ToList();
+                    AssertTrue(actions.Contains("Bring back"), "offered: " + String.Join(", ", actions));
+                    AssertFalse(actions.Contains("Retire") || actions.Contains("Edit") || actions.Contains("Freeze"), "nothing the server refuses: " + String.Join(", ", actions));
+                    AssertRestores(host, opened);
+                }
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "restore_refused_is_said", "A refusal of the server is shown and the employee stays retired", () =>
+            {
+                StubHttpHandler stub = RetiredServer("usr_admin");
+                stub.Json("POST", Worker + "/restore", "{\"Error\":\"Conflict\",\"Message\":\"The organization is at its limit of 50 employees.\"}", HttpStatusCode.Conflict);
+                using TuiTestHost host = TuiEntityFixtures.Open(stub, "/organization");
+                OnWorker(host);
+                host.Press("u");
+                AssertTrue(host.WaitForText("Bring Worker back?"), "asked\n" + host.Screen());
+                host.Press("y");
+                AssertTrue(host.WaitForText("limit of 50 employees"), "why\n" + host.Screen());
+            }, TestTags.Negative));
+
+            cases.Add(TuiCase.Sync(Suite, "restore_not_for_others", "Bring back is offered only for a retired employee the person may edit", () =>
+            {
+                StubHttpHandler stub = TuiOutsideFixtures.Server(true);
+                Employee shared = Retired("usr_other");
+                shared.Scope = ScopeEnum.TenantWide;
+                string worker = ArmadaJson.Serialize(shared);
+                stub.Json("GET", Worker, worker);
+                using TuiTestHost host = TuiEntityFixtures.Open(stub, "/employees/emp_worker");
+                EmployeeScreen screen = TuiEntityFixtures.Screen<EmployeeScreen>(host);
+                TuiEntityFixtures.WaitFor(host, () => screen.Entity != null, "employee", 15000);
+                AssertFalse(screen.VisibleActions().Contains("Bring back"), "not theirs to bring back");
+                shared.Status = EmployeeStatusEnum.Active;
+                AssertFalse(OrgTreeDialogs.CanRestore(host.Tui.Context.Session, shared), "it works already");
+            }, TestTags.Negative));
 
             cases.Add(TuiCase.Sync(Suite, "built_in_not_retired", "A built-in employee offers no retirement from the tree", () =>
             {
@@ -349,6 +415,12 @@ namespace Test.Shared.Suites.Tui
             "Its manager",
             "The retirement is refused",
             "The employee could not be retired.",
+            "A retired employee takes no new work until a person brings it back. Its record, its revisions and its missions stay, and its name stays taken.",
+            "Bring back",
+            "Bring {{name}} back?",
+            "It takes work again with the definition it had, under its old manager if that one still works here. Permissions that stopped stay stopped, and the employees that moved stay where they are.",
+            "{{name}} is back.",
+            "The employee could not be brought back.",
             "Title (optional)",
             "None, I choose the duties",
             "Reports to",
@@ -443,6 +515,39 @@ namespace Test.Shared.Suites.Tui
             stub.Json("POST", "/api/v1/employees/hire", ArmadaJson.Serialize(new HireResult { Outcome = outcome, Employee = hired, Message = "ok" }));
             stub.Page("/api/v1/employee-templates/enumerate", "[{\"Id\":\"etp_writer\",\"Name\":\"technical-writer\",\"Title\":\"Technical Writer\"}]");
             return stub;
+        }
+
+        private static Employee Retired(string userId)
+        {
+            return new Employee("Worker", "employee.worker") { Id = "emp_worker", ParentEmployeeId = "emp_lead", TenantId = "ten_default", UserId = userId, Status = EmployeeStatusEnum.Retired };
+        }
+
+        private static StubHttpHandler RetiredServer(string userId)
+        {
+            StubHttpHandler stub = TuiOrganizationSuite.Server();
+            string worker = ArmadaJson.Serialize(Retired(userId));
+            OrganizationTreeNode root = new OrganizationTreeNode(new Employee("Armada", "employee.worker") { Id = "emp_root" }, 0);
+            root.Reports.Add(new OrganizationTreeNode(Retired(userId), 1));
+            stub.Json("GET", "/api/v1/organization/tree", TuiEntityFixtures.Page(ArmadaJson.Serialize(root)));
+            stub.Page("/api/v1/employees/enumerate", "[" + worker + "]");
+            stub.Json("GET", Worker, worker);
+            stub.Json("POST", Worker + "/restore", "{\"Kind\":\"Restore\"}");
+            return stub;
+        }
+
+        private static void AssertRestores(TuiTestHost host, StubHttpHandler stub)
+        {
+            host.Press("u");
+            AssertTrue(host.WaitForText("Bring Worker back?"), "the confirmation\n" + host.Screen());
+            TuiCase.Contains(host.Screen(), "Permissions that stopped stay stopped", "what does not come back");
+            host.Press("n");
+            host.SettleRequests();
+            AssertEqual(0, stub.CountFor("POST", Worker + "/restore"), "declined");
+            host.Press("u");
+            AssertTrue(host.WaitForText("Bring Worker back?"), "asked again");
+            host.Press("y");
+            TuiEntityFixtures.WaitFor(host, () => stub.CountFor("POST", Worker + "/restore") == 1, "brought back");
+            AssertTrue(TuiToasts.WaitForSuccess(host, "Worker is back."), "said");
         }
 
         private static void OnWorker(TuiTestHost host)

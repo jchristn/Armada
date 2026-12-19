@@ -197,7 +197,7 @@ export function registerExtraCommands(deps: ExtraCommandDeps): vscode.Disposable
     if (!(await requireConnected())) return;
     let root: string | undefined;
     if (connection.state.target?.kind === 'local') {
-      const picked = await vscode.window.showOpenDialog({ canSelectFolders: true, canSelectFiles: false, openLabel: 'Find Repositories', title: t('Import vessels: folder to search for git repositories') });
+      const picked = await vscode.window.showOpenDialog({ canSelectFolders: true, canSelectFiles: false, openLabel: t('Find Repositories'), title: t('Import vessels: folder to search for git repositories') });
       root = picked?.[0]?.fsPath;
     } else {
       root = await browseAdmiralFolders();
@@ -206,14 +206,14 @@ export function registerExtraCommands(deps: ExtraCommandDeps): vscode.Disposable
     const found = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: t('Armada: looking for repositories...') }, () => api.discoverVesselImport({ Roots: [root as string], MaxDepth: 4 }));
     const candidates = (found.candidates ?? []).filter((c) => !c.existingVesselId);
     if (!candidates.length) {
-      void vscode.window.showInformationMessage(`Armada: no new repositories under ${root}.`);
+      void vscode.window.showInformationMessage(`Armada: ${tf('No new repositories under {{root}}.', { root })}`);
       return;
     }
-    const picks = await vscode.window.showQuickPick(candidates.map((c) => ({ label: c.proposedName, description: c.remoteUrl ?? '', detail: c.path, picked: true, path: c.path })), { title: `Import ${candidates.length} repositories as vessels`, canPickMany: true, matchOnDetail: true });
+    const picks = await vscode.window.showQuickPick(candidates.map((c) => ({ label: c.proposedName, description: c.remoteUrl ?? '', detail: c.path, picked: true, path: c.path })), { title: tf('{count, plural, one {Import # repository as a vessel} other {Import # repositories as vessels}}', { count: candidates.length }), canPickMany: true, matchOnDetail: true });
     if (!picks?.length) return;
-    const result = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Armada: importing ${picks.length} vessels...` }, () => api.importVessels({ BatchId: found.batchId, Paths: picks.map((p) => p.path) }));
+    const result = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Armada: ${tf('{count, plural, one {Importing # vessel...} other {Importing # vessels...}}', { count: picks.length })}` }, () => api.importVessels({ BatchId: found.batchId, Paths: picks.map((p) => p.path) }));
     const imported = (result.items ?? []).filter((i) => i.vesselId).length;
-    void vscode.window.showInformationMessage(`Armada: imported ${imported} of ${picks.length} vessels.`);
+    void vscode.window.showInformationMessage(`Armada: ${tf('Imported {{imported}} of {{count}} vessels.', { imported, count: picks.length })}`);
     void store.refresh('fleet');
   });
 
@@ -226,7 +226,7 @@ export function registerExtraCommands(deps: ExtraCommandDeps): vscode.Disposable
     const headers = { ...CONTRACT_HEADERS, ...credentialHeaders(active.credential) };
     if (!operations) {
       const response = await fetch(`${active.baseUrl}/openapi.json`, { headers });
-      if (!response.ok) throw new Error(`The Admiral's OpenAPI document returned ${response.status}.`);
+      if (!response.ok) throw new Error(tf('The Admiral\'s OpenAPI document returned {{status}}.', { status: response.status }));
       openApi = (await response.json()) as OpenApiSpec;
       operations = buildExplorerOperations(openApi);
     }
@@ -247,7 +247,7 @@ export function registerExtraCommands(deps: ExtraCommandDeps): vscode.Disposable
     if (op.requestBody) {
       const draft = await vscode.workspace.openTextDocument({ language: 'json', content: JSON.stringify(schemaExample(op.requestBody.schema, openApi), null, 2) });
       await vscode.window.showTextDocument(draft, { preview: false });
-      const send = await vscode.window.showInformationMessage(`Edit the request body in the editor, then send ${op.method.toUpperCase()} ${path}.`, { modal: true }, 'Send');
+      const send = await vscode.window.showInformationMessage(tf('Edit the request body in the editor, then send {{method}} {{path}}.', { method: op.method.toUpperCase(), path }), { modal: true }, t('Send'));
       if (send !== 'Send') return;
       body = draft.getText();
     }
@@ -263,9 +263,9 @@ export function registerExtraCommands(deps: ExtraCommandDeps): vscode.Disposable
     } catch {
       /* not JSON */
     }
-    const doc = await vscode.workspace.openTextDocument({ language, content: content || '(empty response)' });
+    const doc = await vscode.workspace.openTextDocument({ language, content: content || t('(empty response)') });
     await vscode.window.showTextDocument(doc, { preview: false });
-    void vscode.window.showInformationMessage(`Armada API: ${response.status} ${response.statusText} in ${Date.now() - started} ms (${op.method.toUpperCase()} ${path}).`);
+    void vscode.window.showInformationMessage(`Armada API: ${tf('{{status}} in {{ms}} ms ({{request}}).', { status: `${response.status} ${response.statusText}`, ms: Date.now() - started, request: `${op.method.toUpperCase()} ${path}` })}`);
   });
 
   return disposables;
@@ -281,9 +281,9 @@ async function browseAdmiralFolders(): Promise<string | undefined> {
     if (here) items.push({ label: `$(check) ${t('Search this folder')}`, description: here, choose: here });
     if (listing.parent !== null && here) items.push({ label: '$(arrow-up) ..', description: listing.parent ?? 'top', go: listing.parent });
     for (const entry of listing.entries ?? []) {
-      items.push({ label: `${entry.isGitRepository ? '$(repo)' : '$(folder)'} ${entry.name}`, description: entry.isGitRepository ? 'git repository' : '', detail: entry.path, go: entry.path });
+      items.push({ label: `${entry.isGitRepository ? '$(repo)' : '$(folder)'} ${entry.name}`, description: entry.isGitRepository ? t('git repository') : '', detail: entry.path, go: entry.path });
     }
-    const picked = await vscode.window.showQuickPick(items, { title: `Import vessels: folders on the Admiral host${here ? ` (${here})` : ''}`, matchOnDetail: true, ignoreFocusOut: true });
+    const picked = await vscode.window.showQuickPick(items, { title: `${t('Import vessels: folders on the Admiral host')}${here ? ` (${here})` : ''}`, matchOnDetail: true, ignoreFocusOut: true });
     if (!picked) return undefined;
     if (picked.choose) return picked.choose;
     path = picked.go ?? null;

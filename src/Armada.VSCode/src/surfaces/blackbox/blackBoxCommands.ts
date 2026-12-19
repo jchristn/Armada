@@ -2,7 +2,8 @@ import * as vscode from 'vscode';
 import { addBlackBoxNote, enumerateBlackBox, getBlackBox, getBlackBoxBrief, resolveBlackBox, runBlackBoxRecovery } from 'armada-ai-client';
 import { blackBoxEntryAskPrompt } from '@dashboard/lib/blackbox';
 import type { BlackBoxEntrySummary, BlackBoxRecoveryPath, BlackBoxRecoveryRunResult, BlackBoxResolution } from 'armada-ai-client/types/blackbox';
-import { t } from '../../i18n';
+import { keys, t, tf } from '../../i18n';
+import { humanize } from '../ops/presentation';
 import { ArmadaSettings } from '../../config';
 import { describeError, hasStatus, needsConnection, serverMessage } from '../../transport/errors';
 import { dashboardAskUrl, getEntryForAnyId } from '../../transport/hostClient';
@@ -51,9 +52,9 @@ export interface CommandDeps {
 }
 
 /** Text of the data loss acknowledgement checkbox. */
-export const DATA_LOSS_ACK_LABEL = 'I understand this recovery path can permanently lose work (for example deleting a branch or reclaiming a dock).';
+export const DATA_LOSS_ACK_LABEL = keys({ acknowledge: 'I understand this recovery path can permanently lose work (for example deleting a branch or reclaiming a dock).' }).acknowledge;
 
-const ENTER_ID_LABEL = '$(edit) Enter a mission, voyage or entry id...';
+const enterIdLabel = (): string => `$(edit) ${t('Enter a mission, voyage or entry id...')}`;
 
 /** Command logic for the black box. Every public method shows its own errors and never throws. */
 export class BlackBoxCommands {
@@ -70,7 +71,7 @@ export class BlackBoxCommands {
   /** Armada: Open Black Box for Mission... */
   public async openBlackBox(arg?: unknown): Promise<BlackBoxEntrySummary | undefined> {
     return this.guard(async () => {
-      const entry = await this.pickEntry(arg, 'Open Black Box for Mission');
+      const entry = await this.pickEntry(arg, t('Open Black Box for Mission'));
       if (!entry) return undefined;
       if (this._Deps.openEntryView) await this._Deps.openEntryView(entry);
       return entry;
@@ -80,11 +81,11 @@ export class BlackBoxCommands {
   /** Armada: Copy FIX THIS. Returns the brief that was copied. */
   public async copyFixThis(arg?: unknown): Promise<string | undefined> {
     return this.guard(async () => {
-      const entry = await this.pickEntry(arg, 'Copy FIX THIS');
+      const entry = await this.pickEntry(arg, t('Copy FIX THIS'));
       if (!entry) return undefined;
       const brief = await this.brief(entry);
       await vscode.env.clipboard.writeText(brief);
-      void vscode.window.showInformationMessage(`Armada: FIX THIS brief for ${entrySubjectId(entry)} copied. Paste it into your coding agent and say "FIX THIS".`);
+      void vscode.window.showInformationMessage(`Armada: ${tf('FIX THIS brief for {{subject}} copied. Paste it into your coding agent and say "FIX THIS".', { subject: entrySubjectId(entry) })}`);
       return brief;
     }, undefined);
   }
@@ -92,7 +93,7 @@ export class BlackBoxCommands {
   /** Armada: Open FIX THIS in Editor (untitled Markdown, plus a preview). */
   public async openFixThisInEditor(arg?: unknown): Promise<vscode.TextDocument | undefined> {
     return this.guard(async () => {
-      const entry = await this.pickEntry(arg, 'Open FIX THIS in Editor');
+      const entry = await this.pickEntry(arg, t('Open FIX THIS in Editor'));
       if (!entry) return undefined;
       const brief = await this.brief(entry);
       const doc = await vscode.workspace.openTextDocument({ language: 'markdown', content: brief });
@@ -111,14 +112,14 @@ export class BlackBoxCommands {
   /** Armada: Send FIX THIS to Chat. Uses the editor chat when the host has one, otherwise copies. */
   public async sendFixThisToChat(arg?: unknown): Promise<ChatOutcome> {
     return this.guard<ChatOutcome>(async () => {
-      const entry = await this.pickEntry(arg, 'Send FIX THIS to Chat');
+      const entry = await this.pickEntry(arg, t('Send FIX THIS to Chat'));
       if (!entry) return 'cancelled';
       const brief = await this.brief(entry);
       await vscode.env.clipboard.writeText(brief);
 
       const available = await vscode.commands.getCommands(true);
       if (!available.includes(CHAT_OPEN_COMMAND)) {
-        void vscode.window.showInformationMessage('Armada: this editor has no chat. The FIX THIS brief was copied to the clipboard; paste it into your coding agent.');
+        void vscode.window.showInformationMessage(`Armada: ${t('This editor has no chat. The FIX THIS brief was copied to the clipboard; paste it into your coding agent.')}`);
         return 'copied';
       }
 
@@ -135,7 +136,7 @@ export class BlackBoxCommands {
         await vscode.commands.executeCommand(CHAT_OPEN_COMMAND, { query: `FIX THIS\n\n${brief}`, isPartialQuery: true });
         return 'chatWithText';
       } catch {
-        void vscode.window.showInformationMessage('Armada: could not open the chat. The FIX THIS brief was copied to the clipboard.');
+        void vscode.window.showInformationMessage(`Armada: ${t('Could not open the chat. The FIX THIS brief was copied to the clipboard.')}`);
         return 'copied';
       }
     }, 'failed');
@@ -147,14 +148,14 @@ export class BlackBoxCommands {
    */
   public async draftArmadaFixMission(arg?: unknown): Promise<DraftOutcome> {
     return this.guard<DraftOutcome>(async () => {
-      const summary = await this.pickEntry(arg, 'Draft Armada Fix Mission');
+      const summary = await this.pickEntry(arg, t('Draft Armada Fix Mission'));
       if (!summary) return 'cancelled';
       this._Deps.requireConnection();
       const entry = await getBlackBox(summary.id);
       const resilience = entry.record?.analysis?.resilience ?? null;
       const top = rankedChanges(resilience)[0];
       if (!top) {
-        void vscode.window.showInformationMessage(`Armada: ${resilience?.noChangeReason ?? `entry ${entry.id} proposes no Armada change.`}`);
+        void vscode.window.showInformationMessage(`Armada: ${resilience?.noChangeReason ?? tf('Entry {{id}} proposes no Armada change.', { id: entry.id })}`);
         return 'noChange';
       }
       const brief = changeBrief(top);
@@ -168,7 +169,7 @@ export class BlackBoxCommands {
           // fall through to the copied message
         }
       }
-      void vscode.window.showInformationMessage(`Armada: the Armada fix mission brief "${top.title}" was copied. Dispatch it on the Armada vessel.`);
+      void vscode.window.showInformationMessage(`Armada: ${tf('The Armada fix mission brief "{{title}}" was copied. Dispatch it on the Armada vessel.', { title: top.title })}`);
       return 'copied';
     }, 'failed');
   }
@@ -176,13 +177,13 @@ export class BlackBoxCommands {
   /** Armada: Run Recovery Path... (dry run, plan, acknowledgement when needed, modal confirm, run). */
   public async runRecoveryPath(arg?: unknown, pathId?: string): Promise<RecoveryOutcome> {
     return this.guard<RecoveryOutcome>(async () => {
-      const summary = await this.pickEntry(arg, 'Run Recovery Path');
+      const summary = await this.pickEntry(arg, t('Run Recovery Path'));
       if (!summary) return 'cancelled';
       this._Deps.requireConnection();
       const entry = await getBlackBox(summary.id);
       const paths = entry.record?.analysis?.recoveryPaths ?? [];
       if (!paths.length) {
-        void vscode.window.showInformationMessage(`Armada: entry ${entry.id} has no recovery paths.`);
+        void vscode.window.showInformationMessage(`Armada: ${tf('Entry {{id}} has no recovery paths.', { id: entry.id })}`);
         return 'noPaths';
       }
 
@@ -191,11 +192,11 @@ export class BlackBoxCommands {
         const picked = await vscode.window.showQuickPick(
           paths.map((p, i) => ({
             label: `${i + 1}. ${p.title}`,
-            description: [p.id, p.risk ? `risk ${p.risk}` : '', p.dataLossRisk ? 'DATA LOSS RISK' : ''].filter(Boolean).join(', '),
+            description: [p.id, p.risk ? tf('risk: {{risk}}', { risk: t(p.risk) }) : '', p.dataLossRisk ? t('data loss risk') : ''].filter(Boolean).join(', '),
             detail: p.expectedOutcome ?? undefined,
             path: p,
           })),
-          { title: `Recovery paths for ${entryLabel(entry)}`, placeHolder: 'Pick a recovery path to dry run (nothing runs until you confirm)', ignoreFocusOut: true },
+          { title: tf('Recovery paths for {{entry}}', { entry: entryLabel(entry) }), placeHolder: t('Pick a recovery path to dry run (nothing runs until you confirm)'), ignoreFocusOut: true },
         );
         if (!picked) return 'cancelled';
         path = picked.path;
@@ -203,30 +204,30 @@ export class BlackBoxCommands {
 
       const dry = await runBlackBoxRecovery(entry.id, path.id, { dryRun: true, authorKind: 'Operator' });
       if (!dry.confirmToken) {
-        void vscode.window.showErrorMessage(`Armada: the dry run for ${path.id} returned no confirm token, so nothing was run.${dry.message ? ` ${dry.message}` : ''}`);
+        void vscode.window.showErrorMessage(`Armada: ${tf('The dry run for {{id}} returned no confirm token, so nothing was run.', { id: path.id })}${dry.message ? ` ${dry.message}` : ''}`);
         return 'noToken';
       }
 
       const dataLoss = path.dataLossRisk === true || (dry.plan ?? []).some((s) => s.dataLossRisk === true);
       if (dataLoss) {
-        const ack = await vscode.window.showQuickPick([{ label: DATA_LOSS_ACK_LABEL, picked: false }], {
-          title: `"${path.title}" can permanently lose work`,
-          placeHolder: 'Tick the acknowledgement and press Enter to continue, or Escape to refuse',
+        const ack = await vscode.window.showQuickPick([{ label: t(DATA_LOSS_ACK_LABEL), picked: false }], {
+          title: tf('"{{title}}" can permanently lose work', { title: path.title }),
+          placeHolder: t('Tick the acknowledgement and press Enter to continue, or Escape to refuse'),
           canPickMany: true,
           ignoreFocusOut: true,
         });
         if (!ack || ack.length === 0) {
-          void vscode.window.showWarningMessage(`Armada: refused to run "${path.title}" because it can lose data and the risk was not acknowledged.`);
+          void vscode.window.showWarningMessage(`Armada: ${tf('Refused to run "{{title}}" because it can lose data and the risk was not acknowledged.', { title: path.title })}`);
           return 'refusedDataLoss';
         }
       }
 
       const choice = await vscode.window.showWarningMessage(
-        `Run recovery path "${path.title}" for ${entrySubjectId(entry)}?`,
+        tf('Run recovery path "{{title}}" for {{subject}}?', { title: path.title, subject: entrySubjectId(entry) }),
         { modal: true, detail: describePlan(path, dry, dataLoss) },
-        'Run',
+        t('Run'),
       );
-      if (choice !== 'Run') return 'cancelled';
+      if (choice !== t('Run')) return 'cancelled';
 
       let result: BlackBoxRecoveryRunResult;
       try {
@@ -234,7 +235,7 @@ export class BlackBoxCommands {
       } catch (err) {
         if (hasStatus(err, 409)) {
           const detail = serverMessage(err);
-          void vscode.window.showWarningMessage(`Armada: the confirm token expired or the mission changed since the dry run. Run the recovery path again to get a new dry run.${detail ? ` (${detail})` : ''}`);
+          void vscode.window.showWarningMessage(`Armada: ${t('The confirm token expired or the mission changed since the dry run. Run the recovery path again to get a new dry run.')}${detail ? ` (${detail})` : ''}`);
           return 'conflict';
         }
         throw err;
@@ -243,10 +244,10 @@ export class BlackBoxCommands {
       const failedSteps = (result.stepResults ?? []).filter((s) => s.succeeded === false);
       void this._Deps.store.refresh();
       if (result.succeeded === false || failedSteps.length > 0) {
-        void vscode.window.showWarningMessage(`Armada: recovery path "${path.title}" finished with errors. ${failedSteps.map((s) => s.message ?? s.tool ?? '').filter(Boolean).join('; ') || result.message || ''}`.trim());
+        void vscode.window.showWarningMessage(`Armada: ${tf('Recovery path "{{title}}" finished with errors. {{errors}}', { title: path.title, errors: failedSteps.map((s) => s.message ?? s.tool ?? '').filter(Boolean).join('; ') || result.message || '' })}`.trim());
         return 'ranWithErrors';
       }
-      void vscode.window.showInformationMessage(`Armada: recovery path "${path.title}" ran. ${result.message ?? path.expectedOutcome ?? ''}`.trim());
+      void vscode.window.showInformationMessage(`Armada: ${tf('Recovery path "{{title}}" ran. {{message}}', { title: path.title, message: result.message ?? path.expectedOutcome ?? '' })}`.trim());
       return 'ran';
     }, 'failed');
   }
@@ -254,18 +255,18 @@ export class BlackBoxCommands {
   /** Armada: Resolve Black Box Entry. */
   public async resolveEntry(arg?: unknown): Promise<BlackBoxResolution | undefined> {
     return this.guard(async () => {
-      const entry = await this.pickEntry(arg, 'Resolve Black Box Entry');
+      const entry = await this.pickEntry(arg, t('Resolve Black Box Entry'));
       if (!entry) return undefined;
-      const resolution = await vscode.window.showQuickPick(RESOLUTION_CHOICES.map((r) => ({ label: r })), { title: `Resolve ${entryLabel(entry)} (1/3)`, placeHolder: 'How was it resolved?', ignoreFocusOut: true });
+      const resolution = await vscode.window.showQuickPick(RESOLUTION_CHOICES.map((r) => ({ label: humanize(r), value: r })), { title: tf('Resolve {{entry}} (1/3)', { entry: entryLabel(entry) }), placeHolder: t('How was it resolved?'), ignoreFocusOut: true });
       if (!resolution) return undefined;
-      const note = await vscode.window.showInputBox({ title: `Resolve ${entryLabel(entry)} (2/3)`, prompt: 'Resolution note (optional): what fixed it?', ignoreFocusOut: true, validateInput: (v) => (v.length > 8000 ? 'Limited to 8000 characters' : undefined) });
+      const note = await vscode.window.showInputBox({ title: tf('Resolve {{entry}} (2/3)', { entry: entryLabel(entry) }), prompt: t('Resolution note (optional): what fixed it?'), ignoreFocusOut: true, validateInput: (v) => (v.length > 8000 ? t('Limited to 8000 characters') : undefined) });
       if (note === undefined) return undefined;
-      const link = await vscode.window.showInputBox({ title: `Resolve ${entryLabel(entry)} (3/3)`, prompt: 'Resolution link (optional): mission id, commit, pull request or issue URL', ignoreFocusOut: true });
+      const link = await vscode.window.showInputBox({ title: tf('Resolve {{entry}} (3/3)', { entry: entryLabel(entry) }), prompt: t('Resolution link (optional): mission id, commit, pull request or issue URL'), ignoreFocusOut: true });
       if (link === undefined) return undefined;
-      const value = resolution.label as BlackBoxResolution;
+      const value = resolution.value;
       this._Deps.requireConnection();
       await resolveBlackBox(entry.id, { resolution: value, note: note.trim() || null, link: link.trim() || null });
-      void vscode.window.showInformationMessage(`Armada: ${entry.id} resolved as ${value}.`);
+      void vscode.window.showInformationMessage(`Armada: ${tf('{{id}} resolved as {{resolution}}.', { id: entry.id, resolution: humanize(value) })}`);
       void this._Deps.store.refresh();
       return value;
     }, undefined);
@@ -274,18 +275,18 @@ export class BlackBoxCommands {
   /** Armada: Add Note. */
   public async addNote(arg?: unknown): Promise<boolean> {
     return this.guard(async () => {
-      const entry = await this.pickEntry(arg, 'Add Note');
+      const entry = await this.pickEntry(arg, t('Add Note'));
       if (!entry) return false;
       const body = await vscode.window.showInputBox({
-        title: `Note on ${entryLabel(entry)}`,
-        prompt: 'Markdown, up to 8000 characters',
+        title: tf('Note on {{entry}}', { entry: entryLabel(entry) }),
+        prompt: t('Markdown, up to 8000 characters'),
         ignoreFocusOut: true,
-        validateInput: (v) => (!v.trim() ? 'A note cannot be empty' : v.length > 8000 ? 'Limited to 8000 characters' : undefined),
+        validateInput: (v) => (!v.trim() ? t('A note cannot be empty') : v.length > 8000 ? t('Limited to 8000 characters') : undefined),
       });
       if (!body || !body.trim()) return false;
       this._Deps.requireConnection();
       await addBlackBoxNote(entry.id, body.trim());
-      void vscode.window.showInformationMessage(`Armada: note added to ${entry.id}.`);
+      void vscode.window.showInformationMessage(`Armada: ${tf('Note added to {{id}}.', { id: entry.id })}`);
       return true;
     }, false);
   }
@@ -332,7 +333,7 @@ export class BlackBoxCommands {
     }
     type Item = vscode.QuickPickItem & { entry?: BlackBoxEntrySummary };
     const items: Item[] = [
-      { label: ENTER_ID_LABEL, alwaysShow: true },
+      { label: enterIdLabel(), alwaysShow: true },
       ...recent.map((e) => ({
         label: entryLabel(e),
         description: [entryKind(e), e.step, formatAge(e.createdUtc)].filter(Boolean).join(', '),
@@ -340,14 +341,14 @@ export class BlackBoxCommands {
         entry: e,
       })),
     ];
-    const picked = await vscode.window.showQuickPick(items, { title: `Armada: ${title}`, placeHolder: 'Pick a recent failure, or enter an id', matchOnDescription: true, matchOnDetail: true });
+    const picked = await vscode.window.showQuickPick(items, { title: `Armada: ${title}`, placeHolder: t('Pick a recent failure, or enter an id'), matchOnDescription: true, matchOnDetail: true });
     if (!picked) return undefined;
     if (picked.entry) return picked.entry;
     const id = await vscode.window.showInputBox({
       title: `Armada: ${title}`,
-      prompt: 'Mission id (msn_...), voyage id (vyg_...) or black box entry id (bbx_...)',
+      prompt: t('Mission id (msn_...), voyage id (vyg_...) or black box entry id (bbx_...)'),
       ignoreFocusOut: true,
-      validateInput: (v) => (v.trim() ? undefined : 'Enter an id'),
+      validateInput: (v) => (v.trim() ? undefined : t('Enter an id')),
     });
     if (!id || !id.trim()) return undefined;
     return getEntryForAnyId(id);
@@ -378,8 +379,8 @@ export class BlackBoxCommands {
     } catch (err) {
       const message = describeError(err);
       if (needsConnection(err)) {
-        void vscode.window.showErrorMessage(`Armada: ${message}`, 'Connect').then((choice) => {
-          if (choice === 'Connect') void vscode.commands.executeCommand('armada.connect');
+        void vscode.window.showErrorMessage(`Armada: ${message}`, t('Connect')).then((choice) => {
+          if (choice === t('Connect')) void vscode.commands.executeCommand('armada.connect');
         });
       } else {
         void vscode.window.showErrorMessage(`Armada: ${message}`);
@@ -406,18 +407,18 @@ export function describePlan(path: BlackBoxRecoveryPath, dry: BlackBoxRecoveryRu
   if (dry.message) lines.push(dry.message, '');
   const steps = dry.plan ?? [];
   if (steps.length) {
-    lines.push('Will run:');
+    lines.push(t('Will run:'));
     steps.forEach((s, i) => {
       const args = s.action?.arguments && Object.keys(s.action.arguments).length ? ` ${JSON.stringify(s.action.arguments)}` : '';
       const call = s.action ? `${s.action.tool}${args}` : (s.mcpCommand ?? s.cliCommand ?? 'step');
-      lines.push(`${i + 1}. ${s.description ? `${s.description} (${call})` : call}${s.dataLossRisk ? ' [data loss risk]' : ''}`);
+      lines.push(`${i + 1}. ${s.description ? `${s.description} (${call})` : call}${s.dataLossRisk ? ` [${t('data loss risk')}]` : ''}`);
     });
   } else if (path.action) {
-    lines.push(`Will run: ${path.action.tool}${path.action.arguments ? ` ${JSON.stringify(path.action.arguments)}` : ''}`);
+    lines.push(tf('Will run: {{command}}', { command: `${path.action.tool}${path.action.arguments ? ` ${JSON.stringify(path.action.arguments)}` : ''}` }));
   }
   const outcome = path.expectedOutcome;
-  if (outcome) lines.push('', `Expected outcome: ${outcome}`);
-  if (dataLoss) lines.push('', 'WARNING: this path is marked dataLossRisk. You acknowledged that work can be lost.');
-  if (dry.confirmTokenExpiresUtc) lines.push('', `The confirmation expires at ${dry.confirmTokenExpiresUtc}.`);
+  if (outcome) lines.push('', tf('Expected outcome: {{outcome}}', { outcome }));
+  if (dataLoss) lines.push('', t('WARNING: this path can lose data. You acknowledged that work can be lost.'));
+  if (dry.confirmTokenExpiresUtc) lines.push('', tf('The confirmation expires at {{time}}.', { time: dry.confirmTokenExpiresUtc }));
   return lines.join('\n');
 }

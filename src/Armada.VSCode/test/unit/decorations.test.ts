@@ -24,7 +24,7 @@ describe('BlackBoxDecorationProvider', () => {
     const decoration = decorate(p, Uri.file(path.join(FOLDER, 'src', 'b.ts')));
     assert.ok(decoration);
     assert.strictEqual(decoration.badge, CONFLICT_BADGE);
-    assert.strictEqual(decoration.tooltip, 'conflicted in msn_x landing, 2026-10-28');
+    assert.strictEqual(decoration.tooltip, 'conflicted when msn_x landed, 2026-10-28');
     assert.strictEqual((decoration.color as unknown as ThemeColor).id, 'gitDecoration.conflictingResourceForeground');
     assert.strictEqual(decoration.propagate, false);
   });
@@ -32,7 +32,7 @@ describe('BlackBoxDecorationProvider', () => {
   it('mentions other open entries that also conflicted on the file', async () => {
     const p = await provider();
     const decoration = decorate(p, Uri.file(path.join(FOLDER, 'src', 'a.ts')));
-    assert.strictEqual(decoration?.tooltip, 'conflicted in msn_x landing, 2026-10-28 (and 1 more open entry)');
+    assert.strictEqual(decoration?.tooltip, 'conflicted when msn_x landed, 2026-10-28 (and 1 more open entry)');
   });
 
   it('decorates a hotspot directory', async () => {

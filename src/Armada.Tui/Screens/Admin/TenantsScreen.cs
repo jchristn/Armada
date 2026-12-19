@@ -241,7 +241,7 @@ namespace Armada.Tui.Screens.Admin
         /// <inheritdoc />
         protected override string JsonTitle(TenantMetadata row)
         {
-            return "Tenant: " + row.Name;
+            return Context.Loc.T("Tenant") + ": " + row.Name;
         }
 
         /// <inheritdoc />

@@ -31,10 +31,11 @@ namespace Armada.Tui.Screens.Build
         /// <summary>
         /// "Ln X, Col Y" for the caret.
         /// </summary>
+        /// <param name="loc">Localizer.</param>
         /// <returns>Position text.</returns>
-        public string Position()
+        public string Position(Services.ITextLocalizer loc)
         {
-            return "Ln " + (Editor.CaretRow + 1) + ", Col " + (Editor.CaretColumn + 1);
+            return loc.T("Ln {{line}}, Col {{column}}", Services.LocalizationArgs.Of("line", Editor.CaretRow + 1, "column", Editor.CaretColumn + 1));
         }
 
         /// <inheritdoc />

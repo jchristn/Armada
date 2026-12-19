@@ -366,7 +366,7 @@ namespace Armada.Tui.Screens.Admin
         /// <inheritdoc />
         protected override string JsonTitle(UserMaster row)
         {
-            return "User: " + row.Email;
+            return Context.Loc.T("User") + ": " + row.Email;
         }
 
         /// <inheritdoc />

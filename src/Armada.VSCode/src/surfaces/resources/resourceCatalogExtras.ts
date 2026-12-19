@@ -10,8 +10,10 @@ import * as vscode from 'vscode';
 import * as api from 'armada-ai-client';
 import { describeError } from '../../transport/errors';
 import type { WeathertopSettingsData } from 'armada-ai-client/types/models';
-import { t } from '../../i18n';
+import { t, tf } from '../../i18n';
 import { showForm } from '../ops/formPanel';
+import { humanize } from '../ops/presentation';
+import { pickValue } from '../../util/pickValue';
 import { pricingStatusRecord, testConnectionMessage, weathertopFormFields, weathertopFromForm } from '../ops/usageCost';
 import { listAll } from 'armada-ai-client/paging';
 import { pickCliPolicy } from './cliPolicyPicker';
@@ -48,7 +50,7 @@ export function resourceCatalogExtras(): ResourceSpec[] {
         {
           label: 'Queue for Landing',
           when: (r) => !!str(r, 'branchName') && ['WorkProduced', 'Complete', 'LandingFailed'].includes(str(r, 'status')),
-          confirm: (r) => `Queue ${str(r, 'branchName')} for landing through the merge queue?`,
+          confirm: (r) => tf('Queue {{branchName}} for landing through the merge queue?', { branchName: str(r, 'branchName') }),
           run: (r) => api.enqueueMerge({ missionId: id(r), vesselId: str(r, 'vesselId'), branchName: str(r, 'branchName') }),
         },
       ],
@@ -82,10 +84,10 @@ export function resourceCatalogExtras(): ResourceSpec[] {
           run: async (r) => {
             const recs = (asRecord(r.analysis).recommendations ?? asRecord(r.resilience).recommendations ?? []) as Array<{ id?: string; title?: string; summary?: string }>;
             if (!recs.length) {
-              void vscode.window.showInformationMessage('Armada: this entry has no recommendations.');
+              void vscode.window.showInformationMessage(`Armada: ${t('This entry has no recommendations.')}`);
               return undefined;
             }
-            const picked = await vscode.window.showQuickPick(recs.filter((x) => x.id).map((x) => ({ label: x.title ?? x.id ?? '', detail: x.summary, rec: x })), { title: 'Apply a recommendation' });
+            const picked = await vscode.window.showQuickPick(recs.filter((x) => x.id).map((x) => ({ label: x.title ?? x.id ?? '', detail: x.summary, rec: x })), { title: t('Apply a recommendation') });
             if (!picked?.rec.id) return undefined;
             return api.applyBlackBoxRecommendation(id(r), picked.rec.id);
           },
@@ -109,13 +111,13 @@ export function resourceCatalogExtras(): ResourceSpec[] {
     {
       key: 'fingerprint', label: 'Failure Fingerprint', plural: 'Failure Fingerprints', icon: 'symbol-key', view: 'activity', idKey: 'fingerprint',
       list: async () => rowsOf(await api.enumerateBlackBoxFingerprints({ maxResults: 200 } as never)).map((r) => ({ name: str(r, 'title') || str(r, 'summary') || str(r, 'fingerprint'), ...r })),
-      describe: (r) => join(`${String(r.count ?? r.entryCount ?? '')} entries`, str(r, 'failureKind')),
+      describe: (r) => join(tf('{{count}} entries', { count: String(r.count ?? r.entryCount ?? '') }), str(r, 'failureKind')),
       actions: [{ label: 'Show Trend', showResult: 'Fingerprint trend', run: (r) => api.getBlackBoxFingerprintTrend(str(r, 'fingerprint')) }],
       route: () => '/missions?tab=blackbox',
     },
     {
       key: 'recoveryStats', label: 'Recovery Statistics', plural: 'Recovery Statistics', icon: 'graph-line', view: 'activity',
-      list: async () => [{ id: 'recovery', name: 'Recovery Statistics', ...asRecord(await api.getBlackBoxRecoveryStats({})) }],
+      list: async () => [{ id: 'recovery', name: t('Recovery Statistics'), ...asRecord(await api.getBlackBoxRecoveryStats({})) }],
       route: () => '/missions?tab=blackbox',
     },
 
@@ -131,13 +133,13 @@ export function resourceCatalogExtras(): ResourceSpec[] {
     // System: storage hosts and black box retention.
     {
       key: 'storageHost', label: 'Storage Host', plural: 'Storage Hosts', icon: 'server-process', view: 'system',
-      list: async () => rowsOf(await listAll(api.listStorageHosts)).map((r, i) => ({ id: r.id ?? r.hostId ?? `host-${i}`, name: r.name ?? r.hostName ?? r.hostId ?? `Host ${i + 1}`, ...r })),
+      list: async () => rowsOf(await listAll(api.listStorageHosts)).map((r, i) => ({ id: r.id ?? r.hostId ?? `host-${i}`, name: r.name ?? r.hostName ?? r.hostId ?? tf('Host {{number}}', { number: i + 1 }), ...r })),
       describe: (r) => join(str(r, 'status'), str(r, 'kind')),
       route: () => '/server?tab=storage',
     },
     {
       key: 'retention', label: 'Black Box Retention', plural: 'Black Box Retention', icon: 'trash', view: 'system',
-      list: async () => [{ id: 'retention', name: 'Black Box Retention', ...asRecord(await api.getBlackBoxRetention()) }],
+      list: async () => [{ id: 'retention', name: t('Black Box Retention'), ...asRecord(await api.getBlackBoxRetention()) }],
       actions: [{ label: 'Backfill Missing Entries', confirm: () => 'Capture black box entries for past failures that have none?', showResult: 'Backfill', run: () => api.backfillBlackBox() }],
       route: () => '/server?tab=storage',
     },
@@ -164,7 +166,7 @@ function extendCatalogFirst(specs: ResourceSpec[]): void {
     createFields: [
       { key: 'name', label: 'Name', type: 'text', required: true },
       { key: 'description', label: 'Description', type: 'text' },
-      { key: 'kind', label: 'Kind', type: 'select', value: 'Command', options: ['Command', 'Mission'].map((v) => ({ value: v, label: v })) },
+      { key: 'kind', label: 'Kind', type: 'select', value: 'Command', options: ['Command', 'Mission'].map((v) => ({ value: v, label: humanize(v) })) },
       { key: 'commandText', label: 'Command', type: 'textarea', hint: 'For Command actions: what runs in each vessel.' },
       { key: 'promptTemplate', label: 'Mission brief', type: 'textarea', hint: 'For Mission actions: the brief each vessel\'s mission gets.' },
     ],
@@ -199,7 +201,7 @@ function extendCatalogFirst(specs: ResourceSpec[]): void {
       { key: 'apiKey', label: 'API key', type: 'text' },
     ],
     actions: [
-      { label: 'Evaluate (Quick)', confirm: (r) => `Run a quick evaluation of "${str(r, 'name')}"?`, run: (r) => api.evaluateModelEndpoint(id(r), 'Quick') },
+      { label: 'Evaluate (Quick)', confirm: (r) => tf('Run a quick evaluation of "{{name}}"?', { name: str(r, 'name') }), run: (r) => api.evaluateModelEndpoint(id(r), 'Quick') },
       { label: 'Duplicate', run: (r) => api.duplicateModelEndpoint(id(r), { name: `${str(r, 'name')} (copy)` }) },
     ],
   });
@@ -207,8 +209,8 @@ function extendCatalogFirst(specs: ResourceSpec[]): void {
     create: ({ targetId, ...rule }) => api.createCliPermissionRule({ ...rule, ...(targetId && rule.scope !== 'Global' ? { [`${String(rule.scope).toLowerCase()}Id`]: targetId } : {}) } as never),
     createFields: [
       { key: 'pattern', label: 'Pattern', type: 'text', required: true, placeholder: 'Bash(git status*)', hint: 'The tool call the rule matches, as the CLI permission requests show it.' },
-      { key: 'action', label: 'Action', type: 'select', value: 'Allow', options: ['Allow', 'Deny'].map((v) => ({ value: v, label: v })) },
-      { key: 'scope', label: 'Scope', type: 'select', value: 'Global', options: ['Global', 'Vessel', 'Captain', 'Employee'].map((v) => ({ value: v, label: v })) },
+      { key: 'action', label: 'Action', type: 'select', value: 'Allow', options: ['Allow', 'Deny'].map((v) => ({ value: v, label: humanize(v) })) },
+      { key: 'scope', label: 'Scope', type: 'select', value: 'Global', options: ['Global', 'Vessel', 'Captain', 'Employee'].map((v) => ({ value: v, label: humanize(v) })) },
       { key: 'targetId', label: 'Target id', type: 'text', hint: 'Id of the vessel, captain or employee the rule is for. Leave empty for Global.' },
       { key: 'description', label: 'Description', type: 'text' },
     ],
@@ -231,10 +233,10 @@ function extendCatalogFirst(specs: ResourceSpec[]): void {
       {
         label: 'Build Project Context with a Captain...',
         run: async (r) => {
-          const captainId = await vscode.window.showInputBox({ title: 'Build project context', prompt: 'Captain id (cpt_...) that reads the repository and writes its context', ignoreFocusOut: true });
+          const captainId = await vscode.window.showInputBox({ title: t('Build project context'), prompt: t('Captain id (cpt_...) that reads the repository and writes its context'), ignoreFocusOut: true });
           if (!captainId) return undefined;
           const result = await api.buildVesselContext(id(r), { captainId: captainId.trim() });
-          void vscode.window.showInformationMessage('Armada: building the project context; the vessel updates when the captain finishes.');
+          void vscode.window.showInformationMessage(`Armada: ${t('Building the project context; the vessel updates when the captain finishes.')}`);
           return result;
         },
       },
@@ -246,14 +248,14 @@ function extendCatalogFirst(specs: ResourceSpec[]): void {
       {
         label: 'Override a Criterion...',
         run: async (r) => {
-          const criterion = await vscode.window.showInputBox({ title: 'Override health', prompt: 'Criterion (for example Dependencies, TestInfra)', ignoreFocusOut: true });
+          const criterion = await vscode.window.showInputBox({ title: t('Override health'), prompt: t('Criterion (for example Dependencies, TestInfra)'), ignoreFocusOut: true });
           if (!criterion) return undefined;
-          const status = await vscode.window.showQuickPick(['Healthy', 'Warning', 'Critical', 'Unknown'], { title: `Status for ${criterion}` });
+          const status = await pickValue(['Healthy', 'Warning', 'Critical', 'Unknown'], { title: tf('Status for {{criterion}}', { criterion }) });
           if (!status) return undefined;
           return api.setVesselHealthOverride(str(r, 'vesselId'), criterion as never, status as never);
         },
       },
-      { label: 'Clear an Override...', run: async (r) => { const c = await vscode.window.showInputBox({ title: 'Clear override', prompt: 'Criterion', ignoreFocusOut: true }); return c ? api.deleteVesselHealthOverride(str(r, 'vesselId'), c as never) : undefined; } },
+      { label: 'Clear an Override...', run: async (r) => { const c = await vscode.window.showInputBox({ title: t('Clear override'), prompt: t('Criterion'), ignoreFocusOut: true }); return c ? api.deleteVesselHealthOverride(str(r, 'vesselId'), c as never) : undefined; } },
     ],
   });
   add('captain', {
@@ -273,11 +275,11 @@ function extendCatalogFirst(specs: ResourceSpec[]): void {
     actions: [{
       label: 'Import from GitHub...',
       run: async () => {
-        const kind = await vscode.window.showQuickPick(['Issue', 'PullRequest'], { title: 'Import a GitHub issue or pull request into the backlog' });
+        const kind = await pickValue(['Issue', 'PullRequest'], { title: t('Import a GitHub issue or pull request into the backlog') });
         if (!kind) return undefined;
-        const number = await vscode.window.showInputBox({ title: `GitHub ${kind} number`, ignoreFocusOut: true, validateInput: (v) => (/^\d+$/.test(v.trim()) ? undefined : 'A number') });
+        const number = await vscode.window.showInputBox({ title: t('GitHub issue or pull request number'), ignoreFocusOut: true, validateInput: (v) => (/^\d+$/.test(v.trim()) ? undefined : t('Enter a number')) });
         if (!number) return undefined;
-        const vesselId = await vscode.window.showInputBox({ title: 'Vessel id (vsl_...) whose repository has it', ignoreFocusOut: true });
+        const vesselId = await vscode.window.showInputBox({ title: t('Vessel id (vsl_...) whose repository has it'), ignoreFocusOut: true });
         if (!vesselId) return undefined;
         return api.importObjectiveFromGitHub({ vesselId: vesselId.trim(), sourceType: kind as never, number: Number(number) });
       },
@@ -292,7 +294,7 @@ function extendCatalogFirst(specs: ResourceSpec[]): void {
       {
         label: 'Reset Admiral...',
         run: async () => {
-          const typed = await vscode.window.showInputBox({ title: 'Reset the Admiral', prompt: 'This deletes the Admiral\'s data. Type RESET to confirm.', ignoreFocusOut: true });
+          const typed = await vscode.window.showInputBox({ title: t('Reset the Admiral'), prompt: t('This deletes the Admiral\'s data. Type RESET to confirm.'), ignoreFocusOut: true });
           if (typed !== 'RESET') return undefined;
           return api.resetServer();
         },
@@ -303,8 +305,8 @@ function extendCatalogFirst(specs: ResourceSpec[]): void {
     create: (d) => api.importCheckRun(d as never),
     createFields: [
       { key: 'vesselId', label: 'Vessel id', type: 'text', required: true, placeholder: 'vsl_...' },
-      { key: 'type', label: 'Type', type: 'select', value: 'UnitTest', options: CHECK_TYPES.map((v) => ({ value: v, label: v })) },
-      { key: 'status', label: 'Status', type: 'select', value: 'Passed', options: ['Pending', 'Running', 'Passed', 'Failed', 'Canceled'].map((v) => ({ value: v, label: v })) },
+      { key: 'type', label: 'Type', type: 'select', value: 'UnitTest', options: CHECK_TYPES.map((v) => ({ value: v, label: humanize(v) })) },
+      { key: 'status', label: 'Status', type: 'select', value: 'Passed', options: ['Pending', 'Running', 'Passed', 'Failed', 'Canceled'].map((v) => ({ value: v, label: humanize(v) })) },
       { key: 'label', label: 'Label', type: 'text' },
       { key: 'externalUrl', label: 'External URL', type: 'text', hint: 'Where the run lives (a CI job, for example).' },
       { key: 'branchName', label: 'Branch', type: 'text' },
@@ -330,18 +332,18 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
     actions: [
       { label: 'Retry Landing', when: (r) => str(r, 'status') === 'LandingFailed', run: (r) => api.retryMissionLanding(id(r)) },
       { label: 'Preview Captain Selection', showResult: 'Captain selection preview', run: (r) => api.previewCaptainSelection(id(r)) },
-      { label: 'Purge Mission', confirm: (r) => `Purge "${str(r, 'title')}"? Its record, logs and dock are deleted for good.`, run: (r) => api.purgeMission(id(r)) },
+      { label: 'Purge Mission', confirm: (r) => tf('Purge "{{title}}"? Its record, logs and dock are deleted for good.', { title: str(r, 'title') }), run: (r) => api.purgeMission(id(r)) },
     ],
   });
-  add('voyage', { actions: [{ label: 'Purge Voyage', confirm: (r) => `Purge the voyage "${str(r, 'title')}" and its missions for good?`, run: (r) => api.purgeVoyage(id(r)) }] });
+  add('voyage', { actions: [{ label: 'Purge Voyage', confirm: (r) => tf('Purge the voyage "{{title}}" and its missions for good?', { title: str(r, 'title') }), run: (r) => api.purgeVoyage(id(r)) }] });
   add('captain', {
     actions: [
-      { label: 'Recall', when: (r) => str(r, 'state') !== 'Idle', confirm: (r) => `Recall "${str(r, 'name')}"? Its process stops and it returns to Idle.`, run: (r) => api.recallCaptain(id(r)) },
+      { label: 'Recall', when: (r) => str(r, 'state') !== 'Idle', confirm: (r) => tf('Recall "{{name}}"? Its process stops and it returns to Idle.', { name: str(r, 'name') }), run: (r) => api.recallCaptain(id(r)) },
       { label: 'Release from Quarantine', when: (r) => str(r, 'state') === 'Quarantined', run: (r) => api.unquarantineCaptain(id(r)) },
       {
         label: 'Send Signal...',
         run: async (r) => {
-          const payload = await ask(`Signal ${str(r, 'name')}`, 'Message for the captain');
+          const payload = await ask(tf('Signal {{name}}', { name: str(r, 'name') }), t('Message for the captain'));
           return payload ? api.sendSignal({ toCaptainId: id(r), type: 'Mail', payload }) : undefined;
         },
       },
@@ -355,10 +357,10 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
       {
         label: 'Chat with Captain...',
         run: async (r) => {
-          const message = await ask(`Chat with ${str(r, 'name')}`, 'One question for the captain (it runs its CLI once to answer)');
+          const message = await ask(tf('Chat with {{name}}', { name: str(r, 'name') }), t('One question for the captain (it runs its CLI once to answer)'));
           if (!message) return undefined;
-          const reply = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Armada: ${str(r, 'name')} is answering...` }, () => api.chatWithCaptain(id(r), { message, history: [] }));
-          await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({ language: 'markdown', content: `**You:** ${message}\n\n**${str(r, 'name')}${reply.model ? ` (${reply.model})` : ''}:**\n\n${reply.success ? reply.reply : `Error: ${reply.error ?? 'no reply'}`}` }), { preview: false });
+          const reply = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Armada: ${tf('{{name}} is answering...', { name: str(r, 'name') })}` }, () => api.chatWithCaptain(id(r), { message, history: [] }));
+          await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({ language: 'markdown', content: `**${t('You')}:** ${message}\n\n**${str(r, 'name')}${reply.model ? ` (${reply.model})` : ''}:**\n\n${reply.success ? reply.reply : tf('Error: {{message}}', { message: reply.error ?? t('no reply') })}` }), { preview: false });
           return reply;
         },
       },
@@ -375,18 +377,18 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
       {
         label: 'Push a Branch...',
         run: async (r) => {
-          const branch = await ask(`Push a branch of ${str(r, 'name')}`, 'Branch to push to the remote');
+          const branch = await ask(tf('Push a branch of {{name}}', { name: str(r, 'name') }), t('Branch to push to the remote'));
           return branch ? api.pushVesselBranch(id(r), branch) : undefined;
         },
       },
       {
         label: 'Merge a Branch...',
         run: async (r) => {
-          const source = await ask(`Merge into ${str(r, 'name')}`, 'Source branch');
+          const source = await ask(tf('Merge into {{name}}', { name: str(r, 'name') }), t('Source branch'));
           if (!source) return undefined;
-          const target = await ask(`Merge ${source}`, 'Target branch', str(r, 'defaultBranch') || 'main');
+          const target = await ask(tf('Merge {{source}}', { source }), t('Target branch'), str(r, 'defaultBranch') || 'main');
           if (!target) return undefined;
-          const push = (await vscode.window.showQuickPick(['Merge and push', 'Merge only'], { title: `Merge ${source} into ${target}` })) === 'Merge and push';
+          const push = (await vscode.window.showQuickPick([t('Merge and push'), t('Merge only')], { title: tf('Merge {{source}} into {{target}}', { source, target }) })) === t('Merge and push');
           return api.mergeVesselBranch(id(r), source, target, push);
         },
       },
@@ -396,12 +398,12 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
           const inventory = await api.listVesselCleanupResources(id(r), { maxResults: 500 });
           const rows = rowsOf(inventory);
           if (!rows.length) {
-            void vscode.window.showInformationMessage('Armada: nothing to clean up.');
+            void vscode.window.showInformationMessage(`Armada: ${t('Nothing to clean up.')}`);
             return undefined;
           }
-          const picked = await vscode.window.showQuickPick(rows.map((x) => ({ label: str(x, 'name') || str(x, 'key'), description: str(x, 'kind') || str(x, 'type'), detail: str(x, 'reason') || str(x, 'disposition'), key: str(x, 'key') })), { title: 'Clean up these', canPickMany: true });
+          const picked = await vscode.window.showQuickPick(rows.map((x) => ({ label: str(x, 'name') || str(x, 'key'), description: str(x, 'kind') || str(x, 'type'), detail: str(x, 'reason') || str(x, 'disposition'), key: str(x, 'key') })), { title: t('Clean up these'), canPickMany: true });
           if (!picked?.length) return undefined;
-          if ((await vscode.window.showWarningMessage(`Clean up ${picked.length} resources of ${str(r, 'name')}?`, { modal: true }, 'Clean Up')) !== 'Clean Up') return undefined;
+          if ((await vscode.window.showWarningMessage(tf('Clean up {{count}} resources of {{name}}?', { count: picked.length, name: str(r, 'name') }), { modal: true }, t('Clean Up'))) !== t('Clean Up')) return undefined;
           return api.runVesselCleanup(id(r), picked.map((x) => x.key));
         },
         showResult: 'Cleanup',
@@ -409,9 +411,9 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
       {
         label: 'Run a Check...',
         run: async (r) => {
-          const type = await vscode.window.showQuickPick(CHECK_TYPES, { title: `Run a check on ${str(r, 'name')}` });
+          const type = await pickValue(CHECK_TYPES, { title: tf('Run a check on {{name}}', { name: str(r, 'name') }) });
           if (!type) return undefined;
-          return vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Armada: running ${type}...` }, () => api.runCheck({ vesselId: id(r), type: type as never }));
+          return vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Armada: ${tf('Running {{name}}...', { name: humanize(type) })}` }, () => api.runCheck({ vesselId: id(r), type: type as never }));
         },
         showResult: 'Check run',
       },
@@ -427,9 +429,9 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
       label: 'Run a Command on Vessels...',
       when: () => true,
       run: async () => {
-        const command = await ask('Run a command across vessels', 'Shell command for each vessel\'s checkout');
+        const command = await ask(t('Run a command across vessels'), t('Shell command for each vessel\'s checkout'));
         if (!command) return undefined;
-        const vesselIds = await vscode.commands.executeCommand<string[] | undefined>('armada.pickVessels', 'Run on');
+        const vesselIds = await vscode.commands.executeCommand<string[] | undefined>('armada.pickVessels', t('Run on'));
         if (!vesselIds?.length) return undefined;
         return api.runAdHocFleetAction({ VesselIds: vesselIds, Definition: { Name: command.slice(0, 60), Kind: 'Command' as never, CommandText: command } as never });
       },
@@ -447,10 +449,10 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
       run: async (r) => {
         const jobs = rowsOf(await api.listHarborJobs(id(r), { openOnly: true, maxResults: 200 }));
         if (!jobs.length) {
-          void vscode.window.showInformationMessage('Armada: this Harbor has no running jobs.');
+          void vscode.window.showInformationMessage(`Armada: ${t('This Harbor has no running jobs.')}`);
           return undefined;
         }
-        const picked = await vscode.window.showQuickPick(jobs.map((j) => ({ label: str(j, 'kind') || str(j, 'jobId') || id(j), description: str(j, 'status'), detail: str(j, 'missionId') || str(j, 'description'), jobId: str(j, 'jobId') || id(j) })), { title: 'Stop which job?' });
+        const picked = await vscode.window.showQuickPick(jobs.map((j) => ({ label: str(j, 'kind') || str(j, 'jobId') || id(j), description: str(j, 'status'), detail: str(j, 'missionId') || str(j, 'description'), jobId: str(j, 'jobId') || id(j) })), { title: t('Stop which job?') });
         if (!picked) return undefined;
         return api.stopHarborJob(id(r), picked.jobId);
       },
@@ -463,7 +465,7 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
         run: async (r) => {
           const detail = asRecord(await api.getBatteryPack(id(r)));
           const files = ((detail.files ?? []) as Array<{ path?: string } | string>).map((f) => (typeof f === 'string' ? f : f.path ?? '')).filter(Boolean);
-          const path = files.length ? await vscode.window.showQuickPick(files, { title: 'Open which file?' }) : await ask('Open a pack file', 'Path inside the pack');
+          const path = files.length ? await vscode.window.showQuickPick(files, { title: t('Open which file?') }) : await ask(t('Open a pack file'), t('Path inside the pack'));
           if (!path) return undefined;
           const file = await api.readBatteryPackFile(id(r), path);
           await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({ content: String((file as unknown as { content?: string }).content ?? '') }), { preview: false });
@@ -473,9 +475,9 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
       {
         label: 'Delete a File...',
         run: async (r) => {
-          const path = await ask('Delete a pack file', 'Path inside the pack');
+          const path = await ask(t('Delete a pack file'), t('Path inside the pack'));
           if (!path) return undefined;
-          if ((await vscode.window.showWarningMessage(`Delete ${path} from the pack?`, { modal: true }, 'Delete')) !== 'Delete') return undefined;
+          if ((await vscode.window.showWarningMessage(tf('Delete {{path}} from the pack?', { path }), { modal: true }, t('Delete'))) !== t('Delete')) return undefined;
           return api.deleteBatteryPackFile(id(r), path);
         },
       },
@@ -490,7 +492,7 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
         label: 'Read a Captured Object...',
         run: async (r) => {
           const objects = rowsOf(await api.listBlackBoxObjects(id(r), { maxResults: 200 }));
-          const picked = await vscode.window.showQuickPick(objects.map((o) => ({ label: str(o, 'name'), description: `${String(o.sizeBytes ?? '')} bytes`, name: str(o, 'name') })), { title: 'Read which object?' });
+          const picked = await vscode.window.showQuickPick(objects.map((o) => ({ label: str(o, 'name'), description: tf('{{count}} bytes', { count: String(o.sizeBytes ?? '') }), name: str(o, 'name') })), { title: t('Read which object?') });
           if (!picked) return undefined;
           const read = await api.readBlackBoxObject(id(r), picked.name);
           await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({ content: String((read as unknown as { content?: string; text?: string }).content ?? (read as unknown as { text?: string }).text ?? '') }), { preview: false });
@@ -506,9 +508,9 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
       {
         label: 'Purge Entries...',
         run: async () => {
-          const days = await ask('Purge black box entries', 'Delete unpinned entries older than this many days', '180');
+          const days = await ask(t('Purge black box entries'), t('Delete unpinned entries older than this many days'), '180');
           if (!days || !/^\d+$/.test(days)) return undefined;
-          if ((await vscode.window.showWarningMessage(`Delete every unpinned black box entry older than ${days} days?`, { modal: true }, 'Purge')) !== 'Purge') return undefined;
+          if ((await vscode.window.showWarningMessage(tf('Delete every unpinned black box entry older than {{days}} days?', { days }), { modal: true }, t('Purge'))) !== t('Purge')) return undefined;
           return api.purgeBlackBox({ olderThanDays: Number(days) } as never);
         },
         showResult: 'Purge',
@@ -522,9 +524,9 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
       {
         label: 'Migrate Black Box Storage...',
         run: async () => {
-          const target = await ask('Migrate black box storage', 'Target storage id (from the storage targets listed on this page)');
+          const target = await ask(t('Migrate black box storage'), t('Target storage id (from the storage targets listed on this page)'));
           if (!target) return undefined;
-          if ((await vscode.window.showWarningMessage(`Move black box storage to ${target}?`, { modal: true }, 'Migrate')) !== 'Migrate') return undefined;
+          if ((await vscode.window.showWarningMessage(tf('Move black box storage to {{target}}?', { target }), { modal: true }, t('Migrate'))) !== t('Migrate')) return undefined;
           return api.migrateBlackBoxStorage({ id: target } as never);
         },
         showResult: 'Migration',
@@ -532,7 +534,7 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
       {
         label: 'Show Migration Status...',
         run: async (r) => {
-          const migration = str(r, 'activeMigrationId') || (await ask('Migration status', 'Migration id'));
+          const migration = str(r, 'activeMigrationId') || (await ask(t('Migration status'), t('Migration id')));
           return migration ? api.getBlackBoxStorageMigration(migration) : undefined;
         },
         showResult: 'Migration',
@@ -607,7 +609,7 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
       label: 'Edit Project Context...',
       run: async (r) => {
         const saved = await showForm<boolean>({
-          title: `Project context: ${str(r, 'name')}`,
+          title: tf('Project context: {{name}}', { name: str(r, 'name') }),
           intro: 'Captains read this with every mission on the vessel.',
           submitLabel: 'Save',
           fields: [
@@ -638,7 +640,7 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
         run: async (r) => {
           const detail = asRecord(await api.getBatteryPack(id(r)));
           const current = str(detail, 'manifestJson') || JSON.stringify(detail.manifest ?? {}, null, 2);
-          return showForm<boolean>({ title: `Manifest: ${str(r, 'name') || id(r)}`, submitLabel: 'Save', fields: [{ key: 'manifest', label: 'Manifest (JSON)', type: 'textarea', value: current, required: true }] }, async (values) => {
+          return showForm<boolean>({ title: tf('Manifest: {{name}}', { name: str(r, 'name') || id(r) }), submitLabel: 'Save', fields: [{ key: 'manifest', label: 'Manifest (JSON)', type: 'textarea', value: current, required: true }] }, async (values) => {
             try {
               JSON.parse(values.manifest);
               await api.updateBatteryPackManifest(id(r), values.manifest);
@@ -652,9 +654,9 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
       {
         label: 'Write a File...',
         run: async (r) => {
-          const path = await ask('Write a pack file', 'Path inside the pack (created or replaced)');
+          const path = await ask(t('Write a pack file'), t('Path inside the pack (created or replaced)'));
           if (!path) return undefined;
-          return showForm<boolean>({ title: `${path} in ${str(r, 'name') || id(r)}`, submitLabel: 'Save', fields: [{ key: 'content', label: 'Content', type: 'textarea', required: true }] }, async (values) => {
+          return showForm<boolean>({ title: `${str(r, 'name') || id(r)}: ${path}`, submitLabel: 'Save', fields: [{ key: 'content', label: 'Content', type: 'textarea', required: true }] }, async (values) => {
             try {
               await api.writeBatteryPackFile(id(r), path, values.content);
               return { result: true };
@@ -671,7 +673,7 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
       label: 'Show a Target\'s Output...',
       run: async (r) => {
         const targets = rowsOf(await api.enumerateFleetActionRunTargets(id(r), { maxResults: 500 }));
-        const picked = await vscode.window.showQuickPick(targets.map((t) => ({ label: str(t, 'vesselName') || str(t, 'vesselId'), description: str(t, 'status'), targetId: id(t) })), { title: 'Which vessel?' });
+        const picked = await vscode.window.showQuickPick(targets.map((t) => ({ label: str(t, 'vesselName') || str(t, 'vesselId'), description: str(t, 'status'), targetId: id(t) })), { title: t('Which vessel?') });
         return picked ? api.getFleetActionRunTarget(id(r), picked.targetId) : undefined;
       },
       showResult: 'Run target',
@@ -694,10 +696,10 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
         label: 'Authorize Selection Recovery...',
         run: async (r) => {
           const summary = asRecord(await api.getCaptainSelection(id(r)));
-          const reason = await ask('Authorize captain selection recovery', 'Why this mission may use a fallback captain or a reserved account');
+          const reason = await ask(t('Authorize captain selection recovery'), t('Why this mission may use a fallback captain or a reserved account'));
           if (!reason) return undefined;
-          const allowFallback = (await vscode.window.showQuickPick(['Allow a fallback captain', 'Do not allow a fallback'], { title: 'Fallback' })) === 'Allow a fallback captain';
-          const reserveException = (await vscode.window.showQuickPick(['Allow using reserved capacity', 'Keep the reserve'], { title: 'Reserve' })) === 'Allow using reserved capacity';
+          const allowFallback = (await vscode.window.showQuickPick([t('Allow a fallback captain'), t('Do not allow a fallback')], { title: t('Fallback') })) === t('Allow a fallback captain');
+          const reserveException = (await vscode.window.showQuickPick([t('Allow using reserved capacity'), t('Keep the reserve')], { title: t('Reserve') })) === t('Allow using reserved capacity');
           return api.authorizeCaptainSelectionRecovery(id(r), { expectedRevision: Number(summary.revision ?? summary.selectionRevision ?? 0), allowFallback, reserveException, reason });
         },
         showResult: 'Selection recovery',
@@ -713,7 +715,7 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
       {
         label: 'Sort into Fleets with a Captain...',
         run: async (r) => {
-          const captainId = await ask('Sort imported vessels into fleets', 'Captain id (cpt_...) that proposes the fleets');
+          const captainId = await ask(t('Sort imported vessels into fleets'), t('Captain id (cpt_...) that proposes the fleets'));
           if (!captainId) return undefined;
           const prompt = asRecord(await api.getFleetCategorizationDefaultPrompt());
           return api.categorizeVesselImport(id(r), { Enabled: true, CaptainId: captainId, Prompt: str(prompt, 'prompt') || null, ApplyAutomatically: false });
@@ -727,7 +729,7 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
           const batch = asRecord(await api.getVesselImportBatch(id(r)));
           const recommendations = (asRecord(batch.batch).fleetRecommendations ?? batch.fleetRecommendations ?? []) as Array<{ name?: string; description?: string; vesselIds?: string[] }>;
           if (!recommendations.length) {
-            void vscode.window.showInformationMessage('Armada: this batch has no fleet recommendations yet; sort it first.');
+            void vscode.window.showInformationMessage(`Armada: ${t('This batch has no fleet recommendations yet; sort it first.')}`);
             return undefined;
           }
           return api.applyFleetRecommendations(id(r), { Fleets: recommendations.map((x) => ({ Name: x.name ?? 'Fleet', Description: x.description ?? null, VesselIds: x.vesselIds ?? [] })) });

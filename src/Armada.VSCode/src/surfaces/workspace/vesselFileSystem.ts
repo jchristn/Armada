@@ -10,6 +10,7 @@ import * as api from 'armada-ai-client';
 import type { WorkspaceTreeEntry } from 'armada-ai-client/types/models';
 import { ApiError } from 'armada-ai-client';
 import { describeError } from '../../transport/errors';
+import { t, tf } from '../../i18n';
 
 /** URI scheme of vessel workspaces. */
 export const VESSEL_SCHEME = 'armada-vessel';
@@ -67,8 +68,8 @@ export class VesselFileSystem implements vscode.FileSystemProvider {
   public async readFile(uri: vscode.Uri): Promise<Uint8Array> {
     const { vesselId, path } = vesselPath(uri);
     const file = await this.call(uri, () => api.getWorkspaceFile(vesselId, path));
-    if (file.isBinary) throw vscode.FileSystemError.Unavailable(`${path} is a binary file; the Armada workspace serves text files only.`);
-    if (file.previewTruncated || file.isLarge) throw vscode.FileSystemError.Unavailable(`${path} is too large to open from the Armada workspace.`);
+    if (file.isBinary) throw vscode.FileSystemError.Unavailable(tf('{{path}} is a binary file; the Armada workspace serves text files only.', { path }));
+    if (file.previewTruncated || file.isLarge) throw vscode.FileSystemError.Unavailable(tf('{{path}} is too large to open from the Armada workspace.', { path }));
     this._Hashes.set(uri.toString(), file.contentHash);
     return new TextEncoder().encode(file.content);
   }
@@ -106,7 +107,7 @@ export class VesselFileSystem implements vscode.FileSystemProvider {
   public async rename(oldUri: vscode.Uri, newUri: vscode.Uri): Promise<void> {
     const from = vesselPath(oldUri);
     const to = vesselPath(newUri);
-    if (from.vesselId !== to.vesselId) throw vscode.FileSystemError.NoPermissions('Files move only within one vessel.');
+    if (from.vesselId !== to.vesselId) throw vscode.FileSystemError.NoPermissions(t('Files move only within one vessel.'));
     await this.call(oldUri, () => api.renameWorkspaceEntry(from.vesselId, { path: from.path, newPath: to.path }));
     this.invalidate(from.vesselId, from.path);
     this.invalidate(to.vesselId, to.path);
@@ -134,7 +135,7 @@ export class VesselFileSystem implements vscode.FileSystemProvider {
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) throw vscode.FileSystemError.FileNotFound(uri);
       if (err instanceof ApiError && (err.status === 401 || err.status === 403)) throw vscode.FileSystemError.NoPermissions(describeError(err));
-      if (err instanceof ApiError && err.status === 409) throw vscode.FileSystemError.Unavailable(`${describeError(err)} (the file changed on the server; reopen it to see the latest)`);
+      if (err instanceof ApiError && err.status === 409) throw vscode.FileSystemError.Unavailable(tf('{{error}} (the file changed on the server; reopen it to see the latest)', { error: describeError(err) }));
       throw vscode.FileSystemError.Unavailable(describeError(err));
     }
   }
@@ -160,12 +161,12 @@ export function registerVesselWorkspace(getVesselName: (vesselId: string) => str
     if (arg && typeof arg === 'object' && 'record' in arg) return String((arg as { record: { id?: unknown } }).record.id ?? '');
     const folder = vscode.workspace.workspaceFolders?.find((f) => f.uri.scheme === VESSEL_SCHEME);
     if (folder) return folder.uri.authority;
-    void vscode.window.showInformationMessage(`Armada: ${title} works on a vessel; run it from a vessel in the Fleet view.`);
+    void vscode.window.showInformationMessage(`Armada: ${tf('{{title}} works on a vessel; run it from a vessel in the Fleet view.', { title })}`);
     return undefined;
   };
 
   register('armada.vessel.openWorkspace', async (arg) => {
-    const vesselId = await vesselIdOf(arg, 'Open Vessel Workspace');
+    const vesselId = await vesselIdOf(arg, t('Open Vessel Workspace'));
     if (!vesselId) return;
     const uri = vesselUri(vesselId);
     if (vscode.workspace.workspaceFolders?.some((f) => f.uri.toString() === uri.toString())) {
@@ -176,17 +177,17 @@ export function registerVesselWorkspace(getVesselName: (vesselId: string) => str
     await vscode.commands.executeCommand('workbench.view.explorer');
   });
   register('armada.vessel.search', async (arg) => {
-    const vesselId = await vesselIdOf(arg, 'Search Vessel');
+    const vesselId = await vesselIdOf(arg, t('Search Vessel'));
     if (!vesselId) return;
-    const query = await vscode.window.showInputBox({ title: `Search ${getVesselName(vesselId)}`, prompt: 'Text to find in the vessel\'s files', ignoreFocusOut: true });
+    const query = await vscode.window.showInputBox({ title: tf('Search {{name}}', { name: getVesselName(vesselId) }), prompt: t('Text to find in the vessel\'s files'), ignoreFocusOut: true });
     if (!query) return;
     const result = await api.searchWorkspace(vesselId, query, 200);
     const matches = result.matches ?? [];
     if (!matches.length) {
-      void vscode.window.showInformationMessage(`Armada: no matches for "${query}".`);
+      void vscode.window.showInformationMessage(`Armada: ${tf('No matches for "{{query}}".', { query })}`);
       return;
     }
-    const picked = await vscode.window.showQuickPick(matches.map((m) => ({ label: m.path, description: `line ${m.lineNumber}`, detail: m.preview.trim(), match: m })), { title: `${result.totalMatches} matches for "${query}"${result.truncated ? ' (first 200)' : ''}`, matchOnDetail: true });
+    const picked = await vscode.window.showQuickPick(matches.map((m) => ({ label: m.path, description: tf('line {{number}}', { number: m.lineNumber }), detail: m.preview.trim(), match: m })), { title: tf(result.truncated ? '{{count}} matches for "{{query}}" (first 200)' : '{{count}} matches for "{{query}}"', { count: result.totalMatches, query }), matchOnDetail: true });
     if (!picked) return;
     const editor = await vscode.window.showTextDocument(vesselUri(vesselId, picked.match.path), { preview: true });
     if (picked.match.lineNumber) {
@@ -196,26 +197,26 @@ export function registerVesselWorkspace(getVesselName: (vesselId: string) => str
     }
   });
   register('armada.vessel.exec', async (arg) => {
-    const vesselId = await vesselIdOf(arg, 'Run Command in Vessel');
+    const vesselId = await vesselIdOf(arg, t('Run Command in Vessel'));
     if (!vesselId) return;
-    const command = await vscode.window.showInputBox({ title: `Run a command in ${getVesselName(vesselId)}`, prompt: 'Runs in the vessel\'s checkout on the machine that holds it', placeHolder: 'git log --oneline -5', ignoreFocusOut: true });
+    const command = await vscode.window.showInputBox({ title: tf('Run a command in {{name}}', { name: getVesselName(vesselId) }), prompt: t('Runs in the vessel\'s checkout on the machine that holds it'), placeHolder: 'git log --oneline -5', ignoreFocusOut: true });
     if (!command) return;
-    const result = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Armada: running "${command}"...` }, () => api.execWorkspaceCommand(vesselId, command, 120));
-    const text = [`$ ${result.command}`, `# in ${result.workingDirectory}, exit code ${result.exitCode}${result.timedOut ? ' (timed out)' : ''}`, '', result.stdout, result.stderr ? `\n# stderr\n${result.stderr}` : ''].join('\n');
+    const result = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Armada: ${tf('Running "{{command}}"...', { command })}` }, () => api.execWorkspaceCommand(vesselId, command, 120));
+    const text = [`$ ${result.command}`, `# ${tf('in {{path}}, exit code {{code}}', { path: result.workingDirectory, code: result.exitCode })}${result.timedOut ? ` (${t('timed out')})` : ''}`, '', result.stdout, result.stderr ? `\n# stderr\n${result.stderr}` : ''].join('\n');
     await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({ language: 'shellscript', content: text }), { preview: false });
   });
   register('armada.vessel.changes', async (arg) => {
-    const vesselId = await vesselIdOf(arg, 'Show Vessel Changes');
+    const vesselId = await vesselIdOf(arg, t('Show Vessel Changes'));
     if (!vesselId) return;
     const diff = await api.getWorkspaceDiff(vesselId);
-    const text = diff.diff || (diff.error ? `# ${diff.error}` : '# The vessel\'s checkout has no uncommitted changes.');
+    const text = diff.diff || (diff.error ? `# ${diff.error}` : `# ${t('The vessel\'s checkout has no uncommitted changes.')}`);
     await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({ language: 'diff', content: text }), { preview: false });
   });
   register('armada.vessel.openTerminal', async (arg) => {
-    const vesselId = await vesselIdOf(arg, 'Open Terminal on Host');
+    const vesselId = await vesselIdOf(arg, t('Open Terminal on Host'));
     if (!vesselId) return;
     await api.openWorkspaceTerminal(vesselId);
-    void vscode.window.showInformationMessage(`Armada: opened a terminal at ${getVesselName(vesselId)} on the machine that holds it.`);
+    void vscode.window.showInformationMessage(`Armada: ${tf('Opened a terminal at {{name}} on the machine that holds it.', { name: getVesselName(vesselId) })}`);
   });
   return disposables;
 }

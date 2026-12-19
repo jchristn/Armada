@@ -46,7 +46,7 @@ const asRecord = (value: unknown): ResourceRecord => (value && typeof value === 
 const join = (...parts: Array<string | false | null | undefined>): string => parts.filter(Boolean).join(' · ');
 
 async function comment(title: string): Promise<string | undefined> {
-  return vscode.window.showInputBox({ title, prompt: 'Comment (optional)', ignoreFocusOut: true });
+  return vscode.window.showInputBox({ title, prompt: t('Comment (optional)'), ignoreFocusOut: true });
 }
 
 const L = {
@@ -232,10 +232,10 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       ],
       actions: [{
         label: 'Evaluate (Quick)',
-        confirm: (r) => `Run a quick evaluation of "${str(r, 'name')}"? It sends a few probe prompts to the model.`,
+        confirm: (r) => tf('Run a quick evaluation of "{{name}}"? It sends a few probe prompts to the model.', { name: str(r, 'name') }),
         run: async (r) => {
           const run = await api.evaluateCaptain(id(r), 'Quick');
-          void vscode.window.showInformationMessage(`Armada: evaluation of "${str(r, 'name')}" started (see Activity, Evaluations).`);
+          void vscode.window.showInformationMessage(`Armada: ${tf('Evaluation of "{{name}}" started (see Activity, Evaluations).', { name: str(r, 'name') })}`);
           return run;
         },
       }],
@@ -391,7 +391,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
           label: 'Plan in a Conversation...',
           run: async (r) => {
             const linked = Array.isArray(r.vesselIds) ? (r.vesselIds as unknown[]).filter((v): v is string => typeof v === 'string') : [];
-            const vesselId = linked[0] ?? (await deps.pickVessel('Plan on vessel'));
+            const vesselId = linked[0] ?? (await deps.pickVessel(t('Plan on vessel')));
             if (!vesselId) return undefined;
             await deps.openPlanningConversation({ title: `${str(r, 'title')} Planning`, vesselId, objectiveId: id(r), prompt: planningPrompt(r) });
             return undefined;
@@ -409,14 +409,14 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       update: (i, d) => api.updateFleetAction(i, d as never),
       remove: (i) => api.deleteFleetAction(i),
       readOnly: ['isBuiltIn', 'builtInKey'],
-      describe: (r) => join(str(r, 'kind'), r.isBuiltIn ? 'built in' : ''),
+      describe: (r) => join(str(r, 'kind'), r.isBuiltIn ? t('built in') : ''),
       actions: [{
         label: 'Run on Vessels...',
         run: async (r) => {
-          const vesselIds = await deps.pickVessels(`Run "${str(r, 'name')}" on`);
+          const vesselIds = await deps.pickVessels(tf('Run "{{name}}" on', { name: str(r, 'name') }));
           if (!vesselIds?.length) return undefined;
           const result = await api.runFleetAction(id(r), { VesselIds: vesselIds });
-          void vscode.window.showInformationMessage(`Armada: started "${str(r, 'name')}" on ${vesselIds.length} ${vesselIds.length === 1 ? 'vessel' : 'vessels'}.`);
+          void vscode.window.showInformationMessage(`Armada: ${tf('{count, plural, one {Started "{{name}}" on # vessel.} other {Started "{{name}}" on # vessels.}}', { name: str(r, 'name'), count: vesselIds.length })}`);
           return result;
         },
       }],
@@ -460,10 +460,10 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       remove: (i) => api.deleteDeployment(i),
       describe: (r) => join(str(r, 'status'), str(r, 'environmentName')),
       actions: [
-        { label: 'Approve', when: (r) => /pending|approval/i.test(str(r, 'status')), run: async (r) => { const c = await comment('Approve deployment'); return c === undefined ? undefined : api.approveDeployment(id(r), c || null); } },
-        { label: 'Deny', when: (r) => /pending|approval/i.test(str(r, 'status')), run: async (r) => { const c = await comment('Deny deployment'); return c === undefined ? undefined : api.denyDeployment(id(r), c || null); } },
+        { label: 'Approve', when: (r) => /pending|approval/i.test(str(r, 'status')), run: async (r) => { const c = await comment(t('Approve deployment')); return c === undefined ? undefined : api.approveDeployment(id(r), c || null); } },
+        { label: 'Deny', when: (r) => /pending|approval/i.test(str(r, 'status')), run: async (r) => { const c = await comment(t('Deny deployment')); return c === undefined ? undefined : api.denyDeployment(id(r), c || null); } },
         { label: 'Verify', run: (r) => api.verifyDeployment(id(r)) },
-        { label: 'Roll Back', confirm: (r) => `Roll back "${str(r, 'title') || id(r)}"?`, run: (r) => api.rollbackDeployment(id(r)) },
+        { label: 'Roll Back', confirm: (r) => tf('Roll back "{{title}}"?', { title: str(r, 'title') || id(r) }), run: (r) => api.rollbackDeployment(id(r)) },
       ],
       route: (r) => `/deployments/${id(r)}`,
     },
@@ -474,7 +474,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       create: (d) => api.createEnvironment(d as never),
       update: (i, d) => api.updateEnvironment(i, d as never),
       remove: (i) => api.deleteEnvironment(i),
-      describe: (r) => join(str(r, 'kind'), r.isDefault ? 'default' : '', r.requiresApproval ? 'approval required' : ''),
+      describe: (r) => join(str(r, 'kind'), r.isDefault ? 'default' : '', r.requiresApproval ? t('approval required') : ''),
       createFields: [
         { key: 'name', label: 'Name', type: 'text', required: true },
         { key: 'description', label: 'Description', type: 'textarea' },
@@ -492,7 +492,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       describe: (r) => join(str(r, 'severity'), str(r, 'status'), str(r, 'environmentName')),
       createFields: [
         { key: 'title', label: 'Title', type: 'text', required: true },
-        { key: 'severity', label: 'Severity', type: 'select', value: 'Medium', options: ['Low', 'Medium', 'High', 'Critical'].map((v) => ({ value: v, label: v })) },
+        { key: 'severity', label: 'Severity', type: 'select', value: 'Medium', options: ['Low', 'Medium', 'High', 'Critical'].map((v) => ({ value: v, label: t(v) })) },
         { key: 'summary', label: 'Summary', type: 'textarea' },
       ],
       route: (r) => `/incidents/${id(r)}`,
@@ -506,7 +506,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       describe: (r) => join(str(r, 'environmentName'), str(r, 'fileName')),
       actions: [{
         label: 'Start Execution',
-        confirm: (r) => `Start the runbook "${str(r, 'title')}"?`,
+        confirm: (r) => tf('Start the runbook "{{title}}"?', { title: str(r, 'title') }),
         run: (r) => api.startRunbookExecution(id(r), {} as never),
       }],
       route: (r) => `/runbooks/${id(r)}`,
@@ -533,7 +533,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       update: (i, d) => api.updatePipeline(i, d as never),
       remove: (i) => api.deletePipeline(i),
       readOnly: ['isBuiltIn'],
-      describe: (r) => join(Array.isArray(r.stages) ? `${(r.stages as unknown[]).length} stages` : '', r.isBuiltIn ? 'built in' : ''),
+      describe: (r) => join(Array.isArray(r.stages) ? tf('{{count}} stages', { count: (r.stages as unknown[]).length }) : '', r.isBuiltIn ? t('built in') : ''),
       createFields: [
         { key: 'name', label: 'Name', type: 'text', required: true },
         { key: 'description', label: 'Description', type: 'textarea' },
@@ -563,14 +563,14 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       create: (d) => api.createPromptTemplate(d as never),
       update: (i, d) => api.updatePromptTemplate(i, { content: String(d.content ?? ''), description: (d.description as string | undefined) ?? undefined }),
       readOnly: ['isBuiltIn', 'name', 'category', 'scope', 'active'],
-      describe: (r) => join(str(r, 'category'), r.isBuiltIn ? 'built in' : ''),
+      describe: (r) => join(str(r, 'category'), r.isBuiltIn ? t('built in') : ''),
       createFields: [
         { key: 'name', label: 'Name', type: 'text', required: true },
         { key: 'category', label: 'Category', type: 'text', required: true, value: 'employee' },
         { key: 'description', label: 'Description', type: 'text' },
         { key: 'content', label: 'Content', type: 'textarea', required: true },
       ],
-      actions: [{ label: 'Reset to Default', when: (r) => r.isBuiltIn === true, confirm: (r) => `Reset "${str(r, 'name')}" to its built-in content?`, run: (r) => api.resetPromptTemplate(str(r, 'name')) }],
+      actions: [{ label: 'Reset to Default', when: (r) => r.isBuiltIn === true, confirm: (r) => tf('Reset "{{name}}" to its built-in content?', { name: str(r, 'name') }), run: (r) => api.resetPromptTemplate(str(r, 'name')) }],
       route: (r) => `/prompt-templates/${encodeURIComponent(str(r, 'name'))}`,
     },
     {
@@ -611,7 +611,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       update: (i, d) => api.updateSkill(i, d as never),
       remove: (i) => api.deleteSkill(i),
       readOnly: ['isBuiltIn'],
-      describe: (r) => join(str(r, 'category'), r.isBuiltIn ? 'built in' : ''),
+      describe: (r) => join(str(r, 'category'), r.isBuiltIn ? t('built in') : ''),
       createFields: [
         { key: 'name', label: 'Name', type: 'text', required: true },
         { key: 'category', label: 'Category', type: 'text' },
@@ -655,7 +655,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       update: (i, d) => api.updateFailureCauseRule(i, d as never),
       remove: (i) => api.deleteFailureCauseRule(i),
       readOnly: ['isBuiltIn'],
-      describe: (r) => join(`priority ${String(r.priority ?? '')}`, r.enabled === false ? 'disabled' : '', r.isBuiltIn ? 'built in' : ''),
+      describe: (r) => join(tf('priority {{priority}}', { priority: String(r.priority ?? '') }), r.enabled === false ? t('disabled') : '', r.isBuiltIn ? t('built in') : ''),
       createFields: [
         { key: 'name', label: 'Name', type: 'text', required: true },
         { key: 'description', label: 'Description', type: 'text' },
@@ -736,7 +736,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
         const usage = await api.getTokenUsage({ fromUtc: new Date(Date.now() - 7 * 86400000).toISOString(), modelLimit: 50 });
         return (usage.byModel ?? []).map((m) => ({ ...m, name: m.model }));
       },
-      describe: (r) => join(`${Number(r.totalTokens ?? 0).toLocaleString()} tokens`, r.cost ? costText(r.cost as UsageCost) : ''),
+      describe: (r) => join(tf('{{count}} tokens', { count: Number(r.totalTokens ?? 0).toLocaleString() }), r.cost ? costText(r.cost as UsageCost) : ''),
       route: () => '/activity?source=tokens',
     },
     {
@@ -758,7 +758,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     },
     {
       key: 'settings', label: 'Server Settings', plural: 'Server Settings', icon: 'settings-gear', view: 'system',
-      list: async () => [{ id: 'settings', name: 'Server Settings', ...asRecord(await api.getSettings()) }],
+      list: async () => [{ id: 'settings', name: t('Server Settings'), ...asRecord(await api.getSettings()) }],
       update: async (_i, d) => {
         const data: ResourceRecord = { ...d };
         delete data.id;
@@ -776,7 +776,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     },
     {
       key: 'storage', label: 'Black Box Storage', plural: 'Storage', icon: 'database', view: 'system',
-      list: async () => [{ id: 'blackbox-storage', name: 'Black Box Storage', ...asRecord(await api.getBlackBoxStorage()) }],
+      list: async () => [{ id: 'blackbox-storage', name: t('Black Box Storage'), ...asRecord(await api.getBlackBoxStorage()) }],
       route: () => '/server?tab=storage',
     },
     {
@@ -786,10 +786,10 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       update: (i, d) => api.updateHarbor(i, d as never),
       remove: (i) => api.deleteHarbor(i),
       readOnly: ['connectionStatus', 'protocolVersion', 'osPlatform', 'architecture'],
-      describe: (r) => join(str(r, 'connectionStatus'), r.enabled === false ? 'disabled' : '', str(r, 'osPlatform')),
+      describe: (r) => join(str(r, 'connectionStatus'), r.enabled === false ? t('disabled') : '', str(r, 'osPlatform')),
       actions: [
         { label: 'Enable', when: (r) => (r as unknown as Harbor).enabled === false, run: (r) => api.enableHarbor(id(r)) },
-        { label: 'Disable', when: (r) => (r as unknown as Harbor).enabled !== false, confirm: (r) => `Disable the Harbor "${str(r, 'name')}"? It stops taking jobs.`, run: (r) => api.disableHarbor(id(r)) },
+        { label: 'Disable', when: (r) => (r as unknown as Harbor).enabled !== false, confirm: (r) => tf('Disable the Harbor "{{name}}"? It stops taking jobs.', { name: str(r, 'name') }), run: (r) => api.disableHarbor(id(r)) },
         { label: 'Show Jobs', showResult: 'Harbor jobs', run: (r) => api.listHarborJobs(id(r), { maxResults: 200 }) },
         { label: 'Show Metrics (24 hours)', showResult: 'Harbor metrics', run: (r) => api.getHarborMetrics(id(r), '24h') },
       ],
@@ -818,7 +818,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       create: (d) => api.createTenant(d as never),
       update: (i, d) => api.updateTenant(i, d as never),
       remove: (i) => api.deleteTenant(i),
-      describe: (r) => (r.active === false ? 'inactive' : ''),
+      describe: (r) => (r.active === false ? t('inactive') : ''),
       createFields: [{ key: 'name', label: 'Name', type: 'text', required: true }],
       route: () => '/server?tab=tenants',
     },
@@ -829,7 +829,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       update: (i, d) => api.updateUser(i, d as never),
       remove: (i) => api.deleteUser(i),
       readOnly: ['passwordSha256', 'password'],
-      describe: (r) => join(r.isAdmin ? 'admin' : r.isTenantAdmin ? 'tenant admin' : '', r.active === false ? 'inactive' : ''),
+      describe: (r) => join(r.isAdmin ? t('admin') : r.isTenantAdmin ? t('tenant admin') : '', r.active === false ? t('inactive') : ''),
       createFields: [
         { key: 'email', label: 'Email', type: 'text', required: true },
         { key: 'password', label: 'Password', type: 'text', required: true },
@@ -846,25 +846,25 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
         const made = await api.createCredential(d as never);
         if (made.bearerToken) {
           await vscode.env.clipboard.writeText(made.bearerToken);
-          void vscode.window.showInformationMessage('Armada: the new token is on the clipboard. Store it safely now.');
+          void vscode.window.showInformationMessage(`Armada: ${t('The new token is on the clipboard. Store it safely now.')}`);
         }
         return { ...made, bearerToken: null };
       },
       update: (i, d) => api.updateCredential(i, d as never),
       remove: (i) => api.deleteCredential(i),
       readOnly: ['bearerToken', 'isProtected'],
-      describe: (r) => join(str(r, 'kind'), r.active === false ? 'inactive' : ''),
+      describe: (r) => join(str(r, 'kind'), r.active === false ? t('inactive') : ''),
       createFields: [{ key: 'name', label: 'Name', type: 'text' }],
       actions: [{
         label: 'Copy Token...',
         adminOnly: true,
         when: (r) => str(r, 'kind') !== 'Session',
         run: async (r) => {
-          const reason = (await vscode.window.showInputBox({ title: 'Armada: show a token again', prompt: 'Why do you need it? The Admiral records who looked, when and why.', ignoreFocusOut: true }))?.trim();
+          const reason = (await vscode.window.showInputBox({ title: `Armada: ${t('Show a token again')}`, prompt: t('Why do you need it? The Admiral records who looked, when and why.'), ignoreFocusOut: true }))?.trim();
           if (!reason) return;
           const shown = await api.revealCredential(str(r, 'id'), reason);
           await vscode.env.clipboard.writeText(shown.bearerToken);
-          void vscode.window.showInformationMessage('Armada: token copied.');
+          void vscode.window.showInformationMessage(`Armada: ${t('Token copied.')}`);
         },
       }],
       route: () => '/server?tab=access',

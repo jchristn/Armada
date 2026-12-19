@@ -9,6 +9,7 @@ import { ApiError, camelizeKeys, clearElevation, configureClient, getBlackBox, g
 import { CONTRACT_HEADER, CONTRACT_VERSION } from 'armada-ai-client/contract';
 import { fetchAllPages } from 'armada-ai-client/paging';
 import { askPrefillPath } from '@dashboard/lib/askNavigation';
+import { t } from '../i18n';
 import type { BlackBoxEntry } from 'armada-ai-client/types/blackbox';
 import type { Duty, EnumerationResult, MissionAttemptHistory, PageParams, Vessel } from 'armada-ai-client/types/models';
 
@@ -67,8 +68,8 @@ let apiHeaders: Record<string, string> = {};
  */
 export async function getMissionAttempts(id: string): Promise<MissionAttemptHistory | undefined> {
   const trimmed = id.trim();
-  if (!trimmed) throw new Error('A mission id is required.');
-  if (!apiBase) throw new Error('No Admiral is connected.');
+  if (!trimmed) throw new Error(t('A mission id is required.'));
+  if (!apiBase) throw new Error(t('No Admiral is connected.'));
   try {
     const history = await readMissionAttempts(trimmed);
     return { ...history, attempts: Array.isArray(history.attempts) ? history.attempts : [] };
@@ -442,7 +443,7 @@ export async function importRuntimeLogin(id: string, body: { source?: 'CurrentLo
  * @throws Error for an empty id or key, or when no Admiral is configured; ApiError for a non-2xx response.
  */
 export async function setRuntimeLoginApiKey(id: string, apiKey: string): Promise<RuntimeLoginApiKeyResult> {
-  if (!apiKey || !apiKey.trim()) throw new Error('An API key is required.');
+  if (!apiKey || !apiKey.trim()) throw new Error(t('An API key is required.'));
   return hostRequest<RuntimeLoginApiKeyResult>('PUT', `${loginPath(id)}/api-key`, { apiKey });
 }
 
@@ -479,7 +480,7 @@ export async function previewCaptainTarget(body: CaptainTargetPreviewRequest): P
 
 function loginPath(id: string): string {
   const trimmed = (id ?? '').trim();
-  if (!trimmed) throw new Error('A runtime login id is required.');
+  if (!trimmed) throw new Error(t('A runtime login id is required.'));
   return `${LOGINS}/${encodeURIComponent(trimmed)}`;
 }
 
@@ -516,7 +517,7 @@ export function pascalizeKeys(value: unknown): unknown {
 }
 
 async function hostRequest<T>(method: string, path: string, body?: unknown): Promise<T> {
-  if (!apiBase) throw new Error('No Admiral is connected.');
+  if (!apiBase) throw new Error(t('No Admiral is connected.'));
   const headers: Record<string, string> = { Accept: 'application/json', ...CONTRACT_HEADERS, ...apiHeaders };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const res = await sendElevated((elevation) => fetch(`${apiBase}${path}`, { method, headers: { ...headers, ...elevation }, body: body === undefined ? undefined : JSON.stringify(pascalizeKeys(body)) }));
@@ -554,7 +555,7 @@ export async function readHealth(): Promise<AdmiralHealth> {
  */
 export function getEntryForAnyId(id: string): Promise<BlackBoxEntry> {
   const trimmed = id.trim();
-  if (!trimmed) return Promise.reject(new Error('An id is required.'));
+  if (!trimmed) return Promise.reject(new Error(t('An id is required.')));
   if (trimmed.startsWith('msn_')) return getMissionBlackBox(trimmed);
   if (trimmed.startsWith('vyg_')) return getVoyageBlackBox(trimmed);
   return getBlackBox(trimmed);

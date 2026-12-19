@@ -109,9 +109,9 @@ namespace Armada.Tui.Screens.Operations
             RowActions.Add(new OpsAction<MissionSummary>("retry-landing", "Retry Landing", m => Ops.RetryLanding(m.Id, m.Title, false, Refresh), "L",
                 m => m.Status == MissionStatusEnum.WorkProduced || m.Status == MissionStatusEnum.LandingFailed));
             RowActions.Add(new OpsAction<MissionSummary>("diff", "View Diff", m => Ops.ViewDiff(m.Id, Tr("Mission Diff")), "d"));
-            RowActions.Add(new OpsAction<MissionSummary>("log", "View Log", m => Ops.ViewLog(m.Id, "Log: " + m.Title), "l"));
+            RowActions.Add(new OpsAction<MissionSummary>("log", "View Log", m => Ops.ViewLog(m.Id, Context.Loc.T("Log") + ": " + m.Title), "l"));
             RowActions.Add(new OpsAction<MissionSummary>("transition", "Transition Status", m => Ops.Transition(m.Id, m.Title, m.Status.ToString(), false, Refresh), "t"));
-            RowActions.Add(new OpsAction<MissionSummary>("json", "View JSON", m => ShowJson("Mission: " + m.Title, m), "j"));
+            RowActions.Add(new OpsAction<MissionSummary>("json", "View JSON", m => ShowJson(Context.Loc.T("Mission") + ": " + m.Title, m), "j"));
             RowActions.Add(new OpsAction<MissionSummary>("vessel", "Open Vessel", m => Context.Navigate("/vessels/" + Uri.EscapeDataString(m.VesselId!)), "v", m => !String.IsNullOrEmpty(m.VesselId)));
             RowActions.Add(new OpsAction<MissionSummary>("captain", "Open Captain", m => Context.Navigate("/captains/" + Uri.EscapeDataString(m.CaptainId!)), "C", m => !String.IsNullOrEmpty(m.CaptainId)));
             RowActions.Add(new OpsAction<MissionSummary>("voyage", "Open Voyage", m => Context.Navigate("/voyages/" + Uri.EscapeDataString(m.VoyageId!)), "V", m => !String.IsNullOrEmpty(m.VoyageId)));

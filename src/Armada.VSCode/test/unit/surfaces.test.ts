@@ -32,7 +32,10 @@ interface Manifest {
 }
 
 const ROOT = path.resolve(__dirname, '..', '..', '..');
-const MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as Manifest;
+const WORDS = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.nls.json'), 'utf8')) as Record<string, string>;
+/** package.json with its %key% values replaced by the English words, as VS Code reads it. */
+const MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'), (_key, value: unknown) =>
+  typeof value === 'string' ? value.replace(/^%(.+)%$/, (_match, key: string) => WORDS[key]) : value) as Manifest;
 const EXTENSION_ID = `${MANIFEST.publisher}.${MANIFEST.name}`;
 
 const CONNECTED: ConnectionState = {
@@ -62,7 +65,7 @@ describe('status bar', () => {
   it('shows the state and target', () => {
     const connected = describeStatus(CONNECTED, 'websocket');
     assert.strictEqual(connected.text, '$(plug) Armada: local');
-    assert.match(connected.tooltip, /connected to http:\/\/127\.0\.0\.1:7890 \(local Admiral\)/);
+    assert.match(connected.tooltip, /Connected to http:\/\/127\.0\.0\.1:7890 \(local Admiral\)/);
     assert.match(connected.tooltip, /Armada 2\.0\.0, contract 2\.0/);
     assert.match(connected.tooltip, /dev@example\.com \(Default\), global admin/);
     assert.match(connected.tooltip, /Live updates: WebSocket/);

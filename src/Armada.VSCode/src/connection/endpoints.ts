@@ -20,6 +20,7 @@ import * as os from 'os';
 import * as path from 'path';
 import type { AuthHeaderMode } from '../transport/hostClient';
 import { armadaDataDirectory, defaultLocalAdmiral, DiscoveryEnvironment, isLoopbackUrl } from './localDiscovery';
+import { t, tf } from '../i18n';
 
 /** Environment variable that moves Harbor's settings directory (Armada.Harbor HarborAppSettings). */
 export const HARBOR_HOME_ENV = 'ARMADA_HARBOR_HOME';
@@ -203,9 +204,9 @@ export async function discoverEndpoints(environment: EndpointEnvironment = {}): 
     add({
       baseUrl: harbor.baseUrl,
       kind: isLocal ? 'local' : 'remote',
-      label: isLocal ? 'Local Admiral' : `Harbor's Admiral (${hostOf(harbor.baseUrl)})`,
+      label: isLocal ? t('Local Admiral') : tf('Harbor\'s Admiral ({{host}})', { host: hostOf(harbor.baseUrl) }),
       sources: ['harbor'],
-      detail: `Harbor${running ? ' (running)' : ''}, ${displayPath(harbor.settingsPath, environment)}`,
+      detail: tf(running ? 'Harbor (running), {{path}}' : 'Harbor, {{path}}', { path: displayPath(harbor.settingsPath, environment) }),
       credentials: [],
       harborRunning: running,
       dashboardUrl: harbor.dashboardUrl ?? undefined,
@@ -221,16 +222,16 @@ export async function discoverEndpoints(environment: EndpointEnvironment = {}): 
     add({
       baseUrl,
       kind: isLocal ? 'local' : 'remote',
-      label: isLocal ? 'Local Admiral' : `${profile.name} (TUI profile)`,
+      label: isLocal ? t('Local Admiral') : tf('{{name}} (TUI profile)', { name: profile.name }),
       sources: ['tui'],
-      detail: `TUI profile "${profile.name}"${profile.active ? ' (active)' : ''}, ${displayPath(tuiPreferencesPath(environment), environment)}`,
-      credentials: token ? [{ secret: token, header: 'Bearer', origin: `TUI session for "${profile.name}"` }] : [],
+      detail: tf(profile.active ? 'TUI profile "{{name}}" (active), {{path}}' : 'TUI profile "{{name}}", {{path}}', { name: profile.name, path: displayPath(tuiPreferencesPath(environment), environment) }),
+      credentials: token ? [{ secret: token, header: 'Bearer', origin: tf('TUI session for "{{name}}"', { name: profile.name }) }] : [],
     });
   }
 
   const local = defaultLocalAdmiral(environment);
   if (local && !endpoints.some((e) => e.kind === 'local')) {
-    add({ baseUrl: local, kind: 'local', label: 'Local Admiral', sources: ['local'], detail: 'default address on this machine', credentials: [] });
+    add({ baseUrl: local, kind: 'local', label: t('Local Admiral'), sources: ['local'], detail: t('default address on this machine'), credentials: [] });
   }
 
   return endpoints;

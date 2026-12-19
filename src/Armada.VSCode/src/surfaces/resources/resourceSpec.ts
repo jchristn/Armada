@@ -6,6 +6,7 @@
  */
 
 import type { FormField } from '../ops/formPanel';
+import { t, tf } from '../../i18n';
 
 /** A record as the API returns it (camelCase keys). */
 export type ResourceRecord = Record<string, unknown>;
@@ -132,7 +133,7 @@ export function recordTitle(record: ResourceRecord): string {
     const value = record[key];
     if (typeof value === 'string' && value.trim()) return value.trim().split('\n')[0].slice(0, 120);
   }
-  return '(untitled)';
+  return `(${t('untitled')})`;
 }
 
 /** The record's status, if it has one. */
@@ -179,7 +180,7 @@ export function editFields(spec: ResourceSpec, record: ResourceRecord): Array<Fo
     const kind = fieldKind(key, value);
     if (!kind) continue;
     const base = { key, label: fieldLabel(key), fieldKind: kind };
-    if (kind === 'boolean') fields.push({ ...base, type: 'select', value: String(value), options: [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }] });
+    if (kind === 'boolean') fields.push({ ...base, type: 'select', value: String(value), options: [{ value: 'true', label: t('Yes') }, { value: 'false', label: t('No') }] });
     else if (kind === 'number') fields.push({ ...base, type: 'number', value: String(value) });
     else if (kind === 'json') fields.push({ ...base, type: 'textarea', value: JSON.stringify(value, null, 2), hint: 'JSON' });
     else if (kind === 'text') fields.push({ ...base, type: 'textarea', value: value === null ? '' : String(value) });
@@ -225,7 +226,7 @@ function convert(key: string, kind: FieldKind, text: string, original: unknown):
     case 'number': {
       if (!text.trim()) return original === null ? null : 0;
       const value = Number(text);
-      if (!Number.isFinite(value)) throw new Error(`${fieldLabel(key)} must be a number.`);
+      if (!Number.isFinite(value)) throw new Error(tf('{{field}} must be a number.', { field: t(fieldLabel(key)) }));
       return value;
     }
     case 'json':
@@ -233,7 +234,7 @@ function convert(key: string, kind: FieldKind, text: string, original: unknown):
       try {
         return JSON.parse(text);
       } catch {
-        throw new Error(`${fieldLabel(key)} is not valid JSON.`);
+        throw new Error(tf('{{field}} is not valid JSON.', { field: t(fieldLabel(key)) }));
       }
     default:
       return text === '' && original === null ? null : text;

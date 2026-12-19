@@ -181,7 +181,8 @@ namespace Armada.Tui.Screens.Configuration
             AddAction("revoke", "Take back", Authority.Revoke, () => ActivePanel == "authority" && CanEditEmployee() && Authority.CanRevoke(), "t");
             AddAction("acts", "Agent Acts", Authority.OpenActs, () => ActivePanel == "authority");
             AddAction("freeze", "Freeze", () => { if (Entity != null) new FreezeDialogs(Context).Ask(FreezeDialogs.ForEmployee(Entity.Id, Entity.Name)); }, () => Entity != null && Entity.Status != EmployeeStatusEnum.Retired);
-            AddAction("retire", "Retire", RequestRetire, () => Entity != null && !Entity.IsBuiltIn && Entity.Status != EmployeeStatusEnum.Retired && CanEditEmployee(), "delete");
+            AddAction("retire", "Retire", RequestRetire, () => Entity != null && !Entity.IsBuiltIn && CanEditEmployee(), "delete");
+            AddAction("restore", "Bring back", () => new OrgTreeDialogs(Context).Restore(Entity!, Reload), () => Entity != null && OrgTreeDialogs.CanRestore(Context.Session, Entity), "u");
             AddAction("duplicate", "Duplicate", () => { if (Entity != null) EmployeeForms.Duplicate(Context, Entity); }, () => Entity != null);
             AddAction("open-prompt", "Open Backing Prompt", OpenTemplate, () => ActivePanel != "definition" && !String.IsNullOrEmpty(Entity?.PromptTemplateName));
             AddAction("open-template", "Open Full Template", OpenTemplate, () => ActivePanel == "definition" && Template != null);
@@ -255,11 +256,11 @@ namespace Armada.Tui.Screens.Configuration
             Overview.Link("Default Captain", captainText, String.IsNullOrEmpty(p.DefaultCaptainId) ? (Action?)null : () => Context.Navigate("/captains/" + p.DefaultCaptainId));
             Overview.Row("CLI tool permissions", p.CliPermissionPolicy.HasValue ? Armada.Tui.Approvals.CliPermissionText.Policy(Context.Loc, p.CliPermissionPolicy) : T("Inherit (captain, then server default)"));
             Dictionary<string, string> names = _Captains.GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.First().Name, StringComparer.Ordinal);
-            Overview.Row("Captain priorities", String.Join(" -> ", p.CaptainPriorities.Select(priority => EmployeePriorityEditor.Describe(priority, names))));
+            Overview.Row("Captain priorities", String.Join(" -> ", p.CaptainPriorities.Select(priority => EmployeePriorityEditor.Describe(priority, names, Context.Loc))));
             Overview.Row("Selection strategy", T(CaptainTargetText.Strategy(p.SelectionStrategy)));
             Overview.Row("When a priority is unavailable", Context.Loc.T(p.PriorityAvailability == Armada.Core.Enums.EmployeePriorityAvailabilityEnum.WaitForFirstPriority ? "Wait for the first priority" : "Try lower priorities"));
             Overview.Row("When all priorities are unavailable", Context.Loc.T(p.PriorityAvailability == Armada.Core.Enums.EmployeePriorityAvailabilityEnum.WaitForFirstPriority || p.PriorityExhaustion == Armada.Core.Enums.EmployeePriorityExhaustionEnum.Wait ? "Wait" : "Use any eligible captain"));
-            Overview.Row("Tier-up ladder", p.Ladder.Count == 0 ? T("None (higher tier only)") : String.Join(" -> ", p.Ladder.Select(rung => EmployeePriorityEditor.Describe(rung, names))));
+            Overview.Row("Tier-up ladder", p.Ladder.Count == 0 ? T("None (higher tier only)") : String.Join(" -> ", p.Ladder.Select(rung => EmployeePriorityEditor.Describe(rung, names, Context.Loc))));
             Overview.Row("Built-in", p.IsBuiltIn ? T("Built-in") : T("No"));
             Overview.Row("Status", EntityUi.Badge(Context, p.Status.ToString()));
             Overview.Row("Visibility", T(ScopeRules.Label(p.Scope)));
@@ -374,8 +375,9 @@ namespace Armada.Tui.Screens.Configuration
 
         private bool CanEditEmployee()
         {
+            // The server refuses every change to a retired employee; it is brought back first.
             Employee? p = Entity;
-            return p != null && ScopeRules.CanEdit(Context.Session, p.Scope, p.TenantId, p.UserId);
+            return p != null && p.Status != EmployeeStatusEnum.Retired && ScopeRules.CanEdit(Context.Session, p.Scope, p.TenantId, p.UserId);
         }
 
         private void ApplyTemplate(PromptTemplate? template)

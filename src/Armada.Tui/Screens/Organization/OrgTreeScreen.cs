@@ -68,6 +68,7 @@ namespace Armada.Tui.Screens.Organization
                     hints.Add(new KeyValuePair<string, string>("Left/Right", "Collapse or expand"));
                     hints.Add(new KeyValuePair<string, string>("+ -", "Expand or collapse all"));
                     if (Active()) hints.Add(new KeyValuePair<string, string>("n m f Del", "Hire, move, freeze, retire"));
+                    else if (CanRestore()) hints.Add(new KeyValuePair<string, string>("u", "Bring back"));
                 }
 
                 hints.Add(new KeyValuePair<string, string>(".", "Actions"));
@@ -103,6 +104,7 @@ namespace Armada.Tui.Screens.Organization
             Actions.Add(new OpsScreenAction("move", "Move To", Move, "m", () => signedIn() && Active()));
             Actions.Add(new OpsScreenAction("freeze", "Freeze", Freeze, "f", () => signedIn() && Active()));
             Actions.Add(new OpsScreenAction("retire", "Retire", Retire, "delete", () => signedIn() && Active() && !Tree.Current!.Employee.IsBuiltIn));
+            Actions.Add(new OpsScreenAction("restore", "Bring back", Restore, "u", CanRestore));
             Actions.Add(new OpsScreenAction("expand-all", "Expand all", Tree.ExpandAll, "+", any));
             Actions.Add(new OpsScreenAction("collapse-all", "Collapse all", Tree.CollapseAll, "-", any));
             Actions.Add(new OpsScreenAction("show-retired", "Show retired", ToggleRetired, "x", () => !IncludeRetired));
@@ -288,6 +290,16 @@ namespace Armada.Tui.Screens.Organization
         {
             OrganizationTreeNode? node = Tree.Current;
             if (node != null && !node.Employee.IsBuiltIn) new OrgTreeDialogs(Context).Retire(node, Everyone(), Load);
+        }
+
+        private bool CanRestore()
+        {
+            return Tree.Current != null && OrgTreeDialogs.CanRestore(Context.Session, Tree.Current.Employee);
+        }
+
+        private void Restore()
+        {
+            if (Tree.Current != null) new OrgTreeDialogs(Context).Restore(Tree.Current.Employee, Load);
         }
 
         private void Freeze()

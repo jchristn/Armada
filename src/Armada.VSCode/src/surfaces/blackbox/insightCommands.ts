@@ -9,6 +9,7 @@ import { entryLabel, formatAge } from '../../util/format';
 import { BlackBoxStore } from './blackBoxStore';
 import { CommandConnection } from './blackBoxCommands';
 import { renderDiffMarkdown, renderGapsMarkdown, renderOverlapMarkdown, renderTimelineMarkdown } from './insightMarkdown';
+import { keys, t, tf } from '../../i18n';
 
 /** Timeline events per page. */
 export const TIMELINE_PAGE_SIZE = 100;
@@ -17,10 +18,10 @@ export const TIMELINE_PAGE_SIZE = 100;
 export const GAPS_PAGE_SIZE = 25;
 
 /** Navigation buttons offered after a timeline page. */
-export const TIMELINE_NEXT = 'Next Page';
-export const TIMELINE_PREVIOUS = 'Previous Page';
+export const TIMELINE_NEXT = keys({ next: 'Next Page' }).next;
+export const TIMELINE_PREVIOUS = keys({ previous: 'Previous Page' }).previous;
 
-const ENTER_OTHER_LABEL = '$(edit) Enter another entry id (bbx_...)...';
+const enterOtherLabel = (): string => `$(edit) ${t('Enter another entry id (bbx_...)...')}`;
 
 /** A vessel to preview against: a full vessel, or only the id the caller passed. */
 export type VesselRef = Pick<Vessel, 'id'> & Partial<Pick<Vessel, 'name' | 'repoUrl'>>;
@@ -56,7 +57,7 @@ export class InsightCommands {
   public async showTimeline(arg?: unknown): Promise<BlackBoxTimelinePage[]> {
     const shown: BlackBoxTimelinePage[] = [];
     await this.guard(async () => {
-      const entry = await this._Deps.pickEntry(arg, 'Show Black Box Timeline');
+      const entry = await this._Deps.pickEntry(arg, t('Show Black Box Timeline'));
       if (!entry) return;
       this._Deps.requireConnection();
       let pageNumber = 1;
@@ -66,12 +67,12 @@ export class InsightCommands {
         shown.push(page);
         await this.openMarkdown(renderTimelineMarkdown(entry, page, pageNumber, pages));
         const buttons: string[] = [];
-        if (pageNumber > 1) buttons.push(TIMELINE_PREVIOUS);
-        if (pageNumber < pages) buttons.push(TIMELINE_NEXT);
+        if (pageNumber > 1) buttons.push(t(TIMELINE_PREVIOUS));
+        if (pageNumber < pages) buttons.push(t(TIMELINE_NEXT));
         if (!buttons.length) return;
-        const choice = await vscode.window.showInformationMessage(`Armada: timeline page ${pageNumber} of ${pages} for ${entryLabel(entry)}.`, ...buttons);
-        if (choice === TIMELINE_NEXT) pageNumber += 1;
-        else if (choice === TIMELINE_PREVIOUS) pageNumber -= 1;
+        const choice = await vscode.window.showInformationMessage(`Armada: ${tf('Timeline page {{pageNumber}} of {{pages}} for {{entry}}.', { pageNumber, pages, entry: entryLabel(entry) })}`, ...buttons);
+        if (choice === t(TIMELINE_NEXT)) pageNumber += 1;
+        else if (choice === t(TIMELINE_PREVIOUS)) pageNumber -= 1;
         else return;
       }
     }, undefined);
@@ -93,12 +94,12 @@ export class InsightCommands {
         shown.push(page);
         await this.openMarkdown(renderGapsMarkdown(page, pageNumber, pages));
         const buttons: string[] = [];
-        if (pageNumber > 1) buttons.push(TIMELINE_PREVIOUS);
-        if (pageNumber < pages) buttons.push(TIMELINE_NEXT);
+        if (pageNumber > 1) buttons.push(t(TIMELINE_PREVIOUS));
+        if (pageNumber < pages) buttons.push(t(TIMELINE_NEXT));
         if (!buttons.length) return;
-        const choice = await vscode.window.showInformationMessage(`Armada: resilience gaps page ${pageNumber} of ${pages}.`, ...buttons);
-        if (choice === TIMELINE_NEXT) pageNumber += 1;
-        else if (choice === TIMELINE_PREVIOUS) pageNumber -= 1;
+        const choice = await vscode.window.showInformationMessage(`Armada: ${tf('Resilience gaps page {{pageNumber}} of {{pages}}.', { pageNumber, pages })}`, ...buttons);
+        if (choice === t(TIMELINE_NEXT)) pageNumber += 1;
+        else if (choice === t(TIMELINE_PREVIOUS)) pageNumber -= 1;
         else return;
       }
     }, undefined);
@@ -108,7 +109,7 @@ export class InsightCommands {
   /** Armada: Compare Black Box Attempts. Picks an entry and another attempt (or any entry id) and opens the diff. */
   public async compareAttempts(arg?: unknown, otherId?: string): Promise<BlackBoxAttemptDiff | undefined> {
     return this.guard(async () => {
-      const entry = await this._Deps.pickEntry(arg, 'Compare Black Box Attempts');
+      const entry = await this._Deps.pickEntry(arg, t('Compare Black Box Attempts'));
       if (!entry) return undefined;
       this._Deps.requireConnection();
       let other = otherId?.trim() || undefined;
@@ -125,26 +126,26 @@ export class InsightCommands {
         type Item = vscode.QuickPickItem & { entry?: BlackBoxEntrySummary };
         const items: Item[] = [
           ...attempts.map((e) => ({
-            label: `Attempt ${e.attempt ?? '?'}`,
+            label: tf('Attempt {{number}}', { number: e.attempt ?? '?' }),
             description: [e.failureKind, e.step, formatAge(e.createdUtc)].filter(Boolean).join(', '),
             detail: e.id,
             entry: e,
           })),
-          { label: ENTER_OTHER_LABEL, alwaysShow: true },
+          { label: enterOtherLabel(), alwaysShow: true },
         ];
         const picked = attempts.length
-          ? await vscode.window.showQuickPick(items, { title: `Compare ${entryLabel(entry)} with`, placeHolder: 'Pick another attempt of this mission, or enter an entry id' })
-          : { label: ENTER_OTHER_LABEL } as Item;
+          ? await vscode.window.showQuickPick(items, { title: tf('Compare {{entry}} with', { entry: entryLabel(entry) }), placeHolder: t('Pick another attempt of this mission, or enter an entry id') })
+          : { label: enterOtherLabel() } as Item;
         if (!picked) return undefined;
         if (picked.entry) {
           other = picked.entry.id;
           otherLabel = `${picked.entry.id}`;
         } else {
           const typed = await vscode.window.showInputBox({
-            title: `Compare ${entryLabel(entry)} with`,
-            prompt: attempts.length ? 'Black box entry id (bbx_...)' : 'This mission has no other attempts. Enter any black box entry id (bbx_...) to compare with.',
+            title: tf('Compare {{entry}} with', { entry: entryLabel(entry) }),
+            prompt: attempts.length ? t('Black box entry id (bbx_...)') : t('This mission has no other attempts. Enter any black box entry id (bbx_...) to compare with.'),
             ignoreFocusOut: true,
-            validateInput: (v) => (!v.trim() ? 'Enter an entry id' : v.trim() === entry.id ? 'Pick a different entry' : undefined),
+            validateInput: (v) => (!v.trim() ? t('Enter an entry id') : v.trim() === entry.id ? t('Pick a different entry') : undefined),
           });
           if (!typed || !typed.trim()) return undefined;
           other = typed.trim();
@@ -167,13 +168,13 @@ export class InsightCommands {
       const vessel = await this.pickVessel(typeof arg === 'string' ? arg : undefined);
       if (vessel === null) return 'noVessel';
       if (!vessel) return 'cancelled';
-      const title = await vscode.window.showInputBox({ title: `Preview Mission Overlap: ${vessel.name ?? vessel.id}`, prompt: 'Mission title (optional)', ignoreFocusOut: true });
+      const title = await vscode.window.showInputBox({ title: tf('Preview Mission Overlap: {{name}}', { name: vessel.name ?? vessel.id }), prompt: t('Mission title (optional)'), ignoreFocusOut: true });
       if (title === undefined) return 'cancelled';
       const brief = await vscode.window.showInputBox({
-        title: `Preview Mission Overlap: ${vessel.name ?? vessel.id}`,
-        prompt: 'Mission brief: what the mission should do (name the files or directories it will touch)',
+        title: tf('Preview Mission Overlap: {{name}}', { name: vessel.name ?? vessel.id }),
+        prompt: t('Mission brief: what the mission should do (name the files or directories it will touch)'),
         ignoreFocusOut: true,
-        validateInput: (v) => (!v.trim() && !title.trim() ? 'Enter a brief' : undefined),
+        validateInput: (v) => (!v.trim() && !title.trim() ? t('Enter a brief') : undefined),
       });
       if (brief === undefined) return 'cancelled';
       if (!brief.trim() && !title.trim()) return 'cancelled';
@@ -182,10 +183,10 @@ export class InsightCommands {
       const overlaps = preview.warningCount ?? preview.warnings?.length ?? 0;
       const lint = preview.briefLint?.findingCount ?? preview.briefLint?.findings?.length ?? 0;
       if (!overlaps && !lint) {
-        void vscode.window.showInformationMessage(`Armada: no overlap or brief lint warnings for this mission on ${vessel.name ?? vessel.id}.`);
+        void vscode.window.showInformationMessage(`Armada: ${tf('No overlap or brief lint warnings for this mission on {{name}}.', { name: vessel.name ?? vessel.id })}`);
         return 'clean';
       }
-      void vscode.window.showWarningMessage(`Armada: ${overlaps} overlap warning${overlaps === 1 ? '' : 's'} and ${lint} brief lint warning${lint === 1 ? '' : 's'} on ${vessel.name ?? vessel.id}.`);
+      void vscode.window.showWarningMessage(`Armada: ${tf('{{name}}: {{overlaps}}, {{lint}}.', { name: vessel.name ?? vessel.id, overlaps: tf('{count, plural, one {# overlap warning} other {# overlap warnings}}', { count: overlaps }), lint: tf('{count, plural, one {# brief lint warning} other {# brief lint warnings}}', { count: lint }) })}`);
       return 'shown';
     }, 'failed');
   }
@@ -204,18 +205,18 @@ export class InsightCommands {
     const matched = Array.from(new Map(store.matches.map((m) => [m.vessel.id, m.vessel])).values());
     if (matched.length === 1) return matched[0];
     let candidates = matched;
-    let placeHolder = 'Several vessels match the open folders; pick one';
+    let placeHolder = t('Several vessels match the open folders; pick one');
     if (!candidates.length) {
       candidates = store.vessels.length ? store.vessels : await listAllVessels(this._Deps.requireConnection().tenant);
-      placeHolder = 'No vessel matches the open repository (by git remote URL); pick one';
+      placeHolder = t('No vessel matches the open repository (by git remote URL); pick one');
     }
     if (!candidates.length) {
-      void vscode.window.showWarningMessage('Armada: no vessels are registered on this Armada server, so there is nothing to compare the mission with.');
+      void vscode.window.showWarningMessage(`Armada: ${t('No vessels are registered on this Armada server, so there is nothing to compare the mission with.')}`);
       return null;
     }
     const picked = await vscode.window.showQuickPick(
       candidates.map((v) => ({ label: v.name ?? v.id, description: v.id, detail: v.repoUrl ?? undefined, vessel: v })),
-      { title: 'Armada: Preview Mission Overlap', placeHolder, matchOnDescription: true, matchOnDetail: true },
+      { title: `Armada: ${t('Preview Mission Overlap')}`, placeHolder, matchOnDescription: true, matchOnDetail: true },
     );
     return picked?.vessel;
   }
@@ -231,8 +232,8 @@ export class InsightCommands {
     } catch (err) {
       const message = describeError(err);
       if (needsConnection(err)) {
-        void vscode.window.showErrorMessage(`Armada: ${message}`, 'Connect').then((choice) => {
-          if (choice === 'Connect') void vscode.commands.executeCommand('armada.connect');
+        void vscode.window.showErrorMessage(`Armada: ${message}`, t('Connect')).then((choice) => {
+          if (choice === t('Connect')) void vscode.commands.executeCommand('armada.connect');
         });
       } else {
         void vscode.window.showErrorMessage(`Armada: ${message}`);

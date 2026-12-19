@@ -7,12 +7,13 @@ namespace Armada.Tui.Screens.Organization
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Modals;
+    using Armada.Tui.Screens.Entities;
     using Armada.Tui.Screens.Kit;
     using Armada.Tui.Services;
     using Armada.Tui.Widgets;
 
     /// <summary>
-    /// Moving, retiring and hiring from the org tree. Each asks what is needed, reads the server's preview, and then asks for a
+    /// Moving, retiring, bringing back and hiring from the org tree. Each asks what is needed, reads the server's preview, and then asks for a
     /// confirmation that says what will happen. A refused preview is shown and nothing is sent. Use on the UI loop thread.
     /// </summary>
     public class OrgTreeDialogs
@@ -136,7 +137,7 @@ namespace Armada.Tui.Screens.Organization
             RetirePreview? preview = null;
             FormModal modal = new FormModal("Retire", form, _Context, "Continue")
             {
-                Intro = employee.Name + ". " + _Context.Loc.T("A retired employee takes no new work, and this cannot be undone. Its record, its revisions and its missions stay, and its name stays taken.")
+                Intro = employee.Name + ". " + _Context.Loc.T("A retired employee takes no new work until a person brings it back. Its record, its revisions and its missions stay, and its name stays taken.")
             };
             modal.SubmitAsync = async () =>
             {
@@ -179,6 +180,39 @@ namespace Armada.Tui.Screens.Organization
                 OrganizationTreeNode node = Find(roots, employee.Id) ?? new OrganizationTreeNode(employee, 0);
                 Retire(node, Flatten(roots), retired);
             }, "Failed to load the organization.");
+        }
+
+        /// <summary>
+        /// Whether the signed-in person may bring this employee back: it is retired, and theirs to edit.
+        /// </summary>
+        /// <param name="session">Session.</param>
+        /// <param name="employee">Employee.</param>
+        /// <returns>True when Bring back is offered.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static bool CanRestore(SessionService session, Employee employee)
+        {
+            ArgumentNullException.ThrowIfNull(session);
+            ArgumentNullException.ThrowIfNull(employee);
+            return employee.Status == EmployeeStatusEnum.Retired && ScopeRules.CanEdit(session, employee.Scope, employee.TenantId, employee.UserId);
+        }
+
+        /// <summary>
+        /// Bring a retired employee back: say what returns and what does not, and send it only after yes.
+        /// </summary>
+        /// <param name="employee">The retired employee.</param>
+        /// <param name="restored">Runs on the UI loop after it is back, or null.</param>
+        /// <returns>The confirmation.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the employee is null.</exception>
+        public ConfirmDialog Restore(Employee employee, Action? restored = null)
+        {
+            ArgumentNullException.ThrowIfNull(employee);
+            return _Context.Confirm(_Context.Loc.T("Bring {{name}} back?", LocalizationArgs.Of("name", employee.Name)),
+                _Context.Loc.T("It takes work again with the definition it had, under its old manager if that one still works here. Permissions that stopped stay stopped, and the employees that moved stay where they are."),
+                () => ScreenOps.Run(_Context, () => _Context.Client.Employees.RestoreAsync(employee.Id), _ =>
+                {
+                    ScreenOps.Toast(_Context, NotificationSeverityEnum.Success, "{{name}} is back.", LocalizationArgs.Of("name", employee.Name));
+                    restored?.Invoke();
+                }, "The employee could not be brought back."), "Bring back");
         }
 
         /// <summary>

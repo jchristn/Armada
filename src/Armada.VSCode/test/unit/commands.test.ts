@@ -80,7 +80,7 @@ describe('Run Recovery Path', () => {
     const mock = recoveryMock({ ConfirmToken: 'tok' });
     fake.quickPick.push((items: Array<{ label: string; description: string; path: { id: string } }>) => {
       assert.strictEqual(items.length, 2);
-      assert.match(items[1].description, /DATA LOSS RISK/);
+      assert.match(items[1].description, /data loss risk/);
       return items[0];
     });
     fake.warning.push('Run');
@@ -110,7 +110,7 @@ describe('Run Recovery Path', () => {
     });
     assert.strictEqual(await commands(mock).runRecoveryPath(NODE, 'rp2'), 'refusedDataLoss');
     assert.deepStrictEqual(realRuns(mock, 'rp2'), []);
-    assert.ok(fake.messages.some((m) => m.level === 'warning' && /refused/.test(m.text)));
+    assert.ok(fake.messages.some((m) => m.level === 'warning' && /Refused/.test(m.text)));
   });
 
   it('refuses a dataLossRisk path when the acknowledgement is escaped', async () => {
@@ -131,7 +131,7 @@ describe('Run Recovery Path', () => {
     const mock = recoveryMock({ ConfirmToken: 'tok' });
     fake.quickPick.push((items: unknown[]) => items);
     fake.warning.push((_t: string, options: { detail?: string }) => {
-      assert.match(options.detail ?? '', /dataLossRisk/);
+      assert.match(options.detail ?? '', /can lose data/);
       return 'Run';
     });
     assert.strictEqual(await commands(mock).runRecoveryPath(NODE, 'rp2'), 'ran');
@@ -292,7 +292,7 @@ describe('Entry picking, resolve, notes and asking an executive', () => {
 
   it('resolves an entry with a note and link', async () => {
     const mock = new MockFetch().on('POST', '/api/v1/blackbox/bbx_1/resolve', { json: fullEntry({ Resolution: 'Resolved' }) });
-    fake.quickPick.push((items: Array<{ label: string }>) => items.find((i) => i.label === 'ArmadaFixed'));
+    fake.quickPick.push((items: Array<{ label: string }>) => items.find((i) => i.label === 'Armada Fixed'));
     fake.inputBox.push('fixed in 1.2.1', 'https://github.com/jchristn/armada/pull/1');
     assert.strictEqual(await commands(mock).resolveEntry(NODE), 'ArmadaFixed');
     assert.deepStrictEqual(mock.requests[0].body, { Resolution: 'ArmadaFixed', Note: 'fixed in 1.2.1', Link: 'https://github.com/jchristn/armada/pull/1' });

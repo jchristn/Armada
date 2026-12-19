@@ -64,15 +64,15 @@ namespace Armada.Tui.Screens.Operations
                         MissionOverlapPreview? preview = await c.BlackBoxInsights.PreviewMissionOverlapAsync(vessel, request, t).ConfigureAwait(false);
                         BriefLintResult? lint = preview?.BriefLint;
                         if (lint == null) lint = await LintAsync(c, m, vessel, t).ConfigureAwait(false);
-                        text = BlackBoxInsightText.Preview(preview, lint);
+                        text = BlackBoxInsightText.Preview(preview, lint, screen.Context.Loc);
                     }
                     else
                     {
                         BriefLintResult? lint = await LintAsync(c, m, null, t).ConfigureAwait(false);
-                        text = BlackBoxInsightText.Preview(null, lint) + "\n\nChoose a vessel to check overlaps with its active missions.";
+                        text = BlackBoxInsightText.Preview(null, lint, screen.Context.Loc) + "\n\n" + screen.Tr("Choose a vessel to check overlaps with its active missions.");
                     }
 
-                    parts.Add(work.Count > 1 ? "== " + (String.IsNullOrWhiteSpace(m.Key) ? "(untitled)" : m.Key.Trim()) + " ==\n" + text : text);
+                    parts.Add(work.Count > 1 ? "== " + (String.IsNullOrWhiteSpace(m.Key) ? "(" + screen.Tr("untitled") + ")" : m.Key.Trim()) + " ==\n" + text : text);
                 }
 
                 return String.Join("\n\n", parts);
@@ -90,7 +90,7 @@ namespace Armada.Tui.Screens.Operations
         public static bool ShowWarnings(OpsScreen screen, IReadOnlyList<MissionOverlapWarning>? overlaps, IReadOnlyList<BriefLintFinding>? lint)
         {
             if (screen == null) throw new ArgumentNullException(nameof(screen));
-            string? text = BlackBoxInsightText.DispatchWarnings(overlaps, lint);
+            string? text = BlackBoxInsightText.DispatchWarnings(overlaps, lint, screen.Context.Loc);
             if (text == null) return false;
             int count = (overlaps?.Count ?? 0) + (lint?.Count ?? 0);
             screen.Toast(NotificationSeverityEnum.Warning, screen.Tr("Dispatched with {{count}} black box warning(s).", LocalizationArgs.Of("count", count)));

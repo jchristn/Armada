@@ -1,4 +1,5 @@
 import type { BlackBoxDirectoryCount, BlackBoxEntrySummary } from 'armada-ai-client/types/blackbox';
+import { t, tf } from '../i18n';
 
 /** Short relative age ("just now", "5m", "3h", "2d") of an ISO timestamp, relative to now. */
 export function formatAge(iso: string | null | undefined, now: Date = new Date()): string {
@@ -6,12 +7,12 @@ export function formatAge(iso: string | null | undefined, now: Date = new Date()
   const time = Date.parse(iso);
   if (Number.isNaN(time)) return '';
   const seconds = Math.max(0, Math.floor((now.getTime() - time) / 1000));
-  if (seconds < 60) return 'just now';
+  if (seconds < 60) return t('just now');
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 60) return tf('{{count}}m ago', { count: minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 48) return `${hours}h ago`;
-  return `${Math.floor(hours / 24)}d ago`;
+  if (hours < 48) return tf('{{count}}h ago', { count: hours });
+  return tf('{{count}}d ago', { count: Math.floor(hours / 24) });
 }
 
 /** The date part (YYYY-MM-DD, UTC) of an ISO timestamp, or the input when it does not parse. */
@@ -24,7 +25,7 @@ export function formatDate(iso: string | null | undefined): string {
 
 /** The failure kind to show for an entry. */
 export function entryKind(entry: BlackBoxEntrySummary): string {
-  return entry.failureKind || entry.phase || 'Failure';
+  return entry.failureKind || entry.phase || t('Failure');
 }
 
 /** The subject id an entry is about (mission id, else voyage id, else the entry id). */

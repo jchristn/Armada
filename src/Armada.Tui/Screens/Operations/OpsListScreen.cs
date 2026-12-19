@@ -360,8 +360,8 @@ namespace Armada.Tui.Screens.Operations
             if (Subtitle != null) SurfaceText.Draw(surface, x + 2, y, Tr(Subtitle), Theme.Muted, width - x - 2);
 
             SyncToolbar();
-            string refresh = Context.Refresh.StatusText;
-            string right = refresh.Length > 0 ? "[" + Tr(refresh) + "]  F5 " + Tr("Refresh") : "F5 " + Tr("Refresh");
+            string refresh = Context.Refresh.Status(Context.Loc);
+            string right = refresh.Length > 0 ? "[" + refresh + "]  F5 " + Tr("Refresh") : "F5 " + Tr("Refresh");
             int rw = TextCells.Width(right);
             if (Toolbar.Buttons.Any(b => b.Visible))
             {

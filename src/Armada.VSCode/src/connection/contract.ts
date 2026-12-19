@@ -7,6 +7,7 @@
  */
 
 import { CONTRACT_MAJOR } from 'armada-ai-client/contract';
+import { t, tf } from '../i18n';
 
 /** The contract major this extension is built for: the one its API client speaks. */
 export const SUPPORTED_CONTRACT_MAJOR = CONTRACT_MAJOR;
@@ -14,7 +15,7 @@ export const SUPPORTED_CONTRACT_MAJOR = CONTRACT_MAJOR;
 /** The last version of the extension that speaks contract 1, for someone whose Admiral stays on 1.x. */
 export const LAST_CONTRACT_1_EXTENSION = '1.8.0';
 
-const UPDATE_ADMIRAL = `Update Armada, or install version ${LAST_CONTRACT_1_EXTENSION} of this extension (Extensions view, "Install Specific Version...") to keep using a 1.x Admiral.`;
+const updateAdmiral = (): string => tf('Update Armada, or install version {{version}} of this extension (Extensions view, "Install Specific Version...") to keep using a 1.x Admiral.', { version: LAST_CONTRACT_1_EXTENSION });
 
 /** Why a contract is not compatible. */
 export type ContractProblem = 'serverTooOld' | 'extensionTooOld' | 'unknown';
@@ -37,28 +38,28 @@ export function checkContract(serverContractVersion: string | null | undefined, 
     return {
       compatible: false,
       problem: 'serverTooOld',
-      summary: 'server too old',
-      reason: `The Armada Admiral${product} is too old for this extension (it reports no contract version, which makes it contract 1; the extension needs ${SUPPORTED_CONTRACT_MAJOR}.x). ${UPDATE_ADMIRAL}`,
+      summary: t('server too old'),
+      reason: tf('The Armada Admiral{{product}} is too old for this extension (it reports no contract version, which makes it contract 1; the extension needs {{supported}}.x). {{advice}}', { product, supported: SUPPORTED_CONTRACT_MAJOR, advice: updateAdmiral() }),
     };
   }
   const major = /^\d+/.exec(raw) ? Number.parseInt(raw, 10) : Number.NaN;
   if (Number.isNaN(major)) {
-    return { compatible: false, problem: 'unknown', summary: 'unknown contract', reason: `The Armada Admiral${product} reported an unreadable contract version ("${raw}").` };
+    return { compatible: false, problem: 'unknown', summary: t('unknown contract'), reason: tf('The Armada Admiral{{product}} reported an unreadable contract version ("{{contract}}").', { product, contract: raw }) };
   }
   if (major < SUPPORTED_CONTRACT_MAJOR) {
     return {
       compatible: false,
       problem: 'serverTooOld',
-      summary: 'server too old',
-      reason: `The Armada Admiral${product} is too old for this extension (contract ${raw}, the extension needs ${SUPPORTED_CONTRACT_MAJOR}.x). ${UPDATE_ADMIRAL}`,
+      summary: t('server too old'),
+      reason: tf('The Armada Admiral{{product}} is too old for this extension (contract {{contract}}, the extension needs {{supported}}.x). {{advice}}', { product, contract: raw, supported: SUPPORTED_CONTRACT_MAJOR, advice: updateAdmiral() }),
     };
   }
   if (major > SUPPORTED_CONTRACT_MAJOR) {
     return {
       compatible: false,
       problem: 'extensionTooOld',
-      summary: 'extension too old',
-      reason: `This extension is too old for the Armada Admiral${product} (contract ${raw}, the extension supports ${SUPPORTED_CONTRACT_MAJOR}.x). Update the Armada extension.`,
+      summary: t('extension too old'),
+      reason: tf('This extension is too old for the Armada Admiral{{product}} (contract {{contract}}, the extension supports {{supported}}.x). Update the Armada extension.', { product, contract: raw, supported: SUPPORTED_CONTRACT_MAJOR }),
     };
   }
   return { compatible: true, summary: '', reason: '' };

@@ -6,6 +6,7 @@ namespace Armada.Tui.Screens.Operations
     using System.Linq;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Tui.Services;
     using Armada.Tui.Widgets;
 
     /// <summary>
@@ -107,13 +108,13 @@ namespace Armada.Tui.Screens.Operations
             if (!String.IsNullOrEmpty(res.SelfHealingProposal)) doc.Text(doc.Loc.T("Armada could have") + " " + res.SelfHealingProposal!.TrimEnd('.') + ".");
             if (!String.IsNullOrEmpty(res.DetectionGap)) doc.Field("Detection gap", res.DetectionGapKind + ": " + res.DetectionGap);
             if (!String.IsNullOrEmpty(res.Invariant)) doc.Field("Invariant", res.Invariant);
-            doc.Field("Severity", res.Severity + "  " + Recurrence(res), res.Severity == BlackBoxSeverityEnum.Critical || res.Severity == BlackBoxSeverityEnum.High ? doc.Theme.Error : null);
+            doc.Field("Severity", res.Severity + "  " + Recurrence(res, doc.Loc), res.Severity == BlackBoxSeverityEnum.Critical || res.Severity == BlackBoxSeverityEnum.High ? doc.Theme.Error : null);
             if (res.AttemptedRecoveries.Count > 0) doc.Field("Already tried", String.Join("; ", res.AttemptedRecoveries));
             if (res.CodePointers.Count > 0)
             {
-                string version = res.ArmadaVersion ?? entry.ArmadaVersion ?? "unknown";
+                string version = res.ArmadaVersion ?? entry.ArmadaVersion ?? doc.Loc.T("unknown");
                 string? commit = res.ArmadaCommit ?? entry.ArmadaCommit;
-                doc.Field("Code", "Armada " + version + (commit != null ? " commit " + commit : ""));
+                doc.Field("Code", "Armada " + version + (commit != null ? " " + doc.Loc.T("commit {{commit}}", LocalizationArgs.Of("commit", commit)) : ""));
                 foreach (string p in res.CodePointers) doc.Text("   " + p, doc.Theme.Info);
             }
 
@@ -133,13 +134,14 @@ namespace Armada.Tui.Screens.Operations
         /// The recurrence behind a severity: occurrences in 30 days and Armada versions.
         /// </summary>
         /// <param name="res">Resilience section.</param>
+        /// <param name="loc">Localizer.</param>
         /// <returns>Text.</returns>
         /// <exception cref="ArgumentNullException">Thrown when res is null.</exception>
-        public static string Recurrence(BlackBoxResilience res)
+        public static string Recurrence(BlackBoxResilience res, ITextLocalizer loc)
         {
             if (res == null) throw new ArgumentNullException(nameof(res));
-            return "(seen " + res.Occurrences30Days.ToString(CultureInfo.InvariantCulture) + (res.Occurrences30Days == 1 ? " time" : " times") + " in 30 days"
-                + (res.ArmadaVersionCount > 1 ? ", in " + res.ArmadaVersionCount.ToString(CultureInfo.InvariantCulture) + " Armada versions" : "") + ")";
+            return "(" + loc.T("{count, plural, one {seen # time in 30 days} other {seen # times in 30 days}}", LocalizationArgs.Of("count", res.Occurrences30Days))
+                + (res.ArmadaVersionCount > 1 ? ", " + loc.T("in {{count}} Armada versions", LocalizationArgs.Of("count", res.ArmadaVersionCount)) : "") + ")";
         }
 
         #endregion

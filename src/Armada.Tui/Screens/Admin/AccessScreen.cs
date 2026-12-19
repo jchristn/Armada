@@ -349,7 +349,7 @@ namespace Armada.Tui.Screens.Admin
         /// <inheritdoc />
         protected override string JsonTitle(Credential row)
         {
-            return "Credential: " + (String.IsNullOrEmpty(row.Name) ? row.Id : row.Name);
+            return Context.Loc.T("Credential") + ": " + (String.IsNullOrEmpty(row.Name) ? row.Id : row.Name);
         }
 
         /// <inheritdoc />

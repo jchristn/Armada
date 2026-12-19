@@ -76,7 +76,7 @@ namespace Armada.Tui.Screens.Operations
 
             RowActions.Add(new OpsAction<Voyage>("view", "View Detail", v => OpenRow(v), "o"));
             RowActions.Add(new OpsAction<Voyage>("status", "View Status", ViewStatus, "u"));
-            RowActions.Add(new OpsAction<Voyage>("json", "View JSON", v => ShowJson("Voyage: " + v.Title, v), "j"));
+            RowActions.Add(new OpsAction<Voyage>("json", "View JSON", v => ShowJson(Context.Loc.T("Voyage") + ": " + v.Title, v), "j"));
             RowActions.Add(new OpsAction<Voyage>("copy-id", "Copy ID", v => Copy(v.Id, "Voyage ID"), "y"));
             OpsAction<Voyage> cancel = new OpsAction<Voyage>("cancel", "Cancel", v => Cancel(v), "x");
             cancel.Danger = true;

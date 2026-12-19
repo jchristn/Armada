@@ -6,6 +6,7 @@ namespace Armada.Tui.Screens.Operations
     using System.Linq;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Tui.Services;
 
     /// <summary>
     /// Plain text for the black box prevention and forensics views (plan section 13): dispatch overlap warnings and
@@ -21,25 +22,26 @@ namespace Armada.Tui.Screens.Operations
         /// </summary>
         /// <param name="overlaps">Overlap warnings, or null.</param>
         /// <param name="lint">Brief lint findings, or null.</param>
+        /// <param name="loc">Localizer.</param>
         /// <returns>Text, or null.</returns>
-        public static string? DispatchWarnings(IReadOnlyList<MissionOverlapWarning>? overlaps, IReadOnlyList<BriefLintFinding>? lint)
+        public static string? DispatchWarnings(IReadOnlyList<MissionOverlapWarning>? overlaps, IReadOnlyList<BriefLintFinding>? lint, ITextLocalizer loc)
         {
             int o = overlaps?.Count ?? 0;
             int l = lint?.Count ?? 0;
             if (o == 0 && l == 0) return null;
             List<string> lines = new List<string>();
-            lines.Add("The dispatch went ahead. Black box prevention found:");
+            lines.Add(loc.T("The dispatch went ahead. Black box prevention found:"));
             if (o > 0)
             {
                 lines.Add("");
-                lines.Add("Overlap warnings (" + o.ToString(CultureInfo.InvariantCulture) + ")");
-                foreach (MissionOverlapWarning w in overlaps!) lines.Add(Overlap(w));
+                lines.Add(loc.T("Overlap warnings ({{count}})", LocalizationArgs.Of("count", o)));
+                foreach (MissionOverlapWarning w in overlaps!) lines.Add(Overlap(w, loc));
             }
 
             if (l > 0)
             {
                 lines.Add("");
-                lines.Add("Brief lint (" + l.ToString(CultureInfo.InvariantCulture) + ")");
+                lines.Add(loc.T("Brief lint ({{count}})", LocalizationArgs.Of("count", l)));
                 foreach (BriefLintFinding f in lint!) lines.AddRange(Lint(f));
             }
 
@@ -50,18 +52,19 @@ namespace Armada.Tui.Screens.Operations
         /// One overlap warning as a line.
         /// </summary>
         /// <param name="w">Warning.</param>
+        /// <param name="loc">Localizer.</param>
         /// <returns>Line.</returns>
-        public static string Overlap(MissionOverlapWarning w)
+        public static string Overlap(MissionOverlapWarning w, ITextLocalizer loc)
         {
             if (w == null) return "";
             List<string> parts = new List<string>();
             parts.Add("- [" + w.Kind + "]");
             if (!String.IsNullOrEmpty(w.OverlappingMissionId))
                 parts.Add(w.OverlappingMissionId + (String.IsNullOrEmpty(w.OverlappingMissionTitle) ? "" : " \"" + w.OverlappingMissionTitle + "\"") + (String.IsNullOrEmpty(w.OverlappingMissionStatus) ? "" : " (" + w.OverlappingMissionStatus + ")"));
-            if (!String.IsNullOrEmpty(w.Directory)) parts.Add("dir " + w.Directory);
-            if (w.FileCount > 0) parts.Add(w.FileCount.ToString(CultureInfo.InvariantCulture) + " file(s)");
-            if (w.HotspotEntryCount > 0) parts.Add(w.HotspotEntryCount.ToString(CultureInfo.InvariantCulture) + " past failure(s)");
-            if (w.Serialized) parts.Add("chained after it");
+            if (!String.IsNullOrEmpty(w.Directory)) parts.Add(loc.T("folder {{path}}", LocalizationArgs.Of("path", w.Directory)));
+            if (w.FileCount > 0) parts.Add(loc.T("{count, plural, one {# file} other {# files}}", LocalizationArgs.Of("count", w.FileCount)));
+            if (w.HotspotEntryCount > 0) parts.Add(loc.T("{count, plural, one {# past failure} other {# past failures}}", LocalizationArgs.Of("count", w.HotspotEntryCount)));
+            if (w.Serialized) parts.Add(loc.T("chained after it"));
             string head = String.Join(" ", parts);
             return String.IsNullOrEmpty(w.Message) ? head : head + ": " + w.Message;
         }
@@ -86,34 +89,37 @@ namespace Armada.Tui.Screens.Operations
         /// </summary>
         /// <param name="preview">Overlap preview, or null.</param>
         /// <param name="lint">Brief lint (used when the preview carries none), or null.</param>
+        /// <param name="loc">Localizer.</param>
         /// <returns>Text.</returns>
-        public static string Preview(MissionOverlapPreview? preview, BriefLintResult? lint)
+        public static string Preview(MissionOverlapPreview? preview, BriefLintResult? lint, ITextLocalizer loc)
         {
             List<string> lines = new List<string>();
-            lines.Add("Preview only: nothing was dispatched.");
+            lines.Add(loc.T("Preview only: nothing was dispatched."));
             if (preview != null)
             {
                 lines.Add("");
-                lines.Add("Overlaps on " + preview.VesselId + ": " + preview.WarningCount.ToString(CultureInfo.InvariantCulture) + " warning(s), "
-                    + preview.LikelyFileCount.ToString(CultureInfo.InvariantCulture) + " likely file(s), " + preview.ActiveMissionsCompared.ToString(CultureInfo.InvariantCulture)
-                    + " active mission(s) compared" + (preview.ActiveMissionsTruncated ? " (truncated)" : ""));
-                if (preview.Warnings.Count == 0) lines.Add("No overlaps with active missions, hotspots or reservations.");
-                foreach (MissionOverlapWarning w in preview.Warnings) lines.Add(Overlap(w));
+                lines.Add(loc.T("Overlaps on {{vessel}}", LocalizationArgs.Of("vessel", preview.VesselId)) + ": " + String.Join(", ",
+                    loc.T("{count, plural, one {# warning} other {# warnings}}", LocalizationArgs.Of("count", preview.WarningCount)),
+                    loc.T("{count, plural, one {# likely file} other {# likely files}}", LocalizationArgs.Of("count", preview.LikelyFileCount)),
+                    loc.T("{count, plural, one {# active mission compared} other {# active missions compared}}", LocalizationArgs.Of("count", preview.ActiveMissionsCompared)))
+                    + (preview.ActiveMissionsTruncated ? " (" + loc.T("truncated") + ")" : ""));
+                if (preview.Warnings.Count == 0) lines.Add(loc.T("No overlaps with active missions, hotspots or reservations."));
+                foreach (MissionOverlapWarning w in preview.Warnings) lines.Add(Overlap(w, loc));
                 if (!String.IsNullOrEmpty(preview.SuggestedDependsOnMissionId))
                 {
                     lines.Add(preview.SerializeOverlappingMissions
-                        ? "The vessel serializes overlapping missions: dispatch would chain this mission after " + preview.SuggestedDependsOnMissionId + "."
-                        : "Consider depending on " + preview.SuggestedDependsOnMissionId + " (or turn on Serialize Overlapping Missions for the vessel).");
+                        ? loc.T("The vessel serializes overlapping missions: dispatch would chain this mission after {{mission}}.", LocalizationArgs.Of("mission", preview.SuggestedDependsOnMissionId))
+                        : loc.T("Consider depending on {{mission}} (or turn on Serialize Overlapping Missions for the vessel).", LocalizationArgs.Of("mission", preview.SuggestedDependsOnMissionId)));
                 }
 
-                if (preview.LikelyFiles.Count > 0) lines.Add("Likely files: " + String.Join(", ", preview.LikelyFiles.Take(12)) + (preview.LikelyFiles.Count > 12 ? ", ..." : ""));
+                if (preview.LikelyFiles.Count > 0) lines.Add(loc.T("Likely files") + ": " + String.Join(", ", preview.LikelyFiles.Take(12)) + (preview.LikelyFiles.Count > 12 ? ", ..." : ""));
             }
 
             BriefLintResult? l = preview?.BriefLint ?? lint;
             if (l != null)
             {
                 lines.Add("");
-                lines.Add(l.Clean ? "Brief lint: clean." : "Brief lint: " + l.FindingCount.ToString(CultureInfo.InvariantCulture) + " finding(s)" + (l.PathsChecked ? "" : " (paths not checked)"));
+                lines.Add(l.Clean ? loc.T("Brief lint: clean.") : loc.T("{count, plural, one {Brief lint: # finding} other {Brief lint: # findings}}", LocalizationArgs.Of("count", l.FindingCount)) + (l.PathsChecked ? "" : " (" + loc.T("paths not checked") + ")"));
                 foreach (BriefLintFinding f in l.Findings) lines.AddRange(Lint(f));
             }
 
@@ -124,13 +130,16 @@ namespace Armada.Tui.Screens.Operations
         /// An attempt diff as lines.
         /// </summary>
         /// <param name="d">Diff.</param>
+        /// <param name="loc">Localizer.</param>
         /// <returns>Lines.</returns>
-        public static List<string> Diff(BlackBoxAttemptDiff d)
+        public static List<string> Diff(BlackBoxAttemptDiff d, ITextLocalizer loc)
         {
             List<string> lines = new List<string>();
             if (d == null) return lines;
-            lines.Add(d.EntryId + " (attempt " + d.Attempt.ToString(CultureInfo.InvariantCulture) + ") vs " + d.OtherEntryId + " (attempt " + d.OtherAttempt.ToString(CultureInfo.InvariantCulture) + ")");
-            lines.Add((d.SameMission ? "Same mission" : "Different missions") + ", " + (d.SameFingerprint ? "same fingerprint" : "different fingerprint") + ", " + d.DifferenceCount.ToString(CultureInfo.InvariantCulture) + " difference(s)");
+            lines.Add(loc.T("{{entry}} (attempt {{attempt}})", LocalizationArgs.Of("entry", d.EntryId, "attempt", d.Attempt)) + " / "
+                + loc.T("{{entry}} (attempt {{attempt}})", LocalizationArgs.Of("entry", d.OtherEntryId, "attempt", d.OtherAttempt)));
+            lines.Add(String.Join(", ", loc.T(d.SameMission ? "Same mission" : "Different missions"), loc.T(d.SameFingerprint ? "same fingerprint" : "different fingerprint"),
+                loc.T("{count, plural, one {# difference} other {# differences}}", LocalizationArgs.Of("count", d.DifferenceCount))));
             return lines;
         }
 
@@ -138,13 +147,18 @@ namespace Armada.Tui.Screens.Operations
         /// One recovery statistic as a line.
         /// </summary>
         /// <param name="s">Statistic.</param>
+        /// <param name="loc">Localizer.</param>
         /// <returns>Line.</returns>
-        public static string RecoveryStat(BlackBoxRecoveryStat s)
+        public static string RecoveryStat(BlackBoxRecoveryStat s, ITextLocalizer loc)
         {
             if (s == null) return "";
             string rate = s.SuccessRate.HasValue ? (s.SuccessRate.Value * 100).ToString("0", CultureInfo.InvariantCulture) + "%" : "-";
-            return (s.RuleId ?? "-") + "  " + s.PathId + "  " + rate + "  runs " + s.Runs.ToString(CultureInfo.InvariantCulture) + "  ok " + s.Succeeded.ToString(CultureInfo.InvariantCulture)
-                + "  failed " + s.Failed.ToString(CultureInfo.InvariantCulture) + "  pending " + s.Pending.ToString(CultureInfo.InvariantCulture) + "  expired " + s.Expired.ToString(CultureInfo.InvariantCulture);
+            return (s.RuleId ?? "-") + "  " + s.PathId + "  " + rate + "  " + String.Join("  ",
+                loc.T("runs {{count}}", LocalizationArgs.Of("count", s.Runs)),
+                loc.T("succeeded {{count}}", LocalizationArgs.Of("count", s.Succeeded)),
+                loc.T("failed {{count}}", LocalizationArgs.Of("count", s.Failed)),
+                loc.T("pending {{count}}", LocalizationArgs.Of("count", s.Pending)),
+                loc.T("expired {{count}}", LocalizationArgs.Of("count", s.Expired)));
         }
 
         /// <summary>

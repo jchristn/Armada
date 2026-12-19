@@ -150,7 +150,7 @@ export async function run(): Promise<void> {
     const configuration = api.nav.getChildren(hubs[hubLabels.indexOf('Configuration')]).map(label);
     assert.ok(!configuration.includes('Personas') && configuration.includes('Harbors'), `Configuration tabs: ${configuration.join(', ')}`);
     const organization = api.nav.getChildren(hubs[hubLabels.indexOf('Organization')]).map(label);
-    assert.deepStrictEqual(organization, ['Org Chart', 'Employees']);
+    assert.deepStrictEqual(organization, ['Org Chart', 'Employees', 'Directory', 'Templates', 'Peers']);
     // The Organization view: the seeded employees under their managers.
     const people = await api.organization.getChildren();
     assert.strictEqual(api.organization.error, undefined, 'the organization loads');

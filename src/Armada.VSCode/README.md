@@ -97,8 +97,8 @@ background, appears while work is frozen (click it for the freezes and who can r
   arrow on a hub lists its tabs. The tree never loads records itself, so it opens instantly, and Needs You shows how
   many items wait for you. The title bar has **Open Page...**, the Overview, Dispatch Mission, Refresh and the
   connection; its **...** menu has backup and restore, the local Harbor (start, stop, restart, show, log, folder, id),
-  **Install Armada MCP for Agents...**, copy the MCP URL or diagnostics, change password, documentation and **About
-  Armada**.
+  **Install Armada MCP for Agents...**, copy the MCP URL or diagnostics, change password, documentation,
+  changelog, Discord and **About Armada**.
 
 ### Dashboard pages
 
@@ -189,7 +189,9 @@ on every mission event, including tier-ups, repairs and attempt changes. Logs an
 documents with search and diff highlighting, and **Open Vessel Workspace** adds a vessel's checkout to the Explorer as a
 VS Code file system (browse, edit and save, search, run a command, see changes, open a terminal on its host, even on a
 remote Admiral or Harbor). Labels, the chat and every page follow VS Code's display language through the Admiral's translation catalog
-(`armada.language`).
+(`armada.language`). Notifications, prompts, quick picks and the status bar do too. Command, view and setting names come from
+VS Code itself, so they follow VS Code's display language and not `armada.language`. Until the catalog is read from an
+Admiral, the connection messages use words that ship with the extension.
 
 While the extension is not connected, the views show what to do: connect, or open the output.
 
@@ -360,6 +362,7 @@ From source: `./build-vscode.sh --install` (or `build-vscode.bat --install`) at 
 | Armada: Draft Armada Fix Mission | Copy the entry's top proposed Armada change as a mission brief and open it in the editor chat (copied only when the editor has no chat) |
 | Armada: Show Resilience Gaps | Open the Armada resilience gaps (handoff and landing failure modes triaged ArmadaDefect, most severe first) as Markdown, 25 per page with Next Page and Previous Page; filtered to the open repository's vessel when exactly one matches |
 | Armada: Preview Mission Overlap | For the open repository's vessel (or one you pick), enter a title and brief and see the overlap and brief lint warnings; nothing is dispatched |
+| Armada: Open Changelog, Join the Discord Server | Open Armada's changelog, or the invitation to its Discord server, in the browser |
 
 Every entry command works from the tree view's context menu, from the entry view, or from the Command Palette (where
 it asks which entry).
@@ -423,6 +426,11 @@ npm test                   # unit tests (Node test runner, fake vscode module, n
 npm run test:integration   # @vscode/test-electron; skipped when offline or without a display
 npm run package            # ../../vsix/armada-vscode-<version>.vsix
 ```
+
+Words live in `src/Armada.Core/Resources/i18n/armada.json`, with the English text as the key. Pass every shown string to
+`t()` or `tf()` (`src/i18n.ts`). A new command, view or setting gets a `%key%` in `package.json` and its English text in
+`package.nls.json`. Add the translations to the catalog, then run `npm run words`, which writes `package.nls.<locale>.json`
+and `src/offlineWords.json`. `test/unit/i18nSurface.test.ts` fails on a string that skips this or lacks a translation.
 
 The integration tests never read your `~/.armada`: they point `ARMADA_DATA_DIR` at an empty temporary directory. To
 run them against a throwaway Admiral, start one with its own data directory and set `ARMADA_VSCODE_TEST_DATA_DIR` to

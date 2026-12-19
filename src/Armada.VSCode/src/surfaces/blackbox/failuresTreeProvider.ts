@@ -2,6 +2,8 @@ import * as vscode from 'vscode';
 import type { BlackBoxEntrySummary } from 'armada-ai-client/types/blackbox';
 import { entryKind, entryLabel, formatAge, isOpen } from '../../util/format';
 import { BlackBoxStore } from './blackBoxStore';
+import { t, tf } from '../../i18n';
+import { humanize } from '../ops/presentation';
 
 /** Tree view id in the Armada container (package.json contributes.views.armada). */
 export const FAILURES_VIEW_ID = 'armadaFailures';
@@ -57,14 +59,14 @@ export class FailuresTreeProvider implements vscode.TreeDataProvider<FailureNode
   public badge(): vscode.ViewBadge | undefined {
     const count = this._Store.openCount;
     if (!count) return undefined;
-    return { value: count, tooltip: `${count} open Armada black box ${count === 1 ? 'entry' : 'entries'}` };
+    return { value: count, tooltip: tf('{count, plural, one {# open Armada black box entry} other {# open Armada black box entries}}', { count }) };
   }
 
   /** Short description for the view header. */
   public viewDescription(): string | undefined {
     if (this._Store.status !== 'ready') return undefined;
     if (this._Store.filtered) return this._Store.matches.map((m) => m.vessel.name || m.vessel.id).filter((v, i, a) => a.indexOf(v) === i).join(', ');
-    return 'all vessels';
+    return t('all vessels');
   }
 
   public getChildren(element?: FailureNode): FailureNode[] {
@@ -87,8 +89,8 @@ export class FailuresTreeProvider implements vscode.TreeDataProvider<FailureNode
       const item = new vscode.TreeItem(element.vesselName, vscode.TreeItemCollapsibleState.Expanded);
       item.id = `vessel:${element.vesselId}`;
       item.iconPath = new vscode.ThemeIcon('repo');
-      item.description = `${open} open`;
-      item.tooltip = `${element.vesselName} (${element.vesselId}): ${element.entries.length} ${element.entries.length === 1 ? 'entry' : 'entries'}, ${open} open`;
+      item.description = tf('{{count}} open', { count: open });
+      item.tooltip = `${element.vesselName} (${element.vesselId}): ${tf('{count, plural, one {# entry} other {# entries}}', { count: element.entries.length })}, ${tf('{{count}} open', { count: open })}`;
       item.contextValue = 'armadaFailuresVessel';
       return item;
     }
@@ -100,16 +102,16 @@ export class FailuresTreeProvider implements vscode.TreeDataProvider<FailureNode
     item.description = parts.join(', ');
     const tooltip = new vscode.MarkdownString(undefined, false);
     tooltip.appendMarkdown(`**${escapeMd(entryLabel(entry))}**\n\n`);
-    tooltip.appendMarkdown(`- Entry: \`${entry.id}\`\n`);
-    if (entry.phase || entry.step) tooltip.appendMarkdown(`- Where: ${escapeMd([entry.phase, entry.step].filter(Boolean).join(' / '))}\n`);
-    if (entry.statusBefore || entry.statusAfter) tooltip.appendMarkdown(`- Status: ${escapeMd(`${entry.statusBefore ?? '?'} to ${entry.statusAfter ?? '?'}`)}\n`);
-    if (entry.triage) tooltip.appendMarkdown(`- Triage: ${escapeMd(entry.triage)}\n`);
-    tooltip.appendMarkdown(`- Resolution: ${escapeMd(entry.resolution ?? 'Open')}\n`);
-    tooltip.appendMarkdown(`- Captured: ${escapeMd(entry.createdUtc)}\n`);
+    tooltip.appendMarkdown(`- ${t('Entry')}: \`${entry.id}\`\n`);
+    if (entry.phase || entry.step) tooltip.appendMarkdown(`- ${t('Where')}: ${escapeMd([entry.phase, entry.step].filter(Boolean).join(' / '))}\n`);
+    if (entry.statusBefore || entry.statusAfter) tooltip.appendMarkdown(`- ${t('Status')}: ${escapeMd(`${humanize(entry.statusBefore) || '?'} → ${humanize(entry.statusAfter) || '?'}`)}\n`);
+    if (entry.triage) tooltip.appendMarkdown(`- ${t('Triage')}: ${escapeMd(humanize(entry.triage))}\n`);
+    tooltip.appendMarkdown(`- ${t('Resolution')}: ${escapeMd(humanize(entry.resolution ?? 'Open'))}\n`);
+    tooltip.appendMarkdown(`- ${t('Captured')}: ${escapeMd(entry.createdUtc)}\n`);
     item.tooltip = tooltip;
     item.iconPath = new vscode.ThemeIcon(open ? 'error' : 'pass', new vscode.ThemeColor(open ? 'problemsErrorIcon.foreground' : 'testing.iconPassed'));
     item.contextValue = open ? 'armadaEntryOpen' : 'armadaEntryResolved';
-    item.command = { command: 'armada.openEntry', title: 'Open Black Box', arguments: [element] };
+    item.command = { command: 'armada.openEntry', title: t('Open Black Box'), arguments: [element] };
     return item;
   }
 
@@ -123,10 +125,10 @@ export class FailuresTreeProvider implements vscode.TreeDataProvider<FailureNode
     // Empty when disconnected so VS Code shows the view's welcome content (contributes.viewsWelcome) with its Connect button.
     if (store.status === 'disconnected') return [];
     if (store.status === 'error') {
-      return [{ kind: 'message', text: store.error ?? 'Could not load black box entries.', detail: store.error, icon: 'warning', command: 'armada.refreshFailures' }];
+      return [{ kind: 'message', text: store.error ?? t('Could not load black box entries.'), detail: store.error, icon: 'warning', command: 'armada.refreshFailures' }];
     }
     if (store.status === 'loading' && store.entries.length === 0) {
-      return [{ kind: 'message', text: 'Loading black box entries...', icon: 'loading~spin' }];
+      return [{ kind: 'message', text: t('Loading black box entries...'), icon: 'loading~spin' }];
     }
 
     const groups = new Map<string, VesselNode>();
@@ -135,7 +137,7 @@ export class FailuresTreeProvider implements vscode.TreeDataProvider<FailureNode
       let group = groups.get(vesselId);
       if (!group) {
         const vessel = store.vessels.find((v) => v.id === entry.vesselId);
-        group = { kind: 'vessel', vesselId, vesselName: entry.vesselName || vessel?.name || (entry.vesselId ? entry.vesselId : 'No vessel'), entries: [] };
+        group = { kind: 'vessel', vesselId, vesselName: entry.vesselName || vessel?.name || (entry.vesselId ? entry.vesselId : t('No vessel')), entries: [] };
         groups.set(vesselId, group);
       }
       group.entries.push(entry);
@@ -143,10 +145,10 @@ export class FailuresTreeProvider implements vscode.TreeDataProvider<FailureNode
 
     const nodes: FailureNode[] = [];
     if (store.unmatchedWorkspace) {
-      nodes.push({ kind: 'message', text: 'No vessel matches this workspace; showing all vessels.', icon: 'info' });
+      nodes.push({ kind: 'message', text: t('No vessel matches this workspace; showing all vessels.'), icon: 'info' });
     }
     if (groups.size === 0) {
-      nodes.push({ kind: 'message', text: store.filtered ? 'No open failures for this repository.' : 'No open black box entries.', icon: 'check' });
+      nodes.push({ kind: 'message', text: store.filtered ? t('No open failures for this repository.') : t('No open black box entries.'), icon: 'check' });
       return nodes;
     }
     nodes.push(...Array.from(groups.values()).sort((a, b) => a.vesselName.localeCompare(b.vesselName)));

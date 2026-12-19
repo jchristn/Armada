@@ -136,7 +136,7 @@ namespace Armada.Tui.Screens.Delivery
             grid.AddColumn(new GridColumn<CheckRun>("environment", "Environment", r => EntityUi.Dash(r.EnvironmentName)) { Weight = 1, Sortable = true });
             grid.AddColumn(new GridColumn<CheckRun>("duration", "Duration", r => r.DurationMs.HasValue ? Math.Round((double)r.DurationMs.Value).ToString(CultureInfo.InvariantCulture) + " ms" : "-") { Width = 10, Sortable = true, Align = TUIKit.Widgets.CellAlignment.Right });
             grid.AddColumn(new GridColumn<CheckRun>("created", "Created", r => EntityUi.When(Context, r.CreatedUtc)) { Width = 12, Sortable = true });
-            grid.AddColumn(new GridColumn<CheckRun>("results", "Results", r => CheckRunComparer.ParsingSummary(r)) { Weight = 2, DefaultVisible = false });
+            grid.AddColumn(new GridColumn<CheckRun>("results", "Results", r => CheckRunComparer.ParsingSummary(r, Context.Loc)) { Weight = 2, DefaultVisible = false });
             grid.AddColumn(new GridColumn<CheckRun>("comparison", "Comparison", r => Comparison(r))
             {
                 Weight = 4,
@@ -239,7 +239,7 @@ namespace Armada.Tui.Screens.Delivery
         private string Comparison(CheckRun run)
         {
             if (!_Comparisons.TryGetValue(run.Id, out CheckRunComparison? c)) return "";
-            return "vs " + T(CheckRunComparer.ScopeLabel(c.Scope)) + ": " + CheckRunComparer.Summary(c);
+            return T("vs") + " " + T(CheckRunComparer.ScopeLabel(c.Scope)) + ": " + CheckRunComparer.Summary(c, Context.Loc);
         }
 
         private async Task<List<CheckRun>> ReadAllRunsAsync(CancellationToken token)

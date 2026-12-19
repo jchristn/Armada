@@ -54,7 +54,7 @@ export function employeeUpdateBody(data: ResourceRecord): EmployeeUpdateRequest 
   for (const key of ['firstResponseTimeoutMs', 'stageBudgetMinutes']) {
     if (body[key] === undefined) continue;
     const value = Number(body[key]);
-    if (!Number.isFinite(value)) throw new Error(`${words(key).replace(/^./, (c) => c.toUpperCase())} must be a number.`);
+    if (!Number.isFinite(value)) throw new Error(tf('{{field}} must be a number.', { field: words(key).replace(/^./, (c) => c.toUpperCase()) }));
     body[key] = value > 0 ? value : null;
   }
   const reason = text(data, 'reason').trim();

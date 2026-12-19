@@ -9,6 +9,7 @@ namespace Armada.Tui.Screens.Configuration
     using Armada.Client.Models;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Tui.Input;
     using Armada.Tui.Routing;
     using Armada.Tui.Screens.Entities;
     using Armada.Tui.Screens.Organization;
@@ -18,7 +19,7 @@ namespace Armada.Tui.Screens.Configuration
     /// Organization, Employees tab (dashboard <c>Employees.tsx</c>): the employees grid (name, ID, description, prompt
     /// template, visibility, built-in, active, created; every column but ID and visibility sortable, default name
     /// ascending), name/description/template filters, row actions (View Detail, Edit, Duplicate, Edit Backing Prompt,
-    /// View JSON, Copy ID, Delete), and the create/edit form. Editing follows the scoping rules; built-in employees
+    /// View JSON, Copy ID, Retire, Bring back), and the create/edit form. Editing follows the scoping rules; built-in employees
     /// cannot be deleted. The server only pages, so the screen reads every employee and filters and sorts locally.
     /// </summary>
     public class EmployeesScreen : EntityListScreen<Employee>
@@ -114,13 +115,13 @@ namespace Armada.Tui.Screens.Configuration
         /// <inheritdoc />
         protected override bool CanEdit(Employee row)
         {
-            return ScopeRules.CanEdit(Context.Session, row.Scope, row.TenantId, row.UserId);
+            return row.Status != EmployeeStatusEnum.Retired && ScopeRules.CanEdit(Context.Session, row.Scope, row.TenantId, row.UserId);
         }
 
         /// <inheritdoc />
         protected override bool CanDelete(Employee row)
         {
-            return !row.IsBuiltIn && row.Status != EmployeeStatusEnum.Retired && CanEdit(row);
+            return !row.IsBuiltIn && CanEdit(row);
         }
 
         /// <inheritdoc />
@@ -195,7 +196,17 @@ namespace Armada.Tui.Screens.Configuration
                 items.Add(delete);
             }
 
+            if (OrgTreeDialogs.CanRestore(Context.Session, row)) items.Add(new ActionMenuItem("Bring back", () => Restore(row), "u"));
             return items;
+        }
+
+        /// <inheritdoc />
+        protected override IEnumerable<ArmadaCommand> ExtraCommands()
+        {
+            return new List<ArmadaCommand>
+            {
+                Cmd(CommandPrefix + ".restore", "Bring back", () => { if (Grid.Current != null) Restore(Grid.Current); }, () => Grid.Current != null && OrgTreeDialogs.CanRestore(Context.Session, Grid.Current), "u")
+            };
         }
 
         /// <inheritdoc />
@@ -215,6 +226,15 @@ namespace Armada.Tui.Screens.Configuration
         protected override string DeleteLabel
         {
             get { return "Retire"; }
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private void Restore(Employee row)
+        {
+            if (OrgTreeDialogs.CanRestore(Context.Session, row)) new OrgTreeDialogs(Context).Restore(row, Reload);
         }
 
         #endregion

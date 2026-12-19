@@ -199,6 +199,8 @@ All notable changes to Armada are documented in this file.
 - **Show a token again.** A tenant admin can reveal a token, with a reason. Each reveal is recorded and its owner is told.
 - A2A: errors carry the standard `google.rpc.ErrorInfo` details, and cancelling work given to a remote employee cancels it
   at its agent. `scripts/common/a2a-interop/run.sh` runs the conformance checks with a client that is not Voltaic's.
+- VS Code: command titles, settings, notifications and prompts appear in every shipped language, and two commands open the
+  changelog and the Discord server. The TUI can bring a retired employee back.
 
 ### Changed
 

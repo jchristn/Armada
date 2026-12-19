@@ -528,9 +528,9 @@ namespace Armada.Tui.Screens.Build
         private string SlotWaitLine(SlotWaitStatistics stats)
         {
             if (stats.Missions == 0 || !stats.P50Seconds.HasValue) return Tr("No waits recorded");
-            return "p50 " + Armada.Tui.Screens.Operations.MissionWaitText.Duration(stats.P50Seconds.Value)
-                + ", p95 " + Armada.Tui.Screens.Operations.MissionWaitText.Duration(stats.P95Seconds ?? 0)
-                + ", max " + Armada.Tui.Screens.Operations.MissionWaitText.Duration(stats.MaxSeconds ?? 0)
+            return Tr("median") + " " + Armada.Tui.Screens.Operations.MissionWaitText.Duration(stats.P50Seconds.Value)
+                + ", " + Tr("95th percentile") + " " + Armada.Tui.Screens.Operations.MissionWaitText.Duration(stats.P95Seconds ?? 0)
+                + ", " + Tr("longest") + " " + Armada.Tui.Screens.Operations.MissionWaitText.Duration(stats.MaxSeconds ?? 0)
                 + " (" + (stats.Missions == 1 ? Tr("1 mission") : Tr("{{count}} missions", LocalizationArgs.Of("count", stats.Missions))) + ")";
         }
 

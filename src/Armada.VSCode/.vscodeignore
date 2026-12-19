@@ -1,4 +1,4 @@
-# Only dist/, media/, package.json, README.md, CHANGELOG.md and LICENSE.md ship in the VSIX.
+# Only dist/, media/, package.json and its package.nls*.json words, README.md, CHANGELOG.md and LICENSE.md ship in the VSIX.
 src/**
 test/**
 out/**
@@ -8,6 +8,7 @@ node_modules/**
 tsconfig*.json
 esbuild.mjs
 package-vsix.mjs
+words.mjs
 eslint*.mjs
 parity.json
 .nvmrc

@@ -12,6 +12,7 @@ import * as vscode from 'vscode';
 import { getCaptainLog, getMissionDiff, getMissionLog } from 'armada-ai-client';
 import { describeError } from '../../transport/errors';
 import { ACTIVE_MISSION_STATUSES, OpsStore } from './opsStore';
+import { t, tf } from '../../i18n';
 
 /** URI scheme of Armada documents. */
 export const ARMADA_DOCUMENT_SCHEME = 'armada';
@@ -62,17 +63,17 @@ export class ArmadaDocumentProvider implements vscode.TextDocumentContentProvide
 
   public async provideTextDocumentContent(uri: vscode.Uri): Promise<string> {
     const ref = parseArmadaDocumentPath(uri.path);
-    if (!ref) return `Not an Armada document: ${uri.toString()}`;
+    if (!ref) return tf('Not an Armada document: {{uri}}', { uri: uri.toString() });
     let text: string;
     try {
-      if (ref.kind === 'missionLog') text = (await getMissionLog(ref.id, LOG_LINES)).log || '(the mission log is empty)';
-      else if (ref.kind === 'captainLog') text = (await getCaptainLog(ref.id, LOG_LINES)).log || '(the captain log is empty)';
+      if (ref.kind === 'missionLog') text = (await getMissionLog(ref.id, LOG_LINES)).log || `(${t('the mission log is empty')})`;
+      else if (ref.kind === 'captainLog') text = (await getCaptainLog(ref.id, LOG_LINES)).log || `(${t('the captain log is empty')})`;
       else {
         const diff = await getMissionDiff(ref.id);
-        text = diff.diff || (diff.error ? `# ${diff.error}` : '# This mission has no changes.');
+        text = diff.diff || (diff.error ? `# ${diff.error}` : `# ${t('This mission has no changes.')}`);
       }
     } catch (err) {
-      text = `Could not load from Armada: ${describeError(err)}`;
+      text = tf('Could not load from Armada: {{error}}', { error: describeError(err) });
     }
     this._Last.set(uri.toString(), text);
     return text;

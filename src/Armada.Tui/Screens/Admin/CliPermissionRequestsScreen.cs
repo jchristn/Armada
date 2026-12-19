@@ -359,7 +359,7 @@ namespace Armada.Tui.Screens.Admin
         /// <inheritdoc />
         protected override string JsonTitle(CliPermissionRequest row)
         {
-            return "CLI permission: " + row.Id;
+            return Context.Loc.T("CLI permission") + ": " + row.Id;
         }
 
         /// <inheritdoc />

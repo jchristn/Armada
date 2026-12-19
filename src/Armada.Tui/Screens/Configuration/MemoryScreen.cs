@@ -51,7 +51,7 @@ namespace Armada.Tui.Screens.Configuration
         /// <inheritdoc />
         public override void Open(Memory row)
         {
-            EntityUi.ShowJson(Context, "Memory: " + row.Id, row);
+            EntityUi.ShowJson(Context, Context.Loc.T("Memory") + ": " + row.Id, row);
         }
 
         #endregion

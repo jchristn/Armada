@@ -65,8 +65,8 @@ namespace Armada.Tui.Shell
             string rightText = "";
             string? prefix = _Context.Commands.PendingPrefix;
             if (prefix != null) rightText += prefix + " ...  ";
-            string refresh = _Context.Refresh.StatusText;
-            if (refresh.Length > 0) rightText += T(refresh) + "  ";
+            string refresh = _Context.Refresh.Status(_Context.Loc);
+            if (refresh.Length > 0) rightText += refresh + "  ";
             string frozen = Services.FreezeText.Status(_Context.Loc, _Context.Status.Freezes, _Context.Status.FreezeCount);
             if (frozen.Length > 0) rightText += frozen + "  ";
             int approvals = _Context.Approvals.DecisionCount;

@@ -4,10 +4,13 @@
  * languages. Labels pass through t(); anything the catalog lacks stays English. No `vscode` import.
  */
 
+import offlineWords from './offlineWords.json';
 import { CATALOG_PATH, fetchCatalog, formatIcuPlurals, I18nCatalog, interpolate, normalizeLocale, translateText } from '@dashboard/i18n/catalog';
 
 /** Values a template's {{placeholders}} and ICU plurals take. */
 export type TemplateParams = Record<string, string | number | null | undefined>;
+
+const OFFLINE: I18nCatalog = offlineWords as I18nCatalog;
 
 let _Catalog: I18nCatalog | null = null;
 let _Locale = 'en';
@@ -37,6 +40,14 @@ export function tf(template: string, params: TemplateParams): string {
   return interpolate(formatIcuPlurals(locale, t(template), params), params);
 }
 
+/**
+ * Marks words that are kept in a constant and translated where they are shown, with t(). Returns them unchanged; the
+ * translation test reads the argument.
+ */
+export function keys<T extends Record<string, string>>(words: T): T {
+  return words;
+}
+
 /** Uses a catalog (tests, or after loading). */
 export function useCatalog(catalog: I18nCatalog | null, language: string): void {
   _Catalog = catalog;
@@ -45,7 +56,7 @@ export function useCatalog(catalog: I18nCatalog | null, language: string): void 
 
 /**
  * Loads the Admiral's catalog for a display language other than English. Resolves true when strings are now
- * translated. Never throws.
+ * translated. When the Admiral does not answer, the words already in use stay. Never throws.
  */
 export async function loadCatalog(baseUrl: string, language: string): Promise<boolean> {
   if (!language || /^en(-|$)/i.test(language)) {
@@ -53,6 +64,15 @@ export async function loadCatalog(baseUrl: string, language: string): Promise<bo
     return false;
   }
   const catalog = await fetchCatalog(`${baseUrl.replace(/\/+$/, '')}${CATALOG_PATH}`);
-  useCatalog(catalog, language);
+  if (catalog) useCatalog(catalog, language);
+  else if (!_Catalog || _Locale !== normalizeLocale(language, OFFLINE)) useOfflineWords(language);
   return activeLocale() !== 'en';
+}
+
+/**
+ * Uses the words that come with the extension (offlineWords.json, written by words.mjs): connecting, signing in and
+ * what goes wrong before an Admiral's catalog can be read.
+ */
+export function useOfflineWords(language: string): void {
+  useCatalog(!language || /^en(-|$)/i.test(language) ? null : OFFLINE, language);
 }

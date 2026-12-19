@@ -58,7 +58,7 @@ export function parseDuties(text: string | undefined): Duty[] | null {
   if (!names.length) return null;
   return names.map((name) => {
     const duty = DUTIES.find((d) => d.toLowerCase() === name.toLowerCase());
-    if (!duty) throw new Error(`Unknown duty "${name}". Use: ${DUTIES.join(', ')}.`);
+    if (!duty) throw new Error(tf('Unknown duty "{{name}}". Use: {{duties}}.', { name, duties: DUTIES.join(', ') }));
     return duty;
   });
 }

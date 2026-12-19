@@ -8,6 +8,7 @@ namespace Armada.Tui.Screens.Admin
     using Armada.Core.Storage;
     using Armada.Tui.Routing;
     using Armada.Tui.Screens.Kit;
+    using Armada.Tui.Services;
     using Armada.Tui.Widgets;
     using TUIKit;
     using TUIKit.Input;
@@ -36,8 +37,8 @@ namespace Armada.Tui.Screens.Admin
             Grid.MultiSelect = false;
             Grid.AddColumn(new GridColumn<StorageMetricRow>("group", "Category", r => Context.Loc.T(r.Group)) { Width = 15 });
             Grid.AddColumn(new GridColumn<StorageMetricRow>("host", "Host", r => r.Host) { Width = 16 });
-            Grid.AddColumn(new GridColumn<StorageMetricRow>("name", "Name", r => r.Name) { Weight = 3 });
-            Grid.AddColumn(new GridColumn<StorageMetricRow>("amount", "Value", r => r.Amount) { Width = 22 });
+            Grid.AddColumn(new GridColumn<StorageMetricRow>("name", "Name", r => Context.Loc.T(r.Name)) { Weight = 3 });
+            Grid.AddColumn(new GridColumn<StorageMetricRow>("amount", "Value", r => Context.Loc.T(r.Amount)) { Width = 22 });
             Grid.AddColumn(new GridColumn<StorageMetricRow>("status", "Status", r => Context.Loc.T(r.Status)) { Width = 14 });
             AddFill(Grid);
             Scope.Focus(Grid);
@@ -82,15 +83,16 @@ namespace Armada.Tui.Screens.Admin
             {
                 GcDryRunReport = report;
                 if (report == null) return;
-                ScreenOps.ShowText(Context, "Black Box GC Dry Run", "Dry run: nothing was deleted.\n\nExpired: " + report.Expired + "\nEvicted: " + report.Evicted + "\nCascaded: " + report.Cascaded
-                    + "\nOrphans: " + report.OrphansRemoved + "\nObjects missing: " + report.ObjectsMissing + "\nBytes freed: " + Bytes(report.BytesFreed) + "\nFailures: " + report.Failures);
+                ScreenOps.ShowText(Context, "Black Box GC Dry Run", Context.Loc.T("Dry run: nothing was deleted.") + "\n\n" + Lines(
+                    Line("Expired", report.Expired), Line("Evicted", report.Evicted), Line("Cascaded", report.Cascaded), Line("Orphans", report.OrphansRemoved),
+                    Line("Objects missing", report.ObjectsMissing), Line("Bytes freed", Bytes(report.BytesFreed)), Line("Failures", report.Failures)));
             }, "Black box GC dry run failed");
         }
 
         /// <inheritdoc />
         protected override void OnActivate(StorageMetricRow row)
         {
-            ScreenOps.ShowText(Context, row.Name, row.Name + "\n" + row.Amount + "\n" + Context.Loc.T(row.Status) + "\n\n" + row.Detail);
+            ScreenOps.ShowText(Context, row.Name, Context.Loc.T(row.Name) + "\n" + Context.Loc.T(row.Amount) + "\n" + Context.Loc.T(row.Status) + "\n\n" + row.Detail);
         }
 
         private void Load(bool collect, bool exact)
@@ -148,27 +150,28 @@ namespace Armada.Tui.Screens.Admin
             {
                 BlackBoxStorageStatus st = bb.Storage;
                 rows.Add(new StorageMetricRow { Group = group, Host = st.Target.ToString(), Name = "Storage target", Amount = st.Health.LatencyMs + " ms", Status = st.Health.Healthy ? "Healthy" : "Unhealthy",
-                    Detail = "Target: " + st.Target + "\nHealthy: " + st.Health.Healthy + "\n" + (st.Health.Message ?? "") + "\nFallback to database: " + st.FallbackToDatabase + (st.ActiveMigrationId != null ? "\nActive migration: " + st.ActiveMigrationId : "") });
+                    Detail = Lines(Line("Target", st.Target), Line("Healthy", YesNo(st.Health.Healthy)), st.Health.Message ?? "", Line("Fallback to database", YesNo(st.FallbackToDatabase)), st.ActiveMigrationId != null ? Line("Active migration", st.ActiveMigrationId) : "") });
                 foreach (BlackBoxStorageTargetUsage u in st.Usage)
-                    rows.Add(new StorageMetricRow { Group = group, Host = u.Target.ToString(), Name = "Usage", Amount = Bytes(u.Bytes), Status = u.Entries.ToString("N0", CultureInfo.CurrentCulture) + " entries", Detail = "Entries: " + u.Entries + "\nBytes: " + Bytes(u.Bytes) });
+                    rows.Add(new StorageMetricRow { Group = group, Host = u.Target.ToString(), Name = "Usage", Amount = Bytes(u.Bytes), Status = EntryCount(u.Entries), Detail = Lines(Line("Entries", u.Entries), Line("Bytes", Bytes(u.Bytes))) });
             }
 
             if (bb.Retention != null)
             {
                 BlackBoxRetentionStatus r = bb.Retention;
                 rows.Add(new StorageMetricRow { Group = group, Name = "Retention (days)", Amount = r.Policy.RetentionDays.ToString(CultureInfo.CurrentCulture), Status = "Policy",
-                    Detail = "Retention days: " + r.Policy.RetentionDays + "\nResolved retention days: " + r.Policy.ResolvedRetentionDays + "\nKeep latest per mission: " + r.Policy.KeepLatestPerMission
-                        + "\nMax entries per vessel: " + r.Policy.MaxEntriesPerVessel + "\nMax total bytes: " + Bytes(r.Policy.MaxTotalBytes) + "\nDelete with mission: " + r.Policy.DeleteWithMission
-                        + "\nDelete with vessel: " + r.Policy.DeleteWithVessel + "\nGC interval minutes: " + r.Policy.GcIntervalMinutes + "\nThe policy is edited in the server settings file (blackBox.retention)." });
+                    Detail = Lines(Line("Retention days", r.Policy.RetentionDays), Line("Resolved retention days", r.Policy.ResolvedRetentionDays), Line("Keep latest per mission", r.Policy.KeepLatestPerMission),
+                        Line("Max entries per vessel", r.Policy.MaxEntriesPerVessel), Line("Max total bytes", Bytes(r.Policy.MaxTotalBytes)), Line("Delete with mission", YesNo(r.Policy.DeleteWithMission)),
+                        Line("Delete with vessel", YesNo(r.Policy.DeleteWithVessel)), Line("GC interval minutes", r.Policy.GcIntervalMinutes), Context.Loc.T("The policy is edited in the server settings file (blackBox.retention).")) });
                 rows.Add(new StorageMetricRow { Group = group, Name = "Entries", Amount = r.TotalEntries.ToString("N0", CultureInfo.CurrentCulture), Status = Bytes(r.TotalBytes),
-                    Detail = "Pinned: " + r.PinnedEntries + "\nExpired: " + r.ExpiredEntries + "\nDeleting: " + r.DeletingEntries });
+                    Detail = Lines(Line("Pinned", r.PinnedEntries), Line("Expired", r.ExpiredEntries), Line("Deleting", r.DeletingEntries)) });
                 string last = r.LastRun == null ? "Never" : r.LastRun.StartedUtc.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
-                rows.Add(new StorageMetricRow { Group = group, Name = "Garbage collection", Amount = last, Status = r.NextRunUtc.HasValue ? "Next " + r.NextRunUtc.Value.ToLocalTime().ToString("g", CultureInfo.CurrentCulture) : "Not scheduled",
-                    Detail = r.LastRun == null ? "No garbage collection has run yet. G runs a dry run." : "Last run removed " + (r.LastRun.Expired + r.LastRun.Evicted + r.LastRun.Cascaded) + " entries and freed " + Bytes(r.LastRun.BytesFreed) + ". G runs a dry run." });
+                rows.Add(new StorageMetricRow { Group = group, Name = "Garbage collection", Amount = last, Status = r.NextRunUtc.HasValue ? Context.Loc.T("Next {{time}}", LocalizationArgs.Of("time", r.NextRunUtc.Value.ToLocalTime().ToString("g", CultureInfo.CurrentCulture))) : "Not scheduled",
+                    Detail = r.LastRun == null ? Context.Loc.T("No garbage collection has run yet. G runs a dry run.") : Context.Loc.T("{count, plural, one {Last run removed # entry and freed {{size}}. G runs a dry run.} other {Last run removed # entries and freed {{size}}. G runs a dry run.}}",
+                        LocalizationArgs.Of("count", r.LastRun.Expired + r.LastRun.Evicted + r.LastRun.Cascaded, "size", Bytes(r.LastRun.BytesFreed))) });
             }
 
             if (bb.Retention == null && bb.Storage == null)
-                rows.Add(new StorageMetricRow { Group = group, Name = "Status", Amount = "Unavailable", Status = "Unavailable", Detail = bb.Error ?? "The server did not report black box status." });
+                rows.Add(new StorageMetricRow { Group = group, Name = "Status", Amount = "Unavailable", Status = "Unavailable", Detail = bb.Error ?? Context.Loc.T("The server did not report black box status.") });
         }
 
         private void Show(StorageSnapshot snapshot)
@@ -179,24 +182,47 @@ namespace Armada.Tui.Screens.Admin
                 string measured = host.MeasuredUtc.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
                 foreach (StorageLocation location in host.Locations)
                 {
-                    string detail = "Measured: " + measured + "\nFiles: " + location.FileCount + "\nEntity: " + location.EntityId + "\n" + String.Join("\n", location.Warnings);
+                    string detail = Lines(Line("Measured", measured), Line("Files", location.FileCount), Line("Entity", location.EntityId), String.Join("\n", location.Warnings));
                     foreach (StorageFile file in location.LargestFiles) detail += "\n" + file.Path + ": " + Bytes(file.Bytes);
                     rows.Add(new StorageMetricRow { Group = location.Category, Host = host.Name, Name = location.Path, Amount = Bytes(location.Bytes), Status = host.Stale ? "Stale" : location.Status, Detail = detail });
                 }
-                foreach (StorageVolume volume in host.Volumes) rows.Add(new StorageMetricRow { Group = "Volumes", Host = host.Name, Name = volume.Path, Amount = Bytes(volume.AvailableBytes) + " free", Status = volume.Status, Detail = "Capacity including unrelated files: " + Bytes(volume.TotalBytes) });
+                foreach (StorageVolume volume in host.Volumes) rows.Add(new StorageMetricRow { Group = "Volumes", Host = host.Name, Name = volume.Path, Amount = Context.Loc.T("{{size}} free", LocalizationArgs.Of("size", Bytes(volume.AvailableBytes))), Status = volume.Status, Detail = Line("Capacity including unrelated files", Bytes(volume.TotalBytes)) });
             }
             rows.Add(new StorageMetricRow { Group = "Database", Host = snapshot.Database.Provider, Name = "Allocation (separate from file bytes)", Amount = Bytes(snapshot.Database.AllocatedBytes), Status = snapshot.Database.Status, Detail = String.Join("\n", snapshot.Database.Warnings) });
-            foreach (StorageTable table in snapshot.Database.Tables) rows.Add(new StorageMetricRow { Group = "Records", Host = snapshot.Database.Provider, Name = table.Schema + "." + table.Name, Amount = table.Rows?.ToString("N0", CultureInfo.CurrentCulture) ?? "Unavailable", Status = table.CountKind, Detail = "Logical data: " + Bytes(table.LogicalBytes) + "\nData allocation: " + Bytes(table.DataBytes) + "\nIndexes: " + Bytes(table.IndexBytes) + "\n" + table.Warning });
-            foreach (KeyValuePair<string, int> policy in snapshot.Retention) rows.Add(new StorageMetricRow { Group = "Retention", Name = policy.Key, Amount = policy.Value.ToString(CultureInfo.CurrentCulture), Detail = "Days, with zero disabling expiry. BuildSlots counts retained builds. No cleanup actions." });
-            foreach (StorageHistoryPoint point in snapshot.History) rows.Add(new StorageMetricRow { Group = "History", Name = point.MeasuredUtc.ToLocalTime().ToString("g", CultureInfo.CurrentCulture), Amount = Bytes(point.ObservedFileBytes), Detail = "Process-local history resets on restart. Database allocation: " + Bytes(point.DatabaseBytes) });
+            foreach (StorageTable table in snapshot.Database.Tables) rows.Add(new StorageMetricRow { Group = "Records", Host = snapshot.Database.Provider, Name = table.Schema + "." + table.Name, Amount = table.Rows?.ToString("N0", CultureInfo.CurrentCulture) ?? "Unavailable", Status = table.CountKind, Detail = Lines(Line("Logical data", Bytes(table.LogicalBytes)), Line("Data allocation", Bytes(table.DataBytes)), Line("Indexes", Bytes(table.IndexBytes)), table.Warning ?? "") });
+            foreach (KeyValuePair<string, int> policy in snapshot.Retention) rows.Add(new StorageMetricRow { Group = "Retention", Name = policy.Key, Amount = policy.Value.ToString(CultureInfo.CurrentCulture), Detail = Context.Loc.T("Days, with zero disabling expiry. BuildSlots counts retained builds. No cleanup actions.") });
+            foreach (StorageHistoryPoint point in snapshot.History) rows.Add(new StorageMetricRow { Group = "History", Name = point.MeasuredUtc.ToLocalTime().ToString("g", CultureInfo.CurrentCulture), Amount = Bytes(point.ObservedFileBytes), Detail = Lines(Context.Loc.T("This history is kept in memory and starts again when the server restarts."), Line("Database allocation", Bytes(point.DatabaseBytes))) });
             AddBlackBoxRows(rows);
             Grid.EmptyText = snapshot.Collecting ? "Collecting... Refresh view to read the result." : "No storage measurements yet.";
             Grid.SetLocalRows(rows);
         }
 
-        private static string Bytes(long? value)
+        private string Bytes(long? value)
         {
-            return value.HasValue ? value.Value.ToString("N0", CultureInfo.CurrentCulture) + " B" : "Unavailable";
+            return value.HasValue ? value.Value.ToString("N0", CultureInfo.CurrentCulture) + " B" : Context.Loc.T("Unavailable");
+        }
+
+        private string EntryCount(long count)
+        {
+            return Context.Loc.T("{count, plural, one {# entry} other {# entries}}", LocalizationArgs.Of("count", count));
+        }
+
+        private string YesNo(bool value)
+        {
+            return UserAdminOps.YesNo(Context, value);
+        }
+
+        private string Line(string label, object? value)
+        {
+            return Context.Loc.T(label) + ": " + Convert.ToString(value, CultureInfo.CurrentCulture);
+        }
+
+        private static string Lines(params string[] lines)
+        {
+            List<string> shown = new List<string>();
+            foreach (string line in lines)
+                if (!String.IsNullOrEmpty(line)) shown.Add(line);
+            return String.Join("\n", shown);
         }
     }
 }

@@ -128,6 +128,15 @@ IMPLEMENTED_API = {
     "getStageSpeed": "view:armadaNav",
     "getCaptainStageSpeed": "view:armadaNav",
     "getVoyageBlockers": "view:armadaNav",
+    # Organization, Templates, its library and an employee template's page, and the manifest dialogs of the Org Chart.
+    "deleteEmployeeTemplate": "view:armadaNav",
+    "enumerateEmployeeTemplateLibrary": "view:armadaNav",
+    "importEmployeeTemplate": "view:armadaNav",
+    "applyManifest": "view:armadaNav",
+    "exportManifest": "view:armadaNav",
+    "previewManifest": "view:armadaNav",
+    # The template a hire request names.
+    "getEmployeeTemplate": "command:armada.inbox.review",
 }
 
 # Agents outside Armada (2.0.0, Phase 4): set up and watched somewhere other than the editor, with the reason.
@@ -135,7 +144,25 @@ _PEERS = "An administrator connects peers on the dashboard, with the CLI or over
 _REMOTE = "A remote employee is hired, announced and its Agent Card accepted on the dashboard, with the CLI or over MCP; the Organization view shows it and says who does its work"
 _EXPOSURE = "Who may reach an employee from outside is set on the dashboard, with the CLI or over MCP; the Organization view shows the result"
 _TASKS = "Tasks arrive from other agents and are followed on the dashboard, with the CLI or over MCP; a person sends work from the editor with armada.employee.send"
+_LOCKS = "A person locks an employee against retuning with the CLI (armada employee lock and unlock); the editor retunes, and the Admiral refuses a locked employee with the reason"
+_EVALUATION_SETS = "Administrator setup of what judges a retune, over the REST API and the SDKs; no client shows it, and the editor retunes with the set already in force"
+_NOTICES = "An outbox that the onboarding portal reads and marks to send mail; not for a person"
+_TEMPLATES = "A template is imported, read and deleted on the dashboard's Templates page, which opens from Manage; its definition is written in a file and imported, not edited in a form"
+_MANIFESTS = "The Org Chart page in Manage exports, previews and applies a manifest; its history and revert are in the CLI (armada org revert) and over MCP"
 NOT_APPLICABLE_API = {
+    **{name: _LOCKS for name in ("getEmployeeLocks", "lockEmployee", "unlockEmployee")},
+    **{name: _EVALUATION_SETS for name in ("approveEvaluationSet", "listEvaluationSets", "withdrawEvaluationSet")},
+    **{name: _NOTICES for name in ("enumerateAccountNotices", "markAccountNoticeSent")},
+    **{name: _TEMPLATES for name in ("createEmployeeTemplate", "updateEmployeeTemplate", "getEmployeeTemplateLibraryEntry")},
+    **{name: _MANIFESTS for name in ("enumerateManifestApplies", "getManifestApply", "revertManifest")},
+    "enroll": "Turns an enrollment code into a credential for the CLI (armada token enroll) or another program; the extension signs in with a one-time code through armada.connect",
+    "enumerateHireRequests": "Hire requests come to the editor in Needs You, where armada.inbox.review answers them; there is no separate list",
+    "enumerateOrganizationAdvice": "The Organization view reads the advice of the whole tree in one call (getOrganizationAdvice); the paged list is for scripts and agents",
+    "exportAgentActs": "A file for an audit, for scripts; Manage, Activity, Agent Acts shows the same acts",
+    "getAgentAct": "Manage, Activity, Agent Acts lists the acts with the permission that allowed each; reading one by id is for scripts and agents",
+    "getTrial": "armada.employee.trials lists the trials with their results, so no single trial is read",
+    "startTrial": "armada.employee.retune starts a trial as part of the change it makes; this call starts one for an existing revision, which the TUI and the CLI (armada trial start) do",
+    "previewStageResolution": "Says which employee a pipeline stage would go to; a tool for agents and scripts over MCP and the REST API",
     **{name: _PEERS for name in ("enumeratePeers", "getPeer", "registerPeer", "removePeer", "updatePeer")},
     **{name: _REMOTE for name in ("acceptAgentCard", "addRemoteEmployee", "getRemoteEmployee", "hireRemoteEmployee", "refreshRemoteAgentCard")},
     "announceRemoteAgent": "Called by the remote agent itself, not by a person",
@@ -149,6 +176,16 @@ IMPLEMENTED_SURFACES = {
     ("route", "/organization"): "view:armadaNav",
     ("route", "/employees"): "view:armadaNav",
     ("route", "/employees/:id"): "command:armada.employee.open",
+    ("route", "/employee-templates/:id"): "view:armadaNav",
+    ("tab", "Activity:agent-acts"): "view:armadaNav",
+    ("tab", "Activity:lineages"): "view:armadaNav",
+    ("tab", "ServerHub:access"): "view:armadaNav",
+    ("tab", "ServerHub:guards"): "view:armadaNav",
+    # The TUI's own names for pages of Manage: Activity, Tasks and Organization, Peers.
+    ("tui", "route:/agent-tasks"): "view:armadaNav",
+    ("tui", "route:/peers"): "view:armadaNav",
+    ("harbor", "menu:Changelog"): "command:armada.changelog",
+    ("harbor", "menu:Community"): "command:armada.community",
     ("event", "employee.changed"): "view:armadaOrganization",
     ("event", "mission.tiered_up"): "view:armadaNav",
 }

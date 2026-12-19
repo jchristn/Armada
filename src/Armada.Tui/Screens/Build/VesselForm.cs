@@ -80,9 +80,9 @@ namespace Armada.Tui.Screens.Build
             SelectField<string> pipeline = screen.NewSelect("Default Pipeline", BuildText.PipelineOptions(pipelines, loc));
             pipeline.SetValue(editing?.DefaultPipelineId ?? "");
             InputField parallelVoyages = Input((editing?.MaxParallelVoyages ?? 1).ToString(CultureInfo.InvariantCulture), "1");
-            parallelVoyages.Validator = v => RangeOrBlank(v, 0, 1000);
+            parallelVoyages.Validator = v => RangeOrBlank(screen, v, 0, 1000);
             InputField parallelMissions = Input((editing?.MaxParallelMissionsPerVoyage ?? 4).ToString(CultureInfo.InvariantCulture), "4");
-            parallelMissions.Validator = v => RangeOrBlank(v, 0, 1000);
+            parallelMissions.Validator = v => RangeOrBlank(screen, v, 0, 1000);
             OpsCheckField serialize = new OpsCheckField("Serialize Overlapping Missions", editing?.SerializeOverlappingMissions ?? true);
             OpsCheckField modelContextOn = new OpsCheckField("Enable Model Context", editing?.EnableModelContext ?? true);
 
@@ -113,11 +113,11 @@ namespace Armada.Tui.Screens.Build
 
             WorkerEnvelope? storedEnvelope = editing?.WorkerEnvelope;
             InputField envMaxFiles = Input(OptionalCount(storedEnvelope?.MaxFiles), "no limit");
-            envMaxFiles.Validator = v => RangeOrBlank(v, 1, 1000);
+            envMaxFiles.Validator = v => RangeOrBlank(screen, v, 1, 1000);
             InputField envMaxSteps = Input(OptionalCount(storedEnvelope?.MaxSteps), "no limit");
-            envMaxSteps.Validator = v => RangeOrBlank(v, 1, 1000);
+            envMaxSteps.Validator = v => RangeOrBlank(screen, v, 1, 1000);
             InputField envMinContext = Input(OptionalCount(storedEnvelope?.MinServedContextTokens), "no minimum");
-            envMinContext.Validator = v => RangeOrBlank(v, 1, 100000000);
+            envMinContext.Validator = v => RangeOrBlank(screen, v, 1, 100000000);
             List<string> storedTools = storedEnvelope?.RequiredTools ?? new List<string>();
             OpsCheckField envTools = new OpsCheckField("Require tool calls", storedTools.Contains("tools"));
             OpsCheckField envMcp = new OpsCheckField("Require MCP tools", storedTools.Contains("mcp"));
@@ -321,12 +321,12 @@ namespace Armada.Tui.Screens.Build
             return value.HasValue ? value.Value.ToString(CultureInfo.InvariantCulture) : "";
         }
 
-        private static string? RangeOrBlank(string value, int min, int max)
+        private static string? RangeOrBlank(OpsScreen screen, string value, int min, int max)
         {
             if (String.IsNullOrWhiteSpace(value)) return null;
             return Int32.TryParse(value.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int n) && n >= min && n <= max
                 ? null
-                : "Enter " + min.ToString(CultureInfo.InvariantCulture) + " to " + max.ToString(CultureInfo.InvariantCulture) + ", or leave blank.";
+                : screen.Tr("Enter {{min}} to {{max}}, or leave blank.", LocalizationArgs.Of("min", min, "max", max));
         }
 
         private static int? ParseOptional(string value)

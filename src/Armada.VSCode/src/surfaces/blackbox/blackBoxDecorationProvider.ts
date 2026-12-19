@@ -2,6 +2,7 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import { formatDate } from '../../util/format';
 import { BlackBoxStore } from './blackBoxStore';
+import { t, tf } from '../../i18n';
 
 /** Badge shown on a file that conflicted in an open entry's landing. */
 export const CONFLICT_BADGE = 'BX';
@@ -34,10 +35,10 @@ export class BlackBoxDecorationProvider implements vscode.FileDecorationProvider
       if (rel === null) continue;
       const conflict = files.get(rel);
       if (conflict) {
-        const more = conflict.count > 1 ? ` (and ${conflict.count - 1} more open ${conflict.count - 1 === 1 ? 'entry' : 'entries'})` : '';
+        const more = conflict.count > 1 ? ` (${tf('{count, plural, one {and # more open entry} other {and # more open entries}}', { count: conflict.count - 1 })})` : '';
         const decoration = new vscode.FileDecoration(
           CONFLICT_BADGE,
-          `conflicted in ${conflict.missionId} landing, ${formatDate(conflict.createdUtc)}${more}`,
+          `${tf('conflicted when {{mission}} landed, {{date}}', { mission: conflict.missionId, date: formatDate(conflict.createdUtc) })}${more}`,
           new vscode.ThemeColor('gitDecoration.conflictingResourceForeground'),
         );
         decoration.propagate = false;
@@ -50,10 +51,10 @@ export class BlackBoxDecorationProvider implements vscode.FileDecorationProvider
       const hotspot = dirs.get(rel);
       if (hotspot) {
         const count = hotspot.entryCount;
-        const files = hotspot.fileCount !== undefined ? ` (${hotspot.fileCount} file${hotspot.fileCount === 1 ? '' : 's'})` : '';
-        const detail = count !== undefined ? `in ${count} black box entr${count === 1 ? 'y' : 'ies'}${files}` : 'frequent in black box entries';
-        const last = hotspot.lastSeenUtc ? `, last ${formatDate(hotspot.lastSeenUtc)}` : '';
-        const decoration = new vscode.FileDecoration(HOTSPOT_BADGE, `Armada hotspot: ${detail}${last}`, new vscode.ThemeColor('list.warningForeground'));
+        const files = hotspot.fileCount !== undefined ? ` (${tf('{count, plural, one {# file} other {# files}}', { count: hotspot.fileCount })})` : '';
+        const detail = count !== undefined ? `${tf('{count, plural, one {in # black box entry} other {in # black box entries}}', { count })}${files}` : t('frequent in black box entries');
+        const last = hotspot.lastSeenUtc ? `, ${tf('last on {{date}}', { date: formatDate(hotspot.lastSeenUtc) })}` : '';
+        const decoration = new vscode.FileDecoration(HOTSPOT_BADGE, `${tf('Armada hotspot: {{detail}}', { detail })}${last}`, new vscode.ThemeColor('list.warningForeground'));
         decoration.propagate = false;
         return decoration;
       }
