@@ -160,8 +160,11 @@ namespace Armada.Core.Services
                     process.Start();
                     try
                     {
+                        // Both are read: git stops when one of the pipes is full, as with the file list of a large merge.
+                        Task<string> stdoutTask = process.StandardOutput.ReadToEndAsync(cts.Token);
                         Task<string> stderrTask = process.StandardError.ReadToEndAsync(cts.Token);
                         await process.WaitForExitAsync(cts.Token).ConfigureAwait(false);
+                        await stdoutTask.ConfigureAwait(false);
                         string stderr = await stderrTask.ConfigureAwait(false);
 
                         if (process.ExitCode != 0)

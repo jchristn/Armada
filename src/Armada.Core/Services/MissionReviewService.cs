@@ -259,6 +259,8 @@ namespace Armada.Core.Services
                 throw new InvalidOperationException("The approval timer has expired; its configured default answer applies.");
             bool hasDependentPipelineStages = await _Context.ArchitectFanOutService.HasDependentPipelineStages(mission.VoyageId, mission.Id, token).ConfigureAwait(false);
 
+            // The person decides over the checks, so a completion that was cut off after it asked does not run them again.
+            await _Context.InterruptedCompletions.EndAsync(mission.Id).ConfigureAwait(false);
             mission.ReviewComment = NormalizeReviewComment(comment);
             mission.ReviewedByUserId = reviewedByUserId;
             mission.ReviewedUtc = DateTime.UtcNow;

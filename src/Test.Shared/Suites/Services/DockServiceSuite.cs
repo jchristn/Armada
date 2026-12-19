@@ -290,7 +290,7 @@ namespace Test.Shared.Suites.Services
             public Task RemoveWorktreeAsync(string worktreePath, CancellationToken token = default) => Task.CompletedTask;
             public Task FetchAsync(string repoPath, CancellationToken token = default) => Task.CompletedTask;
             public Task PushBranchAsync(string worktreePath, string remoteName = "origin", CancellationToken token = default) => Task.CompletedTask;
-            public Task<string> CreatePullRequestAsync(string worktreePath, string title, string body, CancellationToken token = default) => Task.FromResult(String.Empty);
+            public Task<string> CreatePullRequestAsync(string worktreePath, string title, string body, string? baseBranch = null, CancellationToken token = default) => Task.FromResult(String.Empty);
             public Task RepairWorktreeAsync(string worktreePath, CancellationToken token = default) => Task.CompletedTask;
             public Task<bool> IsRepositoryAsync(string path, CancellationToken token = default) => Task.FromResult(Directory.Exists(path));
             public Task DeleteLocalBranchAsync(string repoPath, string branchName, CancellationToken token = default) => Task.CompletedTask;

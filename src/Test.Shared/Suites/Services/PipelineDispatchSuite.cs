@@ -4039,7 +4039,7 @@ namespace Test.Shared.Suites.Services
             public Task PushBranchAsync(string worktreePath, string remoteName = "origin", CancellationToken token = default) => Task.CompletedTask;
 
             /// <inheritdoc />
-            public Task<string> CreatePullRequestAsync(string worktreePath, string title, string body, CancellationToken token = default)
+            public Task<string> CreatePullRequestAsync(string worktreePath, string title, string body, string? baseBranch = null, CancellationToken token = default)
                 => Task.FromResult("https://github.com/test/repo/pull/1");
 
             /// <inheritdoc />

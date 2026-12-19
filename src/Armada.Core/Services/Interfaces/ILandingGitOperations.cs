@@ -33,9 +33,10 @@ namespace Armada.Core.Services.Interfaces
         /// <param name="worktreePath">Path to the worktree.</param>
         /// <param name="title">PR title.</param>
         /// <param name="body">PR body.</param>
+        /// <param name="baseBranch">Branch to merge into, or null for the repository's default branch.</param>
         /// <param name="token">Cancellation token.</param>
-        /// <returns>PR URL.</returns>
-        Task<string> CreatePullRequestAsync(string worktreePath, string title, string body, CancellationToken token = default);
+        /// <returns>PR URL; the URL of the open pull request when the branch has one already.</returns>
+        Task<string> CreatePullRequestAsync(string worktreePath, string title, string body, string? baseBranch = null, CancellationToken token = default);
 
         /// <summary>
         /// Delete a branch from the remote origin.

@@ -41,6 +41,7 @@ namespace Armada.Core.Services
         private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> _ResumingMissions;
         private readonly ArmadaSettings _Settings;
         private readonly VoyageCreationService _VoyageCreation;
+        private string? _LastPullRequestMissionId = null;
 
         #endregion
 
@@ -148,8 +149,10 @@ namespace Armada.Core.Services
             foreach (Mission mission in produced)
             {
                 if (utcNow - mission.LastUpdateUtc < TimeSpan.FromMinutes(5)
-                    || _Missions.IsCompletionInFlight(mission.Id)
-                    || MissionModeContract.IsReadOnly(mission.Mode) || mission.RequiresReview) continue;
+                    || _Missions.IsCompletionInFlight(mission.Id) || _Landing?.IsLanding(mission.Id) == true
+                    || MissionModeContract.IsReadOnly(mission.Mode) || (mission.RequiresReview && !mission.ReviewedUtc.HasValue)) continue;
+                // Its checks are not over, so nothing may land yet.
+                if (await _Database.RecoveryState.ReadAsync(RecoveryStateKinds.Completion, mission.Id, token).ConfigureAwait(false) != null) continue;
                 // A freeze holds the landing: nothing was lost, and it runs when the freeze is released.
                 if (await _Admiral.LandingHolds.FindAsync(mission, token).ConfigureAwait(false) != null) continue;
                 Vessel? vessel = String.IsNullOrEmpty(mission.VesselId) ? null : await _Database.Vessels.ReadAsync(mission.VesselId, token).ConfigureAwait(false);
@@ -314,10 +317,13 @@ namespace Armada.Core.Services
                 if (prMissions.Count == 0) return;
 
                 // Rate-limit: check at most 10 per cycle to avoid hammering the git host API
+                // Each cycle goes on after the last one checked, so pull requests that stay open do not hide the others.
                 int checked_count = 0;
-                foreach (Mission mission in prMissions)
+                List<Mission> ordered = prMissions.OrderBy(m => m.Id, StringComparer.Ordinal).ToList();
+                int start = ordered.FindIndex(m => String.CompareOrdinal(m.Id, _LastPullRequestMissionId) > 0);
+                foreach (Mission mission in ordered.Skip(Math.Max(start, 0)).Concat(ordered.Take(Math.Max(start, 0))).Take(10))
                 {
-                    if (checked_count >= 10) break;
+                    _LastPullRequestMissionId = mission.Id;
 
                     try
                     {

@@ -112,6 +112,11 @@ namespace Armada.Core.Services
         internal FindingService Findings { get; set; } = default!;
 
         /// <summary>
+        /// Finishes completions that were cut off.
+        /// </summary>
+        internal InterruptedCompletions InterruptedCompletions { get; set; } = default!;
+
+        /// <summary>
         /// Goes on with work after the findings of its review were decided.
         /// </summary>
         internal DecidedReviewResumption ReviewResumption { get; set; } = default!;
