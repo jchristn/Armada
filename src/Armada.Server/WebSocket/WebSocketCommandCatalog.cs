@@ -411,6 +411,7 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Employees and the organization", "get_employee_envelopes", "GET", "/employees/{id}/envelopes"));
             list.Add(Call("Employees and the organization", "set_employee_envelope", "PUT", "/employees/{id}/envelopes"));
             list.Add(Call("Employees and the organization", "preview_fit", "POST", "/plans/fit/preview"));
+            list.Add(Call("Employees and the organization", "get_plan_fit", "GET", "/plans/{id}/fit"));
             list.Add(Call("Employees and the organization", "set_slice_target", "PUT", "/plans/{id}/slices/{n}/target"));
             list.Add(Call("Employees and the organization", "start_trial", "POST", "/employees/{id}/trials"));
             list.Add(Call("Employees and the organization", "get_trial", "GET", "/trials/{id}"));

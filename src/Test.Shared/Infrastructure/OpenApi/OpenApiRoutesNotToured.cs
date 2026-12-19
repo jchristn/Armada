@@ -28,6 +28,10 @@ namespace Test.Shared.Infrastructure.OpenApi
             {
                 "POST employees/{id}/trials"
             } },
+            { "It reads the plan of a Plan stage, and the tour runs none. E2E.PlanFit reads one.", new string[]
+            {
+                "GET plans/{id}/fit"
+            } },
             { "It changes a slice of a plan that waits to be dispatched, which only a Plan stage submits. Services.PlanFit changes one, and E2E.PlanFit checks its refusals.", new string[]
             {
                 "PUT plans/{id}/slices/{n}/target"

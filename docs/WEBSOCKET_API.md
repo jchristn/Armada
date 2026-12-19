@@ -1966,6 +1966,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `get_employee_envelopes` | `GET /api/v1/employees/{id}/envelopes` | `id` |  | Authenticated |
 | `set_employee_envelope` | `PUT /api/v1/employees/{id}/envelopes` | `id` | `EmployeeEnvelopeRequest` | Authenticated |
 | `preview_fit` | `POST /api/v1/plans/fit/preview` |  | `PlanFitPreviewRequest` | Authenticated |
+| `get_plan_fit` | `GET /api/v1/plans/{id}/fit` | `id` |  | Authenticated |
 | `set_slice_target` | `PUT /api/v1/plans/{id}/slices/{n}/target` | `id`, `path.n` | `SliceTargetRequest` | TenantAdmin |
 | `start_trial` | `POST /api/v1/employees/{id}/trials` | `id` | `TrialStartRequest` | Authenticated |
 | `get_trial` | `GET /api/v1/trials/{id}` | `id` |  | Authenticated |

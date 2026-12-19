@@ -86,10 +86,10 @@ namespace Test.Shared.Suites.E2E
                 Routes = new List<string>
                 {
                     "GET /api/v1/employees/{id}/envelopes", "PUT /api/v1/employees/{id}/envelopes", "POST /api/v1/plans/fit/preview",
-                    "PUT /api/v1/plans/{id}/slices/{n}/target"
+                    "GET /api/v1/plans/{id}/fit", "PUT /api/v1/plans/{id}/slices/{n}/target"
                 },
                 Tools = new List<string> { "preview_fit", "set_slice_target", "set_employee_envelope" },
-                SocketCommands = new List<string> { "get_employee_envelopes", "set_employee_envelope", "preview_fit", "set_slice_target" },
+                SocketCommands = new List<string> { "get_employee_envelopes", "set_employee_envelope", "preview_fit", "get_plan_fit", "set_slice_target" },
                 Commands = new List<string> { "employee envelope show", "employee envelope set", "plan fit" },
                 Client = "EnvelopesClient",
                 Events = new List<string> { "plan.fit" }

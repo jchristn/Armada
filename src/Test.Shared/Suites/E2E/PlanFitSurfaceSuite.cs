@@ -61,6 +61,7 @@ namespace Test.Shared.Suites.E2E
             AssertTrue(report.Findings.Any(f => f.Slice == 1 && f.Field == "missions[1].estimate" && f.Code == PlanSliceFindingCodeEnum.TooLarge), String.Join(" | ", report.Findings));
             await ExpectAsync(400, () => mine.Envelopes.PreviewFitAsync(new PlanFitPreviewRequest())).ConfigureAwait(false);
             await ExpectAsync(404, () => mine.Envelopes.SetSliceTargetAsync("msn_missing", 1, new SliceTargetRequest { Tier = CaptainTierEnum.Economy })).ConfigureAwait(false);
+            await ExpectAsync(404, () => mine.Envelopes.ReadFitAsync("msn_missing")).ConfigureAwait(false);
         }
 
         private static async Task VoyageAsync(E2EServerFixture fx)
@@ -141,9 +142,19 @@ namespace Test.Shared.Suites.E2E
             AssertEqual(MissionStatusEnum.Review, planned!.Status, planned.FailureReason + " " + String.Join("; ", _Behavior.Errors));
             planId = planned.Id;
 
+            PlanFitReport waiting = (await admin.Envelopes.ReadFitAsync(planId).ConfigureAwait(false))!;
+            AssertEqual(2, waiting.Slices.Count, waiting.Summary);
+            AssertNull(waiting.Slices[0].Tier, "nothing is chosen yet");
+            AssertEqual(0, (await fx.Server.Database.PlanSlices.EnumerateByPlanAsync(planId).ConfigureAwait(false)).Count, "reading stores nothing");
+            E2ETenantUser stranger = await E2ETenantUser.CreateAsync(fx.AuthClient, "fit-stranger").ConfigureAwait(false);
+            using ArmadaClient other = Client(fx, stranger);
+            await ExpectAsync(404, () => other.Envelopes.ReadFitAsync(planId)).ConfigureAwait(false);
             PlanFitReport first = (await admin.Envelopes.SetSliceTargetAsync(planId, 1, new SliceTargetRequest { Tier = CaptainTierEnum.Economy, Reason = "small" }).ConfigureAwait(false))!;
             AssertEqual(CaptainTierEnum.Economy, first.Slices[0].Tier);
             AssertEqual(SliceChoiceSourceEnum.Person, first.Slices[0].ChosenBy);
+            PlanFitReport chosen = (await socket.CommandAsync<PlanFitReport>("get_plan_fit", new ArmadaSocketCommand(planId)).ConfigureAwait(false))!;
+            AssertEqual(CaptainTierEnum.Economy, chosen.Slices[0].Tier, "a later read shows the choice");
+            AssertEqual(SliceChoiceSourceEnum.Person, chosen.Slices[0].ChosenBy);
             using HttpClient mcp = new HttpClient { BaseAddress = fx.McpClient.BaseAddress };
             mcp.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", fx.AdminToken);
             AssertContains(captain.Id, await CallAsync(mcp, "set_slice_target", new { planId, sliceNumber = 2, captainTarget = new { kind = "Captain", captainId = captain.Id } }).ConfigureAwait(false));
