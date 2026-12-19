@@ -6,7 +6,7 @@
 > **Scope:** the Admiral (REST, MCP, WebSocket, Harbor link, remote tunnel and dashboard relay), Armada.Proxy,
 > the Helm CLI's stdio MCP server, and every place that touches the host file system or runs a process.
 >
-> **Last updated:** 2026-12-19 (2.0.0, first run of AG-11.1: [the threat model of the agent layer](#threat-model-of-the-agent-layer), F-71..F-76, O-21..O-25, of which O-21 to O-24 and most of O-25 were closed the same day: F-77..F-81). Before that 2026-12-17 (2.0.0: F-57..F-64, the employee principal, the end of acting as an administrator with no identity, acts that stay with a person; O-18 and O-20 closed). Before that 2026-10-05 (W1.9 security follow-ups; final pre-1.0 pass: F-33..F-37, O-04/O-06/O-17 closed, O-20 mostly closed, O-11 narrowed). **External review (W1.8):** not yet performed.
+> **Last updated:** 2026-12-19 (2.0.0, first run of AG-11.1: [the threat model of the agent layer](#threat-model-of-the-agent-layer), F-71..F-76, O-21..O-25, of which O-21 to O-24 and most of O-25 were closed the same day: F-77..F-82). Before that 2026-12-17 (2.0.0: F-57..F-64, the employee principal, the end of acting as an administrator with no identity, acts that stay with a person; O-18 and O-20 closed). Before that 2026-10-05 (W1.9 security follow-ups; final pre-1.0 pass: F-33..F-37, O-04/O-06/O-17 closed, O-20 mostly closed, O-11 narrowed). **External review (W1.8):** not yet performed.
 
 ## How to read this document
 
@@ -251,6 +251,7 @@ and F-74 were in released versions too.
 | F-79 | Medium | Remote employees | Closes O-23: the structured result of a remote employee carried no mark. | Every free text of a plan, verdict, result, report, triage or release of a `Remote` employee is wrapped like its prose. Ids, paths and versions keep their form, and the title of a slice is cut to 120 characters. `Services.RemoteEmployees` (`remote_plan_marked`, `remote_verdict`) |
 | F-80 | Medium | Captains (Mux) | Closes O-24: `MuxApprovalPolicy` `auto` or `yolo` won over the policy `Refuse`. | `Refuse` wins: Mux starts with `deny`. `Services.SecurityHardening` (`mux_without_auto_approve`) |
 | F-81 | Low | Remote employees, reports | Most of O-25, and a report for an owner that an employee with `ReadAcross` repeated to others. | An answer over 1,048,576 characters ends the task as failed. A credential goes to an HTTPS address, or to the address it was given for, and not to another one a card names. A card that moves the address of a credential is accepted under the rule of F-77. A peer has at most 20 announced agents that wait. A run that read an owner's report through `ReadAcross` files reports for the owner only and writes no notes. `Services.RemoteEmployees` (`answer_is_bounded`, `credential_follows_the_address`, `drafts_are_limited`), `Services.DeskAndReports` (`owner_report_stays_with_the_owner`) |
+| F-82 | Low | REST, MCP | The answer kept for a repeated request with the same idempotency key held a value handed to a run, when the request had repeated it. | The values are taken out before the answer is stored. `E2E.SecretsCanary` (`mission_turn_and_check`) |
 
 ### Open
 

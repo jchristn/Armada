@@ -12,6 +12,7 @@ namespace Armada.Core.Services
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Secrets;
 
     /// <summary>
     /// Makes a repeated call do nothing twice. A caller names its call with a key; the first use runs and its answer is kept,
@@ -182,7 +183,7 @@ namespace Armada.Core.Services
             ArgumentNullException.ThrowIfNull(record);
             record.StatusCode = statusCode;
             record.SubjectId = RecordIdReader.FromAnswer(answer);
-            record.Answer = mayStore && (answer?.Length ?? 0) <= MaxAnswerLength ? answer ?? String.Empty : null;
+            record.Answer = mayStore && (answer?.Length ?? 0) <= MaxAnswerLength ? WithoutSecrets(answer ?? String.Empty) : null;
             record.CompletedUtc = _Clock();
             // The work is done, so this is stored even when the caller has gone.
             await _Database.IdempotencyKeys.CompleteAsync(record, CancellationToken.None).ConfigureAwait(false);
@@ -247,6 +248,21 @@ namespace Armada.Core.Services
         #endregion
 
         #region Private-Methods
+
+        // An answer repeats what the caller sent, and what is stored never holds a value that was handed to a run. An answer
+        // without one is kept as it was written.
+        private static string WithoutSecrets(string answer)
+        {
+            string clean = SecretJsonRedactor.Redact(answer);
+            try
+            {
+                return JsonNode.Parse(answer)?.ToJsonString() == clean ? answer : clean;
+            }
+            catch (JsonException)
+            {
+                return clean;
+            }
+        }
 
         private static JsonNode? Sorted(JsonNode? node)
         {

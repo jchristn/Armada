@@ -181,7 +181,11 @@ echo '[ARMADA:RESULT] COMPLETE'
             {
                 string text = Encoding.Latin1.GetString(await File.ReadAllBytesAsync(file, token).ConfigureAwait(false));
                 searched++;
-                foreach (string form in forms) AssertFalse(text.Contains(form, StringComparison.Ordinal), file + " holds " + form);
+                foreach (string form in forms)
+                {
+                    int at = text.IndexOf(form, StringComparison.Ordinal);
+                    AssertTrue(at < 0, at < 0 ? "" : file + " holds " + form + " after: " + text.Substring(Math.Max(0, at - 300), at - Math.Max(0, at - 300)));
+                }
             }
 
             AssertTrue(searched > 2, "files were searched");
@@ -217,7 +221,7 @@ echo '[ARMADA:RESULT] COMPLETE'
             if (String.IsNullOrEmpty(executive.Handle)) executive.Handle = EmployeeHandles.FromName(executive.Name);
             executive.OwnerUserId ??= Constants.DefaultUserId;
             await components.Database.Employees.UpdateAsync(executive, null, null, token).ConfigureAwait(false);
-            await File.WriteAllTextAsync(proof + ".said", "The key is " + canary + " and " + Encode(canary) + "\n", token).ConfigureAwait(false);
+            await File.WriteAllTextAsync(proof + ".said", "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":" + JsonSerializer.Serialize("The key is " + canary + " and " + Encode(canary)) + "}\n", token).ConfigureAwait(false);
             using HttpClient http = new HttpClient { Timeout = TimeSpan.FromMilliseconds(TimeoutMs) };
             http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", server.AdminToken);
             http.DefaultRequestHeaders.Add("A2A-Version", "1.0");
