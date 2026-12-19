@@ -95,6 +95,21 @@ namespace Test.Shared.Suites.Database
                 AssertNull(reloaded, "Expected Harbor to be deleted.");
             }));
 
+            cases.Add(CaseAsync("tenant_delete_of_a_foreign_harbor_keeps_its_capabilities", "DeleteAsync(tenant, id) for another tenant's Harbor deletes neither the Harbor nor its capabilities", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+
+                Harbor harbor = NewHarbor("ten_hbr_own", "usr_hbr_own", "Owned");
+                harbor.Capabilities.Add(new HarborCapability { Name = "claude", Available = true });
+                Harbor created = await testDb.Driver.Harbors.CreateAsync(harbor).ConfigureAwait(false);
+
+                await testDb.Driver.Harbors.DeleteAsync("ten_hbr_other", created.Id).ConfigureAwait(false);
+
+                Harbor? reloaded = await testDb.Driver.Harbors.ReadAsync(created.Id).ConfigureAwait(false);
+                AssertNotNull(reloaded, "Expected the Harbor to stay.");
+                AssertEqual(1, reloaded!.Capabilities.Count, "Expected its capabilities to stay.");
+            }));
+
             cases.Add(CaseAsync("max_concurrent_jobs_clamped", "MaxConcurrentJobs clamps to a minimum of 1", TestTags.Positive, () =>
             {
                 Harbor harbor = new Harbor();

@@ -176,6 +176,15 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
+            cases.Add(Case("clip_and_tail_keep_surrogate_pairs_whole", "Clip and Tail never leave half of a surrogate pair at the cut", TestTags.Negative, () =>
+            {
+                string text = "ab\U0001F600cd";
+                AssertEqual("ab", BlackBoxLimits.Clip(text, 3), "clip drops the pair's first half");
+                AssertEqual("cd", BlackBoxLimits.Tail(text, 3), "tail drops the pair's second half");
+                AssertEqual("ab\U0001F600", BlackBoxLimits.Clip(text, 4));
+                return Task.CompletedTask;
+            }));
+
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Black box redactor", cases: cases);
         }
 
