@@ -36,7 +36,7 @@ export default function ReadinessPanel(props: ReadinessPanelProps) {
           <h3>{title}</h3>
           {readiness?.workflowProfileName && (
             <div className="readiness-panel-meta" title={t('The workflow profile that applies to this vessel, chosen from its own, its fleet\'s, or the global profile. Its commands decide which checks can run.')}>
-              Resolved profile: <strong>{readiness.workflowProfileName}</strong>
+              {t('Resolved profile:')} <strong>{readiness.workflowProfileName}</strong>
               {readiness.workflowProfileScope ? ` (${readiness.workflowProfileScope})` : ''}
             </div>
           )}

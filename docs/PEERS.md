@@ -52,7 +52,7 @@ Two Admirals can work with each other without code. On A, expose an employee and
 credential in the vault and add A's employee as a remote employee:
 
 ```bash
-printf '%s' "$CREDENTIAL" | armada secret add partner-a --kind Token
+armada secret add partner-a --kind Token          # asks for the credential without echo
 armada remote add https://a.example.com/a2a/default/judge --duty Judge --credential-secret partner-a
 ```
 

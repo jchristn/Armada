@@ -289,7 +289,7 @@ namespace Armada.Tui.Screens.Build
                             Toast(NotificationSeverityEnum.Success, Tr("Freeze released."));
                             Refresh();
                         }, "Release failed.");
-                    }, "Release");
+                    }, "Release Freeze");
                     return;
                 }
 

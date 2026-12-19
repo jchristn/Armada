@@ -25,7 +25,7 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// File to read the value from.
         /// </summary>
-        [Description("Read the value from this file. Without it the value is read from standard input, or asked for without echo")]
+        [Description("Read the value from this file. Without it the value is asked for without echo. From another program: --from-file <(command)")]
         [CommandOption("--from-file <PATH>")]
         public string? FromFile { get; set; }
 

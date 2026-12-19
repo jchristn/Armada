@@ -112,7 +112,7 @@ export default function ExecutiveDesk({ executive }: { executive: Employee }) {
             {desk.freezes.map((freeze) => (
               <li key={freeze.id}>
                 <span><strong>{t(FREEZE_SCOPE_TEXT[freeze.scope])}</strong>{freeze.scopeId && ` (${names.get(freeze.scopeId) ?? freeze.scopeId})`}: {freeze.reason}</span>
-                {canRelease(freeze, viewer) && <button type="button" className="btn btn-sm" onClick={() => setReleasing(freeze)}>{t('Release')}</button>}
+                {canRelease(freeze, viewer) && <button type="button" className="btn btn-sm" onClick={() => setReleasing(freeze)}>{t('Release Freeze')}</button>}
               </li>
             ))}
           </ul>

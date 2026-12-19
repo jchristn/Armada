@@ -71,7 +71,7 @@ export default function SecretGrants({ secretId, employee, canGive = true, start
     },
     { key: 'where', label: t('Where'), render: (row) => <>{grantScopeText(t, row.scopes, nameOf, (duty) => dutyName(duty, t))}{row.harborId && <div className="text-dim">{t('also sent to {{harbor}}', { harbor: harborName(row.harborId) })}</div>}</> },
     { key: 'how', label: t('How'), render: (row) => <>{grantDeliveryText(t, row)}{row.keyReach && <div className="text-dim">{t('The key reaches: {{reach}}', { reach: row.keyReach })}</div>}{row.delegable && <div className="text-dim">{t('may be passed on')}</div>}</> },
-    { key: 'protection', label: t('What protects it'), cellClassName: 'grant-protection', render: (row) => (row.containment ? <span className="text-dim">{containmentText(t, row.containment)}</span> : '-') },
+    { key: 'protection', label: t('What protects it'), className: 'grant-protection', render: (row) => (row.containment ? <span className="text-dim">{containmentText(t, row.containment)}</span> : '-') },
     { key: 'used', label: t('Last used'), cellClassName: 'text-dim cell-nowrap', cellTitle: (row) => formatDateTime(row.lastUsedUtc), render: (row) => (row.lastUsedUtc ? formatRelativeTime(row.lastUsedUtc) : t('Never')) },
     { key: 'ends', label: t('Ends'), cellClassName: 'text-dim cell-nowrap', render: (row) => (row.expiresUtc ? formatDateTime(row.expiresUtc) : t('Until you take it back')) },
     { key: 'state', label: t('Status'), render: (row) => <WordBadge badge={GRANT_STATE_BADGE[row.state]} /> },
@@ -92,6 +92,12 @@ export default function SecretGrants({ secretId, employee, canGive = true, start
       <DataTable tableKey={employee ? 'employee-secret-grants' : 'secret-grants'} columns={columns} rows={table.rows} rowKey={(row) => row.id} pagination={table.pagination} loading={table.loading} onRefresh={table.reload} ariaLabel={employee ? t('Secrets its runs receive') : t('Who receives a secret')}
         toolbarExtra={<label className="table-toolbar-check"><input type="checkbox" checked={ended} onChange={(event) => setEnded(event.target.checked)} /> {t('Also ended ones')}</label>}
         emptyMessage={employee ? t('Its runs receive no secret.') : t('Nobody receives one. A run gets a secret only when you give it to its employee.')} />
+      {table.rows.some((row) => row.containment) && (
+        <div className="grant-protection-narrow">
+          <h4>{t('What protects it')}</h4>
+          <ul className="plain-list">{table.rows.filter((row) => row.containment).map((row) => <li key={row.id}><strong>{secretId ? row.granteeName : row.secretName}:</strong> {containmentText(t, row.containment!)}</li>)}</ul>
+        </div>
+      )}
       {giving && <GrantSecretDialog start={giving} employee={employee} onClose={() => setGiving(null)} onGranted={(grant) => { setGiving(null); pushToast('success', t('{{who}} receives {{secret}} from its next run.', { who: grant.granteeName ?? '', secret: grant.secretName ?? '' })); void table.reload(); }} />}
       <ConfirmDialog open={taking !== null} title={t('Take {{secret}} back from {{who}}?', { secret: taking?.secretName ?? '', who: taking?.granteeName ?? '' })} danger confirmLabel={t('Take back')}
         message={t('Later runs do not receive it. A run that has the value keeps it until it ends, and whoever it was passed on to loses it too. If somebody misused the key, replace it as well.')}

@@ -3,6 +3,7 @@ namespace Armada.Core.Services.Secrets
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using System.Text.RegularExpressions;
     using System.Threading;
 
     /// <summary>
@@ -23,6 +24,7 @@ namespace Armada.Core.Services.Secrets
 
         #region Private-Members
 
+        private static readonly Regex _RunToken = new Regex(RunTokenService.ValuePrefix + "[0-9A-Za-z]{20,}", RegexOptions.CultureInvariant | RegexOptions.Compiled);
         private static readonly object _Lock = new object();
         private static readonly Dictionary<string, DeliveredSecretRun> _Runs = new Dictionary<string, DeliveredSecretRun>(StringComparer.Ordinal);
         private static DeliveredSecretSet _Set = DeliveredSecretSet.Empty;
@@ -80,7 +82,12 @@ namespace Armada.Core.Services.Secrets
         /// <returns>The text.</returns>
         public static string Redact(string text, out bool redacted)
         {
-            return Volatile.Read(ref _Set).Redact(text, out redacted);
+            string clean = Volatile.Read(ref _Set).Redact(text, out redacted);
+            // A run's own token stands in its environment beside the granted secrets, so a run told to print that shows it too.
+            if (clean == null || !clean.Contains(RunTokenService.ValuePrefix, StringComparison.Ordinal)) return clean!;
+            string masked = _RunToken.Replace(clean, RunTokenService.ValuePrefix + "[REDACTED]");
+            if (!String.Equals(masked, clean, StringComparison.Ordinal)) redacted = true;
+            return masked;
         }
 
         /// <summary>

@@ -22,6 +22,7 @@ namespace Armada.Tui.Screens.Activity
                 case LineageRootKindEnum.Objective: return "An objective";
                 case LineageRootKindEnum.Schedule: return "A schedule";
                 case LineageRootKindEnum.Trigger: return "A trigger";
+                case LineageRootKindEnum.Release: return "A release";
                 default: return "Another organization";
             }
         }

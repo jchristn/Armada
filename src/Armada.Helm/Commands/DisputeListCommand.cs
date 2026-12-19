@@ -57,16 +57,17 @@ namespace Armada.Helm.Commands
 
             if (item == null) return 1;
             AnsiConsole.MarkupLine("[bold]" + Markup.Escape(item.Id) + "[/] " + item.State + (item.Blocking ? ", blocks the work" : "") + ": " + Markup.Escape(item.Subject));
-            Side("Raised by", item.Author);
-            Side("Rejected by", item.Addressee);
-            if (item.Decision != null) AnsiConsole.MarkupLine("  Decision: " + item.Decision + ". " + Markup.Escape(item.DecisionReason ?? ""));
+            EntityNames names = await ReadNamesAsync(new[] { item.Author.EmployeeId, item.Addressee.EmployeeId, item.DecidedByEmployeeId ?? item.DecidedByUserId }).ConfigureAwait(false);
+            Side("Raised by", item.Author, names);
+            Side("Rejected by", item.Addressee, names);
+            if (item.Decision != null) AnsiConsole.MarkupLine("  Decision: " + OrganizationWords.Say(item.Decision) + (names.Of(item.DecidedByEmployeeId ?? item.DecidedByUserId) is string who ? ", by " + Markup.Escape(who) : "") + ". " + Markup.Escape(item.DecisionReason ?? ""));
             else if (item.State == DisputeStateEnum.Open) AnsiConsole.MarkupLine("  Decide it with: armada dispute decide " + Markup.Escape(item.Id) + " <uphold|overrule|amend-plan|amend-specification> --reason \"<why>\"");
             return 0;
         }
 
-        private static void Side(string label, DisputePosition side)
+        private static void Side(string label, DisputePosition side, EntityNames names)
         {
-            AnsiConsole.MarkupLine("  " + label + " " + Markup.Escape(side.EmployeeId ?? "") + ": " + Markup.Escape(side.Text));
+            AnsiConsole.MarkupLine("  " + label + " " + Markup.Escape(names.Of(side.EmployeeId) ?? "") + ": " + Markup.Escape(side.Text));
             if (!String.IsNullOrWhiteSpace(side.Evidence)) AnsiConsole.MarkupLine("    [dim]Evidence: " + Markup.Escape(side.Evidence) + "[/]");
         }
     }

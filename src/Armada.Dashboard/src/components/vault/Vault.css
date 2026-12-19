@@ -5,5 +5,7 @@
 .vault-section { margin-top: 1.5rem; }
 .plain-list { margin: 0; padding-left: 1.1rem; }
 .plain-list li + li { margin-top: 0.3rem; }
-@media (max-width: 600px) { .grant-protection { min-width: 18rem; } }
+/* A table scrolls sideways on a phone, and this sentence must not start off screen: it stands under the table there. */
+.grant-protection-narrow { display: none; }
+@media (max-width: 600px) { .grant-protection { display: none; } .grant-protection-narrow { display: block; margin-top: 0.75rem; } }
 .form-stack .form-fieldset .form-fieldset { margin-top: 0.6rem; }

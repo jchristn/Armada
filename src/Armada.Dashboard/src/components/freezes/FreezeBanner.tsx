@@ -47,7 +47,7 @@ export default function FreezeBanner() {
           : t('{{count}} freezes hold work back.', { count: total })}
       </span>
       <Link className="btn btn-sm" to={FREEZES_PATH} title={t('See what waits, who froze it and why.')}>{t('See freezes')}</Link>
-      {only && canRelease(only, viewer) && <button type="button" className="btn btn-sm btn-primary" onClick={() => setReleasing(only)}>{t('Release')}</button>}
+      {only && canRelease(only, viewer) && <button type="button" className="btn btn-sm btn-primary" onClick={() => setReleasing(only)}>{t('Release Freeze')}</button>}
       {releasing && <ReleaseFreezeDialog freeze={releasing} onClose={() => setReleasing(null)} onReleased={() => { setReleasing(null); void load(); }} />}
     </div>
   );

@@ -74,7 +74,7 @@ namespace Armada.Helm.Commands
             }
 
             AnsiConsole.Write(table);
-            if (items.Any(i => i.Options.Count > 0)) AnsiConsole.MarkupLine("[dim]Answer with: armada inbox answer <id> <option>. Hide one from you with: armada inbox snooze <id>[/]");
+            if (items.Any(i => i.Options.Count > 0)) AnsiConsole.MarkupLine("[dim]Answer with: armada inbox answer <id> <option> --reason \"why\". Hide one from you with: armada inbox snooze <id>[/]");
             if (items.Any(i => i.Options.Count == 0 && OtherCommand(i) != null)) AnsiConsole.MarkupLine("[dim]Where a command stands under the ID, run it with that ID, for example: armada release approve <id>[/]");
             if (items.Any(i => ModelAlertActionLines(i).Count > 0))
                 AnsiConsole.MarkupLine("[dim]Model alerts are advisory: nothing changes until a suggested action is applied (dashboard, TUI, POST /api/v1/model-alerts/{id}/apply, or MCP).[/]");

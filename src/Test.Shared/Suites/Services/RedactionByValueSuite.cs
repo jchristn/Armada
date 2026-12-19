@@ -71,6 +71,9 @@ namespace Test.Shared.Suites.Services
                 AssertStartsWith("before ", clean);
             }
 
+            string own = RunTokenService.ValuePrefix + new string('a', 64);
+            AssertEqual("ARMADA_MCP_TOKEN=armada_rt_[REDACTED] end", DeliveredSecrets.Redact("ARMADA_MCP_TOKEN=" + own + " end"), "a run that prints its environment does not show its own token");
+
             for (int before = 0; before < 6; before++)
             {
                 string inside = Convert.ToBase64String(Encoding.UTF8.GetBytes(new string('u', before) + value + ":tail"));

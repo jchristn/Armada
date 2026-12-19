@@ -70,6 +70,11 @@ namespace Test.Shared.Suites.Services
             AssertEqual(PipelineCompositionRuleEnum.VerifierNotIndependent, preview.Findings.Single().Rule, PipelineComposer.Describe(preview.Findings));
             AssertContains("Builder", preview.Findings.Single().Message);
             AssertFalse(preview.Stored, "a preview stores nothing");
+
+            PipelineComposeRequest unknown = Request(DutyEnum.Build, DutyEnum.Judge);
+            unknown.Stages[1].EmployeeName = "Strict Reviewer";
+            preview = await new PipelineComposer(fx.Db).PreviewAsync(fx.Admin, unknown).ConfigureAwait(false);
+            AssertContains("no employee is named Strict Reviewer", PipelineComposer.Describe(preview.Findings), "the built-in employee does not stand in for a misspelled one");
         }
 
         private static async Task ComposeAsync(AuthorityFixture fx)

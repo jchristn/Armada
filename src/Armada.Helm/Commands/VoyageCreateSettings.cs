@@ -57,6 +57,13 @@ namespace Armada.Helm.Commands
         public string? Duty { get; set; }
 
         /// <summary>
+        /// Pipeline of the voyage. None means the default of the vessel or fleet.
+        /// </summary>
+        [Description("Pipeline the missions go through, by name or ID (default: the vessel's or fleet's). 'armada pipeline compose' makes one")]
+        [CommandOption("--pipeline <PIPELINE>")]
+        public string? Pipeline { get; set; }
+
+        /// <summary>
         /// Mode for every mission.
         /// </summary>
         [Description("Mode for every mission: Implementation (default), Audit, or Research (read-only report modes)")]

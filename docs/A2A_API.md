@@ -80,7 +80,8 @@ A message may carry `metadata["armada.dev"]`, an object Armada writes on every t
 | `duty` | The duty asked for, for information |
 
 All four are optional, and an agent that does not know the key loses nothing. An agent that passes work on should send it
-along with `hop` raised by one. Past `guards.hopLimit` (8) hands the task is refused with `armadaCode` `GuardTripped`.
+along with `hop` raised by one. Past `guards.hopLimit` (8) hands the task is refused with `armadaCode` `GuardTripped`, and
+`metadata.guard`, `metadata.limit` and `metadata.used` hold the guard and its numbers.
 
 ## Errors
 

@@ -44,9 +44,9 @@ describe('FreezeBanner', () => {
     expect(await screen.findByRole('link', { name: 'Builder' })).toHaveAttribute('href', '/employees/emp_1');
     expect(screen.getByText(/The release must wait\./)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'See freezes' })).toHaveAttribute('href', '/server?tab=guards');
-    await userEvent.click(screen.getByRole('button', { name: 'Release' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Release Freeze' }));
     await userEvent.type(screen.getByLabelText('Note (optional)'), 'Done');
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Release' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Release Freeze' }));
     await waitFor(() => expect(api.releaseFreeze).toHaveBeenCalledWith('frz_1', 'Done'));
   });
 
@@ -54,6 +54,6 @@ describe('FreezeBanner', () => {
     api.enumerateFreezes.mockResolvedValue({ objects: [freeze('Server', null)], totalRecords: 3 });
     open();
     expect(await screen.findByText('3 freezes hold work back.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Release' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Release Freeze' })).not.toBeInTheDocument();
   });
 });

@@ -30,7 +30,7 @@ export default function ReleaseFreezeDialog({ freeze, onClose, onReleased }: { f
       footer={(
         <>
           <button type="button" className="btn" onClick={onClose} disabled={busy}>{t('Cancel')}</button>
-          <button type="button" className="btn btn-primary" onClick={() => void release()} disabled={busy}>{busy ? t('Working...') : t('Release')}</button>
+          <button type="button" className="btn btn-primary" onClick={() => void release()} disabled={busy}>{busy ? t('Working...') : t('Release Freeze')}</button>
         </>
       )}>
       {error && <div className="alert alert-error" role="alert">{error}</div>}

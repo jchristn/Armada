@@ -2,10 +2,12 @@ namespace Armada.Server.A2A
 {
     using System;
     using System.Collections.Generic;
+    using System.Globalization;
     using System.Linq;
     using System.Text;
     using System.Text.Encodings.Web;
     using System.Text.Json;
+    using Armada.Core.Services;
     using Voltaic.A2A;
 
     /// <summary>
@@ -24,11 +26,21 @@ namespace Armada.Server.A2A
         private static readonly byte[] _ErrorProperty = Encoding.UTF8.GetBytes("\"error\"");
 
         // An error Armada raises, with its own code.
-        internal static A2AProtocolException Refusal(A2AErrorCode kind, string message, string armadaCode)
+        internal static A2AProtocolException Refusal(A2AErrorCode kind, string message, string armadaCode, Dictionary<string, string>? more = null)
         {
             A2AErrorInfo info = new A2AErrorInfo { Reason = ReasonOf((int)kind) ?? String.Empty };
             info.Metadata[CodeKey] = armadaCode;
+            foreach (KeyValuePair<string, string> entry in more ?? new Dictionary<string, string>()) info.Metadata[entry.Key] = entry.Value;
             return new A2AProtocolException(kind, message, new List<A2AErrorInfo> { info });
+        }
+
+        // A guard's refusal carries its numbers too, so that a peer can act on them without reading the message.
+        internal static A2AProtocolException Refusal(GuardTrippedException trip)
+        {
+            return Refusal(A2AErrorCode.InvalidRequest, trip.Message, GuardTrippedException.ErrorCode, new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["guard"] = trip.Guard.ToString(), ["limit"] = trip.Limit.ToString(CultureInfo.InvariantCulture), ["used"] = trip.Used.ToString(CultureInfo.InvariantCulture)
+            });
         }
 
         // Voltaic leaves Armada's details out over HTTP+JSON, and writes its own over JSON-RPC as a plain object or not at
@@ -119,6 +131,8 @@ namespace Armada.Server.A2A
             {
                 string? code = refusal?.Metadata.GetValueOrDefault(CodeKey) ?? CodeOf(info.Reason);
                 if (code != null) info.Metadata[CodeKey] = code;
+                if (refusal != null)
+                    foreach (KeyValuePair<string, string> entry in refusal.Metadata) info.Metadata.TryAdd(entry.Key, entry.Value);
             }
 
             return entries;

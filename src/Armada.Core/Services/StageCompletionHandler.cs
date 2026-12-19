@@ -464,6 +464,7 @@ namespace Armada.Core.Services
                             blockingReason = _Context.OutputRepairService.AppendRepairHistory(blockingReason, mission);
                         mission.CompletedUtc = DateTime.UtcNow;
                         mission.FailureReason = blockingReason + (reworkUnavailableReason == null ? String.Empty
+                            : reworkUnavailableReason == MissionReworkService.InDispute ? "\n" + reworkUnavailableReason
                             : "\n" + reworkUnavailableReason + "\nRemediation: Read this Judge's affected-case report and correct the identified code or configuration defects. Dispatch a follow-up mission using the preserved work branch and an independent Judge; keep strict selection unless you explicitly choose a different captain. Rejected work has not been approved for landing.");
                         mission.FailureKind = MissionFailureKindEnum.JudgeRejected;
                         await _Service.Transitions.TryTransitionAsync(mission, new[] { MissionStatusEnum.WorkProduced }, MissionStatusEnum.Failed, null, token).ConfigureAwait(false);

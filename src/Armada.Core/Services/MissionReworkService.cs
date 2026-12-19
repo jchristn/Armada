@@ -16,6 +16,11 @@ namespace Armada.Core.Services
     /// </summary>
     internal sealed class MissionReworkService
     {
+        /// <summary>
+        /// Why no rework round was scheduled for a review whose blocking findings wait for a decision.
+        /// </summary>
+        internal const string InDispute = "Every blocking finding of this review is in dispute. The work goes on when a manager or a person has decided them.";
+
         #region Private-Members
 
         private readonly MissionServiceContext _Context;
@@ -97,7 +102,7 @@ namespace Armada.Core.Services
             {
                 // AG-7.6: what both sides argue over is not worth another round. The decision starts the work again.
                 if (await rounding.OnlyDisputesLeftAsync(judge, token).ConfigureAwait(false))
-                    return Unavailable("Every blocking finding of this review is in dispute. The work goes on when a manager or a person has decided them.");
+                    return Unavailable(InDispute);
 
                 // AG-7.11: rounds that find the same in the same diff stop here, before another captain repeats them.
                 GuardEvent? noProgress = await rounding.TestProgressAsync(judge, worker, byId, token).ConfigureAwait(false);
@@ -222,7 +227,7 @@ namespace Armada.Core.Services
 
             bool reviewerIsJudge = DutyResolver.Of(judge) == DutyEnum.Judge;
             Mission nextJudge = new Mission(reviewerIsJudge
-                ? "[Judge] Review rework " + round + ": " + baseTitle
+                ? "[" + judge.EmployeeName + "] Review rework " + round + ": " + baseTitle
                 : "[" + judge.EmployeeName + "] Rework " + round + ": " + baseTitle, taskSpec);
             nextJudge.TenantId = judge.TenantId;
             nextJudge.UserId = judge.UserId;

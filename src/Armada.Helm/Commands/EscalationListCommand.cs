@@ -62,8 +62,10 @@ namespace Armada.Helm.Commands
             for (int i = 0; i < item.Options.Count; i++)
                 AnsiConsole.MarkupLine("  " + (i + 1) + ". " + Markup.Escape(item.Options[i].Label) + (item.Recommendation == i + 1 ? " [green](recommended)[/]" : "") + (item.Options[i].Detail == null ? "" : " [dim]" + Markup.Escape(item.Options[i].Detail!) + "[/]"));
             if (item.Blocking && item.MissionId != null && item.State == EscalationStateEnum.Open) AnsiConsole.MarkupLine("  Mission " + Markup.Escape(item.MissionId) + " waits for the answer.");
+            EntityNames names = await ReadNamesAsync(detail.Steps.SelectMany(s => new[] { s.ByEmployeeId ?? s.ByUserId, s.ToEmployeeId })).ConfigureAwait(false);
             foreach (EscalationStep step in detail.Steps)
-                AnsiConsole.MarkupLine("  " + step.CreatedUtc.ToString("yyyy-MM-dd HH:mm:ss") + " " + step.Step + " [dim]" + Markup.Escape(step.Text ?? "") + "[/]");
+                AnsiConsole.MarkupLine("  " + step.CreatedUtc.ToString("yyyy-MM-dd HH:mm:ss") + " " + OrganizationWords.Say(step.Step)
+                    + (names.Of(step.ByEmployeeId ?? step.ByUserId) is string by ? ", by " + Markup.Escape(by) : "") + (names.Of(step.ToEmployeeId) is string to ? ", to " + Markup.Escape(to) : "") + " [dim]" + Markup.Escape(step.Text ?? "") + "[/]");
             if (item.State == EscalationStateEnum.Open) AnsiConsole.MarkupLine("  Answer it with: armada escalation answer " + Markup.Escape(item.Id) + (item.Options.Count > 0 ? " --option <NUMBER>" : " \"<answer>\""));
             return 0;
         }

@@ -36,7 +36,7 @@ describe('FreezeTable', () => {
     expect(await screen.findByText('Too much work')).toBeInTheDocument();
     await waitFor(() => expect(api.enumerateFreezes).toHaveBeenCalledWith(expect.objectContaining({ status: 'Active', maxResults: 25 })));
     expect(screen.getByText('Limit: too much work from one start')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Release' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Release Freeze' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Details' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('2 waiting, 1 running')).toBeInTheDocument();

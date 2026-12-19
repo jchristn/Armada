@@ -43,7 +43,7 @@ function FreezeDetailSheet({ freeze, onClose, onRelease }: { freeze: Freeze; onC
           {detail.data && detail.data.failures.length > 0 ? <AppText color="warning">{`${t('Some running work has not stopped yet. Armada keeps trying.')} ${detail.data.failures.join(' ')}`}</AppText> : null}
         </View>
       ) : null}
-      {freeze.state === 'Active' && canRelease(freeze, viewer) ? <Button label={t('Release')} onPress={onRelease} testID="freeze-detail-release" /> : null}
+      {freeze.state === 'Active' && canRelease(freeze, viewer) ? <Button label={t('Release Freeze')} onPress={onRelease} testID="freeze-detail-release" /> : null}
     </BottomSheet>
   );
 }
