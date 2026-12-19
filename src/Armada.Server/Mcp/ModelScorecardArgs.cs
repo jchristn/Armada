@@ -28,6 +28,11 @@ namespace Armada.Server.Mcp
         public string? VesselId { get; set; } = null;
 
         /// <summary>
+        /// Only stages that worked in this kind of workspace, or null.
+        /// </summary>
+        public Armada.Core.Enums.WorkspaceKindEnum? WorkspaceKind { get; set; } = null;
+
+        /// <summary>
         /// Window length in days (1-365), or null for 30.
         /// </summary>
         public int? WindowDays { get; set; } = null;

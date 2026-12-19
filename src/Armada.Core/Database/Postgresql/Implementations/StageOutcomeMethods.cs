@@ -25,17 +25,17 @@ namespace Armada.Core.Database.Postgresql.Implementations
              runtime, model, model_provider, model_endpoint_id, harbor_id, context_tokens, temperature, top_p, tools_enabled,
              mcp_tools_enabled, reasoning_effort, runtime_version, model_digest, prompt_version, armada_version, exit_code,
              runtime_failure_kind, stage_check_status, stage_check_reason, disposition, failure_kind, failure_reason, judge_verdict,
-             reviewed_mission_id, next_captain_id, commit_hash, finished_by_outcome_id, finished_by_captain_id, prior_work_kept, first_response_ms, contract_repair_kind,
+             reviewed_mission_id, next_captain_id, commit_hash, finished_by_outcome_id, finished_by_captain_id, prior_work_kept, first_response_ms, contract_repair_kind, captain_tier, size_band,
              suspected_cause, cause_source, cause_rule_id, cause_note, classified_by_user_id,
-             classified_utc, is_evaluation, started_utc, ended_utc, duration_ms, created_utc, last_update_utc" + AttributionColumns.Names(AttributionColumns.AddedToStageOutcomes) + @")
+             classified_utc, is_evaluation, started_utc, ended_utc, duration_ms, created_utc, last_update_utc, workspace_kind" + AttributionColumns.Names(AttributionColumns.AddedToStageOutcomes) + @")
             VALUES
             (@id, @tenant_id, @user_id, @mission_id, @voyage_id, @vessel_id, @captain_id, @captain_name, @employee_name, @employee_id, @duty, @revision_id, @attempt, @rework_round,
              @runtime, @model, @model_provider, @model_endpoint_id, @harbor_id, @context_tokens, @temperature, @top_p, @tools_enabled,
              @mcp_tools_enabled, @reasoning_effort, @runtime_version, @model_digest, @prompt_version, @armada_version, @exit_code,
              @runtime_failure_kind, @stage_check_status, @stage_check_reason, @disposition, @failure_kind, @failure_reason, @judge_verdict,
-             @reviewed_mission_id, @next_captain_id, @commit_hash, @finished_by_outcome_id, @finished_by_captain_id, @prior_work_kept, @first_response_ms, @contract_repair_kind,
+             @reviewed_mission_id, @next_captain_id, @commit_hash, @finished_by_outcome_id, @finished_by_captain_id, @prior_work_kept, @first_response_ms, @contract_repair_kind, @captain_tier, @size_band,
              @suspected_cause, @cause_source, @cause_rule_id, @cause_note, @classified_by_user_id,
-             @classified_utc, @is_evaluation, @started_utc, @ended_utc, @duration_ms, @created_utc, @last_update_utc" + AttributionColumns.Values(AttributionColumns.AddedToStageOutcomes) + ");";
+             @classified_utc, @is_evaluation, @started_utc, @ended_utc, @duration_ms, @created_utc, @last_update_utc, @workspace_kind" + AttributionColumns.Values(AttributionColumns.AddedToStageOutcomes) + ");";
 
         private static readonly string _Update = @"UPDATE stage_outcomes SET
             user_id = @user_id, mission_id = @mission_id, voyage_id = @voyage_id, vessel_id = @vessel_id, captain_id = @captain_id,
@@ -48,7 +48,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             disposition = @disposition, failure_kind = @failure_kind, failure_reason = @failure_reason, judge_verdict = @judge_verdict,
             reviewed_mission_id = @reviewed_mission_id, next_captain_id = @next_captain_id, commit_hash = @commit_hash,
             finished_by_outcome_id = @finished_by_outcome_id, finished_by_captain_id = @finished_by_captain_id,
-            prior_work_kept = @prior_work_kept, contract_repair_kind = @contract_repair_kind, first_response_ms = @first_response_ms, suspected_cause = @suspected_cause,
+            prior_work_kept = @prior_work_kept, contract_repair_kind = @contract_repair_kind, first_response_ms = @first_response_ms, captain_tier = @captain_tier, size_band = @size_band, suspected_cause = @suspected_cause,
             cause_source = @cause_source, cause_rule_id = @cause_rule_id, cause_note = @cause_note,
             classified_by_user_id = @classified_by_user_id, classified_utc = @classified_utc, is_evaluation = @is_evaluation,
             started_utc = @started_utc, ended_utc = @ended_utc, duration_ms = @duration_ms, last_update_utc = @last_update_utc
@@ -286,6 +286,8 @@ namespace Armada.Core.Database.Postgresql.Implementations
             PostgresqlCommandHelper.Add(cmd, "@prior_work_kept", outcome.PriorWorkKept);
             PostgresqlCommandHelper.Add(cmd, "@contract_repair_kind", EnumName(outcome.ContractRepairKind));
             PostgresqlCommandHelper.Add(cmd, "@first_response_ms", outcome.FirstResponseMs);
+            PostgresqlCommandHelper.Add(cmd, "@captain_tier", outcome.CaptainTier?.ToString());
+            PostgresqlCommandHelper.Add(cmd, "@size_band", outcome.SizeBand?.ToString());
             PostgresqlCommandHelper.Add(cmd, "@suspected_cause", outcome.SuspectedCause.ToString());
             PostgresqlCommandHelper.Add(cmd, "@cause_source", outcome.CauseSource.ToString());
             PostgresqlCommandHelper.Add(cmd, "@cause_rule_id", outcome.CauseRuleId);
@@ -293,6 +295,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             PostgresqlCommandHelper.Add(cmd, "@classified_by_user_id", outcome.ClassifiedByUserId);
             PostgresqlCommandHelper.AddDate(cmd, "@classified_utc", outcome.ClassifiedUtc);
             PostgresqlCommandHelper.Add(cmd, "@is_evaluation", outcome.IsEvaluation);
+            PostgresqlCommandHelper.Add(cmd, "@workspace_kind", outcome.WorkspaceKind.ToString());
             PostgresqlCommandHelper.AddDate(cmd, "@started_utc", outcome.StartedUtc);
             PostgresqlCommandHelper.AddDate(cmd, "@ended_utc", outcome.EndedUtc);
             PostgresqlCommandHelper.Add(cmd, "@duration_ms", outcome.DurationMs);
@@ -349,6 +352,8 @@ namespace Armada.Core.Database.Postgresql.Implementations
             outcome.ContractRepairKind = ReadNullableEnum<ContractRepairKindEnum>(reader["contract_repair_kind"]);
             outcome.FirstResponseMs = Armada.Core.Database.CaptainTargetColumns.Text(reader, "first_response_ms") is string firstResponse
                 && Int64.TryParse(firstResponse, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out long firstResponseMs) ? firstResponseMs : null;
+            outcome.CaptainTier = Armada.Core.Database.CaptainTargetColumns.ParseEnum<CaptainTierEnum>(Armada.Core.Database.CaptainTargetColumns.Text(reader, "captain_tier"));
+            outcome.SizeBand = Armada.Core.Database.CaptainTargetColumns.ParseEnum<SizeBandEnum>(Armada.Core.Database.CaptainTargetColumns.Text(reader, "size_band"));
             outcome.SuspectedCause = PostgresqlCommandHelper.ReadEnum(reader["suspected_cause"], FailureCauseEnum.None);
             outcome.CauseSource = PostgresqlCommandHelper.ReadEnum(reader["cause_source"], FailureCauseSourceEnum.None);
             outcome.CauseRuleId = PostgresqlCommandHelper.ReadString(reader["cause_rule_id"]);
@@ -356,6 +361,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             outcome.ClassifiedByUserId = PostgresqlCommandHelper.ReadString(reader["classified_by_user_id"]);
             outcome.ClassifiedUtc = PostgresqlCommandHelper.ReadNullableDate(reader["classified_utc"]);
             outcome.IsEvaluation = PostgresqlCommandHelper.ReadBool(reader["is_evaluation"], false);
+            outcome.WorkspaceKind = CaptainTargetColumns.ParseEnum<WorkspaceKindEnum>(CaptainTargetColumns.Text(reader, "workspace_kind")) ?? WorkspaceKindEnum.Dock;
             outcome.StartedUtc = PostgresqlCommandHelper.ReadNullableDate(reader["started_utc"]);
             outcome.EndedUtc = PostgresqlCommandHelper.ReadDate(reader["ended_utc"]);
             outcome.DurationMs = PostgresqlCommandHelper.ReadNullableLong(reader["duration_ms"]);

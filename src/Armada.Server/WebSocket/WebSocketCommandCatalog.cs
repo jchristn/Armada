@@ -107,6 +107,15 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Tenants, users and credentials", "update_credential_reveal_scope", "PUT", "/credentials/{id}/reveal-scope"));
 
             // Vault (AG-4.1 to AG-4.3)
+            list.Add(List("Tool servers", "list_tool_servers", "/tool-servers/enumerate"));
+            list.Add(Call("Tool servers", "register_tool_server", "POST", "/tool-servers"));
+            list.Add(Call("Tool servers", "get_tool_server", "GET", "/tool-servers/{id}"));
+            list.Add(Call("Tool servers", "update_tool_server", "PUT", "/tool-servers/{id}"));
+            list.Add(Call("Tool servers", "remove_tool_server", "DELETE", "/tool-servers/{id}"));
+            list.Add(Call("Tool servers", "probe_tool_server", "POST", "/tool-servers/{id}/probe"));
+            list.Add(Call("Tool servers", "list_employee_tool_grants", "GET", "/employees/{id}/tool-grants"));
+            list.Add(Call("Tool servers", "grant_tool_server", "POST", "/employees/{id}/tool-grants"));
+            list.Add(Call("Tool servers", "revoke_tool_server_grant", "DELETE", "/employees/{id}/tool-grants/{serverId}"));
             list.Add(List("Vault", "list_secrets", "/secrets/enumerate"));
             list.Add(Call("Vault", "create_secret", "POST", "/secrets"));
             list.Add(Call("Vault", "get_secret", "GET", "/secrets/{id}"));
@@ -130,6 +139,8 @@ namespace Armada.Server.WebSocket
             list.Add(List("Vessels", "list_vessels", "/vessels/enumerate"));
             list.Add(Call("Vessels", "get_vessel", "GET", "/vessels/{id}"));
             list.Add(Call("Vessels", "create_vessel", "POST", "/vessels"));
+            list.Add(Call("Vessels", "scaffold_vessel", "POST", "/vessels/scaffold"));
+            list.Add(Call("Vessels", "preview_vessel_scaffold", "POST", "/vessels/scaffold/preview"));
             list.Add(Call("Vessels", "update_vessel", "PUT", "/vessels/{id}"));
             list.Add(Call("Vessels", "update_vessel_context", "PATCH", "/vessels/{id}/context"));
             list.Add(Call("Vessels", "build_vessel_context", "POST", "/vessels/{id}/build-context"));
@@ -198,6 +209,7 @@ namespace Armada.Server.WebSocket
             list.Add(List("Missions", "list_missions", "/missions/enumerate"));
             list.Add(List("Missions", "list_missions_summary", "/missions/summaries/enumerate"));
             list.Add(Call("Missions", "get_mission", "GET", "/missions/{id}"));
+            list.Add(Call("Missions", "explain_assignment", "GET", "/missions/{id}/assignment"));
             list.Add(Call("Missions", "create_mission", "POST", "/missions"));
             list.Add(Call("Missions", "update_mission", "PUT", "/missions/{id}"));
             list.Add(Call("Missions", "transition_mission_status", "PUT", "/missions/{id}/status").BodyFrom("status"));
@@ -298,6 +310,17 @@ namespace Armada.Server.WebSocket
             list.Add(List("Signals and events", "list_history", "/history/enumerate"));
 
             // Docks
+            list.Add(List("Scratch workspaces and artifacts", "list_scratch_workspaces", "/scratch-workspaces/enumerate"));
+            list.Add(Call("Scratch workspaces and artifacts", "get_scratch_workspace", "GET", "/scratch-workspaces/{id}"));
+            list.Add(Call("Scratch workspaces and artifacts", "clean_scratch_workspace", "POST", "/scratch-workspaces/{id}/clean"));
+            list.Add(Call("Scratch workspaces and artifacts", "get_scratch_tree", "GET", "/workspace/scratch/{id}/tree"));
+            list.Add(Call("Scratch workspaces and artifacts", "get_scratch_file", "GET", "/workspace/scratch/{id}/file"));
+            list.Add(Call("Scratch workspaces and artifacts", "save_scratch_file", "PUT", "/workspace/scratch/{id}/file"));
+            list.Add(Call("Scratch workspaces and artifacts", "search_scratch_workspace", "GET", "/workspace/scratch/{id}/search"));
+            list.Add(List("Scratch workspaces and artifacts", "list_artifacts", "/artifacts/enumerate"));
+            list.Add(Call("Scratch workspaces and artifacts", "get_artifact", "GET", "/artifacts/{id}"));
+            list.Add(Call("Scratch workspaces and artifacts", "attach_artifact", "POST", "/artifacts/{id}/attachments"));
+            list.Add(Call("Scratch workspaces and artifacts", "delete_artifact", "DELETE", "/artifacts/{id}"));
             list.Add(List("Docks", "list_docks", "/docks/enumerate"));
             list.Add(Call("Docks", "get_dock", "GET", "/docks/{id}"));
             list.Add(Call("Docks", "delete_dock", "DELETE", "/docks/{id}"));
@@ -376,6 +399,10 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Employees and the organization", "get_employee_locks", "GET", "/employees/{id}/locks"));
             list.Add(Call("Employees and the organization", "lock_employee", "PUT", "/employees/{id}/locks"));
             list.Add(Call("Employees and the organization", "unlock_employee", "DELETE", "/employees/{id}/locks"));
+            list.Add(Call("Employees and the organization", "get_employee_envelopes", "GET", "/employees/{id}/envelopes"));
+            list.Add(Call("Employees and the organization", "set_employee_envelope", "PUT", "/employees/{id}/envelopes"));
+            list.Add(Call("Employees and the organization", "preview_fit", "POST", "/plans/fit/preview"));
+            list.Add(Call("Employees and the organization", "set_slice_target", "PUT", "/plans/{id}/slices/{n}/target"));
             list.Add(Call("Employees and the organization", "start_trial", "POST", "/employees/{id}/trials"));
             list.Add(Call("Employees and the organization", "get_trial", "GET", "/trials/{id}"));
             list.Add(Call("Employees and the organization", "stop_trial", "POST", "/trials/{id}/stop"));
@@ -458,6 +485,8 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Prompt templates and pipelines", "update_pipeline", "PUT", "/pipelines/{name}"));
             list.Add(Call("Prompt templates and pipelines", "delete_pipeline", "DELETE", "/pipelines/{name}"));
             list.Add(Call("Prompt templates and pipelines", "preview_stage_resolution", "POST", "/pipelines/{name}/resolution/preview"));
+            list.Add(Call("Prompt templates and pipelines", "compose_pipeline", "POST", "/pipelines/compose"));
+            list.Add(Call("Prompt templates and pipelines", "suggest_pipeline", "POST", "/pipelines/suggest"));
 
             // Objectives
             list.Add(List("Objectives", "list_objectives", "/objectives/enumerate"));
@@ -754,6 +783,9 @@ namespace Armada.Server.WebSocket
                 Type("captain_selection_candidate", "/captain-selection-decisions/{id}/candidates/enumerate", "captain_selection_candidates"),
                 Type("reveals", "/reveals/enumerate", "reveal"),
                 Type("secrets", "/secrets/enumerate", "secret"),
+                Type("artifacts", "/artifacts/enumerate", "artifact"),
+                Type("scratch_workspaces", "/scratch-workspaces/enumerate", "scratch_workspace"),
+                Type("tool_servers", "/tool-servers/enumerate", "tool_server"),
                 Type("blackbox", "/blackbox/enumerate", "black_box", "blackbox_entries")
             };
         }
@@ -776,6 +808,8 @@ namespace Armada.Server.WebSocket
                 new WebSocketRouteException("DELETE /api/v1/account/session", "Sign-in: signing out ends the credential the socket is open with"),
                 new WebSocketRouteException("POST /api/v1/credentials/enroll", "Sign-in: it is asked before there is a credential"),
                 new WebSocketRouteException("POST /api/v1/users/verify-password", "Sign-in: a password stays off the socket"),
+                new WebSocketRouteException("POST /api/v1/artifacts", "Upload: it takes the bytes of a file"),
+                new WebSocketRouteException("GET /api/v1/artifacts/{id}/content", "Download: it returns the bytes of an artifact"),
                 new WebSocketRouteException("GET /api/v1/backup", "Download: it returns an archive. The command backup writes one on the Admiral's host"),
                 new WebSocketRouteException("POST /api/v1/restore", "Upload: it takes an archive. The command restore reads one on the Admiral's host"),
                 new WebSocketRouteException("GET /api/v1/blackbox/{id}/download", "Download: it returns an archive"),

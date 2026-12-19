@@ -141,6 +141,12 @@ namespace Armada.Core.Models
         /// </summary>
         public DateTime? CompletedUtc { get; set; } = null;
 
+        /// <summary>
+        /// The fan-out this task is one branch of (tfo_), or null for a single assignment. A branch sends no completion notice
+        /// of its own: the fan-out sends one for all of them.
+        /// </summary>
+        public string? FanOutId { get; set; } = null;
+
         #endregion
 
         #region Constructors-and-Factories

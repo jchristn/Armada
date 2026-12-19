@@ -369,7 +369,17 @@ namespace Test.Shared.Suites.Services
                 },
                 ["ask.work_report"] = () => Task.FromResult(AskWorkOutcomeFormatter.FormatReportContext(
                     new TrackedWorkSnapshot { EntityType = TrackedEntityTypeEnum.Mission, EntityId = "msn_x", Title = "t", State = TrackedWorkStateEnum.Failed, ErrorText = reason }, null)),
+                ["mission.handoff"] = () =>
+                {
+                    HandoffArtifact artifact = new HandoffArtifact { MissionId = "msn_x", Output = _Hostile, OutputLength = _Hostile.Length, OutputSource = UntrustedSourceEnum.ResearchResult };
+                    return Task.FromResult(HandoffRenderer.RenderWithBudget(artifact, null, 4000).Evidence + "\n" + HandoffRenderer.RenderFullDocument(artifact));
+                },
                 ["mcp.results"] = McpResultsAsync,
+                ["mcp.artifact"] = () => Task.FromResult(((ArtifactText)McpUntrustedOutput.Guard(new ArtifactText { Artifact = new Artifact { Name = "notes.md" }, Text = _Hostile })).Text ?? String.Empty),
+                ["a2a.request_files"] = () => Task.FromResult(Armada.Server.A2A.A2AFileParts.Describe("Read it.",
+                    new Voltaic.A2A.Message { Parts = new List<Voltaic.A2A.Part> { Voltaic.A2A.Part.FromUrl("https://example.com/report", "text/html", "report") } },
+                    new List<Artifact> { new Artifact { Name = _Hostile, MediaType = "text/plain" } })),
+                ["mission.artifacts"] = () => Task.FromResult(ArtifactBrief.Section(new List<Artifact> { new Artifact { Name = _Hostile, MediaType = "text/plain" } })),
                 ["mcp.mission_log"] = () => McpLogAsync("get_mission_log"),
                 ["mcp.captain_log"] = () => McpLogAsync("get_captain_log")
             };

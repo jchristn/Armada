@@ -8,16 +8,19 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..models.agent_runtime_enum import AgentRuntimeEnum
+from ..models.captain_tier_enum import CaptainTierEnum
 from ..models.contract_repair_kind_enum import ContractRepairKindEnum
 from ..models.duty_enum import DutyEnum
 from ..models.failure_cause_enum import FailureCauseEnum
 from ..models.failure_cause_source_enum import FailureCauseSourceEnum
 from ..models.mission_failure_kind_enum import MissionFailureKindEnum
 from ..models.runtime_failure_kind_enum import RuntimeFailureKindEnum
+from ..models.size_band_enum import SizeBandEnum
 from ..models.stage_check_reason_enum import StageCheckReasonEnum
 from ..models.stage_check_status_enum import StageCheckStatusEnum
 from ..models.stage_disposition_enum import StageDispositionEnum
 from ..models.work_trigger_kind_enum import WorkTriggerKindEnum
+from ..models.workspace_kind_enum import WorkspaceKindEnum
 from ..types import UNSET, Unset
 from ..wire import camel_names, utc_text
 
@@ -32,6 +35,7 @@ _WIRE_NAMES = camel_names(
     "SuspectedCause",
     "CauseSource",
     "IsEvaluation",
+    "WorkspaceKind",
     "EndedUtc",
     "CreatedUtc",
     "LastUpdateUtc",
@@ -78,6 +82,8 @@ _WIRE_NAMES = camel_names(
     "StartedUtc",
     "DurationMs",
     "FirstResponseMs",
+    "CaptainTier",
+    "SizeBand",
     "EmployeeId",
     "RevisionId",
     "ExecutiveId",
@@ -101,6 +107,7 @@ class StageOutcome:
         suspected_cause (FailureCauseEnum):
         cause_source (FailureCauseSourceEnum):
         is_evaluation (bool):
+        workspace_kind (WorkspaceKindEnum):
         ended_utc (datetime.datetime):
         created_utc (datetime.datetime):
         last_update_utc (datetime.datetime):
@@ -147,6 +154,8 @@ class StageOutcome:
         started_utc (datetime.datetime | None | Unset):
         duration_ms (int | None | Unset):
         first_response_ms (int | None | Unset):
+        captain_tier (CaptainTierEnum | None | Unset):
+        size_band (None | SizeBandEnum | Unset):
         employee_id (None | str | Unset):
         revision_id (None | str | Unset):
         executive_id (None | str | Unset):
@@ -165,6 +174,7 @@ class StageOutcome:
     suspected_cause: FailureCauseEnum
     cause_source: FailureCauseSourceEnum
     is_evaluation: bool
+    workspace_kind: WorkspaceKindEnum
     ended_utc: datetime.datetime
     created_utc: datetime.datetime
     last_update_utc: datetime.datetime
@@ -211,6 +221,8 @@ class StageOutcome:
     started_utc: datetime.datetime | None | Unset = UNSET
     duration_ms: int | None | Unset = UNSET
     first_response_ms: int | None | Unset = UNSET
+    captain_tier: CaptainTierEnum | None | Unset = UNSET
+    size_band: None | SizeBandEnum | Unset = UNSET
     employee_id: None | str | Unset = UNSET
     revision_id: None | str | Unset = UNSET
     executive_id: None | str | Unset = UNSET
@@ -237,6 +249,8 @@ class StageOutcome:
         cause_source = self.cause_source.value
 
         is_evaluation = self.is_evaluation
+
+        workspace_kind = self.workspace_kind.value
 
         ended_utc = utc_text(self.ended_utc)
 
@@ -518,6 +532,22 @@ class StageOutcome:
         else:
             first_response_ms = self.first_response_ms
 
+        captain_tier: None | str | Unset
+        if isinstance(self.captain_tier, Unset):
+            captain_tier = UNSET
+        elif isinstance(self.captain_tier, CaptainTierEnum):
+            captain_tier = self.captain_tier.value
+        else:
+            captain_tier = self.captain_tier
+
+        size_band: None | str | Unset
+        if isinstance(self.size_band, Unset):
+            size_band = UNSET
+        elif isinstance(self.size_band, SizeBandEnum):
+            size_band = self.size_band.value
+        else:
+            size_band = self.size_band
+
         employee_id: None | str | Unset
         if isinstance(self.employee_id, Unset):
             employee_id = UNSET
@@ -582,6 +612,7 @@ class StageOutcome:
                 "SuspectedCause": suspected_cause,
                 "CauseSource": cause_source,
                 "IsEvaluation": is_evaluation,
+                "WorkspaceKind": workspace_kind,
                 "EndedUtc": ended_utc,
                 "CreatedUtc": created_utc,
                 "LastUpdateUtc": last_update_utc,
@@ -673,6 +704,10 @@ class StageOutcome:
             field_dict["DurationMs"] = duration_ms
         if first_response_ms is not UNSET:
             field_dict["FirstResponseMs"] = first_response_ms
+        if captain_tier is not UNSET:
+            field_dict["CaptainTier"] = captain_tier
+        if size_band is not UNSET:
+            field_dict["SizeBand"] = size_band
         if employee_id is not UNSET:
             field_dict["EmployeeId"] = employee_id
         if revision_id is not UNSET:
@@ -710,6 +745,8 @@ class StageOutcome:
         cause_source = FailureCauseSourceEnum(d.pop("CauseSource"))
 
         is_evaluation = d.pop("IsEvaluation")
+
+        workspace_kind = WorkspaceKindEnum(d.pop("WorkspaceKind"))
 
         ended_utc = datetime.datetime.fromisoformat(d.pop("EndedUtc"))
 
@@ -1168,6 +1205,40 @@ class StageOutcome:
 
         first_response_ms = _parse_first_response_ms(d.pop("FirstResponseMs", UNSET))
 
+        def _parse_captain_tier(data: object) -> CaptainTierEnum | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                captain_tier_type_0 = CaptainTierEnum(data)
+
+                return captain_tier_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(CaptainTierEnum | None | Unset, data)
+
+        captain_tier = _parse_captain_tier(d.pop("CaptainTier", UNSET))
+
+        def _parse_size_band(data: object) -> None | SizeBandEnum | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                size_band_type_0 = SizeBandEnum(data)
+
+                return size_band_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | SizeBandEnum | Unset, data)
+
+        size_band = _parse_size_band(d.pop("SizeBand", UNSET))
+
         def _parse_employee_id(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -1265,6 +1336,7 @@ class StageOutcome:
             suspected_cause=suspected_cause,
             cause_source=cause_source,
             is_evaluation=is_evaluation,
+            workspace_kind=workspace_kind,
             ended_utc=ended_utc,
             created_utc=created_utc,
             last_update_utc=last_update_utc,
@@ -1311,6 +1383,8 @@ class StageOutcome:
             started_utc=started_utc,
             duration_ms=duration_ms,
             first_response_ms=first_response_ms,
+            captain_tier=captain_tier,
+            size_band=size_band,
             employee_id=employee_id,
             revision_id=revision_id,
             executive_id=executive_id,

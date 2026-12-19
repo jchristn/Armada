@@ -384,6 +384,15 @@ namespace Armada.Server
             _Components.TenantPurge = new TenantPurgeService(_Components.Database, _Components.Settings, _Components.Logging) { BlackBoxHooks = _Components.BlackBox.Hooks, Exports = _Components.TenantExports };
             _Components.TenantSweeper = new TenantLifecycleSweeper(_Components.Database, _Components.TenantPurge, _Components.TenantExports, _Components.Logging);
             missionService.BlackBox = _Components.BlackBox.Capture;
+
+            // Artifacts share the black box's redactor and storage targets (AG-6.9); a scratch workspace is seeded from them.
+            _Components.Artifacts = new ArtifactService(_Components.Database, _Components.Settings, _Components.Logging, _Components.BlackBox.Redactor, _Components.BlackBox.Stores)
+            {
+                OnEvent = evt => _Components.WebSocketHub?.BroadcastToTenant(evt.TenantId, evt.EventType, evt.Message, evt)
+            };
+            missionService.ScratchWorkspaces.Artifacts = _Components.Artifacts;
+            missionService.ArtifactLookup = _Components.Artifacts;
+            _Components.ScratchWorkspaces = missionService.ScratchWorkspaces;
             IVoyageService voyageService = new VoyageService(_Components.Logging, _Components.Database);
             IEscalationService escalationService = new EscalationService(_Components.Logging, _Components.Database, _Components.Settings);
             // R17-3.1: the host services the Admiral asks (process tracking, landing, notifications, login verification,
@@ -439,6 +448,8 @@ namespace Armada.Server
                 OnRetuned = change => _Components.WebSocketHub?.BroadcastOrganizationChange(change)
             };
             missionService.TrialRouter = _Components.Trials;
+            _Components.PlanFit = missionService.PlanFit;
+            missionService.PlanFit.OnPlanFit = evt => _Components.WebSocketHub?.BroadcastToTenant(evt.TenantId, evt.EventType, evt.Message, evt);
             admiralService.Trials = _Components.Trials;
             // Concurrency limit overruns reach the owning tenant's sockets; one without a tenant reaches only global admins.
             _Components.Admiral = admiralService;
@@ -762,6 +773,7 @@ namespace Armada.Server
             missionService.OnWaitingGateChanged = change => _Components.WebSocketHub?.BroadcastToTenant(change.TenantId, "mission.waiting_gate_changed", change);
             missionService.OnGetMissionOutput = _Components.AgentLifecycle.GetAndClearMissionOutput;
             missionService.OnPeekMissionOutput = _Components.AgentLifecycle.PeekMissionOutput;
+            missionService.OutboundPolicy = _Components.OutboundPolicy;
             missionService.OnTakeMissionTelemetry = _Components.AgentLifecycle.TakeMissionTelemetry;
 
             // When RequireHarborForLaunch is set, defer a mission until an eligible Harbor owned by the
@@ -782,6 +794,7 @@ namespace Armada.Server
             if (captainService is CaptainService captainServiceImpl) captainServiceImpl.DockHosts = dockHosts;
             missionService.DockHosts = dockHosts;
             missionService.ResolveDockPlacementAsync = _Components.AgentLifecycle.Placement.ResolveDockPlacementAsync;
+            missionService.ResolveScratchPlacementAsync = _Components.AgentLifecycle.Placement.ResolveScratchPlacementAsync;
             missionService.ResolveUsageDockPlacementAsync = (mission, captain, vessel, host) =>
                 _Components.AgentLifecycle.Placement.ResolveUsageDockPlacementAsync(mission, captain, vessel, host, usageAccounts.HostId, _Components.TokenSource.Token);
             _Components.MissionLanding.DockHosts = dockHosts;
@@ -901,6 +914,7 @@ namespace Armada.Server
             _Components.WebSocketHub.EnableVoyageBlockerEvents(_Components.Database, new VoyageBlockerExplainer(_Components.Database, missionService));
             _Components.MissionLanding.SetWebSocketHub(_Components.WebSocketHub);
             missionService.OnReviewRequested = _Components.WebSocketHub.BroadcastApprovalNeeded;
+            missionService.OnFinishedWithoutLanding = mission => _Components.WebSocketHub.BroadcastMissionChange(mission, mission.Status.ToString());
             missionService.OnCaptainSelectionChanged = _Components.WebSocketHub.BroadcastCaptainSelectionChange;
             _Components.CheckRunService.OnCheckRunChanged = _Components.WebSocketHub.BroadcastCheckRunChange;
             _Components.ObjectiveService.OnObjectiveChanged = _Components.WebSocketHub.BroadcastObjectiveChange;
@@ -1023,6 +1037,7 @@ namespace Armada.Server
             AgentTaskWiring.Apply(_Components, missionService.Lineages);
             RemoteWiring.Apply(_Components, missionService);
             _Components.A2A = await Armada.Server.A2A.A2AWiring.ApplyAsync(_Components, Routes.AuthenticateRequestAsync).ConfigureAwait(false);
+            VesselScaffoldWiring.Apply(_Components);
 
             Routes.RegisterRoutes();
             Routes.MarkExperimentalRoutes();

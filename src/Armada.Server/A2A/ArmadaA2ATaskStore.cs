@@ -19,6 +19,7 @@ namespace Armada.Server.A2A
     using A2ATask = Voltaic.A2A.AgentTask;
     using ArmadaTask = Armada.Core.Models.AgentTask;
     using TaskStatus = Voltaic.A2A.TaskStatus;
+    using Artifact = Voltaic.A2A.Artifact;
 
     /// <summary>
     /// The task store of the A2A binding (AG-4.7) over the task record of AG-3.4. A protocol task is a binding row that points

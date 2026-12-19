@@ -112,6 +112,8 @@ namespace Armada.Core.Database.Sqlite
             EmployeeInbox = new EmployeeInboxMethods(new SqliteBlackBoxSqlDialect(this));
             AgentTasks = new AgentTaskMethods(new SqliteBlackBoxSqlDialect(this));
             A2A = new A2AMethods(new SqliteBlackBoxSqlDialect(this));
+            AgentTaskFanOuts = new AgentTaskFanOutMethods(new SqliteBlackBoxSqlDialect(this));
+            VesselScaffolds = new VesselScaffoldMethods(new SqliteBlackBoxSqlDialect(this));
             Pipelines = new PipelineMethods(this, _Settings, _Logging);
             WorkflowProfiles = new WorkflowProfileMethods(this, _Settings, _Logging);
             ProjectProfiles = new ProjectProfileMethods(this, _Settings, _Logging);
@@ -147,9 +149,15 @@ namespace Armada.Core.Database.Sqlite
             EmployeeSkills = new EmployeeSkillMethods(new SqliteBlackBoxSqlDialect(this));
             AgentCardOverrides = new AgentCardOverrideMethods(new SqliteBlackBoxSqlDialect(this));
             TeamConnections = new TeamConnectionMethods(new SqliteBlackBoxSqlDialect(this));
+            EmployeeEnvelopes = new EmployeeEnvelopeMethods(new SqliteBlackBoxSqlDialect(this));
+            PlanSlices = new PlanSliceMethods(new SqliteBlackBoxSqlDialect(this));
             VaultSecrets = new SecretMethods(new SqliteBlackBoxSqlDialect(this));
             SecretRevealScopes = new SecretRevealScopeMethods(new SqliteBlackBoxSqlDialect(this));
+            ScratchWorkspaces = new ScratchWorkspaceMethods(new SqliteBlackBoxSqlDialect(this));
+            Artifacts = new ArtifactMethods(new SqliteBlackBoxSqlDialect(this));
             OutboundAllowedNetworks = new OutboundAllowedNetworkMethods(new SqliteBlackBoxSqlDialect(this));
+            ToolServers = new ToolServerMethods(new SqliteBlackBoxSqlDialect(this));
+            EmployeeToolGrants = new EmployeeToolGrantMethods(new SqliteBlackBoxSqlDialect(this));
             ManifestApplies = new ManifestApplyMethods(new SqliteBlackBoxSqlDialect(this));
             Organization = new OrganizationReadMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeTemplates = new EmployeeTemplateMethods(new SqliteBlackBoxSqlDialect(this));
@@ -244,6 +252,8 @@ namespace Armada.Core.Database.Sqlite
             EmployeeInbox = new EmployeeInboxMethods(new SqliteBlackBoxSqlDialect(this));
             AgentTasks = new AgentTaskMethods(new SqliteBlackBoxSqlDialect(this));
             A2A = new A2AMethods(new SqliteBlackBoxSqlDialect(this));
+            AgentTaskFanOuts = new AgentTaskFanOutMethods(new SqliteBlackBoxSqlDialect(this));
+            VesselScaffolds = new VesselScaffoldMethods(new SqliteBlackBoxSqlDialect(this));
             Pipelines = new PipelineMethods(this, _Settings, _Logging);
             WorkflowProfiles = new WorkflowProfileMethods(this, _Settings, _Logging);
             ProjectProfiles = new ProjectProfileMethods(this, _Settings, _Logging);
@@ -279,9 +289,15 @@ namespace Armada.Core.Database.Sqlite
             EmployeeSkills = new EmployeeSkillMethods(new SqliteBlackBoxSqlDialect(this));
             AgentCardOverrides = new AgentCardOverrideMethods(new SqliteBlackBoxSqlDialect(this));
             TeamConnections = new TeamConnectionMethods(new SqliteBlackBoxSqlDialect(this));
+            EmployeeEnvelopes = new EmployeeEnvelopeMethods(new SqliteBlackBoxSqlDialect(this));
+            PlanSlices = new PlanSliceMethods(new SqliteBlackBoxSqlDialect(this));
             VaultSecrets = new SecretMethods(new SqliteBlackBoxSqlDialect(this));
             SecretRevealScopes = new SecretRevealScopeMethods(new SqliteBlackBoxSqlDialect(this));
+            ScratchWorkspaces = new ScratchWorkspaceMethods(new SqliteBlackBoxSqlDialect(this));
+            Artifacts = new ArtifactMethods(new SqliteBlackBoxSqlDialect(this));
             OutboundAllowedNetworks = new OutboundAllowedNetworkMethods(new SqliteBlackBoxSqlDialect(this));
+            ToolServers = new ToolServerMethods(new SqliteBlackBoxSqlDialect(this));
+            EmployeeToolGrants = new EmployeeToolGrantMethods(new SqliteBlackBoxSqlDialect(this));
             ManifestApplies = new ManifestApplyMethods(new SqliteBlackBoxSqlDialect(this));
             Organization = new OrganizationReadMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeTemplates = new EmployeeTemplateMethods(new SqliteBlackBoxSqlDialect(this));
@@ -929,6 +945,13 @@ namespace Armada.Core.Database.Sqlite
                     mission.Mode = parsedMissionMode;
             }
             catch { }
+            try
+            {
+                string? workspaceKind = NullableString(reader["workspace_kind"]);
+                if (!String.IsNullOrEmpty(workspaceKind) && Enum.TryParse<WorkspaceKindEnum>(workspaceKind, out WorkspaceKindEnum parsedWorkspaceKind))
+                    mission.WorkspaceKind = parsedWorkspaceKind;
+            }
+            catch { }
             mission.Priority = Convert.ToInt32(reader["priority"]);
             mission.ParentMissionId = NullableString(reader["parent_mission_id"]);
             mission.BranchName = NullableString(reader["branch_name"]);
@@ -1034,6 +1057,7 @@ namespace Armada.Core.Database.Sqlite
             try { voyage.JudgeStrength = Armada.Core.Services.JudgeStrengthRule.Parse(reader["judge_strength"]); } catch { }
             try { voyage.MaxArchitectSlices = reader["max_architect_slices"] == DBNull.Value ? null : Convert.ToInt32(reader["max_architect_slices"], System.Globalization.CultureInfo.InvariantCulture); } catch { }
             try { voyage.MaxParallelSlices = reader["max_parallel_slices"] == DBNull.Value ? null : Convert.ToInt32(reader["max_parallel_slices"], System.Globalization.CultureInfo.InvariantCulture); } catch { }
+            voyage.PipelineId = Armada.Core.Database.CaptainTargetColumns.Text(reader, "pipeline_id");
             Armada.Core.Database.LineageColumns.ReadVoyage(reader, voyage);
             Armada.Core.Database.DispatchTermsColumns.ReadVoyage(reader, voyage);
             try { voyage.LastBlackBoxEntryId = NullableString(reader["last_blackbox_entry_id"]); } catch { }

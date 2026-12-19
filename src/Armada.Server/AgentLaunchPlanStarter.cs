@@ -81,6 +81,7 @@ namespace Armada.Server
             runtime.StructuredProgress = true;
             runtime.McpHost = plan.Mcp.Host;
             runtime.McpSessionToken = plan.Mcp.SessionToken;
+            runtime.ToolServers = plan.ToolServers;
         }
 
         private static void Configure(RemoteAgentRuntime runtime, AgentLaunchPlan plan)

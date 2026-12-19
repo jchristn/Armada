@@ -66,6 +66,11 @@ namespace Armada.Core.Enums
         /// <summary>
         /// Hires by one manager in a day (UTC). A hire past it becomes a hire request.
         /// </summary>
-        HireRate
+        HireRate,
+
+        /// <summary>
+        /// Parallel assignments from one act of assign_work. An act that names more is refused.
+        /// </summary>
+        FanOutWidth
     }
 }

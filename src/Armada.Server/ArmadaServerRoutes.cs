@@ -81,6 +81,8 @@ namespace Armada.Server
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
             new OutboundRoutes(_Components.Database, _Components.OutboundPolicy, _Components.Settings, ArmadaServer.JsonOptions)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new ToolServerRoutes(new ToolServers.ToolServerAccess(_Components.ToolServers, _Components.Employees, _Components.Settings), ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             // Tenants, users
             new TenantRoutes(_Components.Database, ArmadaServer.JsonOptions)
@@ -105,6 +107,7 @@ namespace Armada.Server
                 RuntimeLogins = _Components.RuntimeLoginAccess,
                 BlackBox = _Components.BlackBox,
                 Containment = _Components.Containment,
+                ToolServers = _Components.ToolServers,
                 UsageSelectionConfiguration = _Components.UsageSelectionConfiguration,
                 RuntimeLoginsChanged = settings => Armada.Runtimes.Logins.RuntimeLoginHost.Configure(settings, _Components.Settings.DataDirectory),
                 OnWeathertopSettingsChanged = () => _Components.UsagePricing?.Reconfigure(),
@@ -140,6 +143,11 @@ namespace Armada.Server
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             // Workflow profiles
+            new ScratchWorkspaceRoutes(_Components.ScratchWorkspaces, _Components.Workspace, _Components.VesselHosts!, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new ArtifactRoutes(_Components.Artifacts, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
             new WorkflowProfileRoutes(_Components.Database, _Components.WorkflowProfileService, ArmadaServer.JsonOptions)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
@@ -339,6 +347,10 @@ namespace Armada.Server
             new OrganizationChangeRoutes(_Components.TreeOperations, _Components.Retunes, _Components.Trials, ArmadaServer.JsonOptions)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
+            // Envelopes, the fit preview and slice targets
+            new PlanFitRoutes(_Components.PlanFit, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
             // Executives and the people in their offices
             new ExecutiveRoutes(_Components.Employees, _Components.Offices, new ExecutiveCreationService(_Components.Database, _Components.Employees, _Components.AuthorityGrants), ArmadaServer.JsonOptions)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
@@ -347,9 +359,12 @@ namespace Armada.Server
             new LineageRoutes(_Components.Lineages, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new AgentTaskRoutes(_Components.AgentTasks, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new A2AManagementRoutes(new EmployeeExposureService(_Components.Database), () => _Components.A2A?.Signing, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new VesselScaffoldRoutes(_Components.VesselScaffolds, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new FreezeRoutes(_Components.Freezes, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new DirectoryRoutes(_Components.Directory, _Components.AgentCards, _Components.TeamConnections, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new OrganizationManifestRoutes(_Components.OrganizationManifests, _Components.OrganizationAdvice, new Armada.Core.Services.Organization.StageResolutionPreviewService(_Components.Database), ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new RoutingRoutes(new Armada.Core.Services.Routing.AssignmentExplainer(_Components.Database), new Armada.Core.Services.Routing.PipelineComposer(_Components.Database),
+                new Armada.Core.Services.Routing.PipelineSuggester(_Components.Database), ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new HiringRoutes(_Components.Hiring, () => _Components.AskActions, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new EmployeeTemplateRoutes(_Components.EmployeeTemplates, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new PeerRoutes(_Components.Peers, _Components.RemoteEmployees, _Components.EmployeeTools, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
@@ -516,7 +531,8 @@ namespace Armada.Server
             }
 
             AuthContext auth = await AuthenticateRequestAsync(ctx).ConfigureAwait(false);
-            bool accepted = !auth.IsAuthenticated || CredentialSurface.AllowsRest(auth, ctx.Request.Method.ToString(), ctx.Request.Url.RawWithoutQuery);
+            // A run token got this far only on a route RunTokenRoutes opens.
+            bool accepted = !auth.IsAuthenticated || !String.IsNullOrEmpty(auth.RunTokenId) || CredentialSurface.AllowsRest(auth, ctx.Request.Method.ToString(), ctx.Request.Url.RawWithoutQuery);
             if (!accepted || !_Components.AuthorizationService.IsAuthorized(auth, requirement))
             {
                 ctx.Response.StatusCode = auth.IsAuthenticated ? 403 : 401;
@@ -547,14 +563,16 @@ namespace Armada.Server
             await RefuseRemovedPagingAsync(ctx, method, template).ConfigureAwait(false);
         }
 
-        // The acts that stay with a person, and every call of an employee's run, which has no business on REST: a route declares
-        // no action class, so the authority rules refuse it there.
+        // The acts that stay with a person, and every call of an employee's run: it has no business on REST beyond the
+        // artifact routes, and any other route declares no action class, so the authority rules refuse it there.
         private async Task<bool> RefuseByAuthorityAsync(HttpContextBase ctx, AuthContext auth, string method, string template, AuthorizationRequirement requirement)
         {
             if (requirement.PersonOnly.Count == 0 && !CallerKinds.IsRun(auth)) return false;
             string? body = requirement.PersonOnly.Any(o => !o.IsWholeOperation) ? ctx.Request.DataAsString : null;
             if (template == SettingsActBody.Route) body = SettingsActBody.WithoutUnchanged(body, _Components.Settings, StatusRoutes.RedactedSecret, ArmadaServer.JsonOptions);
-            AuthorityDecision decision = await _Components.Authority.EvaluateAsync(auth, AuthorityAct.ForRoute(method, template, body), ctx.Token).ConfigureAwait(false);
+            // A run stores and reads artifacts here as it does with the tools, so the tool's action class decides.
+            AuthorityAct act = String.IsNullOrEmpty(auth.RunTokenId) ? AuthorityAct.ForRoute(method, template, body) : AuthorityAct.ForTool(RunTokenRoutes.ToolFor(method, template), null);
+            AuthorityDecision decision = await _Components.Authority.EvaluateAsync(auth, act, ctx.Token).ConfigureAwait(false);
             if (decision.IsAllowed)
             {
                 // Using an elevation keeps it alive, and only an act that needs a person uses one.
@@ -616,8 +634,8 @@ namespace Armada.Server
             if (!result.IsAuthenticated && !String.IsNullOrEmpty(authHeader))
                 _Components.LoginRateLimiter?.RecordAddressFailure(AuthRoutes.ClientAddress(ctx));
 
-            // A run token is for the run's MCP connection. AG-6.9 opens the artifact routes to it.
-            if (!String.IsNullOrEmpty(result.RunTokenId)) result = new AuthContext();
+            // A run token is for the run's MCP connection and the artifact routes (AG-6.9).
+            if (!String.IsNullOrEmpty(result.RunTokenId) && !RunTokenRoutes.Allows(ctx.Request.Method.ToString(), ctx.Request.Url.RawWithoutQuery)) result = new AuthContext();
             result.IsRelayed = _Components.RelayedTraffic.IsRelayed(ctx);
 
             // The elevation is a value of its own, so a request that carries only the session does not have it.

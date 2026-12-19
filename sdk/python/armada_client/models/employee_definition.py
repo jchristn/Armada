@@ -17,6 +17,7 @@ from ..wire import camel_names
 if TYPE_CHECKING:
     from ..models.employee_captain_priority import EmployeeCaptainPriority
     from ..models.executive_turn_settings import ExecutiveTurnSettings
+    from ..models.stage_output_check import StageOutputCheck
 
 
 T = TypeVar("T", bound="EmployeeDefinition")
@@ -36,6 +37,9 @@ _WIRE_NAMES = camel_names(
     "StageBudgetMinutes",
     "OverrunAction",
     "TurnSettings",
+    "InputSchema",
+    "ResultSchema",
+    "OutputChecks",
 )
 
 
@@ -57,6 +61,9 @@ class EmployeeDefinition:
         stage_budget_minutes (int | None | Unset):
         overrun_action (None | StageOverrunActionEnum | Unset):
         turn_settings (ExecutiveTurnSettings | None | Unset):
+        input_schema (None | str | Unset):
+        result_schema (None | str | Unset):
+        output_checks (list[StageOutputCheck] | None | Unset):
     """
 
     prompt_template_name: str
@@ -73,6 +80,9 @@ class EmployeeDefinition:
     stage_budget_minutes: int | None | Unset = UNSET
     overrun_action: None | StageOverrunActionEnum | Unset = UNSET
     turn_settings: ExecutiveTurnSettings | None | Unset = UNSET
+    input_schema: None | str | Unset = UNSET
+    result_schema: None | str | Unset = UNSET
+    output_checks: list[StageOutputCheck] | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -153,6 +163,30 @@ class EmployeeDefinition:
         else:
             turn_settings = self.turn_settings
 
+        input_schema: None | str | Unset
+        if isinstance(self.input_schema, Unset):
+            input_schema = UNSET
+        else:
+            input_schema = self.input_schema
+
+        result_schema: None | str | Unset
+        if isinstance(self.result_schema, Unset):
+            result_schema = UNSET
+        else:
+            result_schema = self.result_schema
+
+        output_checks: list[dict[str, Any]] | None | Unset
+        if isinstance(self.output_checks, Unset):
+            output_checks = UNSET
+        elif isinstance(self.output_checks, list):
+            output_checks = []
+            for output_checks_type_0_item_data in self.output_checks:
+                output_checks_type_0_item = output_checks_type_0_item_data.to_dict()
+                output_checks.append(output_checks_type_0_item)
+
+        else:
+            output_checks = self.output_checks
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -181,6 +215,12 @@ class EmployeeDefinition:
             field_dict["OverrunAction"] = overrun_action
         if turn_settings is not UNSET:
             field_dict["TurnSettings"] = turn_settings
+        if input_schema is not UNSET:
+            field_dict["InputSchema"] = input_schema
+        if result_schema is not UNSET:
+            field_dict["ResultSchema"] = result_schema
+        if output_checks is not UNSET:
+            field_dict["OutputChecks"] = output_checks
 
         return field_dict
 
@@ -188,6 +228,7 @@ class EmployeeDefinition:
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.employee_captain_priority import EmployeeCaptainPriority  # noqa: PLC0415
         from ..models.executive_turn_settings import ExecutiveTurnSettings  # noqa: PLC0415
+        from ..models.stage_output_check import StageOutputCheck  # noqa: PLC0415
 
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
         prompt_template_name = d.pop("PromptTemplateName")
@@ -313,6 +354,46 @@ class EmployeeDefinition:
 
         turn_settings = _parse_turn_settings(d.pop("TurnSettings", UNSET))
 
+        def _parse_input_schema(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        input_schema = _parse_input_schema(d.pop("InputSchema", UNSET))
+
+        def _parse_result_schema(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        result_schema = _parse_result_schema(d.pop("ResultSchema", UNSET))
+
+        def _parse_output_checks(data: object) -> list[StageOutputCheck] | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                output_checks_type_0 = []
+                _output_checks_type_0 = data
+                for output_checks_type_0_item_data in _output_checks_type_0:
+                    output_checks_type_0_item = StageOutputCheck.from_dict(output_checks_type_0_item_data)
+
+                    output_checks_type_0.append(output_checks_type_0_item)
+
+                return output_checks_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(list[StageOutputCheck] | None | Unset, data)
+
+        output_checks = _parse_output_checks(d.pop("OutputChecks", UNSET))
+
         employee_definition = cls(
             prompt_template_name=prompt_template_name,
             duties=duties,
@@ -328,6 +409,9 @@ class EmployeeDefinition:
             stage_budget_minutes=stage_budget_minutes,
             overrun_action=overrun_action,
             turn_settings=turn_settings,
+            input_schema=input_schema,
+            result_schema=result_schema,
+            output_checks=output_checks,
         )
 
         employee_definition.additional_properties = d

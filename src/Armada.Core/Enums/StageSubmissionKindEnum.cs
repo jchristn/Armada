@@ -21,6 +21,16 @@ namespace Armada.Core.Enums
         /// <summary>
         /// A Worker, Test Engineer, Linter, Usability Engineer or Product Manager result (<c>armada_submit_result</c>).
         /// </summary>
-        Result
+        Result,
+
+        /// <summary>
+        /// A Research report (<c>armada_submit_report</c>, AG-6.13).
+        /// </summary>
+        Report,
+
+        /// <summary>
+        /// A Triage decision (<c>armada_submit_triage</c>, AG-6.13).
+        /// </summary>
+        Triage
     }
 }

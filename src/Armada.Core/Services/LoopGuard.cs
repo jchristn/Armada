@@ -106,6 +106,31 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Refuse an act of assign_work that names more direct reports than the fan-out width allows. Every refusal is a trip.
+        /// </summary>
+        /// <param name="tenantId">Tenant id.</param>
+        /// <param name="employeeId">The employee that assigns.</param>
+        /// <param name="lineageId">The lineage of the run that assigns, or null.</param>
+        /// <param name="width">Assignments the act names.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="GuardTrippedException">The width is over the limit.</exception>
+        public async Task CheckFanOutWidthAsync(string? tenantId, string employeeId, string? lineageId, int width, CancellationToken token = default)
+        {
+            GuardLimitSettings guard = _Settings.Guards.FanOutWidth;
+            if (!guard.Enabled || width <= guard.Limit) return;
+            Lineage? lineage = String.IsNullOrEmpty(lineageId) ? null : await _Database.Lineages.ReadAsync(lineageId, token).ConfigureAwait(false);
+            GuardEvent trip = new GuardEvent
+            {
+                TenantId = tenantId, Guard = GuardEnum.FanOutWidth, Action = GuardDecisionTable.For(GuardEnum.FanOutWidth).Action, LineageId = lineageId, RootLineageId = lineage?.RootLineageId, EmployeeId = employeeId,
+                Limit = guard.Limit, Used = width, CreatedUtc = _UtcNow(),
+                Detail = "This act assigns work to " + width + " employees at once and the limit is " + guard.Limit + ". Assign to at most " + guard.Limit + ", and the rest in a later act."
+            };
+            await WriteAsync(trip, token).ConfigureAwait(false);
+            throw new GuardTrippedException(trip);
+        }
+
+        /// <summary>
         /// Check the guards that count work, after work was added to a lineage.
         /// </summary>
         /// <param name="lineage">The lineage.</param>

@@ -429,9 +429,14 @@ namespace Armada.Core.Services
                 // RS-8.7: a Judge that meets the rule and is of another model family than every author first, then one that
                 // meets the rule (ProceedAndFlag also falls through to the rest, and the assignment is flagged).
                 AddGeneral(pool.Where(c => !reviewAuthors.Contains(c.Id) && !context.SameFamilyAsAuthors.Contains(c.Id)
+                    && !context.SharesLoginOrModelWithAuthors.Contains(c.Id) && JudgeStrengthRule.Meets(c, context.JudgeRequiredTier)));
+                AddGeneral(pool.Where(c => !reviewAuthors.Contains(c.Id) && !context.SameFamilyAsAuthors.Contains(c.Id)
                     && JudgeStrengthRule.Meets(c, context.JudgeRequiredTier)));
                 AddGeneral(pool.Where(c => !reviewAuthors.Contains(c.Id) && JudgeStrengthRule.Meets(c, context.JudgeRequiredTier)));
             }
+            // AG-6.4 (VerifierIndependence): a verifier on another login and model than every author before one that shares them.
+            if (reviewAuthors.Count > 0)
+                AddGeneral(pool.Where(c => !reviewAuthors.Contains(c.Id) && !context.SharesLoginOrModelWithAuthors.Contains(c.Id)));
             if (reviewAuthors.Count > 0 && !excludeReviewAuthors)
                 AddGeneral(pool.Where(c => !reviewAuthors.Contains(c.Id)));
             AddGeneral(pool);
@@ -762,7 +767,6 @@ namespace Armada.Core.Services
             if (!DutyCatalog.For(DutyResolver.Of(mission)).Verifies) return;
             Voyage? voyage = String.IsNullOrEmpty(mission.VoyageId) ? null : await _Context.MissionDispatchPass.PassVoyageAsync(mission.VoyageId, token).ConfigureAwait(false);
             context.JudgePolicy = JudgeStrengthRule.Effective(voyage);
-            if (!_Settings.ExcludeReviewAuthorsFromJudge && context.JudgePolicy == JudgeStrengthPolicyEnum.Off) return;
 
             List<Captain> authors = new List<Captain>();
             foreach (string authorId in await ReviewAuthorCaptainIdsAsync(mission, token).ConfigureAwait(false))
@@ -783,6 +787,10 @@ namespace Armada.Core.Services
             {
                 ModelEndpoint? endpoint = await CaptainEndpointAsync(captain, token).ConfigureAwait(false);
                 if (families.Contains(ModelFamily.Of(captain, endpoint))) context.SameFamilyAsAuthors.Add(captain.Id);
+                // AG-6.4: a verifier on another login and another model than every author is preferred when one is free.
+                if (identities.Contains(JudgeStrengthRule.ModelIdentity(captain, endpoint))
+                    || (!String.IsNullOrEmpty(captain.LoginId) && authors.Any(a => String.Equals(a.LoginId, captain.LoginId, StringComparison.Ordinal))))
+                    context.SharesLoginOrModelWithAuthors.Add(captain.Id);
                 // ExcludeReviewAuthorsFromJudge compares model identity (RS-8.7): an author's captain and any other captain on
                 // the same model are excluded.
                 if (_Settings.ExcludeReviewAuthorsFromJudge && (authors.Any(a => a.Id == captain.Id) || identities.Contains(JudgeStrengthRule.ModelIdentity(captain, endpoint))))

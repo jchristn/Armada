@@ -125,6 +125,22 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
+        /// True for a stage list composed for one voyage (AG-6.6). It is not in the catalog and runs one voyage; a person saves it
+        /// into the catalog by updating it, which clears the flag.
+        /// </summary>
+        public bool IsComposed { get; set; } = false;
+
+        /// <summary>
+        /// Employee whose run composed it, or null when a person did. Set by the server.
+        /// </summary>
+        public string? ComposedByEmployeeId { get; set; } = null;
+
+        /// <summary>
+        /// The voyage a composed pipeline ran, or null until it is dispatched. Set by the server.
+        /// </summary>
+        public string? ComposedForVoyageId { get; set; } = null;
+
+        /// <summary>
         /// Creation timestamp in UTC.
         /// </summary>
         public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;

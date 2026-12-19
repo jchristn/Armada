@@ -42,6 +42,12 @@ namespace Armada.Core.Models
         [CollectionBound(CollectionLimits.MaxConfigItems)]
         public IReadOnlyCollection<RecoveryAdmissionStateEnum> Admissions { get; }
 
+        /// <summary>
+        /// Workspace kinds the row covers (AG-6.7).
+        /// </summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
+        public IReadOnlyCollection<WorkspaceKindEnum> Workspaces { get; }
+
         /// <summary>What to do.</summary>
         public WorkRecoveryActionEnum Action { get; }
 
@@ -59,6 +65,7 @@ namespace Armada.Core.Models
         #region Private-Members
 
         private static readonly RecoveryAdmissionStateEnum[] _AnyAdmission = Enum.GetValues<RecoveryAdmissionStateEnum>();
+        private static readonly WorkspaceKindEnum[] _AnyWorkspace = Enum.GetValues<WorkspaceKindEnum>();
 
         #endregion
 
@@ -77,6 +84,7 @@ namespace Armada.Core.Models
         /// <param name="eventType">Event type, or null.</param>
         /// <param name="reasonTemplate">Reason template, or null.</param>
         /// <param name="admissions">Admission states the row covers, or null for every state.</param>
+        /// <param name="workspaces">Workspace kinds the row covers, or null for every kind.</param>
         /// <exception cref="ArgumentNullException">Thrown when name or any set is null.</exception>
         /// <exception cref="ArgumentException">Thrown when a set is empty.</exception>
         public RecoveryTableRow(
@@ -89,7 +97,8 @@ namespace Armada.Core.Models
             WorkRecoveryActionEnum action,
             string? eventType,
             string? reasonTemplate,
-            IReadOnlyCollection<RecoveryAdmissionStateEnum>? admissions = null)
+            IReadOnlyCollection<RecoveryAdmissionStateEnum>? admissions = null,
+            IReadOnlyCollection<WorkspaceKindEnum>? workspaces = null)
         {
             if (String.IsNullOrEmpty(name)) throw new ArgumentNullException(nameof(name));
             Name = name;
@@ -102,6 +111,7 @@ namespace Armada.Core.Models
             EventType = eventType;
             ReasonTemplate = reasonTemplate;
             Admissions = admissions == null ? _AnyAdmission : NotEmpty(admissions, nameof(admissions));
+            Workspaces = workspaces == null ? _AnyWorkspace : NotEmpty(workspaces, nameof(workspaces));
         }
 
         #endregion
@@ -118,7 +128,8 @@ namespace Armada.Core.Models
         {
             ArgumentNullException.ThrowIfNull(key);
             return Contains(Statuses, key.Status) && Contains(LandingModes, key.LandingMode) && Contains(Causes, key.Cause)
-                && Contains(Budgets, key.Budget) && Contains(DutyKinds, key.DutyKind) && Contains(Admissions, key.Admission);
+                && Contains(Budgets, key.Budget) && Contains(DutyKinds, key.DutyKind) && Contains(Admissions, key.Admission)
+                && Contains(Workspaces, key.Workspace);
         }
 
         #endregion

@@ -25,6 +25,28 @@ A task of a voyage or a mission follows its voyage: `Working` when the work star
 it. When a task ends, the manager hears of it: the result is filed as a note in the conversation of the run that assigned
 it, or in the manager's management thread.
 
+## Several reports at once
+
+With `employees` (a list) in place of `employee`, one call of `assign_work` gives the same work to several direct reports:
+a fan-out (`tfo_` prefix). Each report gets its own task, with the fan-out's id in `FanOutId`, and one join says when the
+whole is done:
+
+| `join` | Met when |
+|---|---|
+| `All` (the default) | every report completed |
+| `Any` | one report completed |
+| `Quorum` | `quorum` reports completed |
+
+The fan-out ends once: `Met`, `Failed` when too few reports can still complete, or `TimedOut` after `timeLimitMinutes`
+(1 to 10080, default 1440). The tasks still running then are cancelled, with the missions of their voyages and the
+questions not yet read. The manager gets one notice with every answer, not one for each task.
+
+The act is checked as a whole before anything is made. A report that cannot take the work, a name given twice, or a
+missing `Dispatch` refuses all of it. `guards.fanOutWidth` (8) limits how many reports one act may name. A `Mission` or a
+`Voyage` for several reports dispatches one voyage for each of them, so the same work is done more than once.
+
+## Reading tasks
+
 Read tasks with `POST /api/v1/agent-tasks/enumerate` and `GET /api/v1/agent-tasks/{id}`, the MCP tool `get_agent_task`,
 `enumerate` with `entityType: "agent_tasks"`, `armada a2a tasks [id]`, or `client.AgentTasks` in the .NET client. Cancel one
 that has not ended with `POST /api/v1/agent-tasks/{id}/cancel`, the MCP tool `cancel_agent_task` or
@@ -44,6 +66,7 @@ sends `task.changed` on the WebSocket with `id`, `kind`, `state`, `employeeId`, 
 | A `Mission` or a `Voyage` without the caller's `Dispatch` | `Forbidden`, `AuthorityRequired`; ask the manager above, or `request_authority` |
 | The assignment would be nested deeper than `guards.delegationDepth` (4) | `GuardTripped`, recorded as a guard trip with the guard `delegation_depth` |
 | A field the kind needs is missing, or the report cannot take the kind | `InvalidArgument` |
+| One act names more reports than `guards.fanOutWidth` (8) | `GuardTripped`, recorded with the guard `fan_out_width`; nothing is assigned |
 | A freeze holds the work | `Frozen` |
 
 Depth counts assignments inside assignments: a manager working on a task of depth 2 that assigns more work makes a task of
@@ -67,4 +90,4 @@ that talks with people in an office. Neither duty can be asked for by a pipeline
 ## Metrics
 
 `armada_assignments_total` counts assignments by `outcome`: `accepted` and `refused` when work is assigned, and `completed`
-and `failed` when its task ends. See [TELEMETRY.md](TELEMETRY.md).
+and `failed` when its task ends. `armada_assignments_fan_outs_total` counts closed fan-outs by `join` and `state`. See [TELEMETRY.md](TELEMETRY.md).

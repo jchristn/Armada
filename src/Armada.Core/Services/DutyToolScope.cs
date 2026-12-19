@@ -50,6 +50,15 @@ namespace Armada.Core.Services
             "get_agent_card"
         };
 
+        /// <summary>
+        /// Tools every run may call for its own mission and lineage (AG-6.9), shown up front to one without a repository.
+        /// </summary>
+        public static readonly IReadOnlyList<string> ArtifactTools = new List<string>
+        {
+            "put_artifact",
+            "get_artifact"
+        };
+
         #endregion
 
         #region Public-Methods
@@ -64,6 +73,21 @@ namespace Armada.Core.Services
         public static List<string> ForDuty(DutyEnum duty)
         {
             return new List<string>(DutyCatalog.For(duty).ToolScope);
+        }
+
+        /// <summary>
+        /// The tools a mission is shown up front: its duty's, and the artifact tools when it works without a repository,
+        /// because an artifact is then how it hands over a file (AG-6.9).
+        /// </summary>
+        /// <param name="mission">Mission.</param>
+        /// <returns>Distinct tool names in a stable order.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="mission"/> is null.</exception>
+        public static List<string> ForMission(Mission mission)
+        {
+            if (mission == null) throw new ArgumentNullException(nameof(mission));
+            List<string> tools = ForDuty(DutyResolver.OfOrBuild(mission));
+            if (mission.WorkspaceKind != WorkspaceKindEnum.Dock) tools.AddRange(ArtifactTools);
+            return tools;
         }
 
         /// <summary>

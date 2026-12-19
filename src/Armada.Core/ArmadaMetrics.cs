@@ -155,7 +155,7 @@ namespace Armada.Core
         public static readonly Histogram<double> SlotWaitSeconds =
             _Meter.CreateHistogram<double>("armada.missions.slot_wait_seconds", "s", "Mission slot wait", null, _WaitBuckets);
 
-        /// <summary>Time a mission spent Pending before assignment, exported as armada_missions_queue_seconds. Tag: duty.</summary>
+        /// <summary>Time a mission spent Pending before assignment, exported as armada_missions_queue_seconds. Tags: duty, root (the kind of its lineage root, or none).</summary>
         public static readonly Histogram<double> QueueSeconds =
             _Meter.CreateHistogram<double>("armada.missions.queue_seconds", "s", "Mission queue time", null, _WaitBuckets);
 
@@ -171,6 +171,22 @@ namespace Armada.Core
         /// <summary>Missions that waited longer than Concurrency.StarvationWarningMinutes, once per wait. Tag: gate.</summary>
         public static readonly Counter<long> MissionsStarving =
             _Meter.CreateCounter<long>("armada.missions.starving", null, "Missions waiting past the starvation threshold");
+
+        /// <summary>Scratch and ephemeral workspaces created (AG-6.8, AG-6.29). Tag: kind (Mission, Persistent, Ephemeral).</summary>
+        public static readonly Counter<long> WorkspacesCreated =
+            _Meter.CreateCounter<long>("armada.workspaces.created.total", null, "Scratch workspaces created");
+
+        /// <summary>Artifacts stored (AG-6.9, AG-6.29). Tag: origin (Mission, Turn, A2A, Person).</summary>
+        public static readonly Counter<long> ArtifactsStored =
+            _Meter.CreateCounter<long>("armada.artifacts.stored.total", null, "Artifacts stored");
+
+        /// <summary>Bytes of artifacts stored (AG-6.9, AG-6.29). Tag: origin.</summary>
+        public static readonly Counter<long> ArtifactBytesStored =
+            _Meter.CreateCounter<long>("armada.artifacts.stored.bytes", "By", "Artifact bytes stored");
+
+        /// <summary>Artifact writes refused (AG-6.9, AG-6.29). Tag: reason (SecretInContent, StorageLimitExceeded).</summary>
+        public static readonly Counter<long> ArtifactsRefused =
+            _Meter.CreateCounter<long>("armada.artifacts.refused.total", null, "Artifact writes refused");
 
         /// <summary>Pending missions by their current wait gate.</summary>
         public static readonly ObservableGauge<int> MissionsWaiting =

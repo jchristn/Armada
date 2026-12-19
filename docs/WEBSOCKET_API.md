@@ -55,6 +55,8 @@ If the selected deployment disconnects or the tunnel drops, the proxy closes the
   - [employee.retuned and trial.changed](#employeeretuned-and-trialchanged)
   - [employee.hired](#employeehired)
   - [task.changed](#taskchanged)
+  - [plan.fit](#planfit)
+  - [artifact.created](#artifactcreated)
   - [login.changed](#loginchanged)
   - [login.renewal_failed](#loginrenewal_failed)
   - [objective.changed](#objectivechanged)
@@ -751,6 +753,12 @@ The payload carries ids and the state only: read `GET /api/v1/agent-tasks/{id}` 
 { "type": "task.changed", "data": { "id": "tsk_abc123", "kind": "Mission", "state": "Working", "employeeId": "emp_abc123", "callerEmployeeId": "emp_def456", "lineageId": "lin_abc123" }, "timestamp": "2026-12-18T09:00:00Z" }
 ```
 
+### plan.fit
+
+Broadcast (2.0.0) to the tenant when the slices of a plan pass or fail the fit check at dispatch. `data` is the recorded
+`ArmadaEvent`; its `Payload` holds the plan id, the outcome (`Dispatched`, `SentBack` or `Escalated`), the result and the
+number of slices and findings. A preview broadcasts nothing. See [WORK_BREAKDOWN.md](WORK_BREAKDOWN.md).
+
 ### lineage.changed and freeze.changed
 
 Broadcast (2.0.0) to the sockets of the tenant when a lineage opens, is frozen, is released or closes, and when a freeze is
@@ -834,6 +842,14 @@ reveal scope, `tokenId` names the token and `scopedByUserId` the admin who scope
 | `data.revealedByUserId`, `data.reason` | string | Who read it and why; a scoped token gives no reason |
 | `data.tokenId`, `data.scopedByUserId` | string? | The token that asked and the admin who scoped it, or null |
 | `data.createdUtc` | string | When |
+
+---
+
+### artifact.created
+
+Broadcast (2.0.0) when an [artifact](ARTIFACTS.md) was stored. It goes to the artifact's tenant, as a
+[generic event](#generic-events) with `entityType` `artifact`, `entityId` the artifact's id, and `missionId`, `employeeId`
+and `lineageId` when a run stored it. The content is never in it: read it with `get_artifact` and the content route.
 
 ---
 
@@ -1473,7 +1489,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-559 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+588 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -1551,6 +1567,20 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `list_account_notices` | `POST /api/v1/account-notices/enumerate` |  | `EnumerationQuery` | Authenticated |
 | `mark_account_notice_sent` | `POST /api/v1/account-notices/{id}/sent` | `id` |  | AdminOnly |
 
+### Tool servers
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `list_tool_servers` | `POST /api/v1/tool-servers/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `register_tool_server` | `POST /api/v1/tool-servers` |  | `ToolServerRequest` | TenantAdmin |
+| `get_tool_server` | `GET /api/v1/tool-servers/{id}` | `id` |  | Authenticated |
+| `update_tool_server` | `PUT /api/v1/tool-servers/{id}` | `id` | `ToolServerRequest` | TenantAdmin |
+| `remove_tool_server` | `DELETE /api/v1/tool-servers/{id}` | `id` |  | TenantAdmin |
+| `probe_tool_server` | `POST /api/v1/tool-servers/{id}/probe` | `id` |  | TenantAdmin |
+| `list_employee_tool_grants` | `GET /api/v1/employees/{id}/tool-grants` | `id` |  | Authenticated |
+| `grant_tool_server` | `POST /api/v1/employees/{id}/tool-grants` | `id` | `ToolGrantRequest` | TenantAdmin |
+| `revoke_tool_server_grant` | `DELETE /api/v1/employees/{id}/tool-grants/{serverId}` | `id`, `path.serverId` |  | TenantAdmin |
+
 ### Vault
 
 | Command | Route | Fields | Body | Who |
@@ -1582,6 +1612,8 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `list_vessels` | `POST /api/v1/vessels/enumerate` |  | `EnumerationQuery` | Authenticated |
 | `get_vessel` | `GET /api/v1/vessels/{id}` | `id` |  | Authenticated |
 | `create_vessel` | `POST /api/v1/vessels` |  | `Vessel` | TenantAdmin |
+| `scaffold_vessel` | `POST /api/v1/vessels/scaffold` |  | `VesselScaffoldRequest` | TenantAdmin |
+| `preview_vessel_scaffold` | `POST /api/v1/vessels/scaffold/preview` |  | `VesselScaffoldRequest` | TenantAdmin |
 | `update_vessel` | `PUT /api/v1/vessels/{id}` | `id` | `Vessel` | TenantAdmin |
 | `update_vessel_context` | `PATCH /api/v1/vessels/{id}/context` | `id` | `Vessel` | TenantAdmin |
 | `build_vessel_context` | `POST /api/v1/vessels/{id}/build-context` | `id` | `VesselBuildContextRequest` | TenantAdmin |
@@ -1665,6 +1697,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `list_missions` | `POST /api/v1/missions/enumerate` |  | `EnumerationQuery` | Authenticated |
 | `list_missions_summary` | `POST /api/v1/missions/summaries/enumerate` |  | `EnumerationQuery` | Authenticated |
 | `get_mission` | `GET /api/v1/missions/{id}` | `id` |  | Authenticated |
+| `explain_assignment` | `GET /api/v1/missions/{id}/assignment` | `id` |  | Authenticated |
 | `create_mission` | `POST /api/v1/missions` |  | `Mission` | TenantAdmin |
 | `update_mission` | `PUT /api/v1/missions/{id}` | `id` | `Mission` | TenantAdmin |
 | `transition_mission_status` | `PUT /api/v1/missions/{id}/status` | `id`, `status` | `StatusTransitionRequest` | TenantAdmin |
@@ -1782,6 +1815,22 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `delete_events` | `POST /api/v1/events/delete/multiple` |  | `DeleteMultipleRequest` | TenantAdmin |
 | `list_history` | `POST /api/v1/history/enumerate` |  | `HistoricalTimelineQuery` | Authenticated |
 
+### Scratch workspaces and artifacts
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `list_scratch_workspaces` | `POST /api/v1/scratch-workspaces/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `get_scratch_workspace` | `GET /api/v1/scratch-workspaces/{id}` | `id` |  | Authenticated |
+| `clean_scratch_workspace` | `POST /api/v1/scratch-workspaces/{id}/clean` | `id` |  | Authenticated |
+| `get_scratch_tree` | `GET /api/v1/workspace/scratch/{id}/tree` | `id` |  | Authenticated |
+| `get_scratch_file` | `GET /api/v1/workspace/scratch/{id}/file` | `id` |  | Authenticated |
+| `save_scratch_file` | `PUT /api/v1/workspace/scratch/{id}/file` | `id` | `WorkspaceSaveRequest` | Authenticated |
+| `search_scratch_workspace` | `GET /api/v1/workspace/scratch/{id}/search` | `id` |  | Authenticated |
+| `list_artifacts` | `POST /api/v1/artifacts/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `get_artifact` | `GET /api/v1/artifacts/{id}` | `id` |  | Authenticated |
+| `attach_artifact` | `POST /api/v1/artifacts/{id}/attachments` | `id` | `ArtifactAttachRequest` | Authenticated |
+| `delete_artifact` | `DELETE /api/v1/artifacts/{id}` | `id` |  | Authenticated |
+
 ### Docks
 
 | Command | Route | Fields | Body | Who |
@@ -1878,6 +1927,10 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `get_employee_locks` | `GET /api/v1/employees/{id}/locks` | `id` |  | Authenticated |
 | `lock_employee` | `PUT /api/v1/employees/{id}/locks` | `id` | `EmployeeLockRequest` | Authenticated |
 | `unlock_employee` | `DELETE /api/v1/employees/{id}/locks` | `id` |  | Authenticated |
+| `get_employee_envelopes` | `GET /api/v1/employees/{id}/envelopes` | `id` |  | Authenticated |
+| `set_employee_envelope` | `PUT /api/v1/employees/{id}/envelopes` | `id` | `EmployeeEnvelopeRequest` | Authenticated |
+| `preview_fit` | `POST /api/v1/plans/fit/preview` |  | `PlanFitPreviewRequest` | Authenticated |
+| `set_slice_target` | `PUT /api/v1/plans/{id}/slices/{n}/target` | `id`, `path.n` | `SliceTargetRequest` | TenantAdmin |
 | `start_trial` | `POST /api/v1/employees/{id}/trials` | `id` | `TrialStartRequest` | Authenticated |
 | `get_trial` | `GET /api/v1/trials/{id}` | `id` |  | Authenticated |
 | `stop_trial` | `POST /api/v1/trials/{id}/stop` | `id` | `TrialStopRequest` | Authenticated |
@@ -1981,6 +2034,8 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `update_pipeline` | `PUT /api/v1/pipelines/{name}` | `id` | `Pipeline` | Authenticated |
 | `delete_pipeline` | `DELETE /api/v1/pipelines/{name}` | `id` |  | Authenticated |
 | `preview_stage_resolution` | `POST /api/v1/pipelines/{name}/resolution/preview` | `id` | `StageResolutionPreviewRequest` | Authenticated |
+| `compose_pipeline` | `POST /api/v1/pipelines/compose` |  | `PipelineComposeRequest` | Authenticated |
+| `suggest_pipeline` | `POST /api/v1/pipelines/suggest` |  | `PipelineSuggestRequest` | Authenticated |
 
 ### Objectives
 
@@ -2309,6 +2364,9 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `captain_selection_candidate` | `captain_selection_candidates` | `POST /api/v1/captain-selection-decisions/{id}/candidates/enumerate` | `id` |
 | `reveals` | `reveal` | `POST /api/v1/reveals/enumerate` |  |
 | `secrets` | `secret` | `POST /api/v1/secrets/enumerate` |  |
+| `artifacts` | `artifact` | `POST /api/v1/artifacts/enumerate` |  |
+| `scratch_workspaces` | `scratch_workspace` | `POST /api/v1/scratch-workspaces/enumerate` |  |
+| `tool_servers` | `tool_server` | `POST /api/v1/tool-servers/enumerate` |  |
 | `blackbox` | `black_box`, `blackbox_entries` | `POST /api/v1/blackbox/enumerate` |  |
 
 ### Routes with no command
@@ -2325,6 +2383,8 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `DELETE /api/v1/account/session` | Sign-in: signing out ends the credential the socket is open with |
 | `POST /api/v1/credentials/enroll` | Sign-in: it is asked before there is a credential |
 | `POST /api/v1/users/verify-password` | Sign-in: a password stays off the socket |
+| `POST /api/v1/artifacts` | Upload: it takes the bytes of a file |
+| `GET /api/v1/artifacts/{id}/content` | Download: it returns the bytes of an artifact |
 | `GET /api/v1/backup` | Download: it returns an archive. The command backup writes one on the Admiral's host |
 | `POST /api/v1/restore` | Upload: it takes an archive. The command restore reads one on the Admiral's host |
 | `GET /api/v1/blackbox/{id}/download` | Download: it returns an archive |

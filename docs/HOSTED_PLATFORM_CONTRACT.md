@@ -93,6 +93,7 @@ protected tenant (`ten_system`, `default`) cannot leave `Active` (`403`). Emits 
   "MaxUsers": 10, "MaxCaptains": 20, "MaxHarbors": 5, "MaxVessels": 50,
   "MaxEmployees": 25, "MaxExecutives": 3, "MaxPeers": 5, "MaxPeerTasksPerHour": 600,
   "MaxConcurrentMissions": 8, "RetentionDays": 90,
+  "MaxScratchStorageBytes": 10737418240, "MaxArtifactStorageBytes": 5368709120, "MaxToolServers": 10,
   "LastUpdateUtc": "2026-12-15T00:00:00Z"
 }
 ```
@@ -105,9 +106,12 @@ A null limit means unlimited. A tenant with no row has every limit null.
   or retired ones.
 - `MaxPeers` counts peers that are not removed. `MaxPeerTasksPerHour` caps the tasks all the tenant's peers send in an
   hour, apart from each peer's own rates; a task over it is refused with `SlowDown`.
-- Enforcement: creating a user, captain, vessel, employee or executive over its limit returns `409` with `Error` `Conflict` and a message
+- Enforcement: creating a user, captain, vessel, employee, executive or tool server over its limit returns `409` with `Error` `Conflict` and a message
   naming the limit; a Harbor handshake over `MaxHarbors` is refused with that reason; missions over
   `MaxConcurrentMissions` stay `Pending` with a typed wait reason; `RetentionDays` caps the tenant's retention.
+- Storage: past `MaxArtifactStorageBytes` an upload is `409` with `Error` `StorageLimitExceeded`; past
+  `MaxScratchStorageBytes` no new scratch workspace is made. The bytes of a tenant's scratch workspaces lie on its own
+  Harbors. Deleting artifacts or cleaning workspaces frees the space at once.
 
 ### `GET /api/v1/tenants/{id}/usage?fromUtc=&toUtc=`
 
@@ -118,6 +122,7 @@ Sysadmin, or a tenant admin of that tenant. Range defaults to the last 30 days.
   "TenantId": "ten_...", "FromUtc": "...", "ToUtc": "...",
   "Users": 3, "Captains": 4, "Harbors": 1, "HarborsConnected": 1, "Vessels": 6, "Fleets": 2,
   "Employees": 5, "Executives": 1,
+  "ArtifactStorageBytes": 1048576, "ScratchStorageBytes": 52428800,
   "MissionsTotal": 120, "MissionsInRange": 40, "VoyagesTotal": 30, "VoyagesInRange": 9,
   "InputTokensInRange": 123456, "OutputTokensInRange": 23456
 }

@@ -238,6 +238,22 @@ namespace Armada.Core.Models
         public ExecutiveTurnSettings? TurnSettings { get; set; } = null;
 
         /// <summary>
+        /// A JSON Schema the input of its work must match, or null (AG-6.13).
+        /// </summary>
+        public string? InputSchema { get; set; } = null;
+
+        /// <summary>
+        /// A JSON Schema its submitted result must match, or null. A result that fails it gets one repair attempt (AG-6.13).
+        /// </summary>
+        public string? ResultSchema { get; set; } = null;
+
+        /// <summary>
+        /// Checks of its results that need no repository (AG-6.13).
+        /// </summary>
+        [CollectionBound(StageOutputCheck.MaxPerEmployee, Reason = "EmployeeResultContract refuses more")]
+        public List<StageOutputCheck> OutputChecks { get; set; } = new List<StageOutputCheck>();
+
+        /// <summary>
         /// Counts the writes to the stored record. A write that was prepared from an older number is not made.
         /// </summary>
         [JsonIgnore]

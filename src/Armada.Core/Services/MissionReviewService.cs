@@ -253,10 +253,22 @@ namespace Armada.Core.Services
             {
                 mission.FailureReason = null;
                 mission.FailureKind = null;
-                if (!await _Service.Transitions.TryTransitionAsync(mission, new[] { MissionStatusEnum.Review }, MissionStatusEnum.Complete, null, token).ConfigureAwait(false)) return mission;
 
-
-                await _Context.MissionHandoffService.TryHandoffToNextStageAsync(mission, token).ConfigureAwait(false);
+                // The stage is WorkProduced until its handoff is written: admission holds the next stages behind a WorkProduced
+                // stage whose handoff is not prepared, and recovery runs a handoff that a stopped Admiral left out. A stage that
+                // was Complete first let a dispatch pass start the Worker of a plan before its slices existed.
+                bool approved = false;
+                await _Service.RunHandoffAsync(mission.Id, async () =>
+                {
+                    if (!await _Service.Transitions.TryTransitionAsync(mission, new[] { MissionStatusEnum.Review }, MissionStatusEnum.WorkProduced, null, token).ConfigureAwait(false)) return;
+                    approved = true;
+                    await _Context.MissionHandoffService.TryHandoffToNextStageAsync(mission, token).ConfigureAwait(false);
+                    Mission? handedOff = await _Database.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false);
+                    // A plan whose fan-out was refused stays WorkProduced, where recovery runs it again.
+                    bool fannedOut = handedOff != null && (DutyResolver.Of(handedOff) != DutyEnum.Plan || handedOff.FanOutCompletedUtc.HasValue);
+                    if (fannedOut) await _Service.Transitions.TryTransitionAsync(handedOff!, new[] { MissionStatusEnum.WorkProduced }, MissionStatusEnum.Complete, null, token).ConfigureAwait(false);
+                }).ConfigureAwait(false);
+                if (!approved) return mission;
 
                 // A handoff can fail the approved stage (for example an Architect whose plan cannot be parsed). Then
                 // the following stages can never start: cancel them and settle the voyage instead of leaving them

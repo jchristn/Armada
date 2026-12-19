@@ -60,6 +60,7 @@ export const PROMPT_TEMPLATE_PARAMETER_GROUPS: PromptTemplateParameterGroup[] = 
       { name: '{Duty}', description: 'Duty of this mission (for example Build or Judge)' },
       { name: '{VoyageId}', description: 'Parent voyage identifier' },
       { name: '{BranchName}', description: 'Git branch for this mission' },
+      { name: '{WorkspaceKind}', description: 'Where this mission works: Dock, Scratch or None' },
     ],
   },
   {

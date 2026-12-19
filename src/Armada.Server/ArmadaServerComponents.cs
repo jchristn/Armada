@@ -67,6 +67,12 @@ namespace Armada.Server
         /// </summary>
         internal Armada.Server.Ask.ReadingDockService? ReadingDocks { get; set; } = null;
 
+        /// <summary>Artifacts (AG-6.9).</summary>
+        internal ArtifactService Artifacts { get; set; } = null!;
+
+        /// <summary>Scratch workspaces (AG-6.8), the mission service's own instance.</summary>
+        internal ScratchWorkspaceService ScratchWorkspaces { get; set; } = null!;
+
         /// <summary>The server's admiral.</summary>
         internal IAdmiralService Admiral { get; set; } = null!;
 
@@ -178,6 +184,11 @@ namespace Armada.Server
 
         /// <summary>Stages of remote employees (AG-4.13).</summary>
         internal Armada.Core.Services.Remote.RemoteStageRunner RemoteStages { get; set; } = null!;
+
+        /// <summary>
+        /// New repositories: scaffold, create, push and register (AG-6.16).
+        /// </summary>
+        internal Armada.Core.Services.Scaffolding.VesselScaffoldService VesselScaffolds { get; set; } = null!;
 
         internal Armada.Core.Services.Authority.AuthorityService Authority { get; set; } = null!;
 
@@ -406,6 +417,9 @@ namespace Armada.Server
         /// <summary>The outbound address policy (AG-4.3).</summary>
         internal IOutboundAddressPolicy OutboundPolicy { get; set; } = null!;
 
+        /// <summary>Tool servers and their grants (AG-6.10).</summary>
+        internal ToolServerService ToolServers { get; set; } = null!;
+
         /// <summary>Freeze gate shared by run tokens, MCP calls and the dispatcher.</summary>
         internal IFreezeGate FreezeGate { get; set; } = new OpenFreezeGate();
 
@@ -449,6 +463,9 @@ namespace Armada.Server
 
         /// <summary>The server's mission service.</summary>
         internal IMissionService MissionService { get; set; } = null!;
+
+        /// <summary>The fit check of plans and the envelope service (AG-6.1, AG-6.3), the mission service's own.</summary>
+        internal PlanFitService PlanFit { get; set; } = null!;
 
         /// <summary>
         /// Lineages of the mission services, or null before they start.

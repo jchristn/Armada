@@ -49,8 +49,10 @@ mark, Armada adds the explanation while it builds the prompt. The stored templat
 | `fleet.categorization` | The start of each repository's README |
 | `blackbox.summary`, `blackbox.brief` | Failure reasons, exception messages, command output, git errors |
 | `ask.work_report` | Output of a failed check |
+| `mission.handoff` | The result of an earlier Research or Triage stage, which repeats what it read outside |
 | `mcp.results` | Imported items, test output, failure reasons and black box evidence that an MCP tool answers with |
 | `mcp.mission_log`, `mcp.captain_log` | Session logs |
+| `mission.artifacts`, `mcp.artifact` | The names of the artifacts handed to a mission, and the text `get_artifact` answers with |
 
 REST answers are not marked: they go to programs and screens, and the stored text stays as it was received.
 
@@ -58,11 +60,27 @@ REST answers are not marked: they go to programs and screens, and the stored tex
 
 - A repository's own `AGENTS.md` or `CLAUDE.md`. These are instructions by design. Review changes to them like code.
 - Text a signed-in person typed, and the context they wrote for a vessel.
-- What one employee hands to the next: plans, verdicts, diffs.
+- What one employee hands to the next: plans, verdicts, diffs. The result of a Research or Triage stage is the exception, and is marked.
 - Files and command output that a captain reads with its own tools. Armada does not see them on their way to the model.
+- What a [tool server](TOOL_SERVERS.md) returns. It goes from the server to the harness without passing through Armada. The
+  prompt of a run that has tool servers names each one as an untrusted source.
+- The files an [artifact](ARTIFACTS.md) becomes when it is copied into a scratch workspace. The captain reads them with its own
+  tools. Artifact names in the instructions, and text that `get_artifact` answers with, are marked.
 
-Armada has no webhook triggers, web fetching, tool servers or agent-to-agent messages yet. Each must be added to the list
-when it arrives.
+Armada has no webhook triggers and fetches no web pages itself. Each must be added to the list when it arrives:
+`UntrustedSourceEnum` already has a value for a fetched page (`FetchedPage`).
+
+## What is recorded
+
+A mission run whose instructions or prompt hold marked text, that has a tool server, or that reads an artifact, gets an
+event `mission.untrusted_input`. Its payload says where the text was (`instructions`, `prompt`, `tool_servers` or
+`artifact`) and names the sources, never the text. Filter the event list by that type to find the missions that read outside text:
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" "$ADMIRAL/api/v1/events?type=mission.untrusted_input"
+```
+
+The event is a record. Nothing is refused because of it yet.
 
 ## Add an entry point
 

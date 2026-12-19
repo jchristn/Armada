@@ -910,6 +910,8 @@ Measure first, then change handoffs and contracts, then prompts, then add profil
    accept an envelope; and a customized Architect or Judge template without `{WorkerEnvelope}` gets the rendered section
    appended (one warning per template; the stored template is not rewritten). MCP `dispatch` missions[] items have their
    own schema and take no envelope. Tests: `Services.WorkerEnvelope`.
+   2.0.0 adds envelopes of employees, per duty and tier or captain target, and checks every slice of a plan against them
+   and the vessel's before dispatch: see [WORK_BREAKDOWN.md](WORK_BREAKDOWN.md).
 2. Routing changes based on profiles only after held-out production tasks support them.
 3. Optional employee-scoped quarantine, off by default.
 

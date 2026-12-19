@@ -357,6 +357,9 @@ namespace Armada.Helm
                 mission.AddCommand<MissionCreateCommand>("create")
                     .WithDescription("Create a new mission")
                     .WithExample("mission", "create", "\"Audit the parser\"", "--vessel", "my-repo", "--duty", "Judge", "--mode", "Audit");
+                mission.AddCommand<MissionAssignmentCommand>("assignment")
+                    .WithDescription("Explain why this employee runs a mission on this captain")
+                    .WithExample("mission", "assignment", "msn_example");
                 mission.AddCommand<MissionSelectionCommand>("selection")
                     .WithDescription("Inspect captain selection, history or a read-only preview")
                     .WithExample("mission", "selection", "msn_example", "--history", "--json");
@@ -606,6 +609,18 @@ namespace Armada.Helm
                 employee.AddCommand<EmployeeExposeCommand>("expose")
                     .WithDescription("Set who outside the tree may reach an employee over A2A")
                     .WithExample("employee", "expose", "Judge", "Tenant");
+
+                employee.AddBranch("envelope", envelope =>
+                {
+                    envelope.SetDescription("An employee's envelopes: the largest task it does reliably, per duty and tier or per captain target");
+                    envelope.AddCommand<EmployeeEnvelopeShowCommand>("show")
+                        .WithDescription("Show an employee's envelopes, with the measured ones beside them")
+                        .WithExample("employee", "envelope", "show", "Engineer");
+                    envelope.AddCommand<EmployeeEnvelopeSetCommand>("set")
+                        .WithDescription("Set, replace or clear an envelope, or accept the measured one")
+                        .WithExample("employee", "envelope", "set", "Engineer", "--duty", "Build", "--tier", "Economy", "--files", "3", "--steps", "12", "--context", "32000")
+                        .WithExample("employee", "envelope", "set", "Engineer", "--duty", "Build", "--tier", "Economy", "--accept-measured");
+                });
                 employee.AddBranch("agent-card", card =>
                 {
                     card.SetDescription("An employee's Agent Card: what it says about the employee to other agents");
@@ -772,6 +787,9 @@ namespace Armada.Helm
                     .WithDescription("List all vessels");
                 vessel.AddCommand<VesselAddCommand>("add")
                     .WithDescription("Register a new vessel");
+                vessel.AddCommand<VesselScaffoldCommand>("scaffold")
+                    .WithDescription("Create a new repository from a template or from nothing and register it")
+                    .WithExample("vessel", "scaffold", "acme/billing", "--fleet", "backend", "--template", "service", "--dry-run");
                 vessel.AddCommand<VesselImportCommand>("import")
                     .WithDescription("Discover repositories and import them as vessels")
                     .WithExample("vessel", "import", "~/Code/my-repo", "--root", "~/Code", "--dry-run");
@@ -850,6 +868,14 @@ namespace Armada.Helm
             });
             config.AddCommand<UnfreezeCommand>("unfreeze")
                 .WithDescription("Release a freeze");
+            config.AddBranch("plan", plan =>
+            {
+                plan.SetDescription("Plans: check a draft before it is dispatched");
+                plan.AddCommand<PlanFitCommand>("fit")
+                    .WithDescription("Check whether a draft plan fits the employees and captains it names; exits 1 when it does not")
+                    .WithExample("plan", "fit", "plan.json", "--vessel", "vsl_web", "--executive", "\"VP of Product\"");
+            });
+
             config.AddBranch("trial", trial =>
             {
                 trial.SetDescription("Trials and shadow runs of retuned employees");
@@ -917,6 +943,13 @@ namespace Armada.Helm
                     .WithDescription("Show a pipeline's stage time settings, or set one stage's first-response timeout, budget and overrun action")
                     .WithExample("pipeline", "stage-time", "Reviewed")
                     .WithExample("pipeline", "stage-time", "Reviewed", "2", "--first-response-timeout", "300", "--stage-budget", "20");
+                pipeline.AddCommand<PipelineComposeCommand>("compose")
+                    .WithDescription("Compose a stage list for one voyage, checked against the composition policy")
+                    .WithExample("pipeline", "compose", "--stage", "Build", "--stage", "Test", "--stage", "Judge")
+                    .WithExample("pipeline", "compose", "--stage", "Build:Backend Builder", "--stage", "Judge", "--preview");
+                pipeline.AddCommand<PipelineSuggestCommand>("suggest")
+                    .WithDescription("Rank pipelines for a piece of work by how earlier voyages did on similar work")
+                    .WithExample("pipeline", "suggest", "\"Add retry to the parser\"");
                 pipeline.AddCommand<PipelineSliceCapCommand>("slice-cap")
                     .WithDescription("Show or set the most slices a pipeline's Architect may plan (probe lets the size probe decide)")
                     .WithExample("pipeline", "slice-cap", "FullPipeline")
@@ -990,6 +1023,47 @@ namespace Armada.Helm
                     .WithDescription("Create an enrollment code for another machine, or exchange one here with --redeem");
                 tokens.AddCommand<TokenUpdateCommand>("update")
                     .WithDescription("Change what a token may do (--reveal <secrets>)");
+            });
+
+            config.AddBranch("artifact", artifacts =>
+            {
+                artifacts.SetDescription("Manage artifacts: files that are not commits");
+                artifacts.AddCommand<ArtifactListCommand>("list")
+                    .WithDescription("List artifacts (--mission <id> for one mission's)");
+                artifacts.AddCommand<ArtifactGetCommand>("get")
+                    .WithDescription("Download an artifact to a file or to standard output");
+                artifacts.AddCommand<ArtifactPutCommand>("put")
+                    .WithDescription("Store a file as an artifact");
+            });
+
+            config.AddBranch("scratch", scratch =>
+            {
+                scratch.SetDescription("Manage scratch workspaces: directories of missions without a repository");
+                scratch.AddCommand<ScratchListCommand>("list")
+                    .WithDescription("List scratch workspaces");
+                scratch.AddCommand<ScratchShowCommand>("show")
+                    .WithDescription("Show a scratch workspace and its files");
+                scratch.AddCommand<ScratchCleanCommand>("clean")
+                    .WithDescription("Delete a scratch workspace's directory now");
+            });
+
+            config.AddBranch("toolserver", toolServers =>
+            {
+                toolServers.SetDescription("Manage tool servers: MCP servers employees may be given");
+                toolServers.AddCommand<ToolServerListCommand>("list")
+                    .WithDescription("List tool servers and their last probe");
+                toolServers.AddCommand<ToolServerAddCommand>("add")
+                    .WithDescription("Register a tool server (--command or --url, and --effect)");
+                toolServers.AddCommand<ToolServerUpdateCommand>("update")
+                    .WithDescription("Change a tool server; an option left out keeps its value");
+                toolServers.AddCommand<ToolServerRemoveCommand>("remove")
+                    .WithDescription("Remove a tool server and every grant of it");
+                toolServers.AddCommand<ToolServerProbeCommand>("probe")
+                    .WithDescription("Ask a tool server for its tools and record its health");
+                toolServers.AddCommand<ToolServerGrantCommand>("grant")
+                    .WithDescription("Give a tool server to an employee");
+                toolServers.AddCommand<ToolServerRevokeCommand>("revoke")
+                    .WithDescription("Take a tool server away from an employee");
             });
 
             config.AddBranch("secret", secrets =>

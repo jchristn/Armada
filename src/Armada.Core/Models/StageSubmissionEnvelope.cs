@@ -32,5 +32,17 @@ namespace Armada.Core.Models
         /// </summary>
         [JsonPropertyName("result")]
         public StageResultSubmission? Result { get; set; } = null;
+
+        /// <summary>
+        /// The Research report, for <see cref="StageSubmissionKindEnum.Report"/>.
+        /// </summary>
+        [JsonPropertyName("report")]
+        public StageReportSubmission? Report { get; set; } = null;
+
+        /// <summary>
+        /// The Triage decision, for <see cref="StageSubmissionKindEnum.Triage"/>.
+        /// </summary>
+        [JsonPropertyName("triage")]
+        public StageTriageSubmission? Triage { get; set; } = null;
     }
 }

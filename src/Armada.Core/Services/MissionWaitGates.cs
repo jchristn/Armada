@@ -27,6 +27,7 @@ namespace Armada.Core.Services
                     return MissionWaitGateEnum.VesselVoyageSlot;
                 case MissionAssignmentBlockerReasonEnum.VoyageMissionLimit:
                 case MissionAssignmentBlockerReasonEnum.SliceParallelLimit:
+                case MissionAssignmentBlockerReasonEnum.DispatchParallelLimit:
                     return MissionWaitGateEnum.VoyageMissionSlot;
                 case MissionAssignmentBlockerReasonEnum.GlobalMissionLimit:
                     return MissionWaitGateEnum.GlobalSlot;

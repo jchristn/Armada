@@ -27,6 +27,7 @@ namespace Armada.Core.Services
         private readonly UsageSelectionBlockerStore _UsageSelection;
         private readonly VesselAdmissionLockRegistry _VesselAdmissionLocks;
         private readonly TenantAdmission _TenantAdmission;
+        private readonly Armada.Core.Services.Routing.DispatchParallelAdmission _DispatchParallel;
 
         #endregion
 
@@ -49,6 +50,7 @@ namespace Armada.Core.Services
             _UsageSelection = context.UsageSelection;
             _VesselAdmissionLocks = context.VesselAdmissionLocks;
             _TenantAdmission = new TenantAdmission(context.Database);
+            _DispatchParallel = new Armada.Core.Services.Routing.DispatchParallelAdmission(context.Database);
         }
 
         #endregion
@@ -64,6 +66,8 @@ namespace Armada.Core.Services
             MissionAssignmentBlocker blocker = new MissionAssignmentBlocker();
 
             Vessel? vessel = String.IsNullOrEmpty(mission.VesselId) ? null : await _Database.Vessels.ReadAsync(mission.VesselId, token).ConfigureAwait(false);
+            // Only a mission that works in a dock needs a vessel (AG-6.7); the others are admitted on a stand-in.
+            if (vessel == null && mission.WorkspaceKind != WorkspaceKindEnum.Dock) vessel = WorkspaceVessel.For(mission);
             if (vessel == null)
             {
                 blocker.Reason = MissionAssignmentBlockerReasonEnum.VesselMissing;
@@ -89,6 +93,8 @@ namespace Armada.Core.Services
             if (admission != null) return admission;
             MissionAssignmentBlocker? globalAdmission = await _Context.MissionCaptainRouter.EvaluateGlobalAdmissionAsync(token).ConfigureAwait(false);
             if (globalAdmission != null) return globalAdmission;
+            MissionAssignmentBlocker? parallel = await _DispatchParallel.EvaluateAsync(mission, token).ConfigureAwait(false);
+            if (parallel != null) return parallel;
 
             if (_Settings.EffectiveUsageSelection.Mode != UsageSelectionModeEnum.Disabled
                 && _UsageSelection.TryGetBlocker(mission.Id, out UsageSelectionTransientBlocker? usageFailure)
@@ -248,8 +254,12 @@ namespace Armada.Core.Services
         {
             MissionAssignmentBlocker? tenantBlocker = await EvaluateTenantAdmissionAsync(mission, token).ConfigureAwait(false);
             if (tenantBlocker != null) return tenantBlocker;
+
+            // A scratch or workspace-less mission holds no dock: the vessel's locks and limits guard its repository, so
+            // they neither hold such a mission back nor count one that runs.
+            if (mission.WorkspaceKind != WorkspaceKindEnum.Dock) return null;
             List<Mission> running = (await _Context.MissionCaptainRouter.ActiveMissionsOnVesselAsync(vessel.Id, token).ConfigureAwait(false))
-                .Where(m => m.Id != mission.Id && (m.Status == MissionStatusEnum.Assigned || m.Status == MissionStatusEnum.InProgress || m.Status == MissionStatusEnum.Verifying)).ToList();
+                .Where(m => m.WorkspaceKind == WorkspaceKindEnum.Dock && m.Id != mission.Id && (m.Status == MissionStatusEnum.Assigned || m.Status == MissionStatusEnum.InProgress || m.Status == MissionStatusEnum.Verifying)).ToList();
             MissionAssignmentBlocker? safety = MissionAdmissionEvaluator.RunningLocks(mission, vessel, running,
                 running.Where(_Context.MissionScopeGuard.IsBroadScope).ToList(), _Context.MissionScopeGuard.IsBroadScope(mission));
             return safety ?? await _Context.MissionCaptainRouter.EvaluateVesselAdmissionAsync(mission, vessel, token).ConfigureAwait(false);

@@ -26,6 +26,9 @@ _WIRE_NAMES = camel_names(
     "MaxPeerTasksPerHour",
     "MaxConcurrentMissions",
     "RetentionDays",
+    "MaxArtifactStorageBytes",
+    "MaxScratchStorageBytes",
+    "MaxToolServers",
     "LastUpdateUtc",
 )
 
@@ -47,6 +50,9 @@ class TenantEntitlementsInput:
         max_peer_tasks_per_hour (int | None | Unset):
         max_concurrent_missions (int | None | Unset):
         retention_days (int | None | Unset):
+        max_artifact_storage_bytes (int | None | Unset):
+        max_scratch_storage_bytes (int | None | Unset):
+        max_tool_servers (int | None | Unset):
         last_update_utc (datetime.datetime | Unset):
     """
 
@@ -63,6 +69,9 @@ class TenantEntitlementsInput:
     max_peer_tasks_per_hour: int | None | Unset = UNSET
     max_concurrent_missions: int | None | Unset = UNSET
     retention_days: int | None | Unset = UNSET
+    max_artifact_storage_bytes: int | None | Unset = UNSET
+    max_scratch_storage_bytes: int | None | Unset = UNSET
+    max_tool_servers: int | None | Unset = UNSET
     last_update_utc: datetime.datetime | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -141,6 +150,24 @@ class TenantEntitlementsInput:
         else:
             retention_days = self.retention_days
 
+        max_artifact_storage_bytes: int | None | Unset
+        if isinstance(self.max_artifact_storage_bytes, Unset):
+            max_artifact_storage_bytes = UNSET
+        else:
+            max_artifact_storage_bytes = self.max_artifact_storage_bytes
+
+        max_scratch_storage_bytes: int | None | Unset
+        if isinstance(self.max_scratch_storage_bytes, Unset):
+            max_scratch_storage_bytes = UNSET
+        else:
+            max_scratch_storage_bytes = self.max_scratch_storage_bytes
+
+        max_tool_servers: int | None | Unset
+        if isinstance(self.max_tool_servers, Unset):
+            max_tool_servers = UNSET
+        else:
+            max_tool_servers = self.max_tool_servers
+
         last_update_utc: str | Unset = UNSET
         if not isinstance(self.last_update_utc, Unset):
             last_update_utc = utc_text(self.last_update_utc)
@@ -174,6 +201,12 @@ class TenantEntitlementsInput:
             field_dict["MaxConcurrentMissions"] = max_concurrent_missions
         if retention_days is not UNSET:
             field_dict["RetentionDays"] = retention_days
+        if max_artifact_storage_bytes is not UNSET:
+            field_dict["MaxArtifactStorageBytes"] = max_artifact_storage_bytes
+        if max_scratch_storage_bytes is not UNSET:
+            field_dict["MaxScratchStorageBytes"] = max_scratch_storage_bytes
+        if max_tool_servers is not UNSET:
+            field_dict["MaxToolServers"] = max_tool_servers
         if last_update_utc is not UNSET:
             field_dict["LastUpdateUtc"] = last_update_utc
 
@@ -292,6 +325,33 @@ class TenantEntitlementsInput:
 
         retention_days = _parse_retention_days(d.pop("RetentionDays", UNSET))
 
+        def _parse_max_artifact_storage_bytes(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        max_artifact_storage_bytes = _parse_max_artifact_storage_bytes(d.pop("MaxArtifactStorageBytes", UNSET))
+
+        def _parse_max_scratch_storage_bytes(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        max_scratch_storage_bytes = _parse_max_scratch_storage_bytes(d.pop("MaxScratchStorageBytes", UNSET))
+
+        def _parse_max_tool_servers(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        max_tool_servers = _parse_max_tool_servers(d.pop("MaxToolServers", UNSET))
+
         _last_update_utc = d.pop("LastUpdateUtc", UNSET)
         last_update_utc: datetime.datetime | Unset
         if isinstance(_last_update_utc, Unset):
@@ -313,6 +373,9 @@ class TenantEntitlementsInput:
             max_peer_tasks_per_hour=max_peer_tasks_per_hour,
             max_concurrent_missions=max_concurrent_missions,
             retention_days=retention_days,
+            max_artifact_storage_bytes=max_artifact_storage_bytes,
+            max_scratch_storage_bytes=max_scratch_storage_bytes,
+            max_tool_servers=max_tool_servers,
             last_update_utc=last_update_utc,
         )
 

@@ -29,6 +29,15 @@ namespace Armada.Core.Enums
         /// <summary>
         /// What the agent behind a remote employee returned (AG-4.13).
         /// </summary>
-        RemoteEmployee
+        RemoteEmployee,
+
+        /// <summary>A page that a tool of Armada's own fetched (AG-6.11).</summary>
+        FetchedPage,
+
+        /// <summary>An artifact that no person wrote (AG-6.11).</summary>
+        Artifact,
+
+        /// <summary>The result of a Research or Triage stage, which repeats what it read outside (AG-6.11).</summary>
+        ResearchResult
     }
 }

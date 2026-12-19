@@ -38,6 +38,8 @@ namespace Armada.Server.Mcp.Tools
             "armada_submit_plan",
             "armada_submit_verdict",
             "armada_submit_result",
+            "armada_submit_report",
+            "armada_submit_triage",
             "cli_permission_prompt"
         }.AsReadOnly();
 

@@ -30,6 +30,7 @@ namespace Test.Shared.Suites.Services
                 Case("question_answered_by_turn", "A question is filed for the report's turns, the turn's reply completes it, and the manager hears of it", TestTags.Positive, QuestionAsync),
                 Case("only_direct_reports", "Work goes only to a direct report, from an employee's run", TestTags.Negative, DirectReportAsync),
                 Case("turn_kinds_need_turns", "A question or an objective needs an employee that runs turns, and the fields of its kind", TestTags.Negative, TurnKindsAsync),
+                Case("input_schema_is_checked", "Instructions for an employee with an input schema must be JSON that matches it", TestTags.Negative, InputSchemaAsync),
                 Case("delegation_depth_refused", "An assignment deeper than the limit is refused and recorded as a guard trip", TestTags.Negative, DepthAsync),
                 Case("dispatch_needs_authority", "A mission is dispatched only under the manager's Dispatch, and ends with its voyage", TestTags.Positive, DispatchAsync),
                 Case("failed_turn_fails_task", "A turn that fails fails the task it read, once", TestTags.Negative, FailedTurnAsync),
@@ -133,6 +134,23 @@ namespace Test.Shared.Suites.Services
             AssertEqual(1L, (await rig.Db.GuardEvents.EnumeratePageAsync(new EnumerationQuery(), new ScopedEnumerationFilter(), new GuardEventCriteria { Guard = GuardEnum.DelegationDepth })).TotalRecords);
             AssertEqual(GuardActionEnum.Refuse, GuardDecisionTable.For(GuardEnum.DelegationDepth).Action);
             AssertEqual(4, new GuardSettings().DelegationDepth.Limit, "the plan's default");
+        }
+
+        private static async Task InputSchemaAsync(Rig rig)
+        {
+            await rig.GiveAsync(rig.Fx.Vp, DutyEnum.Manage);
+            await rig.GiveAsync(rig.Fx.Director, DutyEnum.Manage);
+            Employee director = (await rig.Db.Employees.ReadAsync(rig.Fx.Director.Id))!;
+            director.InputSchema = "{\"type\":\"object\",\"required\":[\"topic\"]}";
+            await rig.Db.Employees.UpdateAsync(director);
+            AssignWorkRequest request = new AssignWorkRequest { Employee = "Director", Kind = AgentTaskKindEnum.Question, Instructions = "{\"subject\":\"release\"}" };
+            AssignWorkResult refused = await rig.Tasks.AssignAsync(rig.Fx.RunOf(rig.Fx.Vp), request);
+            AssertNull(refused.Task);
+            AssertContains("topic", refused.Message ?? "");
+            request.Instructions = "How is the release?";
+            AssertNull((await rig.Tasks.AssignAsync(rig.Fx.RunOf(rig.Fx.Vp), request)).Task, "prose is no JSON");
+            request.Instructions = "{\"topic\":\"release\"}";
+            AssertNotNull((await rig.Tasks.AssignAsync(rig.Fx.RunOf(rig.Fx.Vp), request)).Task);
         }
 
         private static async Task DispatchAsync(Rig rig)

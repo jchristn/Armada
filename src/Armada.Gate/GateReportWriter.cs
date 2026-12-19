@@ -62,6 +62,15 @@ namespace Armada.Gate
             foreach (GatePipelineResult pipeline in report.Pipelines)
                 text.AppendLine("| " + pipeline.Pipeline + " | " + (pipeline.RunId ?? "") + " | " + pipeline.Status + " | " + pipeline.Passed + " | " + pipeline.Failed + " | " + pipeline.CouldNotRun + " | " + pipeline.PendingEvaluation + " |");
             text.AppendLine();
+            if (report.Workspaces.Count > 0)
+            {
+                text.AppendLine("| Workspace | Attempts | Completed | Failed |");
+                text.AppendLine("|---|---|---|---|");
+                foreach (GateWorkspaceResult workspace in report.Workspaces)
+                    text.AppendLine("| " + workspace.WorkspaceKind + " | " + workspace.Attempts + " | " + workspace.Completed + " | " + workspace.Failed + " |");
+                text.AppendLine();
+            }
+
             text.AppendLine("| # | Measure | Value | Threshold | Result | Detail |");
             text.AppendLine("|---|---|---|---|---|---|");
             foreach (GateMeasure measure in report.Measures)

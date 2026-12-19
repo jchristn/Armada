@@ -72,6 +72,9 @@ Key design decisions:
 | `JudgeStrength` | `JudgeStrengthPolicyEnum?` | Judge strength rule for its voyages: `Off`, `Wait` or `ProceedAndFlag`. Null reads as Off (pipelines stored before 1.5.0); a pipeline created through the API without a value gets `Wait`. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#judge-strength-rule) |
 | `MaxArchitectSlices` | `int?` | Most slices the Architect may plan (1.7.0). Null uses the size probe's recommendation for the request (1, 2 or 4 for Small, Medium or Large by default); 0 is unlimited, the 1.6.0 behavior; 1 to 50 caps it. Voyages copy it when they are created. See [OPERATIONS.md](OPERATIONS.md#sizing-the-plan) |
 | `MaxParallelSlices` | `int?` | Most slices of one plan that run at once (1.7.0). Null uses the server's `MaxParallelSlices` (default 2); 0 is no slice limit; 1 runs slices one at a time; up to 20. Slices run together only when they are disjoint. Voyages copy it when they are created. See [Parallel slices](#parallel-slices) |
+| `IsComposed` | bool | True for a stage list composed for one voyage (2.0.0). See [Composed pipelines](#composed-pipelines) |
+| `ComposedByEmployeeId` | string? | Employee whose run composed it, or null when a person did |
+| `ComposedForVoyageId` | string? | The voyage a composed pipeline ran |
 
 **Source:** `src/Armada.Core/Models/Pipeline.cs`
 
@@ -114,6 +117,9 @@ fields are in [EMPLOYEES.md](EMPLOYEES.md#fields).
 
 **Captain**:
 - `AllowedDuties` (list): duties this captain may do. Empty means every duty.
+
+**Voyage**:
+- `PipelineId` (string?) -- The pipeline the voyage ran (2.0.0). Voyages created before 2.0.0 have none.
 
 **Fleet / Vessel**:
 - `DefaultPipelineId` (string?) -- Default pipeline for dispatches to this fleet/vessel.
@@ -245,6 +251,36 @@ The Admiral resolves which pipeline to use in `ResolvePipelineAsync`. Resolution
 
 ---
 
+### Composed pipelines
+
+When no pipeline in the catalog suits the work, compose one: `POST /api/v1/pipelines/compose`, the `compose_pipeline` tool
+or `armada pipeline compose --stage Build --stage Test --stage Judge`. Dispatch one voyage with the id it returns. A composed
+pipeline is not listed in the catalog and runs once. A person saves it into the catalog with `PUT /api/v1/pipelines/{name}`,
+sending `Name` to rename it. An employee's run needs the `ChoosePipeline` authority for any pipeline; an authority for named
+pipelines does not cover composing.
+
+The composition policy checks the list when it is composed and again when the voyage is created:
+
+| Rule | Refuses |
+|---|---|
+| `Empty` | A list with no stages |
+| `TooManyStages` | More than 12 stages |
+| `NoVerifierBeforeLanding` | No verifying duty (Judge) after the last work stage |
+| `VerifierNotIndependent` | A verifying stage held by an employee that did work before it |
+| `DutyRepeats` | The same duty twice with no work stage between |
+| `DutyUnreachable` | A duty that no employee the caller can reach holds |
+| `DutyNotAStage` | Manage or Converse, which run as turns |
+
+`?preview=true` returns the objections and stores nothing. When two dispatches name the same composed pipeline at once, one gets
+it and the other is refused.
+
+### Suggested pipelines
+
+`POST /api/v1/pipelines/suggest`, the `suggest_pipeline` tool and `armada pipeline suggest "<title>"` rank the catalog for a
+piece of work. Each finished voyage of the last 180 days counts for its pipeline by how many words its title and description
+share with the work. A pipeline with no record scores one half. Voyages from before 2.0.0 did not record their pipeline and
+do not count. An employee's run is offered only the pipelines its `ChoosePipeline` authority names.
+
 ## 6. Mission Creation and Dependency Chain
 
 For a 3-stage pipeline (Architect, Worker, Judge) dispatching one mission description "Add caching":
@@ -364,7 +400,8 @@ An **ungated Judge** that returns NEEDS_REVISION or FAIL and cites a concrete af
 
 A gated **Judge** stage that does not PASS (FAIL, NEEDS_REVISION, an unsubstantiated PASS, or no verdict) also goes to `Review` instead of failing the voyage, with the Judge's reason as the review comment. Approving overrides the Judge and lands the work; denying with FailPipeline stops the pipeline, and RetryStage runs the Judge again. An ungated Judge that does not PASS fails the mission and nothing lands.
 
-Approving a stage whose handoff then fails (for example an Architect whose output has no parsable plan) fails that stage and cancels the stages after it, so they do not stay Pending.
+An approved stage is `WorkProduced` until the handoff to its next stages is written, then `Complete`, so no next stage starts
+before it is prepared. Approving a stage whose handoff then fails (for example an Architect whose output has no parsable plan) fails that stage and cancels the stages after it, so they do not stay Pending.
 
 ### Stage time budgets
 
@@ -405,7 +442,6 @@ The mission state machine (`MissionStateMachine.IsValidTransition`, documented w
 | WorkProduced | Pending | An output repair turn or a no-op re-dispatch |
 | Pending, Blocked, Assigned | Failed | Maximum runtime, stall recovery exhausted, or a launch that failed |
 | WorkProduced, PullRequestOpen | Failed | A completion gate refused the work: Judge or verifier rejection, scope violation, Definition-of-Done, invalid output, stage check, no-op budget, or a captain that reported BLOCKED with no work (`Blocked`) |
-| Complete | Failed | A stage approved in review whose handoff to the next stage then failed (for example an unparseable Architect plan) |
 | WorkProduced, PullRequestOpen | Review | A review-gated stage, or a change held by the auto-land rules, waiting for a person |
 | Assigned, Testing, Review, PullRequestOpen, Failed | WorkProduced | Completion from any running status, an approved review, a manual land, and a verifier restarted after its rework |
 | Review | LandingFailed | A landing retry for a review mission with no review gate |
@@ -533,6 +569,10 @@ are never trimmed; if they alone exceed the budget the Admiral logs a warning. W
 trimmed.
 
 ### Validated slice contracts
+
+Contract version 5 (2.0.0) adds who does each slice and how large it is (`duty`, `employee`, `captainTarget`, `tier`,
+`estimate`, `verifier`), and the fit check that runs before the plan is dispatched. Version 4 plans keep working. See
+[WORK_BREAKDOWN.md](WORK_BREAKDOWN.md).
 
 Built-in Architect prompts request `contractVersion: 4` in the `armada-plan` JSON (version 4 adds the hierarchy fields described under [Contract version 4](#contract-version-4-hierarchy-and-owned-paths); versions 2 and 3 are still accepted). The top level contains `requirements` (stable objective IDs), `decisions` (resolved design choices), and `missions`. Each mission includes `title`, `description`, `kind` (`implementation`, `investigation`, or `integration`), `parent`, `waitForOtherMissions`, `validationCommands`, and `acceptanceCriteria`.
 
@@ -742,6 +782,7 @@ says what the upgrade moves and drops.
 | `idx_missions_employee_created` | missions | employee_id, created_utc | |
 | `idx_missions_depends_on` | missions | depends_on_mission_id | |
 | `idx_pipelines_tenant_name` | pipelines | tenant_id, name | UNIQUE |
+| `idx_voyages_pipeline` | voyages | pipeline_id | |
 | `idx_pipeline_stages_pipeline` | pipeline_stages | pipeline_id | |
 | `idx_pipeline_stages_order` | pipeline_stages | pipeline_id, stage_order | UNIQUE |
 | `idx_pipeline_stages_employee_name` | pipeline_stages | employee_name | |
@@ -765,6 +806,8 @@ says what the upgrade moves and drops.
 | `get_pipeline` | Get pipeline by name (includes stages) |
 | `update_pipeline` | Update pipeline and stages |
 | `delete_pipeline` | Delete (blocked for built-in) |
+| `compose_pipeline` | Compose a stage list for one voyage |
+| `suggest_pipeline` | Rank pipelines for a piece of work |
 | `list_prompt_templates` | List templates, optionally by category |
 | `create_prompt_template` | Create a template |
 | `get_prompt_template` | Get template by name |
@@ -791,6 +834,8 @@ The MCP `create_pipeline` and `update_pipeline` stage objects accept `employeeNa
 | GET | `/api/v1/pipelines/{name}` | Get by name |
 | PUT | `/api/v1/pipelines/{name}` | Update |
 | DELETE | `/api/v1/pipelines/{name}` | Delete |
+| POST | `/api/v1/pipelines/compose` | Compose a stage list for one voyage |
+| POST | `/api/v1/pipelines/suggest` | Rank pipelines for a piece of work |
 | GET | `/api/v1/prompt-templates` | List templates |
 | POST | `/api/v1/prompt-templates/enumerate` | Paginated template list |
 | POST | `/api/v1/prompt-templates` | Create template |

@@ -381,6 +381,7 @@ namespace Armada.Core.Services
             await new StageEmployeeResolver(_Database).AssignBuildAsync(worker, template, token).ConfigureAwait(false);
             worker.Title = parsed[index].Title + " [" + worker.EmployeeName + "]";
             worker.Mode = template.Mode;
+            worker.WorkspaceKind = template.WorkspaceKind;
             worker.WaitForVoyageWorkers = parsed[index].WaitForOtherMissions;
             worker.DependsOnMissionId = architect.Id;
             worker.RequiresReview = template.RequiresReview;
@@ -532,6 +533,7 @@ namespace Armada.Core.Services
                 clonedStage.CopyEmployeeFrom(templateChild);
                 clonedStage.EmployeeName = childEmployee;
                 clonedStage.Mode = templateChild.Mode;
+                clonedStage.WorkspaceKind = templateChild.WorkspaceKind;
                 clonedStage.DependsOnMissionId = newDependency.Id;
                 clonedStage.RequiresReview = templateChild.RequiresReview;
                 clonedStage.ReviewDenyAction = templateChild.ReviewDenyAction;
@@ -590,7 +592,6 @@ namespace Armada.Core.Services
             return voyageMissions
                 .Where(m => m.ArchitectPlanIndex == planIndex
                     && String.Equals(m.ArchitectSourceMissionId, architectId, StringComparison.Ordinal)
-                    && DutyResolver.Of(m) == DutyEnum.Build
                     && m.Status != MissionStatusEnum.Cancelled)
                 .OrderByDescending(m => m.CreatedUtc)
                 .FirstOrDefault();

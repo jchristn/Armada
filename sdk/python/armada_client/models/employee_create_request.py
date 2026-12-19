@@ -18,6 +18,7 @@ from ..wire import camel_names
 if TYPE_CHECKING:
     from ..models.employee_captain_priority_input import EmployeeCaptainPriorityInput
     from ..models.executive_turn_settings_input import ExecutiveTurnSettingsInput
+    from ..models.stage_output_check_input import StageOutputCheckInput
 
 
 T = TypeVar("T", bound="EmployeeCreateRequest")
@@ -42,6 +43,9 @@ _WIRE_NAMES = camel_names(
     "StageBudgetMinutes",
     "OverrunAction",
     "TurnSettings",
+    "InputSchema",
+    "ResultSchema",
+    "OutputChecks",
     "Reason",
     "Evidence",
 )
@@ -70,6 +74,9 @@ class EmployeeCreateRequest:
         stage_budget_minutes (int | None | Unset):
         overrun_action (None | StageOverrunActionEnum | Unset):
         turn_settings (ExecutiveTurnSettingsInput | None | Unset):
+        input_schema (None | str | Unset):
+        result_schema (None | str | Unset):
+        output_checks (list[StageOutputCheckInput] | None | Unset):
         reason (None | str | Unset):
         evidence (list[str] | None | Unset):
     """
@@ -93,6 +100,9 @@ class EmployeeCreateRequest:
     stage_budget_minutes: int | None | Unset = UNSET
     overrun_action: None | StageOverrunActionEnum | Unset = UNSET
     turn_settings: ExecutiveTurnSettingsInput | None | Unset = UNSET
+    input_schema: None | str | Unset = UNSET
+    result_schema: None | str | Unset = UNSET
+    output_checks: list[StageOutputCheckInput] | None | Unset = UNSET
     reason: None | str | Unset = UNSET
     evidence: list[str] | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -228,6 +238,30 @@ class EmployeeCreateRequest:
         else:
             turn_settings = self.turn_settings
 
+        input_schema: None | str | Unset
+        if isinstance(self.input_schema, Unset):
+            input_schema = UNSET
+        else:
+            input_schema = self.input_schema
+
+        result_schema: None | str | Unset
+        if isinstance(self.result_schema, Unset):
+            result_schema = UNSET
+        else:
+            result_schema = self.result_schema
+
+        output_checks: list[dict[str, Any]] | None | Unset
+        if isinstance(self.output_checks, Unset):
+            output_checks = UNSET
+        elif isinstance(self.output_checks, list):
+            output_checks = []
+            for output_checks_type_0_item_data in self.output_checks:
+                output_checks_type_0_item = output_checks_type_0_item_data.to_dict()
+                output_checks.append(output_checks_type_0_item)
+
+        else:
+            output_checks = self.output_checks
+
         reason: None | str | Unset
         if isinstance(self.reason, Unset):
             reason = UNSET
@@ -284,6 +318,12 @@ class EmployeeCreateRequest:
             field_dict["OverrunAction"] = overrun_action
         if turn_settings is not UNSET:
             field_dict["TurnSettings"] = turn_settings
+        if input_schema is not UNSET:
+            field_dict["InputSchema"] = input_schema
+        if result_schema is not UNSET:
+            field_dict["ResultSchema"] = result_schema
+        if output_checks is not UNSET:
+            field_dict["OutputChecks"] = output_checks
         if reason is not UNSET:
             field_dict["Reason"] = reason
         if evidence is not UNSET:
@@ -295,6 +335,7 @@ class EmployeeCreateRequest:
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.employee_captain_priority_input import EmployeeCaptainPriorityInput  # noqa: PLC0415
         from ..models.executive_turn_settings_input import ExecutiveTurnSettingsInput  # noqa: PLC0415
+        from ..models.stage_output_check_input import StageOutputCheckInput  # noqa: PLC0415
 
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
 
@@ -521,6 +562,46 @@ class EmployeeCreateRequest:
 
         turn_settings = _parse_turn_settings(d.pop("TurnSettings", UNSET))
 
+        def _parse_input_schema(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        input_schema = _parse_input_schema(d.pop("InputSchema", UNSET))
+
+        def _parse_result_schema(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        result_schema = _parse_result_schema(d.pop("ResultSchema", UNSET))
+
+        def _parse_output_checks(data: object) -> list[StageOutputCheckInput] | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                output_checks_type_0 = []
+                _output_checks_type_0 = data
+                for output_checks_type_0_item_data in _output_checks_type_0:
+                    output_checks_type_0_item = StageOutputCheckInput.from_dict(output_checks_type_0_item_data)
+
+                    output_checks_type_0.append(output_checks_type_0_item)
+
+                return output_checks_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(list[StageOutputCheckInput] | None | Unset, data)
+
+        output_checks = _parse_output_checks(d.pop("OutputChecks", UNSET))
+
         def _parse_reason(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -567,6 +648,9 @@ class EmployeeCreateRequest:
             stage_budget_minutes=stage_budget_minutes,
             overrun_action=overrun_action,
             turn_settings=turn_settings,
+            input_schema=input_schema,
+            result_schema=result_schema,
+            output_checks=output_checks,
             reason=reason,
             evidence=evidence,
         )

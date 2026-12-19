@@ -56,6 +56,7 @@ asking, and `--json` never asks:
 
 MCP: `move_employee`, `preview_move`, `preview_retire`, `retire_employee`; restoring is a person's act, so it is on REST, the
 CLI (`armada employee restore`) and the socket. Changing what an employee does is a retune: see [RETUNING.md](RETUNING.md).
+How large a task it is given is its envelope: see [WORK_BREAKDOWN.md](WORK_BREAKDOWN.md).
 
 A move is reported as `employee.changed` with `kind` `Moved`, so a client that shows the tree can redraw it without reading
 every employee again.
@@ -95,6 +96,7 @@ At startup Armada makes sure that each tenant has these. They are tenant-wide, a
 | Linter | `Lint` | `employee.linter` |
 | Recorder | `Record` | `employee.recorder` |
 | (none) | `Manage`, `Converse` | Give either duty to an employee of yours; it then runs turns of its own ([AGENT_TASKS.md](AGENT_TASKS.md)) |
+| (none) | `Research`, `Triage` | Give either duty to an employee of yours; it submits a report or a triage decision ([DUTIES.md](DUTIES.md)) |
 
 When an employee of yours already has one of the names, the built-in one is created as `<name> (built-in)`. Work that gives
 the name `TestEngineer` still reaches Test Engineer.
@@ -170,6 +172,7 @@ placeholder that is not listed here stays in the text as written. `MissionPrompt
 | `{MissionEmployee}` | Name of the employee, `Worker` when the mission names nobody |
 | `{Duty}` | The duty, for example `Build` |
 | `{VoyageId}`, `{BranchName}` | The voyage's id and the branch |
+| `{WorkspaceKind}` | Where the mission works: `Dock`, `Scratch` or `None`. `{BranchName}` is `none` for the last two (2.0.0) |
 | `{EmployeePrompt}` | The rendered employee template. `mission.metadata` uses it |
 | `{MissionCommitInstruction}`, `{MissionPushInstruction}` | The lines on committing and pushing that fit the mission's mode |
 | `{PreviousStageOutput}` | What the stage before found and reported, cut to the reader's budget, with a pointer to the complete handoff |

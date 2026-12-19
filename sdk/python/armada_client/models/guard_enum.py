@@ -3,6 +3,7 @@ from ..enums import OpenStrEnum
 
 class GuardEnum(OpenStrEnum):
     DELEGATION_DEPTH = "DelegationDepth"
+    FAN_OUT_WIDTH = "FanOutWidth"
     HEADCOUNT = "Headcount"
     HIRE_RATE = "HireRate"
     LINEAGE_AGE = "LineageAge"

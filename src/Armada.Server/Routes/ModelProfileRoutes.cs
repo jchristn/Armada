@@ -146,6 +146,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("employee", "Employee ID or name", false))
                 .WithParameter(OpenApiParameterMetadata.Query("duty", "Duty, for example Build or Judge", false))
                 .WithParameter(OpenApiParameterMetadata.Query("vesselId", "Only stages on this vessel", false))
+                .WithParameter(OpenApiParameterMetadata.Query("workspaceKind", "Only stages that worked in a Dock, a Scratch workspace or None", false))
                 .WithParameter(OpenApiParameterMetadata.Query("windowDays", "Window length in days (1-365, default 30)", false, OpenApiSchemaMetadata.Integer()))
                 .WithParameter(OpenApiParameterMetadata.Query("windowMissions", "Window length in missions (1-500, default 50)", false, OpenApiSchemaMetadata.Integer()))
                 .WithResponse(200, OpenApiJson.For<ModelScorecard>("The scorecard"))
@@ -250,6 +251,13 @@ namespace Armada.Server.Routes
             {
                 if (!EnumNames.TryParse(duty, true, out DutyEnum parsed)) throw new ArgumentException("Invalid duty: " + duty);
                 query.Duty = parsed;
+            }
+
+            string? workspaceKind = Blank(value("workspaceKind"));
+            if (workspaceKind != null)
+            {
+                if (!EnumNames.TryParse(workspaceKind, true, out WorkspaceKindEnum kind)) throw new ArgumentException("Invalid workspaceKind: " + workspaceKind);
+                query.WorkspaceKind = kind;
             }
 
             return query;

@@ -31,6 +31,9 @@ _WIRE_NAMES = camel_names(
     "JudgeStrength",
     "MaxArchitectSlices",
     "MaxParallelSlices",
+    "IsComposed",
+    "ComposedByEmployeeId",
+    "ComposedForVoyageId",
     "CreatedUtc",
     "LastUpdateUtc",
 )
@@ -52,6 +55,9 @@ class PipelineInput:
         judge_strength (JudgeStrengthPolicyEnum | None | Unset):
         max_architect_slices (int | None | Unset):
         max_parallel_slices (int | None | Unset):
+        is_composed (bool | Unset):
+        composed_by_employee_id (None | str | Unset):
+        composed_for_voyage_id (None | str | Unset):
         created_utc (datetime.datetime | Unset):
         last_update_utc (datetime.datetime | Unset):
     """
@@ -68,6 +74,9 @@ class PipelineInput:
     judge_strength: JudgeStrengthPolicyEnum | None | Unset = UNSET
     max_architect_slices: int | None | Unset = UNSET
     max_parallel_slices: int | None | Unset = UNSET
+    is_composed: bool | Unset = UNSET
+    composed_by_employee_id: None | str | Unset = UNSET
+    composed_for_voyage_id: None | str | Unset = UNSET
     created_utc: datetime.datetime | Unset = UNSET
     last_update_utc: datetime.datetime | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -130,6 +139,20 @@ class PipelineInput:
         else:
             max_parallel_slices = self.max_parallel_slices
 
+        is_composed = self.is_composed
+
+        composed_by_employee_id: None | str | Unset
+        if isinstance(self.composed_by_employee_id, Unset):
+            composed_by_employee_id = UNSET
+        else:
+            composed_by_employee_id = self.composed_by_employee_id
+
+        composed_for_voyage_id: None | str | Unset
+        if isinstance(self.composed_for_voyage_id, Unset):
+            composed_for_voyage_id = UNSET
+        else:
+            composed_for_voyage_id = self.composed_for_voyage_id
+
         created_utc: str | Unset = UNSET
         if not isinstance(self.created_utc, Unset):
             created_utc = utc_text(self.created_utc)
@@ -165,6 +188,12 @@ class PipelineInput:
             field_dict["MaxArchitectSlices"] = max_architect_slices
         if max_parallel_slices is not UNSET:
             field_dict["MaxParallelSlices"] = max_parallel_slices
+        if is_composed is not UNSET:
+            field_dict["IsComposed"] = is_composed
+        if composed_by_employee_id is not UNSET:
+            field_dict["ComposedByEmployeeId"] = composed_by_employee_id
+        if composed_for_voyage_id is not UNSET:
+            field_dict["ComposedForVoyageId"] = composed_for_voyage_id
         if created_utc is not UNSET:
             field_dict["CreatedUtc"] = created_utc
         if last_update_utc is not UNSET:
@@ -263,6 +292,26 @@ class PipelineInput:
 
         max_parallel_slices = _parse_max_parallel_slices(d.pop("MaxParallelSlices", UNSET))
 
+        is_composed = d.pop("IsComposed", UNSET)
+
+        def _parse_composed_by_employee_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        composed_by_employee_id = _parse_composed_by_employee_id(d.pop("ComposedByEmployeeId", UNSET))
+
+        def _parse_composed_for_voyage_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        composed_for_voyage_id = _parse_composed_for_voyage_id(d.pop("ComposedForVoyageId", UNSET))
+
         _created_utc = d.pop("CreatedUtc", UNSET)
         created_utc: datetime.datetime | Unset
         if isinstance(_created_utc, Unset):
@@ -290,6 +339,9 @@ class PipelineInput:
             judge_strength=judge_strength,
             max_architect_slices=max_architect_slices,
             max_parallel_slices=max_parallel_slices,
+            is_composed=is_composed,
+            composed_by_employee_id=composed_by_employee_id,
+            composed_for_voyage_id=composed_for_voyage_id,
             created_utc=created_utc,
             last_update_utc=last_update_utc,
         )

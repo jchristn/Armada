@@ -130,6 +130,7 @@ namespace Armada.Core.Services
             JsonObject servers = new JsonObject();
             if (url != null)
                 servers[CaptainThreadMcpPlanner.ServerName] = new JsonObject { ["type"] = "http", ["url"] = url, ["headers"] = new JsonObject { ["X-Token"] = token } };
+            ToolServerMcpConfig.AddClaudeCode(request.ToolServers, servers, plan);
             plan.FilesToWrite.Add(new IsolationConfigFile("armada-mcp.json", new JsonObject { ["mcpServers"] = servers }.ToJsonString(_Indented)));
             plan.ExtraArguments.Add("--setting-sources");
             plan.ExtraArguments.Add("project,local");
@@ -157,6 +158,7 @@ namespace Armada.Core.Services
                 }
             }
 
+            ToolServerMcpConfig.AddCodex(request.ToolServers, names, plan);
             if (url == null) return;
             // 'codex exec' runs with approval policy "never" and refuses MCP calls without this mode. Armada decides them.
             plan.ExtraArguments.Add("-c");
@@ -168,21 +170,29 @@ namespace Armada.Core.Services
         {
             // GEMINI_CLI_HOME and HOME stay the login's (they hold .gemini/oauth_creds.json): the Armada server comes from a
             // scoped system settings file (merged last, so it wins), and --allowed-mcp-server-names keeps every other one out.
+            JsonObject geminiServers = new JsonObject();
+            List<string> allowed = new List<string>();
             if (url != null)
             {
-                JsonObject server = new JsonObject
+                geminiServers[CaptainThreadMcpPlanner.ServerName] = new JsonObject
                 {
                     ["httpUrl"] = url,
                     ["headers"] = new JsonObject { ["X-Token"] = "$" + CaptainThreadMcpPlanner.TokenEnvironmentVariable }
                 };
-                JsonObject root = new JsonObject { ["mcpServers"] = new JsonObject { [CaptainThreadMcpPlanner.ServerName] = server } };
+                allowed.Add(CaptainThreadMcpPlanner.ServerName);
+            }
+
+            allowed.AddRange(ToolServerMcpConfig.AddGemini(request.ToolServers, geminiServers));
+            if (geminiServers.Count > 0)
+            {
+                JsonObject root = new JsonObject { ["mcpServers"] = geminiServers };
                 plan.FilesToWrite.Add(new IsolationConfigFile(GeminiSystemSettingsFileName, root.ToJsonString(_Indented)));
                 plan.EnvironmentOverrides[GeminiSystemSettingsVariable] = Path.Combine(request.ScopedConfigDirectory, GeminiSystemSettingsFileName);
                 plan.EnvironmentOverrides["GEMINI_CLI_TRUST_WORKSPACE"] = "true";
             }
 
             plan.ExtraArguments.Add("--allowed-mcp-server-names");
-            plan.ExtraArguments.Add(url != null ? CaptainThreadMcpPlanner.ServerName : NoServerName);
+            plan.ExtraArguments.Add(allowed.Count > 0 ? String.Join(",", allowed) : NoServerName);
         }
 
         private static void AddCursor(CaptainThreadMcpPlanRequest request, CaptainLaunchIsolationPlan plan, string url, bool hasToken)
@@ -201,10 +211,11 @@ namespace Armada.Core.Services
                 }
             }
 
-            if (names.Count == 0) return;
+            if (names.Count == 0 && request.ToolServers.Count == 0) return;
             JsonObject servers = new JsonObject();
             foreach (string name in names)
                 servers[name] = new JsonObject { ["url"] = url, ["headers"] = new JsonObject { ["X-Token"] = CursorTokenReference } };
+            ToolServerMcpConfig.AddKeyed(request.ToolServers, servers);
 
             plan.FilesToWrite.Add(new IsolationConfigFile(Path.Combine(".cursor", "mcp.json"), new JsonObject { ["mcpServers"] = servers }.ToJsonString(_Indented))
             {
@@ -237,6 +248,7 @@ namespace Armada.Core.Services
                 });
             }
 
+            ToolServerMcpConfig.AddMux(request.ToolServers, servers);
             plan.FilesToWrite.Add(new IsolationConfigFile("mcp-servers.json", new JsonObject { ["servers"] = servers }.ToJsonString(_Indented)));
             plan.ExtraArguments.Add("--mcp-config");
             plan.ExtraArguments.Add(Path.Combine(request.ScopedConfigDirectory, "mcp-servers.json"));

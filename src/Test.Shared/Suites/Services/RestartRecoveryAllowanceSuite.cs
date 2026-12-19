@@ -103,7 +103,8 @@ namespace Test.Shared.Suites.Services
                 foreach (RecoveryCauseEnum cause in Enum.GetValues<RecoveryCauseEnum>())
                 {
                     UnlandedWorkRecovery.Spend(mission, cause);
-                    AssertEqual(1, UnlandedWorkRecovery.Used(mission, cause), cause + " counted once");
+                    // RemoteStageRunner counts unreachable remote employees from the tasks it sent, not on the mission.
+                    AssertEqual(cause == RecoveryCauseEnum.RemoteUnavailable ? 0 : 1, UnlandedWorkRecovery.Used(mission, cause), cause + " counted once");
                 }
                 UnlandedWorkRecovery.Spend(mission, RecoveryCauseEnum.ModelTimeout);
                 WorkRecoveryVerdict verdict = owner.Decide(mission, RecoveryCauseEnum.ModelTimeout, LandingModeEnum.MergeAndPush, "first response over 300 s at 04:28, 04:31");

@@ -8,6 +8,7 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..models.duty_enum import DutyEnum
+from ..models.workspace_kind_enum import WorkspaceKindEnum
 from ..types import UNSET, Unset
 from ..wire import camel_names, utc_text
 
@@ -37,6 +38,7 @@ _WIRE_NAMES = camel_names(
     "EmployeeId",
     "Duty",
     "VesselId",
+    "WorkspaceKind",
     "OldestCountedUtc",
 )
 
@@ -62,6 +64,7 @@ class ModelScorecard:
         employee_id (None | str | Unset):
         duty (DutyEnum | None | Unset):
         vessel_id (None | str | Unset):
+        workspace_kind (None | Unset | WorkspaceKindEnum):
         oldest_counted_utc (datetime.datetime | None | Unset):
     """
 
@@ -82,6 +85,7 @@ class ModelScorecard:
     employee_id: None | str | Unset = UNSET
     duty: DutyEnum | None | Unset = UNSET
     vessel_id: None | str | Unset = UNSET
+    workspace_kind: None | Unset | WorkspaceKindEnum = UNSET
     oldest_counted_utc: datetime.datetime | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -144,6 +148,14 @@ class ModelScorecard:
         else:
             vessel_id = self.vessel_id
 
+        workspace_kind: None | str | Unset
+        if isinstance(self.workspace_kind, Unset):
+            workspace_kind = UNSET
+        elif isinstance(self.workspace_kind, WorkspaceKindEnum):
+            workspace_kind = self.workspace_kind.value
+        else:
+            workspace_kind = self.workspace_kind
+
         oldest_counted_utc: None | str | Unset
         if isinstance(self.oldest_counted_utc, Unset):
             oldest_counted_utc = UNSET
@@ -179,6 +191,8 @@ class ModelScorecard:
             field_dict["Duty"] = duty
         if vessel_id is not UNSET:
             field_dict["VesselId"] = vessel_id
+        if workspace_kind is not UNSET:
+            field_dict["WorkspaceKind"] = workspace_kind
         if oldest_counted_utc is not UNSET:
             field_dict["OldestCountedUtc"] = oldest_counted_utc
 
@@ -271,6 +285,23 @@ class ModelScorecard:
 
         vessel_id = _parse_vessel_id(d.pop("VesselId", UNSET))
 
+        def _parse_workspace_kind(data: object) -> None | Unset | WorkspaceKindEnum:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                workspace_kind_type_0 = WorkspaceKindEnum(data)
+
+                return workspace_kind_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | Unset | WorkspaceKindEnum, data)
+
+        workspace_kind = _parse_workspace_kind(d.pop("WorkspaceKind", UNSET))
+
         def _parse_oldest_counted_utc(data: object) -> datetime.datetime | None | Unset:
             if data is None:
                 return data
@@ -306,6 +337,7 @@ class ModelScorecard:
             employee_id=employee_id,
             duty=duty,
             vessel_id=vessel_id,
+            workspace_kind=workspace_kind,
             oldest_counted_utc=oldest_counted_utc,
         )
 

@@ -74,6 +74,17 @@ namespace Armada.Server
         public MissionModeEnum? Mode { get; set; } = null;
 
         /// <summary>
+        /// Where the work runs (2.0.0): Dock (default), Scratch or None. Every stage of the mission gets it, and only a dock
+        /// lands.
+        /// </summary>
+        public WorkspaceKindEnum WorkspaceKind { get; set; } = WorkspaceKindEnum.Dock;
+
+        /// <summary>
+        /// What a Scratch workspace starts with, or null for an empty directory.
+        /// </summary>
+        public ScratchWorkspaceRequest? Workspace { get; set; } = null;
+
+        /// <summary>
         /// Optional key naming this mission within the request, so a later mission can name it as its ParentKey.
         /// </summary>
         public string? Key { get; set; } = null;
@@ -96,5 +107,16 @@ namespace Armada.Server
         /// </summary>
         [CollectionBound(CollectionLimits.MaxConfigItems)]
         public List<string>? OwnedPaths { get; set; } = null;
+
+        /// <summary>
+        /// Optional size of the work. When any mission of the voyage has an estimate or a verifier, the voyage passes the
+        /// plan validator and the fit check first (PlanDoesNotFit).
+        /// </summary>
+        public SliceEstimate? Estimate { get; set; } = null;
+
+        /// <summary>
+        /// Optional employee (ID or name) that does the verifying stages of this mission; never its builder.
+        /// </summary>
+        public string? Verifier { get; set; } = null;
     }
 }

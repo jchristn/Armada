@@ -14,6 +14,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Routing;
 
     /// <summary>
     /// REST API routes for pipeline management.
@@ -132,6 +133,9 @@ namespace Armada.Server.Routes
                     ?? throw new InvalidOperationException("Request body could not be deserialized as Pipeline.");
                 pipeline.TenantId = ctx.TenantId;
                 pipeline.UserId = ctx.UserId;
+                pipeline.IsComposed = false; // Only compose sets these.
+                pipeline.ComposedByEmployeeId = null;
+                pipeline.ComposedForVoyageId = null;
                 pipeline.Scope = ScopedVisibility.ResolveCreateScope(ctx, pipeline.Scope);
                 pipeline.JudgeStrength ??= JudgeStrengthPolicyEnum.Wait; // RS-8.7: new pipelines get the Judge strength rule.
                 CollectionBounds.Validate(pipeline);
@@ -184,6 +188,9 @@ namespace Armada.Server.Routes
                 // R17-5.14: the same for the parallel slice limit (null uses the server's MaxParallelSlices).
                 if (sent != null && sent.MaxParallelSlicesSent) existing.MaxParallelSlices = body.MaxParallelSlices;
                 if (ctx.IsAdmin || ctx.IsTenantAdmin) existing.Scope = body.Scope;
+                // AG-6.6: a person who updates a composed pipeline saves it into the catalog, under the name sent when it has one.
+                if (PipelineComposer.SaveIntoCatalog(ctx, existing, body.Name == new Pipeline().Name ? null : body.Name))
+                    await DuplicateEntityGuard.EnsurePipelineNameAvailableAsync(_database, existing).ConfigureAwait(false);
                 existing.LastUpdateUtc = DateTime.UtcNow;
                 CollectionBounds.Validate(existing);
                 Pipeline updated = await _database.Pipelines.UpdateAsync(existing).ConfigureAwait(false);
@@ -192,7 +199,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Pipelines")
                 .WithSummary("Update a pipeline")
-                .WithDescription("Updates an existing pipeline by name. MaxArchitectSlices (R17-5.2) is changed only when sent: null clears it so the size probe decides, 0 is unlimited, 1 to 50 caps the Architect. MaxParallelSlices (R17-5.14) is the same: null uses the server's MaxParallelSlices, 0 is no slice limit, 1 to 20 limits how many disjoint slices run at once. Replaces stages if provided, keeping each stage member the caller omitted (Duty, Description, CaptainTarget, IsOptional, RequiresReview, ReviewDenyAction) from the stored stage matched by Id, Order or position with the same employee; an explicit null CaptainTarget clears it. Each stage may carry a CaptainTarget, and an invalid target is 400.")
+                .WithDescription("Updates an existing pipeline by name. Updating a composed pipeline as a person saves it into the catalog, renamed when Name is sent. MaxArchitectSlices (R17-5.2) is changed only when sent: null clears it so the size probe decides, 0 is unlimited, 1 to 50 caps the Architect. MaxParallelSlices (R17-5.14) is the same: null uses the server's MaxParallelSlices, 0 is no slice limit, 1 to 20 limits how many disjoint slices run at once. Replaces stages if provided, keeping each stage member the caller omitted (Duty, Description, CaptainTarget, IsOptional, RequiresReview, ReviewDenyAction) from the stored stage matched by Id, Order or position with the same employee; an explicit null CaptainTarget clears it. Each stage may carry a CaptainTarget, and an invalid target is 400.")
                 .WithParameter(OpenApiParameterMetadata.Path("name", "Pipeline name (e.g. WorkerOnly, FullPipeline)"))
                 .WithRequestBody(OpenApiJson.BodyFor<Pipeline>("Updated pipeline data", true))
                 .WithResponse(200, OpenApiJson.For<Pipeline>("Updated pipeline"))

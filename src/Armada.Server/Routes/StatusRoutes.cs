@@ -57,6 +57,11 @@ namespace Armada.Server.Routes
         public Armada.Core.Services.Containment.ContainmentService? Containment { get; set; } = null;
 
         /// <summary>
+        /// Probes the granted tool servers for the doctor, or null to leave that check out.
+        /// </summary>
+        public Armada.Core.Services.ToolServerService? ToolServers { get; set; } = null;
+
+        /// <summary>
         /// Called after a settings update replaced <c>RuntimeLogins</c>, so the host can rebuild its login planner and
         /// Antigravity probe. Null does nothing.
         /// </summary>
@@ -433,11 +438,21 @@ namespace Armada.Server.Routes
                 // 16. Who can approve with a token, who can read the master key, and executives no captain can run.
                 try
                 {
-                    results.AddRange(await new AccessChecks(_database, _settings, Containment).InspectAsync(ctx, req.Http.Token).ConfigureAwait(false));
+                    results.AddRange(await new AccessChecks(_database, _settings, Containment, ToolServers).InspectAsync(ctx, req.Http.Token).ConfigureAwait(false));
                 }
                 catch (Exception ex) when (!(ex is OperationCanceledException))
                 {
                     results.Add(new DoctorCheckResult { Name = DoctorCheckNames.ApprovalTokens, Status = DoctorCheckStatusEnum.Fail, Message = "Error checking who can approve: " + ex.Message });
+                }
+
+                // 17. Scratch workspaces near their limits.
+                try
+                {
+                    results.Add(await new ScratchStorageCheck(_database, _settings).InspectAsync(ctx, req.Http.Token).ConfigureAwait(false));
+                }
+                catch (Exception ex) when (!(ex is OperationCanceledException))
+                {
+                    results.Add(new DoctorCheckResult { Name = DoctorCheckNames.ScratchStorage, Status = DoctorCheckStatusEnum.Fail, Message = "Error checking scratch storage: " + ex.Message });
                 }
 
                 return results;

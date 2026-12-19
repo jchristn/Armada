@@ -220,6 +220,10 @@ namespace Armada.Core.Models
                 return new McpToolError(McpToolErrorCodeEnum.Conflict, hosted.Message, code ?? HostedModeRefusedException.ErrorCode);
             if (ex is OutboundUrlRefusedException outbound)
                 return new McpToolError(McpToolErrorCodeEnum.InvalidArgument, outbound.Message, code ?? OutboundUrlRefusedException.ErrorCode);
+            if (ex is StorageLimitExceededException storage)
+                return new McpToolError(McpToolErrorCodeEnum.Conflict, storage.Message, code ?? StorageLimitExceededException.ErrorCode);
+            if (ex is SecretContentRefusedException secret)
+                return new McpToolError(McpToolErrorCodeEnum.InvalidArgument, secret.Message, code ?? SecretContentRefusedException.ErrorCode);
             McpToolErrorCodeEnum category = McpToolErrorCodeEnum.Failed;
             if (ex is KeyNotFoundException) category = McpToolErrorCodeEnum.NotFound;
             else if (ex is ArgumentException) category = McpToolErrorCodeEnum.InvalidArgument;

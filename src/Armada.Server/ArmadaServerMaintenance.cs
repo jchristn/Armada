@@ -298,6 +298,14 @@ namespace Armada.Server
                         _Components.LogRotation.RotateAllInDirectory(captainLogDir);
                         _Components.LogRotation.RotateIfNeeded(Path.Combine(_Components.Settings.LogDirectory, "admiral.log"));
 
+                        // Scratch workspaces past their retention and the sizes of the open ones, then expired artifacts (AG-6.8, AG-6.9).
+                        try
+                        {
+                            await _Components.ScratchWorkspaces.SweepAsync(token: token).ConfigureAwait(false);
+                            await _Components.Artifacts.SweepExpiredAsync(token: token).ConfigureAwait(false);
+                        }
+                        catch (Exception storageEx) when (!(storageEx is OperationCanceledException)) { _Components.Logging.Warn(_Header + "scratch workspace and artifact sweep error: " + storageEx.Message); }
+
                         // Reading docks of conversations archived or idle past conversations.readingDockIdleMinutes (AG-3.13).
                         if (_Components.ReadingDocks != null)
                         {

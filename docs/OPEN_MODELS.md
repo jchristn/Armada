@@ -21,6 +21,7 @@ an open model really cannot do the work.
 - [Time budgets for slow local models (1.7.0)](#time-budgets-for-slow-local-models-170)
 - [Frontier logins next to open endpoints](#frontier-logins-next-to-open-endpoints)
 - [Ladder](#ladder)
+- [Small slices for a local model (2.0.0)](#small-slices-for-a-local-model-200)
 - [Judge strength](#judge-strength)
 - [Tiers, suggestions and ranking](#tiers-suggestions-and-ranking)
 - [The reference pipelines](#the-reference-pipelines)
@@ -196,6 +197,12 @@ request, answers a call to a tool that does not exist with the list of tools tha
 into the reply. A Judge or Architect whose report breaks the output contract gets one tool-less call to restate its own
 output in the right format before the stage is rerun, and captains can submit their result as typed JSON
 (`armada_submit_plan`, `armada_submit_verdict`, `armada_submit_result`) that is checked in the same call.
+
+## Small slices for a local model (2.0.0)
+
+Give the employee that runs on a local model an envelope (`armada employee envelope set Engineer --duty Build --tier Economy
+--files 3 --steps 12`). The planner then sends it only slices that fit, and larger ones to a stronger captain.
+[WORK_BREAKDOWN.md](WORK_BREAKDOWN.md) has a worked example.
 
 ## Judge strength
 

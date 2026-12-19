@@ -35,13 +35,21 @@ namespace Armada.Server.Mcp.Tools
                 + "Mission (one mission it runs; needs vesselId and instructions) and Voyage (a voyage on a pipeline; needs vesselId). A Mission or a Voyage is dispatched now and needs your Dispatch "
                 + "authority; without it the call is refused with AuthorityRequired, and you ask your manager or use request_authority. Question and Objective go to an employee that runs turns "
                 + "(the Manage duty, or an office). Returns the task (tsk_); when it ends, its result comes back to you as a note. Assignments nested deeper than the delegation depth are refused with GuardTripped. "
-                + "To reach an employee who is not your direct report, look it up in the directory (find_employees, get_agent_card) and consult it; work itself goes down the tree.",
+                + "To reach an employee who is not your direct report, look it up in the directory (find_employees, get_agent_card) and consult it; work itself goes down the tree. "
+                + "Fan-out: name several direct reports in employees (up to the fan-out width, 8 by default) to give each the same assignment, for example to ask three reviewers. "
+                + "join says when they are done together: All (default; every one completes), Any (the first that completes) or Quorum (quorum of them complete). "
+                + "When Any or the quorum is met, or the join can no longer be met, or timeLimitMinutes (default 1440) passes, the assignments still running are cancelled "
+                + "and every result comes back to you as one note. A fan-out returns the fan-out (tfo_) and its tasks. Every branch counts toward your lineage's guards.",
                 new
                 {
                     type = "object",
                     properties = new
                     {
-                        employee = new { type = "string", description = "Your direct report, by id (emp_ prefix) or name" },
+                        employee = new { type = "string", description = "Your direct report, by id (emp_ prefix) or name. Leave it out when employees names several" },
+                        employees = new { type = "array", items = new { type = "string" }, description = "Several direct reports, by id or name, for a fan-out: each gets the same assignment" },
+                        join = new { type = "string", @enum = Enum.GetNames<JoinPolicyEnum>(), description = "How a fan-out joins: All (default), Any, or Quorum" },
+                        quorum = new { type = "integer", description = "Assignments that must complete for a Quorum join, 1 to the number of employees" },
+                        timeLimitMinutes = new { type = "integer", description = "Minutes a fan-out waits for its join before it cancels what is still running; default 1440, at most 10080" },
                         kind = new { type = "string", @enum = Enum.GetNames<AgentTaskKindEnum>(), description = "What you assign" },
                         title = new { type = "string", description = "Short title. Defaults to the first line of the instructions" },
                         instructions = new { type = "string", description = "What to do or answer" },
@@ -49,12 +57,13 @@ namespace Armada.Server.Mcp.Tools
                         vesselId = new { type = "string", description = "Vessel (vsl_ prefix); required for a Mission or a Voyage" },
                         pipeline = new { type = "string", description = "Pipeline id (ppl_ prefix) or name for a Voyage; defaults to the vessel's" }
                     },
-                    required = new[] { "employee", "kind" }
+                    required = new[] { "kind" }
                 },
                 async args =>
                 {
                     AssignWorkRequest request = args.HasValue ? JsonSerializer.Deserialize<AssignWorkRequest>(args.Value, _JsonOptions) ?? new AssignWorkRequest() : new AssignWorkRequest();
                     AssignWorkResult result = await tasks.AssignAsync(McpToolHelpers.ResolveCallerContext(), request, McpToolHelpers.CallToken).ConfigureAwait(false);
+                    if (result.FanOut != null) return new AgentTaskFanOutDetail { FanOut = result.FanOut, Tasks = result.Tasks };
                     if (result.Task != null) return result.Task;
                     McpToolError error = result.Status switch
                     {

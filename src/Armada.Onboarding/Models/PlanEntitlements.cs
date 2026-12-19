@@ -46,6 +46,21 @@ namespace Armada.Onboarding.Models
         public int? RetentionDays { get; set; } = null;
 
         /// <summary>
+        /// Bytes of artifacts the tenant may store (AG-6.17), or null for unlimited.
+        /// </summary>
+        public long? MaxArtifactStorageBytes { get; set; } = null;
+
+        /// <summary>
+        /// Bytes the tenant's scratch workspaces may hold, or null for unlimited.
+        /// </summary>
+        public long? MaxScratchStorageBytes { get; set; } = null;
+
+        /// <summary>
+        /// Tool servers the tenant may register, or null for unlimited.
+        /// </summary>
+        public int? MaxToolServers { get; set; } = null;
+
+        /// <summary>
         /// Copy these limits.
         /// </summary>
         /// <returns>A new instance.</returns>
@@ -60,7 +75,10 @@ namespace Armada.Onboarding.Models
                 MaxEmployees = MaxEmployees,
                 MaxExecutives = MaxExecutives,
                 MaxConcurrentMissions = MaxConcurrentMissions,
-                RetentionDays = RetentionDays
+                RetentionDays = RetentionDays,
+                MaxArtifactStorageBytes = MaxArtifactStorageBytes,
+                MaxScratchStorageBytes = MaxScratchStorageBytes,
+                MaxToolServers = MaxToolServers
             };
         }
     }

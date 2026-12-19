@@ -13,6 +13,7 @@ from ..wire import camel_names, utc_text
 if TYPE_CHECKING:
     from ..models.gate_measure import GateMeasure
     from ..models.gate_pipeline_result import GatePipelineResult
+    from ..models.gate_workspace_result import GateWorkspaceResult
 
 
 T = TypeVar("T", bound="GateReport")
@@ -22,6 +23,7 @@ _WIRE_NAMES = camel_names(
     "FinishedUtc",
     "Packs",
     "Pipelines",
+    "Workspaces",
     "Measures",
     "Passed",
     "Id",
@@ -38,6 +40,7 @@ class GateReport:
         finished_utc (datetime.datetime):
         packs (list[str]):
         pipelines (list[GatePipelineResult]):
+        workspaces (list[GateWorkspaceResult]):
         measures (list[GateMeasure]):
         passed (bool):
         id (None | str | Unset):
@@ -49,6 +52,7 @@ class GateReport:
     finished_utc: datetime.datetime
     packs: list[str]
     pipelines: list[GatePipelineResult]
+    workspaces: list[GateWorkspaceResult]
     measures: list[GateMeasure]
     passed: bool
     id: None | str | Unset = UNSET
@@ -67,6 +71,11 @@ class GateReport:
         for pipelines_item_data in self.pipelines:
             pipelines_item = pipelines_item_data.to_dict()
             pipelines.append(pipelines_item)
+
+        workspaces = []
+        for workspaces_item_data in self.workspaces:
+            workspaces_item = workspaces_item_data.to_dict()
+            workspaces.append(workspaces_item)
 
         measures = []
         for measures_item_data in self.measures:
@@ -103,6 +112,7 @@ class GateReport:
                 "FinishedUtc": finished_utc,
                 "Packs": packs,
                 "Pipelines": pipelines,
+                "Workspaces": workspaces,
                 "Measures": measures,
                 "Passed": passed,
             }
@@ -120,6 +130,7 @@ class GateReport:
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.gate_measure import GateMeasure  # noqa: PLC0415
         from ..models.gate_pipeline_result import GatePipelineResult  # noqa: PLC0415
+        from ..models.gate_workspace_result import GateWorkspaceResult  # noqa: PLC0415
 
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
         started_utc = datetime.datetime.fromisoformat(d.pop("StartedUtc"))
@@ -134,6 +145,13 @@ class GateReport:
             pipelines_item = GatePipelineResult.from_dict(pipelines_item_data)
 
             pipelines.append(pipelines_item)
+
+        workspaces = []
+        _workspaces = d.pop("Workspaces")
+        for workspaces_item_data in _workspaces:
+            workspaces_item = GateWorkspaceResult.from_dict(workspaces_item_data)
+
+            workspaces.append(workspaces_item)
 
         measures = []
         _measures = d.pop("Measures")
@@ -184,6 +202,7 @@ class GateReport:
             finished_utc=finished_utc,
             packs=packs,
             pipelines=pipelines,
+            workspaces=workspaces,
             measures=measures,
             passed=passed,
             id=id,

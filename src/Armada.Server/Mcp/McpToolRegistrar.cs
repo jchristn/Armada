@@ -107,6 +107,11 @@ namespace Armada.Server.Mcp
         /// <param name="trials">Trials, shadow runs and evaluation sets; null builds one over the database.</param>
         /// <param name="peers">Optional peer service, for remove_peer.</param>
         /// <param name="remoteEmployees">Optional remote employee service, for add_remote_employee and refresh_remote_agent_card.</param>
+        /// <param name="assignments">Assignment explainer; null builds one over the database.</param>
+        /// <param name="artifacts">Artifact service; without it the artifact tools answer Unavailable.</param>
+        /// <param name="scratchWorkspaces">Scratch workspaces; without it clean_scratch_workspace answers Unavailable.</param>
+        /// <param name="toolServers">Tool server acts, or null: those tools then answer unavailable.</param>
+        /// <param name="scaffolds">New repositories (AG-6.16). Null creates one from the settings.</param>
         public static void RegisterAll(
             RegisterToolDelegate register,
             DatabaseDriver database,
@@ -166,7 +171,12 @@ namespace Armada.Server.Mcp
             RetuneService? retunes = null,
             TrialService? trials = null,
             Armada.Core.Services.Peers.PeerService? peers = null,
-            Armada.Core.Services.Remote.RemoteEmployeeService? remoteEmployees = null)
+            Armada.Core.Services.Remote.RemoteEmployeeService? remoteEmployees = null,
+            Armada.Core.Services.Routing.AssignmentExplainer? assignments = null,
+            ArtifactService? artifacts = null,
+            ScratchWorkspaceService? scratchWorkspaces = null,
+            Armada.Server.ToolServers.ToolServerAccess? toolServers = null,
+            Armada.Core.Services.Scaffolding.VesselScaffoldService? scaffolds = null)
         {
             if (register == null) throw new ArgumentNullException(nameof(register));
             register = McpUntrustedOutput.Decorate(MapToolExceptions(MarkExperimental(register)));
@@ -184,10 +194,11 @@ namespace Armada.Server.Mcp
             treeOperations ??= new TreeOperationService(database, employees, settings);
             trials ??= new TrialService(database, employees, settings ?? new ArmadaSettings());
             retunes ??= new RetuneService(database, employees, settings ?? new ArmadaSettings()) { Trials = trials };
-            McpEnumerateTools.Register(register, database, mergeQueue, logging != null ? new InboxService(database, logging, settings) : null, cliPermissionService, blackBox, missionService == null || settings == null ? null : new CaptainSelectionAccessService(database, missionService, settings), runtimeLogins, employees, freezes, lineages, agentAudit, askThreads, agentTasks, trials, employeeTemplates, hiring);
+            McpEnumerateTools.Register(register, database, mergeQueue, logging != null ? new InboxService(database, logging, settings) : null, cliPermissionService, blackBox, missionService == null || settings == null ? null : new CaptainSelectionAccessService(database, missionService, settings), runtimeLogins, employees, freezes, lineages, agentAudit, askThreads, agentTasks, trials, employeeTemplates, hiring, artifacts, scratchWorkspaces);
             McpEmployeeTools.Register(register, employees, treeOperations);
             McpHiringTools.Register(register, hiring);
             McpOrganizationChangeTools.Register(register, treeOperations, retunes, trials);
+            McpPlanFitTools.Register(register, (missionService as MissionService)?.PlanFit ?? new PlanFitService(database, (settings ?? new ArmadaSettings()).Concurrency.MaxHierarchyDepth));
             if (freezes == null || lineages == null)
             {
                 freezes ??= new FreezeService(database, logging ?? new SyslogLogging.LoggingModule(), guardContext);
@@ -195,6 +206,7 @@ namespace Armada.Server.Mcp
             }
             McpAgentTaskTools.Register(register, agentTasks);
             McpAgentTaskTools.RegisterExposure(register, new EmployeeExposureService(database));
+            McpVesselScaffoldTools.Register(register, scaffolds ?? new Armada.Core.Services.Scaffolding.VesselScaffoldService(database, settings ?? new ArmadaSettings(), new Armada.Core.Services.Authority.AuthorityService(database), vesselService ?? new VesselService(database), logging ?? new SyslogLogging.LoggingModule()));
             McpFreezeTools.Register(register, freezes);
             McpDirectoryTools.Register(register, new EmployeeDirectoryService(database), new AgentCardService(database, settings), new SkillService(database), new TeamConnectionService(database));
             McpRemoteTools.Register(register, peers, remoteEmployees);
@@ -204,6 +216,7 @@ namespace Armada.Server.Mcp
                 manifests ?? new Armada.Core.Services.Organization.OrganizationManifestService(database, employees, authorityGrants, new Armada.Core.Services.Authority.AuthorityService(database), treeOperations),
                 advice ?? Armada.Core.Services.Organization.SpanLimitAdvice.Registered(Armada.Core.Services.Organization.AgentCardLintAdvice.Registered(new Armada.Core.Services.Organization.OrganizationAdviceService(database), new AgentCardService(database, settings)), settings ?? new ArmadaSettings()),
                 new Armada.Core.Services.Organization.StageResolutionPreviewService(database));
+            McpRoutingTools.Register(register, assignments ?? new Armada.Core.Services.Routing.AssignmentExplainer(database), new Armada.Core.Services.Routing.PipelineComposer(database), new Armada.Core.Services.Routing.PipelineSuggester(database));
             McpFleetTools.Register(register, database);
             McpVesselTools.Register(register, database, dockService, vesselService, settings, admiral, blackBoxCapture, blackBoxHooks);
             if (vesselImportService != null) McpVesselImportTools.Register(register, vesselImportService, fleetCategorizationService);
@@ -212,6 +225,7 @@ namespace Armada.Server.Mcp
             McpMissionTools.Register(register, database, admiral, settings, git, landingService, missionService, blackBoxCapture, blackBoxHooks);
             McpCaptainTools.Register(register, database, admiral, settings, onStopCaptain, agentLifecycle, captainToolService);
             McpRuntimeLoginTools.Register(register, runtimeLogins);
+            McpToolServerTools.Register(register, toolServers);
             McpSignalTools.Register(register, database);
             McpEventTools.Register(register, database, emitEvent);
             McpPapercutTools.Register(register, database);
@@ -242,6 +256,7 @@ namespace Armada.Server.Mcp
             McpMissionReviewTools.Register(register, database, missionService);
             McpStageOutcomeTools.Register(register, stageOutcomes);
             McpHandoffArtifactTools.Register(register, new HandoffArtifactAccessService(database));
+            McpArtifactTools.Register(register, artifacts, scratchWorkspaces);
             McpStageSubmissionTools.Register(register, logging != null ? new StageSubmissionAccessService(database, logging, settings?.Concurrency.MaxHierarchyDepth ?? Armada.Core.Constants.DefaultMaxHierarchyDepth) : null);
             McpModelProbeTools.Register(register, modelProbes);
             McpModelProfileTools.Register(register, modelProfiles);
@@ -311,6 +326,7 @@ namespace Armada.Server.Mcp
             RegisterCatalogGroup("Armada MCP / Missions", register => McpMissionTools.Register(register, database, admiral, settings, git, landingService));
             RegisterCatalogGroup("Armada MCP / Captains", register => McpCaptainTools.Register(register, database, admiral, settings, onStopCaptain, agentLifecycle));
             RegisterCatalogGroup("Armada MCP / Runtime Logins", register => McpRuntimeLoginTools.Register(register, null));
+            RegisterCatalogGroup("Armada MCP / Tool Servers", register => McpToolServerTools.Register(register, null));
             RegisterCatalogGroup("Armada MCP / Signals", register => McpSignalTools.Register(register, database));
             RegisterCatalogGroup("Armada MCP / Events", register => McpEventTools.Register(register, database));
             RegisterCatalogGroup("Armada MCP / Papercuts", register => McpPapercutTools.Register(register, database));
@@ -333,6 +349,7 @@ namespace Armada.Server.Mcp
                 EmployeeService catalogEmployees = new EmployeeService(database, new OrganizationTreeService(database));
                 TrialService catalogTrials = new TrialService(database, catalogEmployees, settings ?? new ArmadaSettings());
                 McpOrganizationChangeTools.Register(register, new TreeOperationService(database, catalogEmployees, settings), new RetuneService(database, catalogEmployees, settings ?? new ArmadaSettings()) { Trials = catalogTrials }, catalogTrials);
+                McpPlanFitTools.Register(register, new PlanFitService(database, (settings ?? new ArmadaSettings()).Concurrency.MaxHierarchyDepth));
             });
             RegisterCatalogGroup("Armada MCP / Employees", register =>
             {
@@ -361,6 +378,7 @@ namespace Armada.Server.Mcp
             RegisterCatalogGroup("Armada MCP / Review Gates", register => McpMissionReviewTools.Register(register, database, null));
             RegisterCatalogGroup("Armada MCP / Stage Outcomes", register => McpStageOutcomeTools.Register(register, null));
             RegisterCatalogGroup("Armada MCP / Handoff Artifacts", register => McpHandoffArtifactTools.Register(register, null));
+            RegisterCatalogGroup("Armada MCP / Artifacts", register => McpArtifactTools.Register(register, null, null));
             RegisterCatalogGroup("Armada MCP / Stage Submissions", register => McpStageSubmissionTools.Register(register, null));
             RegisterCatalogGroup("Armada MCP / Evaluate", register => McpModelProbeTools.Register(register, null));
             RegisterCatalogGroup("Armada MCP / Model Profiles", register => McpModelProfileTools.Register(register, null));

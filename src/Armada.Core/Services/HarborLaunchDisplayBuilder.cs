@@ -40,7 +40,8 @@ namespace Armada.Core.Services
                 Stage = Blank(mission.EmployeeName),
                 EmployeeName = Blank(mission.EmployeeName),
                 Duty = DutyResolver.OfOrBuild(mission).ToString(),
-                BranchName = Blank(branchName) ?? Blank(mission.BranchName)
+                BranchName = Blank(branchName) ?? Blank(mission.BranchName),
+                WorkspaceKind = mission.WorkspaceKind.ToString()
             };
 
             if (display.VoyageId != null && voyageMissions != null && voyageMissions.Count > 0)

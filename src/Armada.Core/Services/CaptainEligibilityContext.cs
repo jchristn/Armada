@@ -36,6 +36,12 @@ namespace Armada.Core.Services
         public JudgeStrengthPolicyEnum JudgePolicy { get; set; } = JudgeStrengthPolicyEnum.Off;
         public CaptainTierEnum? JudgeRequiredTier { get; set; } = null;
         public HashSet<string> SameFamilyAsAuthors { get; } = new HashSet<string>(StringComparer.Ordinal);
+
+        /// <summary>
+        /// Captains on the login or the model of a captain that authored the work a verifier reviews (AG-6.4). A verifier off
+        /// this set is preferred when one is free.
+        /// </summary>
+        public HashSet<string> SharesLoginOrModelWithAuthors { get; } = new HashSet<string>(StringComparer.Ordinal);
         public Dictionary<string, EmployeeOutcomeScore> OutcomeScores { get; } = new Dictionary<string, EmployeeOutcomeScore>(StringComparer.Ordinal);
 
         /// <summary>

@@ -56,6 +56,7 @@ namespace Armada.Server.Routes
             if (UniqueConstraintViolation.Translate(ex) != null) return 409;
             if (ex is VesselCheckoutUnavailableException) return 409;
             if (ex is HostedModeRefusedException) return 409;
+            if (ex is StorageLimitExceededException) return 409;
             if (ex is FrozenException || ex is GuardTrippedException || ex is OrganizationRefusedException) return 409;
             if (ex is KeyNotFoundException) return 404;
             if (ex is ArgumentException) return 400;
@@ -107,6 +108,16 @@ namespace Armada.Server.Routes
                 req.Http.Response.StatusCode = 409;
                 return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = tenantLimit.Message, Data = TenantLimitErrorDetail.FromException(tenantLimit) };
             }
+            if (ex is StorageLimitExceededException storage)
+            {
+                req.Http.Response.StatusCode = 409;
+                return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = storage.Message, Data = StorageLimitErrorDetail.FromException(storage) };
+            }
+            if (ex is SecretContentRefusedException secret)
+            {
+                req.Http.Response.StatusCode = 400;
+                return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = secret.Message, Data = SecretContentErrorDetail.FromException(secret) };
+            }
             if (ex is HostedModeRefusedException hosted)
             {
                 req.Http.Response.StatusCode = 409;
@@ -116,6 +127,11 @@ namespace Armada.Server.Routes
             {
                 req.Http.Response.StatusCode = 400;
                 return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = manifest.Message, Data = new ManifestErrorDetail { Errors = manifest.Errors } };
+            }
+            if (ex is PlanDoesNotFitException plan)
+            {
+                req.Http.Response.StatusCode = 400;
+                return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = plan.Message, Data = new PlanFitErrorDetail { Report = plan.Report } };
             }
             int statusCode = StatusCodeFor(ex, invalidOperationStatusCode);
             req.Http.Response.StatusCode = statusCode;

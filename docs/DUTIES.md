@@ -22,9 +22,11 @@ Every duty is one value of `DutyEnum` (`src/Armada.Core/Enums/DutyEnum.cs`) and 
 | `Record` | Recorder | Anything. It has no contract | | Planning |
 | `Manage` | none | Runs as turns, not stages | | |
 | `Converse` | none | Runs as turns, not stages | | |
+| `Research` | none | A report | Summary, Report, Sources, Confidence | Work |
+| `Triage` | none | A triage decision | Classification, Priority, Routing | Work |
 
-A plan is submitted with `armada_submit_plan`, a result with `armada_submit_result` and a verdict with
-`armada_submit_verdict`. Stages of every duty but `Plan`, `Judge` and `Record` end with the line
+A plan is submitted with `armada_submit_plan`, a result with `armada_submit_result`, a verdict with
+`armada_submit_verdict`, a report with `armada_submit_report` and a triage decision with `armada_submit_triage`. Stages of every duty but `Plan`, `Judge` and `Record` end with the line
 `[ARMADA:RESULT] COMPLETE`.
 
 `Manage` and `Converse` (2.0.0) are not kinds of stage. An employee that holds one runs turns of its own: a manager's
@@ -54,6 +56,58 @@ A captain on the API endpoint runtime is shown only the tools of its duty. All d
 The list limits what the captain sees. It grants and refuses nothing: a tool that the mission's token permits can be
 called whether or not it is on the list.
 
+## Duties without code
+
+`Research` and `Triage` (2.0.0) deliver no change to a repository. No built-in employee holds them: give the duty to an
+employee of yours, with a prompt template that says what it looks into or which items it sorts.
+
+| Submit tool | Field | Rule |
+|---|---|---|
+| `armada_submit_report` | `summary` | Required |
+| | `body` or `bodyArtifactId` | One is required: the full report as markdown, or the artifact (`atf_`) that holds it. A body is at most 200,000 characters |
+| | `sources` | At least one, at most 100, each with a `title` and an http or https `url` |
+| | `confidence` | `high`, `medium` or `low`. `confidenceReason` is optional |
+| `armada_submit_triage` | `classification`, `summary` | Required |
+| | `priority` | `urgent`, `high`, `normal` or `low` |
+| | `duplicates` | Earlier items it repeats, each with a `reference`; may be empty |
+| | `routing` | A `decision` (`route`, `close`, `escalate` or `defer`) with a `reason`; `route` needs a `target` |
+
+A wrong submission comes back in the same call with every error. Without the tool, the stage writes the sections of the
+table above. What either duty delivers repeats text from outside, so the next stage gets it marked as
+[untrusted content](UNTRUSTED_CONTENT.md).
+
+The duties may run in other workspaces than a dock (`Research`: scratch, none or dock; `Triage`: none or scratch). Until
+missions are admitted there, they run in a dock like every other stage.
+
+## Schemas and checks of an employee
+
+An employee can declare what it takes and what it delivers, with `POST` or `PUT /api/v1/employees`, the MCP tools
+`create_employee` and `update_employee`, or the SDKs. A change is a `Duties` change when an executive
+[retunes](RETUNING.md) it.
+
+| Field | Meaning |
+|---|---|
+| `InputSchema` | A JSON Schema. The instructions of a question or a mission that another employee assigns with `assign_work` must be JSON that matches it. Work that a person or a pipeline gives is not checked |
+| `ResultSchema` | A JSON Schema of the arguments of its submit tool |
+| `OutputChecks` | Up to 8 checks of a finished stage |
+
+Schemas use these keywords: `type`, `properties`, `required`, `additionalProperties` (true or false), `items`, `enum`,
+`minLength`, `maxLength`, `minItems`, `maxItems`, `minimum`, `maximum` and `pattern`, plus notes such as `title` and
+`description`. Any other keyword, `$ref` included, is refused when you save the employee, because ignoring it would let a
+wrong result through. A schema is at most 65,536 characters. An empty string removes a schema, and an empty list removes
+the checks.
+
+| Check | Fails when |
+|---|---|
+| `SchemaValid` | No structured result was submitted, or it does not match `ResultSchema` |
+| `ArtifactPresent` | The result names no artifact (`atf_`), or one that does not exist |
+| `LinksResolve` | There is no link, or one of the first 50 does not answer within 15 seconds or answers an error. Only a link the tenant's outbound address policy allows is asked. 401, 403 and 429 count as an answer. On a hosted Admiral a Harbor of the tenant asks the links |
+| `LengthWithin` | The report's body, or the output, is longer than `Limit` characters |
+
+No check needs a repository. A submission that does not match `ResultSchema` is refused in the submit call. When a finished
+stage fails a check, the stage runs once more with the errors quoted (`MaxOutputRepairAttempts`), and then fails with
+`InvalidOutput`. A stage with a review gate is not run again: its review shows what failed.
+
 ## Where duties are used
 
 - An employee holds `Duties`, at least one. See [EMPLOYEES.md](EMPLOYEES.md).
@@ -65,22 +119,22 @@ A mission without an employee counts as `Build`. A name that is no built-in name
 
 ## Adding a duty
 
-Most code reads the catalog row and needs no change. The steps below use a duty `Triage` held by a new built-in employee
-called Dispatcher.
+Most code reads the catalog row and needs no change. The steps below use a duty `Translate` held by a new built-in employee
+called Translator.
 
-1. Add `Triage` at the end of `DutyEnum`, with a `<summary>`. The database, the API and the SDKs store and send the name, so
+1. Add `Translate` at the end of `DutyEnum`, with a `<summary>`. The database, the API and the SDKs store and send the name, so
    it cannot be renamed after a release.
 
 2. Add its row at the end of `_Rows` in `DutyCatalog`. The rows have the order of the enum:
 
    ```csharp
-   new DutyDefinition(DutyEnum.Triage)
+   new DutyDefinition(DutyEnum.Translate)
    {
-       BuiltInEmployeeName = "Dispatcher",
-       PromptTemplateName = "employee.dispatcher",
-       FallbackPrompt = "You are an Armada dispatcher agent. Decide who takes the request.",
+       BuiltInEmployeeName = "Translator",
+       PromptTemplateName = "employee.translator",
+       FallbackPrompt = "You are an Armada translator agent. Translate the texts the mission names.",
        OutputContract = StageSubmissionKindEnum.Result,
-       RequiredSections = Sections("Decision", "Reason"),
+       RequiredSections = Sections("Languages", "Open Questions"),
        ToolScope = Tools(StageSubmissionKindEnum.Result)
    }
    ```
@@ -89,8 +143,8 @@ called Dispatcher.
    workspace. A duty that no built-in employee holds leaves out the first two, and then the template follows the employee's
    name.
 
-3. Add the built-in employee. Put `new BuiltInEmployee(DutyEnum.Triage, "...")` in `EmployeeSeedService.Staff`, and add an
-   `employee.dispatcher` entry to `BuildEmbeddedDefaults` in `PromptTemplateService`, with `Category = "employee"`. Every
+3. Add the built-in employee. Put `new BuiltInEmployee(DutyEnum.Translate, "...")` in `EmployeeSeedService.Staff`, and add an
+   `employee.translator` entry to `BuildEmbeddedDefaults` in `PromptTemplateService`, with `Category = "employee"`. Every
    tenant gets the employee at the next start, and battery tasks may name it. Skip this step for a duty that no built-in
    employee holds.
 
@@ -99,7 +153,7 @@ called Dispatcher.
    each of the three SHA-256 values. Run the suite (step 7). It stops at the first value that differs and prints the text
    and its hash. Read the text, copy the hash once the text is right, and run it again for the next one.
 
-   Do not add the name to `LegacyPersonaDuties.DutyFor`. The upgrade uses that list, and a 1.x persona called Dispatcher
+   Do not add the name to `LegacyPersonaDuties.DutyFor`. The upgrade uses that list, and a 1.x persona called Translator
    would get the duty.
 
 5. Add the duty to the lists that are written by hand. The suite names each one that lacks it: the `Duty` type of the
@@ -141,6 +195,6 @@ called Dispatcher.
 `Services.SourceGuards` (`no_behavior_keyed_on_employee_name`) covers the opposite mistake. It fails when code compares an
 employee's name with a built-in name. Ask `DutyResolver` for the duty and read its row.
 
-A duty that delivers something other than a plan, a verdict or a result needs more: a `StageSubmissionKindEnum` value, a
+A duty that delivers something other than a plan, a verdict, a result, a report or a triage decision needs more: a `StageSubmissionKindEnum` value, a
 submit tool in `StageSubmissionTools`, its validation, and a case in both `StageOutputContract.For` and
 `StageOutputContract.RoleSummary`.

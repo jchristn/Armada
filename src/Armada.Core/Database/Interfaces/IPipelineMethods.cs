@@ -36,6 +36,17 @@ namespace Armada.Core.Database.Interfaces
         Task<Pipeline> UpdateAsync(Pipeline pipeline, CancellationToken token = default);
 
         /// <summary>
+        /// Give a composed pipeline to the one voyage it runs (AG-6.6), in one conditional update: of two dispatches at once, one
+        /// gets it.
+        /// </summary>
+        /// <param name="id">Pipeline identifier.</param>
+        /// <param name="voyageId">Voyage that runs it.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when this voyage got it; false when another voyage has it, or it is not composed.</returns>
+        /// <exception cref="System.ArgumentNullException">Thrown when id or voyageId is null or empty.</exception>
+        Task<bool> ClaimComposedAsync(string id, string voyageId, CancellationToken token = default);
+
+        /// <summary>
         /// Delete a pipeline and its stages by identifier.
         /// </summary>
         Task DeleteAsync(string id, CancellationToken token = default);

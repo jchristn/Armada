@@ -29,7 +29,11 @@ namespace Armada.Core.Services.Untrusted
             new UntrustedEntryPoint("ask.work_report", "Armada.Core/Services/Ask/AskWorkOutcomeFormatter.cs", UntrustedSourceEnum.CommandOutput, "The output of a failed check in a mission's failure reason."),
             new UntrustedEntryPoint("mcp.results", "Armada.Server/Mcp/McpUntrustedOutput.cs", UntrustedSourceEnum.GitHubIssue, "Imported backlog items, check and merge test output, failure reasons and black box evidence that a tool answers with."),
             new UntrustedEntryPoint("mcp.mission_log", "Armada.Server/Mcp/Tools/McpMissionTools.cs", UntrustedSourceEnum.CaptainLog, "A mission's session log."),
+            new UntrustedEntryPoint("mcp.artifact", "Armada.Server/Mcp/McpUntrustedOutput.cs", UntrustedSourceEnum.Artifact, "The text of an artifact a run or a person stored."),
+            new UntrustedEntryPoint("mission.artifacts", "Armada.Core/Services/ArtifactBrief.cs", UntrustedSourceEnum.Artifact, "The names of the artifacts handed to a mission, which the run or person that stored each one chose."),
             new UntrustedEntryPoint("mcp.captain_log", "Armada.Server/Mcp/Tools/McpCaptainTools.cs", UntrustedSourceEnum.CaptainLog, "A captain's current log."),
+            new UntrustedEntryPoint("mission.handoff", "Armada.Core/Services/HandoffRenderer.cs", UntrustedSourceEnum.ResearchResult, "The result of an earlier Research or Triage stage, which repeats what it read outside."),
+            new UntrustedEntryPoint("a2a.request_files", "Armada.Server/A2A/A2AFileParts.cs", UntrustedSourceEnum.Artifact, "The names of the files and the links that came with an A2A request."),
             new UntrustedEntryPoint("remote.result", "Armada.Core/Services/Remote/RemoteResultText.cs", UntrustedSourceEnum.RemoteEmployee, "What a remote employee's agent answers: the text and data of a task's result, which become a stage's output or a task's result.")
         };
 

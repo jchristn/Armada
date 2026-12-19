@@ -139,6 +139,11 @@ namespace Armada.Runtimes
         public string? McpUrl { get; set; } = null;
 
         /// <summary>
+        /// Tool servers of this run (AG-6.10), written into its MCP configuration beside Armada's entry.
+        /// </summary>
+        public List<Armada.Core.Models.ToolServerLaunchEntry> ToolServers { get; set; } = new List<Armada.Core.Models.ToolServerLaunchEntry>();
+
+        /// <summary>
         /// Host placed in the Armada MCP URLs written for a launch. The Admiral's MCP listener
         /// only answers requests whose Host matches the name it was bound with, so the caller sets this from
         /// <see cref="Armada.Core.Services.ArmadaMcpConfigBuilder.ClientHostFor"/> of the configured REST hostname.
@@ -308,7 +313,8 @@ namespace Armada.Runtimes
                     ScopedConfigDirectory = scopedConfigDirectory,
                     WorkingDirectory = workingDirectory,
                     SessionToken = McpSessionToken ?? String.Empty,
-                    LoginConfigDirectory = loginPlan.ConfigDirectory
+                    LoginConfigDirectory = loginPlan.ConfigDirectory,
+                    ToolServers = ToolServers
                 };
                 if (Uri.TryCreate(McpUrl, UriKind.Absolute, out Uri? mcpUri))
                 {

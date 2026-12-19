@@ -45,6 +45,9 @@ namespace Armada.Core.Services
             decision.EvaluatedUtc = snapshot.EvaluatedUtc; decision.PrimaryReasonCode = AdmittedReason(snapshot, mission, admitted);
             decision.CandidateCount = snapshot.Evaluation.Candidates.Count;
             ExplainRouting(decision, snapshot);
+            decision.Chooser = Armada.Core.Services.Routing.RoutingChoice.Of(mission, snapshot.Routing);
+            string? chosenCaptainId = decision.SelectedCaptainId ?? snapshot.ActualCaptainId ?? snapshot.Evaluation.SelectedCaptainId;
+            if (chosenCaptainId != null && snapshot.Captains.TryGetValue(chosenCaptainId, out Captain? chosenCaptain)) decision.SelectedTier = CaptainTierSelector.EffectiveTier(chosenCaptain);
             decision.NextReconsiderUtc = snapshot.Evaluation.SelectedCaptainId == null ? snapshot.Evaluation.Candidates.FirstOrDefault()?.NextReconsiderUtc : null;
             if (snapshot.Recovery != null)
                 records.Events.Add(new CaptainSelectionExecutionEvent { TenantId = mission.TenantId!, UserId = mission.UserId, DecisionId = decision.Id,

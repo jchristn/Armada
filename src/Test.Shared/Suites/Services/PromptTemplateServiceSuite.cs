@@ -713,7 +713,7 @@ namespace Test.Shared.Suites.Services
                     }
                     string architect = service.GetEmbeddedDefault("employee.architect")!;
                     AssertFalse(architect.Contains("contractVersion", StringComparison.Ordinal), "the plan format lives in the output contract");
-                    AssertContains("\"contractVersion\": 4", StageOutputContract.For(DutyEnum.Plan));
+                    AssertContains("\"contractVersion\": 5", StageOutputContract.For(DutyEnum.Plan));
                     AssertContains("ownedPaths", architect);
                     AssertContains("{MaxParallelMissionsPerVoyage}", architect);
                     AssertFalse(architect.Contains("dependsOn"), "the v4 architect names parent, not dependsOn");

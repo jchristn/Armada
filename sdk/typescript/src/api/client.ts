@@ -1,17 +1,23 @@
 import type { A2ASigningKey, AgentTask, AgentTaskDetail, AgentTaskQuery, EmployeeTemplate, EmployeeTemplateImportRequest, EmployeeTemplateLibraryEntry, EmployeeTemplateQuery, EmployeeTemplateRequest, Freeze, FreezeDetail, FreezePreview, FreezeQuery, FreezeRequest, HirePreview, HireRequest, HireRequestAnswer, HireRequestQuery, HireRequestRecord, HireResult, Lineage, LineageDetail, LineageQuery } from '../types/models.ts';
 import type { AgentAct, AgentActQuery, AuthorityGrantRequest, AuthorityItem, AuthorityItemQuery, AuthorityPreview, AuthorityPreviewRequest, ExecutiveCreateRequest, ExecutivePreview, ExecutiveTemplateList } from '../types/models.ts';
 import type { AccountNotice, EnrollRequest } from '../types/models.ts';
+import type { EmployeeToolGrant, EmployeeToolGrants, ToolServer, ToolServerProbeResult, ToolServerRequest } from '../types/models.ts';
 import type { OutboundAllowedNetworks, RevealScope, RevealedSecret, Secret, SecretKind, SecretWriteRequest } from '../types/models.ts';
 import type { A2AMessageRequest, A2APeer, A2APeerQuery, A2APeerRegistration, A2APeerRequest, EmployeeTool, EmployeeToolRequest, EmployeeToolWithdrawal, RemoteAnnouncement, RemoteAnnouncementResult, RemoteEmployee, RemoteEmployeeRequest, RemoteHireRequest, A2AStreamUpdate } from '../types/models.ts';
 import type { AgentCardDetail, AgentCardLint, AgentCardOverrides, DirectoryEntry, DirectorySearchQuery, EmployeeSkills, TeamConnection, TeamConnectionQuery, TeamConnectionRequest } from '../types/models.ts';
+import type { MissionAssignmentExplanation, PipelineComposeRequest, PipelineComposition, PipelineSuggestions, PipelineSuggestRequest } from '../types/models.ts';
 import type { ManifestApply, ManifestApplyQuery, ManifestApplyRequest, ManifestExport, ManifestPlan, OrganizationAdvice, OrganizationAdviceQuery, StageResolutionPreview, StageResolutionPreviewRequest } from '../types/models.ts';
-import type { EmployeeLocks, EvaluationSetApproval, MovePreview, MoveRequest, RetirePreview, RetireRequest, RetunePreview, RetuneRequest, RetuneResult, RetuneTrial, TreeOperationResult, TrialQuery, TrialStartRequest } from '../types/models.ts';
+import type { EmployeeEnvelopeRequest, EmployeeEnvelopeView, EmployeeLocks, EvaluationSetApproval, MovePreview, MoveRequest, PlanFitPreviewRequest, PlanFitReport, RetirePreview, RetireRequest, RetunePreview, RetuneRequest, RetuneResult, RetuneTrial, SliceTargetRequest, TreeOperationResult, TrialQuery, TrialStartRequest } from '../types/models.ts';
 import type { CaptainStageSpeed, FirstResponseObservation, MissionAttemptHistory, StageSpeedReport, StageSubmission } from '../types/models.ts';
 import type { UsageSelectionRecovery, UsageSelectionRecoveryRequest, CaptainSelectionSummary, CaptainSelectionDecisionView, CaptainSelectionDecisionDetail, CaptainSelectionCandidateView, CaptainSelectionPreview, CaptainSelectionHistoryQuery } from '../types/models.ts';
 import type { RuntimeLogin, RuntimeLoginRequest, RuntimeLoginQuery, RuntimeLoginDiscoveryResult, RuntimeLoginAdoptRequest, RuntimeLoginSignIn, RuntimeLoginUsage, RuntimeLoginDeleteOptions, RuntimeLoginDeleteResult, RuntimeLoginImportRequest, RuntimeLoginApiKeyResult, RuntimeLoginDrainResult, RuntimeLoginTerminalResult, RuntimeLoginOverview, AdmiralRuntimeInventory, CaptainTargetPreviewRequest } from '../types/models.ts';
 import type { Employee, EmployeeChangeNote, EmployeeCreateRequest, EmployeeDuties, EmployeePriorityPreview, EmployeePriorityPreviewRequest, EmployeeQuery, EmployeeRevision, EmployeeRevisionQuery, EmployeeUpdateRequest, OrganizationTreeNode } from '../types/models.ts';
 import type { BatteryRun, GateReport, ReliabilitySummary, ReliabilitySummaryQuery } from '../types/reliability.ts';
 import type {
+  Artifact,
+  ArtifactAttachmentKind,
+  ArtifactUploadOptions,
+  ScratchWorkspace,
   PageParams,
   ScopeEnum,
   UsageCaptureReceipt,
@@ -44,6 +50,9 @@ import type {
   Fleet,
   FleetDetailResponse,
   Vessel,
+  VesselScaffoldPreview,
+  VesselScaffoldRequest,
+  VesselScaffoldResult,
   Captain,
   CaptainToolAccessResult,
   CaptainToolsQuery,
@@ -1225,6 +1234,80 @@ export const getCredentialApprovals = (id: string) => get<LentApprovals>(`/api/v
 /** Replace the kinds of approval lent to a token of one's own. */
 export const updateCredentialApprovals = (id: string, approvals: LentApprovalRequest[]) => put<LentApprovals>(`/api/v1/credentials/${encodeURIComponent(id)}/approvals`, { Approvals: approvals });
 
+// ==================== Artifacts (2.0.0) ====================
+/** Filters of the artifact lists. */
+export type ArtifactListParams = PageParams & { missionId?: string };
+/** One page of artifacts, newest first, without their bytes. */
+export const enumerateArtifacts = (params?: ArtifactListParams) =>
+  post<EnumerationResult<Artifact>>('/api/v1/artifacts/enumerate', { ...pageBody(params), ...(params?.missionId ? { MissionId: params.missionId } : {}) });
+/** The first page of artifacts. */
+export const listArtifacts = (params?: ArtifactListParams) =>
+  get<EnumerationResult<Artifact>>(`/api/v1/artifacts${buildQuery({ ...params, ...(params?.missionId ? { filters: { missionId: params.missionId } } : {}) })}`);
+/** One artifact and what it is attached to, without its bytes. */
+export const getArtifact = (id: string) => get<Artifact>(`/api/v1/artifacts/${encodeURIComponent(id)}`);
+/**
+ * Store a file as an artifact. Content with a credential in it is refused (400 SecretInContent), and so is a file over
+ * the size limit or the tenant's storage (409 StorageLimitExceeded).
+ */
+export async function uploadArtifact(file: UploadFile, options: ArtifactUploadOptions = {}): Promise<Artifact> {
+  const own: Record<string, string> = {};
+  if (authToken) own['X-Token'] = authToken;
+  const form = new FormData();
+  form.append('Name', options.name || file.name);
+  if (options.mediaType) form.append('MediaType', options.mediaType);
+  if (options.missionId) form.append('MissionId', options.missionId);
+  if (options.attachTo) form.append('AttachTo', options.attachTo);
+  if (options.attachToId) form.append('AttachToId', options.attachToId);
+  if (options.retentionDays !== undefined) form.append('RetentionDays', String(options.retentionDays));
+  form.append('file', new Blob([await file.arrayBuffer()]), 'upload');
+  await pendingContractCheck();
+  // No Content-Type of our own: fetch writes the boundary.
+  const res = await sendElevated(() => fetchOrNetworkError(`${BASE_URL}/api/v1/artifacts`, { method: 'POST', headers: withExtraHeaders(own), body: form }));
+  if (res.status === 401) { onUnauthorized?.(); throw unauthorizedError(); }
+  if (!res.ok) throw await rawResponseError(res, `Upload failed: ${res.status}`);
+  return camelizeKeys(await res.json()) as Artifact;
+}
+/** The bytes of an artifact. */
+export async function downloadArtifact(id: string): Promise<Blob> {
+  const own: Record<string, string> = {};
+  if (authToken) own['X-Token'] = authToken;
+  await pendingContractCheck();
+  const res = await sendElevated(() => fetchOrNetworkError(`${BASE_URL}/api/v1/artifacts/${encodeURIComponent(id)}/content`, { method: 'GET', headers: withExtraHeaders(own) }));
+  if (res.status === 401) { onUnauthorized?.(); throw unauthorizedError(); }
+  if (!res.ok) throw await rawResponseError(res, `Download failed: ${res.status}`);
+  return res.blob();
+}
+/** Attach an artifact to a mission, a turn, a report, a finding or an A2A file part. */
+export const attachArtifact = (id: string, kind: ArtifactAttachmentKind, targetId: string) =>
+  post<Artifact>(`/api/v1/artifacts/${encodeURIComponent(id)}/attachments`, { Kind: kind, TargetId: targetId });
+/** Delete an artifact and its bytes. */
+export const deleteArtifact = (id: string) => del<void>(`/api/v1/artifacts/${encodeURIComponent(id)}`);
+
+// ==================== Scratch workspaces (2.0.0) ====================
+/** One page of scratch workspaces, newest first. */
+export const enumerateScratchWorkspaces = (params?: PageParams) => post<EnumerationResult<ScratchWorkspace>>('/api/v1/scratch-workspaces/enumerate', pageBody(params));
+/** The first page of scratch workspaces. */
+export const listScratchWorkspaces = (params?: PageParams) => get<EnumerationResult<ScratchWorkspace>>(`/api/v1/scratch-workspaces${buildQuery(params)}`);
+/** One scratch workspace. */
+export const getScratchWorkspace = (id: string) => get<ScratchWorkspace>(`/api/v1/scratch-workspaces/${encodeURIComponent(id)}`);
+/** Delete a scratch workspace's directory now. */
+export const cleanScratchWorkspace = (id: string) => post<ScratchWorkspace>(`/api/v1/scratch-workspaces/${encodeURIComponent(id)}/clean`);
+/** One page of one directory of a scratch workspace. */
+export const getScratchTree = (id: string, path?: string, page?: PageParams) => {
+  const parts: string[] = path ? [`path=${encodeWorkspaceQueryPath(path)}`] : [];
+  parts.push(...pageParts(page));
+  return get<WorkspaceTreeResult>(`/api/v1/workspace/scratch/${encodeURIComponent(id)}/tree${parts.length ? `?${parts.join('&')}` : ''}`);
+};
+/** One file of a scratch workspace. */
+export const getScratchFile = (id: string, path: string) =>
+  get<WorkspaceFileResponse>(`/api/v1/workspace/scratch/${encodeURIComponent(id)}/file?path=${encodeWorkspaceQueryPath(path)}`);
+/** Save a text file in a scratch workspace: its owner or an administrator. */
+export const saveScratchFile = (id: string, data: WorkspaceSaveRequest) =>
+  put<WorkspaceSaveResult>(`/api/v1/workspace/scratch/${encodeURIComponent(id)}/file`, data);
+/** Matches in the text files of a scratch workspace. */
+export const searchScratchWorkspace = (id: string, query: string, maxResults = 200) =>
+  get<WorkspaceSearchResult>(`/api/v1/workspace/scratch/${encodeURIComponent(id)}/search?q=${encodeURIComponent(query)}&maxResults=${maxResults}`);
+
 // ==================== Vault (2.0.0) ====================
 /** One page of the tenant's secrets, never with a value. */
 export const enumerateSecrets = (params?: PageParams) => post<EnumerationResult<Secret>>('/api/v1/secrets/enumerate', pageBody(params));
@@ -1248,6 +1331,29 @@ export const deleteSecret = (idOrName: string) => del<void>(`/api/v1/secrets/${e
 /** Read a secret's value. A person gives a reason; a personal token scoped to the secret may leave it out. */
 export const revealSecret = (idOrName: string, reason?: string) =>
   post<RevealedSecret>(`/api/v1/secrets/${encodeURIComponent(idOrName)}/reveal`, reason ? { Reason: reason } : {});
+// ==================== Tool servers (2.0.0) ====================
+/** One page of tool servers. `status` is a health. */
+export const enumerateToolServers = (params?: PageParams) => post<EnumerationResult<ToolServer>>('/api/v1/tool-servers/enumerate', pageBody(params));
+/** The first page of tool servers. */
+export const listToolServers = (params?: PageParams) => get<EnumerationResult<ToolServer>>(`/api/v1/tool-servers${buildQuery(params)}`);
+/** One tool server by id or name. */
+export const getToolServer = (idOrName: string) => get<ToolServer>(`/api/v1/tool-servers/${encodeURIComponent(idOrName)}`);
+/** Register a tool server. Tenant admins. */
+export const registerToolServer = (request: ToolServerRequest) => post<ToolServer>('/api/v1/tool-servers', request);
+/** Change a tool server; a field left out is kept. */
+export const updateToolServer = (idOrName: string, request: ToolServerRequest) => put<ToolServer>(`/api/v1/tool-servers/${encodeURIComponent(idOrName)}`, request);
+/** Remove a tool server and every grant of it. */
+export const removeToolServer = (idOrName: string) => del<void>(`/api/v1/tool-servers/${encodeURIComponent(idOrName)}`);
+/** Ask a tool server for its tools and record its health. */
+export const probeToolServer = (idOrName: string) => post<ToolServerProbeResult>(`/api/v1/tool-servers/${encodeURIComponent(idOrName)}/probe`);
+/** The tool servers granted to an employee. */
+export const listEmployeeToolGrants = (employeeId: string) => get<EmployeeToolGrants>(`/api/v1/employees/${encodeURIComponent(employeeId)}/tool-grants`);
+/** Give a tool server to an employee. */
+export const grantToolServer = (employeeId: string, serverIdOrName: string) => post<EmployeeToolGrant>(`/api/v1/employees/${encodeURIComponent(employeeId)}/tool-grants`, { ToolServerId: serverIdOrName });
+/** Take a tool server away from an employee. */
+export const revokeToolServerGrant = (employeeId: string, serverIdOrName: string) => del<void>(`/api/v1/employees/${encodeURIComponent(employeeId)}/tool-grants/${encodeURIComponent(serverIdOrName)}`);
+
+// ==================== Vault: scopes and networks (2.0.0) ====================
 /** The secrets a personal token may reveal. */
 export const getRevealScope = (credentialId: string) => get<RevealScope>(`/api/v1/credentials/${encodeURIComponent(credentialId)}/reveal-scope`);
 /** Name the secrets a personal token may reveal (ids or names). A tenant admin's act from an elevated session. */
@@ -1287,6 +1393,10 @@ export const listVessels = (params?: PageParams & { filters?: Record<string, str
   get<EnumerationResult<Vessel>>(`/api/v1/vessels${buildQuery(params)}`);
 export const getVessel = (id: string) => get<Vessel>(`/api/v1/vessels/${id}`);
 export const createVessel = (data: Partial<Vessel>) => post<Vessel>('/api/v1/vessels', data);
+/** Create a new repository from a template or from nothing, push its first commit and register it as a vessel. */
+export const scaffoldVessel = (request: VesselScaffoldRequest) => post<VesselScaffoldResult>('/api/v1/vessels/scaffold', request);
+/** What `scaffoldVessel` would do, without doing it. */
+export const previewVesselScaffold = (request: VesselScaffoldRequest, opts?: RequestOptions) => post<VesselScaffoldPreview>('/api/v1/vessels/scaffold/preview', request, opts);
 export const updateVessel = (id: string, data: Partial<Vessel>) => put<Vessel>(`/api/v1/vessels/${id}`, data);
 export const updateVesselContext = (id: string, data: Pick<Vessel, 'projectContext' | 'styleGuide' | 'modelContext'>) =>
   patch<Vessel>(`/api/v1/vessels/${id}/context`, data);
@@ -2413,6 +2523,15 @@ export const enumerateTrials = (query: TrialQuery = {}, opts?: RequestOptions) =
 export const getTrial = (id: string, opts?: RequestOptions) => get<RetuneTrial>(`/api/v1/trials/${encodeURIComponent(id)}`, opts);
 /** Stop a trial early; its revision is rolled back. */
 export const stopTrial = (id: string, reason?: string | null) => post<RetuneTrial>(`/api/v1/trials/${encodeURIComponent(id)}/stop`, { reason: reason ?? null });
+/** An employee's configured envelopes, with the ones measured from its own record beside them. */
+export const getEmployeeEnvelopes = (employeeId: string, opts?: RequestOptions) => get<EmployeeEnvelopeView>(`${employeePath(employeeId)}/envelopes`, opts);
+/** Set, replace or (with no limit) clear the envelope of one scope. */
+export const setEmployeeEnvelope = (employeeId: string, body: EmployeeEnvelopeRequest) => put<EmployeeEnvelopeView>(`${employeePath(employeeId)}/envelopes`, body);
+/** Check a draft plan without dispatching it. */
+export const previewPlanFit = (body: PlanFitPreviewRequest, opts?: RequestOptions) => post<PlanFitReport>('/api/v1/plans/fit/preview', body, opts);
+/** Change who does a slice before its plan is dispatched. The plan is its Plan stage mission; slices count from 1. */
+export const setSliceTarget = (planId: string, sliceNumber: number, body: SliceTargetRequest) =>
+  put<PlanFitReport>(`/api/v1/plans/${encodeURIComponent(planId)}/slices/${sliceNumber}/target`, body);
 /** The battery packs approved to judge retunes. */
 export const listEvaluationSets = (opts?: RequestOptions) => get<EvaluationSetApproval[]>('/api/v1/evaluation-sets', opts);
 /** Approve a battery pack to judge retunes. A signed-in person's act. */
@@ -3396,6 +3515,15 @@ export const enumerateOrganizationAdvice = (query: OrganizationAdviceQuery = {},
 /** Who would do each stage of a pipeline if it were dispatched now, and why. Writes nothing. */
 export const previewStageResolution = (pipeline: string, body: StageResolutionPreviewRequest = {}) =>
   post<StageResolutionPreview>(`/api/v1/pipelines/${encodeURIComponent(pipeline)}/resolution/preview`, body);
+/** Check a stage list against the composition policy and store it for one voyage; dispatch with the returned pipeline's id. */
+export const composePipeline = (body: PipelineComposeRequest, preview = false) =>
+  post<PipelineComposition>(`/api/v1/pipelines/compose${preview ? '?preview=true' : ''}`, body);
+/** Rank pipelines for a piece of work by how their earlier voyages did on similar work. */
+export const suggestPipelines = (body: PipelineSuggestRequest) =>
+  post<PipelineSuggestions>('/api/v1/pipelines/suggest', body);
+/** Why this employee runs a mission on this captain. */
+export const explainAssignment = (missionId: string, opts?: RequestOptions) =>
+  get<MissionAssignmentExplanation>(`/api/v1/missions/${encodeURIComponent(missionId)}/assignment`, opts);
 
 // ==================== Agent audit (2.0.0) ====================
 function agentActBody(query: AgentActQuery): Record<string, unknown> {

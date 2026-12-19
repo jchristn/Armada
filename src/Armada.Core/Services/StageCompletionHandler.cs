@@ -156,6 +156,11 @@ namespace Armada.Core.Services
             // successful outcome, so they skip no-op rejection and never attempt landing.
             bool isReadOnlyMission = MissionModeContract.IsReadOnly(mission.Mode);
 
+            // AG-6.7: a mission without a dock has no branch and nothing to land, whatever its mode. It finishes when its
+            // output contract is met, and only an answer that left nothing at all (no output, no artifact) is a no-op.
+            bool usesDock = mission.WorkspaceKind == WorkspaceKindEnum.Dock;
+            bool landsNothing = isReadOnlyMission || !usesDock;
+
             // Mark mission as work produced (agent finished, landing not yet attempted). Conditional on the status read
             // above, so exactly one completion wins and a concurrent handler that moved the mission (an interruption
             // re-dispatch, a cancel, a second completion) is never overwritten by this one.
@@ -285,7 +290,8 @@ namespace Armada.Core.Services
             // Reject a no-op false-complete (fast exit, empty diff, trivial output): re-dispatch to a
             // fresh captain up to a bounded number of times, then fail to the operator inbox. Skipped
             // when the mission already failed scope validation.
-            if (!failedForScopeViolation && !isReadOnlyMission &&
+            bool mayBeNoOp = usesDock ? !isReadOnlyMission : await LeftNothingAsync(mission, token).ConfigureAwait(false);
+            if (!failedForScopeViolation && mayBeNoOp &&
                 await TryRejectNoOpCompletionAsync(mission, dock, token).ConfigureAwait(false))
             {
                 await ReleaseCaptainAfterCompletionAsync(captain, mission.Id).ConfigureAwait(false);
@@ -305,10 +311,11 @@ namespace Armada.Core.Services
 
             // The work stage left work on its branch: a missing or malformed completion line, or a missing commit, is
             // repaired from the repository and recorded.
-            if (!failedForScopeViolation && !isReadOnlyMission)
+            if (!failedForScopeViolation && !landsNothing)
                 await _Context.OutputRepairService.RecordWorkStageRepairsAsync(mission, captain, dock, leftoverCommitted, token).ConfigureAwait(false);
 
             string? judgeBlockReason = null;
+            string? outputReviewNote = null;
             if (!failedForScopeViolation && DutyResolver.Of(mission) == DutyEnum.Judge)
             {
                 // Only the structured [ARMADA:VERDICT] protocol line counts; a missing or conflicting verdict is no
@@ -481,6 +488,42 @@ namespace Armada.Core.Services
                 }
             }
 
+            // AG-6.13: the checks an employee declares on its results need no repository. A failure gets the one repair turn of
+            // an output contract, then fails the stage.
+            if (!failedForScopeViolation && mission.Status == MissionStatusEnum.WorkProduced)
+            {
+                List<string> outputProblems = await _Context.StageOutputCheckRunner.CheckAsync(mission, token).ConfigureAwait(false);
+                if (outputProblems.Count > 0)
+                {
+                    string problem = "its result failed the employee's output checks: " + String.Join("; ", outputProblems);
+                    if (await _Context.OutputRepairService.TryScheduleOutputRepairAsync(mission, problem, token).ConfigureAwait(false))
+                    {
+                        await _Context.OutputRepairService.FinishOutputRepairScheduledAsync(mission, captain, dock, token).ConfigureAwait(false);
+                        return;
+                    }
+
+                    if (mission.RequiresReview)
+                    {
+                        // A person decides a stage with a review gate, so the problems go to the review.
+                        outputReviewNote = problem;
+                        _Logging.Warn(_Header + "mission " + mission.Id + " failed its output checks, sent to review: " + problem);
+                    }
+                    else
+                    {
+                        mission.CompletedUtc = DateTime.UtcNow;
+                        mission.FailureReason = _Context.OutputRepairService.AppendRepairHistory("Output checks failed: " + String.Join("; ", outputProblems), mission);
+                        mission.FailureKind = MissionFailureKindEnum.InvalidOutput;
+                        await _Service.Transitions.TryTransitionAsync(mission, new[] { MissionStatusEnum.WorkProduced }, MissionStatusEnum.Failed, null, token).ConfigureAwait(false);
+                        _Logging.Warn(_Header + "mission " + mission.Id + " failed its output checks: " + String.Join("; ", outputProblems));
+                        await _Context.MissionFailureCapture.RecordFailureAsync(mission, MissionStatusEnum.WorkProduced, BlackBoxStepEnum.StageFailed, dock, context =>
+                        {
+                            context.Captain = captain;
+                            context.Note = "Output checks: " + String.Join("; ", outputProblems);
+                        }, token).ConfigureAwait(false);
+                    }
+                }
+            }
+
             bool hasDependentPipelineStages = await _Context.ArchitectFanOutService.HasDependentPipelineStages(mission.VoyageId, mission.Id, token).ConfigureAwait(false);
             bool awaitingManualReview = false;
             if (!failedForScopeViolation &&
@@ -492,7 +535,7 @@ namespace Armada.Core.Services
                 mission.ReviewDeadlineUtc = await ReviewDeadlineAsync(mission, token).ConfigureAwait(false);
                 mission.ReviewComment = judgeBlockReason != null
                     ? "Judge blocked landing: " + judgeBlockReason + ". Approve to land the work anyway, or deny: FailPipeline stops the pipeline, RetryStage runs the Judge again."
-                    : null;
+                    : outputReviewNote != null ? "Its result failed the employee's output checks: " + outputReviewNote + ". Approve to accept it anyway, or deny." : null;
                 mission.ReviewedByUserId = null;
                 mission.ReviewedUtc = null;
                 if (await _Service.Transitions.TryTransitionAsync(mission, new[] { MissionStatusEnum.WorkProduced }, MissionStatusEnum.Review, null, token).ConfigureAwait(false))
@@ -529,22 +572,23 @@ namespace Armada.Core.Services
                 !awaitingManualReview &&
                 !preparedDownstreamStages &&
                 !hasDependentPipelineStages &&
-                !isReadOnlyMission &&
+                !landsNothing &&
                 (mission.Status == MissionStatusEnum.WorkProduced ||
                 mission.Status == MissionStatusEnum.PullRequestOpen);
 
-            // Read-only missions (Audit/Research) that are not held for review or feeding a pipeline stage
-            // complete directly: there is nothing to land, and an empty diff is the expected outcome.
-            if (isReadOnlyMission &&
+            // Read-only missions (Audit/Research) and missions without a dock that are not held for review or feeding a
+            // pipeline stage complete directly: there is nothing to land, and an empty diff is the expected outcome.
+            if (landsNothing &&
                 !awaitingManualReview &&
                 !preparedDownstreamStages &&
                 !hasDependentPipelineStages &&
                 mission.Status == MissionStatusEnum.WorkProduced)
             {
                 mission.CompletedUtc = DateTime.UtcNow;
-                await _Service.Transitions.TryTransitionAsync(mission, new[] { MissionStatusEnum.WorkProduced }, MissionStatusEnum.Complete, null, token).ConfigureAwait(false);
-                _Logging.Info(_Header + "read-only " + mission.Mode + " mission " + mission.Id +
+                bool finished = await _Service.Transitions.TryTransitionAsync(mission, new[] { MissionStatusEnum.WorkProduced }, MissionStatusEnum.Complete, null, token).ConfigureAwait(false);
+                _Logging.Info(_Header + (usesDock ? "read-only " + mission.Mode : mission.WorkspaceKind.ToString() + "-workspace") + " mission " + mission.Id +
                     " completed without landing (no commit expected)");
+                if (finished && !usesDock) await RecordFinishedWithoutLandingAsync(mission, token).ConfigureAwait(false);
             }
 
             // In-dock Definition-of-Done gate: run the vessel's build + unit tests inside the mission's own
@@ -660,6 +704,8 @@ namespace Armada.Core.Services
             {
                 await _Context.ArchitectFanOutService.CleanupArchitectBranchAsync(mission, dock, token).ConfigureAwait(false);
             }
+
+            if (!usesDock && MissionStateMachine.IsTerminal(mission.Status)) await ReleaseWorkspaceAsync(mission, token).ConfigureAwait(false);
 
             MissionOutcomeSignalDefinition missionOutcomeSignal = MissionOutcomeTelemetry.BuildMissionOutcomeSignal(mission);
             Signal signal = new Signal(missionOutcomeSignal.Type, missionOutcomeSignal.Payload);
@@ -996,6 +1042,63 @@ namespace Armada.Core.Services
             return true;
         }
 
+        /// <summary>
+        /// Finish a mission without a dock that produced its work but was never settled (an Admiral restart between the two),
+        /// as the completion path would have (AG-6.7). Nothing is landed.
+        /// </summary>
+        internal async Task<bool> FinishWithoutLandingAsync(Mission mission, CancellationToken token)
+        {
+            if (mission.WorkspaceKind == WorkspaceKindEnum.Dock || mission.Status != MissionStatusEnum.WorkProduced) return false;
+            mission.CompletedUtc = DateTime.UtcNow;
+            if (!await _Service.Transitions.TryTransitionAsync(mission, new[] { MissionStatusEnum.WorkProduced }, MissionStatusEnum.Complete, null, token).ConfigureAwait(false)) return false;
+            await RecordFinishedWithoutLandingAsync(mission, token).ConfigureAwait(false);
+            await ReleaseWorkspaceAsync(mission, token).ConfigureAwait(false);
+            return true;
+        }
+
+        private async Task RecordFinishedWithoutLandingAsync(Mission mission, CancellationToken token)
+        {
+            _Service.OnFinishedWithoutLanding?.Invoke(mission);
+            try
+            {
+                await _Database.Events.CreateAsync(new ArmadaEvent(WorkspaceEvents.FinishedWithoutLanding,
+                    "Mission " + mission.Title + " finished in a " + mission.WorkspaceKind + " workspace: its output contract was met and there was nothing to land.")
+                {
+                    TenantId = mission.TenantId,
+                    UserId = mission.UserId,
+                    EntityType = "mission",
+                    EntityId = mission.Id,
+                    MissionId = mission.Id,
+                    VoyageId = mission.VoyageId,
+                    VesselId = mission.VesselId,
+                    CaptainId = mission.CaptainId
+                }, token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _Logging.Warn(_Header + "could not record that mission " + mission.Id + " finished without landing: " + ex.Message);
+            }
+        }
+
+        private async Task ReleaseWorkspaceAsync(Mission mission, CancellationToken token)
+        {
+            try
+            {
+                await _Context.ScratchWorkspaces.FinishMissionAsync(mission, token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // The workspace sweep removes what this could not.
+                _Logging.Warn(_Header + "could not release the scratch workspace of mission " + mission.Id + ": " + ex.Message);
+            }
+        }
+
+        private async Task<bool> LeftNothingAsync(Mission mission, CancellationToken token)
+        {
+            if (!String.IsNullOrWhiteSpace(StageSubmissionText.EffectiveOutput(mission))) return false;
+            return (await _Database.Artifacts.EnumerateAttachedToMissionsAsync(new[] { mission.Id }, token).ConfigureAwait(false)).Count == 0;
+        }
+
         private async Task<bool> TryRejectNoOpCompletionAsync(Mission mission, Dock? dock, CancellationToken token)
         {
             // A captain that reported BLOCKED and left nothing on its branch is not unfinished: re-dispatching it reruns the
@@ -1033,7 +1136,8 @@ namespace Armada.Core.Services
                 }
             }
 
-            bool unfinished = workStage && dock != null
+            // A mission without a dock reaches this only when it left neither output nor an artifact.
+            bool unfinished = mission.WorkspaceKind != WorkspaceKindEnum.Dock || workStage && dock != null
                 && NoOpCompletionDetector.IsUnfinishedWork(changeEvidence, StageSubmissionText.EffectiveOutput(mission), startCommit, mission.CommitHash);
             if (!unfinished && !NoOpCompletionDetector.IsNoOp(changeEvidence, StageSubmissionText.EffectiveOutput(mission), mission.TotalRuntimeMs))
                 return false;

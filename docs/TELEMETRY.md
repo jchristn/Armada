@@ -63,6 +63,10 @@ as `armada_*_total` series:
 | `armada_stage_attempts_duration_seconds` | Stage attempt duration histogram; labels `duty`, `runtime`, `model`, `disposition`. Recorded when the attempt's duration is known |
 | `armada_stage_repairs_total`            | Repairs applied to stage attempts; labels `duty`, `runtime`, `model`, `kind` (a contract repair kind, or `Rerun` for an output-repair relaunch) |
 | `armada_stage_tier_ups_total`        | Stage attempts moved up to another captain; labels `duty`, `runtime`, `model` (moved up from), `failure_kind` |
+| `armada_routing_choices_total` | Attempts of work stages (2.0.0); labels `source` (person, executive, planner, default, ladder: who chose the captain), `tier`, `size_band` and `outcome` (first_pass, tiered_up, rework, failed) |
+| `armada_plans_fit_total` | Plans checked for fit (2.0.0); labels `result` (the worst slice: fits, toolarge, nocandidate, unknown), `fits` (true, false) and `where` (plan, voyage, preview) |
+| `armada_plans_slices` | Histogram of slices per plan checked for fit (2.0.0); label `where` |
+| `armada_envelopes_set_total` | Employee envelopes written (2.0.0); label `outcome` (configured, accepted, cleared) |
 | `armada_missions_runtime_exceeded_total`| Missions force-failed for exceeding the max runtime |
 | `armada_reviews_overdue_total`          | Reviews released after going overdue                |
 | `armada_handoffs_redriven_total`        | Dangling pipeline handoffs re-driven                |
@@ -74,7 +78,7 @@ as `armada_*_total` series:
 | `armada_vessel_import_items_total`      | Vessel import items processed; label `outcome` (Created, SkippedExisting, SkippedNotSelected, Failed) |
 
 The `duty` label says what the employee does in the stage: `Plan`, `Specify`, `Build`, `Test`, `Lint`, `ReviewUsability`,
-`Judge`, `Record`, or `General` for an employee with no other duty. A task's attribution carries `Manage` or `Converse` for
+`Judge`, `Record`, `Research`, `Triage`, or `General` for an employee with no other duty. A task's attribution carries `Manage` or `Converse` for
 work an employee does in its own turns. It replaced the `persona` label in 2.0.0; see
 [UPGRADING.md](UPGRADING.md#the-persona-metric-label-is-now-duty). The stage metrics label the model by name. A model name
 longer than 64 characters or containing whitespace is reported as `Other`. No employee name and no mission, captain,
@@ -104,11 +108,15 @@ waiting missions). See
 | Prometheus series | Type | Labels | Meaning |
 |---|---|---|---|
 | `armada_missions_slot_wait_seconds` | histogram | `gate_last`, `duty` | Assignment minus `ReadyUtc`; `gate_last` is the last capacity gate, or `None` |
-| `armada_missions_queue_seconds` | histogram | `duty` | Time Pending before assignment (from creation, or from the first wait after a re-pend) |
+| `armada_missions_queue_seconds` | histogram | `duty`, `root` (2.0.0: the kind of the lineage root, or `none`) | Time Pending before assignment (from creation, or from the first wait after a re-pend) |
 | `armada_missions_gate_wait_seconds` | histogram | `gate` | One observation per closed interval |
 | `armada_admission_lock_wait_seconds` | histogram | `lock` (`vessel`, `capacity`) | Time to acquire an admission lock |
 | `armada_admission_lock_timeouts_total` | counter | `gate` (`vessel`, `capacity`) | Admission lock waits that timed out |
 | `armada_missions_starving_total` | counter | `gate` | Missions waiting longer than `Concurrency.StarvationWarningMinutes`, once per wait; also a `mission.starving` event |
+| `armada_workspaces_created_total` | counter | `kind` | Scratch workspaces created: `Mission`, `Persistent`, or `Ephemeral` for a mission of workspace kind None (2.0.0) |
+| `armada_artifacts_stored_total` | counter | `origin` | Artifacts stored, by origin (`Mission`, `Turn`, `A2A`, `Person`) (2.0.0) |
+| `armada_artifacts_stored_bytes_total` | counter | `origin` | Bytes of artifacts stored (2.0.0) |
+| `armada_artifacts_refused_total` | counter | `reason` | Artifact writes refused: `SecretInContent` or `StorageLimitExceeded` (2.0.0) |
 | `armada_missions_waiting` | gauge | `gate` | Pending missions by current gate |
 | `armada_missions_active` | gauge | `runtime` | Missions holding captain slots |
 | `armada_captains_slots_in_use` / `armada_captains_slots_total` | gauges | `runtime` | Occupied and configured captain slots (inactive captains count 0) |
@@ -230,19 +238,23 @@ Added in 2.0.0. No id, name, reason or message text is ever a label. A value tha
 | `armada_proposals_total`, `armada_proposals_wait_seconds` | counter, histogram | `outcome` | Proposals that ended, and how long they waited |
 | `armada_approvals_total` | counter | `kind`, `via` | Approvals. `via` is `session` for a person in a client and `harness` for a person's harness |
 | `armada_reveals_total` | counter | `what`, `via`, `outcome` | Attempts to read a stored credential (`what=credential`) or a vault secret (`what=secret`) back |
+| `armada_tools_calls_total` | counter | `source`, `outcome` | Tool calls. `source` is `armada` for Armada's own MCP tools and `tool_server` for a [tool server](TOOL_SERVERS.md) a conversation turn used; `outcome` is `ok` or `error` |
+| `armada_tool_servers_probes_total` | counter | `health` | Probes of tool servers: `healthy`, `unhealthy` or `notprobed` |
 | `armada_elevations_total` | counter | `client`, `outcome` | Attempts to elevate a session |
 | `armada_attention_items_total`, `armada_attention_wait_seconds` | counter, histogram | `kind`, `outcome` | Items a person answered, and how long they waited |
 | `armada_attention_open` | gauge | `kind` | Items that wait for a person |
-| `armada_guards_trips_total` | counter | `guard`, `action` | Guards that tripped. `delegation_depth` is an assignment nested deeper than `Guards.DelegationDepth` allows |
+| `armada_guards_trips_total` | counter | `guard`, `action` | Guards that tripped. `delegation_depth` is an assignment nested deeper than `Guards.DelegationDepth` allows; `fan_out_width` is one act that names more reports than `Guards.FanOutWidth` allows |
 | `armada_assignments_total` | counter | `outcome` | Work a manager assigned with `assign_work`. `outcome` is `accepted` or `refused` when it is assigned, and `completed` or `failed` when its task ends |
 | `armada_a2a_requests_total` | counter | `method` | A2A requests: `SendMessage`, `CancelTask`, `Card`, `ExtendedCard`, `Directory`, `KeySet` ([A2A_API.md](A2A_API.md)) |
 | `armada_a2a_tasks_total` | counter | `outcome` | A2A tasks: `accepted` or `rejected` when asked for, then the state each reached |
 | `armada_a2a_push_deliveries_total` | counter | `outcome` | Push notification attempts: `succeeded`, `retrying` or `abandoned` |
 | `armada_a2a_cards_total` | counter | `kind` | Agent Card reads: `public` (no credential) or `tenant` |
+| `armada_assignments_fan_outs_total` | counter | `join`, `state` | Fan-outs that closed. `join` is `all`, `any` or `quorum`; `state` is `met`, `failed` or `timed_out` |
 | `armada_guards_frozen_lineages` | gauge | none | Lineages a guard froze and nobody released |
 | `armada_guards_release_duration_seconds` | histogram | none | Time from a guard's freeze to its release |
 | `armada_freezes_total`, `armada_freezes_active` | counter, gauge | `scope`, `origin` | Freezes placed, and freezes in force |
 | `armada_hires_total` | counter | `origin`, `outcome` | Hires. `origin` is `person` or `executive`; `outcome` is `created`, `requested` (a hire request) or `refused` |
+| `armada_vessels_scaffolds_total` | counter | `outcome` | New repositories asked for: `registered`, `scaffolding` (a mission writes it first), `proposed` or `refused` |
 | `armada_lineages_open` | gauge | `root` | Lineages that are not closed |
 | `armada_lineages_frozen_longest_seconds` | gauge | none | How long the oldest freeze on a lineage has held, by a guard or a person; 0 when none does |
 | `armada_lineages_closed_total` | counter | `root`, `outcome` | Lineages closed. `outcome` is `finished` or `closed_by_person` |
@@ -364,7 +376,8 @@ The Captain Selection dashboard (`/d/armada-captain-selection`) shows decisions 
 mode and outcome, new waiting states by reason, how often Observe would have chosen
 a different captain than actual routing, stage latency, admission transaction
 outcomes, reservations by state, reconciliation and provider cooldown outcomes,
-ledger persistence failures and history retention. The External services card on
+ledger persistence failures, history retention, and (2.0.0) work attempts by tier and
+the first-pass rate by size band. The External services card on
 the dashboard home page links to it next to the Usage dashboard.
 
 | Instrument | Labels | Meaning |

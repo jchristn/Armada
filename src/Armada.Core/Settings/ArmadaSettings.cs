@@ -999,6 +999,15 @@ namespace Armada.Core.Settings
         public string? GitHubToken { get; set; } = null;
 
         /// <summary>
+        /// New repositories: the template directory and where repositories are created (AG-6.16).
+        /// </summary>
+        public ScaffoldSettings Scaffolding
+        {
+            get => _Scaffolding;
+            set => _Scaffolding = value ?? new ScaffoldSettings();
+        }
+
+        /// <summary>
         /// Path to the external web dashboard directory (React build output).
         /// When set, the server serves static files from this directory at /dashboard.
         /// When null/empty, the server looks for a dashboard folder in the data directory, then next to its executable.
@@ -1195,6 +1204,26 @@ namespace Armada.Core.Settings
         {
             get => _Vault;
             set => _Vault = value ?? new VaultSettings();
+        }
+
+        /// <summary>
+        /// Scratch workspaces (AG-6.8): retention after the lineage closes and the size cap. Never null; setting null
+        /// restores the defaults.
+        /// </summary>
+        public ScratchSettings Scratch
+        {
+            get => _Scratch;
+            set => _Scratch = value ?? new ScratchSettings();
+        }
+
+        /// <summary>
+        /// Artifacts (AG-6.9): the largest artifact and the most bytes per lineage. Never null; setting null restores the
+        /// defaults.
+        /// </summary>
+        public ArtifactSettings Artifacts
+        {
+            get => _Artifacts;
+            set => _Artifacts = value ?? new ArtifactSettings();
         }
 
         /// <summary>
@@ -1486,6 +1515,7 @@ namespace Armada.Core.Settings
         #region Private-Members
 
         private string _DataDirectory = Constants.DefaultDataDirectory;
+        private ScaffoldSettings _Scaffolding = new ScaffoldSettings();
 
         private string _DatabasePath = Path.Combine(
             Constants.DefaultDataDirectory,
@@ -1561,6 +1591,8 @@ namespace Armada.Core.Settings
         private AccessSettings _Access = new AccessSettings();
         private A2ASettings _A2A = new A2ASettings();
         private VaultSettings _Vault = new VaultSettings();
+        private ScratchSettings _Scratch = new ScratchSettings();
+        private ArtifactSettings _Artifacts = new ArtifactSettings();
         private string? _PortalUrl = null;
         private TenantRateLimitSettings _TenantRateLimit = new TenantRateLimitSettings();
         private RuntimeLoginSettings _RuntimeLogins = new RuntimeLoginSettings();

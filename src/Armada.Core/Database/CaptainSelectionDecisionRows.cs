@@ -13,7 +13,7 @@ namespace Armada.Core.Database
     {
         internal static async Task InsertCaptainSelectionDecisionAsync(DbConnection connection, DbTransaction transaction, CaptainSelectionDecision row, CancellationToken token)
         {
-            using DbCommand command = Command(connection, transaction, "INSERT INTO captain_selection_decisions(id,tenant_id,user_id,created_utc,last_update_utc,active,mission_id,voyage_id,execution_attempt_id,trigger_kind,mode,outcome,selected_captain_id,selected_provider,selected_model,hypothetical_captain_id,hypothetical_outcome,algorithm_version,policy_revision_id,routing_revision,evidence_fingerprint,previous_decision_id,evaluated_utc,next_reconsider_utc,primary_reason_code,override_actor_id,override_reason,candidate_count,target_kind,target_captain_id,target_login_id,target_runtime,target_model,target_strict,target_source,effective_strategy,strategy_source,selected_login_id,selected_band,selected_available_percent,selected_routing_bucket" + AttributionColumns.Names(AttributionColumns.All, AttributionColumns.DecisionTriggerColumn) + ") VALUES(@id,@tenant_id,@user_id,@created_utc,@last_update_utc,@active,@mission_id,@voyage_id,@execution_attempt_id,@trigger_kind,@mode,@outcome,@selected_captain_id,@selected_provider,@selected_model,@hypothetical_captain_id,@hypothetical_outcome,@algorithm_version,@policy_revision_id,@routing_revision,@evidence_fingerprint,@previous_decision_id,@evaluated_utc,@next_reconsider_utc,@primary_reason_code,@override_actor_id,@override_reason,@candidate_count,@target_kind,@target_captain_id,@target_login_id,@target_runtime,@target_model,@target_strict,@target_source,@effective_strategy,@strategy_source,@selected_login_id,@selected_band,@selected_available_percent,@selected_routing_bucket" + AttributionColumns.Values(AttributionColumns.All) + ");");
+            using DbCommand command = Command(connection, transaction, "INSERT INTO captain_selection_decisions(id,tenant_id,user_id,created_utc,last_update_utc,active,mission_id,voyage_id,execution_attempt_id,trigger_kind,mode,outcome,selected_captain_id,selected_provider,selected_model,hypothetical_captain_id,hypothetical_outcome,algorithm_version,policy_revision_id,routing_revision,evidence_fingerprint,previous_decision_id,evaluated_utc,next_reconsider_utc,primary_reason_code,override_actor_id,override_reason,candidate_count,target_kind,target_captain_id,target_login_id,target_runtime,target_model,target_strict,target_source,effective_strategy,strategy_source,selected_login_id,selected_band,selected_available_percent,selected_routing_bucket,chooser,fit_result,selected_tier,size_band" + AttributionColumns.Names(AttributionColumns.All, AttributionColumns.DecisionTriggerColumn) + ") VALUES(@id,@tenant_id,@user_id,@created_utc,@last_update_utc,@active,@mission_id,@voyage_id,@execution_attempt_id,@trigger_kind,@mode,@outcome,@selected_captain_id,@selected_provider,@selected_model,@hypothetical_captain_id,@hypothetical_outcome,@algorithm_version,@policy_revision_id,@routing_revision,@evidence_fingerprint,@previous_decision_id,@evaluated_utc,@next_reconsider_utc,@primary_reason_code,@override_actor_id,@override_reason,@candidate_count,@target_kind,@target_captain_id,@target_login_id,@target_runtime,@target_model,@target_strict,@target_source,@effective_strategy,@strategy_source,@selected_login_id,@selected_band,@selected_available_percent,@selected_routing_bucket,@chooser,@fit_result,@selected_tier,@size_band" + AttributionColumns.Values(AttributionColumns.All) + ");");
             AttributionColumns.Bind(command, AttributionColumns.All, row, row.MissionId, row.SelectedCaptainId);
             Add(command, "@id", row.Id);
             Add(command, "@tenant_id", row.TenantId);
@@ -56,6 +56,10 @@ namespace Armada.Core.Database
             Add(command, "@selected_band", row.SelectedBand?.ToString());
             Add(command, "@selected_available_percent", row.SelectedAvailablePercent);
             Add(command, "@selected_routing_bucket", row.SelectedRoutingBucket);
+            Add(command, "@chooser", row.Chooser?.ToString());
+            Add(command, "@fit_result", row.FitResult);
+            Add(command, "@selected_tier", row.SelectedTier?.ToString());
+            Add(command, "@size_band", row.SizeBand?.ToString());
             await command.ExecuteNonQueryAsync(token).ConfigureAwait(false);
         }
 
@@ -110,6 +114,10 @@ namespace Armada.Core.Database
             decision.SelectedBand = CaptainTargetColumns.ParseEnum<UsageSelectionBandEnum>(CaptainTargetColumns.Text(reader, "selected_band"));
             decision.SelectedAvailablePercent = CaptainTargetColumns.Number(reader, "selected_available_percent");
             decision.SelectedRoutingBucket = CaptainTargetColumns.Text(reader, "selected_routing_bucket");
+            decision.Chooser = CaptainTargetColumns.ParseEnum<RoutingChooserEnum>(CaptainTargetColumns.Text(reader, "chooser"));
+            decision.FitResult = CaptainTargetColumns.Text(reader, "fit_result");
+            decision.SelectedTier = CaptainTargetColumns.ParseEnum<CaptainTierEnum>(CaptainTargetColumns.Text(reader, "selected_tier"));
+            decision.SizeBand = CaptainTargetColumns.ParseEnum<SizeBandEnum>(CaptainTargetColumns.Text(reader, "size_band"));
         }
     }
 }

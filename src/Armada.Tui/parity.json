@@ -1207,6 +1207,14 @@
     },
     {
       "kind": "api",
+      "key": "attachArtifact",
+      "status": "implemented",
+      "tui": "ArmadaClient.Artifacts.AttachAsync",
+      "workstream": "W0.2",
+      "notes": "Artifacts (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "authenticate",
       "status": "implemented",
       "tui": "ArmadaClient.Auth.AuthenticateAsync",
@@ -1359,6 +1367,14 @@
     },
     {
       "kind": "api",
+      "key": "cleanScratchWorkspace",
+      "status": "implemented",
+      "tui": "ArmadaClient.ScratchWorkspaces.CleanAsync",
+      "workstream": "W0.2",
+      "notes": "Scratch workspaces (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "clearCaptainLogin",
       "status": "implemented",
       "tui": "ArmadaClient.Captains.ClearLoginAsync",
@@ -1380,6 +1396,14 @@
       "tui": "ArmadaClient.Lineages.CloseAsync",
       "workstream": "W0.2",
       "notes": "Lineages and freezes (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "composePipeline",
+      "status": "implemented",
+      "tui": "ArmadaClient.Pipelines.ComposeAsync",
+      "workstream": "W0.2",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
       "kind": "api",
@@ -1708,6 +1732,14 @@
       "tui": "ArmadaClient.CliPermissions.DecideRequestAsync",
       "workstream": "W0.2",
       "notes": "CLI tool permissions"
+    },
+    {
+      "kind": "api",
+      "key": "deleteArtifact",
+      "status": "implemented",
+      "tui": "ArmadaClient.Artifacts.DeleteAsync",
+      "workstream": "W0.2",
+      "notes": "Artifacts (2.0.0)"
     },
     {
       "kind": "api",
@@ -2151,6 +2183,14 @@
     },
     {
       "kind": "api",
+      "key": "downloadArtifact",
+      "status": "implemented",
+      "tui": "ArmadaClient.Artifacts.DownloadAsync",
+      "workstream": "W0.2",
+      "notes": "Artifacts (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "downloadBackup",
       "status": "implemented",
       "tui": "ArmadaClient.Server.DownloadBackupAsync",
@@ -2236,6 +2276,14 @@
       "tui": "ArmadaClient.AgentTasks.EnumerateAsync",
       "workstream": "W0.2",
       "notes": "Agent tasks (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateArtifacts",
+      "status": "implemented",
+      "tui": "ArmadaClient.Artifacts.EnumerateAsync",
+      "workstream": "W0.2",
+      "notes": "Artifacts (2.0.0)"
     },
     {
       "kind": "api",
@@ -2591,6 +2639,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateScratchWorkspaces",
+      "status": "implemented",
+      "tui": "ArmadaClient.ScratchWorkspaces.EnumerateAsync",
+      "workstream": "W0.2",
+      "notes": "Scratch workspaces (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateSecrets",
       "status": "implemented",
       "tui": "ArmadaClient.Secrets.EnumerateAsync",
@@ -2604,6 +2660,14 @@
       "tui": "ArmadaClient.Organization.EnumerateTeamConnectionsAsync",
       "workstream": "AG-3.9",
       "notes": "Directory, Agent Cards and team connections (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateToolServers",
+      "status": "implemented",
+      "tui": "ArmadaClient.ToolServers.EnumerateAsync",
+      "workstream": "W0.2",
+      "notes": "Tool servers (2.0.0)"
     },
     {
       "kind": "api",
@@ -2703,6 +2767,14 @@
     },
     {
       "kind": "api",
+      "key": "explainAssignment",
+      "status": "implemented",
+      "tui": "ArmadaClient.Missions.ExplainAssignmentAsync",
+      "workstream": "W0.2",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "exportAgentActs",
       "status": "implemented",
       "tui": "ArmadaClient.AgentAudit.ExportAsync",
@@ -2756,6 +2828,14 @@
       "tui": "ArmadaClient.AgentTasks.GetAsync",
       "workstream": "W0.2",
       "notes": "Agent tasks (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getArtifact",
+      "status": "implemented",
+      "tui": "ArmadaClient.Artifacts.GetAsync",
+      "workstream": "W0.2",
+      "notes": "Artifacts (2.0.0)"
     },
     {
       "kind": "api",
@@ -3020,6 +3100,14 @@
       "tui": "ArmadaClient.Employees.GetDutiesAsync",
       "workstream": "W0.2",
       "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getEmployeeEnvelopes",
+      "status": "implemented",
+      "tui": "ArmadaClient.Envelopes.ReadAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -3607,6 +3695,30 @@
     },
     {
       "kind": "api",
+      "key": "getScratchFile",
+      "status": "implemented",
+      "tui": "ArmadaClient.ScratchWorkspaces.GetFileAsync",
+      "workstream": "W0.2",
+      "notes": "Scratch workspaces (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getScratchTree",
+      "status": "implemented",
+      "tui": "ArmadaClient.ScratchWorkspaces.GetTreeAsync",
+      "workstream": "W0.2",
+      "notes": "Scratch workspaces (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getScratchWorkspace",
+      "status": "implemented",
+      "tui": "ArmadaClient.ScratchWorkspaces.GetAsync",
+      "workstream": "W0.2",
+      "notes": "Scratch workspaces (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getSecret",
       "status": "implemented",
       "tui": "ArmadaClient.Secrets.GetAsync",
@@ -3684,6 +3796,14 @@
       "tui": "ArmadaClient.TokenUsage.GetSummaryAsync",
       "workstream": "W0.2",
       "notes": "Missions | used by TokenUsageScreen (harborId filter from the Harbors screen, x clears it)"
+    },
+    {
+      "kind": "api",
+      "key": "getToolServer",
+      "status": "implemented",
+      "tui": "ArmadaClient.ToolServers.GetAsync",
+      "workstream": "W0.2",
+      "notes": "Tool servers (2.0.0)"
     },
     {
       "kind": "api",
@@ -3975,6 +4095,14 @@
     },
     {
       "kind": "api",
+      "key": "grantToolServer",
+      "status": "implemented",
+      "tui": "ArmadaClient.ToolServers.GrantAsync",
+      "workstream": "W0.2",
+      "notes": "Tool servers (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "healthCheckModelEndpoints",
       "status": "implemented",
       "tui": "ArmadaClient.ModelEndpoints.HealthCheckAsync",
@@ -4111,6 +4239,14 @@
     },
     {
       "kind": "api",
+      "key": "listArtifacts",
+      "status": "implemented",
+      "tui": "ArmadaClient.Artifacts.ListAsync",
+      "workstream": "W0.2",
+      "notes": "Artifacts (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "listBatteryPacks",
       "status": "implemented",
       "tui": "ArmadaClient.Battery.ListPacksAsync",
@@ -4212,6 +4348,14 @@
       "tui": "ArmadaClient.Docks.ListAsync",
       "workstream": "W0.2",
       "notes": "Docks"
+    },
+    {
+      "kind": "api",
+      "key": "listEmployeeToolGrants",
+      "status": "implemented",
+      "tui": "ArmadaClient.ToolServers.ListGrantsAsync",
+      "workstream": "W0.2",
+      "notes": "Tool servers (2.0.0)"
     },
     {
       "kind": "api",
@@ -4487,6 +4631,14 @@
     },
     {
       "kind": "api",
+      "key": "listScratchWorkspaces",
+      "status": "implemented",
+      "tui": "ArmadaClient.ScratchWorkspaces.ListAsync",
+      "workstream": "W0.2",
+      "notes": "Scratch workspaces (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "listSecrets",
       "status": "implemented",
       "tui": "ArmadaClient.Secrets.ListAsync",
@@ -4532,6 +4684,14 @@
       "tui": "ArmadaClient.Tenants.ListAsync",
       "workstream": "W0.2",
       "notes": "Tenants (admin) | used by CredentialsScreen, TenantsScreen, UsersScreen"
+    },
+    {
+      "kind": "api",
+      "key": "listToolServers",
+      "status": "implemented",
+      "tui": "ArmadaClient.ToolServers.ListAsync",
+      "workstream": "W0.2",
+      "notes": "Tool servers (2.0.0)"
     },
     {
       "kind": "api",
@@ -4815,6 +4975,14 @@
     },
     {
       "kind": "api",
+      "key": "previewPlanFit",
+      "status": "implemented",
+      "tui": "ArmadaClient.Envelopes.PreviewFitAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "previewRetire",
       "status": "implemented",
       "tui": "ArmadaClient.Employees.PreviewRetireTreeAsync",
@@ -4839,11 +5007,27 @@
     },
     {
       "kind": "api",
+      "key": "previewVesselScaffold",
+      "status": "implemented",
+      "tui": "ArmadaClient.Vessels.PreviewScaffoldAsync",
+      "workstream": "W0.2",
+      "notes": "Vessels"
+    },
+    {
+      "kind": "api",
       "key": "previewWorkflowProfileForVessel",
       "status": "implemented",
       "tui": "ArmadaClient.WorkflowProfiles.PreviewForVesselAsync",
       "workstream": "W0.2",
       "notes": "Workflow Profiles"
+    },
+    {
+      "kind": "api",
+      "key": "probeToolServer",
+      "status": "implemented",
+      "tui": "ArmadaClient.ToolServers.ProbeAsync",
+      "workstream": "W0.2",
+      "notes": "Tool servers (2.0.0)"
     },
     {
       "kind": "api",
@@ -4983,6 +5167,14 @@
     },
     {
       "kind": "api",
+      "key": "registerToolServer",
+      "status": "implemented",
+      "tui": "ArmadaClient.ToolServers.RegisterAsync",
+      "workstream": "W0.2",
+      "notes": "Tool servers (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "rejectProposal",
       "status": "implemented",
       "tui": "ArmadaClient.Conversations.RejectProposalAsync",
@@ -5012,6 +5204,14 @@
       "tui": "ArmadaClient.A2AManagement.RemovePeerAsync",
       "workstream": "W0.2",
       "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
+      "key": "removeToolServer",
+      "status": "implemented",
+      "tui": "ArmadaClient.ToolServers.RemoveAsync",
+      "workstream": "W0.2",
+      "notes": "Tool servers (2.0.0)"
     },
     {
       "kind": "api",
@@ -5191,6 +5391,14 @@
     },
     {
       "kind": "api",
+      "key": "revokeToolServerGrant",
+      "status": "implemented",
+      "tui": "ArmadaClient.ToolServers.RevokeAsync",
+      "workstream": "W0.2",
+      "notes": "Tool servers (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "rollbackDeployment",
       "status": "implemented",
       "tui": "ArmadaClient.Deployments.RollbackAsync",
@@ -5295,6 +5503,14 @@
     },
     {
       "kind": "api",
+      "key": "saveScratchFile",
+      "status": "implemented",
+      "tui": "ArmadaClient.ScratchWorkspaces.SaveFileAsync",
+      "workstream": "W0.2",
+      "notes": "Scratch workspaces (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "saveWorkspaceFile",
       "status": "implemented",
       "tui": "ArmadaClient.Workspace.SaveFileAsync",
@@ -5303,11 +5519,27 @@
     },
     {
       "kind": "api",
+      "key": "scaffoldVessel",
+      "status": "implemented",
+      "tui": "ArmadaClient.Vessels.ScaffoldAsync",
+      "workstream": "W0.2",
+      "notes": "Vessels"
+    },
+    {
+      "kind": "api",
       "key": "searchBlackBox",
       "status": "implemented",
       "tui": "ArmadaClient.BlackBox.SearchAsync",
       "workstream": "W0.2",
       "notes": "Missions"
+    },
+    {
+      "kind": "api",
+      "key": "searchScratchWorkspace",
+      "status": "implemented",
+      "tui": "ArmadaClient.ScratchWorkspaces.SearchAsync",
+      "workstream": "W0.2",
+      "notes": "Scratch workspaces (2.0.0)"
     },
     {
       "kind": "api",
@@ -5359,6 +5591,14 @@
     },
     {
       "kind": "api",
+      "key": "setEmployeeEnvelope",
+      "status": "implemented",
+      "tui": "ArmadaClient.Envelopes.SetAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "setEmployeeExposure",
       "status": "implemented",
       "tui": "ArmadaClient.A2AManagement.SetExposureAsync",
@@ -5404,6 +5644,14 @@
       "tui": "ArmadaClient.RuntimeLogins.SetApiKeyAsync",
       "workstream": "W0.2",
       "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
+      "key": "setSliceTarget",
+      "status": "implemented",
+      "tui": "ArmadaClient.Envelopes.SetSliceTargetAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -5484,6 +5732,14 @@
       "tui": "",
       "workstream": "AG-4.27",
       "notes": "The try it panel of the dashboard is the only place that speaks A2A itself; a .NET program uses any A2A client against /a2a"
+    },
+    {
+      "kind": "api",
+      "key": "suggestPipelines",
+      "status": "implemented",
+      "tui": "ArmadaClient.Pipelines.SuggestAsync",
+      "workstream": "W0.2",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
       "kind": "api",
@@ -5839,6 +6095,14 @@
     },
     {
       "kind": "api",
+      "key": "updateToolServer",
+      "status": "implemented",
+      "tui": "ArmadaClient.ToolServers.UpdateAsync",
+      "workstream": "W0.2",
+      "notes": "Tool servers (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "updateUser",
       "status": "implemented",
       "tui": "ArmadaClient.Users.UpdateAsync",
@@ -5868,6 +6132,14 @@
       "tui": "ArmadaClient.WorkflowProfiles.UpdateAsync",
       "workstream": "W0.2",
       "notes": "Workflow Profiles"
+    },
+    {
+      "kind": "api",
+      "key": "uploadArtifact",
+      "status": "implemented",
+      "tui": "ArmadaClient.Artifacts.UploadAsync",
+      "workstream": "W0.2",
+      "notes": "Artifacts (2.0.0)"
     },
     {
       "kind": "api",

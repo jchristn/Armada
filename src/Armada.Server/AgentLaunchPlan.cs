@@ -1,6 +1,7 @@
 namespace Armada.Server
 {
     using System;
+    using System.Collections.Generic;
     using System.Text;
     using Armada.Core.Harbor;
     using Armada.Core.Models;
@@ -76,6 +77,9 @@ namespace Armada.Server
 
         /// <summary>Whether the harness runs in its own read-only mode: a shadow run (AG-3.7).</summary>
         public bool ReadOnly { get; init; } = false;
+
+        /// <summary>Tool servers granted to the employee that this run gets (AG-6.10).</summary>
+        public List<ToolServerLaunchEntry> ToolServers { get; init; } = new List<ToolServerLaunchEntry>();
 
         #endregion
 

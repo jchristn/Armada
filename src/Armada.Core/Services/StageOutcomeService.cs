@@ -43,6 +43,7 @@ namespace Armada.Core.Services
         private readonly HandoffArtifactService _HandoffArtifacts;
         private readonly ModelProfileService _ModelProfiles;
         private static readonly string _ArmadaVersion = ReadArmadaVersion();
+        private readonly Armada.Core.Services.Routing.ISliceFitSource _SliceFit;
 
         #endregion
 
@@ -60,6 +61,7 @@ namespace Armada.Core.Services
         public StageOutcomeService(DatabaseDriver database, LoggingModule logging, StageProvenanceProbe? provenance = null, Func<DockHostResolver?>? dockHosts = null)
         {
             _Database = database ?? throw new ArgumentNullException(nameof(database));
+            _SliceFit = new Armada.Core.Services.Routing.PlanSliceFitSource(database);
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
             _Provenance = provenance;
             _DockHosts = dockHosts;
@@ -119,6 +121,7 @@ namespace Armada.Core.Services
                 await ApplyOwnershipCheckAsync(outcome, mission, token).ConfigureAwait(false);
                 StageOutcome stored = await _Database.StageOutcomes.CreateAsync(outcome, token).ConfigureAwait(false);
                 StageOutcomeMetrics.Record(stored);
+                Armada.Core.Services.Routing.RoutingTelemetry.Chosen(stored, mission, await _SliceFit.ReadMissionAsync(mission, token).ConfigureAwait(false));
                 if (stored.Disposition == StageDispositionEnum.Completed)
                     await LinkTierUpsAsync(stored, mission, capture.DockId, token).ConfigureAwait(false);
 
@@ -297,7 +300,8 @@ namespace Armada.Core.Services
                 StageCheckReason = capture.StageCheck?.Reason,
                 StartedUtc = capture.StartedUtc,
                 EndedUtc = capture.EndedUtc,
-                IsEvaluation = mission.IsEvaluation
+                IsEvaluation = mission.IsEvaluation,
+                WorkspaceKind = mission.WorkspaceKind
             };
             if (capture.StartedUtc.HasValue && capture.EndedUtc >= capture.StartedUtc.Value)
                 outcome.DurationMs = (long)(capture.EndedUtc - capture.StartedUtc.Value).TotalMilliseconds;
@@ -306,6 +310,15 @@ namespace Armada.Core.Services
                 outcome.FirstResponseMs = (long)(mission.FirstOutputUtc.Value - capture.StartedUtc.Value).TotalMilliseconds;
 
             outcome.Attempt = await _Database.StageOutcomes.CountByMissionAsync(mission.Id, token).ConfigureAwait(false) + 1;
+            outcome.CaptainTier = CaptainTierSelector.EffectiveTier(captain);
+            // The size of the slice: its estimate, else the files the work changed.
+            SliceFitFacts? size = await _SliceFit.ReadMissionAsync(mission, token).ConfigureAwait(false);
+            if (size != null) outcome.SizeBand = Armada.Core.Services.Routing.SizeBands.Of(size.Files, size.Steps, size.ContextTokens);
+            if (!outcome.SizeBand.HasValue && !String.IsNullOrEmpty(mission.DiffSnapshot))
+            {
+                int changed = MissionOwnership.ChangedFiles(mission.DiffSnapshot).Count;
+                if (changed > 0) outcome.SizeBand = Armada.Core.Services.Routing.SizeBands.Of(changed, null, null);
+            }
 
             if (!String.IsNullOrEmpty(capture.DockId))
             {

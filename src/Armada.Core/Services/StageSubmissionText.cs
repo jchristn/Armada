@@ -202,6 +202,12 @@ namespace Armada.Core.Services
                 case StageSubmissionKindEnum.Result:
                     RenderResult(envelope.Result!, text);
                     break;
+                case StageSubmissionKindEnum.Report:
+                    StageSubmissionNoCodeText.RenderReport(envelope.Report!, text);
+                    break;
+                case StageSubmissionKindEnum.Triage:
+                    StageSubmissionNoCodeText.RenderTriage(envelope.Triage!, text);
+                    break;
             }
             return text.ToString();
         }
@@ -221,6 +227,8 @@ namespace Armada.Core.Services
                 case StageSubmissionKindEnum.Plan: return envelope.Plan == null ? null : JsonSerializer.Serialize(envelope.Plan, _WriteOptions);
                 case StageSubmissionKindEnum.Verdict: return envelope.Verdict == null ? null : JsonSerializer.Serialize(envelope.Verdict, _WriteOptions);
                 case StageSubmissionKindEnum.Result: return envelope.Result == null ? null : JsonSerializer.Serialize(envelope.Result, _WriteOptions);
+                case StageSubmissionKindEnum.Report: return envelope.Report == null ? null : JsonSerializer.Serialize(envelope.Report, _WriteOptions);
+                case StageSubmissionKindEnum.Triage: return envelope.Triage == null ? null : JsonSerializer.Serialize(envelope.Triage, _WriteOptions);
                 default: return null;
             }
         }

@@ -83,6 +83,32 @@ namespace Armada.Server
         }
 
         /// <summary>
+        /// Where a mission without a dock runs (AG-6.8): the host its captain is routed to, with no vessel and no branch to
+        /// hold it. A launch that needs a Harbor that is not there waits.
+        /// </summary>
+        /// <param name="mission">Mission about to be assigned.</param>
+        /// <param name="captain">Captain chosen for it.</param>
+        /// <returns>The placement.</returns>
+        public async Task<DockPlacement> ResolveScratchPlacementAsync(Mission mission, Captain captain)
+        {
+            if (mission == null) throw new ArgumentNullException(nameof(mission));
+            if (captain == null) throw new ArgumentNullException(nameof(captain));
+            CaptainLaunchContext context = new CaptainLaunchContext(captain, "mission " + mission.Id)
+            {
+                Kind = Armada.Core.Harbor.HarborJobKindEnum.Mission,
+                MissionId = mission.Id,
+                TenantId = mission.TenantId,
+                UserId = mission.UserId,
+                AllowScratchWorkingDirectory = true
+            };
+            CaptainLaunchRouter router = new CaptainLaunchRouter(_Handler.Settings, _Handler.RuntimeFactory, _Handler.HarborConnections, _Handler.EndpointResolver, _Handler.Logging);
+            CaptainLaunchDecision decision = await router.DecideAsync(context).ConfigureAwait(false);
+            if (decision.HarborId != null) return DockPlacement.OnHarbor(decision.HarborId, decision.Reason);
+            if (decision.HarborRequired) return DockPlacement.WaitFor(decision.Reason);
+            return DockPlacement.OnAdmiral(decision.Reason);
+        }
+
+        /// <summary>
         /// Choose where a dock is created for any captain work on a vessel (a mission, a conversation's reading dock, or a Model
         /// Context build), by the same rules as <see cref="ResolveDockPlacementAsync(Mission, Captain, Vessel)"/>.
         /// </summary>
@@ -264,7 +290,8 @@ namespace Armada.Server
             string? pinnedHarborId = String.IsNullOrWhiteSpace(dock.HarborId) ? null : dock.HarborId;
 
             Vessel? vessel = null;
-            if (_Handler.HarborConnections != null && _Handler.HarborConnections.HasConnectedHarbor() && !String.IsNullOrEmpty(mission.VesselId))
+            // A mission without a dock is routed by its captain alone, as its scratch workspace was placed.
+            if (_Handler.HarborConnections != null && _Handler.HarborConnections.HasConnectedHarbor() && !String.IsNullOrEmpty(mission.VesselId) && mission.WorkspaceKind == WorkspaceKindEnum.Dock)
             {
                 try { vessel = await _Handler.Database.Vessels.ReadAsync(mission.VesselId).ConfigureAwait(false); }
                 catch (Exception ex) { _Handler.Logging.Warn(_Header + "could not read vessel " + mission.VesselId + " for Harbor routing: " + ex.Message); }
@@ -297,6 +324,16 @@ namespace Armada.Server
             if (decision.HarborId != null && _Handler.HarborConnections != null)
             {
                 string worktreePath = dock.WorktreePath ?? String.Empty;
+                if (mission.WorkspaceKind != WorkspaceKindEnum.Dock)
+                {
+                    // A scratch workspace is not a git checkout (AG-6.8): there is nothing to probe, and the Harbor made the
+                    // directory for this launch. Its harbor must be the one that holds it.
+                    if (!harborDock || !String.Equals(decision.HarborId, dock.HarborId, StringComparison.Ordinal))
+                        throw new InvalidOperationException("mission " + mission.Id + " works in scratch workspace " + worktreePath + (harborDock ? " on Harbor " + dock.HarborId : " on the Admiral")
+                            + ", but captain " + captain.Id + " would run on Harbor " + decision.HarborId);
+                    _Handler.Logging.Info(_Header + "delegating captain launch to Harbor " + decision.HarborId + " (" + decision.Reason + "), scratch workspace " + worktreePath);
+                    return new LaunchExecutorResolution(new Armada.Runtimes.RemoteHostProcessExecutor(_Handler.HarborConnections, decision.HarborId, _Handler.EndpointResolver));
+                }
                 Armada.Core.Harbor.HarborGitResult? probe = await ProbeDockOnHarborAsync(decision.HarborId, worktreePath).ConfigureAwait(false);
                 if (probe == null)
                 {

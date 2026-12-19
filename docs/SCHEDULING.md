@@ -59,9 +59,13 @@ Every mission has a **priority** field -- an integer that defaults to **100**. L
 | 100 | Default |
 | 200+ | Low importance / background work |
 
-## FIFO Within Same Priority
+## Turns Within Same Priority
 
-When multiple pending missions share the same priority level, they are assigned in **creation order** -- first in, first out. The mission that was created earliest is assigned first. Voyage membership does not affect ordering: a voyage mission and a standalone mission at the same priority are ordered purely by creation time.
+Pending missions of one priority take turns by **lineage root** (2.0.0): the first waiting mission of each root, then the
+second of each, and so on, with roots and the missions inside a root in creation order. A voyage or a mission outside a
+lineage is its own root. One executive that queues a hundred missions therefore does not hold back another's first. Turns of
+employees are admitted before missions. A mission that waits for a captain or a free place says how many are tried before it
+(`AssignmentBlocker.WaitingAheadCount`).
 
 ### Example
 
@@ -76,14 +80,14 @@ Consider the following pending missions, created in this order:
 Assignment order:
 
 1. **msn_C** -- lowest priority number (50), picked first.
-2. **msn_A** -- priority 100, created before msn_B.
-3. **msn_B** -- priority 100, created last.
+2. **msn_A** -- priority 100, its voyage was created before msn_B.
+3. **msn_B** -- priority 100, another root. A second mission of vyg_sprint1 would come after it.
 
 Ordering only decides which mission is *tried* first. A mission that cannot be assigned yet (see [Why a Mission Is Waiting](#why-a-mission-is-waiting)) does not block the missions behind it; the Admiral moves on and tries the next pending mission.
 
 ## Captain Assignment
 
-Armada tries to assign a mission as soon as it is created. When a mission frees a captain slot, the Admiral immediately offers it to the highest-priority pending mission, and every heartbeat cycle it walks the full pending queue (in priority, then creation order) and tries each mission against the captains with a free slot.
+Armada tries to assign a mission as soon as it is created. When a mission frees a captain slot, the Admiral immediately offers it to the highest-priority pending mission, and every heartbeat cycle it walks the full pending queue (in priority, then in turn by lineage root) and tries each mission against the captains with a free slot.
 
 Assignment claims a captain slot atomically, together with the mission's move to Assigned, so two assignments can never take the same last slot. If the claim fails, the mission stays `Pending` and is retried on a later cycle. Admission takes the vessel's lock and then a shared capacity lock, always in that order, and releases both before the dock is provisioned and the agent launched.
 
@@ -120,6 +124,7 @@ Every `Pending` mission carries a server-computed **assignment blocker** (`Assig
 | `BranchInUse` | Another active mission is working on the branch this mission continues. |
 | `SliceParallelLimit` | The first stage of a plan slice waits because the plan already runs its `MaxParallelSlices` slices (1.7.0). |
 | `SliceOverlap` | The first stage of a plan slice waits for an earlier or running slice of the same plan that is not disjoint from it; the summary names the shared path (1.7.0). |
+| `DispatchParallelLimit` | The employee that dispatched the work already runs as many voyages and missions outside a voyage as the parallel limit of its Dispatch authority allows (2.0.0). It starts when one of them finishes, or when a person raises the limit. |
 | `LaunchFailing` | The captain could not be started on the host the mission was placed on; the next attempt is shown as "Automatic retry". |
 | `PlacementWaiting` | A captain is free, but no host can take the mission's dock yet (for example Require Harbor is on and no Harbor is connected). |
 | `RemoteUnavailable` | The stage is a remote employee's, and its agent is not available: unreachable, its card changed and not yet accepted, or its announcement lapsed (2.0.0). See [REMOTE_EMPLOYEES.md](REMOTE_EMPLOYEES.md). |

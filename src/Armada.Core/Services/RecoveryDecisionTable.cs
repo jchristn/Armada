@@ -9,7 +9,7 @@ namespace Armada.Core.Services
 
     /// <summary>
     /// The complete recovery decision table for interrupted and unlanded work (R17-2.2), as data: every situation in
-    /// <see cref="Statuses"/> by every landing mode, cause, allowance state, stage kind and admission state matches exactly one row. The
+    /// <see cref="Statuses"/> by every landing mode, cause, allowance state, stage kind, admission state and workspace kind matches exactly one row. The
     /// table decides; the recovery owner (R17-2.3) and the services it calls only carry the action out. See
     /// docs/RECOVERY.md for the sites it replaces.
     /// </summary>
@@ -60,6 +60,8 @@ namespace Armada.Core.Services
         private static readonly RecoveryBudgetStateEnum[] _Exhausted = { RecoveryBudgetStateEnum.Exhausted };
         private static readonly RecoveryAdmissionStateEnum[] _Open = { RecoveryAdmissionStateEnum.Open };
         private static readonly RecoveryAdmissionStateEnum[] _Frozen = { RecoveryAdmissionStateEnum.Frozen };
+        private static readonly WorkspaceKindEnum[] _Dock = { WorkspaceKindEnum.Dock };
+        private static readonly WorkspaceKindEnum[] _WithoutDock = Enum.GetValues<WorkspaceKindEnum>().Where(k => k != WorkspaceKindEnum.Dock).ToArray();
 
         // Built last: it reads every field above (static initializers run in declaration order).
         private static readonly IReadOnlyList<RecoveryTableRow> _Rows = BuildRows();
@@ -158,7 +160,8 @@ namespace Armada.Core.Services
 
             return new List<RecoveryTableRow>
             {
-                // A stage that stopped without a result.
+                // A stage that stopped without a result. A stage without a dock is covered by the same rows: it starts again
+                // in the scratch workspace it already has, through Pending, because there is no worktree to relaunch in.
                 new RecoveryTableRow("restart_requeue_unlaunched", new[] { MissionStatusEnum.Assigned }, _AllModes, restart, _Within, _AnyKind,
                     WorkRecoveryActionEnum.Requeue, "mission.redispatched", null, _Open),
                 new RecoveryTableRow("restart_relaunch", running, _AllModes, restart, _Within, _AnyKind,
@@ -195,14 +198,18 @@ namespace Armada.Core.Services
 
                 // Work that exists but is not landed.
                 new RecoveryTableRow("restart_resume_landing", workProduced, _LandingModes.Where(m => m != LandingModeEnum.MergeQueue).ToArray(), restart, _Within, _AnyKind,
-                    WorkRecoveryActionEnum.ResumeLanding, "mission.landing_handoff_resumed", null),
+                    WorkRecoveryActionEnum.ResumeLanding, "mission.landing_handoff_resumed", null, null, _Dock),
                 new RecoveryTableRow("restart_requeue_merge_entry", workProduced, new[] { LandingModeEnum.MergeQueue }, restart, _Within, _AnyKind,
-                    WorkRecoveryActionEnum.ResumeLanding, "mission.landing_handoff_requeued", null),
+                    WorkRecoveryActionEnum.ResumeLanding, "mission.landing_handoff_requeued", null, null, _Dock),
                 new RecoveryTableRow("restart_landing_held", workProduced, _LandingModes, restart, _Exhausted, _AnyKind,
                     WorkRecoveryActionEnum.HoldForPerson, "mission.landing_handoff_missing",
-                    "The landing did not finish and was not run again: " + UsedUp + " Inspect the preserved branch and retry landing."),
+                    "The landing did not finish and was not run again: " + UsedUp + " Inspect the preserved branch and retry landing.", null, _Dock),
                 new RecoveryTableRow("manual_landing_waits", workProduced, new[] { LandingModeEnum.None }, restart, _AnyBudget, _AnyKind,
-                    WorkRecoveryActionEnum.NoAction, null, null),
+                    WorkRecoveryActionEnum.NoAction, null, null, null, _Dock),
+                // AG-6.7: without a dock there is nothing to land, whatever the landing mode and allowance say. Landing mode None
+                // keeps its meaning for docks, where finished work waits for a person to merge it.
+                new RecoveryTableRow("workspace_finish", workProduced, _AllModes, restart, _AnyBudget, _AnyKind,
+                    WorkRecoveryActionEnum.FinishWithoutLanding, WorkspaceEvents.FinishedWithoutLanding, null, null, _WithoutDock),
                 new RecoveryTableRow("settled_landing_restart", settled, _AllModes, restart, _AnyBudget, _AnyKind,
                     WorkRecoveryActionEnum.NoAction, null, null),
                 new RecoveryTableRow("no_op_requeue", workProduced, _AllModes, noOp, _Within, work,

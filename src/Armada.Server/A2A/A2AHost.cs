@@ -66,6 +66,7 @@ namespace Armada.Server.A2A
             ProposalDecisions? decisions,
             IA2APeerAuthenticator peers,
             Func<HttpContextBase, Task<AuthContext>> authenticate,
+            ArtifactService? artifacts,
             LoggingModule logging)
         {
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
@@ -79,7 +80,7 @@ namespace Armada.Server.A2A
 
             A2AFollowers followers = new A2AFollowers();
             ArmadaA2ATaskStore store = new ArmadaA2ATaskStore(database, tasks, followers, logging);
-            _Services = new A2AServices(database, tasks, store, new A2ACallers(), followers, decisions, peers, logging);
+            _Services = new A2AServices(database, tasks, store, new A2ACallers(), followers, decisions, peers, new A2AFileParts(artifacts, settings.A2A.MaxMessageBytes), logging);
             _Signing = new A2ACardSigning(database, secrets, settings, logging);
             _Cards = new A2ACardBuilder(cards, _Signing, settings);
             _Resolver = new EmployeeAgentResolver(_Services, _Cards, new ArmadaA2APushConfigStore(database, secrets, _Services.Callers));

@@ -6,7 +6,7 @@ import type { Duty, Employee } from 'armada-ai-client/types/models';
  */
 
 /** Every duty, in the server's order. */
-export const DUTIES: readonly Duty[] = ['General', 'Plan', 'Specify', 'Build', 'Test', 'Lint', 'ReviewUsability', 'Judge', 'Record', 'Manage', 'Converse'];
+export const DUTIES: readonly Duty[] = ['General', 'Plan', 'Specify', 'Build', 'Test', 'Lint', 'ReviewUsability', 'Judge', 'Record', 'Manage', 'Converse', 'Research', 'Triage'];
 
 /** The name of each duty. */
 export const DUTY_LABELS: Record<Duty, string> = {
@@ -21,6 +21,8 @@ export const DUTY_LABELS: Record<Duty, string> = {
   Record: 'Record',
   Manage: 'Manage',
   Converse: 'Converse',
+  Research: 'Research',
+  Triage: 'Triage',
 };
 
 /** What the catalog key of a duty's name starts with. */
@@ -39,6 +41,8 @@ export const DUTY_DESCRIPTIONS: Record<Duty, string> = {
   Record: 'Reads what happened in the voyage and records memories for later work.',
   Manage: 'Plans the work of a team in turns of its own, assigns it to direct reports and answers their requests.',
   Converse: 'Talks with people in turns of its own and directs the organization below it.',
+  Research: 'Answers a question from sources and submits a report that names them. It can read everything and change nothing.',
+  Triage: 'Sorts an incoming item: how important it is, what it repeats and who should take it. It submits a decision and changes nothing.',
 };
 
 /** What a duty is, for the first place a screen names one. */

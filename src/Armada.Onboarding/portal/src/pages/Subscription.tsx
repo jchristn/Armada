@@ -104,6 +104,8 @@ export function Subscription() {
           <Meter label="Vessels" used={u?.Vessels} limit={e?.MaxVessels} />
           <Meter label="Employees" used={u?.Employees} limit={e?.MaxEmployees} />
           <Meter label="Executives" used={u?.Executives} limit={e?.MaxExecutives} />
+          <Meter label="Artifact storage" used={u?.ArtifactStorageBytes} limit={e?.MaxArtifactStorageBytes} unit="bytes" />
+          <Meter label="Scratch workspace storage" used={u?.ScratchStorageBytes} limit={e?.MaxScratchStorageBytes} unit="bytes" />
         </div>
         <dl className="details">
           <dt>Missions at once</dt><dd>{limitText(e?.MaxConcurrentMissions)}</dd>

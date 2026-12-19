@@ -214,13 +214,7 @@ namespace Armada.Core.Services
                     if (await _Context.OutputRepairService.TryScheduleOutputRepairAsync(completedMission, planError, token).ConfigureAwait(false))
                         return false;
 
-                    MissionStatusEnum planStatusBefore = completedMission.Status;
-                    completedMission.FailureReason = _Context.OutputRepairService.AppendRepairHistory(planError, completedMission);
-                    completedMission.FailureKind = MissionFailureKindEnum.InvalidOutput;
-                    completedMission.CompletedUtc = DateTime.UtcNow;
-                    if (!await _Service.Transitions.TryTransitionAsync(completedMission, new[] { planStatusBefore }, MissionStatusEnum.Failed, null, token).ConfigureAwait(false)) return false;
-                    await _Context.MissionFailureCapture.RecordFailureAsync(completedMission, planStatusBefore, BlackBoxStepEnum.PlanParse, null, context =>
-                        context.Note = "Architect plan error: " + planError, token).ConfigureAwait(false);
+                    await FailPlanAsync(completedMission, planError, "Architect plan error: " + planError, token).ConfigureAwait(false);
                     return false;
                 }
                 // R17-5.4: a plan over its slice cap goes back once through output repair with the reason; a second
@@ -241,6 +235,29 @@ namespace Armada.Core.Services
                     }
                     if (capVerdict.Decision == SliceCapDecisionEnum.AcceptOverCap)
                         await _Context.ArchitectSizingService.RecordOverCapAcceptedAsync(completedMission, capVerdict, token).ConfigureAwait(false);
+                }
+
+                // AG-6.3: then each slice's estimate is checked against the employee it goes to. A plan that does not fit
+                // goes back once with every finding; a second one fails the stage and tells the dispatching executive.
+                PlanFitReport? fit = parsed.Count > 0 && planResult.Plan != null
+                    ? await _Context.PlanFit.CheckArchitectPlanAsync(completedMission, planResult.Plan, token).ConfigureAwait(false) : null;
+                if (fit != null && !fit.Fits)
+                {
+                    string problem = PlanFitService.RepairNote(fit);
+                    if (!await _Context.PlanFit.WasSentBackAsync(completedMission, token).ConfigureAwait(false)
+                        && await _Context.OutputRepairService.TryScheduleOutputRepairAsync(completedMission, problem, token).ConfigureAwait(false))
+                    {
+                        await _Context.PlanFit.RecordEventAsync(completedMission, fit, PlanFitService.SentBackOutcome, token).ConfigureAwait(false);
+                        _Logging.Info(_Header + "architect mission " + completedMission.Id + " sent back once: " + fit.Summary);
+                        return false;
+                    }
+
+                    if (!await FailPlanAsync(completedMission, problem, "The plan did not fit: " + fit.Summary, token).ConfigureAwait(false)) return false;
+                    bool told = await _Context.PlanFit.EscalateAsync(completedMission, fit, token).ConfigureAwait(false);
+                    await _Context.PlanFit.RecordEventAsync(completedMission, fit, PlanFitService.EscalatedOutcome, token).ConfigureAwait(false);
+                    _Logging.Warn(_Header + "architect mission " + completedMission.Id + " failed: its plan does not fit (" + fit.Summary + ")"
+                        + (told ? "; its dispatching executive was told" : "; a person decides what happens next"));
+                    return false;
                 }
 
                 if (parsed.Count > 0)
@@ -271,8 +288,14 @@ namespace Armada.Core.Services
                             await _Context.ArchitectFanOutService.CreateArchitectSliceAsync(completedMission, nextMission, work, parsed, i, token).ConfigureAwait(false);
                     }
 
+                    if (fit != null) await _Context.PlanFit.ApplyToFanOutAsync(completedMission, fit, work, token).ConfigureAwait(false);
                     _Context.ArchitectFanOutService.ApplyArchitectMissionDependencies(completedMission, parsed, work);
-                    await _Context.ArchitectFanOutService.CommitArchitectFanOutAsync(completedMission, work, token).ConfigureAwait(false);
+                    bool written = await _Context.ArchitectFanOutService.CommitArchitectFanOutAsync(completedMission, work, token).ConfigureAwait(false);
+                    if (written && fit != null)
+                    {
+                        await _Context.PlanFit.RecordFanOutAsync(completedMission, work, token).ConfigureAwait(false);
+                        await _Context.PlanFit.RecordEventAsync(completedMission, fit, PlanFitService.DispatchedOutcome, token).ConfigureAwait(false);
+                    }
                     return true; // Architect special handling complete, skip normal handoff
                 }
 
@@ -283,17 +306,9 @@ namespace Armada.Core.Services
                 if (await _Context.OutputRepairService.TryScheduleOutputRepairAsync(completedMission, failureReason, token).ConfigureAwait(false))
                     return false;
 
-                failureReason = _Context.OutputRepairService.AppendRepairHistory(failureReason, completedMission);
-
                 _Logging.Warn(_Header + "architect mission " + completedMission.Id +
                     " produced no valid mission definitions -- marking as failed");
-                MissionStatusEnum markersStatusBefore = completedMission.Status;
-                completedMission.FailureReason = failureReason;
-                completedMission.FailureKind = MissionFailureKindEnum.InvalidOutput;
-                completedMission.CompletedUtc = DateTime.UtcNow;
-                if (!await _Service.Transitions.TryTransitionAsync(completedMission, new[] { markersStatusBefore }, MissionStatusEnum.Failed, null, token).ConfigureAwait(false)) return false;
-                await _Context.MissionFailureCapture.RecordFailureAsync(completedMission, markersStatusBefore, BlackBoxStepEnum.PlanParse, null, context =>
-                    context.Note = "The output had no plan block.", token).ConfigureAwait(false);
+                await FailPlanAsync(completedMission, failureReason, "The output had no plan block.", token).ConfigureAwait(false);
                 return false;
             }
 
@@ -411,6 +426,18 @@ namespace Armada.Core.Services
         #endregion
 
         #region Private-Methods
+
+        // A plan that cannot be dispatched fails its Plan stage, with the repair history behind the reason.
+        private async Task<bool> FailPlanAsync(Mission architect, string reason, string note, CancellationToken token)
+        {
+            MissionStatusEnum before = architect.Status;
+            architect.FailureReason = _Context.OutputRepairService.AppendRepairHistory(reason, architect);
+            architect.FailureKind = MissionFailureKindEnum.InvalidOutput;
+            architect.CompletedUtc = DateTime.UtcNow;
+            if (!await _Service.Transitions.TryTransitionAsync(architect, new[] { before }, MissionStatusEnum.Failed, null, token).ConfigureAwait(false)) return false;
+            await _Context.MissionFailureCapture.RecordFailureAsync(architect, before, BlackBoxStepEnum.PlanParse, null, context => context.Note = note, token).ConfigureAwait(false);
+            return true;
+        }
 
         /// <summary>
         /// Force-advance the shared pipeline branch to the just-completed stage's produced commit. A prior
