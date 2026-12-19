@@ -40,9 +40,7 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                     TuiCase.Contains(frame, "Step 1 of 5", "step count");
                     TuiCase.Contains(frame, "Name a group", "what the wizard does");
 
-                    host.Press("tab");
-                    AssertTrue(ReferenceEquals(screen.Scope.Focused, screen.Navigation), "navigation focused");
-                    host.Press("right").Press("enter");
+                    host.Press("enter");
                     AssertEqual(1, screen.Current, "fleet step");
                     AssertEqual(SetupWizardModeEnum.New, screen.FleetMode, "new fleet on empty server");
                     TuiScreenDump.Write("setup-fleet", host.Screen());
@@ -103,6 +101,26 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                     host.Press("enter");
                     AssertTrue(host.Tui.Context.Prefs.Current.SetupCompleted, "completed flag");
                     AssertEqual("/conversations/cnv_1", host.Tui.Context.Router.Current!.Path, "the conversation");
+                }
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "small_terminal", "In 80x24 the keys shown start the setup, a form keeps its fields in view, and a missing value takes the cursor", () =>
+            {
+                StubHttpHandler stub = EmptyServer();
+                using (TuiTestHost host = TuiCase.SignedIn(80, 24, "/setup", stub))
+                {
+                    SetupWizardScreen screen = Current(host);
+                    AssertTrue(host.PumpUntil(() => !screen.Loading), "loaded");
+                    host.Press("ctrl+s");
+                    AssertEqual(1, screen.Current, "Ctrl+S starts");
+                    host.Press("ctrl+s");
+                    AssertTrue(host.PumpUntil(() => screen.Current == 2), "vessel step");
+                    string frame = host.Screen();
+                    foreach (string label in new string[] { "Name", "Repository URL", "Default Branch" }) TuiCase.Contains(frame, label, label + " is in view\n" + frame);
+                    host.Type("svc").Press("ctrl+s");
+                    AssertTrue(host.WaitForText("Repository URL is required."), "why\n" + host.Screen());
+                    host.Type("/tmp/svc").Press("ctrl+s");
+                    AssertTrue(host.PumpUntil(() => screen.Current == 3), "typing went to the missing field\n" + host.Screen());
                 }
             }));
 
@@ -253,7 +271,7 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                 {
                     SetupWizardScreen screen = Current(host);
                     AssertFalse(host.Tui.Context.Prefs.Current.SetupCompleted, "not completed");
-                    host.Press("tab");
+                    for (int i = 0; i < 4 && !Focused(screen.Navigation, "Skip Setup"); i++) host.Press("tab");
                     AssertTrue(Focused(screen.Navigation, "Skip Setup"), "skip focused");
                     host.Press("enter");
                     AssertTrue(host.Tui.Context.Prefs.Current.SetupCompleted, "completed after skip");

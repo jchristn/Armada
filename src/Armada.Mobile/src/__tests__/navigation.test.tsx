@@ -16,7 +16,7 @@ import { redirectSystemPath } from '../app/+native-intent';
 import { DASHBOARD_ROUTES } from '../navigation/dashboardRoutes.generated';
 import { cliPermissionsHref, conversationHref } from '../navigation/hubLinks';
 import { NAV_SECTIONS, activeNavKey, allNavItems, sectionsForTab } from '../navigation/navItems';
-import { planningRedirectTarget } from '../navigation/retiredRedirects';
+import { insightsRedirectTarget, planningRedirectTarget } from '../navigation/retiredRedirects';
 import { matchRoute } from '../navigation/routeMatch';
 import { SidebarPreferenceProvider } from '../navigation/SidebarPreferenceProvider';
 import { TabStack } from '../navigation/TabStack';
@@ -113,6 +113,12 @@ describe('routes that became hub tabs', () => {
     for (const gone of ['/cli-permissions', '/blackbox', '/jobs', '/voyages', '/backlog', '/storage', '/admin/users', '/settings']) expect([gone, matchRoute(gone)]).toEqual([gone, null]);
     expect(matchRoute('/organization')?.route.tab).toBe('work');
     expect(matchRoute('/employees/emp_1')?.params).toEqual({ id: 'emp_1' });
+  });
+
+  it('opens the numbers behind an Insights link, which has no page on the phone', () => {
+    expect(insightsRedirectTarget({ tab: 'usage', range: '7d' })).toBe('/activity?source=tokens');
+    expect(insightsRedirectTarget({ tab: 'capacity' })).toBe('/activity?source=usage-limits');
+    expect(insightsRedirectTarget({ from: '2026-12-07' })).toBe('/organization?tab=chart');
   });
 
   it('maps old /planning addresses to the executives or the conversation the session became', () => {

@@ -1704,11 +1704,11 @@ namespace Armada.Tui.Ask
             }
         }
 
-        // A new conversation starts with a captain that can act for an executive, an idle one first, when the person has chosen none.
+        // A new conversation starts with a captain that can act for an executive, an idle one first and a quarantined one last, when the person has chosen none.
         private static Captain? StartingCaptain(List<Captain> captains)
         {
             List<Captain> hosts = captains.Where(c => c.Active && SetupFirstAnswer.CanHost(c)).ToList();
-            return hosts.FirstOrDefault(c => c.State == CaptainStateEnum.Idle) ?? hosts.FirstOrDefault() ?? captains.FirstOrDefault();
+            return hosts.FirstOrDefault(c => c.State == CaptainStateEnum.Idle) ?? hosts.FirstOrDefault(c => c.State != CaptainStateEnum.Quarantined) ?? hosts.FirstOrDefault() ?? captains.FirstOrDefault();
         }
 
         private void LoadQuickActions()

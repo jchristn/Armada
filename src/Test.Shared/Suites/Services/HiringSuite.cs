@@ -8,11 +8,14 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Ask;
     using Armada.Core.Services.Authority;
     using Armada.Core.Services.Hiring;
     using Armada.Core.Settings;
+    using Armada.Server.Ask;
     using Armada.Server.Mcp;
     using Armada.Server.Mcp.Tools;
+    using SyslogLogging;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
     using Voltaic.Core;
@@ -35,6 +38,7 @@ namespace Test.Shared.Suites.Services
                 Case("authority_is_the_intersection", "A hire's authority is what was asked cut down to what the hirer may pass on, and no more", TestTags.Negative, IntersectionAsync),
                 Case("unknown_authority_field_is_refused", "A hire tool call with a field an authority item does not have is refused, so a misspelled limit never widens the grant", TestTags.Negative, UnknownAuthorityFieldAsync),
                 Case("hirer_records_and_origin", "An employee's hire records the hirer, the passed-down source and a SelfInitiated or PersonDirected revision 1", TestTags.Positive, HirerAndOriginAsync),
+                Case("approved_hire_reports_to_the_one_that_asked", "A hire that an employee proposed and a person approved reports to the employee, not to nobody", TestTags.Positive, ApprovedHireAsync),
                 Case("manager_is_the_hirer_or_below", "An employee hires under itself or below it, never above or beside", TestTags.Negative, ManagerBelowAsync),
                 Case("tree_depth_refuses", "The tree depth guard refuses a hire too deep and records the trip", TestTags.Negative, TreeDepthAsync),
                 Case("span_refuses", "The span guard refuses a hire under a manager with too many direct reports", TestTags.Negative, SpanAsync),
@@ -106,6 +110,21 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(preview is McpToolError, (preview as McpToolError)?.Error ?? "the named limit is taken");
                 AssertEqual(4, ((HirePreview)preview).Authority.Single().Granted!.HeadcountLimit, "as asked");
             }
+        }
+
+        private static async Task ApprovedHireAsync(HiringTestContext cx)
+        {
+            ArmadaSettings settings = new ArmadaSettings();
+            LoggingModule quiet = new LoggingModule();
+            quiet.Settings.EnableConsole = false;
+            AskActionService actions = new AskActionService(cx.Fx.Db, new ConversationService(cx.Fx.Db, settings, quiet), settings, quiet);
+            McpHiringTools.Register((name, description, schema, handler) => actions.WrapTool(name, handler), cx.Hiring);
+            Proposal asked = await cx.Fx.Db.Proposals.CreateAsync(new Proposal { TenantId = EmployeeFixture.TenantA, UserId = cx.Fx.Admin.UserId!, EmployeeId = cx.Fx.Director.Id, ToolName = HiringService.Tool, ArgumentsText = "{\"name\":\"Writer\",\"title\":\"Support writer\",\"duties\":[\"Specify\"]}", Status = ProposalStatusEnum.Approved });
+            Proposal done = await actions.ExecuteProposalAsync(null, asked, cx.Fx.Admin, default);
+            AssertEqual(ProposalStatusEnum.Executed, done.Status, done.ErrorText);
+            Employee? writer = await cx.Fx.Db.Employees.ReadByNameAsync(EmployeeFixture.TenantA, "Writer");
+            AssertEqual(cx.Fx.Director.Id, writer?.ParentEmployeeId, "the manager");
+            AssertEqual("Hire Writer as Support writer", AskActionService.Describe(HiringService.Tool, asked.ArgumentsText), "in words");
         }
 
         private static async Task HirerAndOriginAsync(HiringTestContext cx)

@@ -41,6 +41,7 @@ namespace Test.Shared.Suites.Tui
                 {
                     NotificationService svc = new NotificationService(new SystemClock(), new LocalizationService(), null, null, file);
                     AssertTrue(svc.PushEntityChange("Mission", "msn_1", "Fix", "InProgress"), "first");
+                    AssertEqual(0, svc.ActiveToasts().Count(), "a step on the way covers nothing");
                     AssertFalse(svc.PushEntityChange("Mission", "msn_1", "Fix", "InProgress"), "duplicate ignored");
                     for (int i = 0; i < 120; i++) svc.PushEntityChange("Mission", "msn_" + i, "M" + i, "Complete");
                     AssertEqual(100, svc.History.Count, "capped");
@@ -206,7 +207,8 @@ namespace Test.Shared.Suites.Tui
                     AssertEqual("Succeeded / Passed", byRoute["/deployments/dpl_1"].Status, "deployment adds verification");
                     AssertEqual(NotificationSeverityEnum.Info, byRoute["/backlog/obj_1"].Severity, "objective links to the backlog item");
                     AssertEqual(NotificationSeverityEnum.Error, byRoute["/incidents/inc_1"].Severity, "incident failure is an error");
-                    AssertTrue(n.ActiveToasts().Count >= 6, "every change toasts");
+                    AssertTrue(n.ActiveToasts().Count >= 1, "an outcome toasts");
+                    AssertFalse(n.ActiveToasts().Any(t => t.Severity == NotificationSeverityEnum.Info), "a step on the way does not");
                     host.Tui.Context.Events.Inject(ArmadaSocketMessage.Parse(events[0])!);
                     host.Pump();
                     AssertEqual(6, n.History.Count, "repeated status deduplicated");

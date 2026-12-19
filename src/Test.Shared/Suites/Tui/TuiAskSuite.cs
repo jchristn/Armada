@@ -852,6 +852,25 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "refused_first_message", "A new conversation starts with an idle captain that can act for an executive, and a refused message comes back to the composer", () =>
+            {
+                AskFixtures fx = new AskFixtures();
+                fx.Threads.Clear();
+                StubHttpHandler stub = fx.Stub;
+                stub.Json("GET", "/api/v1/captains", "{\"Objects\":[{\"Id\":\"cpt_a\",\"Name\":\"Anti\",\"Runtime\":\"Antigravity\",\"State\":\"Idle\",\"Active\":true},{\"Id\":\"cpt_b\",\"Name\":\"Busy\",\"Runtime\":\"ClaudeCode\",\"State\":\"Working\",\"Active\":true},{\"Id\":\"cpt_c\",\"Name\":\"Free\",\"Runtime\":\"Codex\",\"State\":\"Idle\",\"Active\":true}],\"TotalRecords\":3}");
+                stub.Json("POST", "/api/v1/conversations", "{\"Message\":\"This captain cannot act for an executive.\"}", System.Net.HttpStatusCode.BadRequest);
+                using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/executives", stub))
+                {
+                    AskController ask = host.Tui.Ask;
+                    AssertTrue(host.PumpUntil(() => ask.DraftCaptainId.Length > 0), "captains loaded");
+                    AssertEqual("cpt_c", ask.DraftCaptainId, "idle and able");
+                    host.Type("Add a CSV export").Press("enter");
+                    AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/conversations") == 1), "asked");
+                    AssertTrue(host.PumpUntil(() => ask.ComposerDraft == "Add a CSV export"), "the text is back");
+                    TuiCase.Contains(host.Screen(), "Add a CSV export", "in the composer");
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "older_and_reconnect", "Earlier pages load with BeforeSequence; a reconnect refetches the list and the conversation", () =>
             {
                 AskFixtures fx = new AskFixtures();

@@ -266,6 +266,13 @@ namespace Armada.Tui
         /// <param name="retry">Retry action, or null.</param>
         public void ShowError(string title, ArmadaApiException ex, Action? retry = null)
         {
+            if (ex is ArmadaElevationRequiredException)
+            {
+                // The person left the password dialog: they know why nothing happened.
+                Notifications.Toast(NotificationSeverityEnum.Info, Loc.T(title));
+                return;
+            }
+
             ErrorDialog dialog = ErrorDialog.From(title, ex, retry != null, Loc, Theme.Current);
             Modals.Show(dialog, result =>
             {

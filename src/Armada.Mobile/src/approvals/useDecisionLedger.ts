@@ -114,7 +114,7 @@ export function useDecisionLedger({ enabled, userId, reconnectCount, toast, onSe
         const checking: Decision = { ...decision, phase: 'checking', message: words.t('The connection broke before Armada confirmed your answer. The app checks whether it arrived.') };
         put(checking);
         await check(checking, false);
-      } else if (isApiStatus(err, 409) || isApiStatus(err, 404)) {
+      } else if (isApiStatus(err, 409) || isApiStatus(err, 404) || isApiStatus(err, 400)) {
         // Refused because it waits no longer, or for another reason: the item itself says which.
         const state = await readItemState(request.kind, request.itemId).catch(() => null);
         if (state?.waiting) settle(decision, 'failed', err instanceof Error && err.message ? err.message : words.t('Action failed.'));

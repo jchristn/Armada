@@ -161,6 +161,16 @@ namespace Armada.Tui.Approvals
                 }
                 catch (ArmadaApiException ex)
                 {
+                    if (await AnsweredElsewhereAsync(client, id).ConfigureAwait(false))
+                    {
+                        _Context.Dispatcher.Post(() =>
+                        {
+                            _Context.Notifications.Toast(NotificationSeverityEnum.Info, title + ": " + _Context.Loc.T("This no longer waits for an answer."));
+                            onDone?.Invoke();
+                        });
+                        return;
+                    }
+
                     _Context.Dispatcher.Post(() => _Context.ShowError(_Context.Loc.T("Review decision failed: {{message}}", LocalizationArgs.Of("message", ex.Message)), ex));
                 }
             });
@@ -532,6 +542,20 @@ namespace Armada.Tui.Approvals
         #endregion
 
         #region Private-Methods
+
+        // Another device, or the deadline, can answer a review while its dialog is open.
+        private static async Task<bool> AnsweredElsewhereAsync(ArmadaClient client, string missionId)
+        {
+            try
+            {
+                Mission? mission = await client.Missions.GetAsync(missionId).ConfigureAwait(false);
+                return mission != null && mission.Status != MissionStatusEnum.Review;
+            }
+            catch (ArmadaApiException)
+            {
+                return false;
+            }
+        }
 
         private void Record(ApprovalItem item, string decision)
         {

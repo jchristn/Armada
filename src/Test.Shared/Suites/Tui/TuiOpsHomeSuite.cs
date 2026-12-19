@@ -109,6 +109,21 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "inbox_unread", "A failed read of Needs You says so instead of looking empty, and F5 reads it", () =>
+            {
+                StubHttpHandler stub = Stub();
+                stub.Json("POST", "/api/v1/inbox/enumerate", "{\"Message\":\"The database is busy.\"}", System.Net.HttpStatusCode.InternalServerError);
+                using (TuiTestHost host = TuiCase.SignedIn(80, 24, "/inbox", stub))
+                {
+                    AssertTrue(host.WaitForText("Failed to load inbox."), "failed\n" + host.Screen());
+                    TuiCase.Contains(host.Screen(), "The database is busy.", "reason");
+                    AssertFalse(host.Screen().Contains("You are all caught up."), "not empty");
+                    stub.Page("/api/v1/inbox/enumerate", "[]");
+                    host.Press("f5");
+                    AssertTrue(host.WaitForText("You are all caught up."), "read\n" + host.Screen());
+                }
+            }));
+
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "TUI home and needs you", cases: cases);
         }
 

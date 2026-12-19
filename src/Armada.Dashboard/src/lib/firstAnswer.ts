@@ -19,10 +19,11 @@ export function setupCaptains(captains: Captain[]): Captain[] {
   return [...idle.filter(canHostExecutive), ...idle.filter((captain) => !canHostExecutive(captain))];
 }
 
-/** The captain a new conversation starts with when the person has chosen none: one that can act for an executive, an idle one first. */
+/** The captain a new conversation starts with when the person has chosen none: one that can act for an executive, an idle one first, a quarantined one last. */
 export function conversationCaptain(captains: Captain[]): Captain | undefined {
   const hosts = captains.filter((captain) => canHostExecutive(captain) && captain.active !== false);
-  return hosts.find((captain) => String(captain.state || '').toLowerCase() === 'idle') ?? hosts[0] ?? captains[0];
+  const state = (captain: Captain) => String(captain.state || '').toLowerCase();
+  return hosts.find((captain) => state(captain) === 'idle') ?? hosts.find((captain) => state(captain) !== 'quarantined') ?? hosts[0] ?? captains[0];
 }
 
 /** A captain in the wizard's picker. */
