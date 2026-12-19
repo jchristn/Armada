@@ -2630,7 +2630,9 @@ namespace Armada.Core.Database.Postgresql.Queries
                 Armada.Core.Database.GuardEventChainSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
                 Armada.Core.Database.BudgetsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
                 Armada.Core.Database.LineageRetrospectivesSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
-                Armada.Core.Database.FeedbackRetentionSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql)
+                Armada.Core.Database.FeedbackRetentionSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
+                Armada.Core.Database.FindingsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
+                Armada.Core.Database.SignalCarrySchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql)
 
             };
         }

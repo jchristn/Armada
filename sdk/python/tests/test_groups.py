@@ -36,6 +36,7 @@ from armada_client.api.employees import (
     post_employees_enumerate,
 )
 from armada_client.api.executives import post_executives_enumerate
+from armada_client.api.findings import post_findings_by_id_dispose, post_findings_enumerate
 from armada_client.api.fleets import delete_fleets_by_id, post_fleets
 from armada_client.api.guards import delete_guards_by_setting, get_guards, get_guards_effective, put_guards
 from armada_client.api.handoff_artifacts import get_missions_by_id_handoff_artifacts
@@ -77,8 +78,13 @@ from armada_client.models import (
     BudgetScopeEnum,
     DutyEnum,
     EmployeeCreateRequest,
+    EmployeeEnumerateRequest,
     EmployeeLocks,
     EnumerationQuery,
+    FindingDisposeRequest,
+    FindingDispositionEnum,
+    FindingEnumerateRequest,
+    FindingSubjectKindEnum,
     Fleet,
     FleetInput,
     GuardEnum,
@@ -258,14 +264,14 @@ def test_retrospective(client: ArmadaClient, vessel: Vessel) -> None:
 
 
 def test_employee_authority(client: ArmadaClient) -> None:
-    employee = post_employees_enumerate.sync(client=client, body=EnumerationQuery()).objects[0]
+    employee = post_employees_enumerate.sync(client=client, body=EmployeeEnumerateRequest()).objects[0]
     items = post_employees_by_id_authority_enumerate.sync(employee.id, client=client, body=EnumerationQuery())
     assert items.total_records >= 0
 
 
 def test_retune_and_retire_previews(client: ArmadaClient) -> None:
     """Previews change nothing and read into their types; a built-in employee is refused, not failed."""
-    employee = post_employees_enumerate.sync(client=client, body=EnumerationQuery()).objects[0]
+    employee = post_employees_enumerate.sync(client=client, body=EmployeeEnumerateRequest()).objects[0]
     preview = post_employees_by_id_retune_preview.sync(
         employee.id, client=client, body=RetuneRequest(instructions="Be brief.")
     )
@@ -303,7 +309,7 @@ def test_workspace(client: ArmadaClient, vessel: Vessel) -> None:
 
 
 def test_agent_cards(client: ArmadaClient) -> None:
-    employee = post_employees_enumerate.sync(client=client, body=EnumerationQuery()).objects[0]
+    employee = post_employees_enumerate.sync(client=client, body=EmployeeEnumerateRequest()).objects[0]
     detail = get_employees_by_id_agent_card.sync(employee.id, client=client)
     assert isinstance(detail, AgentCardDetail)
     assert detail.card.name == employee.name
@@ -363,6 +369,7 @@ def test_outbound_allowed_networks(client: ArmadaClient) -> None:
 
 def test_hiring(client: ArmadaClient) -> None:
     entry = get_employee_templates_library_by_name.sync("qa-engineer", client=client)
+    assert isinstance(entry.markdown, str)
     assert entry.markdown.startswith("---")
     preview = post_employees_hire_preview.sync(
         client=client, body=HireRequestInput(name="SDK Tester", template_id="etp_builtin_test")
@@ -408,3 +415,14 @@ def test_messages(client: ArmadaClient) -> None:
     detail = get_message_threads_by_id.sync(sent.message_thread_id, client=client)
     assert isinstance(detail, MessageThreadDetail)
     assert [message.body_text for message in detail.messages] == ["Hold the release."]
+
+
+def test_findings(client: ArmadaClient) -> None:
+    page = post_findings_enumerate.sync(
+        client=client, body=FindingEnumerateRequest(subject_kind=FindingSubjectKindEnum.PLAN, unsettled_only=True)
+    )
+    assert all(finding.subject_kind == FindingSubjectKindEnum.PLAN for finding in page.objects)
+    answer = FindingDisposeRequest(disposition=FindingDispositionEnum.FIXED, commit_hash="1234567")
+    with pytest.raises(ArmadaApiError) as caught:
+        post_findings_by_id_dispose.sync("fnd_missing", client=client, body=answer)
+    assert caught.value.status == 404

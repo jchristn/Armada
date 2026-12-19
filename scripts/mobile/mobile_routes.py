@@ -54,7 +54,7 @@ SECTION_TABS = {
 
 # Checked before the nav sections (Needs You lives in OPERATIONS on the dashboard, but has its own tab on mobile).
 # The stacks keep their first names: (ask) holds the executives, (approvals) Needs You.
-TAB_OVERRIDES = {"/battery": "work", "/model-profiles": "work", "/ask": "ask", "/executives": "ask", "/conversations": "ask", "/lineages": "work", "/inbox": "approvals", "/": "work"}
+TAB_OVERRIDES = {"/battery": "work", "/signals": "work", "/model-profiles": "work", "/ask": "ask", "/executives": "ask", "/conversations": "ask", "/lineages": "work", "/inbox": "approvals", "/": "work"}
 
 # Mobile-only routes (status "extension" in the manifest): pattern -> (tab, file, note).
 EXTENSION_ROUTES = {

@@ -1,10 +1,10 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { BackHandler, Text } from 'react-native';
 import * as client from 'armada-ai-client';
-import type { MissionSummary, Signal } from 'armada-ai-client/types/models';
+import type { ArmadaEvent, MissionSummary } from 'armada-ai-client/types/models';
 import { useHardwareBack } from '../navigation/useHardwareBack';
 import { MissionsHubScreen } from '../screens/operations/MissionsHubScreen';
-import { SignalsList } from '../screens/operations/SignalsList';
+import { EventsList } from '../screens/operations/EventsList';
 import { VoyagesList } from '../screens/operations/VoyagesList';
 import { page } from '../test/operationsClient';
 import { mockRouter, setMockParams } from '../test/routerMock';
@@ -23,7 +23,7 @@ jest.mock('expo-router', () => ({
 }));
 
 const api = client as jest.Mocked<typeof client>;
-// Swipe rows use gesture-handler, which warns under Jest about mixed worklet callbacks (as in signals.test.tsx).
+// Swipe rows use gesture-handler, which warns under Jest about mixed worklet callbacks (as in events.test.tsx).
 const realError = console.error;
 beforeAll(() => {
   jest.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
@@ -126,17 +126,17 @@ describe('hardware back in list selection modes', () => {
     expect(pressBack()).toBe(false);
   });
 
-  it('leaves Signals bulk selection on back (the shared selection mode)', async () => {
-    const signal = (id: string): Signal => ({ id, tenantId: null, fromCaptainId: null, toCaptainId: null, type: 'Progress', payload: `payload ${id}`, read: false, createdUtc: '2026-10-07T10:00:00Z' });
-    api.listSignals.mockResolvedValue(page([signal('sig_1'), signal('sig_2')]) as never);
+  it('leaves Events bulk selection on back (the shared selection mode)', async () => {
+    const event = (id: string): ArmadaEvent => ({ id, tenantId: null, eventType: 'captain.progress', entityType: null, entityId: null, captainId: null, missionId: null, vesselId: null, voyageId: null, message: `message ${id}`, payload: null, createdUtc: '2026-10-07T10:00:00Z' } as ArmadaEvent);
+    api.listEvents.mockResolvedValue(page([event('evt_1'), event('evt_2')]) as never);
     api.listCaptains.mockResolvedValue(page([]) as never);
-    await renderScreen(<SignalsList onSelect={jest.fn()} />);
-    await fireEvent(await screen.findByTestId('signal-row-sig_1'), 'longPress');
-    expect(screen.getByTestId('signal-selection-delete')).toBeTruthy();
+    await renderScreen(<EventsList onSelect={jest.fn()} />);
+    await fireEvent(await screen.findByTestId('event-row-evt_1'), 'longPress');
+    expect(screen.getByTestId('event-selection-delete')).toBeTruthy();
     let handled = false;
     await act(async () => { handled = pressBack(); });
     expect(handled).toBe(true);
-    await waitFor(() => expect(screen.queryByTestId('signal-selection-delete')).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('event-selection-delete')).toBeNull());
     expect(pressBack()).toBe(false);
   });
 });

@@ -25,6 +25,11 @@ namespace Armada.Core.Database
             + " OR EXISTS (SELECT 1 FROM disputes d WHERE d.lineage_id = l.id AND d.state = 'Open')"
             + " OR EXISTS (SELECT 1 FROM lineages c WHERE c.caused_by_lineage_id = l.id AND c.state <> 'Closed'))";
 
+        // A finding somebody still has to answer or decide keeps a lineage from closing by itself. One in work that failed or
+        // was cancelled has nobody left to answer it. A person can always close the lineage.
+        private const string _HeldByFinding = "EXISTS (SELECT 1 FROM findings f WHERE f.lineage_id = l.id AND (f.state = 'Disputed' OR (f.severity = 'Blocking' AND f.state IN ('Open', 'Reopened')"
+            + " AND NOT EXISTS (SELECT 1 FROM voyages w WHERE w.id = f.voyage_id AND w.status IN ('Failed', 'Cancelled')))))";
+
         private readonly BlackBoxSqlDialect _Sql;
 
         internal LineageMethods(BlackBoxSqlDialect sql)
@@ -208,7 +213,7 @@ namespace Armada.Core.Database
         /// <inheritdoc />
         public Task<List<Lineage>> EnumerateFinishedAsync(DateTime quietSinceUtc, int limit, CancellationToken token = default)
         {
-            return ReadManyAsync("WHERE l.state = 'Open' AND l.last_activity_utc < @quiet AND NOT " + _Unfinished, " ORDER BY l.created_utc, l.id" + _Sql.Page(0, limit),
+            return ReadManyAsync("WHERE l.state = 'Open' AND l.last_activity_utc < @quiet AND NOT " + _Unfinished + " AND NOT " + _HeldByFinding, " ORDER BY l.created_utc, l.id" + _Sql.Page(0, limit),
                 cmd => _Sql.AddDate(cmd, "@quiet", quietSinceUtc), token);
         }
 

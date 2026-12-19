@@ -17,7 +17,6 @@ vi.mock('./Objectives', () => ({ default: () => <div>backlog panel</div> }));
 vi.mock('./History', () => ({ default: () => <div>history panel</div> }));
 vi.mock('./RequestHistory', () => ({ default: () => <div>requests panel</div> }));
 vi.mock('./Events', () => ({ default: () => <div>events panel</div> }));
-vi.mock('./Signals', () => ({ default: () => <div>signals panel</div> }));
 vi.mock('./TokenUsage', () => ({ default: () => <div>tokens panel</div> }));
 vi.mock('./Missions', () => ({ default: () => <div>missions panel</div> }));
 vi.mock('./Voyages', () => ({ default: () => <div>voyages panel</div> }));
@@ -75,9 +74,9 @@ describe('v1.2.0 hub tabs', () => {
     expect(screen.getByRole('tab', { name: 'Black Box' })).toHaveAttribute('title', 'Failure records for missions and voyages: where, how and why each failed, and how to recover');
   });
 
-  it('Activity redirects a legacy Jobs link to Events', async () => {
-    renderAt('/activity?source=jobs', <Activity />);
-    expect(tabNames('Activity sources')).not.toContain('Jobs');
+  it.each([['jobs', 'Jobs'], ['signals', 'Signals']])('Activity redirects a legacy %s link to Events', async (source, label) => {
+    renderAt(`/activity?source=${source}`, <Activity />);
+    expect(tabNames('Activity sources')).not.toContain(label);
     expect(await screen.findByText('events panel')).toBeInTheDocument();
   });
 

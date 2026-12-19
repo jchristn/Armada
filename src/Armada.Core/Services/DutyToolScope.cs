@@ -51,7 +51,10 @@ namespace Armada.Core.Services
             "consult_employee",
             "get_consult",
             "send_message",
-            "escalate"
+            "escalate",
+            "file_finding",
+            "dispose_finding",
+            "verify_finding"
         };
 
         #endregion

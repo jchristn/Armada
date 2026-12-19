@@ -5,7 +5,6 @@ import Tabs, { type TabDef } from '../components/shared/Tabs';
 const History = lazy(() => import('./History'));
 const RequestHistory = lazy(() => import('./RequestHistory'));
 const Events = lazy(() => import('./Events'));
-const Signals = lazy(() => import('./Signals'));
 const TokenUsage = lazy(() => import('./TokenUsage'));
 const Concurrency = lazy(() => import('../components/activity/ConcurrencyPanel'));
 const AgentActs = lazy(() => import('../components/activity/AgentActs'));
@@ -17,13 +16,13 @@ function panel(node: ReactNode): ReactNode {
 }
 
 /**
- * Activity log. Unifies the four "what happened" surfaces behind one source
- * selector so an operator stops guessing which of History, Requests, Events, or
- * Signals to open. "All activity" is the cross-entity History superset; the
+ * Activity log. Unifies the "what happened" surfaces behind one source
+ * selector so an operator stops guessing which of History, Requests or Events
+ * to open. "All activity" is the cross-entity History superset; the
  * Requests source keeps its KPIs, activity chart, and request inspector modal;
- * Events and Signals keep their audit/message detail routes. The active source
+ * Events keep their detail route. The active source
  * lives in the URL (?source=), so Needs You and Dashboard links land here
- * pre-filtered. Background task outcomes are recorded in Events; the old Jobs destination redirects there.
+ * pre-filtered. Background task outcomes are recorded in Events; the old Jobs and Signals destinations redirect there.
  */
 export default function Activity() {
   const [params, setParams] = useSearchParams();
@@ -31,7 +30,7 @@ export default function Activity() {
   const source = params.get('source');
   const legacyTab = params.get('tab');
   useEffect(() => {
-    if (source === 'jobs') {
+    if (source === 'jobs' || source === 'signals') {
       const next = new URLSearchParams(params);
       next.set('source', 'events');
       setParams(next, { replace: true });
@@ -50,7 +49,6 @@ export default function Activity() {
     { key: 'history', label: 'All Activity', tooltip: 'One timeline of everything that happened: missions, voyages, merges, deployments, and more.', render: () => panel(<History />) },
     { key: 'requests', label: 'API Requests', tooltip: 'REST API requests the server received, with method, path, status, and timing.', render: () => panel(<RequestHistory />) },
     { key: 'events', label: 'Events', tooltip: 'The server\'s event log: state changes such as missions starting, finishing, or failing.', render: () => panel(<Events />) },
-    { key: 'signals', label: 'Signals', tooltip: 'Messages sent between the Admiral and captains.', render: () => panel(<Signals />) },
     { key: 'tokens', label: 'Token Usage', tooltip: 'Model tokens and cost used by captains, by day, captain, vessel, and model.', render: () => panel(<TokenUsage />) },
     { key: 'usage-overview', label: 'Captain Usage', render: () => panel(<CaptainUsage />) },
     { key: 'concurrency', label: 'Concurrency', tooltip: 'How long missions waited for a free slot and on what: captain, voyage, vessel and global limits, and dependencies.', render: () => panel(<Concurrency />) },

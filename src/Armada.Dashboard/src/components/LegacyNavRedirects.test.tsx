@@ -39,6 +39,8 @@ function renderPage(entry: Entry) {
         <Route path="/planning" element={<PlanningRedirect />} />
         <Route path="/planning/:id" element={<PlanningRedirect />} />
         <Route path="/events" element={<LegacyPageRedirect to="/activity?source=events" />} />
+        <Route path="/signals" element={<LegacyPageRedirect to="/activity?source=events" />} />
+        <Route path="/signals/:id" element={<LegacyPageRedirect to="/activity?source=events" />} />
         <Route path="/activity" element={<Probe />} />
         <Route path="/dispatch" element={<Probe />} />
         <Route path="/executives" element={<Probe />} />
@@ -61,6 +63,11 @@ describe('redirects kept in 2.x', () => {
   it('/planning/:id opens the conversation the session became, keeping other query parameters', () => {
     expect(renderAt('/planning/psn_42')).toBe('/conversations/psn_42');
     expect(renderAt('/planning/psn_7?from=workspace')).toBe('/conversations/psn_7?from=workspace');
+  });
+
+  it('/signals and /signals/:id land on the event log', () => {
+    expect(renderAt('/signals')).toBe('/activity?source=events');
+    expect(renderAt('/signals/sig_1')).toBe('/activity?source=events');
   });
 
   it('/personas lands on the employee list', () => {
@@ -103,6 +110,6 @@ describe('redirects kept in 2.x', () => {
   it('AppRoutes.tsx keeps only the redirects of the retired-address table', () => {
     const app = readFileSync('./src/AppRoutes.tsx', 'utf8');
     const redirects = [...app.matchAll(/<Route path="([^"]+)" element=\{<\w*Redirect/g)].map((match) => match[1]);
-    expect(redirects.sort()).toEqual(['ask', 'ask/:conversationId', 'personas', 'personas/:name', 'planning', 'planning/:id', 'signals']);
+    expect(redirects.sort()).toEqual(['ask', 'ask/:conversationId', 'personas', 'personas/:name', 'planning', 'planning/:id', 'signals', 'signals/:id']);
   });
 });

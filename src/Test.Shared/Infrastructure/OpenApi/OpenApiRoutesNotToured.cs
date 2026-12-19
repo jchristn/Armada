@@ -52,6 +52,13 @@ namespace Test.Shared.Infrastructure.OpenApi
             {
                 "GET consults/{id}"
             } },
+            { "Only an employee raises the finding they act on, and the tour is a person. E2E.Findings carries one through its life.", new string[]
+            {
+                "GET findings/{id}",
+                "POST findings/{id}/dispose",
+                "POST findings/{id}/verify",
+                "POST findings/{id}/reopen"
+            } },
             { "Only an employee's hire past a guard, or without Hire authority, files a hire request, and the tour is a person. Services.Hiring reads and edits one.", new string[]
             {
                 "GET hire-requests/{id}",

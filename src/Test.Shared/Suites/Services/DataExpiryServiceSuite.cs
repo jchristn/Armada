@@ -134,29 +134,6 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("purge_removes_old_read_signals", "PurgeExpiredDataAsync RemovesOldReadSignals", TestTags.Positive, async () =>
-            {
-                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
-                {
-                    DatabaseDriver db = testDb.Driver;
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
-
-                    Signal oldSignal = new Signal(SignalTypeEnum.Nudge, "old");
-                    oldSignal.Read = true;
-                    oldSignal.CreatedUtc = DateTime.UtcNow.AddDays(-60);
-                    await db.Signals.CreateAsync(oldSignal);
-
-                    Signal recentSignal = new Signal(SignalTypeEnum.Nudge, "recent");
-                    await db.Signals.CreateAsync(recentSignal);
-
-                    DataExpiryService service = new DataExpiryService(logging, TestDatabaseConfig.Type, testDb.ConnectionString, 30);
-                    await service.PurgeExpiredDataAsync();
-
-                    AssertNotNull(await db.Signals.ReadAsync(recentSignal.Id));
-                }
-            }));
-
             cases.Add(CaseAsync("purge_removes_old_events", "PurgeExpiredDataAsync RemovesOldEvents", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())

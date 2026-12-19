@@ -82,7 +82,7 @@ background, appears while work is frozen (click it for the freezes and who can r
   order (Operations: Needs You, Dispatch, Fleet Actions, Missions, Activity; Build: Organization, Vessels,
   Captains, Delivery;
   Configuration; System: API Explorer, Settings), each listing its tabs as the dashboard does (Activity: All Activity,
-  API Requests, Events, Signals, Token Usage, Captain Usage, Concurrency; Configuration: Workflow Profiles through
+  API Requests, Events, Token Usage, Captain Usage, Concurrency; Configuration: Workflow Profiles through
   Memory; and so on). Click any entry to open its dashboard page in an editor tab (see **Dashboard pages** below); the
   arrow on a hub lists its tabs. The tree never loads records itself, so it opens instantly, and Needs You shows how
   many items wait for you. The title bar has **Open Page...**, the Overview, Dispatch Mission, Refresh and the
@@ -104,7 +104,7 @@ and actions as the browser, following the VS Code theme.
   executive on the vessel (planning sessions are gone in 2.0.0); the vessel whose repository is open in this window is
   chosen first.
 - **Activity**: All Activity over the last hour, day, week or month (or all time), API Requests with its chart,
-  Events, Signals, the Token Usage heatmap, Captain Usage and Concurrency.
+  Events, the Token Usage heatmap, Captain Usage and Concurrency.
 - **Organization**: the Org Chart and Employees. An employee's page opens from either, from its `emp_` id, or from the
   Organization view.
 - **Captains**: Captains, Logins (`/captains?tab=logins`), Model Profiles (each model as served: tier, recovery policy,

@@ -20,7 +20,9 @@ namespace Armada.Tui.Routing
             ["/ask/:conversationId"] = TabLinks.ExecutiveConversationPath + ":conversationId",
             ["/approvals"] = TabLinks.DecisionsPath,
             ["/planning"] = TabLinks.ExecutivesPath,
-            ["/planning/:sessionId"] = TabLinks.ExecutiveConversationPath + ":sessionId"
+            ["/planning/:sessionId"] = TabLinks.ExecutiveConversationPath + ":sessionId",
+            ["/signals"] = "/activity?source=events",
+            ["/signals/:id"] = "/activity?source=events"
         };
 
         /// <summary>
@@ -30,7 +32,8 @@ namespace Armada.Tui.Routing
         {
             ["/configuration?tab=personas"] = TabLinks.EmployeesPath,
             ["/server?tab=credentials"] = TabLinks.AccessPath,
-            ["/dispatch?tab=planning"] = TabLinks.ExecutivesPath
+            ["/dispatch?tab=planning"] = TabLinks.ExecutivesPath,
+            ["/activity?source=signals"] = "/activity?source=events"
         };
 
         /// <summary>

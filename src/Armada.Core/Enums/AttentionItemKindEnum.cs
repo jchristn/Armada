@@ -48,6 +48,11 @@ namespace Armada.Core.Enums
         Escalation,
 
         /// <summary>A finding two employees disagree about.</summary>
-        Dispute
+        Dispute,
+
+        /// <summary>
+        /// A finding (fnd_).
+        /// </summary>
+        Finding
     }
 }

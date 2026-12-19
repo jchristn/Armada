@@ -47,7 +47,9 @@ Four more properties differ by duty:
 ### Tools
 
 A captain on the API endpoint runtime is shown only the tools of its duty. All duties have `get_handoff_artifact`,
-`search_memory`, `mission_status`, `update_vessel_context`, `consult_employee`, `get_consult` and `send_message`, plus the submit tool above, and `escalate`. `Plan` adds `voyage_status`,
+`search_memory`, `mission_status`, `update_vessel_context`, `get_agent_card`, `consult_employee`, `get_consult`,
+`send_message` and `escalate`, the finding tools `file_finding`, `dispose_finding` and `verify_finding`, plus the submit tool
+above. `Plan` adds `voyage_status` and `armada_amend_plan`,
 `Judge` adds `get_mission_log`, and `Record` adds `voyage_status`, `get_mission_log`, `create_memory`, `update_memory` and
 `delete_memory`. `Manage` adds `assign_work`, `get_agent_task`, `act_for_team`,
 `request_authority`, `answer_escalation` and `decide_dispute`.

@@ -16,7 +16,6 @@ const OPERATIONS_CALLS = [
   'listVoyages', 'getVoyage', 'getVoyageStatus', 'enumerateVoyageProgress', 'createVoyage', 'cancelVoyage', 'purgeVoyage',
   'listMergeQueue', 'getMergeEntry', 'enqueueMerge', 'deleteMergeEntry', 'processMergeEntry', 'processAllMergeQueue', 'cancelMergeEntry',
   'listDocks', 'getDock', 'deleteDock',
-  'listSignals', 'getSignal', 'sendSignal', 'markSignalRead', 'deleteSignalsBatch',
   'listEvents', 'getEvent', 'deleteEventsBatch',
   'listVessels', 'getVessel', 'listCaptains', 'getCaptain', 'listFleets', 'getFleet',
   'enumerateFleetActionRuns', 'getVesselHealthSummary', 'enumerateVesselHealth',

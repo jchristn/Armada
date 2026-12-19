@@ -12,7 +12,7 @@ namespace Armada.Core.Services
     using SyslogLogging;
 
     /// <summary>
-    /// Emits the signals and events that report a mission's outcome.
+    /// Emits the events that report a mission's outcome.
     /// </summary>
     internal sealed class MissionOutcomeTelemetry
     {
@@ -69,21 +69,6 @@ namespace Armada.Core.Services
             {
                 _Logging.Warn(_Header + "error emitting mission outcome event for " + mission.Id + ": " + evtEx.Message);
             }
-        }
-
-        internal static MissionOutcomeSignalDefinition BuildMissionOutcomeSignal(Mission mission)
-        {
-            if (mission == null) throw new ArgumentNullException(nameof(mission));
-
-            return mission.Status switch
-            {
-                MissionStatusEnum.Complete => new MissionOutcomeSignalDefinition { Type = SignalTypeEnum.Completion, Payload = "Mission completed: " + mission.Title },
-                MissionStatusEnum.PullRequestOpen => new MissionOutcomeSignalDefinition { Type = SignalTypeEnum.Completion, Payload = "Pull request open: " + mission.Title },
-                MissionStatusEnum.Failed => new MissionOutcomeSignalDefinition { Type = SignalTypeEnum.Error, Payload = BuildFailurePayload("Mission failed: ", mission) },
-                MissionStatusEnum.LandingFailed => new MissionOutcomeSignalDefinition { Type = SignalTypeEnum.Error, Payload = BuildFailurePayload("Landing failed: ", mission) },
-                MissionStatusEnum.Cancelled => new MissionOutcomeSignalDefinition { Type = SignalTypeEnum.Error, Payload = BuildFailurePayload("Mission cancelled: ", mission) },
-                _ => new MissionOutcomeSignalDefinition { Type = SignalTypeEnum.Completion, Payload = "Work produced: " + mission.Title }
-            };
         }
 
         #endregion

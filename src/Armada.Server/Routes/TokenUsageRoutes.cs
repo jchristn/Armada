@@ -158,7 +158,7 @@ namespace Armada.Server.Routes
                 catch (JsonException) { req.Http.Response.StatusCode = 400; return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Invalid synthetic activity JSON." }; }
             }, api => api.WithTag("SyntheticActivity")
                 .WithSummary("Generate historical synthetic activity for screenshots")
-                .WithDescription("Global admin only. Generates terminal missions, requests, events, read signals, and disabled screenshot Harbor metrics without executing work. Fixed profiles replay without overwriting existing records.")
+                .WithDescription("Global admin only. Generates terminal missions, requests, events, and disabled screenshot Harbor metrics without executing work. Fixed profiles replay without overwriting existing records.")
                 .WithRequestBody(OpenApiJson.BodyFor<SyntheticActivityRequest>("Generation profile", true))
                 .WithResponse(200, OpenApiJson.For<SyntheticActivityResult>("Generation receipt"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest()));

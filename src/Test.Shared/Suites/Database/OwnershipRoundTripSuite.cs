@@ -23,7 +23,7 @@ namespace Test.Shared.Suites.Database
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>
             {
-                new TestCaseDescriptor(SuiteId, "event_signal_dock_keep_their_owner", "Events, signals and docks read back with their tenant and user", OwnersAsync),
+                new TestCaseDescriptor(SuiteId, "event_dock_keep_their_owner", "Events and docks read back with their tenant and user", OwnersAsync),
                 new TestCaseDescriptor(SuiteId, "vessel_branch_policy_round_trips", "A vessel's branch policy reads back as written", BranchPolicyAsync)
             };
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Owner and policy round trips", cases: cases);
@@ -40,10 +40,6 @@ namespace Test.Shared.Suites.Database
             ArmadaEvent? readEvent = await database.Driver.Events.ReadAsync(tenant.Id, evt.Id, token).ConfigureAwait(false);
             AssertEqual(tenant.Id, readEvent!.TenantId); AssertEqual(owner.Id, readEvent.UserId, "event owner");
             AssertEqual(owner.Id, (await database.Driver.Events.EnumerateByTypeAsync("ownership.test", token: token).ConfigureAwait(false))[0].UserId, "event owner by type");
-
-            Signal signal = await database.Driver.Signals.CreateAsync(new Signal(SignalTypeEnum.Nudge, "owned signal") { TenantId = tenant.Id, UserId = owner.Id }, token).ConfigureAwait(false);
-            Signal? readSignal = await database.Driver.Signals.ReadAsync(tenant.Id, signal.Id, token).ConfigureAwait(false);
-            AssertEqual(tenant.Id, readSignal!.TenantId); AssertEqual(owner.Id, readSignal.UserId, "signal owner");
 
             Dock dock = await database.Driver.Docks.CreateAsync(new Dock(vessel.Id) { TenantId = tenant.Id, UserId = owner.Id, WorktreePath = "/tmp/ownership", BranchName = "ownership" }, token).ConfigureAwait(false);
             Dock? readDock = await database.Driver.Docks.ReadAsync(tenant.Id, dock.Id, token).ConfigureAwait(false);

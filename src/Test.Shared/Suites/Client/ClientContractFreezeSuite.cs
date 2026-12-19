@@ -4,6 +4,7 @@ namespace Test.Shared.Suites.Client
     using System.Linq;
     using System.Threading.Tasks;
     using Armada.Client;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Test.Shared.Infrastructure;
@@ -27,9 +28,10 @@ namespace Test.Shared.Suites.Client
             {
                 ClientContract.Case(Suite, this, "freeze_and_close", "A lineage is previewed, frozen, listed, read, released and closed", FreezeAsync),
                 ClientContract.Case(Suite, this, "agent_tasks_read", "Agent tasks are listed with their filters, and a task that does not exist is not found", AgentTasksAsync),
-                ClientContract.Case(Suite, this, "consults_and_messages", "A message is sent, listed and read in its thread, and consults are listed", ContactsAsync)
+                ClientContract.Case(Suite, this, "consults_and_messages", "A message is sent, listed and read in its thread, and consults are listed", ContactsAsync),
+                ClientContract.Case(Suite, this, "findings_life", "A finding is listed, read, answered, reopened and verified", FindingsAsync)
             };
-            return new TestSuiteDescriptor(suiteId: Suite, displayName: "Armada.Client contract: freezes and lineages", cases: cases);
+            return new TestSuiteDescriptor(suiteId: Suite, displayName: "Armada.Client contract: freezes, lineages, agent tasks and findings", cases: cases);
         }
 
         private static async Task FreezeAsync(ArmadaClient c, E2EServerFixture fx)
@@ -59,6 +61,20 @@ namespace Test.Shared.Suites.Client
             await ClientContract.ExpectErrorAsync(() => c.Messages.GetThreadAsync("mth_missing"), "missing thread", 404, 404);
             AssertEqual(0, (await c.Consults.EnumerateAsync(new ConsultEnumerateRequest { EmployeeId = reader.Id }))!.Objects.Count);
             await ClientContract.ExpectErrorAsync(() => c.Consults.GetAsync("cns_missing"), "missing consult", 404, 404);
+        }
+
+        private static async Task FindingsAsync(ArmadaClient c, E2EServerFixture fx)
+        {
+            Finding finding = new Finding { TenantId = Constants.DefaultTenantId, AuthorUserId = Constants.DefaultUserId, Scenario = "contract: an empty list throws" };
+            await fx.Server.Database!.Findings.CreateAsync(finding, new FindingEvent { Act = FindingActEnum.Filed, Text = finding.Scenario });
+            AssertTrue((await c.Findings.EnumerateAsync(new FindingEnumerateRequest { Status = "Open", UnsettledOnly = true }))!.Objects.Any(f => f.Id == finding.Id), "listed");
+            FindingDisposeRequest fix = new FindingDisposeRequest { Disposition = FindingDispositionEnum.Fixed, CommitHash = "1234567" };
+            AssertEqual(FindingStateEnum.Answered, (await c.Findings.DisposeAsync(finding.Id, fix))!.State);
+            AssertEqual(FindingStateEnum.Reopened, (await c.Findings.ReopenAsync(finding.Id, new FindingVerifyRequest { Evidence = "still throws" }))!.State);
+            await c.Findings.DisposeAsync(finding.Id, fix);
+            AssertEqual(FindingStateEnum.Closed, (await c.Findings.VerifyAsync(finding.Id, new FindingVerifyRequest { Evidence = "holds" }))!.State);
+            AssertEqual(5, (await c.Findings.GetAsync(finding.Id))!.Events.Count, "history");
+            await ClientContract.ExpectErrorAsync(() => c.Findings.GetAsync("fnd_missing"), "missing finding", 404, 404);
         }
 
         private static async Task AgentTasksAsync(ArmadaClient c, E2EServerFixture fx)

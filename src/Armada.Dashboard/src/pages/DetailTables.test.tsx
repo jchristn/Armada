@@ -37,7 +37,7 @@ vi.mock('armada-ai-client', () => ({
   getDoctor: vi.fn(),
   getFleet: vi.fn(), listFleets: vi.fn(), listVessels: vi.fn(), listPipelines: vi.fn(), createFleet: vi.fn(), updateFleet: vi.fn(), deleteFleet: vi.fn(),
   createPipeline: vi.fn(), getPipeline: vi.fn(), updatePipeline: vi.fn(), deletePipeline: vi.fn(), enumerateEmployees: vi.fn(), createVoyage: vi.fn(),
-  getStatus: vi.fn(), listCaptains: vi.fn(), listSignals: vi.fn(), deleteMission: vi.fn(), restartMission: vi.fn(), enumerateFleetActionRuns: vi.fn(),
+  getStatus: vi.fn(), listCaptains: vi.fn(), deleteMission: vi.fn(), restartMission: vi.fn(), enumerateFleetActionRuns: vi.fn(),
   enumerateVoyageProgress: vi.fn(),
   getUsageLatest: vi.fn(() => Promise.resolve({ objects: [], totalRecords: 0, success: true, totalMs: 0 })),
   getUsageSeries: vi.fn(() => Promise.reject(new Error('not used'))),
@@ -192,7 +192,7 @@ describe('CaptainDetail missions table', () => {
 
 describe('Dashboard (home) tables', () => {
   it('migrates voyage progress and recent missions; voyage ID gets its own column and progress stays on one line', async () => {
-    vi.mocked(getStatus).mockResolvedValue({ activeVoyages: 1, recentSignals: [] } as never);
+    vi.mocked(getStatus).mockResolvedValue({ activeVoyages: 1, recentEvents: [] } as never);
     // The status snapshot carries counts only; Home reads the active voyages from the paged progress enumeration.
     vi.mocked(enumerateVoyageProgress).mockResolvedValue(page([{ voyage: { id: 'vyg_1', title: 'Gateway hardening', status: 'InProgress' }, vesselId: null, vesselCount: 0, totalMissions: 4, completedMissions: 1, failedMissions: 1 }]) as never);
     vi.mocked(enumerateFleetActionRuns).mockResolvedValue(page([]) as never);
@@ -220,7 +220,7 @@ describe('Dashboard (home) tables', () => {
 
 describe('Dashboard (home) recent missions filters', () => {
   it('sends the vessel filter to the server so older missions of that vessel are found', async () => {
-    vi.mocked(getStatus).mockResolvedValue({ recentSignals: [] } as never);
+    vi.mocked(getStatus).mockResolvedValue({ recentEvents: [] } as never);
     vi.mocked(enumerateVoyageProgress).mockResolvedValue(page([]) as never);
     vi.mocked(enumerateFleetActionRuns).mockResolvedValue(page([]) as never);
     vi.mocked(listVessels).mockResolvedValue(page([{ id: 'vsl_9', name: 'old-repo' }]) as never);

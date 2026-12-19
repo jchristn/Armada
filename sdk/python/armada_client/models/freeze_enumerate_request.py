@@ -33,9 +33,6 @@ _WIRE_NAMES = camel_names(
     "VoyageId",
     "MissionId",
     "EventType",
-    "SignalType",
-    "ToCaptainId",
-    "UnreadOnly",
     "ParentMissionId",
     "RootsOnly",
     "WaitingGate",
@@ -69,9 +66,6 @@ class FreezeEnumerateRequest:
         voyage_id (None | str | Unset):
         mission_id (None | str | Unset):
         event_type (None | str | Unset):
-        signal_type (None | str | Unset):
-        to_captain_id (None | str | Unset):
-        unread_only (bool | None | Unset):
         parent_mission_id (None | str | Unset):
         roots_only (bool | None | Unset):
         waiting_gate (MissionWaitGateEnum | None | Unset):
@@ -100,9 +94,6 @@ class FreezeEnumerateRequest:
     voyage_id: None | str | Unset = UNSET
     mission_id: None | str | Unset = UNSET
     event_type: None | str | Unset = UNSET
-    signal_type: None | str | Unset = UNSET
-    to_captain_id: None | str | Unset = UNSET
-    unread_only: bool | None | Unset = UNSET
     parent_mission_id: None | str | Unset = UNSET
     roots_only: bool | None | Unset = UNSET
     waiting_gate: MissionWaitGateEnum | None | Unset = UNSET
@@ -222,24 +213,6 @@ class FreezeEnumerateRequest:
         else:
             event_type = self.event_type
 
-        signal_type: None | str | Unset
-        if isinstance(self.signal_type, Unset):
-            signal_type = UNSET
-        else:
-            signal_type = self.signal_type
-
-        to_captain_id: None | str | Unset
-        if isinstance(self.to_captain_id, Unset):
-            to_captain_id = UNSET
-        else:
-            to_captain_id = self.to_captain_id
-
-        unread_only: bool | None | Unset
-        if isinstance(self.unread_only, Unset):
-            unread_only = UNSET
-        else:
-            unread_only = self.unread_only
-
         parent_mission_id: None | str | Unset
         if isinstance(self.parent_mission_id, Unset):
             parent_mission_id = UNSET
@@ -337,12 +310,6 @@ class FreezeEnumerateRequest:
             field_dict["MissionId"] = mission_id
         if event_type is not UNSET:
             field_dict["EventType"] = event_type
-        if signal_type is not UNSET:
-            field_dict["SignalType"] = signal_type
-        if to_captain_id is not UNSET:
-            field_dict["ToCaptainId"] = to_captain_id
-        if unread_only is not UNSET:
-            field_dict["UnreadOnly"] = unread_only
         if parent_mission_id is not UNSET:
             field_dict["ParentMissionId"] = parent_mission_id
         if roots_only is not UNSET:
@@ -560,33 +527,6 @@ class FreezeEnumerateRequest:
 
         event_type = _parse_event_type(d.pop("EventType", UNSET))
 
-        def _parse_signal_type(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
-        signal_type = _parse_signal_type(d.pop("SignalType", UNSET))
-
-        def _parse_to_captain_id(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
-        to_captain_id = _parse_to_captain_id(d.pop("ToCaptainId", UNSET))
-
-        def _parse_unread_only(data: object) -> bool | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(bool | None | Unset, data)
-
-        unread_only = _parse_unread_only(d.pop("UnreadOnly", UNSET))
-
         def _parse_parent_mission_id(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -702,9 +642,6 @@ class FreezeEnumerateRequest:
             voyage_id=voyage_id,
             mission_id=mission_id,
             event_type=event_type,
-            signal_type=signal_type,
-            to_captain_id=to_captain_id,
-            unread_only=unread_only,
             parent_mission_id=parent_mission_id,
             roots_only=roots_only,
             waiting_gate=waiting_gate,

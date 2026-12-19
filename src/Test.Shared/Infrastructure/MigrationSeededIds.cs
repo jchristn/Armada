@@ -32,11 +32,6 @@ namespace Test.Shared.Infrastructure
         public string MissionId { get; set; } = "";
 
         /// <summary>
-        /// Seeded signal ID.
-        /// </summary>
-        public string SignalId { get; set; } = "";
-
-        /// <summary>
         /// Seeded event ID.
         /// </summary>
         public string EventId { get; set; } = "";

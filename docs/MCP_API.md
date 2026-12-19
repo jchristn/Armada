@@ -115,9 +115,11 @@ If/when MCP-over-tunnel is added, this document will gain explicit routed-tool s
     - [delete_captain](#delete_captain)
     - [delete_captains](#delete_captains)
     - [get_captain_log](#get_captain_log)
-  - **Signals**
-    - [send_signal](#send_signal)
-    - [delete_signals](#delete_signals)
+  - **Findings**
+    - [file_finding](#file_finding)
+    - [dispose_finding](#dispose_finding)
+    - [verify_finding](#verify_finding)
+    - [armada_amend_plan](#armada_amend_plan)
   - **Events**
     - [delete_event](#delete_event)
     - [delete_events](#delete_events)
@@ -365,7 +367,7 @@ Armada exposes a full MCP server that allows AI agents and MCP-compatible client
 - Inspect, create, approve, verify, and roll back deployments
 - Draft and inspect release records linked to voyages, missions, and checks
 - Inspect and execute guided runbooks
-- Send signals to captains
+- Raise, answer and check findings about changes, plans, specifications and reports
 - Stop individual captains or all captains (emergency stop)
 - Manage the merge queue (enqueue, cancel, process, inspect)
 - Register and manage Harbors (host runners): inspect, create, update, enable/disable, and delete them
@@ -481,7 +483,7 @@ call against the caller (including proposals executed after approval):
 | Level | Tools |
 |---|---|
 | Authenticated | Reads (`status`, `enumerate`, `get_*`, `list_*`, `mission_status`, `voyage_status`, logs, diffs, `vessel_health`, `search_memory`, `token_usage_summary`, ...), writes to caller-owned resources (memories, model endpoints, harbors), employee, pipeline, and prompt-template writes (as on REST: a regular user creates only `UserSpecific` ones and edits only their own), and `cli_permission_prompt` and `decide_cli_permission_request` (the handlers check the caller; see [CLI Permissions](#cli-permissions)), and the black box readers plus `annotate_blackbox`, `resolve_blackbox`, `pin_blackbox`, `run_blackbox_recovery` and `apply_blackbox_recommendation` (a recovery step is then authorized as its own tool; see [Black Box](#black-box)) |
-| TenantAdmin | Every other write or execution (dispatch, captains, missions, voyages, docks, merge queue, signals, events, objectives, backlog, playbooks, workflow profiles (including `validate_workflow_profile`, as on REST), releases, deployments, runbooks, check runs, fleet actions, vessel import, vessel health), and the black box `get_blackbox_retention`, `delete_blackbox_entries` and `reanalyze_blackbox` |
+| TenantAdmin | Every other write or execution (dispatch, captains, missions, voyages, docks, merge queue, events, objectives, backlog, playbooks, workflow profiles (including `validate_workflow_profile`, as on REST), releases, deployments, runbooks, check runs, fleet actions, vessel import, vessel health), and the black box `get_blackbox_retention`, `delete_blackbox_entries` and `reanalyze_blackbox` |
 | AdminOnly | `backup`, `stop_server` (a token of a global administrator), and the black box `get_blackbox_storage`, `purge_blackbox`, `run_blackbox_gc` and `export_blackbox_fixture` |
 
 Each tool also declares an action class (`Read`, `Act`, `Outward`, `Administer` or `Approve`), who it is for, and the authority that
@@ -501,7 +503,7 @@ A denied call returns an `McpToolError` with `ErrorCode` `Forbidden` whose messa
 
 ### MCP Authentication Scope
 
-Owned (Category A) entities - fleets, vessels, captains, missions, voyages, docks, signals, events, merge queue, objectives/backlog - are scoped to the authenticated caller across `enumerate` and the entity tools. Every other `enumerate` entity type uses the same scope as its REST list: jobs, releases, deployments and check runs by tenant and owner; model endpoints, harbors, employees, prompt templates, pipelines, playbooks, workflow profiles, project profiles and skills by tenant plus their per-object visibility (`Scope`); vessel import batches, fleet actions and vessel health by tenant. Only a global admin enumerates across tenants. Per-object ownership editing of configuration entities is enforced by their services.
+Owned (Category A) entities - fleets, vessels, captains, missions, voyages, docks, events, merge queue, objectives/backlog - are scoped to the authenticated caller across `enumerate` and the entity tools. Every other `enumerate` entity type uses the same scope as its REST list: jobs, releases, deployments and check runs by tenant and owner; model endpoints, harbors, employees, prompt templates, pipelines, playbooks, workflow profiles, project profiles and skills by tenant plus their per-object visibility (`Scope`); vessel import batches, fleet actions and vessel health by tenant. Only a global admin enumerates across tenants. Per-object ownership editing of configuration entities is enforced by their services.
 
 ### Run Tokens
 
@@ -705,7 +707,7 @@ Every call needs a credential (see [Authentication](#authentication)). `armada m
 ### status
 
 Get aggregate status of active work in Armada: captain counts by state, mission counts by status, active voyage counts
-(`ActiveVoyages`, `InProgressVoyages`, `OpenVoyages`), and the 10 most recent signals. It embeds no voyage list; page the
+(`ActiveVoyages`, `InProgressVoyages`, `OpenVoyages`), and the 10 most recent events. It embeds no voyage list; page the
 active voyages with progress through [list_voyage_progress](#list_voyage_progress). A global administrator sees every tenant; any other caller sees only its own tenant (the
 same scoping as `GET /api/v1/status`).
 
@@ -738,7 +740,7 @@ No parameters required.
     "Complete": 10,
     "Failed": 1
   },
-  "RecentSignals": [],
+  "RecentEvents": [],
   "TimestampUtc": "2026-03-07T12:34:56.789Z",
   "RemoteTunnel": {
     "Enabled": false,
@@ -910,7 +912,7 @@ No parameters required.
 
 ### enumerate
 
-Paginated enumeration of any entity type with filtering and sorting. This is the MCP equivalent of the `POST /api/v1/{entity}/enumerate` REST endpoints. Returns paginated results with total counts, page metadata, and query timing. Supports: inbox (the needs-you items, most urgent first; replaces the removed `inbox` tool), cli_permission_rules (replaces the removed `list_cli_permission_rules`), cli_permission_requests (replaces the removed `list_cli_permission_requests`), objectives (aliases `backlog`, `backlog_item`, `backlog_items`), fleets, vessels, captains, runtime_logins, missions, voyages, docks, signals, events, merge_queue, harbors, playbooks, employees, employee_revisions, lineages, freezes, memories, prompt_templates, pipelines, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, jobs, model_endpoints, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, blackbox (black box entry summaries, newest first; see [Black Box](#black-box)).
+Paginated enumeration of any entity type with filtering and sorting. This is the MCP equivalent of the `POST /api/v1/{entity}/enumerate` REST endpoints. Returns paginated results with total counts, page metadata, and query timing. Supports: inbox (the needs-you items, most urgent first; replaces the removed `inbox` tool), cli_permission_rules (replaces the removed `list_cli_permission_rules`), cli_permission_requests (replaces the removed `list_cli_permission_requests`), objectives (aliases `backlog`, `backlog_item`, `backlog_items`), fleets, vessels, captains, runtime_logins, missions, voyages, docks, events, merge_queue, harbors, playbooks, employees, employee_revisions, lineages, findings, freezes, memories, prompt_templates, pipelines, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, jobs, model_endpoints, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, blackbox (black box entry summaries, newest first; see [Black Box](#black-box)).
 
 **Input Schema:**
 
@@ -918,7 +920,7 @@ Paginated enumeration of any entity type with filtering and sorting. This is the
 {
   "type": "object",
   "properties": {
-    "entityType": { "type": "string", "description": "Entity type to enumerate (inbox [the needs-you items, most urgent first], cli_permission_rules [vesselId and captainId filter], cli_permission_requests [newest first; status, missionId, conversationId, captainId, vesselId filter], objectives [aliases backlog, backlog_item, backlog_items], fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, harbors, playbooks, employees [status, duty and parentEmployeeId filter], employee_revisions [requires employeeId], employees, memories, prompt_templates, pipelines, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, jobs, model_endpoints, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, blackbox [black box entry summaries; status filters resolution, search matches reason, summary and notes])" },
+    "entityType": { "type": "string", "description": "Entity type to enumerate (inbox [the needs-you items, most urgent first], cli_permission_rules [vesselId and captainId filter], cli_permission_requests [newest first; status, missionId, conversationId, captainId, vesselId filter], objectives [aliases backlog, backlog_item, backlog_items], fleets, vessels, captains, missions, voyages, docks, events, merge_queue, harbors, playbooks, employees [status, duty and parentEmployeeId filter], employee_revisions [requires employeeId], employees, memories, prompt_templates, pipelines, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, jobs, model_endpoints, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, blackbox [black box entry summaries; status filters resolution, search matches reason, summary and notes])" },
     "maxResults": { "type": "integer", "description": "Most records to return (default 10, at most 1000; a larger number gets that)." },
     "skip": { "type": "integer", "description": "Records to pass over from the start of the list (default 0). Not with continuationToken." },
     "continuationToken": { "type": "string", "description": "ContinuationToken of the previous reply, to read the page after it. Keep every filter and the order the same." },
@@ -929,7 +931,7 @@ Paginated enumeration of any entity type with filtering and sorting. This is the
     "search": { "type": "string", "description": "Free-text search where supported (releases, deployments, incidents, runbooks, runbook_executions, memories, objectives; vessel name for vessel_health; reason, summary and notes for blackbox)" },
     "fleetId": { "type": "string", "description": "Filter by fleet ID (vessels)" },
     "vesselId": { "type": "string", "description": "Filter by vessel ID (missions, docks)" },
-    "captainId": { "type": "string", "description": "Filter by captain ID (missions, events, signals)" },
+    "captainId": { "type": "string", "description": "Filter by captain ID (missions, events)" },
     "voyageId": { "type": "string", "description": "Filter by voyage ID (missions, events)" },
     "missionId": { "type": "string", "description": "Filter by mission ID (events)" },
     "conversationId": { "type": "string", "description": "Conversation ID (ath_ prefix; cli_permission_requests, and required for conversation_messages, conversation_tool_calls, proposals)" },
@@ -938,14 +940,10 @@ Paginated enumeration of any entity type with filtering and sorting. This is the
     "beforeSequence": { "type": "integer", "description": "Only messages before this sequence (conversation_messages)" },
     "sharedWithMe": { "type": "boolean", "description": "The conversations others share in your offices, instead of your own (conversations)" },
     "eventType": { "type": "string", "description": "Filter by event type (events only)" },
-    "signalType": { "type": "string", "description": "Filter by signal type (signals only)" },
-    "toCaptainId": { "type": "string", "description": "Filter by recipient captain (signals only)" },
-    "unreadOnly": { "type": "boolean", "description": "Unread only (signals only)" },
     "includeDescription": { "type": "boolean", "description": "Add the full Description to mission/voyage rows (default false). Returns descriptionLength hint when false. Rows stay scalar: use get_mission / voyage_status for the full model." },
     "includeContext": { "type": "boolean", "description": "Include ProjectContext and StyleGuide on vessels (default false). Returns length hints when false." },
     "includeTestOutput": { "type": "boolean", "description": "Include TestOutput on merge queue entries (default false). Returns testOutputLength hint when false." },
     "includePayload": { "type": "boolean", "description": "Include full Payload on events (default false). Returns payloadLength hint when false." },
-    "includeMessage": { "type": "boolean", "description": "Include full Message on signals (default false). Returns messageLength hint when false." },
     "runId": { "type": "string", "description": "Fleet action run ID (far_ prefix); required for fleet_action_run_target" },
     "includeOutput": { "type": "boolean", "description": "Include RenderedText, OutputText and ErrorText on fleet_action_run_target (default false). Returns outputLength, errorLength and renderedLength hints when false." },
     "includeInactive": { "type": "boolean", "description": "Include soft-deleted built-in actions for fleet_action (default false)" },
@@ -980,7 +978,7 @@ Paginated enumeration of any entity type with filtering and sorting. This is the
 | `missions` | `status`, `vesselId`, `captainId`, `voyageId`, `createdAfter`, `createdBefore` |
 | `voyages` | `status` (Building/Open/InProgress/Complete/Failed/Cancelled), `createdAfter`, `createdBefore` |
 | `docks` | `vesselId`, `createdAfter`, `createdBefore` |
-| `signals` | `signalType`, `captainId`, `toCaptainId`, `unreadOnly`, `createdAfter`, `createdBefore` |
+| `findings` | `status` (Open/Answered/Reopened/Disputed/Closed), `subjectKind`, `severity`, `disposition`, `employeeId` (author or addressee), `lineageId`, `voyageId`, `missionId`, `vesselId`, `unsettledOnly`, `createdAfter`, `createdBefore`, `order`. Same scope as [REST](REST_API.md#findings) |
 | `events` | `eventType`, `captainId`, `missionId`, `vesselId`, `voyageId`, `createdAfter`, `createdBefore` |
 | `merge_queue` | `status` (Queued/Testing/Passed/Failed/Landed/Cancelled), `createdAfter`, `createdBefore` |
 | `harbors` | `createdAfter`, `createdBefore`, `order`. Counted and paged in the database within the caller's tenant, newest first, ties by id. |
@@ -1037,7 +1035,6 @@ blocker with `get_mission` / `mission_status`, and a voyage's missions with `voy
 | `includeContext` | vessels | `false` | Include ProjectContext and StyleGuide. Returns length hints when false. |
 | `includeTestOutput` | merge_queue | `false` | Include TestOutput. Returns `testOutputLength` hint when false. |
 | `includePayload` | events | `false` | Include full Payload. Returns `payloadLength` hint when false. |
-| `includeMessage` | signals | `false` | Include full Message. Returns `messageLength` hint when false. |
 | `includeOutput` | fleet_action_run_target | `false` | Include RenderedText, OutputText and ErrorText. Returns `outputLength`, `errorLength` and `renderedLength` hints when false. |
 
 **Example -- page 2 of in-progress missions, 25 per page:**
@@ -1510,6 +1507,65 @@ For the run of the employee that holds the dispute. Takes `findingId`, `decision
 Takes `taskId` (required, `tsk_` prefix). Returns the task with its history. The list is `enumerate` with
 `entityType: "agent_tasks"`.
 
+### file_finding
+
+For the run of an employee. Raises a finding about what the run works from and returns it (`fnd_` prefix). It goes to whoever
+made it. Reviewers report defects in the work they review in their verdict or result instead. The states and answers are in
+[REST_API.md](REST_API.md#findings).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `subjectKind` | string | Yes | `Change`, `Plan`, `Specification`, `Instructions`, `Report` or `Release` |
+| `scenario` | string | Yes | The situation, the requirement it breaks, and the expected and actual behavior |
+| `severity` | string | No | `Blocking` (default) or `NonBlocking` |
+| `requiredFix` | string | No | The correction asked for |
+| `evidence` | string | No | What shows it |
+| `missionId` | string | No | Mission that made what it is about. Defaults to the plan, specification or work the run builds on |
+| `slice` | int | No | Slice of the plan, from 1. Defaults to the slice the run builds |
+| `artifactId` | string | No | Artifact it is about; the release id for `Release` |
+| `file`, `line` | string, int | No | Affected place |
+
+A blocking finding about a plan holds the slices that build on it and starts an amendment run of the planner.
+
+### dispose_finding
+
+Answers a finding addressed to the caller. Returns the finding.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `findingId` | string | Yes | Finding (`fnd_` prefix) |
+| `disposition` | string | Yes | `Fixed`, `Rejected`, `Deferred` or `Duplicate` |
+| `reason` | string | Unless `Fixed` | Why |
+| `commitHash` | string | For `Fixed` on a change | The commit that fixes it |
+| `objectiveId` | string | No | For `Deferred`: the objective that holds it. Left out, one is created |
+| `duplicateOfFindingId` | string | For `Duplicate` | The finding that says the same |
+
+An employee answers a plan finding as `Fixed` only through `armada_amend_plan`.
+
+### verify_finding
+
+Checks the answer to a finding the caller raised. `Verified` closes it. `Reopened` needs `evidence`, and reopening a rejected
+finding, or a blocking one that was deferred, makes it a dispute.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `findingId` | string | Yes | Finding (`fnd_` prefix) |
+| `result` | string | Yes | `Verified` or `Reopened` |
+| `evidence` | string | For `Reopened` | What was checked |
+
+### armada_amend_plan
+
+For the planner's amendment run of one finding only. Changes slices that have not started and answers the finding as `Fixed`;
+the slices that waited go on.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `findingId` | string | Yes | The finding the run answers (`fnd_` prefix) |
+| `reason` | string | Yes | What was wrong with the plan and what the change does about it |
+| `changes` | array | Yes | `{slice, title, description, ownedPaths, readsPaths}`, one for each slice; only `slice` is required, and what is left out stays |
+
+**Response:** `Finding` and `ChangedMissionIds`.
+
 ---
 
 ## Hiring
@@ -1886,6 +1942,7 @@ are required by the schema; the plan validator checks the rest.
 | `summary` | string | No | One or two sentences explaining the verdict |
 | `findings` | array | No | `{file, line, severity, scenario, requiredFix}`; `severity` is `blocking` or `non_blocking`, `scenario` is required. FAIL and NEEDS_REVISION need a blocking finding with a file or a concrete scenario; PASS cannot carry one |
 | `specConflict` | string | For SPEC_CONFLICT | The quoted criterion and the evidence it cannot be satisfied as written |
+| `verifications` | array | When the instructions list findings the Judge raised earlier | `{findingId, result, evidence}`; `result` is `Verified` or `Reopened` (2.0.0) |
 | `evidence` | object | For PASS | `checksRun` (commands and results) and `inspectedFiles`; a PASS needs a check or an inspected file |
 
 ### armada_submit_result
@@ -1896,6 +1953,8 @@ are required by the schema; the plan validator checks the rest.
 | `summary` | string | Yes | Brief plain-text summary |
 | `sections` | array | Per employee | `{heading, body}`; the report sections the employee's contract lists (for example Coverage Added, Negative Paths and Residual Risks for the Test Engineer) |
 | `findings` | array | For blocked | As for the verdict; `blocked` needs a blocking finding with a file or a concrete scenario |
+| `dispositions` | array | When the instructions list findings to answer | `{findingId, disposition, reason, commit, objectiveId, duplicateOf}`, one for each (2.0.0). A rework or amendment that leaves one out gets one repair, then fails |
+| `verifications` | array | When the instructions list findings the stage raised earlier | As for the verdict |
 | `evidence` | object | No | `checksRun` and `inspectedFiles` |
 
 **Response (all three):** `StageSubmitResult`: `accepted`, `kind`, `submissionId` (`sbm_`, when accepted), `errors`
@@ -4210,78 +4269,6 @@ At most 1000 ids; more returns `ErrorCode` `InvalidArgument` with `Code` `Collec
   "Deleted": 2,
   "Skipped": [
     { "Id": "evt_xyz789", "Reason": "Not found" }
-  ]
-}
-```
-
-Returns `{ "Error": "ids is required and must not be empty", "ErrorCode": "InvalidArgument" }` if no IDs are provided.
-
----
-
-### send_signal
-
-Send a signal/message to a captain.
-
-**Input Schema:**
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "captainId": {
-      "type": "string",
-      "description": "Target captain ID"
-    },
-    "message": {
-      "type": "string",
-      "description": "Signal message"
-    }
-  },
-  "required": ["captainId", "message"]
-}
-```
-
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `captainId` | string | Yes | Target captain ID (prefix `cpt_`) |
-| `message` | string | Yes | Signal message content |
-
-The signal is created with type `Mail` (persistent message) from the Admiral (no `fromCaptainId`).
-
-**Response:** The newly created [Signal](#signal) object.
-
----
-
-### delete_signals
-
-Soft-delete multiple signals by marking them as read. Returns a summary of deleted and skipped entries.
-
-**Input Schema:**
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "ids": { "type": "array", "items": { "type": "string" }, "description": "List of signal IDs to delete (sig_ prefix)" }
-  },
-  "required": ["ids"]
-}
-```
-
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `ids` | string[] | Yes | List of signal IDs to soft-delete (prefix `sig_`) |
-
-At most 1000 ids; more returns `ErrorCode` `InvalidArgument` with `Code` `CollectionLimitExceeded` and deletes nothing, so `Skipped` holds at most 1000 entries.
-
-**Response:**
-
-```json
-{
-  "Status": "deleted",
-  "Deleted": 2,
-  "Skipped": [
-    { "Id": "sig_xyz789", "Reason": "Not found" }
   ]
 }
 ```
@@ -7642,7 +7629,6 @@ Create a backup of the Armada database and settings as a ZIP archive.
     "Captains": 3,
     "Missions": 42,
     "Voyages": 8,
-    "Signals": 15,
     "Events": 120,
     "Docks": 6,
     "MergeEntries": 3
@@ -7684,7 +7670,7 @@ Employees can carry a default captain, and a dispatch can dictate which captain 
 | `InProgressVoyages` | int | InProgress voyages |
 | `OpenVoyages` | int | Open voyages |
 | `MissionsByStatus` | object | Map of status string to count (e.g., `{"Pending": 3}`) |
-| `RecentSignals` | array | The 10 most recent [Signal](#signal) objects |
+| `RecentEvents` | array | The 10 most recent [ArmadaEvent](#armadaevent) objects, newest first |
 | `RemoteTunnel` | [RemoteTunnelStatus](#remotetunnelstatus) | Current outbound remote tunnel status |
 | `TimestampUtc` | string | ISO 8601 UTC timestamp |
 | `MemoryPressureDeferrals` | long | Cumulative number of dispatch attempts deferred because the host was under memory pressure (the resource-pressure admission gate declined to launch a captain). |
@@ -7939,20 +7925,6 @@ Paginated result wrapper returned by `enumerate`.
 | `InputSchemaJson` | string \| null | Serialized JSON input schema when available |
 | `RegistrationSource` | string | Registration origin for the tool, such as an MCP server name or the internal runtime. |
 | `SourceKind` | string | CaptainToolSourceKindEnum value. Source kind for the tool, such as MCP server or internal runtime support. |
-
-#### Signal
-
-| Field | Type | Description |
-|---|---|---|
-| `Id` | string | Signal ID (prefix `sig_`) |
-| `FromCaptainId` | string \| null | Sender captain ID (null = Admiral) |
-| `ToCaptainId` | string \| null | Recipient captain ID (null = Admiral) |
-| `Type` | string | [SignalTypeEnum](#signaltypeenum) value |
-| `Payload` | string \| null | JSON payload string |
-| `Read` | bool | Whether the signal has been read |
-| `CreatedUtc` | string | ISO 8601 creation timestamp |
-| `TenantId` | string \| null | Tenant identifier. |
-| `UserId` | string \| null | Owning user identifier. |
 
 #### ArmadaEvent
 
@@ -8289,18 +8261,6 @@ Returned by `health_check_model_endpoints`.
 | `Working` | Actively working on a mission |
 | `Stalled` | Process appears stalled (no heartbeat) |
 | `Stopping` | In process of stopping |
-
-#### SignalTypeEnum
-
-| Value | Description |
-|---|---|
-| `Assignment` | Mission assignment notification |
-| `Progress` | Progress update from captain |
-| `Completion` | Mission completion notification |
-| `Error` | Error notification |
-| `Heartbeat` | Heartbeat signal |
-| `Nudge` | Ephemeral nudge message |
-| `Mail` | Persistent mail message |
 
 #### MergeStatusEnum
 

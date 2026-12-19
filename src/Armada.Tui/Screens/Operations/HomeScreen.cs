@@ -29,7 +29,7 @@ namespace Armada.Tui.Screens.Operations
     /// captains) with View, KPI tiles (captains, active voyages with memory-pressure deferrals, missions by status,
     /// active fleet action runs), tenant-admin shortcuts (Import repositories, Run fleet action), vessel health tiles,
     /// the Mission History chart (range, fleet, and vessel filters), Voyage Progress, Recent Missions (status,
-    /// vessel, captain filters; View Detail, View JSON, Restart, Delete; View All), and Recent Signals. Reloads on any
+    /// vessel, captain filters; View Detail, View JSON, Restart, Delete; View All), and Recent Events. Reloads on any
     /// socket message (at most every two seconds), polls every 30 s, and follows the auto-refresh interval.
     /// <c>Tab</c> moves between sections and the page scrolls to keep the focused one visible. Not thread-safe.
     /// </summary>
@@ -93,9 +93,9 @@ namespace Armada.Tui.Screens.Operations
         public ArmadaGrid<MissionSummary> Missions { get; }
 
         /// <summary>
-        /// Recent Signals.
+        /// Recent Events.
         /// </summary>
-        public OpsLinkList Signals { get; } = new OpsLinkList();
+        public OpsLinkList RecentEvents { get; } = new OpsLinkList();
 
         /// <summary>
         /// Last status.
@@ -325,7 +325,7 @@ namespace Armada.Tui.Screens.Operations
             AddChild(MissionFilters);
             AddChild(_ViewAll);
             AddChild(Missions);
-            AddChild(Signals);
+            AddChild(RecentEvents);
             HistoryFilters.Exited += (s, e) => Scope.Move(true);
             HistoryFilters.ExitLabel = "Next section";
             MissionFilters.Exited += (s, e) => Scope.Focus(Missions);
@@ -726,8 +726,8 @@ namespace Armada.Tui.Screens.Operations
                 (vessel.Length == 0 || m.VesselId == vessel) &&
                 (captain.Length == 0 || m.CaptainId == captain)).ToList());
             Voyages.SetLocalRows(ActiveVoyages);
-            Signals.Items = (Status?.RecentSignals ?? new List<Signal>()).Take(5).Select(s => new OpsLinkItem(
-                "[" + s.Type + "] " + (s.Payload ?? ""), null, null, Context.Loc.FormatRelative(s.CreatedUtc, Context.Clock.UtcNow))).ToList();
+            RecentEvents.Items = (Status?.RecentEvents ?? new List<ArmadaEvent>()).Take(5).Select(e => new OpsLinkItem(
+                "[" + e.EventType + "] " + e.Message, () => Context.Navigate("/events/" + Uri.EscapeDataString(e.Id)), null, Context.Loc.FormatRelative(e.CreatedUtc, Context.Clock.UtcNow))).ToList();
             Alerts.Items = ComputeAlerts(Status).Select(a =>
             {
                 string link = a.Route ?? "";
@@ -783,7 +783,7 @@ namespace Armada.Tui.Screens.Operations
             // A section that is not shown is not a Tab stop either, so focus never rests on something off the page.
             Alerts.Visible = Alerts.Items.Count > 0;
             Voyages.Visible = ActiveVoyages.Count > 0;
-            Signals.Visible = Signals.Items.Count > 0;
+            RecentEvents.Visible = RecentEvents.Items.Count > 0;
             // Every focus region gets a box line above and below it (see RegionStack); blank rows between sections
             // double as those lines.
             RegionStack st = new RegionStack(width, Int32.MaxValue / 2);
@@ -886,11 +886,11 @@ namespace Armada.Tui.Screens.Operations
             blocks.Add(HomeBlock.For(Missions, st.Place(Missions, mrows).Y, mrows, 0, 0, mt));
             st.Spacer();
 
-            if (Signals.Items.Count > 0)
+            if (RecentEvents.Items.Count > 0)
             {
                 int sy = st.Content(1);
-                blocks.Add(HomeBlock.Drawn(sy, 1, s => SurfaceText.Draw(s, 0, 0, Tr("Recent Signals"), Theme.Accent, width)));
-                blocks.Add(HomeBlock.For(Signals, st.Place(Signals, Signals.Items.Count).Y, Signals.Items.Count, 0, 0, sy));
+                blocks.Add(HomeBlock.Drawn(sy, 1, s => SurfaceText.Draw(s, 0, 0, Tr("Recent Events"), Theme.Accent, width)));
+                blocks.Add(HomeBlock.For(RecentEvents, st.Place(RecentEvents, RecentEvents.Items.Count).Y, RecentEvents.Items.Count, 0, 0, sy));
             }
 
             return blocks;

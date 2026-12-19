@@ -38,6 +38,9 @@ namespace Armada.Server.Mcp.Tools
             "armada_submit_plan",
             "armada_submit_verdict",
             "armada_submit_result",
+            "armada_amend_plan",
+            "dispose_finding",
+            "verify_finding",
             "cli_permission_prompt"
         }.AsReadOnly();
 
@@ -84,6 +87,7 @@ namespace Armada.Server.Mcp.Tools
         public static readonly IReadOnlyList<string> RecordTools = new List<string>
         {
             "create_memory",
+            "file_finding",
             "delete_memory",
             "update_memory",
             UpdateVesselContextTool

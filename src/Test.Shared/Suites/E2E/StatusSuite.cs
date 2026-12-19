@@ -59,7 +59,7 @@ namespace Test.Shared.Suites.E2E
 
                 AssertNotNull(status);
                 Assert(status.MissionsByStatus != null, "Missing MissionsByStatus");
-                Assert(status.RecentSignals != null, "Missing RecentSignals");
+                Assert(status.RecentEvents != null, "Missing RecentEvents");
                 AssertEqual(status.InProgressVoyages + status.OpenVoyages, status.ActiveVoyages, "ActiveVoyages is InProgress plus Open");
                 Assert(status.TimestampUtc != default, "Missing TimestampUtc");
             }));
@@ -96,13 +96,13 @@ namespace Test.Shared.Suites.E2E
                 AssertTrue(json.Contains("\"InProgressVoyages\"", StringComparison.Ordinal) && json.Contains("\"OpenVoyages\"", StringComparison.Ordinal), "status carries the per-status voyage counts");
             }));
 
-            cases.Add(CaseAsync("get_status_no_data_empty_recent_signals", "GetStatus_NoData_EmptyRecentSignals", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("get_status_no_data_has_bounded_recent_events", "GetStatus_NoData_HasBoundedRecentEvents", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 HttpClient authClient = fx.AuthClient;
 
                 ArmadaStatus status = await GetStatusAsync(authClient);
-                AssertTrue(status.RecentSignals.Count >= 0);
+                AssertTrue(status.RecentEvents.Count <= ArmadaStatus.RecentEventCount);
             }));
 
             cases.Add(CaseAsync("get_status_no_data_missions_by_status_is_object", "GetStatus_NoData_MissionsByStatusIsObject", TestTags.Positive, async () =>
@@ -177,16 +177,17 @@ namespace Test.Shared.Suites.E2E
                 AssertTrue(progress.Objects.Exists(p => p.Voyage != null && p.Voyage.Title == "Voyage Array Check"), "the new voyage is listed");
             }));
 
-            cases.Add(CaseAsync("get_status_after_creating_signals_shows_recent_signals", "GetStatus_AfterCreatingSignals_ShowsRecentSignals", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("get_status_lists_the_newest_events_first", "GetStatus_ListsTheNewestEventsFirst", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 HttpClient authClient = fx.AuthClient;
 
-                await CreateSignalAsync(authClient, "Mail", "Test signal 1");
-                await CreateSignalAsync(authClient, "Heartbeat", "Test signal 2");
+                using HttpResponseMessage created = await authClient.PostAsync("/api/v1/voyages", JsonHelper.ToJsonContent(new { Title = "Recent events" }));
+                AssertEqual(HttpStatusCode.Created, created.StatusCode);
 
                 ArmadaStatus status = await GetStatusAsync(authClient);
-                AssertTrue(status.RecentSignals.Count >= 2);
+                AssertTrue(status.RecentEvents.Count > 0, "what happened is listed");
+                AssertTrue(status.RecentEvents.SequenceEqual(status.RecentEvents.OrderByDescending(e => e.CreatedUtc)), "newest first");
             }));
 
             cases.Add(CaseAsync("get_status_timestamp_utc_is_recent", "GetStatus_TimestampUtc_IsRecent", TestTags.Positive, async () =>
@@ -459,17 +460,6 @@ namespace Test.Shared.Suites.E2E
             HttpResponseMessage resp = await client.PostAsync("/api/v1/voyages", content);
             resp.EnsureSuccessStatusCode();
             return await JsonHelper.DeserializeAsync<Voyage>(resp);
-        }
-
-        /// <summary>
-        /// Creates a signal with the given type and message and returns the deserialized Signal object.
-        /// </summary>
-        private static async Task<Signal> CreateSignalAsync(HttpClient client, string type, string message)
-        {
-            StringContent content = JsonHelper.ToJsonContent(new { Type = type, Message = message });
-            HttpResponseMessage resp = await client.PostAsync("/api/v1/signals", content);
-            resp.EnsureSuccessStatusCode();
-            return await JsonHelper.DeserializeAsync<Signal>(resp);
         }
 
         /// <summary>

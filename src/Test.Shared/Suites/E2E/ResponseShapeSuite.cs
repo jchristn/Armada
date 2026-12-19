@@ -106,7 +106,7 @@ namespace Test.Shared.Suites.E2E
         private static readonly string[] _EnumerateEntityTypes = new[]
         {
             "objectives", "model_endpoints", "harbors", "fleets", "vessels", "captains", "missions", "voyages", "docks",
-            "signals", "events", "merge_queue", "employees", "prompt_templates", "pipelines", "playbooks",
+            "events", "merge_queue", "employees", "prompt_templates", "pipelines", "playbooks",
             "workflow_profiles", "project_profiles", "skills", "check_runs", "releases", "deployments", "incidents",
             "runbooks", "runbook_executions", "vessel_import_batch", "fleet_action", "fleet_action_run", "vessel_health",
         };
@@ -563,11 +563,6 @@ namespace Test.Shared.Suites.E2E
                     AssertEqual(HttpStatusCode.Created, response.StatusCode, "seed mission: " + body);
                     MissionCreateResponse wrapper = JsonHelper.Deserialize<MissionCreateResponse>(body);
                     seed.MissionId = wrapper.Mission != null ? wrapper.Mission.Id : JsonHelper.Deserialize<Mission>(body).Id;
-                }
-
-                for (int i = 0; i < 3; i++)
-                {
-                    using HttpResponseMessage signal = await fx.AuthClient.PostAsync("/api/v1/signals", JsonHelper.ToJsonContent(new { Type = "Nudge", Payload = "shape " + i, ToCaptainId = captain.Id })).ConfigureAwait(false);
                 }
 
                 _Seed = seed;

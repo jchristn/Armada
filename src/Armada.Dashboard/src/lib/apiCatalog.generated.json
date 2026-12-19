@@ -2235,6 +2235,46 @@
   },
   {
    "method": "post",
+   "path": "/api/v1/findings/enumerate",
+   "summary": "Enumerate findings",
+   "tag": "Findings",
+   "requestType": "FindingEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/findings/{id}",
+   "summary": "Get a finding",
+   "tag": "Findings",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/findings/{id}/dispose",
+   "summary": "Answer a finding",
+   "tag": "Findings",
+   "requestType": "FindingDisposeRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/findings/{id}/reopen",
+   "summary": "Object to the answer to a finding",
+   "tag": "Findings",
+   "requestType": "FindingVerifyRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/findings/{id}/verify",
+   "summary": "Agree with the answer to a finding",
+   "tag": "Findings",
+   "requestType": "FindingVerifyRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
    "path": "/api/v1/fleet-action-runs/enumerate",
    "summary": "Enumerate fleet action runs",
    "tag": "FleetActions",
@@ -4272,62 +4312,6 @@
    "tag": "Settings",
    "requestType": "SettingsUpdateRequest",
    "auth": "AdminOnly"
-  },
-  {
-   "method": "get",
-   "path": "/api/v1/signals",
-   "summary": "List recent signals",
-   "tag": "Signals",
-   "requestType": "",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/signals",
-   "summary": "Send a signal",
-   "tag": "Signals",
-   "requestType": "Signal",
-   "auth": "TenantAdmin"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/signals/delete/multiple",
-   "summary": "Batch delete multiple signals",
-   "tag": "Signals",
-   "requestType": "DeleteMultipleRequest",
-   "auth": "TenantAdmin"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/signals/enumerate",
-   "summary": "Enumerate signals",
-   "tag": "Signals",
-   "requestType": "EnumerationQuery",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "delete",
-   "path": "/api/v1/signals/{id}",
-   "summary": "Delete a signal",
-   "tag": "Signals",
-   "requestType": "",
-   "auth": "TenantAdmin"
-  },
-  {
-   "method": "get",
-   "path": "/api/v1/signals/{id}",
-   "summary": "Get a signal",
-   "tag": "Signals",
-   "requestType": "",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "put",
-   "path": "/api/v1/signals/{id}/read",
-   "summary": "Mark a signal as read",
-   "tag": "Signals",
-   "requestType": "",
-   "auth": "TenantAdmin"
   },
   {
    "method": "get",

@@ -62,6 +62,15 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
+            cases.Add(CaseAsync("affected_case_is_not_a_second_finding", "The affected case is dropped when the Findings list reports the same place, and kept when it does not", TestTags.Positive, () =>
+            {
+                string cited = "## Affected Case\nFile: src/A.cs:12\nScenario: an empty list throws.\n\n## Findings\n1. File: src/A.cs:12 Severity: Blocking - an empty list throws.\n";
+                AssertEqual(1, HandoffArtifactBuilder.ExtractFindings(cited, true).Count, "one defect is one finding");
+                string other = "## Affected Case\nFile: src/B.cs:3\nScenario: a null name throws.\n\n## Findings\n1. File: src/A.cs:12 Severity: Blocking - an empty list throws.\n";
+                AssertEqual(2, HandoffArtifactBuilder.ExtractFindings(other, true).Count, "two places are two findings");
+                return Task.CompletedTask;
+            }));
+
             cases.Add(CaseAsync("builder_parses_judge_findings", "A Judge NEEDS_REVISION yields numbered findings with file, line, severity and required fix, plus verdict, protocol lines, commits, criteria and actions", TestTags.Positive, () =>
             {
                 Mission judge = JudgeMission(JudgeOutput(0));

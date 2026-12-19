@@ -260,6 +260,11 @@ namespace Armada.Client
         public DisputesClient Disputes { get; }
 
         /// <summary>
+        /// Findings.
+        /// </summary>
+        public FindingsClient Findings { get; }
+
+        /// <summary>
         /// Freezes: placed, previewed and released.
         /// </summary>
         public FreezesClient Freezes { get; }
@@ -374,11 +379,6 @@ namespace Armada.Client
         /// Server API calls.
         /// </summary>
         public ServerClient Server { get; }
-
-        /// <summary>
-        /// Signals API calls.
-        /// </summary>
-        public SignalsClient Signals { get; }
 
         /// <summary>
         /// Skills API calls.
@@ -548,6 +548,7 @@ namespace Armada.Client
             Messages = new MessagesClient(_Transport);
             Escalations = new EscalationsClient(_Transport);
             Disputes = new DisputesClient(_Transport);
+            Findings = new FindingsClient(_Transport);
             Freezes = new FreezesClient(_Transport);
             Budgets = new BudgetsClient(_Transport);
             Hiring = new HiringClient(_Transport);
@@ -563,7 +564,6 @@ namespace Armada.Client
             Runbooks = new RunbooksClient(_Transport);
             RuntimeLogins = new RuntimeLoginsClient(_Transport);
             Server = new ServerClient(_Transport);
-            Signals = new SignalsClient(_Transport);
             Skills = new SkillsClient(_Transport);
             StageOutcomes = new StageOutcomesClient(_Transport);
             StageSubmissions = new StageSubmissionsClient(_Transport);

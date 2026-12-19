@@ -130,39 +130,6 @@ namespace Armada.Helm.Rendering
         }
 
         /// <summary>
-        /// Get the emoji for a signal type.
-        /// </summary>
-        public static string SignalTypeEmoji(SignalTypeEnum type)
-        {
-            return type switch
-            {
-                SignalTypeEnum.Error => "❌",
-                SignalTypeEnum.Completion => "✅",
-                SignalTypeEnum.Progress => "📊",
-                SignalTypeEnum.Assignment => "📌",
-                SignalTypeEnum.Heartbeat => "💓",
-                SignalTypeEnum.Nudge => "👋",
-                SignalTypeEnum.Mail => "📧",
-                _ => "📡"
-            };
-        }
-
-        /// <summary>
-        /// Get the display color for a signal type.
-        /// </summary>
-        public static string SignalTypeColor(SignalTypeEnum type)
-        {
-            return type switch
-            {
-                SignalTypeEnum.Error => "red",
-                SignalTypeEnum.Completion => "green",
-                SignalTypeEnum.Progress => "gold1",
-                SignalTypeEnum.Assignment => "deepskyblue1",
-                _ => "dim"
-            };
-        }
-
-        /// <summary>
         /// Render how much of a list is shown, and the option that reads the rest.
         /// </summary>
         /// <typeparam name="T">Record type.</typeparam>

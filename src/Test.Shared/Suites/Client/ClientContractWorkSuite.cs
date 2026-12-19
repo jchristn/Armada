@@ -16,7 +16,7 @@ namespace Test.Shared.Suites.Client
     /// <summary>
     /// Armada.Client contract against a live server with a scripted stub captain (<see cref="StubCaptainRuntime"/>):
     /// mission dispatch (including the wrapped <c>{ Mission, Warning }</c> reply), mission detail, review, restart and
-    /// landing calls, voyages, captains, docks, the merge queue, signals, events, jobs, history, and request history.
+    /// landing calls, voyages, captains, docks, the merge queue, events, jobs, history, and request history.
     /// </summary>
     public sealed class ClientContractWorkSuite : IArmadaTestSuite
     {
@@ -316,15 +316,8 @@ namespace Test.Shared.Suites.Client
                 AssertNotNull(await c.MergeQueue.ListAsync(new ArmadaPageQuery(50)), "list");
             }));
 
-            cases.Add(Case("signals_events_jobs_history", "Signals send, get, read, batch delete; event get and batch delete; job get and cancel; history; request history get and deletes", async (c, fx) =>
+            cases.Add(Case("events_jobs_history", "Event get and batch delete; job get and cancel; history; request history get and deletes", async (c, fx) =>
             {
-                Captain captain = await LiveServerSetup.CreateCaptainAsync(c, "contract-signals");
-                Signal sent = (await c.Signals.SendAsync(new SendSignalRequest { ToCaptainId = captain.Id, Type = "Nudge", Payload = "contract" }))!;
-                AssertEqual("contract", (await c.Signals.GetAsync(sent.Id))?.Payload, "get signal");
-                await c.Signals.MarkReadAsync(sent.Id);
-                AssertTrue((await c.Signals.GetAsync(sent.Id))?.Read == true, "read");
-                AssertEqual(1, (await c.Signals.DeleteBatchAsync(new List<string> { sent.Id }))?.Deleted ?? 0, "batch delete signals");
-
                 ArmadaEvent evt = (await c.Events.ListAsync(new ArmadaPageQuery(10)))!.Objects.First();
                 AssertEqual(evt.Id, (await c.Events.GetAsync(evt.Id))?.Id, "GET /api/v1/events/{id}");
                 AssertEqual(1, (await c.Events.DeleteBatchAsync(new List<string> { evt.Id }))?.Deleted ?? 0, "batch delete events");

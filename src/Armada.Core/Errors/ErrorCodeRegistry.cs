@@ -182,7 +182,7 @@ namespace Armada.Core.Errors
             Wait("NoCaptainInAllowedSet", "No captain the employee is allowed to use can take the work.", "Restart the mission with a captain you choose, or dispatch it again after widening the allowed captains."),
             Wait("LoginSignedOut", "The login of every captain that could run the work is signed out, expired or unreachable.", "Sign the login in again, or verify it."),
             Wait("AllowanceExhausted", "The vendor allowance of every captain that could run the work is used up.", "Wait for the reset, or add a captain on another login."),
-            Wait("AwaitingAmendment", "The work waits for a change to the plan.", "Wait. It starts by itself."),
+            Wait("AwaitingAmendment", "The work waits for a change to the plan.", "Wait. It starts when the finding about the plan is answered."),
             Wait("AwaitingAnswer", "The work waits for the answer to an escalation.", "Answer the escalation.")
         };
 

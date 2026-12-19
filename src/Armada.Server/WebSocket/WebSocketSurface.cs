@@ -190,6 +190,7 @@ namespace Armada.Server.WebSocket
             events.Add(new WebSocketEventDescriptor("message.sent", "tenant", false, null, new[] { "id", "messageThreadId", "senderEmployeeId", "urgency", "lineageId" }, false));
             events.Add(new WebSocketEventDescriptor("escalation.changed", "tenant", false, null, new[] { "id", "state", "level", "holderEmployeeId", "lineageId", "missionId" }, false));
             events.Add(new WebSocketEventDescriptor("dispute.changed", "tenant", false, null, new[] { "id", "state", "level", "holderEmployeeId", "lineageId", "missionId" }, false));
+            events.Add(new WebSocketEventDescriptor("finding.changed", "tenant", false, null, new[] { "id", "state", "subjectKind", "severity", "disposition", "authorEmployeeId", "addresseeEmployeeId", "lineageId", "voyageId", "missionId" }, false));
             events.Add(new WebSocketEventDescriptor("freeze.changed", "tenant", false, null, new[] { "id", "scope", "scopeId", "state" }, false));
             events.Add(new WebSocketEventDescriptor("guard.tripped", "tenant", false, null, new[] { "id", "guard", "action", "lineageId", "employeeId", "freezeId", "limit", "used" }, false));
             events.Add(new WebSocketEventDescriptor("employee.retuned", "tenant", false, null, new[] { "employeeId", "revisionId", "origin", "classes", "effect", "trialId", "changedUtc" }, false));
@@ -236,7 +237,6 @@ namespace Armada.Server.WebSocket
                 "mission.pull_request_open", "mission.restarted", "mission.review_approved", "mission.review_denied",
                 "mission.work_produced",
                 "mission.stage_tiered_up_for_time", "mission.stage_over_budget", "mission.stage_rerouted", "mission.waiting_for_approval", "mission.awaiting_answer", "mission.awaiting_amendment", "mission.answer_received", "mission.amendment_received", "mission.waiting_long", "mission.approval_answered",
-                "signal.batch_deleted",
                 "vessel.batch_deleted",
                 "voyage.batch_deleted", "voyage.deleted"
             };

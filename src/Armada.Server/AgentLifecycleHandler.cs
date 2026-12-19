@@ -935,9 +935,8 @@ namespace Armada.Server
                     // Status lines are recorded here as informational progress only. A mission status change is
                     // applied by HandleAgentStdout, from the agent's own stdout, and only for the agent-reportable
                     // InProgress/Testing phase toggle (MissionStateMachine.IsAgentReportableTransition).
-                    Signal dbSignal = new Signal(SignalTypeEnum.Progress, "[" + signal.Type + "] " + signal.Value);
-                    dbSignal.FromCaptainId = capturedCaptainId;
-                    await _Database.Signals.CreateAsync(dbSignal).ConfigureAwait(false);
+                    Mission? mission = await _Database.Missions.ReadAsync(targetMissionId).ConfigureAwait(false);
+                    if (mission != null) await MissionActivityEvents.RecordAsync(_Database, _Logging, MissionActivityEvents.Progress, "[" + signal.Type + "] " + signal.Value, mission, capturedCaptainId).ConfigureAwait(false);
                 }
                 catch (Exception ex)
                 {

@@ -121,7 +121,7 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Quote an identifier that is a reserved word on some provider (for example signals.read).
+        /// Quote an identifier that is a reserved word on some provider.
         /// </summary>
         /// <param name="identifier">Identifier.</param>
         /// <returns>The quoted identifier.</returns>

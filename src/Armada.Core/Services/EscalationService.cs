@@ -206,9 +206,8 @@ namespace Armada.Core.Services
                     break;
             }
 
-            // Also log a signal for audit trail
-            Signal signal = new Signal(SignalTypeEnum.Error, "Escalation: " + message);
-            await _Database.Signals.CreateAsync(signal, token).ConfigureAwait(false);
+            // Also recorded, so that a rule that fired is on the Activity screen.
+            await _Database.Events.CreateAsync(new ArmadaEvent("escalation.fired", "Escalation: " + message), token).ConfigureAwait(false);
         }
 
         private async Task SendWebhookAsync(EscalationRule rule, string message, CancellationToken token)

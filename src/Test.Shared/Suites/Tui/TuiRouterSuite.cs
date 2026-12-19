@@ -23,7 +23,9 @@ namespace Test.Shared.Suites.Tui
             cases.Add(TuiCase.Sync(Suite, "redirects", "Dashboard redirects resolve like App.tsx", () =>
             {
                 AssertEqual("/missions?tab=voyages", Router.Resolve("/voyages").FullPath, "voyages");
-                AssertEqual("/activity?source=signals", Router.Resolve("/signals").FullPath, "signals");
+                AssertEqual("/activity?source=events", Router.Resolve("/signals").FullPath, "signals");
+                AssertEqual("/activity?source=events", Router.Resolve("/signals/sig_1").FullPath, "one signal");
+                AssertEqual("/activity?source=events", Router.Resolve("/activity?source=signals").FullPath, "the Signals tab");
                 AssertEqual("/server?tab=diagnostics", Router.Resolve("/doctor").FullPath, "doctor");
                 AssertEqual("/", Router.Resolve("/dashboard").FullPath, "dashboard");
                 AssertEqual("/inbox", Router.Resolve("/notifications").FullPath, "notifications");

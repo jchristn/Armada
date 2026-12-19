@@ -221,6 +221,11 @@ namespace Armada.Core.Services
             sections.Add(new InstructionSection("mission", await ResolveSectionAsync("mission.metadata", templateParams, token).ConfigureAwait(false) + "\n"));
             if (appendedHandoff != null) sections.Add(new InstructionSection("prior stage output", appendedHandoff));
 
+            // AG-7.2: what the stage must answer or check is never trimmed: its result does not count without it.
+            string? findingsSection = await _Context.Findings.Contract.PromptSectionAsync(mission, token).ConfigureAwait(false);
+            if (findingsSection != null) sections.Add(new InstructionSection("findings", "\n" + findingsSection));
+            bool amendsPlan = DutyResolver.Of(mission) == DutyEnum.Plan && findingsSection != null;
+
             // R17-5.1, R17-5.3: an Architect plans against what the size probe measured in its dock and the slice cap.
             if (DutyResolver.Of(mission) == DutyEnum.Plan)
             {
@@ -417,7 +422,8 @@ namespace Armada.Core.Services
             }
 
             // The one output contract closes the file, after the handoff and everything else (RS-6.1, RS-6.11).
-            string outputContract = StageOutputContract.For(DutyResolver.Of(mission));
+            // A run that amends a plan submits none: the findings section says what ends it.
+            string outputContract = amendsPlan ? String.Empty : StageOutputContract.For(DutyResolver.Of(mission));
             if (!String.IsNullOrEmpty(outputContract))
                 sections.Add(new InstructionSection("output contract", "\n\n" + outputContract));
 

@@ -30,19 +30,17 @@ beforeEach(() => {
   mockWindow.width = 390;
   setMockParams({});
   api.listDocks.mockResolvedValue(page([{ id: 'dck_1', vesselId: 'vsl_1', captainId: null, branchName: 'armada/x', worktreePath: '/w', active: true, createdUtc: '2026-10-07T10:00:00Z' }]) as never);
-  api.listSignals.mockResolvedValue(page([{ id: 'sig_1', type: 'Mail', payload: 'hi', fromCaptainId: null, toCaptainId: null, read: false, createdUtc: '2026-10-07T10:00:00Z' }]) as never);
   api.listEvents.mockResolvedValue(page([]) as never);
   api.listVessels.mockResolvedValue(page([]) as never);
   api.listCaptains.mockResolvedValue(page([]) as never);
-  api.getSignal.mockResolvedValue({ id: 'sig_1', type: 'Mail', payload: 'hi', fromCaptainId: null, toCaptainId: null, read: false, createdUtc: '2026-10-07T10:00:00Z', tenantId: null });
 });
 
 describe('hubs serve the sections already built', () => {
   it('maps hub queries to sections', () => {
     // The Captains hub is a real screen now; its Docks tab embeds the list itself.
     expect(embeddedSectionFor('/captains', { tab: 'docks' })).toBeNull();
-    // The Activity hub (W4.3) is a real screen too; it embeds the Events and Signals lists itself.
-    expect(embeddedSectionFor('/activity', { source: ['signals'] })).toBeNull();
+    // The Activity hub (W4.3) is a real screen too; it embeds the Events list itself.
+    expect(embeddedSectionFor('/activity', { source: ['events'] })).toBeNull();
     expect(embeddedSectionFor('/vessels', { tab: 'docks' })).toBeNull();
     expect(EMBEDDED_SECTIONS).toEqual({});
   });

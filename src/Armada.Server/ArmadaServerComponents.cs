@@ -194,6 +194,11 @@ namespace Armada.Server
         /// </summary>
         internal DisputeService Disputes { get; set; } = null!;
 
+        /// <summary>
+        /// Findings.
+        /// </summary>
+        internal FindingService Findings { get; set; } = null!;
+
         internal Armada.Core.Services.Authority.AuthorityService Authority { get; set; } = null!;
 
         internal Armada.Core.Services.Authority.AuthorityGrantService AuthorityGrants { get; set; } = null!;

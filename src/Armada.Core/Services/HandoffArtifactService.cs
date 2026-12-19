@@ -33,6 +33,7 @@ namespace Armada.Core.Services
         private string _Header = "[HandoffArtifactService] ";
         private readonly DatabaseDriver _Database;
         private readonly LoggingModule _Logging;
+        private readonly FindingService _Findings;
 
         #endregion
 
@@ -43,11 +44,13 @@ namespace Armada.Core.Services
         /// </summary>
         /// <param name="database">Database driver.</param>
         /// <param name="logging">Logging module.</param>
-        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        public HandoffArtifactService(DatabaseDriver database, LoggingModule logging)
+        /// <param name="findings">Stores the findings of a review, or null for one without listeners.</param>
+        /// <exception cref="ArgumentNullException">Thrown when database or logging is null.</exception>
+        public HandoffArtifactService(DatabaseDriver database, LoggingModule logging, FindingService? findings = null)
         {
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
+            _Findings = findings ?? new FindingService(database, logging);
         }
 
         #endregion
@@ -87,6 +90,7 @@ namespace Armada.Core.Services
 
             HandoffArtifact built = HandoffArtifactBuilder.Build(stage, check, captain, null, attempt);
             built.AttemptId = attemptId;
+            await _Findings.RecordReviewAsync(stage, built, token).ConfigureAwait(false);
             return built;
         }
 
@@ -143,6 +147,8 @@ namespace Armada.Core.Services
 
                 HandoffArtifact built = HandoffArtifactBuilder.Build(mission, check, captain, outcome?.Id, outcome?.Attempt ?? 1);
                 built.AttemptId = attemptId;
+                // The mission may be on a new attempt already, whose review is not this one.
+                if (mission.StartedUtc == startedUtc) await _Findings.RecordReviewAsync(mission, built, token).ConfigureAwait(false);
                 return await _Database.HandoffArtifacts.CreateAsync(built, token).ConfigureAwait(false);
             }
             catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))

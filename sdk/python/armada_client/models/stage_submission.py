@@ -26,6 +26,7 @@ _WIRE_NAMES = camel_names(
     "Kind",
     "Source",
     "Submission",
+    "FindingIds",
     "CreatedUtc",
     "TenantId",
     "EmployeeId",
@@ -43,6 +44,7 @@ class StageSubmission:
         kind (StageSubmissionKindEnum):
         source (StageSubmissionSourceEnum):
         submission (StageSubmissionEnvelope):
+        finding_ids (list[str]):
         created_utc (datetime.datetime):
         tenant_id (None | str | Unset):
         employee_id (None | str | Unset):
@@ -55,6 +57,7 @@ class StageSubmission:
     kind: StageSubmissionKindEnum
     source: StageSubmissionSourceEnum
     submission: StageSubmissionEnvelope
+    finding_ids: list[str]
     created_utc: datetime.datetime
     tenant_id: None | str | Unset = UNSET
     employee_id: None | str | Unset = UNSET
@@ -74,6 +77,8 @@ class StageSubmission:
         source = self.source.value
 
         submission = self.submission.to_dict()
+
+        finding_ids = self.finding_ids
 
         created_utc = utc_text(self.created_utc)
 
@@ -100,6 +105,7 @@ class StageSubmission:
                 "Kind": kind,
                 "Source": source,
                 "Submission": submission,
+                "FindingIds": finding_ids,
                 "CreatedUtc": created_utc,
             }
         )
@@ -129,6 +135,8 @@ class StageSubmission:
 
         submission = StageSubmissionEnvelope.from_dict(d.pop("Submission"))
 
+        finding_ids = cast(list[str], d.pop("FindingIds"))
+
         created_utc = datetime.datetime.fromisoformat(d.pop("CreatedUtc"))
 
         def _parse_tenant_id(data: object) -> None | str | Unset:
@@ -157,6 +165,7 @@ class StageSubmission:
             kind=kind,
             source=source,
             submission=submission,
+            finding_ids=finding_ids,
             created_utc=created_utc,
             tenant_id=tenant_id,
             employee_id=employee_id,

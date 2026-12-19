@@ -1,5 +1,4 @@
-import { useEffect } from 'react';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams, type Href } from 'expo-router';
 import { lineageHref } from '@dashboard/lib/lineages';
 import { HubScreen, type HubTab } from '../../components/resource/Hub';
 import { useLocale } from '../../i18n/LocaleContext';
@@ -9,8 +8,6 @@ import { EventDetail } from '../operations/EventDetail';
 import { EventsList } from '../operations/EventsList';
 import { LineageDetail } from '../operations/LineageDetail';
 import { LineagesList } from '../operations/LineagesList';
-import { SignalDetail } from '../operations/SignalDetail';
-import { SignalsList } from '../operations/SignalsList';
 import { ConcurrencyTab } from './ConcurrencyTab';
 import { HistoryTab } from './HistoryTab';
 import { JobsScreen } from './JobsScreen';
@@ -20,21 +17,16 @@ import { UsageView } from '../usage/UsageView';
 import { TokenUsageTab } from './TokenUsageTab';
 
 const eventRoute = (id: string) => `/events/${id}`;
-const signalRoute = (id: string) => `/signals/${id}`;
 const LineagesSource = ({ onSelect, selectedId }: OperationsListProps) => <LineagesList onOpen={onSelect} selectedId={selectedId} />;
 
 /**
- * The Activity hub (/activity): All Activity (history), API Requests, Events, Signals, Lineages, Token Usage, Concurrency (slot and gate waits), and Jobs (background
+ * The Activity hub (/activity): All Activity (history), API Requests, Events, Lineages, Token Usage, Concurrency (slot and gate waits), and Jobs (background
  * jobs; /jobs redirects to ?source=jobs), the active source in ?source= as on the dashboard (Needs You and the dashboard link here pre-filtered). All Activity also
  * takes the History page's query filters (?objectiveId=, ?vesselId=, ?sourceType=, ?postmortemOnly=, ?text=, ?actor=).
  */
 export function ActivityHub() {
   const { t } = useLocale();
   const params = useLocalSearchParams<Record<string, string>>();
-  const router = useRouter();
-  useEffect(() => {
-    if (params.source === 'limits' || params.source === 'usage-overview') router.setParams({ source: 'usage-limits' });
-  }, [params.source, router]);
   const initial = {
     objectiveId: param(params.objectiveId) || undefined,
     vesselId: param(params.vesselId) || undefined,
@@ -45,11 +37,13 @@ export function ActivityHub() {
     showReadRequests: param(params.showReadRequests) === 'true' || undefined,
   };
   const defined = Object.fromEntries(Object.entries(initial).filter(([, v]) => v !== undefined));
+  // Sources 2.0.0 retired. A redirect, not an effect: a cold deep link renders before the navigator can take params.
+  if (params.source === 'signals') return <Redirect href={'/activity?source=events' as Href} />;
+  if (params.source === 'limits' || params.source === 'usage-overview') return <Redirect href={'/activity?source=usage-limits' as Href} />;
   const tabs: HubTab[] = [
     { key: 'history', label: 'All Activity', render: () => <HistoryTab initial={defined} /> },
     { key: 'requests', label: 'API Requests', render: () => <RequestsTab /> },
     { key: 'events', label: 'Events', render: () => <OperationsTab List={EventsList} Detail={EventDetail} route={eventRoute} /> },
-    { key: 'signals', label: 'Signals', render: () => <OperationsTab List={SignalsList} Detail={SignalDetail} route={signalRoute} /> },
     { key: 'lineages', label: 'Lineages', render: () => <OperationsTab List={LineagesSource} Detail={LineageDetail} route={lineageHref} /> },
     { key: 'usage-limits', label: 'Account Limits', render: () => <UsageView /> },
     { key: 'tokens', label: 'Token Usage', render: () => <TokenUsageTab /> },

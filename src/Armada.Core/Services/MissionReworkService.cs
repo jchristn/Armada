@@ -238,7 +238,7 @@ namespace Armada.Core.Services
             List<MissionDependencyUpdate> repointed = voyageMissions.Where(m => m.DependsOnMissionId == judge.Id)
                 .Select(m => new MissionDependencyUpdate(m.Id, nextJudge.Id)).ToList();
             // RS-6.9: the rework Worker reads this review's handoff artifact; store it before the chain can be dispatched.
-            await new HandoffArtifactService(_Database, _Logging).StoreForHandoffAsync(judge, token).ConfigureAwait(false);
+            await new HandoffArtifactService(_Database, _Logging, _Context.Findings).StoreForHandoffAsync(judge, token).ConfigureAwait(false);
             LineageContext.Inherit(judge, chain);
             await _Database.Missions.CreateChainAsync(chain, repointed, token).ConfigureAwait(false);
             await _Context.Lineages.CountAsync(LineageContext.Of(judge), chain.Count, 0, token).ConfigureAwait(false);

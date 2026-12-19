@@ -117,15 +117,6 @@ namespace Armada.Core.Database
         }
 
         /// <summary>
-        /// Signal operations.
-        /// </summary>
-        public ISignalMethods Signals
-        {
-            get => _Signals;
-            protected set => _Signals = DuplicateEntityTranslationProxy.Wrap(value);
-        }
-
-        /// <summary>
         /// Event operations.
         /// </summary>
         public IEventMethods Events
@@ -329,6 +320,11 @@ namespace Armada.Core.Database
         /// The waits of missions whose run has ended.
         /// </summary>
         public IMissionWaitMethods MissionWaits { get; protected set; } = null!;
+
+        /// <summary>
+        /// Findings and their history.
+        /// </summary>
+        public IFindingMethods Findings { get; protected set; } = null!;
 
         /// <summary>
         /// The agent audit.
@@ -1043,7 +1039,6 @@ namespace Armada.Core.Database
         private IJobMethods _Jobs = null!;
         private IObjectiveMethods _Objectives = null!;
         private IDockMethods _Docks = null!;
-        private ISignalMethods _Signals = null!;
         private IEventMethods _Events = null!;
         private IRequestHistoryMethods _RequestHistory = null!;
         private IMergeEntryMethods _MergeEntries = null!;

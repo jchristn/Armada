@@ -335,7 +335,7 @@ namespace Armada.Core.Services
             List<string> cited = (request.Evidence ?? new List<string>()).Where(e => !String.IsNullOrWhiteSpace(e)).Select(e => e.Trim()).Distinct().ToList();
             if (cited.Count == 0)
             {
-                Refuse(preview, "EvidenceRequired", "A self-initiated retune must cite evidence: missions (msn_), stage outcomes (sto_), memories (mem_) or the retrospectives (rtp_) of lineages that concern " + target.Name + ".");
+                Refuse(preview, "EvidenceRequired", "A self-initiated retune must cite evidence: missions (msn_), stage outcomes (sto_), findings (fnd_), memories (mem_) or the retrospectives (rtp_) of lineages that concern " + target.Name + ".");
                 return;
             }
 
@@ -383,6 +383,17 @@ namespace Armada.Core.Services
                 check.Found = true;
                 check.ConcernsEmployee = retrospective.EmployeeIds.Contains(target.Id);
                 check.Detail = "retrospective of lineage " + retrospective.LineageId;
+                return check;
+            }
+            else if (id.StartsWith(Constants.FindingIdPrefix, StringComparison.Ordinal))
+            {
+                check.Kind = "finding";
+                Finding? finding = await _Database.Findings.ReadAsync(id, token).ConfigureAwait(false);
+                if (finding == null || !String.Equals(finding.TenantId, tenantId, StringComparison.Ordinal)) return check;
+                check.Found = true;
+                // About its work, or raised by it about its own instructions.
+                check.ConcernsEmployee = finding.AddresseeEmployeeId == target.Id || (finding.SubjectKind == FindingSubjectKindEnum.Instructions && finding.AuthorEmployeeId == target.Id);
+                check.Detail = finding.State + ": " + (finding.Scenario.Length > 200 ? finding.Scenario.Substring(0, 200) + "..." : finding.Scenario);
                 return check;
             }
             else

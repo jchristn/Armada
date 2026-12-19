@@ -1,4 +1,4 @@
-import type { AgentMessage, AgentMessageQuery, Dispute, DisputeDecisionRequest, DisputeQuery, Escalation, EscalationAnswerRequest, EscalationDetail, EscalationPassUpRequest, EscalationQuery, InboxDismissRequest, InboxDismissResult, AgentTask, AgentTaskDetail, AgentTaskQuery, Consult, ConsultQuery, EmployeeTemplate, EmployeeTemplateImportRequest, EmployeeTemplateLibraryEntry, EmployeeTemplateQuery, EmployeeTemplateRequest, Freeze, FreezeDetail, FreezePreview, FreezeQuery, FreezeReleaseRequest, FreezeRequest, GuardEvent, GuardEventQuery, GuardLimit, GuardLimitInForce, GuardSetRequest, GuardsInForce, GuardSubject, GuardTable, HirePreview, HireRequest, HireRequestAnswer, HireRequestQuery, HireRequestRecord, HireResult, Lineage, LineageDetail, LineageQuery, MessageSendRequest, MessageThread, MessageThreadDetail, MessageThreadQuery } from '../types/models.ts';
+import type { AgentMessage, AgentMessageQuery, Dispute, DisputeDecisionRequest, DisputeQuery, Escalation, EscalationAnswerRequest, EscalationDetail, EscalationPassUpRequest, EscalationQuery, InboxDismissRequest, InboxDismissResult, AgentTask, AgentTaskDetail, AgentTaskQuery, Consult, ConsultQuery, Finding, FindingDetail, FindingDisposeRequest, FindingQuery, FindingVerifyRequest, EmployeeTemplate, EmployeeTemplateImportRequest, EmployeeTemplateLibraryEntry, EmployeeTemplateQuery, EmployeeTemplateRequest, Freeze, FreezeDetail, FreezePreview, FreezeQuery, FreezeReleaseRequest, FreezeRequest, GuardEvent, GuardEventQuery, GuardLimit, GuardLimitInForce, GuardSetRequest, GuardsInForce, GuardSubject, GuardTable, HirePreview, HireRequest, HireRequestAnswer, HireRequestQuery, HireRequestRecord, HireResult, Lineage, LineageDetail, LineageQuery, MessageSendRequest, MessageThread, MessageThreadDetail, MessageThreadQuery } from '../types/models.ts';
 import type { AgentAct, AgentActQuery, AuthorityGrantRequest, AuthorityItem, AuthorityItemQuery, AuthorityPreview, AuthorityPreviewRequest, ExecutiveCreateRequest, ExecutivePreview, ExecutiveTemplateList } from '../types/models.ts';
 import type { Budget, BudgetQuery, BudgetRequest, LineageRetrospective } from '../types/models.ts';
 import type { AccountNotice, EnrollRequest } from '../types/models.ts';
@@ -75,7 +75,6 @@ import type {
   ObjectiveUpsertRequest,
   ArmadaEvent,
   MergeEntry,
-  Signal,
   Dock,
   DiffResult,
   LogResult,
@@ -83,7 +82,6 @@ import type {
   DispatchRequest,
   VoyageCreateRequest,
   TransitionRequest,
-  SendSignalRequest,
   SettingsData,
   BatchDeleteResult,
   CredentialClient,
@@ -2864,14 +2862,6 @@ export const listDocks = (params?: PageParams & { filters?: Record<string, strin
 export const getDock = (id: string) => get<Dock>(`/api/v1/docks/${id}`);
 export const deleteDock = (id: string) => del<void>(`/api/v1/docks/${id}`);
 
-// ==================== Signals ====================
-export const listSignals = (params?: PageParams & { filters?: Record<string, string> }) =>
-  get<EnumerationResult<Signal>>(`/api/v1/signals${buildQuery(params)}`);
-export const getSignal = (id: string) => get<Signal>(`/api/v1/signals/${id}`);
-export const sendSignal = (data: SendSignalRequest) => post<Signal>('/api/v1/signals', data);
-export const markSignalRead = (id: string) => put<void>(`/api/v1/signals/${id}/read`);
-export const deleteSignalsBatch = (ids: string[]) => post<BatchDeleteResult>('/api/v1/signals/delete/multiple', { Ids: ids });
-
 // ==================== Status / Health ====================
 export const getStatus = () => get<StatusSnapshot>('/api/v1/status', { dictionaryKeys: ['missionsByStatus', 'missionCountsByStatus'] });
 export const getHealth = () => get<Record<string, unknown>>('/api/v1/status/health');
@@ -2975,7 +2965,6 @@ export function getEntity(type: string, id: string): Promise<unknown> {
     captains: 'captains',
     missions: 'missions',
     voyages: 'voyages',
-    signals: 'signals',
     events: 'events',
     docks: 'docks',
     'merge-queue': 'merge-queue',
@@ -3500,6 +3489,23 @@ export const enumerateMessageThreads = (query: MessageThreadQuery = {}, opts?: R
   post<EnumerationResult<MessageThread>>('/api/v1/message-threads/enumerate', query, opts);
 
 export const getMessageThread = (id: string, opts?: RequestOptions) => get<MessageThreadDetail>(`/api/v1/message-threads/${encodeURIComponent(id)}`, opts);
+
+// Findings (AG-7.1)
+
+/** One page of findings, newest first. */
+export const enumerateFindings = (query: FindingQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<Finding>>('/api/v1/findings/enumerate', query, opts);
+/** One finding with its history. */
+export const getFinding = (id: string, opts?: RequestOptions) => get<FindingDetail>(`/api/v1/findings/${encodeURIComponent(id)}`, opts);
+/** Answer a finding: fixed, rejected, deferred or a duplicate. */
+export const disposeFinding = (id: string, request: FindingDisposeRequest, opts?: RequestOptions) =>
+  post<Finding>(`/api/v1/findings/${encodeURIComponent(id)}/dispose`, request, opts);
+/** Agree with the answer, which closes the finding. */
+export const verifyFinding = (id: string, request: FindingVerifyRequest = {}, opts?: RequestOptions) =>
+  post<Finding>(`/api/v1/findings/${encodeURIComponent(id)}/verify`, request, opts);
+/** Object to the answer: a fix goes back to the addressee, a rejection or deferral becomes a dispute. */
+export const reopenFinding = (id: string, request: FindingVerifyRequest, opts?: RequestOptions) =>
+  post<Finding>(`/api/v1/findings/${encodeURIComponent(id)}/reopen`, request, opts);
 
 // ==================== Hiring and employee templates (2.0.0) ====================
 /** Hire an employee. A hire past a guard comes back with outcome Requested and the id of its hire request. */

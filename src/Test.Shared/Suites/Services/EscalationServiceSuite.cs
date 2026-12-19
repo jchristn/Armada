@@ -51,14 +51,14 @@ namespace Test.Shared.Suites.Services
 
                     await service.FireAsync(EscalationTriggerEnum.PoolExhausted, "pool", "first").ConfigureAwait(false);
                     await service.FireAsync(EscalationTriggerEnum.PoolExhausted, "pool", "inside the cooldown").ConfigureAwait(false);
-                    AssertEqual(1, await CountSignalsAsync(testDb).ConfigureAwait(false), "the second fire is inside the cooldown despite the wall-clock jump");
+                    AssertEqual(1, await CountFiredAsync(testDb).ConfigureAwait(false), "the second fire is inside the cooldown despite the wall-clock jump");
 
                     await service.FireAsync(EscalationTriggerEnum.PoolExhausted, "other", "another entity").ConfigureAwait(false);
-                    AssertEqual(2, await CountSignalsAsync(testDb).ConfigureAwait(false), "cooldowns are per entity");
+                    AssertEqual(2, await CountFiredAsync(testDb).ConfigureAwait(false), "cooldowns are per entity");
 
                     time.Advance(TimeSpan.FromMinutes(6));
                     await service.FireAsync(EscalationTriggerEnum.PoolExhausted, "pool", "after the cooldown").ConfigureAwait(false);
-                    AssertEqual(3, await CountSignalsAsync(testDb).ConfigureAwait(false), "fires again once the cooldown has passed on the monotonic clock");
+                    AssertEqual(3, await CountFiredAsync(testDb).ConfigureAwait(false), "fires again once the cooldown has passed on the monotonic clock");
                 }
             }));
 
@@ -72,10 +72,10 @@ namespace Test.Shared.Suites.Services
 
         #region Private-Methods
 
-        private static async Task<int> CountSignalsAsync(TestDatabase testDb)
+        private static async Task<int> CountFiredAsync(TestDatabase testDb)
         {
-            List<Signal> signals = await testDb.Driver.Signals.EnumerateRecentAsync(100).ConfigureAwait(false);
-            return signals.Count;
+            List<ArmadaEvent> fired = await testDb.Driver.Events.EnumerateByTypeAsync("escalation.fired", 100).ConfigureAwait(false);
+            return fired.Count;
         }
 
         private static LoggingModule CreateLogging()

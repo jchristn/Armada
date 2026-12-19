@@ -158,6 +158,7 @@ export const ASSIGNMENT_BLOCKER_TITLES: Record<MissionAssignmentBlockerReason, s
   ParentNotFinished: 'Waiting for the parent mission to finish',
   SliceParallelLimit: 'Waiting for a parallel slot in its plan',
   SliceOverlap: 'Waiting for an overlapping slice to finish',
+  AwaitingAmendment: 'Waiting for the plan to be changed',
   NoCaptainInAllowedSet: 'No captain its employee may use can take it',
   LoginSignedOut: 'Waiting for a login to be signed in again',
   AllowanceExhausted: 'Waiting for a vendor allowance to reset',

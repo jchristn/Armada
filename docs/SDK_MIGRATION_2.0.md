@@ -254,6 +254,23 @@ refinement (above). The Python modules are under `armada_client.api`.
 | `client.Consults` (`ConsultsClient`) | `enumerateConsults`, `getConsult` | `consults` | Questions employees asked each other ([CONSULTS_AND_MESSAGES.md](CONSULTS_AND_MESSAGES.md)) |
 | `client.Messages` (`MessagesClient`) | `sendMessage`, `enumerateMessages`, `enumerateMessageThreads`, `getMessageThread` | `messages`, `message_threads` | Messages to employees and their threads |
 
+## Findings, and signals removed
+
+`client.Findings` (`FindingsClient`) has `EnumerateAsync`, `GetAsync`, `DisposeAsync`, `VerifyAsync` and `ReopenAsync`. The
+TypeScript client has `enumerateFindings`, `getFinding`, `disposeFinding`, `verifyFinding` and `reopenFinding`, and the
+Python client the module `findings`. See [REST_API.md](REST_API.md#findings).
+
+Signals are gone: `client.Signals`, `Signal`, `SignalTypeEnum` and `SendSignalRequest` in .NET, `listSignals`, `getSignal`,
+`sendSignal`, `markSignalRead` and `deleteSignalsBatch` in TypeScript, and the module `signals` in Python.
+
+| Before | Now |
+|---|---|
+| `status.RecentSignals` | `status.RecentEvents` (`EventType`, `Message`, the mission, captain and vessel ids) |
+| Signals of type `Assignment` and `Progress` | Events `mission.assigned` and `captain.progress` |
+| Signals of type `Completion` and `Error` | The mission and job events that were written beside them, and `mission.launch_failed`, `captain.recovery_attempted`, `captain.recovery_abandoned` and `escalation.fired` |
+| `SendAsync` with `Mail` or `Nudge` | `client.Messages` |
+| `EnumerationQuery.SignalType`, `ToCaptainId`, `UnreadOnly` | Removed with the list they filtered |
+
 ## Freezes instead of stop all
 
 `client.Captains.StopAllAsync()` is removed, as is `stopAllCaptains` of the TypeScript client. A freeze with `Cancel` stops

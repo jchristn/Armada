@@ -68,6 +68,10 @@ namespace Armada.Client.Socket
         /// <summary>dispute.changed: a dispute opened, moved up or was decided (id, state, level, holderEmployeeId, lineageId, missionId).</summary>
         public const string DisputeChanged = "dispute.changed";
 
+        /// <summary>finding.changed: a finding was raised, answered or checked (id, state, subjectKind, severity, disposition,
+        /// authorEmployeeId, addresseeEmployeeId, lineageId, voyageId, missionId).</summary>
+        public const string FindingChanged = "finding.changed";
+
         /// <summary>freeze.changed: a freeze was placed or released (id, scope, scopeId, state). The missions it holds change
         /// with it. One of the server reaches only the global administrators.</summary>
         public const string FreezeChanged = "freeze.changed";

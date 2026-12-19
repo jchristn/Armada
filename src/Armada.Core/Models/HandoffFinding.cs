@@ -41,10 +41,10 @@ namespace Armada.Core.Models
         public string? RequiredFix { get; set; } = null;
 
         /// <summary>
-        /// Whether the finding is resolved. A new artifact records findings as unresolved; a later stage reports them
-        /// resolved, superseded or unresolved in its own output.
+        /// The finding's own record (fnd_), where its state, answer and history are; null in an artifact of schema version 1
+        /// and for a finding that has no record. The text here is the finding as it was handed on.
         /// </summary>
-        public bool Resolved { get; set; } = false;
+        public string? FindingId { get; set; } = null;
 
         #endregion
 

@@ -72,7 +72,7 @@ describe('navigation model mirrors the dashboard', () => {
     const all = allNavItems().map((x) => x.to);
     for (const gone of ['/jobs', '/storage', '/cli-permissions', '/planning']) expect(all).not.toContain(gone);
     // The Activity family is served from the Work tab's stack.
-    for (const pattern of ['/activity', '/events/:id', '/signals/:id', '/requests/:id']) {
+    for (const pattern of ['/activity', '/events/:id', '/requests/:id']) {
       expect(DASHBOARD_ROUTES.find((r) => r.pattern === pattern)?.tab).toBe('work');
     }
   });
@@ -109,7 +109,7 @@ describe('routes that became hub tabs', () => {
 
   it('keeps redirects only for the addresses 2.0.0 retires', () => {
     // /ask/:conversationId redirects too, to /conversations/:conversationId, which its screen works out from the link.
-    expect(DASHBOARD_ROUTES.filter((r) => r.redirect).map((r) => r.pattern)).toEqual(['/ask', '/personas', '/signals']);
+    expect(DASHBOARD_ROUTES.filter((r) => r.redirect).map((r) => r.pattern)).toEqual(['/ask', '/personas', '/signals', '/signals/:id']);
     for (const gone of ['/cli-permissions', '/blackbox', '/jobs', '/voyages', '/backlog', '/storage', '/admin/users', '/settings']) expect([gone, matchRoute(gone)]).toEqual([gone, null]);
     expect(matchRoute('/organization')?.route.tab).toBe('work');
     expect(matchRoute('/employees/emp_1')?.params).toEqual({ id: 'emp_1' });

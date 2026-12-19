@@ -58,11 +58,10 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
                     cmd.CommandText = @"INSERT INTO events (id, tenant_id, user_id, event_type, entity_type, entity_id, captain_id, mission_id, vessel_id, voyage_id, message, payload, created_utc" + AttributionColumns.Names(AttributionColumns.All) + @")
-                            VALUES (@id, @tenant_id, @user_id, @event_type, @entity_type, @entity_id, @captain_id, @mission_id, @vessel_id, @voyage_id, @message, @payload, @created_utc" + AttributionColumns.Values(AttributionColumns.All, "(SELECT lineage_id FROM voyages WHERE id = @voyage_id)") + ");";
+                            VALUES (@id, " + AttributionColumns.OwnerValues + @", @event_type, @entity_type, @entity_id, @captain_id, @mission_id, @vessel_id, @voyage_id, @message, @payload, @created_utc" + AttributionColumns.Values(AttributionColumns.All, "(SELECT lineage_id FROM voyages WHERE id = @voyage_id)") + ");";
                     AttributionColumns.Bind(cmd, AttributionColumns.All, armadaEvent, armadaEvent.MissionId, armadaEvent.CaptainId);
+                    AttributionColumns.BindOwner(cmd, armadaEvent.TenantId, armadaEvent.UserId);
                     cmd.Parameters.AddWithValue("@id", armadaEvent.Id);
-                    cmd.Parameters.AddWithValue("@tenant_id", (object?)armadaEvent.TenantId ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@user_id", (object?)armadaEvent.UserId ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@event_type", armadaEvent.EventType);
                     cmd.Parameters.AddWithValue("@entity_type", (object?)armadaEvent.EntityType ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@entity_id", (object?)armadaEvent.EntityId ?? DBNull.Value);

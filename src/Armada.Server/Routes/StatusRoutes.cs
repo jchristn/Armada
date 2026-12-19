@@ -154,7 +154,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Status")
                 .WithSummary("Get Armada status")
-                .WithDescription("Returns aggregate status including captain counts, mission breakdown, active voyages, and recent signals. A global administrator sees every tenant; any other caller sees only its own tenant.")
+                .WithDescription("Returns aggregate status including captain counts, mission breakdown, active voyages, and recent events. A global administrator sees every tenant; any other caller sees only its own tenant.")
                 .WithResponse(200, OpenApiJson.For<ArmadaStatus>("Armada status dashboard")));
 
             app.Get("/api/v1/status/health", async (ApiRequest req) =>

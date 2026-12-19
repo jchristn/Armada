@@ -505,16 +505,6 @@ namespace Armada.Core.Services
                 await _Escalation.FireAsync(EscalationTriggerEnum.MissionFailed, missionId,
                     "Captain " + captain.Id + " failed mission " + missionId + " (" + failureReason + ")", token).ConfigureAwait(false);
             }
-
-            string signalMessage = "Mission " + missionId + " failed: " + failureReason;
-            if (captainUnavailable)
-            {
-                signalMessage += " (captain stalled)";
-            }
-
-            Signal signal = new Signal(SignalTypeEnum.Error, signalMessage);
-            signal.FromCaptainId = captain.Id;
-            await _Database.Signals.CreateAsync(signal, token).ConfigureAwait(false);
         }
 
         internal async Task<RecoveryDecision> DecideRuntimeExitAsync(Captain captain, Mission? mission, string missionId, int? exitCode,

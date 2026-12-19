@@ -80,7 +80,6 @@ camelizes REST responses.
   - [Model Alerts](#model-alerts)
   - [Fixture Battery](#fixture-battery)
   - [Push Notifications](#push-notifications)
-  - [Signals](#signals)
   - [Events](#events)
   - [Docks](#docks)
   - [Merge Queue](#merge-queue)
@@ -101,6 +100,7 @@ camelizes REST responses.
   - [Memories](#memories)
   - [Backup and Restore](#backup-and-restore)
   - [Workspace](#workspace)
+  - [Findings](#findings)
   - [Freezes](#freezes)
   - [Guards](#guards)
   - [Hiring](#hiring)
@@ -246,7 +246,7 @@ Beyond the coarse authorization tiers above, Armada applies per-user data scopin
 Entities fall into two categories:
 
 **Category A - owned operational entities** (fleets, vessels, voyages, captains, missions, docks,
-signals, events, merge queue entries, objectives/backlog):
+events, merge queue entries, objectives/backlog):
 
 - A regular user sees only rows they own (`UserId` matches the caller). Writes to these entities require a tenant
   admin (see the matrix below).
@@ -307,7 +307,7 @@ without a declaration requires a global admin. The complete per-route list is th
 | `/api/v1/tenants/lookup` | POST | NoAuthRequired | Input: email and paging, returns one page of matching tenants with totals |
 | `/api/v1/onboarding` | POST | NoAuthRequired | Gated by `AllowSelfRegistration` setting (default `false`) |
 | `/api/v1/whoami` | GET | Authenticated | |
-| `/api/v1/status` | GET | Authenticated | Server-wide aggregate counts and recent signals, not tenant-scoped (open item O-03 in [SECURITY_REVIEW.md](SECURITY_REVIEW.md)) |
+| `/api/v1/status` | GET | Authenticated | Server-wide aggregate counts and recent events, not tenant-scoped (open item O-03 in [SECURITY_REVIEW.md](SECURITY_REVIEW.md)) |
 | `/api/v1/settings` | GET | AdminOnly | Server configuration and remote-control settings |
 | `/api/v1/settings` | PUT | AdminOnly | Partial update of server configuration and remote-control settings |
 | `/api/v1/fleets` | GET, POST `.../enumerate` | Authenticated | Tenant-scoped reads. Every create, update, delete, and action route under the prefix is TenantAdmin |
@@ -367,7 +367,6 @@ without a declaration requires a global admin. The complete per-route list is th
 | `/api/v1/objectives/import/github` | POST | TenantAdmin | Import or refresh one objective from GitHub issue or pull-request metadata |
 | `/api/v1/objectives/{id}` | GET | Authenticated | Read one objective in scope |
 | `/api/v1/objectives/{id}` | PUT/DELETE | TenantAdmin | Update or delete one objective in scope |
-| `/api/v1/signals` | GET, POST `.../enumerate` | Authenticated | Tenant-scoped reads. Every create, update, delete, and action route under the prefix is TenantAdmin |
 | `/api/v1/events` | GET, POST `.../enumerate` | Authenticated | Tenant-scoped reads. Every create, update, delete, and action route under the prefix is TenantAdmin |
 | `/api/v1/merge-queue` | GET, POST `.../enumerate` | Authenticated | Tenant-scoped reads. Every create, update, delete, and action route under the prefix is TenantAdmin |
 | `/api/v1/fleet-actions/enumerate`, `/api/v1/fleet-action-runs/enumerate`, `/api/v1/fleet-action-runs/{id}/targets/enumerate` | POST | Authenticated | Tenant-scoped |
@@ -562,9 +561,6 @@ A refused paging value is 400 with a code in `Data.Code`:
 | `employee` | missions | Filter by the employee that does the work: an employee ID, or a name in any case. A name finds the missions that recorded it and those of the employee that has it now (2.0.0) |
 | `missionId` | events | Filter by mission ID |
 | `type` | events | Filter by event type (alias for `eventType`) |
-| `signalType` | signals | Filter by signal type |
-| `toCaptainId` | signals | Filter by recipient captain ID |
-| `unreadOnly` | signals | `true` to return only unread signals |
 
 ### Paginated Response Shape
 
@@ -630,8 +626,6 @@ path; each replacement returns one page (`MaxResults` 1 to 1000, `Skip`, `Contin
 | `GET /api/v1/push/devices` | `POST /api/v1/push/devices/enumerate` |
 | `GET /api/v1/releases/{id}/github/pull-requests` | `POST /api/v1/releases/{id}/github/pull-requests/enumerate` |
 | `GET /api/v1/vessels/{id}/branches` | `POST /api/v1/vessels/{id}/branches/enumerate` |
-| `GET /api/v1/signals/recipient/{captainId}` | `POST /api/v1/signals/enumerate` with `ToCaptainId` (and `UnreadOnly`) |
-| `GET /api/v1/signals/recent` | `POST /api/v1/signals/enumerate` (newest first) |
 | `GET /api/v1/jobs` without parameters (returned every job) | Still served, but always one page (first page of 100 without parameters); `POST /api/v1/jobs/enumerate` |
 
 Paged `POST .../enumerate` forms were also added beside existing paged `GET` lists: `/api/v1/tenants/enumerate`,
@@ -1591,10 +1585,10 @@ curl -X PUT http://localhost:7890/api/v1/credentials/crd_abc123/approvals -H "X-
 #### GET /api/v1/status
 
 Returns aggregate status including captain counts, mission breakdown, active voyage counts (`ActiveVoyages`,
-`InProgressVoyages`, `OpenVoyages`), and the 10 most recent signals. The snapshot embeds no voyage list: page the active
+`InProgressVoyages`, `OpenVoyages`), and the 10 most recent events. The snapshot embeds no voyage list: page the active
 voyages with progress through [POST /api/v1/voyages/progress/enumerate](#post-apiv1voyagesprogressenumerate). A global
 administrator sees every tenant; any other caller (tenant admin or user) sees only its own tenant's captains, missions,
-voyages, and signals. The same scoping applies to the MCP `status` tool and the WebSocket `status.snapshot`.
+voyages, and events. The same scoping applies to the MCP `status` tool and the WebSocket `status.snapshot`.
 
 **Permission:** Authenticated
 
@@ -1614,7 +1608,7 @@ voyages, and signals. The same scoping applies to the MCP `status` tool and the 
     "InProgress": 2,
     "Complete": 10
   },
-  "RecentSignals": [],
+  "RecentEvents": [],
   "RemoteTunnel": {
     "Enabled": false,
     "State": "Disabled",
@@ -6068,7 +6062,8 @@ stage completes, in the same database write that prepares the next stage, linked
 mission, employee and captain. `AttemptId` names the attempt: the mission id and the captain's launch time to the
 millisecond (for example `msn_abc123@20261126T090000123`, or `msn_abc123@unstarted`); it is null on artifacts stored
 before 1.5.0 (migration 137). It holds:
-`SchemaVersion` (1), numbered `Findings` (each with `File`, `Line`, `Severity` `Blocking`/`NonBlocking`/`Unknown`,
+`SchemaVersion` (2 since 2.0.0; version 1 still reads), numbered `Findings` (each with its `FindingId` (`fnd_`, see
+[Findings](#findings); null in version 1), `File`, `Line`, `Severity` `Blocking`/`NonBlocking`/`Unknown`,
 `Summary` and `RequiredFix`, parsed from the stage's `Affected Case`, `Findings` and `Issues` sections), `Verdict`
 (`PASS`, `NEEDS_REVISION`, `BLOCKED`, `COMPLETE`, ...), `AcceptanceCriteria` (from the task description),
 `RequiredActions`, `CheckResults` (`StageCheckResult`: passed, failed, skipped with a reason, could not run),
@@ -7853,147 +7848,6 @@ curl -X POST http://localhost:7890/api/v1/push/devices \
 curl -X POST http://localhost:7890/api/v1/push/devices/pdv_abc123/test -H "Authorization: Bearer <token>"
 ```
 
-### Signals
-
-A signal is a message between the admiral and captains or between captains.
-
-#### GET /api/v1/signals
-
-List recent signals with pagination.
-
-**Permission:** Authenticated
-
-**Query Parameters:** [Pagination parameters](#pagination-parameters), plus:
-
-| Parameter | Type | Description |
-|---|---|---|
-| `signalType` | string | Filter by signal type |
-| `toCaptainId` | string | Filter by recipient captain ID |
-| `unreadOnly` | bool | `true` to return only unread signals |
-
-**Response:** `200 OK` - [EnumerationResult](#enumerationresultt)\<[Signal](#signal)\>
-
-```bash
-curl http://localhost:7890/api/v1/signals?toCaptainId=cpt_abc123&unreadOnly=true
-```
-
----
-
-#### POST /api/v1/signals/enumerate
-
-Paginated enumeration of signals with optional filtering and sorting.
-
-**Permission:** Authenticated
-
-**Request Body:** [EnumerationQuery](#enumerationquery) (optional)
-
-**Response:** `200 OK` - [EnumerationResult](#enumerationresultt)\<[Signal](#signal)\>
-
----
-
-#### POST /api/v1/signals
-
-Send a new signal (message).
-
-**Permission:** TenantAdmin
-
-**Request Body:** [Signal](#signal)
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `Type` | string | no | Signal type (default: `Nudge`) |
-| `Payload` | string | no | Signal payload (message content) |
-| `ToCaptainId` | string | no | Recipient captain ID (null = to Admiral) |
-| `FromCaptainId` | string | no | Sender captain ID (null = from Admiral) |
-
-**Response:** `201 Created` - [Signal](#signal)
-
-```bash
-curl -X POST http://localhost:7890/api/v1/signals \
-  -H "Content-Type: application/json" \
-  -d '{"Type": "Mail", "Payload": "Please check the test results", "ToCaptainId": "cpt_abc123"}'
-```
-
----
-
-#### GET /api/v1/signals/{id}
-
-Get a single signal by ID.
-
-**Permission:** Authenticated
-
-**Path Parameters:**
-| Parameter | Description |
-|---|---|
-| `id` | Signal ID (`sig_` prefix) |
-
-**Response:** `200 OK` - [Signal](#signal)
-**Error:** `404` - Signal not found
-
----
-
-#### PUT /api/v1/signals/{id}/read
-
-Mark a signal as read.
-
-**Permission:** TenantAdmin
-
-**Path Parameters:**
-| Parameter | Description |
-|---|---|
-| `id` | Signal ID (`sig_` prefix) |
-
-**Response:** `200 OK` - [Signal](#signal) (the updated signal)
-**Error:** `404` - Signal not found
-
----
-
-#### DELETE /api/v1/signals/{id}
-
-Permanently delete a signal by ID.
-
-**Permission:** TenantAdmin
-
-**Path Parameters:**
-| Parameter | Description |
-|---|---|
-| `id` | Signal ID (`sig_` prefix) |
-
-**Response:** `204 No Content`
-**Error:** `404` - Signal not found
-
----
-
-#### `POST /api/v1/signals/delete/multiple`
-
-Batch soft-delete multiple signals by marking them as read. Returns a summary of deleted and skipped entries.
-
-`Ids` holds at most 1000 ids; more is rejected with `400` and `Data.Code` `CollectionLimitExceeded` (`Field` `Ids`, `Limit` 1000, `Actual`), and nothing is deleted. `Skipped` therefore holds at most 1000 entries.
-
-**Permission:** TenantAdmin
-
-**Request Body:**
-
-```json
-{
-  "Ids": ["sig_abc123", "sig_def456"]
-}
-```
-
-**Response:** `200 OK`
-
-```json
-{
-  "Status": "deleted",
-  "Deleted": 2,
-  "Skipped": []
-}
-```
-
-Skipped entries include the entity ID and the reason (e.g., "Not found" or "Empty ID").
-
----
-
 ### Events
 
 System events represent state changes and audit trail entries generated automatically by the server.
@@ -9569,6 +9423,52 @@ Reset a prompt template to its built-in default content. Only applicable to buil
 ```bash
 curl -X POST http://localhost:7890/api/v1/prompt-templates/employee.worker/reset
 ```
+
+---
+
+### Findings
+
+A finding (`fnd_` prefix, 2.0.0) says that something is wrong with a piece of work and is addressed to whoever made it: a
+change, a plan, a specification, instructions, a report or a release (`SubjectKind`). Reviews file the findings of their
+verdict, and an employee files one with the MCP tool `file_finding`. Whoever it is addressed to must answer it, and its
+author checks the answer.
+
+| Method | Route | Purpose |
+|---|---|---|
+| POST | `/api/v1/findings/enumerate` | One page, newest first. `FindingEnumerateRequest` |
+| GET | `/api/v1/findings/{id}` | A `FindingDetail`: the finding and its history, oldest step first, at most 200 steps |
+| POST | `/api/v1/findings/{id}/dispose` | Answer it. `FindingDisposeRequest` |
+| POST | `/api/v1/findings/{id}/verify` | Agree with the answer, which closes it. `FindingVerifyRequest` |
+| POST | `/api/v1/findings/{id}/reopen` | Disagree with the answer. `FindingVerifyRequest` with `Evidence` |
+
+| `State` | Meaning |
+|---|---|
+| `Open` | Nobody has answered it |
+| `Answered` | It has an answer that its author has not checked |
+| `Reopened` | The author found that the answer does not hold |
+| `Disputed` | The author does not accept a rejection, or the deferral of a blocking finding; a manager decides |
+| `Closed` | Settled |
+
+**Answers (`Disposition`):** `Fixed` needs `CommitHash` for a change. `Rejected`, `Deferred` and `Duplicate` need `Reason`,
+and `Duplicate` also needs `DuplicateOfFindingId`. `Deferred` names the backlog objective that holds it in `ObjectiveId`;
+without one, an objective is created.
+
+```bash
+curl -X POST http://localhost:7890/api/v1/findings/fnd_abc123/dispose \
+  -H "X-Api-Key: your-key" -H "Content-Type: application/json" \
+  -d '{"Disposition": "Fixed", "CommitHash": "4f2c9d1"}'
+```
+
+**Enumerate filters:** `Status` (the state), `SubjectKind`, `Severity`, `Disposition`, `EmployeeId` (its author or its
+addressee), `LineageId`, `VoyageId`, `MissionId`, `VesselId`, `UnsettledOnly`, the dates and the order.
+
+A person sees the findings of work that runs for them, and an admin those of the tenant. Any other answers `404`. An
+employee's run may answer only a finding addressed to it and check only a finding it raised; a person may do either for
+work they may manage. A step that the state does not allow answers `409`.
+
+A blocking finding about a plan holds the slices that build on it (blocker `AwaitingAmendment`) until the planner's
+amendment run has answered it with `armada_amend_plan` or `dispose_finding`. A plan is amended at most twice; the next
+blocking finding about it goes to a manager.
 
 ---
 
@@ -12929,36 +12829,6 @@ One Armada MCP tool entry in a captain catalog response.
 
 ---
 
-#### Signal
-
-A message between the admiral and captains.
-
-```json
-{
-  "Id": "sig_abc123",
-  "FromCaptainId": "cpt_abc123",
-  "ToCaptainId": null,
-  "Type": "Progress",
-  "Payload": "Mission msn_abc123 transitioned to Testing",
-  "Read": false,
-  "CreatedUtc": "2026-03-07T12:00:00Z"
-}
-```
-
-| Field | Type | Default | Description |
-|---|---|---|---|
-| `Id` | string | auto-generated | Unique ID with `sig_` prefix |
-| `TenantId` | string? | null | Owning tenant |
-| `UserId` | string? | null | Owning user |
-| `FromCaptainId` | string? | null | Sender captain ID (null = from Admiral) |
-| `ToCaptainId` | string? | null | Recipient captain ID (null = to Admiral) |
-| `Type` | [SignalTypeEnum](#signaltypeenum) | `Nudge` | Signal type |
-| `Payload` | string? | null | Message payload |
-| `Read` | bool | false | Whether signal has been read |
-| `CreatedUtc` | datetime | now | Creation timestamp (UTC) |
-
----
-
 #### ArmadaEvent
 
 A recorded event representing a state change in the system.
@@ -13079,7 +12949,7 @@ Aggregate status summary returned by the status endpoint.
     "InProgress": 2,
     "Complete": 10
   },
-  "RecentSignals": [],
+  "RecentEvents": [],
   "RemoteTunnel": {
     "Enabled": false,
     "State": "Disabled",
@@ -13114,7 +12984,7 @@ Aggregate status summary returned by the status endpoint.
 | `InProgressVoyages` | int | InProgress voyages |
 | `OpenVoyages` | int | Open voyages |
 | `MissionsByStatus` | dict\<string, int\> | Mission counts grouped by status (at most one entry per status) |
-| `RecentSignals` | array | The 10 most recent [Signal](#signal) objects |
+| `RecentEvents` | array | The 10 most recent [ArmadaEvent](#armadaevent) objects, newest first (2.0.0; `RecentSignals` is removed) |
 | `RemoteTunnel` | [RemoteTunnelStatus](#remotetunnelstatus) | Current outbound remote tunnel status |
 | `TimestampUtc` | datetime | Snapshot timestamp (UTC) |
 | `MemoryPressureDeferrals` | long | 0 | Dispatch attempts deferred because the host was under memory pressure |
@@ -13640,20 +13510,6 @@ Ownership scope for Category B configuration entities (see [Data Scoping](#data-
 
 ---
 
-#### SignalTypeEnum
-
-| Value | Description |
-|---|---|
-| `Assignment` | Mission assignment notification |
-| `Progress` | Progress update from captain |
-| `Completion` | Mission completion notification |
-| `Error` | Error notification |
-| `Heartbeat` | Heartbeat signal |
-| `Nudge` | Ephemeral nudge message |
-| `Mail` | Persistent mail message |
-
----
-
 #### MergeStatusEnum
 
 | Value | Description |
@@ -13791,10 +13647,7 @@ Query parameters for paginated enumeration. Used as the POST body for all `/enum
   "CaptainId": null,
   "VoyageId": null,
   "MissionId": null,
-  "EventType": null,
-  "SignalType": null,
-  "ToCaptainId": null,
-  "UnreadOnly": null
+  "EventType": null
 }
 ```
 
@@ -14497,13 +14350,11 @@ the matrix and each route's section describe. `/openapi.json` and `/swagger` rem
 | 326 | POST | `/api/v1/server/stop` | Stop the Admiral server | AdminOnly |
 | 327 | GET | `/api/v1/settings` | Get server settings | AdminOnly |
 | 328 | PUT | `/api/v1/settings` | Update server settings | AdminOnly |
-| 329 | GET | `/api/v1/signals` | List recent signals | Authenticated |
-| 330 | POST | `/api/v1/signals` | Send a signal | TenantAdmin |
-| 331 | POST | `/api/v1/signals/delete/multiple` | Batch delete multiple signals | TenantAdmin |
-| 332 | POST | `/api/v1/signals/enumerate` | Enumerate signals | Authenticated |
-| 333 | GET | `/api/v1/signals/{id}` | Get a signal | Authenticated |
-| 334 | DELETE | `/api/v1/signals/{id}` | Delete a signal | TenantAdmin |
-| 335 | PUT | `/api/v1/signals/{id}/read` | Mark a signal as read | TenantAdmin |
+| 329 | POST | `/api/v1/findings/enumerate` | Enumerate findings | Authenticated |
+| 330 | GET | `/api/v1/findings/{id}` | Get a finding and its history | Authenticated |
+| 331 | POST | `/api/v1/findings/{id}/dispose` | Answer a finding | Authenticated |
+| 332 | POST | `/api/v1/findings/{id}/verify` | Verify the answer to a finding | Authenticated |
+| 333 | POST | `/api/v1/findings/{id}/reopen` | Reopen a finding | Authenticated |
 | 336 | GET | `/api/v1/skills` | List skills | Authenticated |
 | 337 | POST | `/api/v1/skills` | Create a skill | Authenticated |
 | 338 | POST | `/api/v1/skills/enumerate` | Enumerate skills | Authenticated |
@@ -14700,9 +14551,9 @@ The default employee guidance and additive replication procedure are documented 
 
 Global admin only. Body: `{ "BatchId": "screenshots-unique", "Days": 42, "Density": 3, "Entropy": 1.3, "Seed": 42, "ToUtc": "2026-10-14T01:00:00Z" }`. Supply a current/past UTC `ToUtc`. Days 1–90, density 0.1–5, entropy 0–2; a 50,000-record planning budget bounds the profile. Invalid profiles return 400, unauthenticated callers 401, and non-global admins 403.
 
-Creates explicitly synthetic terminal missions, API records, events, read signals, model tokens, and disabled screenshot Harbor/vessel resources. Ownership comes from authenticated context. The .NET SDK exposes `GenerateSyntheticActivityAsync`. HTTP 200 returns `SyntheticActivityResult`: batch ID, Harbor/vessel IDs, `Created` counts per record type, and `Existing` replay count. Exact profile replays skip existing IDs; changed profiles are separate datasets. No inference or dispatch occurs. Partial failures can be resumed with the preserved profile. See [CLI and chart inventory](SYNTHETIC_ACTIVITY.md).
+Creates explicitly synthetic terminal missions, API records, events, model tokens, and disabled screenshot Harbor/vessel resources. Ownership comes from authenticated context. The .NET SDK exposes `GenerateSyntheticActivityAsync`. HTTP 200 returns `SyntheticActivityResult`: batch ID, Harbor/vessel IDs, `Created` counts per record type, and `Existing` replay count. Exact profile replays skip existing IDs; changed profiles are separate datasets. No inference or dispatch occurs. Partial failures can be resumed with the preserved profile. See [CLI and chart inventory](SYNTHETIC_ACTIVITY.md).
 
-`GET/PUT /api/v1/settings` also exposes `DataRetentionDays` (completed mission/event/signal history) and `RequestHistoryRetentionDays` (API history). Both accept non-negative days; zero disables expiry. PUT patches only supplied values, applies changes live and persists them; negative retention values return 400 before mutation. Set these beyond the screenshot window to preserve historical samples.
+`GET/PUT /api/v1/settings` also exposes `DataRetentionDays` (completed mission/event history) and `RequestHistoryRetentionDays` (API history). Both accept non-negative days; zero disables expiry. PUT patches only supplied values, applies changes live and persists them; negative retention values return 400 before mutation. Set these beyond the screenshot window to preserve historical samples.
 
 ## Storage inventory
 

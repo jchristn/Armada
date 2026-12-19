@@ -12,6 +12,7 @@ from ..wire import camel_names
 if TYPE_CHECKING:
     from ..models.stage_evidence import StageEvidence
     from ..models.stage_finding import StageFinding
+    from ..models.stage_verification import StageVerification
 
 
 T = TypeVar("T", bound="StageVerdictSubmission")
@@ -22,6 +23,7 @@ _WIRE_NAMES = camel_names(
     "blastRadius",
     "sourceFidelity",
     "findings",
+    "verifications",
     "evidence",
     "summary",
     "specConflict",
@@ -37,6 +39,7 @@ class StageVerdictSubmission:
         blast_radius (str):
         source_fidelity (str):
         findings (list[StageFinding]):
+        verifications (list[StageVerification]):
         evidence (StageEvidence):
         summary (None | str | Unset):
         spec_conflict (None | str | Unset):
@@ -47,6 +50,7 @@ class StageVerdictSubmission:
     blast_radius: str
     source_fidelity: str
     findings: list[StageFinding]
+    verifications: list[StageVerification]
     evidence: StageEvidence
     summary: None | str | Unset = UNSET
     spec_conflict: None | str | Unset = UNSET
@@ -65,6 +69,11 @@ class StageVerdictSubmission:
         for findings_item_data in self.findings:
             findings_item = findings_item_data.to_dict()
             findings.append(findings_item)
+
+        verifications = []
+        for verifications_item_data in self.verifications:
+            verifications_item = verifications_item_data.to_dict()
+            verifications.append(verifications_item)
 
         evidence = self.evidence.to_dict()
 
@@ -89,6 +98,7 @@ class StageVerdictSubmission:
                 "blastRadius": blast_radius,
                 "sourceFidelity": source_fidelity,
                 "findings": findings,
+                "verifications": verifications,
                 "evidence": evidence,
             }
         )
@@ -103,6 +113,7 @@ class StageVerdictSubmission:
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.stage_evidence import StageEvidence  # noqa: PLC0415
         from ..models.stage_finding import StageFinding  # noqa: PLC0415
+        from ..models.stage_verification import StageVerification  # noqa: PLC0415
 
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
         verdict = d.pop("verdict")
@@ -119,6 +130,13 @@ class StageVerdictSubmission:
             findings_item = StageFinding.from_dict(findings_item_data)
 
             findings.append(findings_item)
+
+        verifications = []
+        _verifications = d.pop("verifications")
+        for verifications_item_data in _verifications:
+            verifications_item = StageVerification.from_dict(verifications_item_data)
+
+            verifications.append(verifications_item)
 
         evidence = StageEvidence.from_dict(d.pop("evidence"))
 
@@ -146,6 +164,7 @@ class StageVerdictSubmission:
             blast_radius=blast_radius,
             source_fidelity=source_fidelity,
             findings=findings,
+            verifications=verifications,
             evidence=evidence,
             summary=summary,
             spec_conflict=spec_conflict,

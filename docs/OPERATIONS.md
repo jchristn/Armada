@@ -250,7 +250,7 @@ fills a disk.
 
 | What | Setting | Default |
 |------|---------|---------|
-| Completed voyages, missions, signals, events | `dataRetentionDays` (0 disables) | 30 days |
+| Completed voyages, missions, events | `dataRetentionDays` (0 disables) | 30 days |
 | Request history | `requestHistoryRetentionDays` (0 disables); `requestHistoryMaxBodyBytes` caps stored bodies | 30 days; 32 KB per body |
 | Fleet action runs | `fleetActions.runRetentionDays` (1 to 3650) | 30 days |
 | Server rebuild slots | `rebuildSlotRetentionCount` | 3 |
@@ -265,7 +265,7 @@ fills a disk.
 | Black box entries (pinned entries are kept; see [Black box retention and storage](#black-box-retention-and-storage)) | `blackBox.retention.*` | 180 days; 30 days after resolution; 1000 per vessel; 1 GB in total |
 
 Vessel health findings history is not pruned today and grows with the evaluation schedule. Completed voyages,
-missions, merge entries, read signals, events, and inactive docks expire on every database provider (`dataRetentionDays`).
+missions, merge entries, events, and inactive docks expire on every database provider (`dataRetentionDays`).
 Expiry never removes an active or recent mission, or anything a remaining record points at: a mission stays while a
 remaining mission names it as parent, rescue original or dependency, while it holds a captain slot or session, has an
 open wait interval or an unfinished merge entry, or is referenced by a deployment, an incident, or a black box entry or

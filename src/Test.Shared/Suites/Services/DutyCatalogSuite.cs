@@ -96,7 +96,7 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(DutyEnum.General, DutyResolver.OfName(e.EmployeeName), "no name of 1.x implies it");
                     AssertFalse(row.EndsWithCompletionLine, "a turn ends with its reply");
                     AssertEqual(e.FallbackPromptSha256, Sha256(row.FallbackPrompt ?? String.Empty), "fallback prompt: " + row.FallbackPrompt);
-                    string tools = "get_handoff_artifact,search_memory,mission_status,update_vessel_context,find_employees,get_agent_card,consult_employee,get_consult,send_message,escalate" + (e.OwnTools.Length > 0 ? "," + e.OwnTools : String.Empty);
+                    string tools = "get_handoff_artifact,search_memory,mission_status,update_vessel_context,find_employees,get_agent_card,consult_employee,get_consult,send_message,escalate,file_finding,dispose_finding,verify_finding" + (e.OwnTools.Length > 0 ? "," + e.OwnTools : String.Empty);
                     AssertEqual(tools, String.Join(",", row.ToolScope), "tool scope");
                     using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                     await AssertThrowsAsync<ArgumentException>(() => new StageEmployeeResolver(db.Driver).ResolveAsync(new StageEmployeeRequest { TenantId = Constants.DefaultTenantId, Duty = e.Duty }), "a stage cannot ask for it");
@@ -124,7 +124,7 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(e.Template, MissionPromptBuilder.GetEmployeeTemplateName(e.EmployeeName), "the template convention agrees");
 
                     // 2.0.0 adds the directory and Agent Cards to every duty (AG-3.9).
-                    string tools = "get_handoff_artifact,search_memory,mission_status,update_vessel_context,find_employees,get_agent_card,consult_employee,get_consult,send_message,escalate" + (e.OwnTools.Length > 0 ? "," + e.OwnTools : String.Empty);
+                    string tools = "get_handoff_artifact,search_memory,mission_status,update_vessel_context,find_employees,get_agent_card,consult_employee,get_consult,send_message,escalate,file_finding,dispose_finding,verify_finding" + (e.OwnTools.Length > 0 ? "," + e.OwnTools : String.Empty);
                     AssertEqual(tools, String.Join(",", DutyToolScope.ForDuty(e.Duty)), "tool scope");
                     AssertEqual(e.Submits, StageSubmissionTools.KindFor(e.Duty), "submission kind");
 
@@ -222,7 +222,7 @@ namespace Test.Shared.Suites.Services
                 RoleSummarySha256 = "c672fa657446f27879eb33805f37dffcda37b4ddd2639ef6bfb2c4c117325a43",
                 FallbackPromptSha256 = "2453bd7519485336c23540ac5518d7eba30d2e48400940ed7d8109bf32bdb12a",
                 EnvelopeSha256 = "d46b783a2df1725c127f6b1c55f23ec709488f4ad732402bab048c1bbef80cff",
-                OwnTools = "voyage_status,armada_submit_plan",
+                OwnTools = "voyage_status,armada_amend_plan,armada_submit_plan",
                 Submits = StageSubmissionKindEnum.Plan,
                 Recovery = RecoveryDutyKindEnum.Planning,
                 Template = "employee.architect",

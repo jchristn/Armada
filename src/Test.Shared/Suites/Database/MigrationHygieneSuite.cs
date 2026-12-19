@@ -271,7 +271,7 @@ namespace Test.Shared.Suites.Database
         private static async Task<Dictionary<string, long>> CountTablesAsync(IsolatedTestDatabase isolated, CancellationToken token)
         {
             Dictionary<string, long> counts = new Dictionary<string, long>(StringComparer.Ordinal);
-            foreach (string table in new[] { "tenants", "users", "credentials", "fleets", "vessels", "captains", "voyages", "missions", "signals", "events", "merge_entries", "schema_migrations" })
+            foreach (string table in new[] { "tenants", "users", "credentials", "fleets", "vessels", "captains", "voyages", "missions", "events", "merge_entries", "schema_migrations" })
             {
                 counts[table] = await isolated.CountAsync(table, token).ConfigureAwait(false);
             }
@@ -303,9 +303,6 @@ namespace Test.Shared.Suites.Database
             mission = await driver.Missions.CreateAsync(mission, token).ConfigureAwait(false);
             ids.MissionId = mission.Id;
 
-            Signal signal = await driver.Signals.CreateAsync(new Signal(SignalTypeEnum.Progress, "replay signal"), token).ConfigureAwait(false);
-            ids.SignalId = signal.Id;
-
             ArmadaEvent armadaEvent = new ArmadaEvent("replay.test", "replay event");
             armadaEvent = await driver.Events.CreateAsync(armadaEvent, token).ConfigureAwait(false);
             ids.EventId = armadaEvent.Id;
@@ -328,7 +325,6 @@ namespace Test.Shared.Suites.Database
             AssertNotNull(mission, "mission survives");
             AssertEqual(MissionStatusEnum.Review, mission!.Status, "mission status survives");
             AssertEqual("mission body", mission.Description, "mission description survives");
-            AssertNotNull(await driver.Signals.ReadAsync(ids.SignalId, token).ConfigureAwait(false), "signal survives");
             AssertNotNull(await driver.Events.ReadAsync(ids.EventId, token).ConfigureAwait(false), "event survives");
             AssertNotNull(await driver.MergeEntries.ReadAsync(ids.MergeEntryId, token).ConfigureAwait(false), "merge entry survives");
         }

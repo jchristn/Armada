@@ -728,12 +728,7 @@ namespace Armada.Core.Services
                     return false;
                 }
 
-                // Create assignment signal
-                Signal signal = new Signal(SignalTypeEnum.Assignment, mission.Title);
-                signal.TenantId = mission.TenantId;
-                signal.UserId = mission.UserId;
-                signal.ToCaptainId = captain.Id;
-                await _Database.Signals.CreateAsync(signal, token).ConfigureAwait(false);
+                await MissionActivityEvents.RecordAsync(_Database, _Logging, MissionActivityEvents.Assigned, "Assigned to " + captain.Name + ": " + mission.Title, mission, captain.Id, token).ConfigureAwait(false);
 
                 await RecordRevisionAsync(mission, token).ConfigureAwait(false);
 
@@ -834,18 +829,7 @@ namespace Armada.Core.Services
 
                 await RollbackAssignmentAsync(mission, captain, dock, preserveExistingBranch).ConfigureAwait(false);
 
-                try
-                {
-                    Signal errorSignal = new Signal(SignalTypeEnum.Error, "Failed to launch agent: " + ex.Message);
-                    errorSignal.TenantId = mission.TenantId;
-                    errorSignal.UserId = mission.UserId;
-                    errorSignal.FromCaptainId = captain.Id;
-                    await _Database.Signals.CreateAsync(errorSignal, CancellationToken.None).ConfigureAwait(false);
-                }
-                catch (Exception signalEx)
-                {
-                    _Logging.Warn(_Header + "could not record launch failure signal for mission " + mission.Id + ": " + signalEx.Message);
-                }
+                await MissionActivityEvents.RecordAsync(_Database, _Logging, MissionActivityEvents.LaunchFailed, "Failed to launch agent: " + ex.Message, mission, captain.Id, CancellationToken.None).ConfigureAwait(false);
 
                 return false;
             }
@@ -1058,19 +1042,9 @@ namespace Armada.Core.Services
 
             await ReleaseClaimedCaptainAsync(mission, captain).ConfigureAwait(false);
             await ReclaimAssignmentDockAsync(mission, dock).ConfigureAwait(false);
-
-            try
-            {
-                Signal failedSignal = new Signal(SignalTypeEnum.Error, "Mission " + mission.Id + " failed: " + reason);
-                failedSignal.TenantId = mission.TenantId;
-                failedSignal.UserId = mission.UserId;
-                failedSignal.FromCaptainId = captain.Id;
-                await _Database.Signals.CreateAsync(failedSignal, CancellationToken.None).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                _Logging.Warn(_Header + "could not record failure signal for mission " + mission.Id + ": " + ex.Message);
-            }
+            // A mission that could not be marked failed has still not been started, and its reason is recorded nowhere else.
+            await MissionActivityEvents.RecordAsync(_Database, _Logging, failed ? MissionActivityEvents.Failed : MissionActivityEvents.LaunchFailed,
+                (failed ? "Mission failed: " : "Mission not started: ") + mission.Title + " (" + reason + ")", mission, captain.Id, CancellationToken.None).ConfigureAwait(false);
 
             try
             {

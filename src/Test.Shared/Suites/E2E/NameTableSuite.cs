@@ -164,6 +164,18 @@ namespace Test.Shared.Suites.E2E
                 Client = "DisputesClient",
                 Events = new List<string> { "dispute.changed" }
             },
+            new NameTableRow("Finding")
+            {
+                Word = "finding",
+                Routes = new List<string> { "POST /api/v1/findings/enumerate", "GET /api/v1/findings/{id}", "POST /api/v1/findings/{id}/dispose", "POST /api/v1/findings/{id}/verify", "POST /api/v1/findings/{id}/reopen" },
+                Tools = new List<string> { "file_finding", "dispose_finding", "verify_finding" },
+                SocketCommands = new List<string> { "get_finding", "reopen_finding" },
+                EntityTypes = new List<string> { "findings" },
+                Commands = new List<string> { "finding list", "finding show", "finding dispose", "finding verify" },
+                Client = "FindingsClient",
+                Events = new List<string> { "finding.changed" },
+                IdPrefix = "fnd_"
+            },
             new NameTableRow("Freeze")
             {
                 Word = "freeze",

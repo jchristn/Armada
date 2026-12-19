@@ -152,6 +152,7 @@ namespace Test.Shared.Suites.Services
                 skipPosixFixture,
                 posixSkipReason));
             cases.Add(CaseAsync("gate_failure_without_cancel_records_failed", "A definition-of-done failure without a cancel records Failed", TestTags.Negative, GateFailureWithoutCancelRecordsFailedAsync));
+            cases.Add(CaseAsync("failed_landing_handoff_is_recorded", "A landing handoff that throws leaves an event with the reason", TestTags.Negative, FailedLandingHandoffIsRecordedAsync));
 
             return new TestSuiteDescriptor(
                 suiteId: "Services.DefinitionOfDoneGate",
@@ -267,6 +268,30 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(MissionStatusEnum.Failed, stored.Status, "a gate failure records Failed");
                 AssertContains("Definition-of-Done", stored.FailureReason ?? String.Empty, "the failure names the gate");
                 AssertEqual(0, fixture.Landings, "a mission that failed its gate is not landed");
+                ArmadaEvent failed = (await testDb.Driver.Events.EnumerateByTypeAsync("mission.failed", 10).ConfigureAwait(false)).Single();
+                AssertEqual(fixture.Mission.Id, failed.MissionId, "the event names the mission");
+                AssertContains("Definition-of-Done", failed.Message, "and says what failed");
+            }
+            finally
+            {
+                SafeDelete(worktree);
+            }
+        }
+
+        private static async Task FailedLandingHandoffIsRecordedAsync()
+        {
+            string worktree = TestTemp.NewDirectory("dod-landing-handoff");
+            using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+            try
+            {
+                CompletionFixture fixture = await CompletionFixture.CreateAsync(testDb.Driver, worktree, "exit 0").ConfigureAwait(false);
+                fixture.Missions.OnMissionComplete = (_, _) => throw new InvalidOperationException("synthetic handoff failure");
+                await fixture.Missions.HandleCompletionAsync(fixture.Captain, fixture.Mission.Id).WaitAsync(TimeSpan.FromSeconds(45)).ConfigureAwait(false);
+
+                AssertEqual(MissionStatusEnum.LandingFailed, (await testDb.Driver.Missions.ReadAsync(fixture.Mission.Id).ConfigureAwait(false))!.Status, "the landing failed");
+                ArmadaEvent failed = (await testDb.Driver.Events.EnumerateByTypeAsync("mission.landing_failed", 10).ConfigureAwait(false)).Single();
+                AssertEqual(fixture.Mission.Id, failed.MissionId, "the event names the mission");
+                AssertContains("synthetic handoff failure", failed.Message, "and says why");
             }
             finally
             {

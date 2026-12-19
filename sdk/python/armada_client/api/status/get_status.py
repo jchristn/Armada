@@ -33,7 +33,7 @@ def sync(
     """Get Armada status
 
      Returns aggregate status including captain counts, mission breakdown, active voyages, and recent
-    signals. A global administrator sees every tenant; any other caller sees only its own tenant.
+    events. A global administrator sees every tenant; any other caller sees only its own tenant.
 
     """
 
@@ -47,7 +47,7 @@ async def asyncio(
     """Get Armada status
 
      Returns aggregate status including captain counts, mission breakdown, active voyages, and recent
-    signals. A global administrator sees every tenant; any other caller sees only its own tenant.
+    events. A global administrator sees every tenant; any other caller sees only its own tenant.
 
     """
 

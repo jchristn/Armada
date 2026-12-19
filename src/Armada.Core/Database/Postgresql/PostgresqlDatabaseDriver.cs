@@ -444,7 +444,6 @@ namespace Armada.Core.Database.Postgresql
             UsageMemberships = new UsageAccountMembershipMethods(this, _Settings, _Logging);
             UsageRollups = new UsageHourlyRollupMethods(this, _Settings, _Logging);
             Docks = new DockMethods(this, _Settings, _Logging);
-            Signals = new SignalMethods(_DataSource);
             Events = new EventMethods(_DataSource);
             RequestHistory = new RequestHistoryMethods(_DataSource);
             TokenUsage = new TokenUsageMethods(_DataSource);
@@ -470,6 +469,7 @@ namespace Armada.Core.Database.Postgresql
             Escalations = new EscalationMethods(new PostgresqlBlackBoxSqlDialect(this));
             Disputes = new DisputeMethods(new PostgresqlBlackBoxSqlDialect(this));
             MissionWaits = new MissionWaitMethods(new PostgresqlBlackBoxSqlDialect(this));
+            Findings = new FindingMethods(new PostgresqlBlackBoxSqlDialect(this));
             Pipelines = new PipelineMethods(this, _Settings, _Logging);
             WorkflowProfiles = new WorkflowProfileMethods(this);
             ProjectProfiles = new ProjectProfileMethods(this);

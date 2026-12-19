@@ -68,7 +68,7 @@ How the next page is found depends on the list:
 
 | Lists | Next page | While rows are added or removed |
 |---|---|---|
-| Events, signals, request history, token usage, usage snapshots, Harbor jobs, stage outcomes, captain selection history, Ask tool calls, black box entries, model probe runs, history (the merged timeline) | Keyset: rows after the last `(time, id)`, read from an index (`KeysetPage`; the history is merged and cut in memory) | No row repeats and none is missed |
+| Events, request history, token usage, usage snapshots, Harbor jobs, stage outcomes, captain selection history, Ask tool calls, black box entries, model probe runs, history (the merged timeline) | Keyset: rows after the last `(time, id)`, read from an index (`KeysetPage`; the history is merged and cut in memory) | No row repeats and none is missed |
 | Ask messages | Keyset on the message's sequence. No `Skip` | The same |
 | Every other list | Offset inside the token | A row can repeat or be missed, as with any offset. These lists hold configuration and work items, or are cut from files, git, GitHub or a Harbor. Also the lists ordered by update time |
 
@@ -166,7 +166,7 @@ errors) and `E2E.CollectionSurface` pass.
 
 | Surface | Change | Evidence |
 |---|---|---|
-| Bulk deletes of missions, voyages, signals, events (REST `delete/multiple` and MCP `delete_*`) | Limited: more than 1000 ids rejected before anything is deleted; `Skipped` fixed by the request | `E2E.WorkBounds/bulk_delete_limit_*`, `E2E.ResponseShape/oversized_requests_are_typed_errors` |
+| Bulk deletes of missions, voyages, events (REST `delete/multiple` and MCP `delete_*`) | Limited: more than 1000 ids rejected before anything is deleted; `Skipped` fixed by the request | `E2E.WorkBounds/bulk_delete_limit_*`, `E2E.ResponseShape/oversized_requests_are_typed_errors` |
 | Bulk deletes of vessels, fleets, docks | Limited (1000) | `E2E.VesselFleetBounds/bulk_deletes_reject_over_limit` |
 | Bulk delete of captains | Limited (1000) | `E2E.ConfigBoundsApi/captains_bulk_delete_rejects_over_limit` |
 | Bulk delete of workflow profiles | Limited (1000) | `E2E.ConfigCatalogBounds/workflow_profile_bulk_delete_limited` |
@@ -244,7 +244,7 @@ internal services); reads return only what writes allowed.
 
 ### New findings closed during implementation
 
-- Equal timestamps: voyages, missions, signals, events, docks, vessels, fleets and the configuration catalogs now
+- Equal timestamps: voyages, missions, events, docks, vessels, fleets and the configuration catalogs now
   break ordering ties by id in every provider (`Database.WorkBounds/equal_timestamps_page_by_id`,
   `Database.DockDatabase/dock_enumerate_pages_ties_by_id`).
 - Visibility after paging (employees, skills, pipelines, playbooks, prompt templates, workflow and project profiles):

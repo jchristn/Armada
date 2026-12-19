@@ -84,7 +84,7 @@ namespace Test.Shared.Suites.E2E
                     (await client.CallToolResultAsync("enumerate", "{\"entityType\":\"missions\"}").ConfigureAwait(false)).Text);
                 AssertEqual(String.Join(",", new[] { _MissionId, _VoyageMissionId }.OrderBy(i => i, StringComparer.Ordinal)), String.Join(",", page.Objects.Select(o => o.Id).OrderBy(i => i, StringComparer.Ordinal)), "the list holds its voyage's missions");
 
-                foreach (string type in new[] { "captains", "vessels", "events", "signals", "model_endpoints", "runtime_logins", "harbors", "inbox", "cli_permission_rules" })
+                foreach (string type in new[] { "captains", "vessels", "events", "model_endpoints", "runtime_logins", "harbors", "inbox", "cli_permission_rules" })
                     AssertEqual(McpToolErrorCodeEnum.Forbidden, McpToolResultProbe.From(await client.CallToolResultAsync("enumerate", JsonHelper.Serialize(new { entityType = type })).ConfigureAwait(false)).ErrorCode, "listing " + type);
                 McpToolCallResult employees = await client.CallToolResultAsync("enumerate", "{\"entityType\":\"employees\"}").ConfigureAwait(false);
                 AssertFalse(employees.IsError, "what is shared: " + employees.Text);

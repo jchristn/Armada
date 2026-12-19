@@ -117,6 +117,7 @@ Every `Pending` mission carries a server-computed **assignment blocker** (`Assig
 | `EndpointMissionLimit` | The model endpoint's `MaxConcurrentMissions` cap is reached by running missions. |
 | `EndpointUnavailable` | An eligible model endpoint is disabled, unhealthy or temporarily circuit-broken. |
 | `ParentNotFinished` | The mission's parent has not finished its last stage. This is not a capacity wait. |
+| `AwaitingAmendment` | A blocking finding says the plan this slice builds on is wrong. It waits until the planner has changed the plan or rejected the finding; the summary names the finding (2.0.0). |
 | `BranchInUse` | Another active mission is working on the branch this mission continues. |
 | `SliceParallelLimit` | The first stage of a plan slice waits because the plan already runs its `MaxParallelSlices` slices (1.7.0). |
 | `SliceOverlap` | The first stage of a plan slice waits for an earlier or running slice of the same plan that is not disjoint from it; the summary names the shared path (1.7.0). |
