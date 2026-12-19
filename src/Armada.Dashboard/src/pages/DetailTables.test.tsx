@@ -30,6 +30,7 @@ import { translateTemplate } from '../i18n/runtime';
 // identity columns locked) and keeps secondary values off a second line.
 
 vi.mock('armada-ai-client', () => ({
+  apiErrorMessage: (_: unknown, fallback: string) => fallback,
   createCaptain: vi.fn(), getCaptain: vi.fn(), getCaptainTools: vi.fn(), getCaptainLog: vi.fn(), stopCaptain: vi.fn(),
   unquarantineCaptain: vi.fn(), recallCaptain: vi.fn(), getMission: vi.fn(), listMissionSummaries: vi.fn(),
   updateCaptain: vi.fn(), deleteCaptain: vi.fn(), setCaptainCliPermissionPolicy: vi.fn(),
