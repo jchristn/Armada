@@ -53,6 +53,7 @@ import { chatWords } from './chatWords';
 import { buildChatView } from './askViewModel';
 import { executiveFrozen, executiveText, NEW_EXECUTIVE_PATH, pickExecutive } from './executivePicker';
 import { answerProposal, ProposalAnswer } from './proposalAnswers';
+import { titleView } from '../nav/viewTitles';
 
 /** View id (package.json contributes.views.armada, type webview). */
 export const ASK_VIEW_ID = 'armadaAsk';
@@ -146,6 +147,7 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
 
   public resolveWebviewView(view: vscode.WebviewView): void {
     this._SideView = view;
+    titleView(ASK_VIEW_ID, view);
     this.attach(view.webview, false);
     view.onDidDispose(() => {
       this._Hosts.delete(view.webview);

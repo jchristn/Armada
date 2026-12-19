@@ -20,6 +20,7 @@ import { relative } from '../executive/recordTree';
 import { directoryNode, exposureText, findInDirectory, parseDirectorySearch } from './directorySearch';
 import { employeeActionIndex, employeeDescription, listEmployees } from './employeeSpec';
 import { CHANGE_TEXT, DIRECTORY_TEXT, dutyLine, EMPLOYEE_TEXT, RESTORE_TEXT, TREE_TEXT } from './organizationText';
+import { titleView } from '../nav/viewTitles';
 
 /** View id (package.json contributes.views.armada). */
 export const ORGANIZATION_VIEW_ID = 'armadaOrganization';
@@ -279,7 +280,7 @@ export async function resolveEmployee(arg: unknown, offer: (employee: Employee) 
 
 /** Registers the Organization view and the employee commands. */
 export function registerOrganization(tree: OrganizationTreeProvider, requireConnected: () => Promise<boolean>): vscode.Disposable[] {
-  const view = vscode.window.createTreeView(ORGANIZATION_VIEW_ID, { treeDataProvider: tree, showCollapseAll: true });
+  const view = titleView(ORGANIZATION_VIEW_ID, vscode.window.createTreeView(ORGANIZATION_VIEW_ID, { treeDataProvider: tree, showCollapseAll: true }));
   const updateView = (): void => {
     view.description = tree.search ? tf(DIRECTORY_TEXT.showing, { search: tree.search }) : tree.showRetired ? t(DIRECTORY_TEXT.retiredShown) : undefined;
     view.message = tree.search && tree.matches ? tf(DIRECTORY_TEXT.matches, { count: tree.matches }) : undefined;

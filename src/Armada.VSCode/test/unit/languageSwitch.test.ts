@@ -6,6 +6,7 @@ import { ConnectionManager } from '../../src/connection/connectionManager';
 import { useCatalog } from '../../src/i18n';
 import { AskViewProvider } from '../../src/surfaces/ask/askView';
 import { DashboardPages } from '../../src/surfaces/dashboard/dashboardPages';
+import { relabelViews, titleView, viewTitle } from '../../src/surfaces/nav/viewTitles';
 import { ArmadaEventBus } from '../../src/transport/eventBus';
 import { FakeMemento } from '../fakes/vscode';
 
@@ -13,7 +14,7 @@ import { FakeMemento } from '../fakes/vscode';
 const GERMAN = {
   defaultLocale: 'en',
   supportedLocales: [{ code: 'en', label: 'English', nativeLabel: 'English', dir: 'ltr' }, { code: 'de', label: 'German', nativeLabel: 'Deutsch', dir: 'ltr' }],
-  locales: { de: { terms: {}, phrases: { Executives: 'Führungskräfte', Send: 'Senden' }, sections: {} } },
+  locales: { de: { terms: {}, phrases: { Executives: 'Führungskräfte', Send: 'Senden', 'Needs You': 'Braucht Sie' }, sections: {} } },
 } as unknown as I18nCatalog;
 
 const nothing = { dispose: () => undefined };
@@ -78,5 +79,19 @@ describe('a change of armada.language reaches what is already open (AG-13.2)', (
     assert.strictEqual(init().path, '/organization');
     assert.match(panels[0].webview.html, /<html lang="de">/);
     pages.dispose();
+  });
+
+  it('the section headers follow armada.language, and a name the catalog lacks keeps VS Code\'s own', () => {
+    const needs = titleView('armadaNeedsYou', {} as { title?: string });
+    const missions = titleView('armadaMissions', {} as { title?: string });
+    assert.strictEqual(needs.title, 'Needs You');
+    useCatalog(GERMAN, 'de');
+    relabelViews();
+    assert.strictEqual(needs.title, 'Braucht Sie');
+    assert.strictEqual(missions.title, undefined, 'VS Code shows its contributed name');
+    assert.strictEqual(viewTitle('unknownView'), undefined);
+    useCatalog(null, 'en');
+    relabelViews();
+    assert.strictEqual(missions.title, 'Missions');
   });
 });
