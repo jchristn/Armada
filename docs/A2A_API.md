@@ -51,7 +51,7 @@ secret of the tenant in the vault (kind `SigningKey`), read only to sign, and de
 | Employee | Message | Task |
 |---|---|---|
 | Runs turns (an executive, a manager, a contributor with turns) | A question | A turn in the employee's conversation; the conversation a `contextId` names when it is the same employee's. The reply completes the task |
-| Has a mission duty | Names a workspace (message `metadata.vesselId`, optional `title`) | A mission on that vessel |
+| Has a mission duty | Names a workspace (message `metadata.vesselId`, optional `title`) | A mission on that vessel. A peer works on no vessel: `Rejected`, `armadaCode` `Forbidden` |
 | No fitting duty | Anything | `Rejected`, `armadaCode` `NoFittingDuty` |
 | Frozen | Anything | `Rejected`, `armadaCode` `Frozen`. The card is still served |
 
@@ -158,7 +158,8 @@ curl -sN -X POST $AGENT/message:stream -H "Authorization: Bearer $TOKEN" -H "A2A
 ```
 
 ```
-data: {"statusUpdate":{"taskId":"5a7d0e9d573443f2bb23d1e70a8811fc","contextId":"3805872d90354bd5be4e022c6fa75370","status":{"state":"TASK_STATE_SUBMITTED", ...}}}
+data: {"task":{"id":"5a7d0e9d573443f2bb23d1e70a8811fc","contextId":"3805872d90354bd5be4e022c6fa75370","status":{"state":"TASK_STATE_SUBMITTED", ...},"history":[...]}}
+data: {"statusUpdate":{"taskId":"5a7d0e9d573443f2bb23d1e70a8811fc", "status":{"state":"TASK_STATE_WORKING", ...}}}
 data: {"artifactUpdate":{"taskId":"5a7d0e9d573443f2bb23d1e70a8811fc", "artifact":{"artifactId":"result","name":"Result","parts":[{"text":"It stays at 30 seconds."}]},"lastChunk":true}}
 data: {"statusUpdate":{"taskId":"5a7d0e9d573443f2bb23d1e70a8811fc", "status":{"state":"TASK_STATE_COMPLETED", ...}}}
 ```

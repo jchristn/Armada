@@ -24,7 +24,7 @@ namespace Armada.Core.Models
         public string? TenantId { get; set; } = null;
 
         /// <summary>
-        /// What changed: registered, changed, removed, card_changed, card_accepted, announced, expired, unavailable, available.
+        /// What changed: registered, changed or removed for a peer; added, announced, accepted, expired, card_changed, card_accepted, available or unavailable for a remote employee.
         /// </summary>
         public string Change { get; set; } = String.Empty;
 

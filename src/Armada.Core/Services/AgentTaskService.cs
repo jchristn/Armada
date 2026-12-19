@@ -590,6 +590,12 @@ namespace Armada.Core.Services
                 rejected = employee.Name + " is frozen and takes no requests.";
                 code = "Frozen";
             }
+            else if (work && submission.CallerKind == AgentTaskCallerKindEnum.Peer)
+            {
+                // A vessel belongs to people; a peer's scope names employees and duties, and no repository.
+                rejected = "A peer asks questions and works on no vessel here. Ask again without naming a vessel.";
+                code = "Forbidden";
+            }
             else if (work && MissionDuty(employee) == null)
             {
                 rejected = employee.Name + " has no duty that does work on a vessel (it has " + (employee.Duties.Count == 0 ? "none" : String.Join(", ", employee.Duties)) + "). Ask it a question instead, without naming a vessel.";

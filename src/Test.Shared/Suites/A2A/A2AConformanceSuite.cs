@@ -503,8 +503,22 @@ namespace Test.Shared.Suites.A2A
             AssertFalse(String.IsNullOrEmpty(record.LineageId), "in a lineage");
             AssertEqual(1, await world.Db.A2APeers.CountTasksSinceAsync(partner.Peer.Id, DateTime.UtcNow.AddHours(-1)).ConfigureAwait(false), "the task is the peer's");
 
+            TokenUsageQuery spent = new TokenUsageQuery { TenantId = Constants.DefaultTenantId, CaptainId = world.Captain.Id };
+            TokenUsageRecord usage = (await world.Db.TokenUsage.EnumerateAsync(spent).ConfigureAwait(false)).Objects.Single();
+            AssertEqual(WorkTriggerKindEnum.RemoteTask, usage.TriggerKind, "what the turn cost is the peer's doing");
+            AssertEqual(record.LineageId, usage.LineageId, "in the peer's lineage");
+            AssertEqual(world.Executive.Id, usage.EmployeeId, "by the employee it asked");
+
             A2AProtocolException? slow = await CatchAsync(() => client.SendMessageAsync(A2AWorld.Ask("Again?"))).ConfigureAwait(false);
             AssertNotNull(slow, "the hourly rate is used up");
+
+            await peers.UpdateAsync(admin, partner.Peer.Id, new A2APeerRequest { TasksPerHour = 5 }).ConfigureAwait(false);
+            Vessel vessel = (await LiveServerSetup.CreateVesselAsync(world.Client, "a2a-peer", LandingModeEnum.None).ConfigureAwait(false)).Vessel;
+            SendMessageRequest work = A2AWorld.Ask("Change the code");
+            work.Message.Metadata = new Dictionary<string, object?> { ["vesselId"] = vessel.Id };
+            A2ATask refused = (await client.SendMessageAsync(work).ConfigureAwait(false)).Task!;
+            AssertEqual(TaskState.Rejected, refused.Status.State, "a peer works on no vessel");
+            AssertEqual("Forbidden", CodeOf(refused));
         }
 
         private static async Task<A2AProtocolException?> CatchAsync<T>(Func<Task<T>> call)

@@ -319,6 +319,11 @@ Config files live under `docker/armada/observability/`:
 - `grafana/dashboards/armada-usage.json` -- usage capture operations
 - `grafana/dashboards/armada-captain-selection.json` -- captain selection, admission and reservations
 - `grafana/dashboards/armada-concurrency.json` -- slot wait, waits by gate, slot utilization, admission locks and limit violations
+- `grafana/dashboards/armada-organization.json` -- headcount, depth and span, hires, retunes, trials, assignments, directory lookups and the guard trips of hiring and retuning
+- `grafana/dashboards/armada-attention.json` -- what waits for a person, answers and decisions with the time they took, elevations and reveals, and turns
+- `grafana/dashboards/armada-guards.json` -- guard trips, freezes and the time to release them, and lineages
+- `grafana/dashboards/armada-a2a.json` -- A2A requests, cards, tasks in and out, refused credentials, push notifications and chains stopped at the hop limit
+- `grafana/dashboards/armada-storage.json` -- file bytes, database allocation and storage collections
 - `grafana/dashboards/armada-runtime-logins.json` -- logins by runtime and status, signed-out or expired logins, verifications by result, login cooldowns, and selections by strategy and by target kind
 
 ## Local (non-Docker) use

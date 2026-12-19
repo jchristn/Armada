@@ -20,7 +20,7 @@ Admiral sends work to are remote employees ([REMOTE_EMPLOYEES.md](REMOTE_EMPLOYE
 ## What a peer is
 
 A peer has a name, a scope and rates. Its scope names the employees it may address, by ID or name, and the duties it
-may ask for. A peer whose scope is empty reaches no one. Its rates default to 60 tasks an hour, 5 at once and 500 a day.
+may ask for. A peer whose scope is empty reaches no one. A peer asks questions; a task that names a vessel is rejected. Its rates default to 60 tasks an hour, 5 at once and 500 a day.
 
 ```
 armada a2a peer add partner --duty Judge --per-hour 20
