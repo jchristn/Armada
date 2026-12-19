@@ -2,11 +2,11 @@ import * as assert from 'assert';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import * as vscode from 'vscode';
 import type { Artifact, MissionAssignmentExplanation, PlanFitReport, SliceFit } from 'armada-ai-client/types/models';
-import { ArtifactFileSystem, artifactIdOf, artifactUri, registerArtifacts } from '../../src/surfaces/artifacts/artifactFiles';
+import { ArtifactFileSystem, artifactIdOf, artifactPage, artifactUri, registerArtifacts } from '../../src/surfaces/artifacts/artifactFiles';
 import { renderDetailContent } from '../../src/surfaces/ops/detailHtml';
 import { missionPage } from '../../src/surfaces/ops/detailPages';
 import { OpsStore } from '../../src/surfaces/ops/opsStore';
-import { artifactSections, assignmentSections, planSections } from '../../src/surfaces/ops/workSections';
+import { answerSections, artifactSections, assignmentSections, planSections } from '../../src/surfaces/ops/workSections';
 import { MockFetch, page, useMock } from '../fakes/fetch';
 import { fake } from '../fakes/vscode';
 
@@ -59,6 +59,12 @@ describe('a plan and an assignment on the mission page', () => {
     assert.deepStrictEqual(assignmentSections(undefined, selection), [selection]);
   });
 
+  it('shows the answer of work without a repository, without the lines written for Armada', () => {
+    const html = renderDetailContent({ title: 'x', actions: [], sections: answerSections('It is **42**. <script>\n[ARMADA:RESULT] COMPLETE') } as never);
+    assert.ok(html.includes('<strong>42</strong>') && html.includes('Answer') && !html.includes('<script>') && !html.includes('ARMADA'));
+    assert.deepStrictEqual(answerSections(null), []);
+  });
+
   it('leaves the repository out of work that has none, and lists its artifacts', () => {
     const store = new OpsStore({ isConnected: () => false });
     const mission = { id: 'msn_1', title: 'A question', status: 'Complete', vesselId: null, workspaceKind: 'Scratch', createdUtc: '2026-12-01T10:00:00Z' } as never;
@@ -73,12 +79,13 @@ describe('a plan and an assignment on the mission page', () => {
 });
 
 describe('artifacts in editor tabs', () => {
-  beforeEach(() => fake.reset());
+  let pages: string[] = [];
+  beforeEach(() => { fake.reset(); pages = []; });
   afterEach(() => useMock(new MockFetch()));
 
   const open = async (item: Artifact): Promise<void> => {
     useMock(new MockFetch().on('GET', `/api/v1/artifacts/${item.id}`, { json: item }).on('GET', `/api/v1/artifacts/${item.id}/content`, { text: 'body' }));
-    registerArtifacts(async () => true);
+    registerArtifacts(async () => true, async (id) => { pages.push(id); });
     await fake.registered.get('armada.artifact.open')!(item.id);
   };
 
@@ -92,10 +99,15 @@ describe('artifacts in editor tabs', () => {
     assert.strictEqual(artifactIdOf({ path: '/art_1' }), undefined);
   });
 
-  it('shows Markdown as a preview and the rest in an editor', async () => {
+  it('shows Markdown as a page that loads nothing from the web, its source and the rest in an editor', async () => {
     await open(artifact());
+    assert.deepStrictEqual(pages, ['art_1']);
+    const built = artifactPage(artifact(), '# Hi\n\n![x](https://example.com/seen.png) <img src=x>');
+    const html = renderDetailContent(built);
+    assert.ok(html.includes('An agent wrote this') && !/<img/i.test(html));
+    await fake.registered.get('armada.artifact.open')!(...built.actions[0].args!);
     await open(artifact({ name: 'data.json', mediaType: 'application/json' }));
-    assert.deepStrictEqual(fake.executed.map((e) => [e.command, (e.args[0] as vscode.Uri).path]), [['markdown.showPreview', '/art_1/answer.md'], ['vscode.open', '/art_1/data.json']]);
+    assert.deepStrictEqual(fake.executed.map((e) => [e.command, (e.args[0] as vscode.Uri).path]), [['vscode.open', '/art_1/answer.md'], ['vscode.open', '/art_1/data.json']]);
   });
 
   it('offers to save what the editor cannot show, and writes nothing unasked', async () => {
@@ -111,10 +123,10 @@ describe('artifacts in editor tabs', () => {
 
   it('asks which one when it is given none, and says when there is none', async () => {
     useMock(new MockFetch().on('POST', '/api/v1/artifacts/enumerate', { json: page([artifact()]) }));
-    registerArtifacts(async () => true);
+    registerArtifacts(async () => true, async (id) => { pages.push(id); });
     fake.quickPick.push((items: unknown[]) => items[0]);
     await fake.registered.get('armada.artifact.open')!();
-    assert.strictEqual(fake.executed[0].command, 'markdown.showPreview');
+    assert.deepStrictEqual(pages, ['art_1']);
     useMock(new MockFetch().on('POST', '/api/v1/artifacts/enumerate', { json: page([]) }));
     await fake.registered.get('armada.artifact.open')!();
     assert.match(fake.messages.at(-1)!.text, /No artifacts yet/);
@@ -125,7 +137,7 @@ describe('artifacts in editor tabs', () => {
     useMock(one);
     await fake.registered.get('armada.artifact.open')!(row);
     assert.match(JSON.stringify(one.requests[0].body), /"msn_1"/, 'only the files of that mission');
-    assert.strictEqual(fake.executed.length, 2, 'a single artifact opens without a question');
+    assert.strictEqual(pages.length, 2, 'a single artifact opens without a question');
   });
 
   it('is a read-only file that says when it is gone or not allowed', async () => {

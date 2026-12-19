@@ -128,8 +128,8 @@ open the same screen in the app, and every screen can open its page on the web d
 - **Artifacts** that a mission stored are listed on it and open in a viewer: Markdown, text, JSON, CSV tables and pictures.
   The viewer shows the first 100,000 characters or 200 rows, and nothing over 2 MiB of text or 20 MiB of picture. **Share**
   hands any file, whole, to another app. See [ARTIFACTS.md](ARTIFACTS.md).
-- **A mission without a repository** says where it works and has no branch, changes, checks or landing on its screen. Its
-  answer is under **Artifacts**.
+- **A mission without a repository** says what it works on and has no branch, changes, checks or landing on its screen. Its
+  text is under **Answer** and the files it stored are under **Artifacts**.
 
 Nothing of this is set up on a phone: what size of task an employee takes, pipelines, tool servers and files to attach are
 on the dashboard.

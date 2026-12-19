@@ -105,7 +105,7 @@ export default function PipelineCompose() {
     <div>
       <PageHeader breadcrumb={[{ label: t('Pipelines'), to: '/configuration?tab=pipelines' }, { label: t('Compose') }]} title={t('Put a pipeline together')}
         subtitle={t('Choose who does each step of one piece of work. Objections show beside the step while you build it.')} />
-      <section className="card" aria-labelledby="composer-work">
+      <section className="card composer-card" aria-labelledby="composer-work">
         <h3 id="composer-work">{t('The work')}</h3>
         <label className="form-field"><span>{t('What needs doing (optional)')}</span><textarea rows={4} value={work} onChange={(event) => setWork(event.target.value)} /></label>
         <div className="form-actions"><button type="button" className="btn btn-sm" onClick={() => void suggest()} disabled={!work.trim() || suggesting} title={!work.trim() ? t('Describe the work first.') : undefined}>{suggesting ? t('Looking...') : t('Suggest a pipeline')}</button></div>
@@ -125,7 +125,7 @@ export default function PipelineCompose() {
           </ul>
         ))}
       </section>
-      <section className="card" aria-labelledby="composer-steps">
+      <section className="card composer-card" aria-labelledby="composer-steps">
         <h3 id="composer-steps">{t('Steps')}</h3>
         {employees === null ? <LoadingState /> : (
           <>
@@ -162,9 +162,9 @@ export default function PipelineCompose() {
                 : <div className="alert alert-warning">{t('{count, plural, one {# objection to fix before it can run.} other {# objections to fix before it can run.}}', { count: findings.length })}{general.length > 0 && <ul className="composer-findings">{general.map((finding) => <li key={finding.rule} title={finding.message}>{t(COMPOSITION_RULE_TEXT[finding.rule] ?? finding.message)}</li>)}</ul>}</div>}
         </div>
       </section>
-      <section className="card" aria-labelledby="composer-done">
+      <section className="card composer-card" aria-labelledby="composer-done">
         <h3 id="composer-done">{t('When it is ready')}</h3>
-        <div className="form-actions"><button type="button" className="btn btn-primary" onClick={() => void use()} disabled={!ready || busy !== null}>{busy === 'use' ? t('Saving...') : t('Use it in Dispatch')}</button><span className="text-dim"> {t('For this piece of work only.')}</span></div>
+        <div className="composer-use"><button type="button" className="btn btn-primary" onClick={() => void use()} disabled={!ready || busy !== null}>{busy === 'use' ? t('Saving...') : t('Use it in Dispatch')}</button><span className="text-dim"> {t('For this piece of work only.')}</span></div>
         <form className="form-stack" onSubmit={(event) => { event.preventDefault(); if (ready && name.trim()) void save(); }}>
           <label className="form-field"><span>{t('Or keep it for later under a name')}</span><input type="text" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} /></label>
           <div><button type="submit" className="btn" disabled={!ready || !name.trim() || busy !== null}>{busy === 'save' ? t('Saving...') : t('Save to Pipelines')}</button></div>

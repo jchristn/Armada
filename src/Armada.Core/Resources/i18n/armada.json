@@ -13391,7 +13391,9 @@
         "Just an answer": "Solo una respuesta",
         "Tool Servers": "Servidores de herramientas",
         "Programs that give employees more tools than Armada's own, over MCP. You give one to an employee on its page.": "Programas que dan a los empleados más herramientas que las de Armada, mediante MCP. Se asignan a un empleado en su página.",
-        "Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, Playbooks, Endpoints, Harbors, Memory and Tool Servers": "Perfiles de flujo de trabajo, perfiles de proyecto, habilidades, canales, prompts, playbooks, endpoints, Harbors, memoria y servidores de herramientas"
+        "Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, Playbooks, Endpoints, Harbors, Memory and Tool Servers": "Perfiles de flujo de trabajo, perfiles de proyecto, habilidades, canales, prompts, playbooks, endpoints, Harbors, memoria y servidores de herramientas",
+        "This is the start of a long answer. The Log tab has all of it.": "Este es el comienzo de una respuesta larga. La pestaña Registro la contiene entera.",
+        "Open Source": "Abrir código fuente"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -25869,7 +25871,9 @@
         "Just an answer": "仅一个回答",
         "Tool Servers": "工具服务器",
         "Programs that give employees more tools than Armada's own, over MCP. You give one to an employee on its page.": "通过 MCP 为员工提供 Armada 自带工具以外更多工具的程序。可在员工页面上授予。",
-        "Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, Playbooks, Endpoints, Harbors, Memory and Tool Servers": "工作流配置、项目配置、技能、流水线、提示词、手册、端点、Harbor、记忆和工具服务器"
+        "Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, Playbooks, Endpoints, Harbors, Memory and Tool Servers": "工作流配置、项目配置、技能、流水线、提示词、手册、端点、Harbor、记忆和工具服务器",
+        "This is the start of a long answer. The Log tab has all of it.": "这是一个长回答的开头。“日志”选项卡中有全部内容。",
+        "Open Source": "打开源文件"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -38314,7 +38318,9 @@
         "Just an answer": "僅一個回答",
         "Tool Servers": "工具伺服器",
         "Programs that give employees more tools than Armada's own, over MCP. You give one to an employee on its page.": "透過 MCP 為員工提供 Armada 內建工具以外更多工具的程式。可在員工頁面上授予。",
-        "Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, Playbooks, Endpoints, Harbors, Memory and Tool Servers": "工作流程設定檔、專案設定檔、技能、管線、提示詞、手冊、端點、Harbor、記憶和工具伺服器"
+        "Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, Playbooks, Endpoints, Harbors, Memory and Tool Servers": "工作流程設定檔、專案設定檔、技能、管線、提示詞、手冊、端點、Harbor、記憶和工具伺服器",
+        "This is the start of a long answer. The Log tab has all of it.": "這是一個長回答的開頭。「日誌」分頁中有全部內容。",
+        "Open Source": "開啟原始檔"
       },
       "sections": {}
     },
@@ -50723,7 +50729,9 @@
         "Just an answer": "淨係一個答案",
         "Tool Servers": "工具伺服器",
         "Programs that give employees more tools than Armada's own, over MCP. You give one to an employee on its page.": "透過 MCP 畀員工用 Armada 自己以外更多工具嘅程式。喺員工嘅頁面度畀佢。",
-        "Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, Playbooks, Endpoints, Harbors, Memory and Tool Servers": "工作流程設定檔、專案設定檔、技能、流程、提示詞、手冊、端點、Harbor、記憶同工具伺服器"
+        "Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, Playbooks, Endpoints, Harbors, Memory and Tool Servers": "工作流程設定檔、專案設定檔、技能、流程、提示詞、手冊、端點、Harbor、記憶同工具伺服器",
+        "This is the start of a long answer. The Log tab has all of it.": "呢個係一個長答案嘅開頭。「日誌」分頁有全部內容。",
+        "Open Source": "開啟原始檔"
       },
       "sections": {}
     },
@@ -63148,7 +63156,9 @@
         "Just an answer": "回答のみ",
         "Tool Servers": "ツールサーバー",
         "Programs that give employees more tools than Armada's own, over MCP. You give one to an employee on its page.": "MCP を通じて、Armada 自体のツール以外のツールを従業員に提供するプログラムです。従業員のページで付与します。",
-        "Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, Playbooks, Endpoints, Harbors, Memory and Tool Servers": "ワークフロープロファイル、プロジェクトプロファイル、スキル、パイプライン、プロンプト、プレイブック、エンドポイント、Harbor、メモリ、ツールサーバー"
+        "Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, Playbooks, Endpoints, Harbors, Memory and Tool Servers": "ワークフロープロファイル、プロジェクトプロファイル、スキル、パイプライン、プロンプト、プレイブック、エンドポイント、Harbor、メモリ、ツールサーバー",
+        "This is the start of a long answer. The Log tab has all of it.": "長い回答の先頭部分です。全文は「ログ」タブにあります。",
+        "Open Source": "ソースを開く"
       },
       "sections": {}
     },
@@ -75564,7 +75574,9 @@
         "Just an answer": "Nur einer Antwort",
         "Tool Servers": "Werkzeugserver",
         "Programs that give employees more tools than Armada's own, over MCP. You give one to an employee on its page.": "Programme, die Mitarbeitern über MCP mehr Werkzeuge als die von Armada geben. Sie geben eines auf der Seite des Mitarbeiters frei.",
-        "Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, Playbooks, Endpoints, Harbors, Memory and Tool Servers": "Workflow-Profile, Projektprofile, Skills, Pipelines, Prompts, Playbooks, Endpunkte, Harbors, Speicher und Werkzeugserver"
+        "Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, Playbooks, Endpoints, Harbors, Memory and Tool Servers": "Workflow-Profile, Projektprofile, Skills, Pipelines, Prompts, Playbooks, Endpunkte, Harbors, Speicher und Werkzeugserver",
+        "This is the start of a long answer. The Log tab has all of it.": "Dies ist der Anfang einer langen Antwort. Der Tab „Log“ enthält alles.",
+        "Open Source": "Quelltext öffnen"
       },
       "sections": {}
     },
@@ -87980,7 +87992,9 @@
         "Just an answer": "Une simple réponse",
         "Tool Servers": "Serveurs d'outils",
         "Programs that give employees more tools than Armada's own, over MCP. You give one to an employee on its page.": "Programmes qui donnent aux employés, par MCP, plus d'outils que ceux d'Armada. Vous en accordez un à un employé sur sa page.",
-        "Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, Playbooks, Endpoints, Harbors, Memory and Tool Servers": "Profils de workflow, profils de projet, compétences, pipelines, prompts, playbooks, points de terminaison, Harbors, mémoire et serveurs d'outils"
+        "Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, Playbooks, Endpoints, Harbors, Memory and Tool Servers": "Profils de workflow, profils de projet, compétences, pipelines, prompts, playbooks, points de terminaison, Harbors, mémoire et serveurs d'outils",
+        "This is the start of a long answer. The Log tab has all of it.": "Voici le début d'une longue réponse. L'onglet Journal la contient en entier.",
+        "Open Source": "Ouvrir la source"
       },
       "sections": {}
     },
@@ -100396,7 +100410,9 @@
         "Just an answer": "Solo una risposta",
         "Tool Servers": "Server di strumenti",
         "Programs that give employees more tools than Armada's own, over MCP. You give one to an employee on its page.": "Programmi che danno ai dipendenti, tramite MCP, più strumenti di quelli di Armada. Se ne assegna uno a un dipendente nella sua pagina.",
-        "Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, Playbooks, Endpoints, Harbors, Memory and Tool Servers": "Profili di workflow, profili di progetto, competenze, pipeline, prompt, playbook, endpoint, Harbor, memoria e server di strumenti"
+        "Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, Playbooks, Endpoints, Harbors, Memory and Tool Servers": "Profili di workflow, profili di progetto, competenze, pipeline, prompt, playbook, endpoint, Harbor, memoria e server di strumenti",
+        "This is the start of a long answer. The Log tab has all of it.": "Questo è l'inizio di una risposta lunga. La scheda Log la contiene tutta.",
+        "Open Source": "Apri sorgente"
       },
       "sections": {}
     }

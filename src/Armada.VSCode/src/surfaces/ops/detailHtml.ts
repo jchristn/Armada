@@ -97,7 +97,7 @@ function renderSection(section: DetailSection): string {
       return `<section>${section.title ? `<h2>${escapeHtml(t(section.title))}</h2>` : ''}<table class="fields">${rows}</table></section>`;
     }
     case 'text':
-      return `<section><h2>${escapeHtml(t(section.title))}</h2><div class="text ${section.tone ?? ''}">${escapeHtml(section.text)}</div></section>`;
+      return `<section>${section.title ? `<h2>${escapeHtml(t(section.title))}</h2>` : ''}<div class="text ${section.tone ?? ''}">${escapeHtml(section.text)}</div></section>`;
     case 'markdown':
       return `<section class="prose">${renderMarkdown(section.text)}</section>`;
     case 'pre':

@@ -7,6 +7,7 @@ import type { Artifact, CaptainSelectionDecisionView, EnumerationResult, Mission
 import type { BadgeTone } from '@dashboard/lib/badgeTypes';
 import { formatBytes } from '@dashboard/lib/format';
 import { assignedCaptain, blocksDispatch, CHOOSER_TEXT, fitSentences, fitWord, otherFindings, planFitSummary, sizeWords } from '@dashboard/lib/sliceFitWords';
+import { answerText } from '@dashboard/lib/workspaceKinds';
 import { selectionReasonKey } from '@dashboard/lib/usageSelection';
 import { activeLocale, t, tf } from '../../i18n';
 import { relative } from '../executive/recordTree';
@@ -81,6 +82,12 @@ export function assignmentSections(answer: MissionAssignmentExplanation | undefi
     });
   }
   return sections;
+}
+
+/** What a mission without a repository answered, as a page to read; nothing until it wrote something. */
+export function answerSections(output: string | null | undefined): DetailSection[] {
+  const answer = answerText(output);
+  return answer ? [{ kind: 'markdown', text: `## ${t('Answer')}\n\n${answer}` }] : [];
 }
 
 /** The artifacts of a mission. A mission without a repository answers with one, so there an empty list says so. */

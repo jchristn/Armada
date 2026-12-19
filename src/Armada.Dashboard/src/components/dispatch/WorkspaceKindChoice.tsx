@@ -7,7 +7,7 @@ export default function WorkspaceKindChoice({ value, onChange, disabled }: { val
   const { t } = useLocale();
   return (
     <div className="form-group">
-      <span className="form-label" id="workspace-kind">{t('What does it work on?')}</span>
+      <div className="form-label-row"><span id="workspace-kind">{t('What does it work on?')}</span></div>
       <div className="segmented" role="radiogroup" aria-labelledby="workspace-kind" aria-describedby="workspace-kind-help">
         {WORKSPACE_KINDS.map((kind) => (
           <label key={kind} className={`segmented-option${value === kind ? ' active' : ''}`}>

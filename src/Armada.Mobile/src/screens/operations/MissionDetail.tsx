@@ -63,6 +63,7 @@ import { DecisionStatus } from '../../components/approvals/DecisionStatus';
 import { useApprovals } from '../../notifications/ApprovalsContext';
 import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';
 import { PlanSlices } from '../../components/plan/PlanSlices';
+import { MissionAnswer } from './mission/MissionAnswer';
 import { MissionArtifacts } from '../artifacts/MissionArtifacts';
 import { usesRepository, WORKSPACE_KIND_TEXT } from '@dashboard/lib/workspaceKinds';
 import { TransitionSheet } from './mission/TransitionSheet';
@@ -331,6 +332,7 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
 
       {state.canResolveReview ? <CliPermissionCountdown expiresUtc={mission.reviewDeadlineUtc} active /> : null}
       {mission.duty === 'Plan' ? <PlanSlices missionId={mission.id} style="section" /> : null}
+      {inRepository ? null : <MissionAnswer output={mission.agentOutput} />}
       <MissionArtifacts missionId={mission.id} expected={!inRepository} onOpen={open} />
       {inRepository ? <LandingPreviewCard preview={previewQuery.data ?? null} loading={previewQuery.loading} landing={state} branchName={mission.branchName} /> : null}
 

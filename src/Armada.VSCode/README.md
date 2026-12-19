@@ -197,8 +197,8 @@ Admiral with 1.5.0 or later, its attempts: each attempt's model and captain, dis
 tier-up, Judge verdict and duration, with the tier, tier-up count and recovery counters above them. (A tier-up hands the
 work to a stronger model.) It names the employee that does the work and the duty of the stage, and it reloads
 on every mission event, including tier-ups, repairs and attempt changes. A mission without a repository
-says where it works and shows no branch or changes. **Open Artifact...** in the menu of a mission, or a link to an artifact in
-a dashboard page, opens the file in an editor tab: Markdown as a preview, pictures in the image viewer. Logs and changes open as read-only
+says what it works on, gives its answer and shows no branch or changes. **Open Artifact...** in the menu of a mission, or a link to an artifact in
+a dashboard page, opens the file in an editor tab: Markdown as a page, pictures in the image viewer. Logs and changes open as read-only
 documents with search and diff highlighting, and **Open Vessel Workspace** adds a vessel's checkout to the Explorer as a
 VS Code file system (browse, edit and save, search, run a command, see changes, open a terminal on its host, even on a
 remote Admiral or Harbor). Labels, the chat and every page follow VS Code's display language through the Admiral's translation catalog

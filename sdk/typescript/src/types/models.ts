@@ -814,6 +814,8 @@ export interface Mission {
   /** Where the mission runs. Scratch and None never land. Absent on older servers. */
   workspaceKind?: WorkspaceKind;
   workspace?: ScratchWorkspaceRequest | null;
+  /** What the agent wrote at the end. Of a mission that is read by its id, not of a row in a list. */
+  agentOutput?: string | null;
   priority: number;
   parentMissionId: string | null;
   rescueOfMissionId?: string | null;

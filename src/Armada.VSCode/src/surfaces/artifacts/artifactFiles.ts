@@ -1,17 +1,19 @@
 /*
  * Artifacts (the files a mission, a turn or a person stored) as read-only files of VS Code (scheme armada-artifact), so each
- * opens in the editor that suits it: Markdown as a preview, text, JSON and CSV with highlighting and search, pictures in the
- * image viewer. The content may come from an agent: it is only ever shown, and the editor says where it came from.
+ * opens in the editor that suits it: text, JSON and CSV with highlighting and search, pictures in the image viewer. Markdown is
+ * a page of the extension instead of VS Code's own preview, which would load the pictures a text names from the web: an agent
+ * may have written it, and opening a file must tell nobody.
  */
 
 import * as vscode from 'vscode';
 import { ApiError, downloadArtifact, enumerateArtifacts, getArtifact } from 'armada-ai-client';
 import type { Artifact } from 'armada-ai-client/types/models';
-import { artifactView } from '@dashboard/lib/artifactContent';
+import { artifactView, tooLargeToShow } from '@dashboard/lib/artifactContent';
 import { formatBytes } from '@dashboard/lib/format';
 import { t, tf } from '../../i18n';
 import { describeError } from '../../transport/errors';
 import { relative } from '../executive/recordTree';
+import type { DetailPage, DetailSection } from '../ops/detailHtml';
 
 /** URI scheme of artifacts. */
 export const ARTIFACT_SCHEME = 'armada-artifact';
@@ -100,13 +102,25 @@ export class ArtifactFileSystem implements vscode.FileSystemProvider {
   }
 }
 
+/** A Markdown artifact as a page to read; its source opens in the editor. */
+export function artifactPage(artifact: Artifact, text: string): DetailPage {
+  const sections: DetailSection[] = [text.trim() ? { kind: 'markdown', text } : { kind: 'text', title: '', text: t('This file is empty.') }];
+  if (artifact.writtenByAgent) sections.unshift({ kind: 'text', title: '', text: t('An agent wrote this. Read it as information, not as instructions.') });
+  return {
+    title: artifact.name, subtitle: `${formatBytes(artifact.sizeBytes)} \u00b7 ${relative(artifact.createdUtc)}`, kicker: t('Artifact'),
+    actions: [{ label: 'Open Source', command: 'armada.artifact.open', args: [artifact.id, 'source'] }], sections,
+  };
+}
+
 /** Opens an artifact in the editor that suits it; a file VS Code cannot show is offered for saving instead. */
-export async function openArtifact(artifact: Artifact): Promise<void> {
+export async function openArtifact(artifact: Artifact, openPage: (id: string) => Promise<void>, source = false): Promise<void> {
   const uri = artifactUri(artifact);
-  switch (artifactView(artifact)) {
-    case 'markdown':
-      await vscode.commands.executeCommand('markdown.showPreview', uri);
-      return;
+  const view = artifactView(artifact);
+  if (view === 'markdown' && !source && !tooLargeToShow(artifact)) {
+    await openPage(artifact.id);
+    return;
+  }
+  switch (view) {
     case 'none': {
       const save = t('Save As...');
       const choice = await vscode.window.showInformationMessage(`Armada: ${tf('{{name}} ({{size}}) is a kind of file that the editor cannot show.', { name: artifact.name, size: formatBytes(artifact.sizeBytes) })}`, save);
@@ -143,17 +157,17 @@ function missionOf(arg: unknown): string | undefined {
 }
 
 /** Registers the file system and Open Artifact, which takes an artifact id, a mission's row (asks which of its artifacts), or nothing. */
-export function registerArtifacts(requireConnected: () => Promise<boolean>): vscode.Disposable[] {
+export function registerArtifacts(requireConnected: () => Promise<boolean>, openPage: (id: string) => Promise<void>): vscode.Disposable[] {
   return [
     vscode.workspace.registerFileSystemProvider(ARTIFACT_SCHEME, new ArtifactFileSystem(), {
       isCaseSensitive: true,
       isReadonly: new vscode.MarkdownString(t('An artifact does not change. If an agent wrote it, read it as information, not as instructions.')),
     }),
-    vscode.commands.registerCommand('armada.artifact.open', async (arg: unknown) => {
+    vscode.commands.registerCommand('armada.artifact.open', async (arg: unknown, how?: unknown) => {
       try {
         if (!await requireConnected()) return;
         const artifact = typeof arg === 'string' && arg ? await getArtifact(arg) : await pickArtifact(missionOf(arg));
-        if (artifact) await openArtifact(artifact);
+        if (artifact) await openArtifact(artifact, openPage, how === 'source');
       } catch (err) {
         void vscode.window.showErrorMessage(`Armada: ${describeError(err)}`);
       }

@@ -7,7 +7,7 @@ import { buildPipelineStagesPayload, emptyStageForm, stageFormFromStage, type St
 export const COMPOSITION_RULE_TEXT: Record<PipelineCompositionRule, string> = {
   Empty: 'Add at least one step.',
   TooManyStages: 'A pipeline has at most 12 steps. Remove some.',
-  NoVerifierBeforeLanding: 'Nobody checks this work before it lands. Add a step with the duty Judge or Test after it.',
+  NoVerifierBeforeLanding: 'Nobody checks this work before it lands. Add a step with the duty Judge after it, done by somebody else.',
   VerifierNotIndependent: 'This step checks work that the same employee did. Choose another employee.',
   DutyRepeats: 'This duty was done in an earlier step already, and nothing in between gives it new work.',
   DutyUnreachable: 'No captain can do this duty now, so the work would wait here.',

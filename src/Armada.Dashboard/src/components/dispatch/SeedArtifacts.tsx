@@ -42,7 +42,7 @@ export default function SeedArtifacts({ value, onChange, disabled }: SeedArtifac
 
   return (
     <div className="form-group" role="group" aria-label={t('Files it starts with')}>
-      <span className="form-label">{t('Files it starts with')}</span>
+      <div className="form-label-row"><span>{t('Files it starts with')}</span></div>
       {error && <div className="alert alert-error" role="alert">{error}</div>}
       {value.length > 0 && (
         <ul className="artifact-list">

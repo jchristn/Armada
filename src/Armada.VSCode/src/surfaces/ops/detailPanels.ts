@@ -6,7 +6,7 @@
 
 import * as crypto from 'crypto';
 import * as vscode from 'vscode';
-import { ApiError, enumerateArtifacts, explainAssignment, getCaptain, getCaptainLog, getCaptainSelection, getMergeEntry, getMission, getMissionLog, getPlanFit, getReport, getStandingOrder, getVoyage, getWake, listMissionSummaries } from 'armada-ai-client';
+import { ApiError, downloadArtifact, enumerateArtifacts, explainAssignment, getArtifact, getCaptain, getCaptainLog, getCaptainSelection, getMergeEntry, getMission, getMissionLog, getPlanFit, getReport, getStandingOrder, getVoyage, getWake, listMissionSummaries } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import type { Mission, MissionAssignmentExplanation, MissionSummary } from 'armada-ai-client/types/models';
 import { activeLocale, t } from '../../i18n';
@@ -19,15 +19,16 @@ import { orderPage, reportPage, wakePage } from '../executive/executivePages';
 import { DetailPage, escapeHtml, isDetailMessage, renderDetailContent, renderDetailHtml } from './detailHtml';
 import { captainPage, mergePage, missionPage, selectionSection, voyagePage } from './detailPages';
 import { ACTIVE_MISSION_STATUSES, OpsDomain, OpsStore } from './opsStore';
-import { artifactSections, assignmentSections, planSections } from './workSections';
+import { artifactPage } from '../artifacts/artifactFiles';
+import { artifactSections, assignmentSections, answerSections, planSections } from './workSections';
 
 /** The kinds of detail page that the dashboard has too, so a setting may open the dashboard's. */
 type EntityKind = 'mission' | 'voyage' | 'captain' | 'merge';
 
 /** The kinds of detail page. A report, a standing order and a wake always open here, to be read beside the code. */
-export type DetailKind = EntityKind | 'report' | 'order' | 'wake';
+export type DetailKind = EntityKind | 'report' | 'order' | 'wake' | 'artifact';
 
-const isEntity = (kind: DetailKind): kind is EntityKind => kind !== 'report' && kind !== 'order' && kind !== 'wake';
+const isEntity = (kind: DetailKind): kind is EntityKind => kind !== 'report' && kind !== 'order' && kind !== 'wake' && kind !== 'artifact';
 
 /** Lines of live log shown on a page. */
 const LOG_TAIL_LINES = 60;
@@ -49,6 +50,7 @@ const RELOAD_ON: Record<DetailKind, OpsDomain[]> = {
   report: [],
   order: [],
   wake: [],
+  artifact: [],
 };
 
 interface OpenPage {
@@ -185,6 +187,7 @@ export class DetailPanelManager implements vscode.Disposable {
         const planLogins = (plan instanceof Error ? [] : plan?.slices ?? []).map((slice) => slice.captainTarget?.loginId);
         await this.readLoginNames(planLogins);
         return missionPage(mission, this._Store, tail, now, history, [
+          ...(usesRepository(mission) ? [] : answerSections(mission.agentOutput)),
           ...planSections(plan, (id) => this._Store.captainName(id) || undefined, (id) => this._LoginNames.get(id)),
           ...assignmentSections(assignment, selection, decision),
           ...artifactSections(artifacts, !usesRepository(mission)),
@@ -213,6 +216,8 @@ export class DetailPanelManager implements vscode.Disposable {
         page.live = entry.status === 'Testing';
         return mergePage(entry, this._Store, now);
       }
+      case 'artifact':
+        return artifactPage(await getArtifact(page.id), await (await downloadArtifact(page.id)).text());
       case 'report':
         return reportPage(await getReport(page.id));
       case 'order':

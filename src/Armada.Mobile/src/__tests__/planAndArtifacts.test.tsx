@@ -132,9 +132,10 @@ describe('a mission without a repository', () => {
   });
 
   it('says so when it has no artifact yet, while repository work keeps its fields and no empty list', async () => {
-    api.getMission.mockResolvedValue(mission({ vesselId: null, workspaceKind: 'None', branchName: null }));
+    api.getMission.mockResolvedValue(mission({ vesselId: null, workspaceKind: 'None', branchName: null, agentOutput: 'It is **42**.\n[ARMADA:RESULT] COMPLETE' }));
     await renderScreen(<MissionDetail id="msn_1" />);
     expect(await screen.findByTestId('artifacts-empty')).toHaveTextContent(/No artifacts yet/);
+    expect(screen.getByTestId('mission-answer')).toHaveTextContent('It is 42.');
     await screen.unmount();
     api.enumerateArtifacts.mockRejectedValue(missing());
     api.getMission.mockResolvedValue(mission());

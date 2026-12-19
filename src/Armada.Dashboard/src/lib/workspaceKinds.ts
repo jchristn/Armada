@@ -56,3 +56,10 @@ export const SCRATCH_STATUS_TEXT: Record<ScratchWorkspace['status'], string> = {
 export function scratchHref(id: string): string {
   return `/workspace/scratch/${encodeURIComponent(id)}`;
 }
+
+/** What an agent wrote for a person: its output without the lines and the record it writes for Armada. */
+export function answerText(output: string | null | undefined): string {
+  const text = output ?? '';
+  const record = text.indexOf('[ARMADA:SUBMISSION]');
+  return (record < 0 ? text : text.slice(0, record)).split('\n').filter((line) => !/^\s*\[ARMADA:[A-Z_]+\]/.test(line)).join('\n').trim();
+}

@@ -8,3 +8,7 @@
 .composer-suggestions { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
 .composer-suggestions li { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: center; }
 @media (max-width: 700px) { .composer-step-fields { grid-template-columns: auto minmax(0, 1fr); } .composer-step-fields > :nth-child(n + 3) { grid-column: 1 / -1; } }
+.composer-card { margin-bottom: 1rem; }
+.composer-card h3 { margin-top: 0; }
+.composer-card .form-group { margin-top: 1rem; }
+.composer-use { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; margin-bottom: 1rem; }

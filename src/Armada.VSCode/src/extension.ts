@@ -287,7 +287,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   context.subscriptions.push(...registerExtraCommands({ store: ops, connection, openPlanningConversation }));
   context.subscriptions.push(...registerLocalCommands(connection, String((context.extension.packageJSON as { version?: string } | undefined)?.version ?? '')));
   // Artifacts open in an editor tab; a mission's page lists them, so it reads again when one is stored.
-  context.subscriptions.push(...registerArtifacts(requireConnected), bus.subscribe((event) => {
+  context.subscriptions.push(...registerArtifacts(requireConnected, (id) => details.open('artifact', id)), bus.subscribe((event) => {
     if (event.type === ARTIFACT_EVENT) details.reloadKinds('mission');
   }));
   context.subscriptions.push(...registerVesselWorkspace((vesselId) => ops.vesselName(vesselId)));

@@ -21,7 +21,6 @@ const dashboardOnly = [
 
   'lib/useDuplicateRequest.ts', // dashboard route/query state; native screens open their own forms
   'lib/chartImage.ts', // canvas and clipboard export of charts
-  'lib/saveBlob.ts', // a download through an anchor element; native screens open the share sheet (platform/files)
   'lib/dialogA11y.ts', // DOM focus management for HTML dialogs
   'lib/useFocusTrap.ts', // DOM focus trap (re-exports dialogA11y)
   'lib/useAutoRefresh.ts', // per-table interval persisted in localStorage
