@@ -63,6 +63,39 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(measured.Sum("armada.mergequeue.processed") >= 1, "the entry is counted");
             }));
 
+            cases.Add(CaseAsync("wide_merge_does_not_hang", "A merge whose file list fills a pipe lands", TestTags.Positive, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                MergeQueueRepoSet repos = MergeQueueRepoSet.Create();
+                repos.PushWideBranch("feature/wide", 1500);
+                MergeQueueService queue = CreateQueue(testDb.Driver);
+                Mission mission = await CreateMissionAsync(testDb.Driver, repos).ConfigureAwait(false);
+                MergeEntry entry = await EnqueueAsync(queue, testDb.Driver, repos, "feature/wide", mission.Id, null).ConfigureAwait(false);
+                Task<MergeEntry?> run = queue.ProcessSingleAsync(entry.Id);
+                AssertTrue(await Task.WhenAny(run, Task.Delay(TimeSpan.FromSeconds(60))).ConfigureAwait(false) == run, "git waits for nobody to read its output");
+                MergeEntry? processed = await run.ConfigureAwait(false);
+                AssertEqual(MergeStatusEnum.Landed, processed!.Status, "output: " + processed.TestOutput);
+            }));
+
+            cases.Add(CaseAsync("late_cancel_and_lost_batch", "An entry cancelled after its push is Landed, and a batch that was not published gives a mission its commit back", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                MergeQueueRepoSet repos = MergeQueueRepoSet.Create();
+                MergeQueueService queue = CreateQueue(testDb.Driver);
+                Mission mission = await CreateMissionAsync(testDb.Driver, repos).ConfigureAwait(false);
+                MergeEntry entry = await EnqueueAsync(queue, testDb.Driver, repos, "feature/late", mission.Id, null).ConfigureAwait(false);
+                mission.CommitHash = "batch";
+                await testDb.Driver.Missions.UpdateAsync(mission).ConfigureAwait(false);
+                await queue.RestoreCommitAsync(entry, "own", "batch", default).ConfigureAwait(false);
+                AssertEqual("own", (await testDb.Driver.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!.CommitHash);
+
+                entry = (await testDb.Driver.MergeEntries.ReadAsync(entry.Id).ConfigureAwait(false))!;
+                await queue.CancelAsync(entry.Id).ConfigureAwait(false);
+                await queue.CompleteLandedEntryAsync(entry, default).ConfigureAwait(false);
+                AssertEqual(MergeStatusEnum.Landed, (await testDb.Driver.MergeEntries.ReadAsync(entry.Id).ConfigureAwait(false))!.Status, "its work is in the target branch");
+                AssertEqual(MissionStatusEnum.Complete, (await testDb.Driver.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!.Status);
+            }));
+
             cases.Add(CaseAsync("child_entry_waits_for_parent_landing", "A hierarchy child's entry stays queued until its parent lands (section 7.4)", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))

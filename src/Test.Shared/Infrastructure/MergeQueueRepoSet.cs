@@ -76,6 +76,23 @@ namespace Test.Shared.Infrastructure
         }
 
         /// <summary>
+        /// Create a branch from main that adds so many files that git lists them in more text than a pipe holds.
+        /// </summary>
+        /// <param name="branch">Branch name.</param>
+        /// <param name="files">Number of files.</param>
+        public void PushWideBranch(string branch, int files)
+        {
+            Git(Work, "fetch", "-q", "origin");
+            Git(Work, "checkout", "-q", "-B", branch, "origin/main");
+            Directory.CreateDirectory(Path.Combine(Work, "wide"));
+            for (int i = 0; i < files; i++) File.WriteAllText(Path.Combine(Work, "wide", "file_" + new string('a', 90) + i + ".txt"), "x\n");
+            Git(Work, "add", "wide");
+            Git(Work, "commit", "-q", "-m", "Add many files");
+            Git(Work, "push", "-q", VesselRepo, branch + ":refs/heads/" + branch);
+            Git(Work, "checkout", "-q", "--detach", "origin/main");
+        }
+
+        /// <summary>
         /// Add one more commit writing <paramref name="file"/> on top of an existing branch in the vessel repository, as a
         /// child mission continuing that branch would.
         /// </summary>

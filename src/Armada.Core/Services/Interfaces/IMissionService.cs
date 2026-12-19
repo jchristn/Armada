@@ -394,5 +394,12 @@ namespace Armada.Core.Services.Interfaces
         /// <param name="token">Cancellation token.</param>
         /// <returns>True when it was finished; false for a mission in a dock or one that moved on.</returns>
         Task<bool> FinishWithoutLandingAsync(Mission mission, CancellationToken token = default);
+
+        /// <summary>
+        /// Run the checks of finished work again whose completion was cut off by an Admiral stop or an error.
+        /// </summary>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>How many completions were finished.</returns>
+        Task<int> ResumeInterruptedCompletionsAsync(CancellationToken token = default);
     }
 }

@@ -72,7 +72,7 @@ A mission that cannot go on without an answer ends its run and waits in one of t
 |---|---|
 | `WaitingForApproval` | A command request or a proposal |
 | `AwaitingAnswer` | The answer to a blocking escalation |
-| `AwaitingAmendment` | A changed plan or specification |
+| `AwaitingAmendment` | The answer to a blocking finding that the mission's builder raised about the plan of its slice |
 
 It holds no captain, so other work runs. Its changes are on the mission branch. The answer returns it to `Pending` with a note
 for the next run. Neither the wait nor an Admiral restart spends a recovery allowance ([RECOVERY.md](RECOVERY.md)). Cancelling

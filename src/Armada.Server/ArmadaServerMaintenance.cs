@@ -46,6 +46,7 @@ namespace Armada.Server
         private readonly string _Header = "[ArmadaServerMaintenance] ";
         private readonly ArmadaServer _Server;
         private readonly ArmadaServerComponents _Components;
+        private Task _MergeQueuePass = Task.CompletedTask;
 
         #endregion
 
@@ -264,9 +265,9 @@ namespace Armada.Server
                     await _Components.Admiral.HealthCheckAsync(token).ConfigureAwait(false);
                     await _Components.DeploymentService.MonitorRolloutWindowsAsync(token).ConfigureAwait(false);
 
-                    // Drive the merge queue so auto-enqueued entries land without a manual trigger.
-                    try { await _Components.MergeQueue.ProcessQueueAsync(token).ConfigureAwait(false); }
-                    catch (Exception mqEx) { _Components.Logging.Warn(_Header + "merge queue processing error: " + mqEx.Message); }
+                    // Drive the merge queue so auto-enqueued entries land without a manual trigger. A pass builds and tests, so
+                    // it runs beside the loop: the dispatch and the recoveries of the next cycles do not wait for it.
+                    if (_MergeQueuePass.IsCompleted) _MergeQueuePass = Task.Run(() => ProcessMergeQueueAsync(token), CancellationToken.None);
 
                     // Harbor metrics: links closed past the reconnect grace become disconnects; idle minute samples are written.
                     try { await _Components.HarborMetricsRecorder.SweepAsync(token).ConfigureAwait(false); }
@@ -408,6 +409,25 @@ namespace Armada.Server
                 ErrorCode = "unsupported_method",
                 Message = "Tunnel method " + envelope.Method + " is not supported. Use generic dashboard relay methods instead."
             };
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private async Task ProcessMergeQueueAsync(CancellationToken token)
+        {
+            try
+            {
+                await _Components.MergeQueue.ProcessQueueAsync(token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+            }
+            catch (Exception ex)
+            {
+                _Components.Logging.Warn(_Header + "merge queue processing error: " + ex.Message);
+            }
         }
 
         #endregion

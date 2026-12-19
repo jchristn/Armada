@@ -1,0 +1,216 @@
+namespace Test.Shared.Suites.Services
+{
+    using System;
+    using System.Collections.Generic;
+    using System.IO;
+    using System.Threading.Tasks;
+    using Armada.Core.Database;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+    using Armada.Core.Services;
+    using Armada.Core.Services.Hosting;
+    using Armada.Core.Settings;
+    using SyslogLogging;
+    using Test.Shared.Infrastructure;
+    using Test.Shared.Infrastructure.CrashPoints;
+    using Touchstone.Core;
+    using static Test.Shared.Infrastructure.Asserts;
+
+    /// <summary>
+    /// An Admiral that stops between a finished run and the end of its checks never lets the work pass without them.
+    /// </summary>
+    public sealed class InterruptedCompletionSuite : IArmadaTestSuite
+    {
+        private const string SuiteId = "Services.InterruptedCompletion";
+
+        /// <summary>
+        /// Build the suite descriptor.
+        /// </summary>
+        /// <returns>The suite descriptor.</returns>
+        public TestSuiteDescriptor Build()
+        {
+            return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Interrupted completions", cases: new List<TestCaseDescriptor>
+            {
+                Case("rejected_work_does_not_land", "The work of a Judge that rejected it is not landed after a restart cut its completion off", RejectedAsync),
+                Case("passed_work_lands", "The work of a Judge that passed it lands after that restart", PassedAsync),
+                Case("review_gate_holds", "A stage that a person reviews waits for the person after that restart, and is not handed on", ReviewGateAsync),
+                Case("gives_up", "Checks that are cut off again and again fail the mission instead of landing it", GivesUpAsync),
+                Case("approved_judge_is_handed_on", "A stage that a person approved over its verdict is handed on when the Admiral stopped before the handoff", ApprovedAsync),
+                Case("frozen_merge_queue_landing", "A merge queue landing that a freeze holds stays WorkProduced", FrozenAsync)
+            });
+        }
+
+        private static async Task RejectedAsync()
+        {
+            using Rig rig = await Rig.CreateAsync("Judge", "[ARMADA:VERDICT] FAIL\n\n## Affected Case\nsrc/a.cs:12 accepts empty input.");
+            await rig.CrashAsync();
+            await rig.HealthAsync();
+            AssertEqual(0, rig.Landed.Count, "nothing landed");
+            MissionStatusEnum status = (await rig.ReadAsync(rig.Stage)).Status;
+            AssertTrue(status == MissionStatusEnum.Failed || status == MissionStatusEnum.Pending, "its verdict was read: " + status);
+        }
+
+        private static async Task PassedAsync()
+        {
+            using Rig rig = await Rig.CreateAsync("Worker", "Done.");
+            await rig.CrashAsync();
+            await rig.HealthAsync();
+            AssertEqual(1, rig.Landed.Count, "it landed once");
+            AssertFalse(await rig.IsOpenAsync(), "its checks are over");
+        }
+
+        private static async Task ReviewGateAsync()
+        {
+            using Rig rig = await Rig.CreateAsync("Worker", "Done.", requiresReview: true, followed: true);
+            await rig.CrashAsync();
+            await rig.HealthAsync();
+            AssertEqual(MissionStatusEnum.Review, (await rig.ReadAsync(rig.Stage)).Status);
+            AssertNull((await rig.ReadAsync(rig.Next!)).BranchName, "the next stage has no branch yet");
+        }
+
+        private static async Task GivesUpAsync()
+        {
+            using Rig rig = await Rig.CreateAsync("Worker", "Done.");
+            await rig.CrashAsync();
+            for (int i = 0; i < InterruptedCompletions.MaxResumptions; i++)
+            {
+                rig.BreakDiff = true;
+                await rig.Missions.ResumeInterruptedCompletionsAsync();
+                AssertTrue(await rig.IsOpenAsync());
+            }
+
+            await rig.Missions.ResumeInterruptedCompletionsAsync();
+            Mission stage = await rig.ReadAsync(rig.Stage);
+            AssertEqual(MissionStatusEnum.Failed, stage.Status);
+            AssertContains("cut off 4 times", stage.FailureReason ?? "");
+            AssertEqual(0, rig.Landed.Count);
+        }
+
+        private static async Task ApprovedAsync()
+        {
+            using Rig rig = await Rig.CreateAsync("Judge", "[ARMADA:VERDICT] FAIL\n\n## Affected Case\nsrc/a.cs:12 accepts empty input.", requiresReview: true, followed: true);
+            await rig.Missions.HandleCompletionAsync(rig.Captain, rig.Stage.Id);
+            AssertEqual(MissionStatusEnum.Review, (await rig.ReadAsync(rig.Stage)).Status);
+            AssertEqual(CrashRunOutcomeEnum.Crashed, await CrashRun.RunAsync(CrashPointNames.HandoffPlanned, () => rig.Missions.ApproveReviewAsync(rig.Stage.Id, "usr_a")));
+            rig.Restart();
+            await rig.HealthAsync();
+            AssertEqual(rig.Stage.BranchName, (await rig.ReadAsync(rig.Next!)).BranchName, "the person decided, so the next stage gets the work");
+        }
+
+        private static async Task FrozenAsync()
+        {
+            using Rig rig = await Rig.CreateAsync("Worker", "Done.", mode: LandingModeEnum.MergeQueue);
+            rig.HoldLanding = true;
+            await rig.Missions.HandleCompletionAsync(rig.Captain, rig.Stage.Id);
+            AssertEqual(1, rig.Landed.Count, "the landing was asked for");
+            AssertEqual(MissionStatusEnum.WorkProduced, (await rig.ReadAsync(rig.Stage)).Status, "and waits for the release");
+        }
+
+        private static TestCaseDescriptor Case(string caseId, string displayName, Func<Task> body)
+        {
+            return new TestCaseDescriptor(suiteId: SuiteId, caseId: caseId, displayName: displayName, executeAsync: _ => body(), tags: new List<string> { TestTags.Reliability });
+        }
+
+        private sealed class Rig : IDisposable
+        {
+            private readonly LoggingModule _Logging = new LoggingModule();
+            private TestDatabase _Test = null!;
+            private ArmadaSettings _Settings = null!;
+            private AdmiralService _Admiral = null!;
+
+            internal DatabaseDriver Db => _Test.Driver;
+
+            internal MissionService Missions { get; private set; } = null!;
+
+            internal Captain Captain { get; private set; } = null!;
+
+            internal Mission Stage { get; private set; } = null!;
+
+            internal Mission? Next { get; private set; } = null;
+
+            internal List<string> Landed { get; } = new List<string>();
+
+            internal bool HoldLanding { get; set; } = false;
+
+            internal bool BreakDiff { get; set; } = false;
+
+            internal static async Task<Rig> CreateAsync(string employee, string output, bool requiresReview = false, bool followed = false, LandingModeEnum mode = LandingModeEnum.MergeAndPush)
+            {
+                Rig rig = new Rig { _Test = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false) };
+                rig._Logging.Settings.EnableConsole = false;
+                rig._Settings = new ArmadaSettings
+                {
+                    DocksDirectory = TestTemp.NewDirectory("cut_docks"), ReposDirectory = TestTemp.NewDirectory("cut_repos"), LogDirectory = TestTemp.NewDirectory("cut_logs"), LandingMode = mode
+                };
+                rig.Restart();
+                DatabaseDriver db = rig.Db;
+                Vessel vessel = await db.Vessels.CreateAsync(new Vessel("cut-vessel", "https://github.com/test/repo.git") { DefaultBranch = "main" }).ConfigureAwait(false);
+                rig.Captain = await CaptainAssignmentFixture.CreateAsync(db, new Captain("cut") { State = CaptainStateEnum.Working }).ConfigureAwait(false);
+                Voyage voyage = await db.Voyages.CreateAsync(new Voyage("cut") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
+                Mission stage = await db.Missions.CreateAsync(new Mission("Stage", "Do it")
+                {
+                    VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = employee, Status = MissionStatusEnum.InProgress, CaptainId = rig.Captain.Id, BranchName = "armada/cut",
+                    RequiresReview = requiresReview, AgentOutput = output, DiffSnapshot = "diff --git a/a.cs b/a.cs\n+x"
+                }).ConfigureAwait(false);
+                Dock dock = new Dock(vessel.Id) { CaptainId = rig.Captain.Id, BranchName = stage.BranchName, Active = true, WorktreePath = Path.Combine(rig._Settings.DocksDirectory, vessel.Name, stage.Id) };
+                Directory.CreateDirectory(dock.WorktreePath);
+                stage.DockId = (await db.Docks.CreateAsync(dock).ConfigureAwait(false)).Id;
+                await db.Missions.UpdateAsync(stage).ConfigureAwait(false);
+                rig.Stage = stage;
+                rig.Captain.Assignment = stage;
+                await CaptainAssignmentFixture.UpdateAsync(db, rig.Captain).ConfigureAwait(false);
+                if (followed) rig.Next = await db.Missions.CreateAsync(new Mission("Next", "Go on") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", DependsOnMissionId = stage.Id }).ConfigureAwait(false);
+                return rig;
+            }
+
+            internal void Restart()
+            {
+                StubGitService git = new StubGitService { HeadCommitResult = "6666666666666666666666666666666666666666" };
+                DockService docks = new DockService(_Logging, Db, _Settings, git);
+                CaptainService captains = new CaptainService(_Logging, Db, _Settings, git, docks);
+                Missions = new MissionService(_Logging, Db, _Settings, docks, captains, git: git);
+                Missions.OnMissionComplete = async (mission, dock) =>
+                {
+                    Landed.Add(mission.Id);
+                    if (HoldLanding) await new RecoveryStateStore(Db).SaveAsync(LandingHolds.StateKind, mission.Id, new LandingHold { FreezeId = "frz_a" }, DateTime.UtcNow.AddDays(1)).ConfigureAwait(false);
+                    else await Missions.Transitions.TryTransitionAsync((await Db.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!, new[] { MissionStatusEnum.WorkProduced }, MissionStatusEnum.Complete, null).ConfigureAwait(false);
+                };
+                Missions.OnGetMissionOutput = id => BreakDiff ? throw new InvalidOperationException("cut off") : null!;
+                TestLandingHost landing = new TestLandingHost { ResumeLanding = (id, token) => { Landed.Add(id); return Task.FromResult(true); } };
+                _Admiral = new AdmiralService(_Logging, Db, _Settings, captains, Missions, new VoyageService(_Logging, Db), docks, hosts: new AdmiralHosts { Landing = landing });
+            }
+
+            internal async Task CrashAsync()
+            {
+                AssertEqual(CrashRunOutcomeEnum.Crashed, await CrashRun.RunAsync(CrashPointNames.CompletionRecorded, () => Missions.HandleCompletionAsync(Captain, Stage.Id)).ConfigureAwait(false));
+                AssertEqual(MissionStatusEnum.WorkProduced, (await ReadAsync(Stage).ConfigureAwait(false)).Status);
+                await Db.Events.CreateAsync(StageCheckEvents.Build(Stage, Captain, new StageCheckResult { Status = StageCheckStatusEnum.Passed, CheckedUtc = DateTime.UtcNow })).ConfigureAwait(false);
+                Restart();
+            }
+
+            // The recoveries of one health pass, when the mission has rested for ten minutes.
+            internal async Task HealthAsync()
+            {
+                await _Admiral.Recovery.FlagMissingLandingHandoffsAsync(DateTime.UtcNow.AddMinutes(10), default).ConfigureAwait(false);
+                await Missions.RecoverDanglingHandoffsAsync().ConfigureAwait(false);
+                await Missions.ResumeInterruptedCompletionsAsync().ConfigureAwait(false);
+                await Missions.RecoverDanglingHandoffsAsync().ConfigureAwait(false);
+            }
+
+            internal async Task<Mission> ReadAsync(Mission mission)
+            {
+                return (await Db.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!;
+            }
+
+            internal async Task<bool> IsOpenAsync()
+            {
+                return await Db.RecoveryState.ReadAsync(RecoveryStateKinds.Completion, Stage.Id).ConfigureAwait(false) != null;
+            }
+
+            public void Dispose()
+            {
+                _Test.Dispose();
+            }
+        }
+    }
+}
