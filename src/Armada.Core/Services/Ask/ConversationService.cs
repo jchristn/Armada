@@ -852,7 +852,11 @@ namespace Armada.Core.Services.Ask
             work.EntityId = link.EntityId;
             work.Title = link.EntityType + " " + link.EntityId;
             work.LastChangeUtc = DateTime.UtcNow;
-            return await _Database.TrackedWork.CreateOrGetAsync(work, token).ConfigureAwait(false);
+            work = await _Database.TrackedWork.CreateOrGetAsync(work, token).ConfigureAwait(false);
+            if (!link.Reopens || work.State == TrackedWorkStateEnum.Active) return work;
+            work.State = TrackedWorkStateEnum.Active;
+            work.CompletedUtc = null;
+            return await _Database.TrackedWork.UpdateAsync(work, token).ConfigureAwait(false);
         }
 
         /// <summary>

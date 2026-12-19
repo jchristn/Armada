@@ -200,7 +200,8 @@ namespace Test.Shared.Suites.Services
                 await restarted.WaitForMilestonesAsync(work.Id).ConfigureAwait(false);
                 await restarted.SweepAsync().ConfigureAwait(false);
                 await restarted.WaitForMilestonesAsync(work.Id).ConfigureAwait(false);
-                AssertFalse(await db.EmployeeInbox.TryCreateAsync(new EmployeeInboxItem { TenantId = Constants.DefaultTenantId, Kind = InboxItemKindEnum.CompletionNotice, DedupeKey = "work-ended:" + work.Id }).ConfigureAwait(false), "the notice is there, once");
+                EnumerationResult<EmployeeInboxItem> notices = await db.EmployeeInbox.EnumerateForEmployeeAsync("emp_planner", new EmployeeInboxCriteria(), new EnumerationQuery()).ConfigureAwait(false);
+                AssertEqual(1, notices.Objects.Count(n => n.TrackedWorkId == work.Id), "the notice is there, once");
                 AssertEqual(0, (await db.EmployeeInbox.EnumeratePendingConversationsAsync(10).ConfigureAwait(false)).Count, "and starts no turn");
             }));
 
@@ -256,6 +257,35 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("The health evaluation finished.", update.ContentText);
                 AssertEqual(ConversationMessageRoleEnum.Assistant, update.Role);
                 AssertEqual(captain.Id, update.CaptainId);
+            }));
+
+            cases.Add(CaseAsync("merge_is_followed", "A merge asked for after the mission ended is followed, and its landing is reported like the first end", async () =>
+            {
+                using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
+                h.Settings.Executives.NarrateMilestones = false;
+                DatabaseDriver db = h.Db.Driver;
+                Employee lead = await db.Employees.CreateAsync(new Employee { TenantId = Constants.DefaultTenantId, UserId = "usr_merge", Name = "Lead", HasOffice = true, Duties = new List<DutyEnum> { DutyEnum.Manage } }).ConfigureAwait(false);
+                Conversation thread = await h.Threads.CreateConversationAsync(AskTestHarness.User("usr_merge"), new ConversationCreateRequest { EmployeeId = lead.Id }).ConfigureAwait(false);
+                Mission mission = await db.Missions.CreateAsync(new Mission("Server") { TenantId = Constants.DefaultTenantId, Status = MissionStatusEnum.WorkProduced, BranchName = "armada/server" }).ConfigureAwait(false);
+                TrackedWork work = await h.Threads.TrackWorkAsync(thread, AskWorkLinker.Resolve("create_mission", "{}", "{\"Id\":\"" + mission.Id + "\"}").Single()).ConfigureAwait(false);
+                await h.Tracker.OnWorkLinkedAsync(work).ConfigureAwait(false);
+                await h.Tracker.WaitForMilestonesAsync(thread.Id).ConfigureAwait(false);
+                AssertEqual(TrackedWorkStateEnum.Succeeded, (await db.TrackedWork.ReadAsync(Constants.DefaultTenantId, work.Id).ConfigureAwait(false))!.State, "produced, nothing landing");
+
+                MergeEntry entry = await db.MergeEntries.CreateAsync(new MergeEntry { TenantId = Constants.DefaultTenantId, MissionId = mission.Id, BranchName = "armada/server", TargetBranch = "main", Status = MergeStatusEnum.Queued }).ConfigureAwait(false);
+                AskWorkLink merge = AskWorkLinker.Resolve("enqueue_merge", "{\"missionId\":\"" + mission.Id + "\"}", "{\"id\":\"" + entry.Id + "\",\"missionId\":\"" + mission.Id + "\"}").Single();
+                work = await h.Threads.TrackWorkAsync(thread, merge).ConfigureAwait(false);
+                await h.Tracker.OnWorkLinkedAsync(work).ConfigureAwait(false);
+                AssertEqual(TrackedWorkStateEnum.Active, (await db.TrackedWork.ReadAsync(Constants.DefaultTenantId, work.Id).ConfigureAwait(false))!.State, "followed again");
+
+                entry.Status = MergeStatusEnum.Landed;
+                await db.MergeEntries.UpdateAsync(entry).ConfigureAwait(false);
+                mission.Status = MissionStatusEnum.Complete;
+                await db.Missions.UpdateAsync(mission).ConfigureAwait(false);
+                await h.Tracker.RefreshAsync(work).ConfigureAwait(false);
+                await h.Tracker.WaitForMilestonesAsync(thread.Id).ConfigureAwait(false);
+                EnumerationResult<EmployeeInboxItem> notices = await db.EmployeeInbox.EnumerateForEmployeeAsync(lead.Id, new EmployeeInboxCriteria(), new EnumerationQuery()).ConfigureAwait(false);
+                AssertEqual(2, notices.Objects.Count(n => n.TrackedWorkId == work.Id), "both ends are reported");
             }));
 
             cases.Add(CaseAsync("voyage_follows_landing", "A voyage marked Complete is followed until its missions settle; produced work counts as done", async () =>

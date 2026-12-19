@@ -84,6 +84,15 @@ namespace Test.Shared.Suites.Services
                 await h.FinishAsync(p, MissionStatusEnum.WorkProduced);
                 AssertTrue((await h.Db.Docks.ReadAsync(parentDockId).ConfigureAwait(false))!.Active, "the finished parent keeps its dock");
 
+                InterruptedCompletions completions = new InterruptedCompletions(h.Missions, h.Missions.Context);
+                await completions.BeginAsync(p.Id, 0, token).ConfigureAwait(false);
+                AssertFalse(await h.Missions.TryAssignAsync(await h.ReadAsync(child), h.Vessel), "the child waits while the parent's checks run");
+                AssertTrue((await h.Db.Docks.ReadAsync(parentDockId).ConfigureAwait(false))!.Active, "and the checks keep their worktree");
+                int wakes = 0;
+                h.Missions.DispatchRequested = () => wakes++;
+                await completions.EndAsync(p.Id).ConfigureAwait(false);
+                AssertEqual(1, wakes, "the end of the checks asks for a dispatch");
+
                 AssertTrue(await h.Missions.TryAssignAsync(await h.ReadAsync(child), h.Vessel), "the child starts");
                 Mission running = await h.ReadAsync(child);
                 AssertEqual(MissionBranchStrategyEnum.ContinueParent, running.BranchStrategy);
