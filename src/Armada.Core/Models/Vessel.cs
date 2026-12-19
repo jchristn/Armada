@@ -350,6 +350,22 @@ namespace Armada.Core.Models
         public bool RequireMergeQueueForReleaseBranches { get; set; } = false;
 
         /// <summary>
+        /// Who publishes the releases of this vessel: the agent with a granted key, or a workflow of the repository (AG-8.20).
+        /// </summary>
+        public ReleasePublisherEnum ReleasePublisher { get; set; } = ReleasePublisherEnum.Agent;
+
+        /// <summary>
+        /// File name of the workflow that publishes, such as release.yml, or null. Needed for WorkflowDispatch, and used to
+        /// find the run for WorkflowOnTag.
+        /// </summary>
+        public string? ReleaseWorkflow { get; set; } = null;
+
+        /// <summary>
+        /// The tags of releases, such as v*, or null for v*. The remote's protection of them is read before a release (AG-8.19).
+        /// </summary>
+        public string? ReleaseTagPattern { get; set; } = null;
+
+        /// <summary>
         /// Default pipeline to use for dispatches to this vessel.
         /// Vessel setting overrides fleet setting. Null uses WorkerOnly pipeline.
         /// </summary>

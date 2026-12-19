@@ -100,6 +100,11 @@ namespace Armada.Core.Models
         public string? VoyageId { get; set; } = null;
 
         /// <summary>
+        /// The lineage its voyage runs in, or null when the voyage opens its own. Set for the updates of a propagation (AG-8.16).
+        /// </summary>
+        public string? LineageId { get; set; } = null;
+
+        /// <summary>
         /// Timestamp in UTC when the target started, or null.
         /// </summary>
         public DateTime? StartedUtc { get; set; } = null;
