@@ -5915,8 +5915,7 @@ here.
   Evidence: `Upgrade.AtScale`, from v1.7.0 and from `325f9caaf`. SQLite, 257,000 rows: 4 to 6 seconds with its
   backup; PostgreSQL, 237,000 rows: 16 to 17 seconds without one. Stopped at every migration and every drop, and
   killed three times, the next start finishes with every drop made or none. The restored 1.x backup and the repeated
-  restarts ran on SQLite only. Not run on Windows. A command rule that names a removed tool is listed beforehand; a
-  Deny rule of a renamed tool is to be carried over, which is a follow-up. Joined run of 2026-12-19 in the plan's
+  restarts ran on SQLite only. Not run on Windows. A command rule that names a removed tool is listed beforehand; the upgrade carries a Deny rule of a renamed tool to every tool that can do the act, which can deny more than before, and never rewrites an Allow rule. Joined run of 2026-12-19 in the plan's
   log.
 - [x] **AG-11.9** Removals and old clients. Every entry of `docs/api-surface-1.0.json` is in the 2.0 file or in
   `RetiredSurface.cs` with its replacement and its line in `docs/UPGRADING.md`. Nothing on the removal list still
@@ -6564,3 +6563,4 @@ Build, test and measurement results go here, newest last, with the item they bel
 | 2026-12-19 | AG-14.1, the mobile sentence of AG-11.9 | The 2.0 mobile app keeps its essentials on a 1.x Admiral | jest 1175, dashboard library and catalog tests 892, `Docs.` and the text catalog 25 of 25 |
 | 2026-12-19 | AG-9.23, 9.27, part of 9.28 | The passes of Insights | 120 of 120, vitest 917, jest 226, VS Code 349, no warnings |
 | 2026-12-19 | AG-11.8, 11.9 | The upgrade at scale, interrupted and from an old backup; removals and old clients | 64 of 64, no warnings; upgrade from v1.7.0 on the merged tree 21 of 21 on each provider; from `325f9caaf` on the branch before the merge |
+| 2026-12-19 | AG-11.8 | Deny rules of renamed tools are carried over by the upgrade | 92 of 92; upgrade from v1.7.0 22 of 22 on each provider; no warnings |

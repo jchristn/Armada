@@ -257,7 +257,7 @@ All notable changes to Armada are documented in this file.
 - Every table of Insights exports as CSV and as JSON on every client, and counts are not compared with a range that was only
   partly counted.
 - `armada doctor --upgrade-check` lists everything the upgrade will carry, rename or drop, and the command rules that name a tool
-  2.0 does not have. `docs/UPGRADING.md` lists every removed name with its replacement. A 1.x Harbor is told to install 2.0.
+  2.0 does not have. The upgrade carries a Deny rule to the tool's new name and leaves Allow rules to a person. `docs/UPGRADING.md` lists every removed name with its replacement. A 1.x Harbor is told to install 2.0.
 - **Track record of reviewers.** A battery of planted defects measures how many a reviewer finds and how many clean changes it
   stops, with counts and a range. A minimum for reviewers can be set by tier and is empty until a person fills it.
 - A voyage shows which tiers did the work, and cancelling names the missions that go on.
