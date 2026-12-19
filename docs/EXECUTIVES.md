@@ -59,6 +59,22 @@ The captain must run on a runtime that can hold a tool call for approval: Claude
 OpenCode, pi or an API endpoint. Antigravity and Custom captains cannot, so a conversation that names one is refused with a
 message that says so. `armada doctor` warns, under **Executive Captains**, about an executive that has no captain it can use.
 
+A turn runs for the person who writes, so it may use a captain that belongs to nobody, to that person, or to the executive's
+owner. The built-in Ask Armada has no owner: a member without a captain of their own gets no answer from it while every
+captain belongs to somebody else. An administrator changes that with an executive that the administrator owns: its members are
+answered by the owner's captains (see [Owners and members](#owners-and-members)).
+
+The conversation says this before a message is sent (`GET /api/v1/executives/{id}/readiness`):
+
+| State | What the person reads |
+|---|---|
+| `NoCaptain` | Nobody can answer, and who can change it. An administrator gets a link to Captains |
+| `SignedOut` | The login of the captain is signed out or turned off, and who can sign it in |
+| `Paused` | The captain is paused, and until when. The message is answered after that |
+| `Busy` | Every captain is at work. The message waits for the first free one |
+
+A message may be sent in every state. It waits, and nothing is lost.
+
 ### Commands in the message box
 
 The dashboard, the mobile app and the TUI share one set of commands, opened by typing `/`:

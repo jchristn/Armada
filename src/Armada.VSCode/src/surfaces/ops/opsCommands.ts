@@ -45,6 +45,7 @@ import { FormField, showForm } from './formPanel';
 import { openArmadaDocument } from './opsDocuments';
 import { OpsStore } from './opsStore';
 import { OpsNode } from './opsTrees';
+import { bringBack } from './inboxAside';
 import { answerOption } from './inboxOptions';
 import { inboxDetail, inboxTitle } from './inboxWords';
 
@@ -226,6 +227,9 @@ export function registerOpsCommands(deps: OpsCommandDeps): vscode.Disposable[] {
   });
 
   // Needs You
+  register('armada.inbox.aside', async () => {
+    if (await bringBack()) void store.refresh('inbox');
+  });
   register('armada.inbox.review', async (arg) => {
     const item = inboxItemFrom(arg);
     if (!item) return;

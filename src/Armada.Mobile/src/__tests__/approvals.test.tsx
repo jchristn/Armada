@@ -223,6 +223,17 @@ describe('approvals center', () => {
     await waitFor(() => expect(screen.getByText('You are all caught up.')).toBeTruthy());
   });
 
+  it('lists what was put aside and brings it back', async () => {
+    api.getInbox.mockResolvedValue([]);
+    api.getSnoozedInbox.mockResolvedValueOnce([{ ...LANDING_ITEM, id: 'msn_2' }]);
+    await renderApprovals();
+    await act(async () => { await fireEvent.press(await screen.findByText('Put aside (1)')); });
+    expect(screen.getByText(/Landing failed: Fix login/)).toBeTruthy();
+    await act(async () => { await fireEvent.press(screen.getByTestId('bring-back-msn_2')); });
+    expect(api.snoozeInboxItem).toHaveBeenCalledWith('msn_2', 0);
+    await waitFor(() => expect(screen.queryByTestId('inbox-aside')).toBeNull());
+  });
+
   it('offers every option an item declares: a closed pull request also cancels its mission, after a question', async () => {
     api.getInbox.mockResolvedValue([{ ...LANDING_ITEM, id: 'msn_2', entityName: 'Fix login', options: ['retry_landing', 'cancel'] }]);
     api.answerInboxItem.mockResolvedValue({} as never);

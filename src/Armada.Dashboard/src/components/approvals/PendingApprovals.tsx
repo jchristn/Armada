@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { InboxItem } from 'armada-ai-client/types/models';
+import type { InboxItem, Proposal } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { inboxItemTitle } from '../../lib/deploymentApprovalLabel';
 import { CLI_PERMISSION_KIND, INBOX_KINDS, inboxItemKey } from '../../lib/inboxKinds';
@@ -15,11 +15,11 @@ export function isCardItem(item: InboxItem): boolean {
 }
 
 /** The card that answers one request in place. */
-export function RequestCard({ item, onChanged }: { item: InboxItem; onChanged: () => void }) {
+export function RequestCard({ item, onChanged }: { item: InboxItem; onChanged: (decided?: Proposal | null) => void }) {
   const { t } = useLocale();
-  if (item.kind === CLI_PERMISSION_KIND && item.cliPermission) return <CommandApproval request={item.cliPermission} showThread onDecided={onChanged} onSnoozed={onChanged} />;
-  if (item.kind === INBOX_KINDS.releaseApproval) return <ReleaseApprovalCard approvalId={item.entityId!} vesselName={item.entityName} showRelease onAnswered={onChanged} onSnoozed={onChanged} />;
-  return <ProposalApproval proposalId={item.entityId!} title={inboxItemTitle(t, item)} showThread onDecided={onChanged} onSnoozed={onChanged} />;
+  if (item.kind === CLI_PERMISSION_KIND && item.cliPermission) return <CommandApproval request={item.cliPermission} showThread onDecided={() => onChanged()} onSnoozed={() => onChanged()} />;
+  if (item.kind === INBOX_KINDS.releaseApproval) return <ReleaseApprovalCard approvalId={item.entityId!} vesselName={item.entityName} showRelease onAnswered={() => onChanged()} onSnoozed={() => onChanged()} />;
+  return <ProposalApproval proposalId={item.entityId!} title={inboxItemTitle(t, item)} showThread onDecided={onChanged} onSnoozed={() => onChanged()} />;
 }
 
 /** The open requests of employees, one card each. Each proposal card reads its own request, so a long list opens in steps. */

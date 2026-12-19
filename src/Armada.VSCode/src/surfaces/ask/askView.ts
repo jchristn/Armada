@@ -19,6 +19,7 @@ import {
   enumerateExecutives,
   getConversationActions,
   getExecutive,
+  getExecutiveReadiness,
   getTrackedWork,
   listCaptains,
   listHarbors,
@@ -37,12 +38,13 @@ import { ConversationReducerAction, conversationReducer, ConversationState, init
 import { parseAskEvent } from '@dashboard/lib/askEvents';
 import { loadAskThreadView, withToolCalls } from '@dashboard/lib/askPaging';
 import { parseCliPermissionEvent } from '@dashboard/lib/cliPermissions';
-import type { ConversationMessage, ConversationAction, Conversation, Captain, CliPermissionPolicy, Employee, Harbor, WebSocketMessage } from 'armada-ai-client/types/models';
+import type { ConversationMessage, ConversationAction, Conversation, Captain, CliPermissionPolicy, Employee, Harbor, TurnReadiness, WebSocketMessage } from 'armada-ai-client/types/models';
 import { ConnectionManager } from '../../connection/connectionManager';
 import { discoverHarbor } from '../../connection/endpoints';
 import { describeError } from '../../transport/errors';
 import { ArmadaEventBus } from '../../transport/eventBus';
 import { activeLocale, t, tf } from '../../i18n';
+import { READINESS_POLL_MS, readinessNote, type ReadinessNote } from '@dashboard/lib/turnReadiness';
 import { formatAge } from '../../util/format';
 import { nativeCommandForRoute } from '../blackbox/entryView';
 import { escapeHtml } from '../ops/detailHtml';
@@ -94,6 +96,13 @@ export interface AskViewDeps {
   globalState: vscode.Memento;
 }
 
+/** One read of whether the executive can answer. */
+interface ReadinessRead {
+  key: string;
+  asked: number;
+  found: TurnReadiness | null;
+}
+
 /** The chat with an executive. */
 export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Disposable {
   private readonly _Deps: AskViewDeps;
@@ -115,6 +124,7 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
   private _RenderTimer: ReturnType<typeof setTimeout> | undefined;
   private _Loaded = false;
   private _Executive: Employee | null = null;
+  private _Readiness: ReadinessRead | null = null;
   private _Prefill: string | undefined;
 
   /**
@@ -622,14 +632,38 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
     const speaker = executive?.name ?? 'Armada';
     const context = { speaker, userId, employeeName: (id: string | null | undefined) => (id && id === executive?.id ? executive.name : null) };
     const guest = !!(thread?.userId && userId && thread.userId !== userId);
+    const note = this.readiness(speaker);
     const chat = {
       executive: executive ? { name: executive.name, label: tf('Executive: {{name}}. Change executive', { name: executiveText(executive) }), frozen: executiveFrozen(executive) } : null,
       guest: guest ? tf('{{name}} shared this conversation with you. You can both write in it, and only {{name}} can change it.', { name: thread?.userName || thread?.userId || '' }) : null,
+      note: this._State.waitDetail ? null : note?.text ?? null,
       words: chatWords(speaker),
       locale: activeLocale(),
     };
-    const message = { type: 'state', view: buildChatView(this._State, this._Deps.connection.connected, this._Error, context), controls: { ...controls, ...chat } };
+    const message = { type: 'state', view: buildChatView(note && this._State.waitDetail ? { ...this._State, waitDetail: note.text } : this._State, this._Deps.connection.connected, this._Error, context), controls: { ...controls, ...chat } };
     for (const host of this._Hosts) void host.postMessage(message);
+  }
+
+  /** Why nobody can answer the next message, or not yet. Asked when the conversation changes, and again while nobody can. */
+  private readiness(speaker: string): ReadinessNote | null {
+    const thread = this._State.thread;
+    const employeeId = thread?.employeeId ?? this._Executive?.id;
+    if (!employeeId || !this._Deps.connection.connected) return null;
+    const captainId = thread ? thread.captainId : this.draftCaptainId();
+    const key = [employeeId, captainId ?? '', this._State.waitDetail ?? ''].join(' ');
+    const last = this._Readiness;
+    const waiting = !!last?.found && last.found.state !== 'Ready';
+    if (last?.key !== key || (waiting && Date.now() - last.asked > READINESS_POLL_MS)) {
+      const asked: ReadinessRead = { key, asked: Date.now(), found: last?.key === key ? last.found : null };
+      this._Readiness = asked;
+      getExecutiveReadiness(employeeId, captainId).then((found) => {
+        asked.found = found;
+        if (this._Readiness !== asked) return;
+        this.render();
+        if (found && found.state !== 'Ready') setTimeout(() => this.render(), READINESS_POLL_MS + 1000);
+      }, () => undefined);
+    }
+    return readinessNote((text, params) => (params ? tf(text, params) : t(text)), this._Readiness?.found, speaker, (utc) => new Date(utc).toLocaleString(activeLocale()));
   }
 
   private draftCaptainId(): string | undefined {
@@ -884,6 +918,7 @@ textarea { resize: none; border: none; background: transparent; color: var(--vsc
 <div class="error" id="error" role="alert" hidden></div>
 <footer>
   <div class="readonly" id="guest" hidden></div>
+  <div class="readonly" id="readiness" role="status" hidden></div>
   <div class="composer" id="composer">
     <textarea id="input" rows="1" data-w-label="message" data-w-placeholder="placeholder"></textarea>
     <div class="row"><span class="hint" id="hint" data-w="hint"></span><span><button class="btn secondary" id="stop" data-w="stop" hidden></button> <button class="btn" id="send" data-w="send"></button></span></div>
@@ -1038,6 +1073,8 @@ function renderControls(c) {
   $('desk').hidden = !c.executive;
   $('guest').hidden = !c.guest;
   $('guest').textContent = c.guest || '';
+  if ($('readiness').textContent !== (c.note || '')) $('readiness').textContent = c.note || '';
+  $('readiness').hidden = !c.note;
   for (const group of document.querySelectorAll('.controls')) group.hidden = !!c.guest;
   const options = '<option value="">' + esc(w('noCaptain')) + '</option>' + c.captains.map((x) => '<option value="' + esc(x.id) + '">' + esc(x.label) + '</option>').join('');
   if (options !== captainOptions) { $('captain').innerHTML = options; captainOptions = options; }

@@ -5853,6 +5853,7 @@ conversation turns fail the same way: the reason becomes the turn's error messag
 | POST | `/api/v1/executives/preview` | `ExecutiveCreateRequest`, the name may be missing | `200` `ExecutivePreview`. Writes nothing |
 | POST | `/api/v1/executives` | `ExecutiveCreateRequest` | `201` `Employee`. The executive and its authority are stored together or not at all |
 | GET | `/api/v1/executives/{id}` | | `200` `Employee`; `404` for an employee without an office |
+| GET | `/api/v1/executives/{id}/readiness?captainId=` | | `200` `TurnReadiness`: whether a captain can answer the caller now (`Ready`, `Busy`, `Paused`, `SignedOut`, `NoCaptain`), which captain holds it, until when, and who can change it. Read it before sending; a message is accepted in every state |
 | PUT | `/api/v1/executives/{id}` | `EmployeeUpdateRequest` | `200` `Employee`, by the rules of `PUT /api/v1/employees/{id}`. `OwnerUserId` names the person it answers to; only a signed-in person may change it or `ParentEmployeeId` |
 | DELETE | `/api/v1/executives/{id}?successorId=` | | `200` `Employee` (retired). Its conversations stay and take no more messages. The built-in executive cannot be retired |
 | POST | `/api/v1/executives/{id}/members/enumerate` | `EnumerationQuery` | `200` `EnumerationResult<OfficeMember>`, oldest first |
@@ -14438,7 +14439,7 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 
 <!-- BEGIN GENERATED: routes (scripts/common/generate-api-surface.sh) -->
 
-863 routes.
+864 routes.
 
 | Method | Route | What it does | Body | Auth |
 |---|---|---|---|---|
@@ -14728,6 +14729,7 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 | POST | `/api/v1/executives/{id}/members/enumerate` | Enumerate the members of an office | `EnumerationQuery` | Authenticated |
 | DELETE | `/api/v1/executives/{id}/members/{userId}` | Remove a member from an office |  | Authenticated |
 | PUT | `/api/v1/executives/{id}/members/{userId}` | Add or change a member of an office | `OfficeMemberRequest` | Authenticated |
+| GET | `/api/v1/executives/{id}/readiness` | Read whether an employee can answer now |  | Authenticated |
 | GET | `/api/v1/failure-cause-rules` | List failure-cause rules |  | Authenticated |
 | POST | `/api/v1/failure-cause-rules` | Create a failure-cause rule | `FailureCauseRule` | Authenticated |
 | POST | `/api/v1/failure-cause-rules/enumerate` | Enumerate failure-cause rules | `EnumerationQuery` | Authenticated |

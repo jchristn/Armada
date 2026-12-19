@@ -3801,6 +3801,14 @@
     },
     {
       "kind": "api",
+      "key": "getExecutiveReadiness",
+      "status": "implemented",
+      "surface": "view:armadaAsk",
+      "milestone": "AG-11.11",
+      "notes": "Executives: why nobody can answer"
+    },
+    {
+      "kind": "api",
       "key": "getFailureCauseRule",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4602,9 +4610,9 @@
     {
       "kind": "api",
       "key": "getSnoozedInbox",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.inbox.aside",
+      "milestone": "AG-11.11",
       "notes": "Needs-you inbox"
     },
     {

@@ -1709,6 +1709,8 @@ if TYPE_CHECKING:
     from .trigger_write_request import TriggerWriteRequest
     from .trigger_write_result import TriggerWriteResult
     from .turn_cancel_result import TurnCancelResult
+    from .turn_readiness import TurnReadiness
+    from .turn_readiness_enum import TurnReadinessEnum
     from .unit_test_scope_enum import UnitTestScopeEnum
     from .upgrade_count import UpgradeCount
     from .upgrade_finding import UpgradeFinding
@@ -3581,6 +3583,8 @@ _MODULES = {
     "TriggerWriteRequest": ".trigger_write_request",
     "TriggerWriteResult": ".trigger_write_result",
     "TurnCancelResult": ".turn_cancel_result",
+    "TurnReadiness": ".turn_readiness",
+    "TurnReadinessEnum": ".turn_readiness_enum",
     "UnitTestScopeEnum": ".unit_test_scope_enum",
     "UpgradeCount": ".upgrade_count",
     "UpgradeFinding": ".upgrade_finding",
@@ -5454,6 +5458,8 @@ __all__ = (
     "TriggerWriteRequest",
     "TriggerWriteResult",
     "TurnCancelResult",
+    "TurnReadiness",
+    "TurnReadinessEnum",
     "UnitTestScopeEnum",
     "UpgradeCount",
     "UpgradeFinding",

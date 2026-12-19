@@ -301,6 +301,56 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(vera.Id, h.Runner.Calls[1].EmployeeId);
             }));
 
+            cases.Add(CaseAsync("readiness_before_sending", "A person learns before sending whether a captain can answer, until when not, and who can change it", async () =>
+            {
+                using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
+                DatabaseDriver db = h.Db.Driver;
+                foreach (Captain each in await db.Captains.EnumerateAsync(Constants.DefaultTenantId).ConfigureAwait(false))
+                {
+                    each.Active = false;
+                    await db.Captains.UpdateAsync(each, updateActive: true).ConfigureAwait(false);
+                }
+
+                UserMaster admin = await db.Users.CreateAsync(new UserMaster(Constants.DefaultTenantId, "dana@example.com", "x") { FirstName = "Dana", LastName = "Reyes", IsTenantAdmin = true }).ConfigureAwait(false);
+                UserMaster member = await db.Users.CreateAsync(new UserMaster(Constants.DefaultTenantId, "ben@example.com", "x")).ConfigureAwait(false);
+                AuthContext ben = AskTestHarness.User(member.Id, false);
+                Employee armada = new Employee("Shared", EmployeeSeedService.ExecutiveTemplateName) { TenantId = Constants.DefaultTenantId };
+                armada = await db.Employees.CreateAsync(armada, new EmployeeRevision(armada, EmployeeRevisionOriginEnum.Person), null).ConfigureAwait(false);
+                TurnReadinessReader reader = new TurnReadinessReader(db, h.Settings, () => new DatabaseRuntimeLoginRoutingFacts(db));
+
+                Captain captain = new Captain("dana-mac") { TenantId = Constants.DefaultTenantId, UserId = admin.Id };
+                captain = await db.Captains.CreateAsync(captain).ConfigureAwait(false);
+                AssertEqual(TurnReadinessEnum.Ready, (await reader.ReadAsync(AskTestHarness.User(admin.Id), armada, null).ConfigureAwait(false)).State, "its owner is answered");
+                TurnReadiness none = await reader.ReadAsync(ben, armada, null).ConfigureAwait(false);
+                AssertEqual(TurnReadinessEnum.NoCaptain, none.State, "another person's captain does not answer a member");
+                AssertFalse(none.CanChange);
+                AssertTrue(none.People.Contains("Dana Reyes"), "and the member reads whom to ask");
+
+                armada = new Employee("Danas", EmployeeSeedService.ExecutiveTemplateName) { TenantId = Constants.DefaultTenantId, OwnerUserId = admin.Id };
+                armada = await db.Employees.CreateAsync(armada, new EmployeeRevision(armada, EmployeeRevisionOriginEnum.Person), null).ConfigureAwait(false);
+                AssertEqual(TurnReadinessEnum.Ready, (await reader.ReadAsync(ben, armada, null).ConfigureAwait(false)).State, "the captain of the executive's owner does");
+
+                DateTime until = DateTime.UtcNow.AddHours(3);
+                captain.QuarantineUntilUtc = until;
+                await db.Captains.UpdateAsync(captain).ConfigureAwait(false);
+                TurnReadiness paused = await reader.ReadAsync(ben, armada, null).ConfigureAwait(false);
+                AssertEqual(TurnReadinessEnum.Paused, paused.State);
+                AssertTrue(paused.UntilUtc.HasValue && Math.Abs((paused.UntilUtc.Value - until).TotalMinutes) < 1, "until when");
+
+                RuntimeLogin login = await db.RuntimeLogins.CreateAsync(new RuntimeLogin { TenantId = Constants.DefaultTenantId, Name = "work", Runtime = captain.Runtime, Status = RuntimeLoginStatusEnum.SignedOut }).ConfigureAwait(false);
+                captain.QuarantineUntilUtc = null;
+                captain.LoginId = login.Id;
+                await db.Captains.UpdateAsync(captain).ConfigureAwait(false);
+                TurnReadiness signedOut = await reader.ReadAsync(AskTestHarness.User(admin.Id), armada, null).ConfigureAwait(false);
+                AssertEqual(TurnReadinessEnum.SignedOut, signedOut.State);
+                AssertEqual("dana-mac", signedOut.CaptainName);
+                AssertTrue(signedOut.CanChange);
+
+                Captain free = new Captain("spare") { TenantId = Constants.DefaultTenantId, UserId = admin.Id };
+                await db.Captains.CreateAsync(free).ConfigureAwait(false);
+                AssertEqual(TurnReadinessEnum.Ready, (await reader.ReadAsync(ben, armada, null).ConfigureAwait(false)).State, "one captain that can answer is enough");
+            }));
+
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Office queue", cases: cases);
         }
 

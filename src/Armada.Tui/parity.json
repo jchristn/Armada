@@ -3959,6 +3959,14 @@
     },
     {
       "kind": "api",
+      "key": "getExecutiveReadiness",
+      "status": "implemented",
+      "tui": "ArmadaClient.Executives.GetReadinessAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "getFailureCauseRule",
       "status": "implemented",
       "tui": "ArmadaClient.StageOutcomes.GetFailureCauseRuleAsync",
@@ -4761,7 +4769,7 @@
       "kind": "api",
       "key": "getSnoozedInbox",
       "status": "implemented",
-      "tui": "ArmadaClient.GetSnoozedInboxAsync",
+      "tui": "ArmadaClient.Inbox.GetSnoozedAsync",
       "workstream": "W0.2",
       "notes": "Needs-you inbox"
     },

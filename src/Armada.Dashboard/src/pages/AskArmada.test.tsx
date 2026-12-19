@@ -41,6 +41,7 @@ vi.mock('armada-ai-client', async (importOriginal) => {
     getConversationActions: vi.fn(),
     getCaptainTools: vi.fn(),
     listCaptains: vi.fn(),
+    getExecutiveReadiness: vi.fn(async () => null),
     listVessels: vi.fn(),
     listPipelines: vi.fn(),
     enumerateFleetActions: vi.fn(),
@@ -164,6 +165,7 @@ beforeEach(() => {
   localStorage.clear();
   handlers.clear();
   vi.clearAllMocks();
+  vi.mocked(api.getExecutiveReadiness).mockResolvedValue(null as never);
   vi.mocked(api.listCaptains).mockResolvedValue(page([{ id: 'cpt_1', name: 'Ada', runtime: 'ClaudeCode', model: 'opus' } as never]));
   vi.mocked(api.getCaptainTools).mockResolvedValue({ runtime: 'ClaudeCode', armadaToolCount: 10 } as never);
   vi.mocked(api.getConversationActions).mockResolvedValue([]);
@@ -771,6 +773,17 @@ describe('AskArmada commands', () => {
     type(screen.getByRole('combobox', { name: 'Message' }) as HTMLTextAreaElement, 'How is it going?');
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     await waitFor(() => expect(api.createConversation).toHaveBeenCalledWith({ employeeId: 'emp_1', captainId: null }));
+  });
+
+  it('says before sending that nobody can answer: an administrator is led to Captains, a member reads whom to ask', async () => {
+    vi.mocked(api.getExecutiveReadiness).mockResolvedValue({ state: 'NoCaptain', canChange: true } as never);
+    const first = renderAt('/executives/emp_1');
+    expect(await screen.findByRole('link', { name: 'Add a captain' })).toHaveAttribute('href', '/captains');
+    first.unmount();
+    vi.mocked(api.getExecutiveReadiness).mockResolvedValue({ state: 'SignedOut', captainName: 'Ada', canChange: false, people: ['Dana Reyes'] } as never);
+    renderAt('/executives/emp_1');
+    expect(await screen.findByText(/the login of Ada is signed out or turned off\. A message waits until this changes\. Ask: Dana Reyes\./)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Open Logins' })).toBeNull();
   });
 
   it('a conversation another person shared: each message names its writer, and the guest writes but cannot change it', async () => {

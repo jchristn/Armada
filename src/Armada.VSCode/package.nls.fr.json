@@ -108,6 +108,7 @@
   "command.armada.inbox.deny": "Refuser...",
   "command.armada.inbox.allow": "Approuver et autoriser désormais...",
   "command.armada.inbox.snooze": "Reporter...",
+  "command.armada.inbox.aside": "Afficher les éléments mis de côté...",
   "command.armada.tab.open": "Ouvrir une vue dans un onglet de l'éditeur...",
   "command.armada.tab.refresh": "Actualiser l'onglet de la vue",
   "command.armada.tab.armadaNeedsYou": "Ouvrir dans un onglet de l'éditeur",

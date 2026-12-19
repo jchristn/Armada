@@ -108,6 +108,7 @@
   "command.armada.inbox.deny": "拒絕...",
   "command.armada.inbox.allow": "核准並從現在起允許...",
   "command.armada.inbox.snooze": "稍後處理...",
+  "command.armada.inbox.aside": "顯示已擱置的項目...",
   "command.armada.tab.open": "在編輯器分頁中開啟檢視...",
   "command.armada.tab.refresh": "重新整理檢視分頁",
   "command.armada.tab.armadaNeedsYou": "在編輯器分頁中開啟",

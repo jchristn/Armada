@@ -5,6 +5,8 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Conversation, TrackedWork, CaptainToolAccessResult } from 'armada-ai-client/types/models';
 import { jobTitle } from '@dashboard/lib/employees';
+import { readinessNote } from '@dashboard/lib/turnReadiness';
+import { useTurnReadiness } from '@dashboard/lib/useTurnReadiness';
 import { askCaptainAccess, instructionsDocUrl } from '@dashboard/lib/askCaptain';
 import { randomGreeting } from '@dashboard/lib/askGreetings';
 import { workRoute } from '@dashboard/lib/askWork';
@@ -57,7 +59,7 @@ const HIGHLIGHT_MS = 2000;
  * work they start with live cards and milestone messages, all from owner-scoped `ask.*` socket events.
  */
 export function AskScreen({ routeConversationId, routeExecutiveId = null, prefill = null }: { routeConversationId: string | null; routeExecutiveId?: string | null; prefill?: string | null }) {
-  const { t } = useLocale();
+  const { t, formatDateTime } = useLocale();
   const { colors } = useTheme();
   // Sidebar navigation (no header bell) vs. list and conversation side by side (pane width).
   const { isTablet, split, contentWidth } = useLayout();
@@ -173,7 +175,8 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
     composerRef.current?.reset({ text: seenPrefill, focus: true });
   }, [conversationId, routeConversationId, seenPrefill]);
 
-  const { mcpMissing, ungated, noCaptain } = askCaptainAccess(activeCaptainId, tools);
+  const { mcpMissing, ungated } = askCaptainAccess(activeCaptainId, tools);
+  const readiness = readinessNote(t, useTurnReadiness(thread?.employeeId ?? executive?.id, activeCaptainId, conv.waitDetail), executive?.name, formatDateTime);
   // The captain cannot change mid-turn, so the dropdown closes when a turn starts.
   const captainMenuShown = captainMenuOpen && !conv.turnActive;
 
@@ -328,9 +331,9 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
       {thread?.cliPermission?.fallbackReason ? (
         <Banner tone="info" title={fallbackReasonText(t, thread.cliPermission.fallbackReason) ?? ''} testID="ask-cli-fallback-note" />
       ) : null}
-      {noCaptain && captainsLoaded && captains.length === 0 ? (
-        <Pressable accessibilityRole="link" onPress={() => router.push('/captains' as Href)} testID="ask-no-captains">
-          <Banner tone="info" title={t('You have no captain of your own. If the executive has none to use either, nobody answers. Quick actions still work.')} message={t('Add a captain')} />
+      {readiness && !conv.waitDetail ? (
+        <Pressable accessibilityRole={readiness.fix ? 'link' : 'text'} disabled={!readiness.fix} onPress={() => { if (readiness.fix) router.push(readiness.fix.to as Href); }} testID="ask-readiness">
+          <Banner tone={readiness.stuck ? 'warning' : 'info'} title={readiness.text} message={readiness.fix?.label} />
         </Pressable>
       ) : null}
       {mcpMissing ? (
@@ -362,7 +365,7 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
           streaming={conv.streaming}
           turnActive={conv.turnActive}
           queuedMessageIds={conv.queuedMessageIds}
-          waitDetail={conv.waitDetail}
+          waitDetail={readiness && conv.waitDetail ? readiness.text : conv.waitDetail}
           waitingText={conversation.waitingText}
           captainName={activeCaptain?.name ?? null}
           captainNames={captainNames}

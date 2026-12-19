@@ -108,6 +108,7 @@
   "command.armada.inbox.deny": "拒绝...",
   "command.armada.inbox.allow": "批准并从现在起允许...",
   "command.armada.inbox.snooze": "稍后处理...",
+  "command.armada.inbox.aside": "显示已搁置的项目...",
   "command.armada.tab.open": "在编辑器标签页中打开视图...",
   "command.armada.tab.refresh": "刷新视图标签页",
   "command.armada.tab.armadaNeedsYou": "在编辑器标签页中打开",

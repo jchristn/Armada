@@ -108,6 +108,7 @@
   "command.armada.inbox.deny": "Denegar...",
   "command.armada.inbox.allow": "Aprobar y permitir a partir de ahora...",
   "command.armada.inbox.snooze": "Posponer...",
+  "command.armada.inbox.aside": "Mostrar lo apartado...",
   "command.armada.tab.open": "Abrir una vista en una pestaña del editor...",
   "command.armada.tab.refresh": "Actualizar la pestaña de la vista",
   "command.armada.tab.armadaNeedsYou": "Abrir en una pestaña del editor",

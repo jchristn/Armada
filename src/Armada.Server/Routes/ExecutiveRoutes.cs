@@ -22,6 +22,7 @@ namespace Armada.Server.Routes
         private readonly EmployeeService _Employees;
         private readonly OfficeService _Offices;
         private readonly ExecutiveCreationService _Creation;
+        private readonly TurnReadinessReader _Readiness;
         private readonly JsonSerializerOptions _JsonOptions;
 
         /// <summary>
@@ -30,13 +31,15 @@ namespace Armada.Server.Routes
         /// <param name="employees">Employee service.</param>
         /// <param name="offices">Office service.</param>
         /// <param name="creation">Creates and previews executives.</param>
+        /// <param name="readiness">Says whether an employee can answer the caller now.</param>
         /// <param name="jsonOptions">Request body serializer options.</param>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        public ExecutiveRoutes(EmployeeService employees, OfficeService offices, ExecutiveCreationService creation, JsonSerializerOptions jsonOptions)
+        public ExecutiveRoutes(EmployeeService employees, OfficeService offices, ExecutiveCreationService creation, TurnReadinessReader readiness, JsonSerializerOptions jsonOptions)
         {
             _Employees = employees ?? throw new ArgumentNullException(nameof(employees));
             _Offices = offices ?? throw new ArgumentNullException(nameof(offices));
             _Creation = creation ?? throw new ArgumentNullException(nameof(creation));
+            _Readiness = readiness ?? throw new ArgumentNullException(nameof(readiness));
             _JsonOptions = jsonOptions ?? throw new ArgumentNullException(nameof(jsonOptions));
         }
 
@@ -93,6 +96,15 @@ namespace Armada.Server.Routes
                 api => EmployeeRoutes.Errors(Id(api.WithTag(_Tag).WithSummary("Get an executive")
                 .WithDescription("Returns one executive the caller may talk to, or any of the tenant for an admin. OwnerUserId is the person it answers to. The built-in executive has none until an admin names one: until then everyone in the tenant may talk to it, and its notices go to the tenant admins.")))
                 .WithResponse(200, OpenApiJson.For<Employee>("Executive")));
+
+            app.Get("/api/v1/executives/{id}/readiness", req => EmployeeRoutes.HandleAsync(req, authenticate, authz, async ctx =>
+            {
+                Employee employee = await _Offices.ReadConversableAsync(ctx, RouteParameters.Get(req, "id"), req.Http.Token).ConfigureAwait(false) ?? throw new KeyNotFoundException("Employee not found.");
+                return await _Readiness.ReadAsync(ctx, employee, QueryValueReader.Read(req.Query, "captainId"), req.Http.Token).ConfigureAwait(false);
+            }), api => EmployeeRoutes.Errors(Id(api.WithTag(_Tag).WithSummary("Read whether an employee can answer now")
+                .WithDescription("Says before a message is sent whether a captain can answer the caller. State is Ready, Busy (every captain that may answer is at its limit; a message is answered when one is free), Paused (held until UntilUtc), SignedOut (the login of its captains is signed out or turned off) or NoCaptain (no captain may answer this person). For the last two a message waits until somebody acts: CanChange says that the caller can, People names the administrators who can. Works for every employee the caller may talk to.")
+                .WithParameter(OpenApiParameterMetadata.Query("captainId", "The captain a conversation names; any captain the employee may use otherwise", false))))
+                .WithResponse(200, OpenApiJson.For<TurnReadiness>("The readiness")));
 
             app.Put("/api/v1/executives/{id}", req => EmployeeRoutes.HandleAsync(req, authenticate, authz, async ctx =>
             {

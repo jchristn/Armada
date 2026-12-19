@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { conversationPath, executivePath, EXECUTIVES_PATH, readAskPrefill, type AskNavigationState } from '../lib/askNavigation';
 import {
   ApiError,
@@ -51,6 +51,8 @@ import { runLocalCommand, type AskCommandOutcome, type AskLocalCommand } from '.
 import { isWorkActive, workRoute } from '../lib/askWork';
 import { useFocusTrap } from '../lib/useFocusTrap';
 import { ASK_LIST_DEFAULT_WIDTH, ASK_LIST_MAX_WIDTH, ASK_LIST_MIN_WIDTH, useAskListResize } from '../lib/askListResize';
+import { readinessNote } from '../lib/turnReadiness';
+import { useTurnReadiness } from '../lib/useTurnReadiness';
 import { askCaptainAccess, instructionsDocUrl } from '../lib/askCaptain';
 import { fallbackReasonText, isPendingRequest, parseCliPermissionEvent } from '../lib/cliPermissions';
 import { conversationCaptain } from '../lib/firstAnswer';
@@ -121,7 +123,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
   const params = useParams();
   const routeConversationId = params.conversationId ?? null;
   const navigate = useNavigate();
-  const { t } = useLocale();
+  const { t, formatDateTime } = useLocale();
   const { subscribe, reconnectCount } = useWebSocket();
   const { user, isAdmin, isTenantAdmin } = useAuth();
   const { pushToast } = useNotifications();
@@ -821,6 +823,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
 
   // Whether the captain proposes actions as approval cards, runs Armada tools ungated, or is not connected (lib/askCaptain).
   const { mcpMissing, ungated } = askCaptainAccess(activeCaptainId, tools);
+  const readiness = readinessNote(t, useTurnReadiness(thread?.employeeId ?? executiveId, activeCaptainId, conv.waitDetail), executiveName, formatDateTime);
   const blackBoxActions: AskBlackBoxActionsValue = {
     propose: proposeBlackBoxAction,
     ask: (prompt: string) => { if (!convRef.current.turnActive) void send(prompt); },
@@ -973,7 +976,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
             streaming={conv.streaming}
             turnActive={conv.turnActive}
             queuedMessageIds={conv.queuedMessageIds}
-            waitDetail={conv.waitDetail}
+            waitDetail={readiness && conv.waitDetail ? readiness.text : conv.waitDetail}
             waitingText={waitingText}
             captainName={activeCaptain?.name ?? null}
             speakerName={executiveName}
@@ -991,6 +994,12 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
         )}
 
         {guest && !convError && <p className="ask-mcp-note" role="note">{t('{{name}} shared this conversation with you. You can both write in it, and only {{name}} can change it.', { name: thread?.userName || thread?.userId })}</p>}
+        {readiness && !convError && !conv.waitDetail && (
+          <div className={`alert ${readiness.stuck ? 'alert-warning' : 'alert-info'} ask-readiness`} role="status">
+            {readiness.text}{' '}
+            {readiness.fix && <Link to={readiness.fix.to}>{readiness.fix.label}</Link>}
+          </div>
+        )}
         <AskComposer
           guest={guest}
           ref={composerRef}

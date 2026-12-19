@@ -108,6 +108,7 @@
   "command.armada.inbox.deny": "拒否...",
   "command.armada.inbox.allow": "承認して今後も許可...",
   "command.armada.inbox.snooze": "スヌーズ...",
+  "command.armada.inbox.aside": "後回しにした項目を表示...",
   "command.armada.tab.open": "ビューをエディタータブで開く...",
   "command.armada.tab.refresh": "ビュータブを更新",
   "command.armada.tab.armadaNeedsYou": "エディタータブで開く",

@@ -1686,7 +1686,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-709 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+710 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -2122,6 +2122,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 |---|---|---|---|---|
 | `list_executives` | `POST /api/v1/executives/enumerate` |  | `EmployeeEnumerateRequest` | Authenticated |
 | `get_executive` | `GET /api/v1/executives/{id}` | `id` |  | Authenticated |
+| `get_executive_readiness` | `GET /api/v1/executives/{id}/readiness` | `id` |  | Authenticated |
 | `list_executive_templates` | `GET /api/v1/executives/templates` |  |  | Authenticated |
 | `preview_executive` | `POST /api/v1/executives/preview` |  | `ExecutiveCreateRequest` | Authenticated |
 | `create_executive` | `POST /api/v1/executives` |  | `ExecutiveCreateRequest` | Authenticated |

@@ -80,7 +80,7 @@ namespace Test.Shared.Infrastructure.OpenApi
             Step("POST", "cli-permissions/rules", "{\"Scope\":\"Global\",\"Pattern\":\"Bash(ls)\",\"Action\":\"Allow\"}", "rules"),
             Step("PUT", "cli-permissions/rules/{id}", "{\"Scope\":\"Global\",\"Pattern\":\"Bash(ls -l)\",\"Action\":\"Allow\"}"),
 
-            Step("POST", "employees", "{\"Name\":\"Tour Employee\",\"Duties\":[\"Build\"]}", "employees"),
+            Step("POST", "employees", "{\"Name\":\"Tour Employee\",\"Duties\":[\"Build\",\"Manage\"]}", "employees"),
             Step("PUT", "employees/{id}/cli-permission-policy", "{\"Policy\":\"Refuse\"}"),
             Step("PUT", "employees/{id}", "{\"Description\":\"two\",\"Reason\":\"tour\"}", "by-name", "Name"),
             Step("GET", "employees/{id}", null, "tree"),

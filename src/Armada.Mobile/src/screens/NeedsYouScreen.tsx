@@ -7,6 +7,7 @@ import type { InboxItem, WebSocketMessage } from 'armada-ai-client/types/models'
 import { CLI_PERMISSION_EVENT_PREFIX } from '@dashboard/lib/cliPermissions';
 import { sortInbox, inboxItemKey, isApprovalKind } from '@dashboard/lib/inboxKinds';
 import { useNames } from '../approvals/names';
+import { AsideSection } from '../components/approvals/AsideSection';
 import { DecisionStatus } from '../components/approvals/DecisionStatus';
 import { AttentionCard } from '../components/insights/AttentionCard';
 import { NeedsYouCard } from '../components/approvals/NeedsYouCard';
@@ -207,6 +208,8 @@ export function NeedsYouScreen({ initialShow = 'all', initialExecutiveId = null,
             );
           })}
           {rest.length > page.length ? <Button label={t('Load more')} variant="ghost" onPress={() => setVisible((n) => n + PAGE_SIZE)} testID="inbox-more" /> : null}
+
+          {loaded && !legacy ? <AsideSection /> : null}
 
           {unreadAlerts.length > 0 ? (
             <View testID="approvals-alerts">
