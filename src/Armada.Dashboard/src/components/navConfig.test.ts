@@ -67,6 +67,8 @@ describe('navConfig', () => {
       { to: '/server?tab=a2a', label: 'Outside Agents', section: 'SYSTEM' },
       { to: '/organization?tab=peers', label: 'Peers', section: 'BUILD' },
       { to: '/activity?source=tasks', label: 'Tasks', section: 'OPERATIONS' },
+      { to: '/missions?tab=feedback', label: 'Feedback', section: 'OPERATIONS' },
+      { to: '/server?tab=guards&view=limits', label: 'Guards', section: 'SYSTEM' },
       { to: '/server?tab=guards', label: 'Freezes', section: 'SYSTEM' },
       { to: '/server?tab=cli-permissions', label: 'CLI Tool Permissions', section: 'SYSTEM' },
       { to: '/organization?tab=employees', label: 'Employees', section: 'BUILD' },

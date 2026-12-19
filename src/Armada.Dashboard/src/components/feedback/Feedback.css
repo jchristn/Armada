@@ -1,0 +1,82 @@
+/* Findings, disputes and escalations: three kinds that must never be mistaken for one another. Each has its own colour, sign and shape. */
+:root, [data-theme="light"] { --kind-finding: var(--accent); --kind-dispute: #7e22ce; --kind-escalation: var(--orange); --kind-guard: var(--red); }
+[data-theme="dark"] { --kind-dispute: #c084fc; }
+
+.kind-mark { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
+.kind-mark svg { width: 1.1rem; height: 1.1rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.kind-mark.is-finding { color: var(--kind-finding); }
+.kind-mark.is-dispute { color: var(--kind-dispute); }
+.kind-mark.is-escalation { color: var(--kind-escalation); }
+.kind-mark.is-guard { color: var(--kind-guard); }
+
+.ask-confirm-card.kind-finding, .ask-confirm-card.kind-finding.is-pending { border-left: 4px solid var(--kind-finding); background: var(--bg-card); }
+.ask-confirm-card.kind-dispute, .ask-confirm-card.kind-dispute.is-pending { border-left: 4px double var(--kind-dispute); border-right: 4px double var(--kind-dispute); background: color-mix(in srgb, var(--kind-dispute) 5%, var(--bg-card)); }
+.ask-confirm-card.kind-escalation, .ask-confirm-card.kind-escalation.is-pending { border-left-width: 1px; border-top: 4px solid var(--kind-escalation); background: color-mix(in srgb, var(--kind-escalation) 6%, var(--bg-card)); }
+.ask-confirm-card.kind-guard, .ask-confirm-card.kind-guard.is-pending { border: 1px dashed var(--kind-guard); border-left: 4px solid var(--kind-guard); background: color-mix(in srgb, var(--kind-guard) 4%, var(--bg-card)); }
+
+.feedback-lead { margin: 0; font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; white-space: pre-wrap; }
+.feedback-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.feedback-text.is-code { font-family: var(--mono); font-size: 0.8rem; padding: 0.5rem 0.65rem; border: 1px solid var(--border); border-radius: 6px; background: var(--diff-bg); max-height: 18rem; overflow: auto; }
+
+.choice-list { border: none; margin: 0.25rem 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.choice-list legend { padding: 0; margin-bottom: 0.4rem; font-size: 0.85rem; font-weight: 600; }
+.choice { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.1rem 0.6rem; align-items: start; padding: 0.5rem 0.7rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); cursor: pointer; }
+.choice:hover { background: var(--bg-hover); }
+.choice:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.choice:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.choice input { width: auto; margin: 0.25rem 0 0; }
+.choice-name { font-weight: 600; overflow-wrap: anywhere; }
+.choice-name .tag { margin-left: 0.4rem; }
+.choice-help { grid-column: 2; font-size: 0.85rem; color: var(--text-dim); overflow-wrap: anywhere; }
+
+.dispute-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.dispute-side { border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); padding: 0.7rem 0.85rem; min-width: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.dispute-side h4 { margin: 0; font-size: 0.95rem; overflow-wrap: anywhere; }
+.dispute-side-role { font-size: 0.8rem; color: var(--text-dim); }
+.dispute-decision { border-top: 3px double var(--kind-dispute); padding-top: 0.6rem; display: flex; flex-direction: column; gap: 0.25rem; }
+
+.guard-counters { display: flex; flex-wrap: wrap; gap: 0.75rem; list-style: none; margin: 0 0 0.75rem; padding: 0; }
+.guard-counter { flex: 1 1 12rem; max-width: 20rem; padding: 0.6rem 0.8rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); }
+.guard-counter strong { display: block; font-size: 1.1rem; font-variant-numeric: tabular-nums; margin-bottom: 0.35rem; }
+.guard-counter .text-dim { font-size: 0.8rem; margin-top: 0.3rem; }
+.guard-counter.is-reached strong { color: var(--red); }
+.guard-meter { display: flex; align-items: center; gap: 0.5rem; min-width: 8rem; }
+.guard-meter .usage-bar { flex: 1; min-width: 3rem; }
+
+.hands-edge { fill: none; stroke-width: 2; stroke: var(--text-dim); }
+.hands-edge-work { stroke: var(--text); }
+.hands-edge-consult { stroke: var(--green); stroke-dasharray: 2 4; stroke-linecap: round; }
+.hands-edge-message { stroke: var(--text-dim); stroke-dasharray: 7 4; }
+.hands-edge-finding { stroke: var(--kind-finding); }
+.hands-edge-escalation { stroke: var(--kind-escalation); stroke-dasharray: 10 3; stroke-width: 2.5; }
+.hands-head { stroke-dasharray: none; }
+.hands-head-work { fill: var(--text); } .hands-head-consult { fill: var(--green); } .hands-head-message { fill: var(--text-dim); } .hands-head-finding { fill: var(--kind-finding); } .hands-head-escalation { fill: var(--kind-escalation); }
+.hands-count { font-size: 11px; font-weight: 700; fill: var(--text); paint-order: stroke; stroke: var(--bg-card); stroke-width: 4px; stroke-linejoin: round; text-anchor: middle; }
+.hands-hop rect { fill: var(--bg-card); stroke: var(--border); }
+.hands-hop text { font-size: 11px; font-weight: 700; fill: var(--text); text-anchor: middle; }
+.hands-hop.is-near rect { stroke: var(--yellow); stroke-width: 2; }
+.hands-hop.is-reached rect { fill: var(--tag-failed-bg); stroke: var(--red); stroke-width: 2; }
+.hands-hop.is-reached text { fill: var(--tag-failed-fg); }
+
+.message-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+.message-list .card { margin: 0; }
+.message-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; margin-bottom: 0.35rem; }
+.message-read { margin-top: 0.5rem; font-size: 0.8rem; color: var(--text-dim); }
+
+.contact-employee { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem; }
+.contact-employee > div { display: flex; align-items: center; gap: 0.75rem; flex: 1 1 18rem; padding: 0.6rem 0.8rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); }
+.contact-employee .btn { flex: none; }
+.contact-employee p { margin: 0; font-size: 0.85rem; color: var(--text-dim); }
+
+.inbox-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 0 0 0.5rem; }
+.inbox-section-head h2 { font-size: 1rem; margin: 0; }
+.inbox-group { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.6rem 0.8rem; }
+.inbox-group > summary { cursor: pointer; font-weight: 600; }
+.inbox-group[open] > summary { margin-bottom: 0.6rem; }
+.inbox-group-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem; font-size: 0.85rem; }
+.inbox-group-items { display: flex; flex-direction: column; gap: 0.5rem; }
+
+@media (max-width: 768px) {
+    .dispute-sides { grid-template-columns: minmax(0, 1fr); }
+    .guard-counter { max-width: none; }
+}

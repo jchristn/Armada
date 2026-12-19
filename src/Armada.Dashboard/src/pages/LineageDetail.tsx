@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ApiError, apiErrorMessage, closeLineage, getLineage } from 'armada-ai-client';
 import type { LineageDetail as Detail } from 'armada-ai-client/types/models';
+import LineageFeedbackSections from '../components/lineages/LineageFeedbackSections';
 import PlaceFreezeDialog from '../components/freezes/PlaceFreezeDialog';
 import EmployeeRef from '../components/employees/EmployeeRef';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
@@ -12,7 +13,8 @@ import StatusBadge from '../components/shared/StatusBadge';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
-import { FREEZES_PATH, GUARD_TEXT } from '../lib/freezes';
+import { GUARD_ACTION_TEXT, guardTripText } from '../lib/guards';
+import { FREEZES_PATH } from '../lib/freezes';
 import { lineageHref, LINEAGES_PATH, lineageSteps, ROOT_KIND_TEXT, rootHref, type LineageStep } from '../lib/lineages';
 import { useEmployeeNames } from '../lib/useEmployeeNames';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
@@ -20,7 +22,7 @@ import { useUserNames } from '../lib/useUserNames';
 
 /** One piece of work from its start to its last mission, oldest step first. */
 export default function LineageDetail() {
-  const { t, formatDateTime, formatRelativeTime } = useLocale();
+  const { t, formatDateTime, formatRelativeTime, locale } = useLocale();
   const { id = '' } = useParams();
   const { isTenantAdmin, user } = useAuth();
   const { pushToast } = useNotifications();
@@ -83,7 +85,7 @@ export default function LineageDetail() {
       return <><strong>{t('Mission')}</strong> <Link to={`/missions/${encodeURIComponent(mission.id)}`}>{mission.title || mission.id}</Link> <StatusBadge status={mission.status} />{mission.employeeId && <EmployeeRef name={employeeName(mission.employeeId) ?? mission.employeeId} id={mission.employeeId} />}</>;
     }
     if (step.kind === 'caused') return <><strong>{t('Started more work')}</strong> <Link to={lineageHref(step.lineage.id)}>{step.lineage.id}</Link> <StatusBadge status={step.lineage.state} /></>;
-    return <><strong>{t(step.event.action === 'Refuse' ? 'Refused by a limit' : 'Frozen by a limit')}</strong> <span>{t(GUARD_TEXT[step.event.guard] ?? step.event.guard)} ({step.event.used} / {step.event.limit})</span></>;
+    return <><strong>{t('Stopped by a limit')}</strong> <span>{guardTripText(t, step.event, (value) => value.toLocaleString(locale))} {t(GUARD_ACTION_TEXT[step.event.action] ?? step.event.action)}.</span></>;
   }
 
   return (
@@ -106,6 +108,7 @@ export default function LineageDetail() {
           <div><dt>{t('Records')}</dt><dd><Link to={`/activity?source=agent-acts&lineage=${encodeURIComponent(lineage.id)}`}>{t('What employees did here')}</Link></dd></div>
         </dl>
       </div>
+      <LineageFeedbackSections detail={detail} people={starters} />
       <h3>{t('Timeline')}</h3>
       <ol className="lineage-timeline">
         {lineageSteps(detail).map((step) => (

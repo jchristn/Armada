@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { apiErrorMessage, getInbox, getMissionBlackBox, getMissionBlackBoxBrief, retryMissionLanding } from 'armada-ai-client';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { apiErrorMessage, dismissInboxNotices, getInbox, getMissionBlackBox, getMissionBlackBoxBrief, retryMissionLanding } from 'armada-ai-client';
 import { copyToClipboard } from '../components/shared/CopyButton';
 import { blackBoxAskHref, blackBoxAskPrompt, blackBoxAskState, blackBoxErrorStatus } from '../lib/blackbox';
 import type { InboxItem, InboxSeverity } from 'armada-ai-client/types/models';
@@ -21,7 +21,11 @@ import PendingApprovals, { isCardItem } from '../components/approvals/PendingApp
 import CliPermissionCountdown from '../components/cliPermissions/CliPermissionCountdown';
 import EmployeeRef from '../components/employees/EmployeeRef';
 import ModelAlertActions from '../components/ModelAlertActions';
-import { APPROVAL_KINDS, INBOX_KINDS, inboxActionLabel, inboxItemKey, splitInbox } from '../lib/inboxKinds';
+import AnsweredItemNote from '../components/inbox/AnsweredItemNote';
+import FeedbackItemCard, { isFeedbackItem } from '../components/inbox/FeedbackItemCard';
+import InboxGroup from '../components/inbox/InboxGroup';
+import { FEEDBACK_EVENT_PREFIXES } from '../lib/feedback';
+import { APPROVAL_KINDS, INBOX_KINDS, inboxActionLabel, groupInbox, inboxItemKey, NOTICE_KINDS, splitInboxTiers } from '../lib/inboxKinds';
 
 
 function severityColor(severity: InboxSeverity): string {
@@ -63,10 +67,28 @@ export default function Inbox() {
   const { seconds: refreshSeconds, setSeconds: setRefreshSeconds } = useAutoRefresh('inbox', load);
 
   // A request appears or is answered elsewhere: reload so its card appears or disappears promptly.
-  useLiveRefresh([CLI_PERMISSION_EVENT_PREFIX, 'proposal.'], () => { void load(); });
+  useLiveRefresh([CLI_PERMISSION_EVENT_PREFIX, 'proposal.', 'guard.', 'freeze.', 'lineage.', ...FEEDBACK_EVENT_PREFIXES], () => { void load(); });
 
-  const { approvals, interventions } = useMemo(() => splitInbox(items), [items]);
+  const { decisions: approvals, problems: interventions, notices } = useMemo(() => splitInboxTiers(items), [items]);
   const cards = useMemo(() => approvals.filter(isCardItem), [approvals]);
+
+  // A link from a notification or another page points at one item: bring it into view once, and mark it.
+  const [params] = useSearchParams();
+  const wanted = params.get('item');
+  const wantedHere = !!wanted && items.some((item) => isWanted(item));
+  function isWanted(item: InboxItem) { return !!wanted && (item.id === wanted || item.entityId === wanted); }
+  useEffect(() => {
+    if (wantedHere) document.getElementById(`item-${wanted}`)?.scrollIntoView?.({ block: 'center' });
+  }, [wanted, wantedHere]);
+
+  async function dismiss(ids?: string[]) {
+    try {
+      await dismissInboxNotices({ ids });
+    } catch (err: unknown) {
+      setError(apiErrorMessage(err, t('The notices were not dismissed.')));
+    }
+    void load();
+  }
 
   // A failed landing (often the host blocking it: a dirty checkout, a held lock) is fixed outside Armada and then
   // retried, so the inbox offers the retry directly.
@@ -114,6 +136,7 @@ export default function Inbox() {
     return (
       <div
         key={inboxItemKey(item, i)}
+        id={isWanted(item) ? `item-${wanted}` : undefined}
         className="card clickable"
         style={{ padding: '0.75rem 1rem', borderLeft: `3px solid ${severityColor(item.severity)}`, cursor: 'pointer' }}
         onClick={() => navigate(item.href)}
@@ -192,6 +215,9 @@ export default function Inbox() {
                 {t('Open')}
               </button>
             )}
+            {NOTICE_KINDS.has(item.kind) && item.id && (
+              <button type="button" className="btn btn-sm" onClick={(e) => { e.stopPropagation(); void dismiss([item.id as string]); }} title={t('Take this notice off your list. Nothing else changes.')}>{t('Dismiss')}</button>
+            )}
             {APPROVAL_KINDS.has(item.kind) && (
               <button
                 type="button"
@@ -206,6 +232,18 @@ export default function Inbox() {
         </div>
       </div>
     );
+  }
+
+  // Several items of one kind from one piece of work stand under one line.
+  function renderList(list: InboxItem[], render: (item: InboxItem, index: number) => ReactNode, openGroups = false) {
+    return groupInbox(list).map((group, index) => (group.length === 1 ? render(group[0], index) : (
+      <InboxGroup key={group[0].groupKey} items={group} open={openGroups || group.some(isWanted)} onChanged={() => { void load(); }}>{group.map(render)}</InboxGroup>
+    )));
+  }
+
+  function renderDecision(item: InboxItem, index: number) {
+    if (isFeedbackItem(item)) return <FeedbackItemCard key={inboxItemKey(item, index)} item={item} highlighted={isWanted(item)} onChanged={() => { void load(); }} />;
+    return renderItem(item, index);
   }
 
   const counts = useMemo(() => ({
@@ -227,6 +265,8 @@ export default function Inbox() {
       />
 
       <ErrorModal error={error} onClose={() => setError('')} />
+
+      {wanted && loaded && !error && !wantedHere && <AnsweredItemNote itemId={wanted} />}
 
       <div className="playbook-overview-grid">
         <div className="card playbook-overview-card">
@@ -261,7 +301,7 @@ export default function Inbox() {
               <h2 style={{ fontSize: '1rem', margin: '0 0 0.5rem' }} title={t('Requests that cannot continue until you approve or deny them, such as review gates, deployments and captain tool permissions.')}>{t('Waiting for your approval')} ({approvals.length})</h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                 {cards.length > 0 && <PendingApprovals items={cards} onChanged={() => { void load(); }} />}
-                {approvals.filter((item) => !isCardItem(item)).map(renderItem)}
+                {renderList(approvals.filter((item) => !isCardItem(item)), renderDecision, true)}
               </div>
             </section>
           )}
@@ -269,7 +309,18 @@ export default function Inbox() {
             <section aria-label={t('Needs intervention')}>
               <h2 style={{ fontSize: '1rem', margin: '0 0 0.5rem' }} title={t('Problems Armada could not resolve on its own, such as failed missions, failed landings or merges, and stalled captains.')}>{t('Needs intervention')} ({interventions.length})</h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                {interventions.map(renderItem)}
+                {renderList(interventions, renderItem)}
+              </div>
+            </section>
+          )}
+          {notices.length > 0 && (
+            <section aria-label={t('Good to know')} style={{ marginTop: '1rem' }}>
+              <div className="inbox-section-head">
+                <h2 title={t('Nothing here needs an answer.')}>{t('Good to know')} ({notices.length})</h2>
+                <button type="button" className="btn btn-sm" onClick={() => void dismiss()} title={t('Take every notice off your list. An alert about a model is marked as ignored.')}>{t('Dismiss all')}</button>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                {notices.map(renderItem)}
               </div>
             </section>
           )}
