@@ -24,6 +24,7 @@ namespace Armada.Server
         private const int HandshakeTimeoutMs = 15000;
         private const int UnknownHandshakeTimeoutMs = 2000;
         private const int CloseTimeoutMs = 2000;
+        private const int CredentialCheckMs = 30000;
         private readonly string _Header = "[HarborLink] ";
         private readonly HarborConnectionManager _Manager;
         private readonly HarborServerSettings _Settings;
@@ -77,7 +78,9 @@ namespace Armada.Server
             // intervals), so a half-open socket stops being read and the Harbor's next dial replaces it.
             using CancellationTokenSource linkCts = CancellationTokenSource.CreateLinkedTokenSource(ctx.Token);
             using CancellationTokenSource handshakeCts = new CancellationTokenSource();
+            using CancellationTokenSource checkCts = new CancellationTokenSource();
             Task unannounced = Task.CompletedTask;
+            Task checking = Task.CompletedTask;
             Action closeLink = () =>
             {
                 try { linkCts.Cancel(); }
@@ -139,6 +142,7 @@ namespace Armada.Server
                         if (!ack.Accepted) break;
                         harborId = handshake.HarborId;
                         linkCts.CancelAfter(Timeout.Infinite);
+                        if (HasCredential(ctx)) checking = KeepCheckingAsync(ctx, session.RemoteIp, harborId, checkCts.Token, closeLink);
                         continue;
                     }
 
@@ -158,7 +162,9 @@ namespace Armada.Server
             finally
             {
                 handshakeCts.Cancel();
+                checkCts.Cancel();
                 await unannounced.ConfigureAwait(false);
+                await checking.ConfigureAwait(false);
 
                 // Pass this socket's link so a close that arrives after the Harbor already reconnected on a new socket
                 // does not tear down the new connection.
@@ -195,6 +201,31 @@ namespace Armada.Server
             }
 
             closeLink();
+        }
+
+        // A credential that was revoked, expired or disabled ends the link it opened. The Harbor dials again and is told why.
+        private async Task KeepCheckingAsync(HttpContextBase ctx, string? remoteIp, string harborId, CancellationToken token, Action closeLink)
+        {
+            while (true)
+            {
+                try
+                {
+                    await Task.Delay(CredentialCheckMs, token).ConfigureAwait(false);
+                    HarborLinkIdentity identity = await AuthorizeAsync(ctx, remoteIp, harborId).ConfigureAwait(false);
+                    if (identity.DenyReason == null) continue;
+                    _Logging.Warn(_Header + "ending the link of harbor " + harborId + ": " + identity.DenyReason);
+                    closeLink();
+                    return;
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested)
+                {
+                    return;
+                }
+                catch (Exception e)
+                {
+                    _Logging.Warn(_Header + "could not check the credential of harbor " + harborId + ": " + e.ToString());
+                }
+            }
         }
 
         // The reason goes to a Harbor as the answer to its handshake, and to anything else as the reason the socket closes.
@@ -249,7 +280,7 @@ namespace Armada.Server
                 if (_Authenticate == null) return HarborLinkIdentity.Deny("This Admiral cannot validate Harbor credentials.");
                 AuthContext auth = await _Authenticate(!String.IsNullOrWhiteSpace(authorization) ? authorization : "Bearer " + accessKey!.Trim(), null).ConfigureAwait(false);
                 if (!auth.IsAuthenticated || String.IsNullOrEmpty(auth.UserId))
-                    return HarborLinkIdentity.Deny("The Harbor credential (x-access-key) is not valid.");
+                    return HarborLinkIdentity.Deny("The Harbor credential (x-access-key) is not valid. Pair this Harbor again in its Settings, General.");
                 if (auth.CredentialKind != Armada.Core.Enums.CredentialKindEnum.Harbor)
                     return HarborLinkIdentity.Deny("The access key is not a Harbor credential. Create one with: armada token create --kind harbor --harbor " + harborId);
                 if (String.IsNullOrEmpty(harborId) || !String.Equals(auth.CredentialScope, harborId, StringComparison.Ordinal))

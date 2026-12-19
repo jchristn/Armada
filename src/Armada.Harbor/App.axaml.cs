@@ -502,7 +502,7 @@ namespace Armada.Harbor
                     _TrayIcon.Icon = TrayCountIcon.Draw(TrayIconAsset(), count) ?? _TrayIcon.Icon;
                 }
 
-                _TrayIcon.ToolTipText = "Armada Harbor - " + StatusLine + (count > 0 ? ". Needs You: " + count.ToString(System.Globalization.CultureInfo.InvariantCulture) : "") + (String.IsNullOrEmpty(warning) ? "" : ". Warning: " + warning);
+                _TrayIcon.ToolTipText = "Armada Harbor - " + StatusLine.TrimEnd('.') + (count > 0 ? ". Needs You: " + count.ToString(System.Globalization.CultureInfo.InvariantCulture) : "") + (String.IsNullOrEmpty(warning) ? "" : ". Warning: " + warning);
             }
         }
 
