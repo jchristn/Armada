@@ -40,6 +40,7 @@ namespace Test.Shared.Suites.Services
                 Case("tenant_concurrency", "Wakes that come due together start up to the tenant's limit; the rest wait claimed", TestTags.Positive, ConcurrencyAsync),
                 Case("tenants_in_turn", "A tenant with many due orders does not keep another's from the page, and an order that is awake is left out", TestTags.Positive, TenantsInTurnAsync),
                 Case("wake_attribution", "A wake says its employee's revision, the root of its tree and what fired it, and the login that ran it", TestTags.Positive, AttributionAsync),
+                Case("interrupted_dispatch_and_missed_outcome", "A dispatch the Admiral stopped in ends Failed at the next one, and an ended wake its order never heard of is applied", TestTags.Reliability, InterruptedAsync),
                 Case("wake_rate_guard", "A wake over the employee's hourly rate is Skipped and counted as a guard trip", TestTags.Negative, WakeRateAsync),
                 Case("frozen_employee_skipped", "A wake of a frozen employee is Skipped, the order waits Frozen, and comes back when the freeze is released", TestTags.Negative, FrozenAsync),
                 Case("lease_taken_over_mid_wake", "Only the lease holder runs passes; a takeover finishes a wake the first holder claimed, as its next attempt, and the first attempt can no longer write", TestTags.Positive, TakeoverAsync),
@@ -299,6 +300,29 @@ namespace Test.Shared.Suites.Services
             AssertEqual(1, ran.Count, "once, not once per missed interval");
             AssertEqual(WakeStateEnum.Running, ran[0].State);
             AssertEqual(1, rig.Turns.Filed.Count);
+        }
+
+        private static async Task InterruptedAsync(WakeRig rig)
+        {
+            StandingOrder dispatching = await rig.CreateAsync(rig.Fx.Director);
+            await rig.DueAsync(dispatching);
+            Wake cut = await rig.OpenWakeAsync(dispatching);
+            cut.InboxItemId = null;
+            cut.ClaimedBy = "admiral:gone";
+            AssertTrue(await rig.Db.Wakes.TryUpdateAsync(cut, WakeStateEnum.Running, cut.Attempt), "a dispatch another process ran");
+            await rig.Scheduler.TickAsync();
+            AssertEqual(WakeOutcomeEnum.Failed, (await rig.Db.Wakes.ReadAsync(cut.Id))!.Outcome);
+            AssertEqual(cut.Id, (await rig.ReadAsync(dispatching)).LastWakeId, "and its order goes on");
+
+            StandingOrder unheard = await rig.CreateAsync(rig.Fx.Builder);
+            await rig.DueAsync(unheard);
+            Wake ended = await rig.OpenWakeAsync(unheard);
+            ended.State = WakeStateEnum.Ended;
+            ended.Outcome = WakeOutcomeEnum.Quiet;
+            ended.EndedUtc = rig.Now;
+            AssertTrue(await rig.Db.Wakes.TryUpdateAsync(ended, WakeStateEnum.Running, ended.Attempt), "stored, and not applied to the order");
+            await rig.Scheduler.TickAsync();
+            AssertEqual(ended.Id, (await rig.ReadAsync(unheard)).LastWakeId, "the pass that found the instant used applied it");
         }
 
         private static async Task ManualWakeAsync(WakeRig rig)

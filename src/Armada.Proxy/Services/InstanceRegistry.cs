@@ -140,16 +140,20 @@ namespace Armada.Proxy.Services
         }
 
         /// <summary>
-        /// Mark an instance disconnected.
+        /// Mark an instance disconnected, unless it has connected again since: the end of an old connection says nothing about the new one.
         /// </summary>
-        public void MarkDisconnected(string instanceId, string? error = null)
+        /// <param name="instanceId">The instance.</param>
+        /// <param name="ended">The session that ended, or null for whichever is connected.</param>
+        /// <param name="error">The error to record.</param>
+        /// <returns>False when the instance is unknown or uses another session now.</returns>
+        public bool MarkDisconnected(string instanceId, RemoteInstanceSession? ended = null, string? error = null)
         {
-            if (_Records.TryGetValue(instanceId, out RemoteInstanceRecord? record))
-            {
-                RemoteInstanceSession? session = record.Session;
-                record.MarkDisconnected(_UtcNow(), error);
-                session?.FailAll(new IOException(error ?? "Instance disconnected."));
-            }
+            if (!_Records.TryGetValue(instanceId, out RemoteInstanceRecord? record)) return false;
+            RemoteInstanceSession? session = record.Session;
+            if (ended != null && session != null && !ReferenceEquals(session, ended)) return false;
+            record.MarkDisconnected(_UtcNow(), error);
+            session?.FailAll(new IOException(error ?? "Instance disconnected."));
+            return true;
         }
 
         /// <summary>

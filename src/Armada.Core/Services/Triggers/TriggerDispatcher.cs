@@ -226,7 +226,8 @@ namespace Armada.Core.Services.Triggers
             StartOutcome outcome = trigger.TargetKind == TriggerTargetKindEnum.Pipeline
                 ? await DispatchAsync(trigger, employee, fires, deliveries, lineage, token).ConfigureAwait(false)
                 : await WakeAsync(trigger, employee, fires, lineage, digest, token).ConfigureAwait(false);
-            await SettleAsync(fires, outcome.Result, outcome.Message, outcome.Kind, outcome.Id, lineage?.Id, token).ConfigureAwait(false);
+            // The work runs already: fires left waiting by a stop would start it a second time.
+            await SettleAsync(fires, outcome.Result, outcome.Message, outcome.Kind, outcome.Id, lineage?.Id, CancellationToken.None).ConfigureAwait(false);
         }
 
         private async Task<Lineage?> OpenLineageAsync(Trigger trigger, Employee employee, IEnumerable<TriggerDelivery> deliveries, string? traceParent, CancellationToken token)

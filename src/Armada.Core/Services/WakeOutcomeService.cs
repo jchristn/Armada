@@ -200,7 +200,8 @@ namespace Armada.Core.Services
             if (!await _Database.Wakes.TryUpdateAsync(wake, expected, wake.Attempt, token).ConfigureAwait(false)) return false;
             CrashPoints.Hit(CrashPointNames.WakeOutcomeStored);
             WakeTelemetry.Ended(wake);
-            StandingOrder? order = await ApplyAsync(wake, token).ConfigureAwait(false);
+            // The wake is over, so its order has to hear of it: one that does not stays due at an instant that was used.
+            StandingOrder? order = await ApplyAsync(wake, CancellationToken.None).ConfigureAwait(false);
             Changed(wake, order);
             return true;
         }
