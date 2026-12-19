@@ -35,6 +35,7 @@ _WIRE_NAMES = camel_names(
     "Workspace",
     "Key",
     "ParentKey",
+    "StartFromMissionId",
     "BranchStrategy",
     "OwnedPaths",
     "Estimate",
@@ -58,6 +59,7 @@ class MissionRequest:
         workspace (None | ScratchWorkspaceRequestInput | Unset):
         key (None | str | Unset):
         parent_key (None | str | Unset):
+        start_from_mission_id (None | str | Unset):
         branch_strategy (MissionBranchStrategyEnum | None | Unset):
         owned_paths (list[str] | None | Unset):
         estimate (None | SliceEstimateInput | Unset):
@@ -76,6 +78,7 @@ class MissionRequest:
     workspace: None | ScratchWorkspaceRequestInput | Unset = UNSET
     key: None | str | Unset = UNSET
     parent_key: None | str | Unset = UNSET
+    start_from_mission_id: None | str | Unset = UNSET
     branch_strategy: MissionBranchStrategyEnum | None | Unset = UNSET
     owned_paths: list[str] | None | Unset = UNSET
     estimate: None | SliceEstimateInput | Unset = UNSET
@@ -159,6 +162,12 @@ class MissionRequest:
         else:
             parent_key = self.parent_key
 
+        start_from_mission_id: None | str | Unset
+        if isinstance(self.start_from_mission_id, Unset):
+            start_from_mission_id = UNSET
+        else:
+            start_from_mission_id = self.start_from_mission_id
+
         branch_strategy: None | str | Unset
         if isinstance(self.branch_strategy, Unset):
             branch_strategy = UNSET
@@ -217,6 +226,8 @@ class MissionRequest:
             field_dict["Key"] = key
         if parent_key is not UNSET:
             field_dict["ParentKey"] = parent_key
+        if start_from_mission_id is not UNSET:
+            field_dict["StartFromMissionId"] = start_from_mission_id
         if branch_strategy is not UNSET:
             field_dict["BranchStrategy"] = branch_strategy
         if owned_paths is not UNSET:
@@ -367,6 +378,15 @@ class MissionRequest:
 
         parent_key = _parse_parent_key(d.pop("ParentKey", UNSET))
 
+        def _parse_start_from_mission_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        start_from_mission_id = _parse_start_from_mission_id(d.pop("StartFromMissionId", UNSET))
+
         def _parse_branch_strategy(data: object) -> MissionBranchStrategyEnum | None | Unset:
             if data is None:
                 return data
@@ -440,6 +460,7 @@ class MissionRequest:
             workspace=workspace,
             key=key,
             parent_key=parent_key,
+            start_from_mission_id=start_from_mission_id,
             branch_strategy=branch_strategy,
             owned_paths=owned_paths,
             estimate=estimate,

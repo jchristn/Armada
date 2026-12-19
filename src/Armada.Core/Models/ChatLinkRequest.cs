@@ -71,5 +71,12 @@ namespace Armada.Core.Models
         /// False turns it off.
         /// </summary>
         public bool? Enabled { get; set; } = null;
+
+        /// <summary>
+        /// Needs You link: the kinds of items that linked people may answer with a button, or null to keep them. An empty list lets
+        /// nobody answer from chat, which is also the default. What only a signed-in person may decide opens Armada in any case.
+        /// </summary>
+        [CollectionBound(InboxKindCatalog.MaxKinds, Reason = "There are fewer kinds than that")]
+        public List<string>? AnswerKinds { get; set; } = null;
     }
 }

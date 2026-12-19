@@ -3,6 +3,7 @@ namespace Armada.Core.Database
     using System;
     using System.Collections.Generic;
     using System.Data.Common;
+    using System.Globalization;
     using System.Linq;
     using System.Text.Json;
     using System.Threading;
@@ -31,9 +32,9 @@ namespace Armada.Core.Database
         {
             ArgumentNullException.ThrowIfNull(post);
             int added = 0;
-            await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) => added = await _Sql.ExecuteAsync(conn, tx, "INSERT INTO " + _Table + " (id, tenant_id, connection_id, link_id, channel_id, thread_id, source_key, text, mentions, thread_post_id, message_thread_id, employee_id, author_name, lineage_id, "
+            await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) => added = await _Sql.ExecuteAsync(conn, tx, "INSERT INTO " + _Table + " (id, tenant_id, connection_id, link_id, channel_id, thread_id, source_key, text, mentions, thread_post_id, message_thread_id, item_id, card, card_version, card_open, update_due_utc, employee_id, author_name, lineage_id, "
                         + "conversation_id, state, attempts, next_attempt_utc, provider_message_id, error_code, error, created_utc, sent_utc) "
-                        + "VALUES (@id, @tenant_id, @connection_id, @link_id, @channel_id, @thread_id, @source_key, @text, @mentions, @thread_post_id, @message_thread_id, @employee_id, @author_name, "
+                        + "VALUES (@id, @tenant_id, @connection_id, @link_id, @channel_id, @thread_id, @source_key, @text, @mentions, @thread_post_id, @message_thread_id, @item_id, @card, @card_version, @card_open, @update_due_utc, @employee_id, @author_name, "
                         + "@lineage_id, @conversation_id, @state, @attempts, @next_attempt_utc, @provider_message_id, @error_code, @error, @created_utc, "
                         + "@sent_utc) ON CONFLICT (connection_id, source_key) DO NOTHING;",
                 cmd => Bind(cmd, post), token).ConfigureAwait(false), token).ConfigureAwait(false);
@@ -206,6 +207,69 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public async Task<List<ChatPost>> EnumerateOpenCardsAsync(string linkId, string channelId, int limit, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(linkId)) throw new ArgumentNullException(nameof(linkId));
+            if (String.IsNullOrEmpty(channelId)) throw new ArgumentNullException(nameof(channelId));
+            return await _Sql.QueryAsync("SELECT * FROM " + _Table + " WHERE link_id = @link_id AND channel_id = @channel_id AND card_open = 1 ORDER BY created_utc, id" + _Sql.Page(0, limit) + ";", cmd =>
+            {
+                _Sql.Add(cmd, "@link_id", linkId);
+                _Sql.Add(cmd, "@channel_id", channelId);
+            }, FromReader, token).ConfigureAwait(false);
+        }
+
+        /// <inheritdoc />
+        public async Task<int> CountCardsAsync(string linkId, string channelId, string itemId, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(linkId)) throw new ArgumentNullException(nameof(linkId));
+            if (String.IsNullOrEmpty(channelId)) throw new ArgumentNullException(nameof(channelId));
+            if (String.IsNullOrEmpty(itemId)) throw new ArgumentNullException(nameof(itemId));
+            return (int)await _Sql.ScalarLongAsync("SELECT COUNT(*) FROM " + _Table + " WHERE link_id = @link_id AND item_id = @item_id AND channel_id = @channel_id;", cmd =>
+            {
+                _Sql.Add(cmd, "@link_id", linkId);
+                _Sql.Add(cmd, "@channel_id", channelId);
+                _Sql.Add(cmd, "@item_id", itemId);
+            }, token).ConfigureAwait(false);
+        }
+
+        /// <inheritdoc />
+        public async Task<bool> SaveCardAsync(ChatPost post, int seenVersion, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(post);
+            int changed = 0;
+            await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) => changed = await _Sql.ExecuteAsync(conn, tx, "UPDATE " + _Table + " SET text = @text, card = @card, card_version = @card_version, card_open = @card_open, "
+                + "update_due_utc = @update_due_utc WHERE id = @id AND card_open = 1 AND card_version = @seen_version;", cmd =>
+            {
+                Bind(cmd, post);
+                _Sql.Add(cmd, "@seen_version", seenVersion);
+            }, token).ConfigureAwait(false), token).ConfigureAwait(false);
+            return changed > 0;
+        }
+
+        /// <inheritdoc />
+        public async Task<List<ChatPost>> EnumerateUpdatesDueAsync(string connectionId, DateTime nowUtc, int limit, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(connectionId)) throw new ArgumentNullException(nameof(connectionId));
+            return await _Sql.QueryAsync("SELECT * FROM " + _Table + " WHERE connection_id = @connection_id AND update_due_utc <= @now AND state = 'Sent' ORDER BY update_due_utc, id" + _Sql.Page(0, limit) + ";", cmd =>
+            {
+                _Sql.Add(cmd, "@connection_id", connectionId);
+                _Sql.AddDate(cmd, "@now", nowUtc);
+            }, FromReader, token).ConfigureAwait(false);
+        }
+
+        /// <inheritdoc />
+        public async Task RecordUpdateAsync(string id, int shownVersion, DateTime? nextUtc, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(id)) throw new ArgumentNullException(nameof(id));
+            await _Sql.WriteAsync((DbConnection conn, DbTransaction tx) => _Sql.ExecuteAsync(conn, tx, "UPDATE " + _Table + " SET update_due_utc = @next WHERE id = @id AND card_version = @version;", cmd =>
+            {
+                _Sql.Add(cmd, "@id", id);
+                _Sql.Add(cmd, "@version", shownVersion);
+                _Sql.AddDate(cmd, "@next", nextUtc);
+            }, token), token).ConfigureAwait(false);
+        }
+
+        /// <inheritdoc />
         public async Task<int> DeleteFinishedBeforeAsync(DateTime beforeUtc, CancellationToken token = default)
         {
             int changed = 0;
@@ -229,6 +293,11 @@ namespace Armada.Core.Database
             _Sql.Add(cmd, "@mentions", post.Mentions.Count == 0 ? null : JsonSerializer.Serialize(post.Mentions));
             _Sql.Add(cmd, "@thread_post_id", post.ThreadPostId);
             _Sql.Add(cmd, "@message_thread_id", post.MessageThreadId);
+            _Sql.Add(cmd, "@item_id", post.ItemId);
+            _Sql.Add(cmd, "@card", post.Card == null ? null : JsonSerializer.Serialize(post.Card));
+            _Sql.Add(cmd, "@card_version", post.CardVersion);
+            _Sql.Add(cmd, "@card_open", post.CardOpen ? 1 : 0);
+            _Sql.AddDate(cmd, "@update_due_utc", post.UpdateDueUtc);
             _Sql.Add(cmd, "@employee_id", post.EmployeeId);
             _Sql.Add(cmd, "@author_name", post.AuthorName);
             _Sql.Add(cmd, "@lineage_id", post.LineageId);
@@ -241,6 +310,11 @@ namespace Armada.Core.Database
             _Sql.Add(cmd, "@error", post.Error);
             _Sql.AddDate(cmd, "@created_utc", post.CreatedUtc);
             _Sql.AddDate(cmd, "@sent_utc", post.SentUtc);
+        }
+
+        private static ChatCard? ReadCard(string? text)
+        {
+            return String.IsNullOrEmpty(text) ? null : JsonSerializer.Deserialize<ChatCard>(text);
         }
 
         private static List<ChatMention> ReadMentions(string? text)
@@ -263,6 +337,11 @@ namespace Armada.Core.Database
                 Mentions = ReadMentions(BlackBoxSqlDialect.ReadString(reader["mentions"])),
                 ThreadPostId = BlackBoxSqlDialect.ReadString(reader["thread_post_id"]),
                 MessageThreadId = BlackBoxSqlDialect.ReadString(reader["message_thread_id"]),
+                ItemId = BlackBoxSqlDialect.ReadString(reader["item_id"]),
+                Card = ReadCard(BlackBoxSqlDialect.ReadString(reader["card"])),
+                CardVersion = Convert.ToInt32(reader["card_version"], CultureInfo.InvariantCulture),
+                CardOpen = BlackBoxSqlDialect.ReadBool(reader["card_open"], false),
+                UpdateDueUtc = _Sql.ReadDate(reader["update_due_utc"]),
                 EmployeeId = BlackBoxSqlDialect.ReadString(reader["employee_id"]),
                 AuthorName = BlackBoxSqlDialect.ReadString(reader["author_name"]),
                 LineageId = BlackBoxSqlDialect.ReadString(reader["lineage_id"]),

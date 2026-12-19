@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Freeze } from 'armada-ai-client/types/models';
-import { freezeByEmployee } from './freezes';
+import { canRelease, freezeByEmployee } from './freezes';
 
 const freeze = (id: string, scope: Freeze['scope'], scopeId: string | null, state: Freeze['state'] = 'Active') => ({ id, scope, scopeId, state }) as Freeze;
 const team = [{ id: 'a', parentEmployeeId: null }, { id: 'b', parentEmployeeId: 'a' }, { id: 'c', parentEmployeeId: 'b' }, { id: 'd', parentEmployeeId: null }];
@@ -15,5 +15,16 @@ describe('freezeByEmployee', () => {
 
   it('ignores a released freeze and one on a single piece of work', () => {
     expect(held(freeze('f1', 'Employee', 'b', 'Released'), freeze('f2', 'Lineage', 'lng_1'))).toEqual({});
+  });
+});
+
+describe('canRelease', () => {
+  it('follows the answer of the server, and the rights only without one', () => {
+    const member = { isAdmin: false, isTenantAdmin: false };
+    const admin = { isAdmin: false, isTenantAdmin: true };
+    expect(canRelease({ scope: 'Employee', mayRelease: true }, member)).toBe(true);
+    expect(canRelease({ scope: 'Employee', mayRelease: false }, admin)).toBe(false);
+    expect(canRelease({ scope: 'Employee' }, member)).toBe(false);
+    expect(canRelease({ scope: 'Tenant' }, admin)).toBe(true);
   });
 });

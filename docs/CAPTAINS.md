@@ -419,7 +419,8 @@ version outside the configurable known-good list (1.5.7 and 1.5.18) launches wit
 `agy X.Y.Z has not been verified with Armada.` API-key logins skip the check. See
 [runtime-logins/CLI_VERIFICATION_1.6.0.md](runtime-logins/CLI_VERIFICATION_1.6.0.md).
 
-Usage: `agy` exposes no plan window or quota command, so Antigravity reports token totals only.
+Usage: `agy` exposes no plan window or quota command, so Antigravity reports token totals only. Armada adds up the
+usage of each model step and takes the total of the final result; a run that ended without one is marked as estimated.
 
 Guides: [INSTRUCTIONS_FOR_ANTIGRAVITY.md](INSTRUCTIONS_FOR_ANTIGRAVITY.md), [ANTIGRAVITY_AS_ORCHESTRATOR.md](ANTIGRAVITY_AS_ORCHESTRATOR.md).
 

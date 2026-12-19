@@ -308,9 +308,16 @@ were 1.6 to 1.9 s, 1.5 to 2.7 s, and 52 to 137 ms.
 Admission takes many small queries, each under a tenth of a millisecond in the database. On PostgreSQL each is also a round trip
 to the server, here into a container.
 
-An assignment now takes half the statements (see below), 41 instead of 90. Four runs each on PostgreSQL, taken in turn at loads of 8 to 36, gave
-medians of 154, 177, 221 and 588 ms before and 29, 158, 218 and 285 ms after. The runs differ more than the change does, so this shows no
-shorter wait for certain.
+An assignment now takes half the statements ([What was fixed](#what-was-fixed)), 41 instead of 90. That it waits less is not proven.
+The two builds were measured in turn on PostgreSQL, so that the load of the machine met both. Median of each run, in ms, from low to high:
+
+| Runs | Before, 90 statements | After, 41 statements | Load |
+|---|---:|---:|---:|
+| First series, 30 missions a run | 154, 177, 221, 588 | 29, 158, 218, 285 | 8 to 36 |
+| Second series, 20 missions a run | 120, 331, 411, 550 | 349, 360, 530, 755 | 11 to 108 |
+
+The first series favors the new build and the second the old one. The runs differ more than the builds do, and a quiet machine is
+needed to tell them apart.
 
 `benchmarks/run-dispatch-queries.sh` counts statements on PostgreSQL 16 while 50 missions wait for one busy captain. A pass of the
 dispatcher with the health check around it came every ten seconds and took 80 statements, none of them once per waiting mission.

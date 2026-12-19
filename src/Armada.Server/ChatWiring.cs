@@ -30,8 +30,9 @@ namespace Armada.Server
         /// </summary>
         /// <param name="components">The Admiral's components.</param>
         /// <param name="guard">Limits the posts.</param>
-        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        internal static void Apply(ArmadaServerComponents components, LoopGuard guard)
+        /// <param name="connectors">Makes the connectors, or null for the real services.</param>
+        /// <exception cref="ArgumentNullException">Thrown when the components or the guard are null.</exception>
+        internal static void Apply(ArmadaServerComponents components, LoopGuard guard, IChatConnectorFactory? connectors = null)
         {
             ArgumentNullException.ThrowIfNull(components);
             ArgumentNullException.ThrowIfNull(guard);
@@ -41,7 +42,7 @@ namespace Armada.Server
             ChatOutbox outbox = new ChatOutbox(components.Database, components.Time, components.Logging) { Freezes = components.FreezeGate, Guard = guard, Redactor = components.SecretText };
             ChatIntake intake = new ChatIntake(components.Database, people, outbox, components.Time, components.Logging) { Freezes = components.FreezeGate, Names = new ChatNames(components.Database, people, components.Time, components.Logging) };
             ChatConnectorFactory services = new ChatConnectorFactory(components.OutboundPolicy, components.Logging);
-            ChatHost host = new ChatHost(components.Database, connections, services, intake, outbox, components.Time, components.Logging);
+            ChatHost host = new ChatHost(components.Database, connections, connectors ?? services, intake, outbox, components.Time, components.Logging);
             intake.Triggers = new ChatTriggers(components.Database, components.TriggerReceiver);
             links.FindChannel = host.LookUpAsync;
             intake.OnStored = host.Wake;
@@ -50,7 +51,7 @@ namespace Armada.Server
             connections.OnChanged = connection =>
             {
                 Broadcast(components, connection.TenantId, "Connection", connection.Id, connection.Id, connection.State.ToString());
-                _ = Task.Run(() => PassAsync(components, host, stop));
+                _ = Task.Run(() => PassAsync(components, host, null, stop));
             };
             links.OnChanged = link => Broadcast(components, link.TenantId, "Link", link.Id, link.ConnectionId, null);
             people.OnChanged = person => Broadcast(components, person.TenantId, "Person", person.Id, person.ConnectionId, null);
@@ -61,7 +62,7 @@ namespace Armada.Server
             };
             components.Chat = new ChatComponents
             {
-                Connections = connections, Links = links, People = people, Outbox = outbox, Posts = new ChatPostService(components.Database, links, outbox), Intake = intake, Host = host,
+                Connections = connections, Links = links, People = people, Outbox = outbox, Posts = new ChatPostService(components.Database, links, outbox), Intake = intake, Host = host, Services = services,
                 Teams = services.Inbound(components.Database, intake, components.Time)
             };
             components.Chat.Voice = new ChatVoice(components.Database, components.Authority, outbox) { Messages = components.AgentMessages };
@@ -70,6 +71,9 @@ namespace Armada.Server
             intake.Handlers[ChatLinkKindEnum.TeamFeed] = feedHandler;
             intake.Handlers[ChatLinkKindEnum.Lineage] = feedHandler;
             Follow(components, feed, stop);
+            ChatCards cards = new ChatCards(components.Database, new InboxService(components.Database, components.Logging, components.Settings), new Ask.InboxAnswers(components.Database, components.AskActions, components.Logging),
+                people, outbox, intake, () => components.Settings.A2A.PublicBaseUrl, components.Time, components.Logging);
+            intake.Handlers[ChatLinkKindEnum.NeedsYou] = cards;
             ChatAnswers answers = new ChatAnswers(components.Database, outbox, components.Logging);
             intake.Handlers[ChatLinkKindEnum.Office] = new ChatOfficeHandler(components.Database, components.Conversations, components.AskTurns, intake, answers);
             Func<Turn, bool, string?, Task>? ended = components.AskTurns.OnTurnEnded;
@@ -90,17 +94,18 @@ namespace Armada.Server
                 for (int pass = 0; !stop.IsCancellationRequested; pass++)
                 {
                     if (pass % _CatchUpEvery == 1) await CatchUpAsync(components, answers, feed, stop).ConfigureAwait(false);
-                    await PassAsync(components, host, stop).ConfigureAwait(false);
+                    await PassAsync(components, host, cards, stop).ConfigureAwait(false);
                     await Task.Delay(PassInterval, stop).ConfigureAwait(false);
                 }
             });
         }
 
-        private static async Task PassAsync(ArmadaServerComponents components, ChatHost host, CancellationToken stop)
+        private static async Task PassAsync(ArmadaServerComponents components, ChatHost host, ChatCards? cards, CancellationToken stop)
         {
             try
             {
                 await host.PassAsync(stop).ConfigureAwait(false);
+                if (cards != null) await cards.PassAsync(stop).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (stop.IsCancellationRequested)
             {
@@ -112,29 +117,16 @@ namespace Armada.Server
             }
         }
 
-        // What employees say to each other goes to the feeds after the events of the dashboard.
+        // What employees say to each other goes to the feeds after the events of the dashboard, one at a time: a thread reads
+        // in the order in which the work happened.
         private static void Follow(ArmadaServerComponents components, ChatFeed feed, CancellationToken stop)
         {
-            components.AgentMessages.OnSent += change => Show(components, "message " + change.Id, () => feed.OnMessageAsync(change, stop));
-            components.Consults.OnChanged += change => Show(components, "consult " + change.Id, () => feed.OnConsultAsync(change, stop));
-            components.AgentTasks.OnChanged += change => Show(components, "task " + change.Id, () => feed.OnTaskAsync(change, stop));
-            if (components.Findings != null) components.Findings.OnChanged += change => Show(components, "finding " + change.Id, () => feed.OnFindingAsync(change, stop));
-            if (components.Escalations != null) components.Escalations.OnChanged += change => Show(components, "escalation " + change.Id, () => feed.OnEscalationAsync(change, stop));
-        }
-
-        private static void Show(ArmadaServerComponents components, string what, Func<Task<int>> show)
-        {
-            _ = Task.Run(async () =>
-            {
-                try
-                {
-                    await show().ConfigureAwait(false);
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException)
-                {
-                    components.Logging.Warn(_Header + what + " was not shown in its feeds: " + ex.Message);
-                }
-            });
+            ChatFeedOrder order = new ChatFeedOrder((what, ex) => components.Logging.Warn(_Header + what + " was not shown in its feeds: " + ex.Message));
+            components.AgentMessages.OnSent += change => order.Add("message " + change.Id, () => feed.OnMessageAsync(change, stop));
+            components.Consults.OnChanged += change => order.Add("consult " + change.Id, () => feed.OnConsultAsync(change, stop));
+            components.AgentTasks.OnChanged += change => order.Add("task " + change.Id, () => feed.OnTaskAsync(change, stop));
+            if (components.Findings != null) components.Findings.OnChanged += change => order.Add("finding " + change.Id, () => feed.OnFindingAsync(change, stop));
+            if (components.Escalations != null) components.Escalations.OnChanged += change => order.Add("escalation " + change.Id, () => feed.OnEscalationAsync(change, stop));
         }
 
         private static async Task CatchUpAsync(ArmadaServerComponents components, ChatAnswers answers, ChatFeed feed, CancellationToken stop)

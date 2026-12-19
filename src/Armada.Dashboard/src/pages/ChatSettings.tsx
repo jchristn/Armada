@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { enumerateChatConnections } from 'armada-ai-client';
 import type { ChatConnection, ChatProvider, PageParams } from 'armada-ai-client/types/models';
+import ChatLinksCard from '../components/chat/ChatLinksCard';
 import MyChatAccount from '../components/chat/MyChatAccount';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
 import PageHeader from '../components/shared/PageHeader';
@@ -15,8 +16,8 @@ import { useServerTable } from '../lib/useServerTable';
 import '../components/chat/Chat.css';
 
 const NEEDS: Record<ChatProvider, string> = {
-  Slack: 'Works without a public address. You need to be allowed to add an app to the workspace.',
-  Teams: 'You need an app registration in Microsoft Entra. Microsoft calls Armada, so it needs a public https address, or you use a preview that needs none.',
+  Slack: 'You need to be allowed to add an app to the workspace.',
+  Teams: 'You need to be allowed to make a bot and to add an app in Teams.',
 };
 
 /** Settings > Chat: the Slack workspaces and Teams bots, and the signed-in person's account in each. */
@@ -53,6 +54,7 @@ export default function ChatSettings() {
         </div>
       ) : <EmptyState title={t('No chat service is connected yet.')}>{t('Ask an admin of your organization to do it.')}</EmptyState>)
         : <DataTable tableKey="chat-connections" columns={columns} rows={table.rows} rowKey={(row) => row.id} onRowClick={(row) => navigate(chatConnectionHref(row.id))} pagination={table.pagination} loading={table.loading} ariaLabel={t('Chat connections')} emptyMessage={t('No chat service is connected yet.')} />}
+      {table.rows.length > 0 && <ChatLinksCard all />}
       {table.rows.length > 0 && (
         <section className="card artifact-card" aria-labelledby="chat-account">
           <h3 id="chat-account">{t('Your chat account')}</h3>

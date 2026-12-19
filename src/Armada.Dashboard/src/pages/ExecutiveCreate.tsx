@@ -11,7 +11,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import { executivePath, EXECUTIVES_PATH } from '../lib/askNavigation';
-import { choiceProblem, executiveBody, executiveErrorText, executiveForm, formProblem, needsPlace, PERMISSION_TEXT, PERMISSIONS, permissionsOf, STARTING_POINTS, startingPointOf, type ExecutiveForm, type FormProblem, type ShipBy } from '../lib/executives';
+import { choiceProblem, executiveBody, executiveErrorText, executiveForm, executiveReadyText, formProblem, needsPlace, PERMISSION_TEXT, PERMISSIONS, permissionsOf, STARTING_POINTS, startingPointOf, type ExecutiveForm, type FormProblem, type ShipBy } from '../lib/executives';
 import { scheduleText, standingOrderBody, templateOrderForm, type StandingOrderForm } from '../lib/standingOrders';
 
 const PREVIEW_DELAY_MS = 300;
@@ -99,7 +99,7 @@ export default function ExecutiveCreate() {
       setSaving(true);
       setError('');
       const made = await createExecutive(executiveBody(form));
-      pushToast('success', t('{{name}} is ready.', { name: made.name }));
+      pushToast('success', executiveReadyText(form, made.name, t));
       navigate(executivePath(made.id));
     } catch (err: unknown) {
       setError(executiveErrorText(err, t));

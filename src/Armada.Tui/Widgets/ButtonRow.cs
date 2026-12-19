@@ -66,6 +66,16 @@ namespace Armada.Tui.Widgets
             return false;
         }
 
+        /// <summary>
+        /// Cells from the left edge to the end of the last visible button.
+        /// </summary>
+        /// <returns>Cells.</returns>
+        public int UsedWidth()
+        {
+            List<int> widths = Buttons.Where(b => b.Visible).Select(b => b.DisplayWidth).ToList();
+            return widths.Sum() + Gap * Math.Max(0, widths.Count - 1);
+        }
+
         /// <inheritdoc />
         public override Size Measure(Size available)
         {

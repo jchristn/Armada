@@ -41,6 +41,7 @@ namespace Armada.Client
 
         private const string _Failed = "Sign-in failed. Check the email and password, or the code.";
         private const int _TimeoutMs = 60000;
+        private const int _PageSize = 500;
         private readonly Func<string?> _BaseUrl;
         private readonly Func<CancellationToken, Task<string?>> _AskPassword;
         private readonly string _UserAgent;
@@ -181,6 +182,58 @@ namespace Armada.Client
                     if (ex.StatusCode == 0) return HarborPairing.Failed("Could not reach the Admiral at " + client.BaseUrl + ".");
                     if (ex.StatusCode == 401) return HarborPairing.Failed("The session has ended. Sign in again.");
                     return HarborPairing.Failed("The Admiral did not pair this Harbor: " + ex.Message);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Unpair this Harbor: revoke every credential the Admiral holds for it. The Harbor, its logs and its history stay.
+        /// </summary>
+        /// <param name="harborId">This Harbor's ID.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Null when none is left, also when there was none; else why not, in words for the person.</returns>
+        /// <exception cref="ArgumentNullException">harborId is empty.</exception>
+        public async Task<string?> UnpairAsync(string harborId, CancellationToken token = default)
+        {
+            if (String.IsNullOrWhiteSpace(harborId)) throw new ArgumentNullException(nameof(harborId));
+            string scope = harborId.Trim();
+            using (ArmadaClient? client = CreateClient())
+            {
+                if (client == null) return "Sign in to the Admiral first.";
+                try
+                {
+                    List<string> found = new List<string>();
+                    for (int skip = 0; ; skip += _PageSize)
+                    {
+                        EnumerationResult<Credential>? page = await client.Credentials.ListAsync(new PagedQuery { MaxResults = _PageSize, Skip = skip }, token).ConfigureAwait(false);
+                        List<Credential> credentials = page?.Objects ?? new List<Credential>();
+                        foreach (Credential credential in credentials)
+                        {
+                            if (credential.Kind == CredentialKindEnum.Harbor && String.Equals(credential.Scope, scope, StringComparison.Ordinal)) found.Add(credential.Id);
+                        }
+
+                        if (credentials.Count < _PageSize) break;
+                    }
+
+                    foreach (string id in found)
+                    {
+                        try
+                        {
+                            await client.Credentials.DeleteAsync(id, token).ConfigureAwait(false);
+                        }
+                        catch (ArmadaApiException ex) when (ex.StatusCode == 404)
+                        {
+                            // Revoked elsewhere in the meantime.
+                        }
+                    }
+
+                    return null;
+                }
+                catch (ArmadaApiException ex)
+                {
+                    if (ex.StatusCode == 0) return "Could not reach the Admiral at " + client.BaseUrl + ".";
+                    if (ex.StatusCode == 401) return "The session has ended. Sign in again.";
+                    return "The Admiral did not revoke this Harbor's credential: " + ex.Message;
                 }
             }
         }

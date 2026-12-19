@@ -1,6 +1,7 @@
 namespace Armada.Core.Services.Chat.Teams
 {
     using System;
+    using System.Collections.Generic;
     using System.Linq;
     using System.Net.Http;
     using System.Net.Http.Headers;
@@ -18,6 +19,7 @@ namespace Armada.Core.Services.Chat.Teams
     /// </summary>
     internal sealed class TeamsConnector : IChatConnector
     {
+        private const int _MaxSummary = 250;
         private readonly ChatConnectorContext _Context;
         private readonly ChatHttp _Http;
         private readonly TeamsAddresses _Addresses;
@@ -125,6 +127,8 @@ namespace Armada.Core.Services.Chat.Teams
             string body = String.Concat(message.Mentions.Select(m => "<at>" + NameOf(m) + "</at> ")) + message.Text;
             string text = String.IsNullOrEmpty(message.AuthorName) ? body : "**" + message.AuthorName + "** (agent)\n\n" + body;
             TeamsActivity activity = new TeamsActivity { Type = "message", Text = text, TextFormat = "markdown" };
+            if (message.Card != null)
+                activity = new TeamsActivity { Type = "message", Summary = ChatText.Short(message.Text, _MaxSummary), Attachments = new List<TeamsAttachment> { TeamsCards.Build(message, message.Card) } };
             if (message.Mentions.Count > 0)
                 activity.Entities = message.Mentions.Select(m => new TeamsEntity { Type = "mention", Text = "<at>" + NameOf(m) + "</at>", Mentioned = new TeamsAccount { Id = m.AccountId, Name = NameOf(m) } }).ToList();
             for (bool fresh = false; ; fresh = true)

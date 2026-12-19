@@ -882,9 +882,9 @@ namespace Test.Shared.Suites.Upgrade
 
             UpgradeReport report = (await db.UpgradeReports.ReadLatestAsync(ct).ConfigureAwait(false))!;
             List<UpgradeFinding> moved = report.Detail.Findings.Where(f => f.Kind == UpgradeFindingKindEnum.SystemTenantMoved).ToList();
-            foreach (string subject in new[] { "employee " + _Seed.TwinPersonaName, "pipeline " + _Seed.TwinPipelineName, "employee Worker", "employee Linter" })
+            foreach (string subject in new[] { "employee " + _Seed.TwinPersonaName, "pipeline " + _Seed.TwinPipelineName, "employee Worker", "built-in employees" })
                 AssertTrue(moved.Any(f => f.Subject == subject), "the report names " + subject + "; it has: " + string.Join("; ", moved.Select(f => f.Subject)));
-            AssertEqual(UpgradeFindingSeverityEnum.Info, moved.Single(f => f.Subject == "employee Linter").Severity, "a removed copy needs nothing");
+            AssertEqual(UpgradeFindingSeverityEnum.Info, moved.Single(f => f.Subject == "built-in employees").Severity, "a removed copy needs nothing");
             AssertContains("UpgradeTwin (system)", moved.Single(f => f.Subject == "employee " + _Seed.TwinPersonaName).Message, "the finding gives the new name");
             AssertTrue(report.Detail.Counts.Single(c => c.Name == "records moved from ten_system to default").Count > 0, "the report counts the move");
             AssertFalse(report.Detail.Employees.Any(e => e.TenantId == Constants.SystemTenantId), "the report says where each employee is now");

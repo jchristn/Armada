@@ -18,6 +18,7 @@ namespace Test.Shared.Infrastructure
         private readonly Channel<ChatIncoming> _Arriving = Channel.CreateUnbounded<ChatIncoming>();
         private readonly ConcurrentQueue<ChatConnectorException> _SendFailures = new ConcurrentQueue<ChatConnectorException>();
         private readonly ConcurrentQueue<ChatOutgoing> _Sent = new ConcurrentQueue<ChatOutgoing>();
+        private readonly ConcurrentQueue<ChatOutgoing> _Updated = new ConcurrentQueue<ChatOutgoing>();
         private int _Ids = 0;
 
         /// <summary>
@@ -44,6 +45,11 @@ namespace Test.Shared.Infrastructure
         /// What Armada posted, in order.
         /// </summary>
         public List<ChatOutgoing> Sent => _Sent.ToList();
+
+        /// <summary>
+        /// What Armada changed, in order.
+        /// </summary>
+        public List<ChatOutgoing> Updated => _Updated.ToList();
 
         /// <summary>
         /// How many connections are receiving.
@@ -119,6 +125,7 @@ namespace Test.Shared.Infrastructure
         /// <inheritdoc />
         public Task UpdateAsync(string messageId, ChatOutgoing message, CancellationToken token = default)
         {
+            _Updated.Enqueue(message);
             return Task.CompletedTask;
         }
 

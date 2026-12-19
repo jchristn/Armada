@@ -12,6 +12,7 @@ from ..types import UNSET, Unset
 from ..wire import camel_names, utc_text
 
 if TYPE_CHECKING:
+    from ..models.chat_card import ChatCard
     from ..models.chat_mention import ChatMention
 
 
@@ -24,6 +25,8 @@ _WIRE_NAMES = camel_names(
     "ChannelId",
     "Text",
     "Mentions",
+    "CardVersion",
+    "CardOpen",
     "State",
     "Attempts",
     "NextAttemptUtc",
@@ -32,6 +35,10 @@ _WIRE_NAMES = camel_names(
     "ThreadId",
     "SourceKey",
     "ThreadPostId",
+    "MessageThreadId",
+    "ItemId",
+    "Card",
+    "UpdateDueUtc",
     "EmployeeId",
     "AuthorName",
     "LineageId",
@@ -53,6 +60,8 @@ class ChatPost:
         channel_id (str):
         text (str):
         mentions (list[ChatMention]):
+        card_version (int):
+        card_open (bool):
         state (ChatPostStateEnum):
         attempts (int):
         next_attempt_utc (datetime.datetime):
@@ -61,6 +70,10 @@ class ChatPost:
         thread_id (None | str | Unset):
         source_key (None | str | Unset):
         thread_post_id (None | str | Unset):
+        message_thread_id (None | str | Unset):
+        item_id (None | str | Unset):
+        card (ChatCard | None | Unset):
+        update_due_utc (datetime.datetime | None | Unset):
         employee_id (None | str | Unset):
         author_name (None | str | Unset):
         lineage_id (None | str | Unset):
@@ -77,6 +90,8 @@ class ChatPost:
     channel_id: str
     text: str
     mentions: list[ChatMention]
+    card_version: int
+    card_open: bool
     state: ChatPostStateEnum
     attempts: int
     next_attempt_utc: datetime.datetime
@@ -85,6 +100,10 @@ class ChatPost:
     thread_id: None | str | Unset = UNSET
     source_key: None | str | Unset = UNSET
     thread_post_id: None | str | Unset = UNSET
+    message_thread_id: None | str | Unset = UNSET
+    item_id: None | str | Unset = UNSET
+    card: ChatCard | None | Unset = UNSET
+    update_due_utc: datetime.datetime | None | Unset = UNSET
     employee_id: None | str | Unset = UNSET
     author_name: None | str | Unset = UNSET
     lineage_id: None | str | Unset = UNSET
@@ -96,6 +115,8 @@ class ChatPost:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.chat_card import ChatCard  # noqa: PLC0415
+
         id = self.id
 
         tenant_id = self.tenant_id
@@ -110,6 +131,10 @@ class ChatPost:
         for mentions_item_data in self.mentions:
             mentions_item = mentions_item_data.to_dict()
             mentions.append(mentions_item)
+
+        card_version = self.card_version
+
+        card_open = self.card_open
 
         state = self.state.value
 
@@ -142,6 +167,34 @@ class ChatPost:
             thread_post_id = UNSET
         else:
             thread_post_id = self.thread_post_id
+
+        message_thread_id: None | str | Unset
+        if isinstance(self.message_thread_id, Unset):
+            message_thread_id = UNSET
+        else:
+            message_thread_id = self.message_thread_id
+
+        item_id: None | str | Unset
+        if isinstance(self.item_id, Unset):
+            item_id = UNSET
+        else:
+            item_id = self.item_id
+
+        card: dict[str, Any] | None | Unset
+        if isinstance(self.card, Unset):
+            card = UNSET
+        elif isinstance(self.card, ChatCard):
+            card = self.card.to_dict()
+        else:
+            card = self.card
+
+        update_due_utc: None | str | Unset
+        if isinstance(self.update_due_utc, Unset):
+            update_due_utc = UNSET
+        elif isinstance(self.update_due_utc, datetime.datetime):
+            update_due_utc = utc_text(self.update_due_utc)
+        else:
+            update_due_utc = self.update_due_utc
 
         employee_id: None | str | Unset
         if isinstance(self.employee_id, Unset):
@@ -203,6 +256,8 @@ class ChatPost:
                 "ChannelId": channel_id,
                 "Text": text,
                 "Mentions": mentions,
+                "CardVersion": card_version,
+                "CardOpen": card_open,
                 "State": state,
                 "Attempts": attempts,
                 "NextAttemptUtc": next_attempt_utc,
@@ -217,6 +272,14 @@ class ChatPost:
             field_dict["SourceKey"] = source_key
         if thread_post_id is not UNSET:
             field_dict["ThreadPostId"] = thread_post_id
+        if message_thread_id is not UNSET:
+            field_dict["MessageThreadId"] = message_thread_id
+        if item_id is not UNSET:
+            field_dict["ItemId"] = item_id
+        if card is not UNSET:
+            field_dict["Card"] = card
+        if update_due_utc is not UNSET:
+            field_dict["UpdateDueUtc"] = update_due_utc
         if employee_id is not UNSET:
             field_dict["EmployeeId"] = employee_id
         if author_name is not UNSET:
@@ -238,6 +301,7 @@ class ChatPost:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.chat_card import ChatCard  # noqa: PLC0415
         from ..models.chat_mention import ChatMention  # noqa: PLC0415
 
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
@@ -257,6 +321,10 @@ class ChatPost:
             mentions_item = ChatMention.from_dict(mentions_item_data)
 
             mentions.append(mentions_item)
+
+        card_version = d.pop("CardVersion")
+
+        card_open = d.pop("CardOpen")
 
         state = ChatPostStateEnum(d.pop("State"))
 
@@ -301,6 +369,58 @@ class ChatPost:
             return cast(None | str | Unset, data)
 
         thread_post_id = _parse_thread_post_id(d.pop("ThreadPostId", UNSET))
+
+        def _parse_message_thread_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        message_thread_id = _parse_message_thread_id(d.pop("MessageThreadId", UNSET))
+
+        def _parse_item_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        item_id = _parse_item_id(d.pop("ItemId", UNSET))
+
+        def _parse_card(data: object) -> ChatCard | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                card_type_0 = ChatCard.from_dict(data)
+
+                return card_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(ChatCard | None | Unset, data)
+
+        card = _parse_card(d.pop("Card", UNSET))
+
+        def _parse_update_due_utc(data: object) -> datetime.datetime | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                update_due_utc_type_0 = datetime.datetime.fromisoformat(data)
+
+                return update_due_utc_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(datetime.datetime | None | Unset, data)
+
+        update_due_utc = _parse_update_due_utc(d.pop("UpdateDueUtc", UNSET))
 
         def _parse_employee_id(data: object) -> None | str | Unset:
             if data is None:
@@ -389,6 +509,8 @@ class ChatPost:
             channel_id=channel_id,
             text=text,
             mentions=mentions,
+            card_version=card_version,
+            card_open=card_open,
             state=state,
             attempts=attempts,
             next_attempt_utc=next_attempt_utc,
@@ -397,6 +519,10 @@ class ChatPost:
             thread_id=thread_id,
             source_key=source_key,
             thread_post_id=thread_post_id,
+            message_thread_id=message_thread_id,
+            item_id=item_id,
+            card=card,
+            update_due_utc=update_due_utc,
             employee_id=employee_id,
             author_name=author_name,
             lineage_id=lineage_id,

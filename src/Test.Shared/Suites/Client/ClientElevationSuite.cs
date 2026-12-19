@@ -165,6 +165,27 @@ namespace Test.Shared.Suites.Client
                 AssertContains("somebody else", refused.Problem ?? "");
             }));
 
+            cases.Add(Case("harbor_unpairs_as_the_person", "Unpairing revokes every credential of this Harbor and no other, and says why it failed", async () =>
+            {
+                List<string> revoked = new List<string>();
+                StubHttpHandler stub = new StubHttpHandler();
+                stub.Json("POST", "/api/v1/authenticate", "{\"Success\":true,\"Token\":\"ses\"}");
+                stub.Json("GET", "/api/v1/whoami", "{\"User\":{\"Id\":\"usr_1\",\"Email\":\"a@x\"}}");
+                stub.Json("GET", "/api/v1/credentials", "{\"Objects\":[{\"Id\":\"crd_old\",\"Kind\":\"Harbor\",\"Scope\":\"hbr_1\"},{\"Id\":\"crd_new\",\"Kind\":\"Harbor\",\"Scope\":\"hbr_1\"},{\"Id\":\"crd_other\",\"Kind\":\"Harbor\",\"Scope\":\"hbr_2\"},{\"Id\":\"crd_mine\",\"Kind\":\"Personal\"}]}");
+                stub.On("DELETE", "/api/v1/credentials/crd_old", body => StubHttpHandler.Response(HttpStatusCode.NotFound, "{\"Message\":\"Gone.\"}"));
+                stub.On("DELETE", "/api/v1/credentials/crd_new", body => { revoked.Add("crd_new"); return StubHttpHandler.Response(HttpStatusCode.OK, "{\"Success\":true}"); });
+                HarborPersonSession person = new HarborPersonSession(() => Url, token => Task.FromResult<string?>(null), null, stub);
+                await AssertThrowsAsync<ArgumentNullException>(() => person.UnpairAsync(" ")).ConfigureAwait(false);
+                AssertContains("Sign in", await person.UnpairAsync("hbr_1").ConfigureAwait(false) ?? "", "nobody is signed in");
+
+                AssertNull(await person.SignInAsync(new AuthenticateRequest { TenantId = "ten_1", Email = "a@x", Password = "password" }).ConfigureAwait(false), "signed in");
+                AssertNull(await person.UnpairAsync(" hbr_1 ").ConfigureAwait(false), "one was gone already");
+                AssertEqual("crd_new", String.Join(",", revoked));
+
+                stub.On("DELETE", "/api/v1/credentials/crd_new", body => StubHttpHandler.Response(HttpStatusCode.Forbidden, "{\"Message\":\"That is protected.\"}"));
+                AssertContains("protected", await person.UnpairAsync("hbr_1").ConfigureAwait(false) ?? "");
+            }));
+
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "Client elevation", cases: cases);
         }
 

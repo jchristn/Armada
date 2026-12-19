@@ -113,7 +113,8 @@ namespace Armada.Server.Routes
                 {
                     // A hosted Admiral (2.0.0) ignores a test command sent with the entry by anyone but a global admin.
                     queueImpl.Policy.ScrubMergeEntry(entry, ctx);
-                    string? landed = await queueImpl.GetAlreadyLandedReasonAsync(entry).ConfigureAwait(false);
+                    string? landed = await queueImpl.GetAlreadyLandedReasonAsync(entry).ConfigureAwait(false)
+                        ?? await queueImpl.GetLeftOutWorkReasonAsync(entry).ConfigureAwait(false);
                     if (landed != null)
                     {
                         req.Http.Response.StatusCode = 409;

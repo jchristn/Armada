@@ -30,6 +30,11 @@ namespace Armada.Core.Services
         /// </summary>
         public const string Choose = "choose";
 
+        /// <summary>
+        /// More kinds than there are, for lists of them.
+        /// </summary>
+        public const int MaxKinds = 100;
+
         #endregion
 
         #region Private-Members
@@ -64,6 +69,20 @@ namespace Armada.Core.Services
         public static IReadOnlyList<InboxKind> ForId(string? itemId)
         {
             return String.IsNullOrEmpty(itemId) ? Array.Empty<InboxKind>() : All.Where(k => itemId.StartsWith(k.IdPrefix, StringComparison.Ordinal)).ToList();
+        }
+
+        /// <summary>
+        /// The answers of a kind that a linked person may give with a button in a chat (AG-16.10), once an admin allows the kind
+        /// there. A notice gets no card. What only a signed-in person may give, needs or confirmation, or leaves a choice open is answered in Armada.
+        /// </summary>
+        /// <param name="kind">The kind.</param>
+        /// <returns>The options, empty when the kind is never answered from chat.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when kind is null.</exception>
+        public static List<InboxOption> ForChat(InboxKind kind)
+        {
+            ArgumentNullException.ThrowIfNull(kind);
+            if (kind.Tier == InboxTierEnum.Notice) return new List<InboxOption>();
+            return kind.Options.Where(o => !o.PersonOnly && !o.NeedsElevation && !o.NeedsConfirmation && (o.ChoiceArgument == null || o.ChoiceValue != null)).ToList();
         }
 
         /// <summary>

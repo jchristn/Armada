@@ -94,7 +94,7 @@ export default function WhatChanged() {
           <ul className="what-changed-list">
             {group.findings.map((finding, index) => (
               <li key={`${finding.kind}-${finding.subject}-${index}`}>
-                <strong>{findingSubject(t, finding)}</strong>
+                <strong data-i18n-skip={finding.subjectKey ? undefined : 'true'}>{findingSubject(t, finding)}</strong>
                 <span>{findingMessage(t, finding)}</span>
                 {approvalAnswer(finding) === 'rules' && <Link to={cliPermissionsHref({ section: 'rules' })}>{t('Open the rules for commands')}</Link>}
               </li>

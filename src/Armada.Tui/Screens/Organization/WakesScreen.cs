@@ -76,8 +76,8 @@ namespace Armada.Tui.Screens.Organization
             Filters.Add("Employee", EmployeeFilter, 16);
             AddFixed(Filters, w => Filters.HeightFor(w));
             WakeColumns.Add(Grid, context);
-            Grid.AddColumn(new GridColumn<Wake>("order", "Standing order", w => w.IsOnce ? context.Loc.T(OneTimeWakeText.Title(w)) : _Titles.TryGetValue(w.StandingOrderId, out string? title) ? title : w.StandingOrderId) { Weight = 3, MinWidth = 14, Style = (w, t) => t.Link });
-            Grid.AddColumn(new GridColumn<Wake>("employee", "Employee", w => context.Names.Employee(w.EmployeeId) ?? "-") { Weight = 2, MinWidth = 12, DefaultVisible = false });
+            Grid.AddColumn(new GridColumn<Wake>("order", "Standing order", w => w.IsOnce ? "-" : _Titles.TryGetValue(w.StandingOrderId, out string? title) ? title : w.StandingOrderId) { Weight = 3, MinWidth = 14, Style = (w, t) => t.Link });
+            Grid.AddColumn(new GridColumn<Wake>("employee", "Employee", w => context.Names.Employee(w.EmployeeId) ?? "-") { Weight = 2, MinWidth = 12 });
             Grid.EmptyText = "Nobody woke yet. An employee wakes by itself once it has a standing order.";
             Grid.MultiSelect = false;
             Grid.Loader = LoadAsync;

@@ -95,6 +95,10 @@ instrument that no dashboard shows says "API only": read it from Prometheus or t
 `_bucket`, `_sum` and `_count`. The sections below say what the values mean. The terminal UI has its own instruments, which
 are API only; see [TUI.md](TUI.md#telemetry).
 
+A histogram in seconds sets its own bucket limits; the default limits begin at 5 s, so a p95 under 5 s would read as about
+4.75 s. `TelemetryBuckets` holds the shared layouts: `Call` (5 ms to 5 minutes) for requests and steps, `Work` (0.1 s to 4
+hours) for work and waits, and `Answer` (0.5 s to 30 days) for findings and escalations that wait for an answer.
+
 | Instrument | Prometheus series | Kind | Labels | Shown on |
 |---|---|---|---|---|
 | `armada.a2a.auth.failures.total` | `armada_a2a_auth_failures_total` | Counter | `direction`, `reason` | A2A |

@@ -14,8 +14,8 @@ namespace Armada.Core.Services
         private static readonly ActivitySource _Source = new ActivitySource(ArmadaMetrics.MeterName);
         private static readonly string[] _OperationNames = { "schedule", "queued", "capture", "host", "provider", "parse", "storage", "query", "latest-query", "snapshots-query", "retention" };
         private static readonly Counter<long> _Operations = _Meter.CreateCounter<long>("armada.usage.operations");
-        private static readonly Histogram<double> _Duration = _Meter.CreateHistogram<double>("armada.usage.duration", "s");
-        private static readonly Histogram<double> _Age = _Meter.CreateHistogram<double>("armada.usage.observation_age_at_capture", "s");
+        private static readonly Histogram<double> _Duration = _Meter.CreateHistogram<double>("armada.usage.duration", "s", null, null, TelemetryBuckets.Call);
+        private static readonly Histogram<double> _Age = _Meter.CreateHistogram<double>("armada.usage.observation_age_at_capture", "s", null, null, TelemetryBuckets.Work);
         private static readonly UpDownCounter<long> _Active = _Meter.CreateUpDownCounter<long>("armada.usage.active");
         private static readonly Counter<long> _Deleted = _Meter.CreateCounter<long>("armada.usage.retention.deleted");
 

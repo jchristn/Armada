@@ -55,7 +55,7 @@ namespace Armada.Core.Services.Chat
         /// <summary>
         /// What somebody from outside is told.
         /// </summary>
-        public const string LinkFirst = "I do not know who you are in Armada, so I did not act on this. To link your account, open Armada, go to Settings, Chat, choose Link a chat account, and send me the code in a direct message.";
+        public const string LinkFirst = "I do not know who you are in Armada, so I did not act on this. To link your account, open Armada, go to Settings, Chat, choose Get a code, and send it to me in a direct message.";
 
         /// <summary>
         /// What a linked person is told whom the channel's link does not name.
@@ -116,6 +116,7 @@ namespace Armada.Core.Services.Chat
             ArgumentNullException.ThrowIfNull(incoming);
             if (incoming.IsOwn || incoming.IsBot || incoming.ChannelId.Length == 0 || incoming.MessageId.Length == 0) return null;
             DateTime now = _Time.GetUtcNow().UtcDateTime;
+            if (incoming.Kind == ChatEventKindEnum.Action) return await AcceptActionAsync(connection, incoming, now, token).ConfigureAwait(false);
             if (incoming.Kind != ChatEventKindEnum.Message)
             {
                 await MarkAsync(connection, incoming, now, token).ConfigureAwait(false);
@@ -153,7 +154,7 @@ namespace Armada.Core.Services.Chat
             if (chatEvent.HandledUtc != null) ChatTelemetry.Received(connection.Provider, chatEvent);
             if (code != null && incoming.AccountId != null)
             {
-                string answer = await _People.ClaimAsync(connection, incoming.AccountId, incoming.AccountName, code, token).ConfigureAwait(false);
+                string answer = await _People.ClaimAsync(connection, incoming.AccountId, incoming.AccountName, code, incoming.ChannelId, token).ConfigureAwait(false);
                 await ReplyAsync(connection, chatEvent, "code:" + chatEvent.Id, answer, token).ConfigureAwait(false);
             }
 
@@ -318,7 +319,8 @@ namespace Armada.Core.Services.Chat
         private async Task HandleAsync(ChatConnection connection, ChatEvent chatEvent, CancellationToken token)
         {
             ChatSpeaker? speaker = await _People.FindAsync(connection, chatEvent.AccountId, token).ConfigureAwait(false);
-            ChatLink? link = await FindLinkAsync(connection.Id, chatEvent.ChannelId, chatEvent.IsDirect, token).ConfigureAwait(false);
+            ChatLink? link = chatEvent.Kind == ChatEventKindEnum.Action ? (chatEvent.LinkId == null ? null : await _Database.ChatLinks.ReadAsync(connection.TenantId, chatEvent.LinkId, token).ConfigureAwait(false))
+                : await FindLinkAsync(connection.Id, chatEvent.ChannelId, chatEvent.IsDirect, token).ConfigureAwait(false);
             chatEvent.UserId = speaker?.Person.UserId;
             chatEvent.LinkId = link?.Id;
             if (link == null || !link.Enabled || !Handlers.TryGetValue(link.Kind, out IChatMessageHandler? handler))
@@ -330,7 +332,27 @@ namespace Armada.Core.Services.Chat
 
             if (await IsHeardAsync(connection, link, chatEvent, token).ConfigureAwait(false)) await HearAsync(link, chatEvent, speaker, token).ConfigureAwait(false);
             else await handler.HandleAsync(connection, link, chatEvent, speaker, token).ConfigureAwait(false);
-            if (speaker != null) await _Database.ChatPeople.TouchAsync(speaker.Person.Id, _Time.GetUtcNow().UtcDateTime, token).ConfigureAwait(false);
+            if (speaker != null) await _Database.ChatPeople.TouchAsync(speaker.Person.Id, _Time.GetUtcNow().UtcDateTime, chatEvent.IsDirect ? chatEvent.ChannelId : null, token).ConfigureAwait(false);
+        }
+
+        // A click counts for the card that Armada posted in that channel, and for no other value that somebody sends.
+        private async Task<ChatEvent?> AcceptActionAsync(ChatConnection connection, ChatIncoming incoming, DateTime now, CancellationToken token)
+        {
+            ChatClick? click = ChatClick.Read(incoming.Text);
+            if (click == null || String.IsNullOrEmpty(incoming.ActionId)) return null;
+            ChatPost? post = await _Database.ChatPosts.ReadAsync(connection.TenantId, click.PostId, token).ConfigureAwait(false);
+            if (post?.Card == null || post.LinkId == null || post.ConnectionId != connection.Id || post.ChannelId != incoming.ChannelId || post.ProviderMessageId == null) return null;
+            ChatLink? link = await _Database.ChatLinks.ReadAsync(connection.TenantId, post.LinkId, token).ConfigureAwait(false);
+            if (link == null || !link.Enabled || await IsFrozenAsync(link, token).ConfigureAwait(false)) return null;
+            ChatEvent chatEvent = new ChatEvent
+            {
+                TenantId = connection.TenantId, ConnectionId = connection.Id, EventKey = "action:" + incoming.ChannelId + ":" + incoming.ActionId, Kind = ChatEventKindEnum.Action, ChannelId = incoming.ChannelId, ThreadId = post.ThreadId,
+                MessageId = post.ProviderMessageId, IsDirect = link.ChannelId == ChatLink.Direct, AccountId = incoming.AccountId, AccountName = incoming.AccountName, Text = incoming.Text, Mentioned = true, LinkId = post.LinkId, ReceivedUtc = now
+            };
+            if (!await _Database.ChatEvents.TryCreateAsync(chatEvent, token).ConfigureAwait(false)) return null;
+            await _Database.ChatConnections.RecordEventAsync(connection.Id, incoming.ServiceUrl, now, token).ConfigureAwait(false);
+            OnStored?.Invoke(connection.Id);
+            return chatEvent;
         }
 
         // An edit or a deletion changes nothing that Armada already did. It is noted on the message, and an edit is answered once.

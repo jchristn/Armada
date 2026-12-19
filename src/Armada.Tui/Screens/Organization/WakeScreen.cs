@@ -111,7 +111,7 @@ namespace Armada.Tui.Screens.Organization
         /// <inheritdoc />
         protected override IEnumerable<string> HeaderStatuses(Wake entity)
         {
-            return new[] { Waits(entity) ? "Waiting" : WakeText.Outcome(entity.Outcome) };
+            return new[] { OneTimeWakeText.Outcome(entity) };
         }
 
         /// <inheritdoc />
@@ -124,20 +124,25 @@ namespace Armada.Tui.Screens.Organization
             }
             else
             {
-                Overview.Row("Found", T(WakeText.Outcome(wake.Outcome)), t => WakeText.Status(wake.Outcome).Length == 0 ? t.Text : StatusBadge.Style(WakeText.Status(wake.Outcome), t));
-                Overview.Row("", T(WakeText.Meaning(wake.Outcome)), t => t.Muted);
+                Overview.Row("Found", T(OneTimeWakeText.Outcome(wake)), t => WakeText.Status(wake.Outcome).Length == 0 ? t.Text : StatusBadge.Style(WakeText.Status(wake.Outcome), t));
+                // What an outcome does to the next wake is said of an order only: a one-time wake has none.
+                if (!wake.IsOnce) Overview.Row("", T(WakeText.Meaning(wake.Outcome)), t => t.Muted);
                 Overview.Row("What it said", EntityUi.Dash(wake.Summary));
             }
 
             if (!String.IsNullOrEmpty(wake.Condition)) Overview.Row("What it needs", wake.Condition, t => t.Warning);
-            Overview.Section("Why it woke");
+            Overview.Section(wake.IsOnce && wake.StartedUtc == null ? "Why it wakes" : "Why it woke");
             Reason(wake);
             if (wake.IntervalMinutes.HasValue) Overview.Row("It had waited", WakeText.Length(Context.Loc, wake.IntervalMinutes.Value));
-            if (wake.IsPrivate || !String.IsNullOrEmpty(wake.Note)) Overview.Row("It was told", OneTimeWakeText.Note(Context.Loc, wake));
-            if (wake.AskedUtc.HasValue) Overview.Row("Asked for", EntityUi.Date(Context, wake.AskedUtc));
-            Overview.Row("Due", EntityUi.Date(Context, wake.DueUtc));
-            Overview.Row("Started", EntityUi.Date(Context, wake.StartedUtc));
-            Overview.Row("Ended", EntityUi.Date(Context, wake.EndedUtc));
+            if (wake.IsPrivate || !String.IsNullOrEmpty(wake.Note)) Overview.Row(wake.IsOnce ? "What for" : "It was told", OneTimeWakeText.Note(Context.Loc, wake));
+            if (wake.AskedUtc.HasValue) Overview.Row("Asked on", EntityUi.Date(Context, wake.AskedUtc));
+            Overview.Row(Waits(wake) ? "Wakes at" : "Due", EntityUi.Date(Context, wake.DueUtc));
+            if (!Waits(wake))
+            {
+                Overview.Row("Started", EntityUi.Date(Context, wake.StartedUtc));
+                Overview.Row("Ended", EntityUi.Date(Context, wake.EndedUtc));
+            }
+
             if (wake.Attempt > 1) Overview.Row("Attempts", Context.Loc.FormatNumber(wake.Attempt));
             if (wake.RequestedNextUtc.HasValue) Overview.Row("It asked to look again", EntityUi.Date(Context, wake.RequestedNextUtc));
             Overview.Section("What it belongs to");

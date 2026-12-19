@@ -1596,7 +1596,7 @@ linking are a person's acts (`403 PersonOnly` for a token or a run). No answer h
 | `POST /api/v1/chat/connections/{id}/teams` | None: Microsoft's signed token is the proof | `200` taken, `401`, `403` another tenant or bot, `404`, `413`, `501` for a button, `503` when Microsoft's keys cannot be read |
 | `POST /api/v1/chat/links/enumerate` | Authenticated | The tenant's linked channels (`chl_`); filters `connectionId`, `employeeId` |
 | `GET /api/v1/chat/links/{id}` | Authenticated | One link |
-| `POST /api/v1/chat/links` | TenantAdmin, signed-in session | `{ "ConnectionId", "ChannelId", "Kind", "Employee", "LineageId", "Posters", "UserIds", "Listen", "Show", "HasOutsidePeople" }`. `201` |
+| `POST /api/v1/chat/links` | TenantAdmin, signed-in session | `{ "ConnectionId", "ChannelId", "Kind", "Employee", "LineageId", "Posters", "UserIds", "Listen", "Show", "HasOutsidePeople", "AnswerKinds" }`. `201`. `AnswerKinds` is for `NeedsYou` and empty at first ([CHAT.md](CHAT.md#deciding-in-chat)) |
 | `PUT /api/v1/chat/links/{id}` | TenantAdmin, signed-in session | A field left out is kept; connection, channel and `Kind` do not change |
 | `DELETE /api/v1/chat/links/{id}` | TenantAdmin, signed-in session | Conversations in Armada stay |
 | `POST /api/v1/chat/links/{id}/test` | TenantAdmin, signed-in session | `202` with the post, which waits to be sent |
@@ -9723,7 +9723,7 @@ are in [GUARDS.md](GUARDS.md).
 |---|---|---|
 | POST | `/api/v1/freezes` | Place a freeze. `FreezeRequest`; `201` with a `FreezeDetail` |
 | POST | `/api/v1/freezes/preview` | What it would hold and stop. `FreezeRequest`; `200` with a `FreezePreview`. Changes nothing |
-| POST | `/api/v1/freezes/enumerate` | One page. `FreezeEnumerateRequest`; an active freeze carries `HeldCount` and `RunningCount` |
+| POST | `/api/v1/freezes/enumerate` | One page. `FreezeEnumerateRequest`; an active freeze carries `HeldCount`, `RunningCount` and `MayRelease` (whether the caller may release it) |
 | GET | `/api/v1/freezes/{id}` | The freeze with the work it holds (`FreezeDetail`) |
 | POST | `/api/v1/freezes/{id}/release` | Release it. Optional `FreezeReleaseRequest`; `200` with the `Freeze` |
 
@@ -14151,6 +14151,7 @@ A mission within a VoyageRequest.
 | `Mode` | string? | null | `Implementation` (default), `Audit`, or `Research`. Audit and Research are read-only report modes whose empty diff counts as success; every stage of the mission gets this mode |
 | `Key` | string? | null | Names this mission so a later one in the same request can name it as `ParentKey` |
 | `ParentKey` | string? | null | Key of an earlier mission in the request: this mission becomes its child. An unknown or later key is a 400 and creates nothing |
+| `StartFromMissionId` | string? | null | Finished mission (`msn_` prefix) on the same vessel whose work has not landed (its voyage has landing mode `None`): this mission starts from its branch instead of the default branch, and landing it lands both. Not with `ParentKey`. A mission that cannot be started from is a 400 that says what to do instead |
 | `BranchStrategy` | string? | null | `New`, `ContinueParent` or `ForkFromParent` |
 | `OwnedPaths` | string[]? | null | Files or directories (trailing `/` for a directory) this mission may change |
 

@@ -33,5 +33,20 @@ namespace Armada.Core.Services.Chat
         /// People it calls by name, before its text.
         /// </summary>
         public List<ChatMention> Mentions { get; set; } = new List<ChatMention>();
+
+        /// <summary>
+        /// A card, shown in place of the text where the service can, or null.
+        /// </summary>
+        public ChatCard? Card { get; set; } = null;
+
+        /// <summary>
+        /// The post of the card, for its buttons.
+        /// </summary>
+        public string PostId { get; set; } = String.Empty;
+
+        /// <summary>
+        /// Version of the card, for its buttons.
+        /// </summary>
+        public int CardVersion { get; set; } = 0;
     }
 }

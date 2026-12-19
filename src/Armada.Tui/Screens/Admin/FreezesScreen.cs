@@ -80,7 +80,7 @@ namespace Armada.Tui.Screens.Admin
         protected override IEnumerable<ActionMenuItem> RowMenu(Freeze row)
         {
             List<ActionMenuItem> items = new List<ActionMenuItem>();
-            if (!row.ReleasedUtc.HasValue) items.Add(new ActionMenuItem("Release Freeze", () => Dialogs.Release(row, Refresh), "r"));
+            if (MayRelease(row)) items.Add(new ActionMenuItem("Release Freeze", () => Dialogs.Release(row, Refresh), "r"));
             if (row.Scope == FreezeScopeEnum.Lineage && !String.IsNullOrEmpty(row.ScopeId)) items.Add(new ActionMenuItem("Open Lineage", () => Context.Navigate("/lineages/" + Uri.EscapeDataString(row.ScopeId))));
             return items.Concat(base.RowMenu(row));
         }
@@ -94,12 +94,17 @@ namespace Armada.Tui.Screens.Admin
         /// <inheritdoc />
         protected override IEnumerable<ArmadaCommand> ExtraCommands()
         {
-            return new List<ArmadaCommand> { Command(ScreenKey + ".release", "Release Freeze", () => { if (Grid.Current != null) Dialogs.Release(Grid.Current, Refresh); }, () => Grid.Current != null && !Grid.Current.ReleasedUtc.HasValue, "r") };
+            return new List<ArmadaCommand> { Command(ScreenKey + ".release", "Release Freeze", () => { if (MayRelease(Grid.Current)) Dialogs.Release(Grid.Current, Refresh); }, () => MayRelease(Grid.Current), "r") };
         }
 
         #endregion
 
         #region Private-Methods
+
+        private static bool MayRelease([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] Freeze? freeze)
+        {
+            return freeze != null && !freeze.ReleasedUtc.HasValue && freeze.MayRelease != false;
+        }
 
         private string PlacedBy(Freeze freeze)
         {

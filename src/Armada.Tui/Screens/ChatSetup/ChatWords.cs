@@ -23,7 +23,7 @@ namespace Armada.Tui.Screens.ChatSetup
         // What ends only when a person does something. Armada tries again by itself after any other failure.
         private static readonly HashSet<string> _NeedsPerson = new HashSet<string>(StringComparer.Ordinal)
         {
-            "invalid_auth", "not_authed", "token_revoked", "token_expired", "account_inactive", "not_allowed_token_type", "no_credentials", "http_401",
+            "invalid_auth", "not_authed", "token_revoked", "token_expired", "account_inactive", "not_allowed_token_type", "no_credentials", "http_400", "http_401", "invalid_client", "unauthorized_client", "invalid_request", "invalid_tenant",
             "missing_scope", "no_permission", "link_disabled", "access_denied", "http_403", "socket_mode_disabled", "protocol_version",
             "app_in_use", "address_refused", "unsupported"
         };

@@ -876,6 +876,10 @@ mission when it is created), the stage's employee, the captain, the model endpoi
 its inference options), then the server. Unset everywhere means no limit, exactly as in 1.6.0. Every event names the
 level each value came from.
 
+The reason of a stage stopped for time names what it waited for: the innermost commands of the captain's process tree with
+their running time, for example `still running: node --test lib/app.test.js (for 14:02)`, or, for a captain on a Harbor or on
+Windows, the last activity its runtime reported. The server's maximum mission runtime names it too.
+
 When a stage overruns, `OverrunAction` decides what happens (server default `RerouteThenTierUp`):
 
 | Action | Effect |

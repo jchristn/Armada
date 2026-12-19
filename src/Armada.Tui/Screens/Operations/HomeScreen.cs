@@ -50,7 +50,7 @@ namespace Armada.Tui.Screens.Operations
         /// <summary>
         /// Alert banners.
         /// </summary>
-        public OpsLinkList Alerts { get; } = new OpsLinkList();
+        public OpsLinkList Alerts { get; } = new OpsLinkList { Wrap = true };
 
         /// <summary>
         /// KPI tiles.
@@ -222,9 +222,9 @@ namespace Armada.Tui.Screens.Operations
             _Ops = new MissionOps(this);
             Reference.Ensure("vessels", "captains", "fleets");
 
-            _Actions.Add(new OpsScreenAction("setup", "Setup Wizard", () => Context.Navigate("/setup"), "w"));
+            _Actions.Add(new OpsScreenAction("setup", "Setup Wizard", () => Context.Navigate("/setup"), "w", () => IsTenantAdmin));
             _Actions.Add(new OpsScreenAction("dispatch", "+ Dispatch", () => Context.Navigate("/dispatch"), "D"));
-            _Actions.Add(new OpsScreenAction("voyage", "+ Voyage", () => Context.Navigate("/voyages/create"), "V"));
+            _Actions.Add(new OpsScreenAction("voyage", "+ Voyage", () => Context.Navigate("/voyages/create"), "V", () => IsTenantAdmin));
             _Actions.Add(new OpsScreenAction("ask", "Executives", () => Context.Navigate(TabLinks.ExecutivesPath), "a"));
             _Actions.Add(new OpsScreenAction("inbox", "Needs You", () => Context.Navigate("/inbox"), "i"));
             _Actions.Add(new OpsScreenAction("diagnostics", "Diagnostics", () => Context.Navigate("/server?tab=diagnostics"), "G"));
@@ -232,9 +232,13 @@ namespace Armada.Tui.Screens.Operations
             _Actions.Add(new OpsScreenAction("run-action", "Run fleet action", () => Context.Navigate("/fleet-actions?tab=actions&run=new"), "F", () => IsTenantAdmin));
             _Actions.Add(new OpsScreenAction("missions", "View All", () => Context.Navigate("/missions"), "M"));
 
-            HeaderButtons.Add(Btn("Setup Wizard", "w", () => RunAction("setup")));
-            HeaderButtons.Add(Btn("+ Dispatch", "D", () => RunAction("dispatch")));
-            HeaderButtons.Add(Btn("+ Voyage", "V", () => RunAction("voyage")));
+            // As in the dashboard, a member starts work from a conversation or the Dispatch button below.
+            if (IsTenantAdmin)
+            {
+                HeaderButtons.Add(Btn("Setup Wizard", "w", () => RunAction("setup")));
+                HeaderButtons.Add(Btn("+ Dispatch", "D", () => RunAction("dispatch")));
+                HeaderButtons.Add(Btn("+ Voyage", "V", () => RunAction("voyage")));
+            }
             AskButtons.Add(Btn("Executives ->", "a", () => RunAction("ask")));
             AskButtons.Add(Btn("Needs You", "i", () => RunAction("inbox")));
             AskButtons.Add(Btn("Dispatch", null, () => RunAction("dispatch")));
@@ -348,8 +352,9 @@ namespace Armada.Tui.Screens.Operations
         /// The dashboard's alert banners for the current status (level, message, action, link).
         /// </summary>
         /// <param name="status">Status.</param>
+        /// <param name="member">True for a person without administrator rights, who may not restart work or captains and is told to ask an executive.</param>
         /// <returns>Alerts.</returns>
-        public static List<HomeAlert> ComputeAlerts(ArmadaStatus? status)
+        public static List<HomeAlert> ComputeAlerts(ArmadaStatus? status, bool member = false)
         {
             List<HomeAlert> result = new List<HomeAlert>();
             if (status == null) return result;
@@ -366,6 +371,7 @@ namespace Armada.Tui.Screens.Operations
             if (landingFailed > 0) result.Add(new HomeAlert(NotificationSeverityEnum.Warning, "{{count}} mission(s) failed to land -- work was produced but could not be merged.", "Retry landing or restart these missions.", "/missions", LocalizationArgs.Of("count", landingFailed)));
             if (pending > 0 && idle > 0 && working == 0) result.Add(new HomeAlert(NotificationSeverityEnum.Warning, "{{pending}} pending mission(s) but no captains are working. {{idle}} captain(s) idle.", "Vessels may have concurrent mission limits blocking dispatch, or missions may be assigned to a vessel with an active mission.", null, LocalizationArgs.Of("pending", pending, "idle", idle)));
             if (total == 0 && pending > 0) result.Add(new HomeAlert(NotificationSeverityEnum.Error, "{{count}} pending mission(s) but no captains exist.", "Create a captain to start processing missions.", "/captains", LocalizationArgs.Of("count", pending)));
+            if (member) return result.Select(a => new HomeAlert(a.Severity, a.Message, "Ask an executive what to do about it.", TabLinks.ExecutivesPath, a.Args)).ToList();
             return result;
         }
 
@@ -728,7 +734,7 @@ namespace Armada.Tui.Screens.Operations
             Voyages.SetLocalRows(ActiveVoyages);
             RecentEvents.Items = (Status?.RecentEvents ?? new List<ArmadaEvent>()).Take(5).Select(e => new OpsLinkItem(
                 "[" + e.EventType + "] " + e.Message, () => Context.Navigate("/events/" + Uri.EscapeDataString(e.Id)), null, Context.Loc.FormatRelative(e.CreatedUtc, Context.Clock.UtcNow))).ToList();
-            Alerts.Items = ComputeAlerts(Status).Select(a =>
+            Alerts.Items = ComputeAlerts(Status, !Context.Session.IsGlobalAdmin && !Context.Session.IsTenantAdmin).Select(a =>
             {
                 string link = a.Route ?? "";
                 bool error = a.Severity == NotificationSeverityEnum.Error;
@@ -744,7 +750,7 @@ namespace Armada.Tui.Screens.Operations
             string captainDetail = Tr("{{count}} idle", LocalizationArgs.Of("count", s?.IdleCaptains ?? 0)) + "  " + Tr("{{count}} working", LocalizationArgs.Of("count", s?.WorkingCaptains ?? 0))
                 + ((s?.StalledCaptains ?? 0) > 0 ? "  " + Tr("{{count}} stalled", LocalizationArgs.Of("count", s!.StalledCaptains)) : "");
             string voyageDetail = (s?.MemoryPressureDeferrals ?? 0) > 0 ? Tr("{{count}} deferred for memory pressure", LocalizationArgs.Of("count", s!.MemoryPressureDeferrals)) : "";
-            string missionDetail = s?.MissionsByStatus == null ? "" : String.Join("  ", s.MissionsByStatus.Select(kv => kv.Value + " " + kv.Key));
+            string missionDetail = s?.MissionsByStatus == null ? "" : String.Join("  ", s.MissionsByStatus.Select(kv => kv.Value + " " + EnumWords.Say(Context.Loc, kv.Key)));
             int[]? runs = ActiveRuns;
             string runsValue = runs != null ? Context.Loc.FormatNumber(runs[0] + runs[1]) : "-";
             string runsDetail = runs != null
@@ -819,7 +825,8 @@ namespace Armada.Tui.Screens.Operations
             st.Spacer();
             if (Alerts.Items.Count > 0)
             {
-                blocks.Add(HomeBlock.For(Alerts, st.Place(Alerts, Alerts.Items.Count).Y, Alerts.Items.Count));
+                int alertRows = Alerts.HeightFor(width);
+                blocks.Add(HomeBlock.For(Alerts, st.Place(Alerts, alertRows).Y, alertRows));
                 st.Spacer();
             }
 

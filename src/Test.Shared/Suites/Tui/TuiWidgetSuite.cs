@@ -175,6 +175,20 @@ namespace Test.Shared.Suites.Tui
                 AssertTrue(closed && !drawer.IsOpen, "closed");
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "form_dirty_never_over_buttons", "The note about unsaved changes never covers a button", () =>
+            {
+                FormView form = new FormView();
+                form.AddField("A longer label here", new InputField());
+                form.MarkClean();
+                form.OnFocusChanged(true);
+                string clean = Snapshot.RenderWidget(form, 40, 6).Split('\n').First(l => l.Contains('['));
+                form.HandleKey(KeyEvent.Char('x'));
+                string narrow = Snapshot.RenderWidget(form, 40, 6);
+                AssertTrue(narrow.Contains(clean.Trim()), "buttons whole\n" + narrow);
+                AssertTrue(narrow.Contains("*  "), "a mark under the labels\n" + narrow);
+                AssertTrue(Snapshot.RenderWidget(form, 100, 6).Contains("Unsaved changes"), "note at the right");
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "form_hint_rows", "A form hint with HintRows wraps to the field width and takes only the rows it needs; a one-row hint is cut (UX2-T22)", () =>
             {
                 FormView form = new FormView();

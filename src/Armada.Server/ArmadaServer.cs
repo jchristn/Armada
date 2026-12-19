@@ -186,6 +186,12 @@ namespace Armada.Server
         public Armada.Core.Services.Push.IPushTransport? PushTransport { get; set; } = null;
 
         /// <summary>
+        /// Makes the connectors to Slack and Microsoft Teams. Null (the default) uses the real services. Set before
+        /// <see cref="StartAsync"/>; test hosts set a double so tests never call them.
+        /// </summary>
+        internal Armada.Core.Services.Chat.IChatConnectorFactory? ChatServices { get; set; } = null;
+
+        /// <summary>
         /// HTTP message handler for Weathertop rate card requests. Null (the default) uses the default handler. Set before
         /// <see cref="StartAsync"/>; test hosts set a stub so tests never reach the internet.
         /// </summary>
@@ -1075,7 +1081,7 @@ namespace Armada.Server
             ServerDeskWiring.Apply(_Components);
             WakeWiring.Apply(_Components, missionService.Lineages);
             TriggerWiring.Apply(_Components, missionService.Lineages);
-            ChatWiring.Apply(_Components, missionService.Lineages.Guard);
+            ChatWiring.Apply(_Components, missionService.Lineages.Guard, ChatServices);
             InsightsWiring.Apply(_Components);
 
             Routes.RegisterRoutes();

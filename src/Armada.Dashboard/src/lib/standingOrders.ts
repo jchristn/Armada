@@ -187,6 +187,16 @@ export function idleOrdersText(t: Translate, next: Pick<NextWake, 'drafts' | 'pa
 
 /** The delays offered for a one-time wake, in minutes. */
 export const ONE_TIME_DELAYS = [30, 60, 180, 1440, 10080] as const;
+/** Whether somebody cancelled a one-time wake: it ended before its time came. */
+export function wasCancelled(wake: Pick<Wake, 'source' | 'outcome' | 'startedUtc' | 'endedUtc' | 'dueUtc'>): boolean {
+  return wake.source === 'Once' && wake.outcome === 'Skipped' && !wake.startedUtc && !!wake.endedUtc && wake.endedUtc < wake.dueUtc;
+}
+
+/** When a wake is, or was: its time, or the moment it was cancelled. */
+export function wakeMoment(wake: Pick<Wake, 'source' | 'outcome' | 'startedUtc' | 'endedUtc' | 'dueUtc'>): string {
+  return wake.startedUtc ?? (wasCancelled(wake) ? wake.endedUtc! : wake.dueUtc);
+}
+
 /** The server takes a one-time wake from one minute to thirty days ahead. */
 export const ONE_TIME_MAX_MINUTES = 30 * 24 * 60;
 export const ONE_TIME_NOTE_LENGTH = 4000;

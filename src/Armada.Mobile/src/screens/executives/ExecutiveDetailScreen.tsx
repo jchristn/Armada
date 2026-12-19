@@ -190,7 +190,7 @@ export function ExecutiveDetailScreen({ id, tab, onTabChange }: { id: string; ta
       </View>
       {tab === 'members' ? <Members executive={executive} canChange={owner} /> : null}
       {tab === 'reports' ? <ExecutiveReports id={id} name={executive.name} /> : null}
-      {tab === 'orders' ? <><EmployeeWakes employee={executive} /><EmployeeOrders employeeId={id} employeeName={executive.name} /></> : null}
+      {tab === 'orders' ? <><EmployeeWakes employee={executive} /><EmployeeOrders employeeId={id} /></> : null}
       {tab === 'desk' ? (
         <>
           {summary?.lastBrief ? (

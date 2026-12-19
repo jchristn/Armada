@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError, apiErrorMessage, deleteChatConnection, enumerateChatLinks, enumerateChatPosts, getChatConnection, updateChatConnection } from 'armada-ai-client';
-import type { ChatConnection } from 'armada-ai-client/types/models';
+import { listAll } from 'armada-ai-client/paging';
+import type { ChatConnection, ChatLink } from 'armada-ai-client/types/models';
 import ChatConnectForm from '../components/chat/ChatConnectForm';
 import ChatLinksCard from '../components/chat/ChatLinksCard';
 import ChatPeopleCard from '../components/chat/ChatPeopleCard';
 import ChatPostsCard from '../components/chat/ChatPostsCard';
 import ChatStep from '../components/chat/ChatStep';
 import MyChatAccount from '../components/chat/MyChatAccount';
+import SayHello from '../components/chat/SayHello';
 import TeamsAppSteps from '../components/chat/TeamsAppSteps';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
 import DialogShell from '../components/shared/DialogShell';
@@ -18,7 +20,7 @@ import WordBadge from '../components/shared/WordBadge';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
-import { CHAT_PATH, CHAT_PROVIDER_TEXT, chatAppUrl, chatRemedy, chatStateBadge, chatWaitsForFirstCall } from '../lib/chat';
+import { CHAT_PATH, CHAT_PROVIDER_TEXT, chatAppUrl, chatHasWorked, chatRemedy, chatStateBadge, chatWaitsForFirstCall } from '../lib/chat';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
 import '../components/artifacts/Artifacts.css';
 
@@ -35,7 +37,8 @@ export default function ChatConnectionDetail() {
   const [connection, setConnection] = useState<ChatConnection | null>(null);
   const [problem, setProblem] = useState<'missing' | string | null>(null);
   const [linked, setLinked] = useState<boolean | null>(null);
-  const [channels, setChannels] = useState<{ linked: boolean; worked: boolean } | null>(null);
+  const [channels, setChannels] = useState<{ links: ChatLink[]; worked: boolean } | null>(null);
+  const [wasSetUp, setWasSetUp] = useState(false);
   const [slow, setSlow] = useState(false);
   const [editing, setEditing] = useState(false);
   const [removing, setRemoving] = useState(false);
@@ -51,8 +54,8 @@ export default function ChatConnectionDetail() {
   }, [id, t]);
   const loadSteps = useCallback(() => {
     if (!admin) return;
-    Promise.all([enumerateChatLinks({ maxResults: 1 }, { connectionId: id }), enumerateChatPosts({ maxResults: 100 }, { connectionId: id, state: 'Sent' })])
-      .then(([links, posts]) => setChannels({ linked: links.objects.length > 0, worked: posts.objects.some((post) => !!post.linkId) })).catch(() => undefined);
+    Promise.all([listAll((page) => enumerateChatLinks(page, { connectionId: id })), enumerateChatPosts({ maxResults: 100 }, { connectionId: id, state: 'Sent' })])
+      .then(([links, posts]) => setChannels({ links: links.objects, worked: chatHasWorked(posts.objects, links.objects) })).catch(() => undefined);
   }, [admin, id]);
   useEffect(() => { setConnection(null); setChannels(null); setLinked(null); void load(); loadSteps(); }, [load, loadSteps]);
   useLiveRefresh(['chat.'], () => { void load(); loadSteps(); });
@@ -100,13 +103,19 @@ export default function ChatConnectionDetail() {
   const service = CHAT_PROVIDER_TEXT[connection.provider];
   const remedy = admin ? chatRemedy(connection) : null;
   const turnOn = () => void change({ enabled: true }, t('{{name}} is on.', { name }));
+  // Any change starts the connection at once, where Armada alone would wait some minutes after a refusal.
+  const again = <button type="button" className="btn btn-sm" onClick={() => void change({}, t('Armada tries again.'))}>{t('Try again')}</button>;
   const teams = connection.provider === 'Teams';
   const works = connection.state === 'Connected';
-  const steps = [works, linked === true, !!channels?.linked && channels.worked];
+  const steps = [linked === true, !!channels?.worked];
   const open = steps.indexOf(false);
   const stepState = (index: number) => (steps[index] ? 'done' : index === open ? 'open' : 'later');
   // Known only once the account and the channels were read; a connection that is off or broken is not "being set up".
-  const setup = admin && connection.enabled && channels !== null && open >= 0 && connection.state !== 'Failed' && !(channels.worked && works);
+  const setup = admin && works && channels !== null && linked !== null && !channels.worked;
+
+  // Nothing came of it yet, so only its state matters.
+  const fresh = !works && connection.enabled && linked === false && !channels?.worked;
+  if (setup && !wasSetUp) setWasSetUp(true);
 
   return (
     <div>
@@ -124,12 +133,13 @@ export default function ChatConnectionDetail() {
           <h3 id="chat-state">{t('State')}</h3>
           {remedy === 'turn-on' && <button type="button" className="btn btn-sm btn-primary" onClick={turnOn}>{t('Turn on')}</button>}
           {remedy === 'credentials' && <button type="button" className="btn btn-sm btn-primary" onClick={() => setEditing(true)}>{teams ? t('Replace the client secret') : t('Replace the tokens')}</button>}
-          {remedy === 'app' && <a className="btn btn-sm btn-primary" href={chatAppUrl(connection)} target="_blank" rel="noopener noreferrer">{t('Open the app in {{service}}', { service })}</a>}
+          {remedy === 'app' && <div className="chat-buttons"><a className="btn btn-sm btn-primary" href={chatAppUrl(connection)} target="_blank" rel="noopener noreferrer">{t('Open the app in {{service}}', { service })}</a>{again}</div>}
           {remedy === 'address' && <Link className="btn btn-sm btn-primary" to="/server?tab=a2a">{t('Open the allowed addresses')}</Link>}
           {remedy === 'https' && (
             <div className="chat-buttons">
               <a className="btn btn-sm" href={chatAppUrl(connection)} target="_blank" rel="noopener noreferrer">{t('Open the Teams Developer Portal')}</a>
-              {connection.delivery === 'Socket' && <button type="button" className="btn btn-sm btn-primary" onClick={() => void change({ delivery: 'Https' }, t('{{name}} uses https now.', { name }))}>{t('Use https')}</button>}
+              {again}
+              {connection.delivery === 'Socket' && <button type="button" className="btn btn-sm" onClick={() => void change({ delivery: 'Https' }, t('{{name}} uses https now.', { name }))}>{t('Use https')}</button>}
             </div>
           )}
         </div>
@@ -153,21 +163,21 @@ export default function ChatConnectionDetail() {
         <section className="card artifact-card" aria-labelledby="chat-setup">
           <h3 id="chat-setup">{t('Finish setting up')}</h3>
           <ol className="chat-steps">
-            <ChatStep title={t('Connect')} state={stepState(0)} note={connection.workspaceName ? t('Connected to {{name}}', { name: connection.workspaceName }) : null}><p className="text-dim">{t('Armada is connecting. This page changes by itself.')}</p></ChatStep>
             {/* Armada keeps nothing of a message that no channel link asks for, so the code is the first one it can hear from Teams. */}
-            <ChatStep title={teams ? t('Set up the bot and link your own account') : t('Link your own chat account')} state={stepState(1)}>{teams && <TeamsAppSteps connection={connection} />}<MyChatAccount connection={connection} onLinked={setLinked} /></ChatStep>
-            <ChatStep title={t('Link a channel and send a test')} state={stepState(2)}>
-              <p>{channels?.linked ? t('Under Channels below, choose Test. The setup is done when the test arrives.') : t('Invite the app to a channel, then choose Link a channel below. You can also link the direct messages to the app.')}</p>
+            <ChatStep title={teams ? t('Set up the bot and send it a code') : t('Send a code to the app')} state={stepState(0)}>{teams && <TeamsAppSteps connection={connection} />}<MyChatAccount connection={connection} auto onLinked={setLinked} /></ChatStep>
+            <ChatStep title={t('Say hello')} state={stepState(1)}>
+              <SayHello connection={connection} links={channels?.links ?? []} onChanged={loadSteps} />
             </ChatStep>
           </ol>
         </section>
       )}
+      {wasSetUp && !setup && works && channels?.worked && <p className="alert alert-success" role="status">{t('It works. To talk in a channel, or to follow a team there, choose Link a channel.')}</p>}
       <ChatLinksCard connection={connection} onChanged={loadSteps} />
-      <ChatPeopleCard connection={connection} withMine={!setup} onLinked={setLinked} />
-      {admin && <ChatPostsCard connectionId={connection.id} />}
+      <div hidden={setup || fresh}><ChatPeopleCard connection={connection} withMine={!setup} onLinked={setLinked} /></div>
+      {admin && !fresh && !(setup && open === 0) && <ChatPostsCard connectionId={connection.id} />}
       {editing && (
         <DialogShell open title={t('Edit {{name}}', { name })} onClose={() => setEditing(false)} subtitle={t('Armada connects again when you save.')}>
-          <ChatConnectForm provider={connection.provider} connection={connection} onCancel={() => setEditing(false)} onSaved={(saved) => { setEditing(false); setConnection(saved); pushToast('success', t('{{name}} is saved.', { name: saved.name })); }} />
+          <ChatConnectForm connection={connection} onCancel={() => setEditing(false)} onSaved={(saved) => { setEditing(false); setConnection(saved); pushToast('success', t('{{name}} is saved.', { name: saved.name })); }} />
         </DialogShell>
       )}
       <ConfirmDialog open={removing} title={t('Remove {{name}}?', { name })} message={t('Armada stops reading and posting there, and forgets its tokens, its channels and the linked accounts. Conversations stay.')} confirmLabel={t('Remove')} danger onConfirm={() => void remove()} onCancel={() => setRemoving(false)} />

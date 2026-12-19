@@ -12,6 +12,31 @@ namespace Armada.Tui.Screens.Organization
     public static class OneTimeWakeText
     {
         /// <summary>
+        /// Where a wake stands or how it ended, in a word or two. One that was cancelled before its time says so.
+        /// </summary>
+        /// <param name="wake">Wake.</param>
+        /// <returns>English label.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the wake is null.</exception>
+        public static string Outcome(Wake wake)
+        {
+            ArgumentNullException.ThrowIfNull(wake);
+            if (wake.State == WakeStateEnum.Waiting) return "Waiting";
+            return Cancelled(wake) ? "Cancelled" : WakeText.Outcome(wake.Outcome);
+        }
+
+        /// <summary>
+        /// Whether somebody cancelled a one-time wake: it ended before its time came.
+        /// </summary>
+        /// <param name="wake">Wake.</param>
+        /// <returns>True when it was cancelled.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the wake is null.</exception>
+        public static bool Cancelled(Wake wake)
+        {
+            ArgumentNullException.ThrowIfNull(wake);
+            return wake.IsOnce && wake.Outcome == WakeOutcomeEnum.Skipped && wake.StartedUtc == null && wake.EndedUtc < wake.DueUtc;
+        }
+
+        /// <summary>
         /// When an employee wakes by itself next and why, or that nothing wakes it.
         /// </summary>
         /// <param name="context">Services.</param>

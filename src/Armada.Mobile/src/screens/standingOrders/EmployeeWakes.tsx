@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { enumerateWakes, getNextWake } from 'armada-ai-client';
 import type { Employee } from 'armada-ai-client/types/models';
@@ -28,10 +29,14 @@ export function EmployeeWakes({ employee }: { employee: Pick<Employee, 'id' | 'n
   const idle = data?.next ? idleOrdersText(t, data.next) : null;
   return (
     <FieldCard title={t('When it wakes')} testID="employee-wakes">
-      {loading && !data ? <AppText muted style={resourceStyles.pad}>{t('Loading...')}</AppText> : null}
-      {error ? <AppText color="danger" accessibilityRole="alert" style={resourceStyles.pad}>{error}</AppText> : null}
-      {data?.next ? <AppText style={resourceStyles.pad} testID="employee-next-wake">{nextWakeText(t, data.next, formatRelativeTime)}</AppText> : null}
-      {idle ? <AppText muted style={resourceStyles.pad}>{idle}</AppText> : null}
+      {loading && !data ? <AppText muted style={resourceStyles.panel}>{t('Loading...')}</AppText> : null}
+      {error ? <AppText color="danger" accessibilityRole="alert" style={resourceStyles.panel}>{error}</AppText> : null}
+      {data?.next ? (
+        <View style={resourceStyles.panel}>
+          <AppText testID="employee-next-wake">{nextWakeText(t, data.next, formatRelativeTime)}</AppText>
+          {idle ? <AppText muted>{idle}</AppText> : null}
+        </View>
+      ) : null}
       {data?.waiting.map((wake) => <ResourceRow key={wake.id} title={oneTimeWakeNote(t, wake)} subtitle={t('One-time wake')} meta={formatRelativeTime(wake.dueUtc)} onPress={() => router.push(wakePath(wake.id) as Href)} testID={`wake-${wake.id}`} />)}
       {data?.heard.map((wake) => <WakeRow key={wake.id} wake={wake} />)}
       <Button label={t('Wake it once')} variant="ghost" icon="alarm-outline" onPress={() => setAdding(true)} testID="employee-wake-once" />

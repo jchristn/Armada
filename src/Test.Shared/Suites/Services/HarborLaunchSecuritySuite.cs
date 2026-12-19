@@ -87,6 +87,7 @@ namespace Test.Shared.Suites.Services
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 HarborConnectionManager manager = new HarborConnectionManager(new HarborService(testDb.Driver, Logging()), Logging(), null);
                 UserMaster plain = await testDb.Driver.Users.CreateAsync(new UserMaster(Armada.Core.Constants.DefaultTenantId, "harbor-plain@example.com", "password")).ConfigureAwait(false);
+                await testDb.Driver.Tenants.CreateAsync(new TenantMetadata("Another tenant that it serves")).ConfigureAwait(false);
                 foreach (string?[] old in new string?[][] { new string?[] { "hbr_nobody", null, null }, new string?[] { "hbr_key", Armada.Core.Constants.SystemTenantId, Armada.Core.Constants.SystemUserId } })
                 {
                     await testDb.Driver.Harbors.CreateAsync(new Harbor { Id = old[0]!, Name = old[0]!, TenantId = old[1], UserId = old[2] }).ConfigureAwait(false);
@@ -96,6 +97,20 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(old[1], stored.TenantId, "its captains still find it");
                     AssertEqual(old[2], stored.UserId, "the registration is unchanged");
                 }
+            }));
+
+            cases.Add(CaseAsync("who_pairs_a_local_harbor_owns_it", "A Harbor that connected without a credential belongs to the person who pairs it when there is one tenant, and then needs its credential", TestTags.Positive, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborConnectionManager manager = new HarborConnectionManager(new HarborService(testDb.Driver, Logging()), Logging(), null);
+                AssertTrue((await manager.OnHandshakeAsync(Handshake("hbr_local"), null, null, NoopSend).ConfigureAwait(false)).Accepted, "the same computer, no credential");
+                AssertTrue((await manager.OnHandshakeAsync(Handshake("hbr_local"), Armada.Core.Constants.DefaultTenantId, Armada.Core.Constants.DefaultUserId, NoopSend).ConfigureAwait(false)).Accepted, "paired");
+                Harbor stored = (await testDb.Driver.Harbors.ReadAsync("hbr_local").ConfigureAwait(false))!;
+                AssertEqual(Armada.Core.Constants.DefaultTenantId, stored.TenantId);
+                AssertEqual(Armada.Core.Constants.DefaultUserId, stored.UserId);
+                HarborHandshakeAck unpaired = await manager.OnHandshakeAsync(Handshake("hbr_local"), null, null, NoopSend).ConfigureAwait(false);
+                AssertFalse(unpaired.Accepted, "unpaired");
+                AssertContains("Pair This Harbor", unpaired.Reason ?? "");
             }));
 
             cases.Add(CaseAsync("delegated_launch_carries_auto_approve", "A delegated launch carries the captain's effective auto-approve decision", TestTags.Positive, async () =>

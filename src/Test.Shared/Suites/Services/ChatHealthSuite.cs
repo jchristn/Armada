@@ -101,6 +101,17 @@ namespace Test.Shared.Suites.Services
         private static async Task CountsAsync(ChatRig rig)
         {
             using MeasurementLog log = new MeasurementLog("armada.chat.");
+            List<string> coarse = new List<string>();
+            using (System.Diagnostics.Metrics.MeterListener listener = new System.Diagnostics.Metrics.MeterListener())
+            {
+                listener.InstrumentPublished = (instrument, _) =>
+                {
+                    if (instrument.Name.StartsWith("armada.chat.", StringComparison.Ordinal) && instrument is System.Diagnostics.Metrics.Histogram<double> delay && !(delay.Advice?.HistogramBucketBoundaries?.First() < 1)) coarse.Add(instrument.Name);
+                };
+                listener.Start();
+            }
+
+            AssertEqual("", String.Join(",", coarse), "a delay below a second is told from one of five, or a panel shows 4.75 s for both");
             ChatConnection slack = await rig.SlackAsync();
             ChatEvent? stored = await rig.Intake.AcceptAsync(slack, ChatRig.Says("1", "the secret plan", "U-ada"));
             AssertNull(stored, "an unlinked channel stores nothing");

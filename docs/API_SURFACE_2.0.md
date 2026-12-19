@@ -1185,7 +1185,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `pause_standing_order` | Authenticated | `reason: string`, `standingOrderId*: string` |  |
 | `pin_blackbox` | Authenticated | `entryId: string`, `missionId: string`, `pinned: boolean`, `voyageId: string` |  |
 | `post_outward` | TenantAdmin | `idempotencyKey: string`, `kind*: string`, `releaseId: string`, `target*: string`, `text*: string`, `vesselId*: string` |  |
-| `post_to_chat` | TenantAdmin | `channel*: string`, `idempotencyKey: string`, `mention: array<string>`, `replyTo: string`, `text*: string` |  |
+| `post_to_chat` | TenantAdmin | `channel*: string`, `idempotencyKey: string`, `mention: array<string>`, `replyTo: string`, `text*: string`, `to: array<string>` |  |
 | `preview_authority` | Authenticated | `arguments: object`, `drafts: array<object>`, `employeeId: string`, `reach: array<object>`, `startingPoint: string`, `tool: string` |  |
 | `preview_captain_selection` | Authenticated | `continuationToken: string`, `employee: string`, `maxResults: integer`, `missionId: string`, `skip: integer`, `target: object`, `tier: string`, `vesselId: string` |  |
 | `preview_employee_priorities` | Authenticated | `captainPriorities: array<object>`, `duty: string`, `employee: string`, `priorityAvailability: string`, `priorityExhaustion: string`, `tenantId: string`, `tier: string`, `vesselId: string` |  |

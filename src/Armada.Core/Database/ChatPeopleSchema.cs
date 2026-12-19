@@ -24,6 +24,7 @@ namespace Armada.Core.Database
                 new SchemaColumn("account_name", SchemaColumnTypeEnum.Text),
                 new SchemaColumn("name_checked_utc", SchemaColumnTypeEnum.Timestamp),
                 new SchemaColumn("user_id", SchemaColumnTypeEnum.Text, nullable: false),
+                new SchemaColumn("direct_channel_id", SchemaColumnTypeEnum.Text),
                 new SchemaColumn("last_seen_utc", SchemaColumnTypeEnum.Timestamp),
                 new SchemaColumn("created_utc", SchemaColumnTypeEnum.Timestamp, nullable: false)
             }))

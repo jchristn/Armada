@@ -17,6 +17,7 @@ export function useCancelWake(onChanged: () => void): { cancel: (wake: Wake) => 
       title: t('Cancel this wake?'),
       message: t('The employee does not wake for it. You can set a new one at any time.'),
       confirmLabel: t('Cancel the wake'),
+      cancelLabel: t('Keep it'),
       onConfirm: async () => {
         try {
           await cancelWake(wake.id);

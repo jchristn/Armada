@@ -380,9 +380,14 @@ export interface ChatLink {
   outsidersMayWake: boolean;
   enabled: boolean;
   createdByUserId: string | null;
+  /** NeedsYou link: the kinds of items that linked people may answer with a button. Empty at first. */
+  answerKinds: string[];
   createdUtc: string;
   lastUpdateUtc: string;
 }
+
+/** The inbox kinds that an admin may open to answers from chat (docs/CHAT.md, Deciding in chat). */
+export const CHAT_ANSWER_KINDS = ['cli_permission', 'deployment_approval', 'failed', 'landing_failed', 'proposal', 'review', 'wake_attention'] as const;
 
 /** Body of adding or changing a link. On a change, a field left out is kept; connection, channel and kind do not change. */
 export interface ChatLinkRequest {
@@ -399,6 +404,8 @@ export interface ChatLinkRequest {
   hasOutsidePeople?: boolean;
   outsidersMayWake?: boolean;
   enabled?: boolean;
+  /** NeedsYou link: some of CHAT_ANSWER_KINDS. An empty list lets nobody answer from chat. */
+  answerKinds?: string[];
 }
 
 /** A chat account that acts as an Armada user. */
@@ -427,6 +434,28 @@ export interface ChatMention {
   name: string;
 }
 
+/** A Needs You item as it stands in a channel. */
+export interface ChatCard {
+  itemId: string;
+  kind: string;
+  title: string;
+  detail: string | null;
+  facts: string[];
+  options: ChatCardOption[];
+  url: string | null;
+  /** What became of the item, once nothing is left to answer. */
+  outcome: string | null;
+  seenUtc: string | null;
+  answeringUtc: string | null;
+  viewerUserId: string | null;
+}
+
+/** A button of a card. */
+export interface ChatCardOption {
+  name: string;
+  label: string;
+}
+
 /** What Armada posted, or could not. */
 export interface ChatPost {
   id: string;
@@ -443,6 +472,13 @@ export interface ChatPost {
   threadPostId: string | null;
   /** The message thread (`mth_`) between employees that began here. */
   messageThreadId: string | null;
+  /** The Needs You item it shows as a card. */
+  itemId: string | null;
+  card: ChatCard | null;
+  cardVersion: number;
+  /** Whether the item of the card still waits. */
+  cardOpen: boolean;
+  updateDueUtc: string | null;
   employeeId: string | null;
   authorName: string | null;
   lineageId: string | null;
@@ -9062,6 +9098,8 @@ export interface Freeze {
   /** In a list, on active freezes the caller may look into. */
   heldCount: number | null;
   runningCount: number | null;
+  /** Whether you may release it, while it holds. */
+  mayRelease?: boolean | null;
   state: FreezeState;
 }
 

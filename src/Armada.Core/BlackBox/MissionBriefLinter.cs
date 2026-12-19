@@ -45,6 +45,8 @@ namespace Armada.Core.BlackBox
             new Regex(@"\bmsn_[A-Za-z0-9_]{6,}\b", _Options)
         };
 
+        private static readonly Regex _WorkBranch = new Regex(@"\barmada/[\w.-]+/(msn_[A-Za-z0-9_]{6,})", _Options);
+
         private static readonly Regex _VerificationOnly = new Regex(@"\b(?:verify|verification|confirm|check\s+that|check\s+whether|ensure\s+that|validate|make\s+sure|run\s+(?:the\s+)?(?:tests?|suites?|build)|smoke[- ]test|audit|investigate|review|report\s+(?:on|back|whether))\b", _Options);
 
         private static readonly Regex _ChangeVerb = new Regex(@"\b(?:add|adds|adding|implement|implements|fix|fixes|change|changes|update|updates|create|creates|write|writes|remove|removes|refactor|rename|modify|edit|replace|delete|move|introduce|wire|extend|port|migrate|bump|upgrade|regenerate|convert)\b", _Options);
@@ -73,6 +75,18 @@ namespace Armada.Core.BlackBox
 
             if (String.IsNullOrWhiteSpace(dependsOnMissionId))
             {
+                foreach (Match m in _WorkBranch.Matches(text).DistinctBy(m => m.Value, StringComparer.Ordinal).Take(3))
+                {
+                    findings.Add(new BriefLintFinding
+                    {
+                        RuleId = DependencyRule,
+                        Severity = BriefLintSeverityEnum.Warning,
+                        Message = "The brief names the branch " + Clip(m.Value, 120) + ", but the checkout starts from the branch that the dispatch decides, not from one named in the text.",
+                        Excerpt = Excerpt(text, m.Index, m.Length),
+                        Suggestion = "Set startFromMissionId of the dispatch to the mission that made the branch (" + Clip(m.Groups[1].Value, 60) + "). For work of the same voyage, use parentKey."
+                    });
+                }
+
                 HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 foreach (Regex pattern in _DependencyPatterns)
                 {

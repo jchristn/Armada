@@ -104,7 +104,7 @@ export function quietLine(quiet: readonly Wake[]): string {
 export function orderActions(order: StandingOrderDetail['order']): DetailAction[] {
   const held = order.state === 'Active' && order.isHeld;
   const actions: DetailAction[] = [];
-  if (order.state === 'Paused' || order.state === 'Draft' || held) actions.push({ label: 'Resume the order', command: 'armada.order.resume', args: [order.id], primary: true });
+  if (order.state === 'Paused' || order.state === 'Draft' || held) actions.push({ label: order.state === 'Draft' ? 'Start the order' : 'Resume the order', command: 'armada.order.resume', args: [order.id], primary: true });
   if (order.state === 'Active' || order.state === 'Frozen') actions.push({ label: 'Pause the order', command: 'armada.order.pause', args: [order.id] });
   if (order.state === 'Active' && !held) actions.push({ label: 'Wake now', command: 'armada.order.wake', args: [order.id] });
   return actions;
@@ -151,6 +151,7 @@ export function orderPage(detail: StandingOrderDetail): DetailPage {
 /** A wake as a page: why it started and what came of it. */
 export function wakePage(wake: Wake, orderTitle?: string): DetailPage {
   const once = wake.source === 'Once';
+  const waits = wake.state === 'Waiting';
   const why = once ? [oneTimeWakeAsker(say, wake), oneTimeWakeNote(say, wake)] : [t(WAKE_SOURCE_TEXT[wake.source] ?? wake.source), wake.note];
   return {
     title: orderTitle ?? t(orderlessWakeTitle(wake) ?? 'Wake'),
@@ -158,7 +159,7 @@ export function wakePage(wake: Wake, orderTitle?: string): DetailPage {
     subtitle: wake.id,
     kicker: t('Wake'),
     actions: [
-      ...(wake.state === 'Waiting' && !isListeningWake(wake) ? [{ label: 'Cancel the wake', command: 'armada.wake.cancel', args: [wake.id] }] : []),
+      ...(waits && !isListeningWake(wake) ? [{ label: 'Cancel the wake', command: 'armada.wake.cancel', args: [wake.id] }] : []),
       ...(orderlessWakeTitle(wake) ? [] : [{ label: 'See the standing order', command: 'armada.order.open', args: [wake.standingOrderId] }]),
     ],
     sections: [
@@ -167,8 +168,8 @@ export function wakePage(wake: Wake, orderTitle?: string): DetailPage {
       {
         kind: 'fields',
         rows: [
-          { label: 'Why it woke', value: why.filter(Boolean).join(': ') },
-          { label: 'Due', value: moment(wake.dueUtc) },
+          { label: once && !wake.startedUtc ? 'Why it wakes' : 'Why it woke', value: why.filter(Boolean).join(': ') },
+          { label: waits ? 'Wakes at' : 'Due', value: moment(wake.dueUtc) },
           { label: 'Started', value: moment(wake.startedUtc) },
           { label: 'Ended', value: moment(wake.endedUtc) },
           { label: 'It answers in', value: once && wake.conversationId ? t('The conversation') : '', link: wake.conversationId ? { command: 'armada.page.open', args: [`/conversations/${encodeURIComponent(wake.conversationId)}`] } : undefined },

@@ -39,6 +39,12 @@ namespace Armada.Core.Models
         public string UserId { get; set; } = String.Empty;
 
         /// <summary>
+        /// Its direct conversation with the app, by the provider's id, or null while none is known.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public string? DirectChannelId { get; set; } = null;
+
+        /// <summary>
         /// When it last wrote something Armada took (UTC).
         /// </summary>
         public DateTime? LastSeenUtc { get; set; } = null;

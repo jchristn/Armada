@@ -1,5 +1,6 @@
 import { useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { StyleSheet } from 'react-native';
 import type { Employee } from 'armada-ai-client/types/models';
 import { enumerateEmployees, getUpgradeReport, markUpgradeReportSeen } from 'armada-ai-client';
 import { approvalAnswer, CONNECT_COMMAND, findingGroups, findingMessage, findingSubject, HARBORS_PATH, reportLists, SIGN_IN_COMMAND, WHAT_MOVED } from '@dashboard/lib/whatChanged';
@@ -13,6 +14,7 @@ import { LoadingState } from '../../components/ui/States';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { useLoad } from '../../resource/useLoad';
+import { spacing } from '../../theme/typography';
 
 /** Settings > What Changed (the dashboard's page): what the last upgrade changed for this person. Marks itself seen. */
 export function WhatChangedTab() {
@@ -44,33 +46,33 @@ export function WhatChangedTab() {
           <AppText muted>{t('Armada was updated to version {{version}} on {{date}}. This page opens by itself once. You can always find it under Settings.', { version: report.toProductVersion ?? '-', date: formatDateTime(report.completedUtc) })}</AppText>
           <FieldCard title={t('What moved')}>
             {WHAT_MOVED.map((item) => <Field key={item.title} label={t(item.title)} value={t(item.text)} />)}
-            <Button label={t('Open Conversations')} variant="secondary" onPress={() => open('/executives')} />
-            <Button label={t('Open Employees')} variant="secondary" onPress={() => open('/organization?tab=employees')} testID="what-changed-employees" />
+            <Button style={styles.button} label={t('Open Conversations')} variant="secondary" onPress={() => open('/executives')} />
+            <Button style={styles.button} label={t('Open Employees')} variant="secondary" onPress={() => open('/organization?tab=employees')} testID="what-changed-employees" />
           </FieldCard>
           <FieldCard title={t('Sign in again in the terminal')}>
-            <AppText>{t('The command line and the terminal app now sign in as you. Run this once on each computer where you use them:')}</AppText>
-            <AppText variant="mono" selectable>{SIGN_IN_COMMAND}</AppText>
-            <AppText>{t('If other tools, such as Claude Code, use Armada on that computer, connect them again:')}</AppText>
-            <AppText variant="mono" selectable>{CONNECT_COMMAND}</AppText>
+            <AppText style={styles.text}>{t('The command line and the terminal app now sign in as you. Run this once on each computer where you use them:')}</AppText>
+            <AppText style={styles.text} variant="mono" selectable>{SIGN_IN_COMMAND}</AppText>
+            <AppText style={styles.text}>{t('If other tools, such as Claude Code, use Armada on that computer, connect them again:')}</AppText>
+            <AppText style={styles.text} variant="mono" selectable>{CONNECT_COMMAND}</AppText>
           </FieldCard>
           {page.harbors.length > 0 ? (
             <FieldCard title={t('Harbors to update')}>
-              <AppText>{t('These computers get no work until you install the new version of Harbor on them.')}</AppText>
-              {page.harbors.map((harbor) => <AppText key={harbor.id}>{harbor.osPlatform ? `${harbor.name} (${harbor.osPlatform})` : harbor.name}</AppText>)}
-              <Button label={t('Open Harbors')} variant="secondary" onPress={() => open(HARBORS_PATH)} />
+              <AppText style={styles.text}>{t('These computers get no work until you install the new version of Harbor on them.')}</AppText>
+              {page.harbors.map((harbor) => <AppText style={styles.text} key={harbor.id}>{harbor.osPlatform ? `${harbor.name} (${harbor.osPlatform})` : harbor.name}</AppText>)}
+              <Button style={styles.button} label={t('Open Harbors')} variant="secondary" onPress={() => open(HARBORS_PATH)} />
             </FieldCard>
           ) : null}
           {findingGroups(report).map((group) => (
             <FieldCard key={group.key} title={t(group.title)}>
-              <AppText muted>{t(group.text)}</AppText>
+              <AppText style={styles.text} muted>{t(group.text)}</AppText>
               {group.findings.map((finding, index) => <Field key={`${finding.kind}-${finding.subject}-${index}`} label={findingSubject(t, finding)} value={findingMessage(t, finding)} />)}
-              {group.findings.some((finding) => approvalAnswer(finding) === 'rules') ? <Button label={t('Open the rules for commands')} variant="secondary" onPress={() => open('/server?tab=cli-permissions')} /> : null}
+              {group.findings.some((finding) => approvalAnswer(finding) === 'rules') ? <Button style={styles.button} label={t('Open the rules for commands')} variant="secondary" onPress={() => open('/server?tab=cli-permissions')} /> : null}
               {group.key === 'approvals' && executive ? (
                 <>
                   {!group.findings.some((finding) => approvalAnswer(finding) === 'grant') ? null : granted
-                    ? <AppText accessibilityLiveRegion="polite">{t('{{name}} may now send out work without asking.', { name: executive.name })}</AppText>
-                    : <Button label={t('Let {{name}} send out work without asking', { name: executive.name })} onPress={() => setGranting(true)} accessibilityHint={t('Opens a filled-in form. Nothing changes until you confirm it.')} testID="what-changed-grant" />}
-                  <Button label={t('See what your executive may do')} variant="secondary" onPress={() => open(`/employees/${executive.id}?tab=authority`)} />
+                    ? <AppText style={styles.text} accessibilityLiveRegion="polite">{t('{{name}} may now send out work without asking.', { name: executive.name })}</AppText>
+                    : <Button style={styles.button} label={t('Let {{name}} send out work without asking', { name: executive.name })} onPress={() => setGranting(true)} accessibilityHint={t('Opens a filled-in form. Nothing changes until you confirm it.')} testID="what-changed-grant" />}
+                  <Button style={styles.button} label={t('See what your executive may do')} variant="secondary" onPress={() => open(`/employees/${executive.id}?tab=authority`)} />
                 </>
               ) : null}
             </FieldCard>
@@ -88,3 +90,8 @@ export function WhatChangedTab() {
     </DetailBody>
   );
 }
+
+const styles = StyleSheet.create({
+  text: { marginHorizontal: spacing.lg, marginVertical: spacing.sm },
+  button: { marginHorizontal: spacing.lg, marginVertical: spacing.sm },
+});

@@ -226,6 +226,7 @@ namespace Test.Shared.Infrastructure
             ScriptedCaptainRun run = new ScriptedCaptainRun(name, isMission, prompt, workingDirectory, _Behavior.NextCaptainLaunch(name),
                 "http://127.0.0.1:" + mcpPort + "/mcp", sessionToken, line => RaiseStdout(processId, line), token) { Environment = environment ?? new Dictionary<string, string>() };
             run.ReadOnly = ReadOnly;
+            run.ToolServers = ToolServers;
             run.AutoApprove = Armada.Core.Services.CaptainRuntimeOptions.GetAutoApprove(captain);
             try
             {

@@ -69,6 +69,7 @@ namespace Test.Shared.Suites.Services
         {
             AdmiralService admiral = Admiral(fx);
             Voyage voyage = await admiral.CreateVoyageAsync(fx.RunOf(fx.Vp), Request(fx));
+            AssertEqual("one,two", String.Join(",", voyage.Assigned!.Select(a => a.Title)), "the answer says who does each mission");
             voyage = (await fx.Db.Voyages.ReadAsync(voyage.Id))!;
             AssertTrue(voyage.LandingHeld, "the voyage");
             AssertEqual(fx.Vp.Id, voyage.RequestedByEmployeeId);
@@ -86,6 +87,16 @@ namespace Test.Shared.Suites.Services
             alone = (await fx.Db.Missions.ReadAsync(alone.Id))!;
             AssertTrue(alone.LandingHeld, "no update lifts the hold");
             AssertEqual(fx.Vp.Id, alone.RequestedByEmployeeId);
+
+            // With only a duty Armada chooses, and the answer says over whom; with a name nobody was passed over.
+            await fx.Employees.HireAsync(fx.Admin, "Another builder", fx.Vp);
+            VoyageCreationRequest chosen = new VoyageCreationRequest { Title = "chosen", VesselId = fx.Vessel1.Id };
+            chosen.Missions.Add(new MissionDescription("by duty", "a") { Duty = DutyEnum.General });
+            chosen.Missions.Add(new MissionDescription("by name", "b") { Employee = "Director", Duty = DutyEnum.General });
+            List<DispatchAssignment> assigned = (await admiral.CreateVoyageAsync(fx.RunOf(fx.Vp), chosen)).Assigned!;
+            AssertEqual("Another builder over Director", assigned[0].Employee + " over " + String.Join(",", assigned[0].ChosenOver ?? new List<string>()));
+            AssertEqual("Director", assigned[1].Employee);
+            AssertNull(assigned[1].ChosenOver, "named");
 
             fx.Vessel1.LandingMode = LandingModeEnum.None;
             AssertFalse((await Terms(fx).SettleAsync(fx.RunOf(fx.Vp), null, fx.Vessel1)).LandingHeld, "None lands nothing, so nothing is held");

@@ -154,6 +154,25 @@ describe('Settings hub admin tabs', () => {
     expect(api.revealCredential).not.toHaveBeenCalled();
   });
 
+  it('changes your own password with the checks of the dashboard', async () => {
+    await renderW4Routes(ROUTES, '/server?tab=access');
+    await waitFor(() => expect(screen.getByTestId('credentials-change-password')).toBeTruthy());
+    await fireEvent.press(screen.getByTestId('credentials-change-password'));
+    const fill = async (current: string, next: string, again: string) => {
+      await fireEvent.changeText(screen.getByTestId('change-password-current'), current);
+      await fireEvent.changeText(screen.getByTestId('change-password-next'), next);
+      await fireEvent.changeText(screen.getByTestId('change-password-again'), again);
+      await act(async () => { await fireEvent.press(screen.getByTestId('change-password-submit')); });
+    };
+    await fill('old-password', 'short', 'short');
+    expect(screen.getByText('The new password must be at least 8 characters.')).toBeTruthy();
+    await fill('old-password', 'new-password-1', 'new-password-2');
+    expect(screen.getByText('The new passwords do not match.')).toBeTruthy();
+    expect(api.changePassword).not.toHaveBeenCalled();
+    await fill('old-password', 'new-password-1', 'new-password-1');
+    expect(api.changePassword).toHaveBeenCalledWith({ CurrentPassword: 'old-password', NewPassword: 'new-password-1' });
+  });
+
   it('a remote proxy shows the warning, and the old Credentials address opens Access', async () => {
     api.getProxySessionContext.mockResolvedValue({ selectedInstanceId: 'armada-e2e' } as never);
     const h = await renderW4Routes(ROUTES, '/server?tab=credentials');

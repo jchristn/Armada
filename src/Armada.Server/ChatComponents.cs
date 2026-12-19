@@ -32,6 +32,9 @@ namespace Armada.Server
         /// <summary>Takes the calls of Microsoft Teams.</summary>
         internal TeamsInbound Teams { get; init; } = null!;
 
+        /// <summary>What opens a connection to the services.</summary>
+        internal ChatConnectorFactory Services { get; init; } = null!;
+
         /// <summary>
         /// Lets employees write first.
         /// </summary>

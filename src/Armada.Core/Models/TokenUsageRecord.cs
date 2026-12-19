@@ -9,8 +9,8 @@ namespace Armada.Core.Models
     /// work completes and aggregated by the token-usage summary APIs and dashboard charts. Token counts
     /// are normalized across providers: <see cref="InputTokens"/> covers what some providers call prompt
     /// tokens, <see cref="OutputTokens"/> covers completion tokens, and <see cref="CachedTokens"/> covers
-    /// cache-read tokens. When a runtime does not report real usage the counts are estimated and
-    /// <see cref="Estimated"/> is set so the UI can flag them.
+    /// cache-read tokens. When a runtime does not report real usage, or only part of it, the
+    /// counts are estimated and <see cref="Estimated"/> is set so the UI can flag them.
     /// </summary>
     public class TokenUsageRecord : AttributedRecord
     {

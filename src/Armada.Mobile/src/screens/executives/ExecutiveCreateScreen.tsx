@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { createExecutive, listCaptains, listExecutiveTemplates, listUsers, previewExecutive } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import type { AuthorityKind, Captain, ExecutiveStartingPoint, StandingOrderDefinition, UserMaster } from 'armada-ai-client/types/models';
-import { choiceProblem, executiveBody, executiveErrorText, executiveForm, formProblem, needsPlace, PERMISSION_TEXT, PERMISSIONS, permissionsOf, STARTING_POINTS, startingPointOf, type ExecutiveForm, type FormProblem, type ShipBy } from '@dashboard/lib/executives';
+import { choiceProblem, executiveBody, executiveErrorText, executiveForm, executiveReadyText, formProblem, needsPlace, PERMISSION_TEXT, PERMISSIONS, permissionsOf, STARTING_POINTS, startingPointOf, type ExecutiveForm, type FormProblem, type ShipBy } from '@dashboard/lib/executives';
 import { scheduleText, standingOrderBody, templateOrderForm } from '@dashboard/lib/standingOrders';
 import { useAuth } from '../../auth/AuthContext';
 import { AuthorityPreviewPanel } from '../../components/executives/AuthorityPreviewPanel';
@@ -68,7 +68,7 @@ export function ExecutiveCreateScreen() {
     setError('');
     try {
       const made = await createExecutive(executiveBody(form));
-      pushToast('success', t('{{name}} is ready.', { name: made.name }));
+      pushToast('success', executiveReadyText(form, made.name, t));
       router.replace(`/executives/${encodeURIComponent(made.id)}` as Href);
     } catch (err: unknown) {
       setError(executiveErrorText(err, t));
@@ -80,7 +80,7 @@ export function ExecutiveCreateScreen() {
     <DetailBody testID="executive-create">
       <Stack.Screen options={{ title: t('New executive') }} />
       <AppText muted>{t('An executive is an agent you talk to. It plans, gives work to captains and reports back to you. You decide what it may do without asking.')}</AppText>
-      <FieldCard title={t('Who is it?')}>
+      <FieldCard title={t('Who is it?')}><View style={styles.section}>
         <SelectField
           label={t('Start from')}
           value={form.template}
@@ -104,8 +104,8 @@ export function ExecutiveCreateScreen() {
             />
           ) : null}
         </Disclosure>
-      </FieldCard>
-      <FieldCard title={t('What may it do without asking?')}>
+      </View></FieldCard>
+      <FieldCard title={t('What may it do without asking?')}><View style={styles.section}>
         <SelectField<ExecutiveStartingPoint | ''>
           label={t('Pick a starting point. You can change it later.')}
           value={point ?? ''}
@@ -128,9 +128,9 @@ export function ExecutiveCreateScreen() {
         <Disclosure title={t('Choose each permission yourself')} testID="executive-permissions">
           {PERMISSIONS.map((kind) => <SwitchRow key={kind} label={t(PERMISSION_TEXT[kind].name)} hint={t(PERMISSION_TEXT[kind].detail)} value={form.permissions.includes(kind)} onChange={(on) => toggle(kind, on)} testID={`executive-permission-${kind}`} />)}
         </Disclosure>
-      </FieldCard>
+      </View></FieldCard>
       {needsPlace(form) ? (
-        <FieldCard title={t('Where may it work?')}>
+        <FieldCard title={t('Where may it work?')}><View style={styles.section}>
           <SwitchRow label={t('Everywhere, repositories added later included')} value={form.anyPlace} onChange={(anyPlace) => set({ anyPlace })} testID="executive-any-place" />
           {!form.anyPlace ? (
             <>
@@ -139,15 +139,15 @@ export function ExecutiveCreateScreen() {
             </>
           ) : null}
           {problemLine('place')}
-        </FieldCard>
+        </View></FieldCard>
       ) : null}
-      <FieldCard title={t('Which captains may it use?')}>
+      <FieldCard title={t('Which captains may it use?')}><View style={styles.section}>
         <AppText muted>{t('Captains are the coding agents that run on your computers. The executive runs on them and gives them work.')}</AppText>
         <SwitchRow label={t('Any captain')} value={form.anyCaptain} onChange={(anyCaptain) => set({ anyCaptain })} testID="executive-any-captain" />
         {!form.anyCaptain ? <Choices title={t('Captains')} items={captains.map((captain) => ({ id: captain.id, name: captain.name, note: captain.runtime }))} selected={form.captainIds} onChange={(captainIds) => set({ captainIds })} empty={t('No captains yet.')} testID="executive-captains" /> : null}
         {problemLine('captains')}
-      </FieldCard>
-      <FieldCard title={t('What does it look after by itself?')} testID="executive-order">
+      </View></FieldCard>
+      <FieldCard title={t('What does it look after by itself?')} testID="executive-order"><View style={styles.section}>
         {!form.order ? <AppText muted>{t('Nothing yet. It works only when somebody talks to it. You can add a standing order after you create it.')}</AppText> : (
           <>
             <AppText muted>{t('This standing order comes with the template. Without one, it works only when somebody talks to it.')}</AppText>
@@ -157,12 +157,12 @@ export function ExecutiveCreateScreen() {
             <SwitchRow label={t('Start it as soon as the executive is created')} hint={form.order.start ? t('Each wake runs an agent and uses your allowance. You can pause it at any time.') : t('It is kept as a draft and wakes nobody until you start it.')} value={form.order.start} onChange={(start) => set({ order: form.order && { ...form.order, start } })} testID="executive-order-start" />
           </>
         )}
-      </FieldCard>
-      <FieldCard title={t('What this means')}>
+      </View></FieldCard>
+      <FieldCard title={t('What this means')}><View style={styles.section}>
         {missing ? <AppText muted>{t(missing.message)}</AppText>
           : preview.error ? <AppText color="danger" accessibilityRole="alert">{preview.error}</AppText>
             : preview.data ? <AuthorityPreviewPanel preview={preview.data} captains={preview.data.captains} /> : <AppText muted>{t('Loading...')}</AppText>}
-      </FieldCard>
+      </View></FieldCard>
       <View style={styles.actions}>
         {error ? <AppText color="danger" accessibilityRole="alert">{error}</AppText> : null}
         {form.permissions.length > 0 ? <AppText variant="caption" muted>{t('You confirm this with your face, your fingerprint or your password, because it may act without asking.')}</AppText> : null}
@@ -172,4 +172,4 @@ export function ExecutiveCreateScreen() {
   );
 }
 
-const styles = StyleSheet.create({ actions: { gap: spacing.sm, marginTop: spacing.md } });
+const styles = StyleSheet.create({ section: { padding: spacing.lg, gap: spacing.sm }, actions: { gap: spacing.sm, marginTop: spacing.md } });

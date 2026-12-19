@@ -339,7 +339,11 @@ namespace Armada.Tui.Widgets
                 if (IsDirty && by >= 0 && by < height)
                 {
                     string dirty = T("Unsaved changes");
-                    SurfaceText.Draw(surface, Math.Max(0, width - TextCells.Width(dirty)), by, dirty, Theme.Warning, width);
+                    int dirtyWidth = TextCells.Width(dirty);
+                    int used = labelWidth + _ButtonRow.UsedWidth();
+                    // Never over a button: at the right, else under the labels, else as a mark.
+                    if (used + 1 + dirtyWidth <= width) SurfaceText.Draw(surface, width - dirtyWidth, by, dirty, Theme.Warning, dirtyWidth);
+                    else SurfaceText.Draw(surface, 0, by, dirtyWidth < labelWidth ? dirty : "*", Theme.Warning, labelWidth - 1);
                 }
             }
         }

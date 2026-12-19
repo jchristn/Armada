@@ -13,7 +13,7 @@ namespace Armada.Core.Services
     {
         private static readonly Meter _Meter = new Meter(ArmadaMetrics.MeterName);
         private static readonly Counter<long> _Escalations = _Meter.CreateCounter<long>("armada.escalations.total", null, "Escalations by kind, the level that acted or was reached, and what happened");
-        private static readonly Histogram<double> _TimeToAnswer = _Meter.CreateHistogram<double>("armada.escalations.time_to_answer", "s", "Time from raising an escalation to its answer");
+        private static readonly Histogram<double> _TimeToAnswer = _Meter.CreateHistogram<double>("armada.escalations.time_to_answer", "s", "Time from raising an escalation to its answer", null, TelemetryBuckets.Answer);
         private static readonly Counter<long> _Disputes = _Meter.CreateCounter<long>("armada.disputes.total", null, "Disputes over findings by outcome");
         private static readonly ObservableGauge<long> _Open = _Meter.CreateObservableGauge<long>("armada.escalations.open", () => Interlocked.Read(ref _OpenCount), null, "Escalations that wait for an answer, at the last sweep");
         private static long _OpenCount = 0;

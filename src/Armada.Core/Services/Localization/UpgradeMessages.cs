@@ -18,6 +18,9 @@ namespace Armada.Core.Services.Localization
         /// <summary>Subject: an employee.</summary>
         public const string SubjectEmployee = "employee {{name}}";
 
+        /// <summary>Subject: employees that Armada brings.</summary>
+        public const string SubjectBuiltInEmployees = "built-in employees";
+
         /// <summary>Subject: a captain.</summary>
         public const string SubjectCaptain = "captain {{name}}";
 
@@ -47,6 +50,9 @@ namespace Armada.Core.Services.Localization
 
         /// <summary>Subject: the programs that talk to the Admiral.</summary>
         public const string SubjectClients = "clients";
+
+        /// <summary>Subject: one token.</summary>
+        public const string SubjectToken = "token \"{{token}}\"";
 
         /// <summary>Subject: the tokens.</summary>
         public const string SubjectCredentials = "credentials";
@@ -135,8 +141,8 @@ namespace Armada.Core.Services.Localization
         /// <summary>A conversation that acted without asking.</summary>
         public const string ConversationApproved = "Auto-approve was on. It is gone, so the executive now asks before it acts. To let it act without asking again, grant it an authority: Dispatch on any vessel reaches what dispatching under auto-approve did, and a narrower grant is safer.";
 
-        /// <summary>An unused copy of a built-in employee.</summary>
-        public const string CopyRemoved = "The 1.x API key worked with a copy of the built-in employee {{name}}. Nothing uses it and the tenant default has its own {{name}}, so 2.0 does not keep the copy.";
+        /// <summary>Unused copies of built-in employees.</summary>
+        public const string CopiesRemoved = "The 1.x API key worked with copies of built-in employees that nothing uses: {{names}}. The tenant default has its own, so 2.0 does not keep the copies.";
 
         /// <summary>A used copy of a built-in employee that got another name.</summary>
         public const string CopyRenamed = "The employee {{name}} of the 1.x API key is now {{renamed}} in the tenant default. It is a copy of a built-in employee that work of the 1.x API key used, so it keeps that work and is no longer built in. Rename or retire it if you do not need it.";
