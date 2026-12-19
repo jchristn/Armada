@@ -42,6 +42,7 @@ namespace Test.Shared.Infrastructure
             "Armada.Core/Settings/SettingsNameMove.cs",
             "Armada.Server/Routes/RemovedRequestNames.cs",
             "Armada.Core/Services/UpgradeCheckService.cs",
+            "Armada.Core/Services/UpgradeCheckMoves.cs",
             "Armada.Core/Services/CaptainBlockedContract.cs",
             "Armada.Core/Services/PromptTemplatePlaceholders.cs",
             "Armada.Core/Models/UpgradeReport.cs",

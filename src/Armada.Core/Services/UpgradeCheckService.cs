@@ -78,6 +78,7 @@ namespace Armada.Core.Services
                 report.Moves.Add(new UpgradeCount("Mux captains to bind to a login", mux.Captains.Count(c => c.Directory != null)));
                 report.Moves.Add(new UpgradeCount("captains to free of the configDirectory option", mux.Captains.Count));
                 report.Findings.AddRange(mux.Findings);
+                await UpgradeCheckMoves.AddAsync(context, report, personas, token).ConfigureAwait(false);
                 await AddAutoApproveAsync(context, report, token).ConfigureAwait(false);
                 await AddDefaultCredentialsAsync(context, report, token).ConfigureAwait(false);
                 await AddClientsAsync(context, report, token).ConfigureAwait(false);

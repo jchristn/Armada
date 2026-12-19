@@ -98,6 +98,31 @@ namespace Test.Shared.Infrastructure
             return new IsolatedTestDatabase(TestDatabaseConfig.BuildSettings(name), null, name);
         }
 
+        /// <summary>
+        /// Copy the database, with its rows, into one of its own. Nothing may hold a connection to this one.
+        /// </summary>
+        /// <param name="label">Short label used in the file or database name (letters, digits, underscore).</param>
+        /// <param name="sqliteDirectory">Directory for the SQLite file.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The copy.</returns>
+        public async Task<IsolatedTestDatabase> CopyAsync(string label, string sqliteDirectory, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(label)) throw new ArgumentNullException(nameof(label));
+            if (Type == DatabaseTypeEnum.Sqlite)
+            {
+                SqliteConnection.ClearAllPools();
+                Directory.CreateDirectory(sqliteDirectory);
+                string path = Path.Combine(sqliteDirectory, "armada.db");
+                await QueryStringsAsync("PRAGMA wal_checkpoint(TRUNCATE);", token).ConfigureAwait(false);
+                File.Copy(SqlitePath!, path, true);
+                return new IsolatedTestDatabase(new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = path }, path, null);
+            }
+
+            string name = (TestDatabaseConfig.BaseDatabaseName + "_" + label + "_" + Guid.NewGuid().ToString("N").Substring(0, 8)).ToLowerInvariant();
+            await TestDatabaseProvisioner.CopyDatabaseAsync(DatabaseName!, name, token).ConfigureAwait(false);
+            return new IsolatedTestDatabase(TestDatabaseConfig.BuildSettings(name), null, name);
+        }
+
         #endregion
 
         #region Public-Methods
@@ -121,6 +146,7 @@ namespace Test.Shared.Infrastructure
                         using (NpgsqlCommand cmd = pg.CreateCommand())
                         {
                             cmd.CommandText = sql;
+                            cmd.CommandTimeout = 600;
                             using (NpgsqlDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
                             {
                                 while (await reader.ReadAsync(token).ConfigureAwait(false)) results.Add(Convert.ToString(reader.GetValue(0)) ?? "");
@@ -135,6 +161,7 @@ namespace Test.Shared.Infrastructure
                         using (SqliteCommand cmd = lite.CreateCommand())
                         {
                             cmd.CommandText = sql;
+                            cmd.CommandTimeout = 600;
                             using (SqliteDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
                             {
                                 while (await reader.ReadAsync(token).ConfigureAwait(false)) results.Add(Convert.ToString(reader.GetValue(0)) ?? "");

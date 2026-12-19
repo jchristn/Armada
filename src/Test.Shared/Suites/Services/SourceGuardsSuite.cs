@@ -236,6 +236,24 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
+            cases.Add(Case("no_removed_names_in_quotes", "No product code but its readers of 1.x data names a removed tool, command, event or setting (AG-11.9)", () =>
+            {
+                // A plain word, such as restore, means other things too, so only names with a separator are looked for.
+                HashSet<string> kept = ApiSurfaceFiles.LoadBaseline().WebSocket.Commands.ToHashSet(StringComparer.Ordinal);
+                HashSet<string> names = RetiredSurface.Entries
+                    .Where(e => e.Kind is RetiredSurfaceKindEnum.Tool or RetiredSurfaceKindEnum.WebSocketCommand or RetiredSurfaceKindEnum.Event or RetiredSurfaceKindEnum.Setting)
+                    .Select(e => e.Name).Where(n => n.IndexOfAny(new[] { '_', '.', '-' }) > 0 && !kept.Contains(n)).ToHashSet(StringComparer.Ordinal);
+                AssertTrue(names.Count > 100, "names to look for: " + names.Count);
+                string[] readers = new[] { "Armada.Core/ApiSurface/RetiredSurface.cs", "Armada.Core/Settings/SettingsNameMove.cs", "Armada.Core/Settings/SettingsSecretSlot.cs" };
+                List<string> offenders = new List<string>();
+                foreach (SourceFile file in Sources(_AllProductProjects).Where(f => !readers.Contains(f.Relative) && !f.Relative.StartsWith("Armada.Core/Database/", StringComparison.Ordinal)))
+                    for (int i = 0; i < file.Code.Length; i++)
+                        foreach (Match quoted in Regex.Matches(file.Code[i], "\"([A-Za-z0-9_.\\-]+)\""))
+                            if (names.Contains(quoted.Groups[1].Value)) offenders.Add(file.Location(i) + " (" + quoted.Groups[1].Value + ")");
+                AssertEqual(0, offenders.Count, "removed names in product code (use the replacement in RetiredSurface.cs):\n" + String.Join("\n", offenders));
+                return Task.CompletedTask;
+            }));
+
             cases.Add(Case("no_removed_names", "No product code holds a name 2.0 removed, and no removed route, tool or command is registered (AG-1.15, AG-1.19)", () =>
             {
                 List<string> offenders = new List<string>();

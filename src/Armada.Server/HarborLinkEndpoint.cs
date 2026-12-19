@@ -104,7 +104,12 @@ namespace Armada.Server
                             break;
                         }
 
-                        HarborLinkIdentity identity = await AuthorizeAsync(ctx, session.RemoteIp, handshake.HarborId).ConfigureAwait(false);
+                        // The version comes first: a 1.x Harbor holds a key that 2.0 does not accept, and a new key would
+                        // not help it.
+                        string? oldVersion = HarborProtocolVersion.RefuseHarbor(handshake.ProtocolVersion);
+                        HarborLinkIdentity identity = oldVersion != null
+                            ? HarborLinkIdentity.Deny(oldVersion)
+                            : await AuthorizeAsync(ctx, session.RemoteIp, handshake.HarborId).ConfigureAwait(false);
                         if (identity.DenyReason != null)
                         {
                             _Logging.Warn(_Header + "refused link from " + session.RemoteIp + ": " + identity.DenyReason);

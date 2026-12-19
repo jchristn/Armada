@@ -89,6 +89,15 @@ namespace Test.Shared.Suites.E2E
                 AssertFalse(removed.Contains("Route GET /api/v1/fleets"), "a kept route is not reported");
             }));
 
+            cases.Add(Case("every_removal_is_in_the_upgrade_guide", "docs/UPGRADING.md has the line of every removed name, with its replacement, as RetiredSurface.cs has it", TestTags.Positive, () =>
+            {
+                string guide = File.ReadAllText(Path.Combine(ApiSurfaceFiles.FindRepositoryRoot(), "docs", RetiredSurfaceMarkdown.FileName)).Replace("\r\n", "\n");
+                HashSet<string> lines = new HashSet<string>(guide.Split('\n'), StringComparer.Ordinal);
+                List<string> missing = RetiredSurface.Entries.Where(e => !lines.Contains(RetiredSurfaceMarkdown.Row(e))).Select(e => e.Kind + " " + e.Name).ToList();
+                AssertTrue(missing.Count == 0, missing.Count + " of " + RetiredSurface.Entries.Count + " removed names have no line; run scripts/common/generate-api-surface.sh:\n" + String.Join("\n", missing));
+                AssertTrue(guide == RetiredSurfaceMarkdown.Apply(guide), "run scripts/common/generate-api-surface.sh");
+            }));
+
             cases.Add(Case("unlisted_removal_is_reported", "A name that leaves 1.0 is reported in the form the removal list uses", TestTags.Negative, () =>
             {
                 ApiSurfaceDocument frozen = ApiSurfaceFiles.LoadFrozen();
@@ -124,6 +133,16 @@ namespace Test.Shared.Suites.E2E
                     if (entry.InEffect && exists.Value) problems.Add(entry.Kind + " " + entry.Name + " is listed as removed and still exists");
                     if (!entry.InEffect && !exists.Value) problems.Add(entry.Kind + " " + entry.Name + " is gone; mark its entry in effect (" + entry.Item + ")");
                 }
+
+                AssertTrue(MemberExists("PipelinesClient.CreateAsync") == true && MemberExists("Mission.EmployeeName") == true && MemberExists("PipelinesClient") == true, "a member that exists is found");
+                List<RetiredSurfaceEntry> notNames = RetiredSurface.Entries.Where(e => ExistsIn(live, e) == null).ToList();
+                Console.WriteLine("    " + RetiredSurface.Entries.Count + " removed names: " + (RetiredSurface.Entries.Count - notNames.Count) + " looked up, not a name that can be looked up: " + String.Join("; ", notNames.Select(e => e.Name)));
+
+                // Tools and WebSocket commands share most names. A name removed from one may stay in the other as it was in
+                // 1.0 (restore is still a command), but it must not be new there.
+                ApiSurfaceDocument frozen = ApiSurfaceFiles.LoadFrozen();
+                foreach (string name in RetiredSurface.Names(RetiredSurfaceKindEnum.Tool).Where(n => live.WebSocket.Commands.Contains(n) && !frozen.WebSocket.Commands.Contains(n))) problems.Add("removed tool " + name + " is a new WebSocket command");
+                foreach (string name in RetiredSurface.Names(RetiredSurfaceKindEnum.WebSocketCommand).Where(n => live.Mcp.Any(t => t.Name == n) && !frozen.Mcp.Any(t => t.Name == n))) problems.Add("removed WebSocket command " + name + " is a new tool");
 
                 List<string> duplicates = RetiredSurface.Entries.GroupBy(e => e.Kind + " " + e.Name, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
                 problems.AddRange(duplicates.Select(d => d + " is listed twice"));
@@ -529,10 +548,26 @@ namespace Test.Shared.Suites.E2E
                     // A name without a tool is removed from every tool. pageNumber of the GitHub sync is GitHub's own page.
                     if (dot < 0 && RetiredSurface.FindArgument(entry.Name) == entry && !entry.Name.Contains(' ')) return surface.Mcp.Any(t => t.Arguments.Any(a => a.Name == entry.Name));
                     ApiMcpTool? tool = dot < 0 ? null : surface.Mcp.FirstOrDefault(t => t.Name == entry.Name.Substring(0, dot));
-                    return tool == null ? null : tool.Arguments.Any(a => a.Name == entry.Name.Substring(dot + 1));
+                    return tool == null ? MemberExists(entry.Name) : tool.Arguments.Any(a => a.Name == entry.Name.Substring(dot + 1));
+                case RetiredSurfaceKindEnum.SdkMember:
+                    return MemberExists(entry.Name);
                 default:
                     return null;
             }
+        }
+
+        // "Type" or "Type.Member" of the .NET SDK and of the models it carries; null when the name is not of that form.
+        private static bool? MemberExists(string name)
+        {
+            string[] parts = name.Split('.');
+            if (parts.Length > 2 || !Char.IsAsciiLetterUpper(name[0]) || name.Any(c => c != '.' && !Char.IsAsciiLetterOrDigit(c))) return null;
+            List<Type> types = new[] { typeof(Armada.Client.ArmadaClient).Assembly, typeof(Armada.Core.Models.Mission).Assembly }
+                .SelectMany(a => a.GetExportedTypes())
+                .Where(t => String.Equals(t.Name.Split('`')[0], parts[0], StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            return parts.Length == 1
+                ? types.Count > 0
+                : types.Any(t => t.GetMembers().Any(m => String.Equals(m.Name, parts[1], StringComparison.OrdinalIgnoreCase)));
         }
 
         private static ApiSurfaceDocument Clone(ApiSurfaceDocument document)

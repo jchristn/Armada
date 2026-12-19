@@ -31,6 +31,11 @@ namespace Armada.Core.Database
         /// </summary>
         internal const string EventId = "'evt_' || s.id";
 
+        /// <summary>
+        /// The signals that have no event yet, on the alias s.
+        /// </summary>
+        internal const string Waiting = Carried + " AND NOT EXISTS (SELECT 1 FROM events e WHERE e.id = " + EventId + ")";
+
         // What Armada wrote as an error is told apart by how its text began.
         private const string _EventType = "CASE WHEN s.type = 'Assignment' AND s.payload LIKE 'Auto-recovery attempt %' THEN 'captain.recovery_attempted' "
             + "WHEN s.type = 'Assignment' THEN 'mission.assigned' WHEN s.type = 'Progress' THEN 'captain.progress' "
@@ -46,7 +51,7 @@ namespace Armada.Core.Database
             int carried = await context.ExecuteAsync("INSERT INTO events (id, tenant_id, user_id, event_type, entity_type, entity_id, captain_id, message, created_utc) "
                 + "SELECT " + EventId + ", s.tenant_id, s.user_id, " + _EventType + ", "
                 + "'captain', COALESCE(s.to_captain_id, s.from_captain_id), COALESCE(s.to_captain_id, s.from_captain_id), COALESCE(s.payload, ''), s.created_utc "
-                + "FROM signals s WHERE " + Carried + " AND NOT EXISTS (SELECT 1 FROM events e WHERE e.id = " + EventId + ")", token).ConfigureAwait(false);
+                + "FROM signals s WHERE " + Waiting, token).ConfigureAwait(false);
             UpgradeReportDetail done = new UpgradeReportDetail();
             done.Counts.Add(new UpgradeCount("signals carried over as events", carried));
             await UpgradeReportRows.RecordAsync(context, done, token).ConfigureAwait(false);

@@ -60,9 +60,10 @@ namespace Armada.Core.Database
         /// <param name="context">Connection, open transaction and provider.</param>
         /// <param name="layout">Tables and columns.</param>
         /// <param name="findings">Where each case is written.</param>
+        /// <param name="apply">False to write the findings and rename nothing, as the check before the upgrade does.</param>
         /// <param name="token">Cancellation token.</param>
-        /// <returns>Rows renamed.</returns>
-        internal static async Task<long> RunAsync(SchemaStepContext context, SystemTenantLayout layout, List<UpgradeFinding> findings, CancellationToken token)
+        /// <returns>Rows renamed, or rows to rename when nothing was applied.</returns>
+        internal static async Task<long> RunAsync(SchemaStepContext context, SystemTenantLayout layout, List<UpgradeFinding> findings, bool apply, CancellationToken token)
         {
             long renamed = 0;
             foreach (NamedTable named in _Tables)
@@ -75,14 +76,20 @@ namespace Armada.Core.Database
                     reader => Enumerable.Range(0, 2 + named.Scope.Length).Select(i => Text(reader[i])).ToArray(), token).ConfigureAwait(false);
                 foreach (string[] clash in clashes)
                 {
+                    // Migration 168 renames the templates of 1.x, so the check before the upgrade names them as they will be.
+                    if (!apply && named.Table == "prompt_templates") clash[1] = EmployeeTemplatesDataStep.Renamed(clash[1]);
                     string name = clash[1];
                     string free = await FreeNameAsync(context, named, clash, token).ConfigureAwait(false);
-                    await context.ExecuteAsync("UPDATE " + named.Table + " SET " + named.Column + " = @name WHERE id = @id", command =>
+                    if (apply)
                     {
-                        SchemaStepContext.Add(command, "@name", free);
-                        SchemaStepContext.Add(command, "@id", clash[0]);
-                    }, token).ConfigureAwait(false);
-                    if (named.Table == "prompt_templates") await FollowTemplateAsync(context, layout, name, free, token).ConfigureAwait(false);
+                        await context.ExecuteAsync("UPDATE " + named.Table + " SET " + named.Column + " = @name WHERE id = @id", command =>
+                        {
+                            SchemaStepContext.Add(command, "@name", free);
+                            SchemaStepContext.Add(command, "@id", clash[0]);
+                        }, token).ConfigureAwait(false);
+                    }
+
+                    if (apply && named.Table == "prompt_templates") await FollowTemplateAsync(context, layout, name, free, token).ConfigureAwait(false);
                     renamed++;
                     findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.SystemTenantMoved, UpgradeFindingSeverityEnum.Warning, named.Label + " " + name,
                         "The " + named.Label + " " + name + " of the 1.x API key is now " + free + " in the tenant default, which has a " + named.Label + " of that name already. Rename or remove the one you do not need."));
@@ -90,6 +97,16 @@ namespace Armada.Core.Database
             }
 
             return renamed;
+        }
+
+        /// <summary>
+        /// Whether the records of a table get a free name when default has theirs.
+        /// </summary>
+        /// <param name="table">Table.</param>
+        /// <returns>True when they do.</returns>
+        internal static bool Renames(string table)
+        {
+            return _Tables.Any(t => t.Table == table);
         }
 
         #endregion

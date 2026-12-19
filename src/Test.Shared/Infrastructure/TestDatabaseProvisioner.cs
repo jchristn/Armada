@@ -60,6 +60,20 @@ namespace Test.Shared.Infrastructure
         }
 
         /// <summary>
+        /// Create a database as a copy of another one on the configured PostgreSQL server.
+        /// </summary>
+        /// <param name="sourceName">Database to copy. Its pooled connections are closed first.</param>
+        /// <param name="databaseName">Database name to create (a generated safe identifier).</param>
+        /// <param name="token">Cancellation token.</param>
+        public static async Task CopyDatabaseAsync(string sourceName, string databaseName, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(sourceName)) throw new ArgumentNullException(nameof(sourceName));
+            if (String.IsNullOrEmpty(databaseName)) throw new ArgumentNullException(nameof(databaseName));
+            NpgsqlConnection.ClearAllPools();
+            await ExecutePostgresAsync(MaintenanceConnectionString(), "CREATE DATABASE \"" + databaseName + "\" TEMPLATE \"" + sourceName + "\";", token).ConfigureAwait(false);
+        }
+
+        /// <summary>
         /// Drop the database named <paramref name="databaseName"/>, forcibly closing any lingering pooled
         /// connections first so the drop is not blocked. Best effort: no-op for SQLite.
         /// </summary>
