@@ -210,9 +210,15 @@ namespace Test.Shared.Suites.Services
                     // What was never deployed is not verified into a success or rolled back, and an edit does not undo a running deploy.
                     await AssertThrowsAsync<InvalidOperationException>(() => deployments.VerifyAsync(auth, denied.Id)).ConfigureAwait(false);
                     await AssertThrowsAsync<InvalidOperationException>(() => deployments.RollbackAsync(auth, denied.Id)).ConfigureAwait(false);
+                    // The deploy waits for a file, so that the edit always meets a deploy that runs.
+                    profile.Environments[0].DeployCommand = OperatingSystem.IsWindows()
+                        ? "ping -n 6 127.0.0.1"
+                        : "n=0; until [ -f finish ] || [ $n -ge 600 ]; do sleep 0.1; n=$((n+1)); done; echo deployed";
+                    await testDb.Driver.WorkflowProfiles.UpdateAsync(profile).ConfigureAwait(false);
                     Deployment busy = await deployments.CreateAsync(auth, new DeploymentUpsertRequest { VesselId = vessel.Id, WorkflowProfileId = profile.Id, EnvironmentId = environment.Id, Title = "Busy", AutoExecute = false }).ConfigureAwait(false);
                     Task<Deployment> running = deployments.ApproveAsync(auth, busy.Id);
                     await AssertThrowsAsync<InvalidOperationException>(() => deployments.UpdateAsync(auth, busy.Id, new DeploymentUpsertRequest { Title = "Edited" })).ConfigureAwait(false);
+                    await File.WriteAllTextAsync(Path.Combine(workingDirectory, "finish"), "").ConfigureAwait(false);
                     AssertEqual(DeploymentStatusEnum.Succeeded, (await running.ConfigureAwait(false)).Status);
                     Deployment verifying = (await testDb.Driver.Deployments.ReadAsync(busy.Id).ConfigureAwait(false))!;
                     verifying.VerificationStatus = DeploymentVerificationStatusEnum.Running;
