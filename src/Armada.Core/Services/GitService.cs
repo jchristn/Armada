@@ -786,6 +786,13 @@ namespace Armada.Core.Services
 
             string output = await Processes.RunGitAsync(repoPath, token, "status", "--porcelain=v2", "-z", "--untracked-files=all").ConfigureAwait(false);
             GitWorkingTreeStatus status = new GitWorkingTreeStatus();
+            // Porcelain v2 separates a record's fields with spaces and ends it with the path, which may hold spaces itself.
+            void AddPath(string record, int fieldsBefore)
+            {
+                string[] parts = record.Split(' ', fieldsBefore + 1);
+                if (parts.Length > fieldsBefore && status.Paths.Count < GitWorkingTreeStatus.MaxPaths) status.Paths.Add(parts[fieldsBefore]);
+            }
+
             int modified = 0;
             int untracked = 0;
             List<string> fields = GitMachineOutputParser.SplitNul(output);
@@ -798,14 +805,17 @@ namespace Armada.Core.Services
                     case '1':
                     case 'u':
                         modified++;
+                        AddPath(field, field[0] == '1' ? 8 : 10);
                         break;
                     case '2':
                         // A rename or copy record is followed by its original path as a separate field.
                         modified++;
+                        AddPath(field, 9);
                         i++;
                         break;
                     case '?':
                         untracked++;
+                        if (status.Paths.Count < GitWorkingTreeStatus.MaxPaths) status.Paths.Add(field.Substring(2));
                         break;
                 }
             }

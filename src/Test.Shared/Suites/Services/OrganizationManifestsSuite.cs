@@ -50,6 +50,7 @@ namespace Test.Shared.Suites.Services
                 new TestCaseDescriptor(_Suite, "run_files_what_it_may_not_do", "A run of an employee without Hire and Retune files every step as one request, and never creates an executive", RunAsync, tags: stored),
                 new TestCaseDescriptor(_Suite, "standing_orders_and_envelopes", "Standing orders and envelopes are set, exported, applied twice as once, changed and reverted, and a run without authority asks for them", WorkAsync, tags: stored),
                 new TestCaseDescriptor(_Suite, "template_fills_the_entry", "An entry that names an employee template gets its title, duties and instructions, and an unknown template is an error on its line", TemplateAsync, tags: stored),
+                new TestCaseDescriptor(_Suite, "export_leaves_remote_out", "AG-3.33: a remote employee is not exported as a local one, and the notes name it", RemoteLeftOutAsync, tags: stored),
                 new TestCaseDescriptor(_Suite, "advice", "Advice names idle employees, two with the same definition and one no captain may serve, and a run sees only its subtree", AdviceAsync, tags: stored)
             };
             return new TestSuiteDescriptor(_Suite, "Organization manifests and advice (AG-3.12, AG-3.15)", cases);
@@ -250,6 +251,23 @@ namespace Test.Shared.Suites.Services
             await ThrowsAsync<InvalidOperationException>(() => services.Manifests.RevertAsync(person, apply.Id, null, ct), "reverted once");
             await ThrowsAsync<ManifestInvalidException>(() => services.Manifests.ApplyAsync(person, new ManifestApplyRequest { Manifest = _Head + "employees:\n  - nam: x\n" }, ct), "a broken file");
             await ThrowsAsync<PersonOnlyException>(() => services.Manifests.RevertAsync(new AuthContext { IsAuthenticated = true, TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId, CredentialKind = CredentialKindEnum.Personal }, apply.Id, null, ct), "a token reverts nothing");
+        }
+
+        private static async Task RemoteLeftOutAsync(CancellationToken ct)
+        {
+            using IsolatedTestDatabase isolated = await IsolatedTestDatabase.CreateAsync("manifestremote", token: ct);
+            using DatabaseDriver db = await OpenAsync(isolated, ct);
+            AuthContext person = Person();
+            Services services = new Services(db);
+            await db.PromptTemplates.CreateAsync(new PromptTemplate("custom.base", "Base instructions.") { TenantId = Constants.DefaultTenantId }, ct);
+            Employee lead = (await services.Employees.CreateAsync(person, new Employee("Lead", "custom.base") { TenantId = Constants.DefaultTenantId, Duties = new List<DutyEnum> { DutyEnum.Plan } }, null, ct)).Employee!;
+            await db.Employees.CreateAsync(new Employee("Outside Judge", "custom.base") { TenantId = Constants.DefaultTenantId, ParentEmployeeId = lead.Id, RuntimeKind = EmployeeRuntimeKindEnum.Remote, Duties = new List<DutyEnum> { DutyEnum.Judge } }, ct);
+
+            ManifestExport export = await services.Manifests.ExportAsync(person, new ManifestExportRequest { RootEmployeeId = lead.Id }, ct);
+            AssertContains("Lead", export.Text);
+            AssertFalse(export.Text.Contains("Outside Judge", StringComparison.Ordinal), "not written");
+            AssertEqual(1, export.EmployeeCount);
+            AssertContains("Outside Judge is a remote employee", String.Join("|", export.Notes));
         }
 
         private static async Task RunAsync(CancellationToken ct)

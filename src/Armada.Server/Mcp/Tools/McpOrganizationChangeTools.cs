@@ -69,7 +69,7 @@ namespace Armada.Server.Mcp.Tools
                 {
                     employeeId = _EmployeeId,
                     promptTemplateName = _Text,
-                    instructions = new { type = "string", description = "The whole text of new instructions" },
+                    instructions = new { type = "string", description = "The whole text of new instructions. It replaces the text in use, the brief of the duty included, so start from Before in the preview's diff" },
                     additionalInstructions = new { type = "string", description = "Instructions added on the vessel or fleet named" },
                     duties = _Strings,
                     routing = new { type = "object", description = "DefaultCaptainId, CaptainPriorities, Ladder, SelectionStrategy, PriorityAvailability, PriorityExhaustion, FirstResponseTimeoutMs, StageBudgetMinutes, OverrunAction" },

@@ -2,6 +2,8 @@ namespace Armada.Server.Mcp.Tools
 {
     using System;
     using System.Text.Json;
+    using System.Text.Json.Serialization;
+    using System.Text.Json.Serialization.Metadata;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -15,7 +17,12 @@ namespace Armada.Server.Mcp.Tools
     {
         #region Private-Members
 
-        private static readonly JsonSerializerOptions _JsonOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+        // An unknown field in an authority item is refused: ignoring a misspelled limit would grant more than was asked.
+        private static readonly JsonSerializerOptions _JsonOptions = new JsonSerializerOptions
+        {
+            PropertyNameCaseInsensitive = true,
+            TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { RefuseUnknownAuthorityFields } }
+        };
 
         #endregion
 
@@ -48,7 +55,30 @@ namespace Armada.Server.Mcp.Tools
                 {
                     type = "array",
                     description = "Authority to give the hire: items with kind, scopes, delegable and limits. It is cut down to what you may pass on",
-                    items = new { type = "object", properties = new { kind = new { type = "string", @enum = Enum.GetNames<AuthorityKindEnum>() }, scopes = new { type = "array", items = new { type = "object" } }, delegable = new { type = "boolean" } } }
+                    items = new
+                    {
+                        type = "object",
+                        additionalProperties = false,
+                        properties = new
+                        {
+                            kind = new { type = "string", @enum = Enum.GetNames<AuthorityKindEnum>() },
+                            scopes = new
+                            {
+                                type = "array",
+                                description = "Where it holds: {kind, value} pairs, value * for any. Hire needs a Duty scope, ChooseCaptain one of Captain, Login, Runtime, Model or Tier, Dispatch a Fleet or Vessel",
+                                items = new { type = "object", properties = new { kind = new { type = "string", @enum = Enum.GetNames<AuthorityScopeKindEnum>() }, value = new { type = "string" } }, required = new[] { "kind", "value" } }
+                            },
+                            delegable = new { type = "boolean" },
+                            parallelLimit = new { type = "integer" },
+                            headcountLimit = new { type = "integer", description = "Hire: how many employees it may have below it" },
+                            depthLimit = new { type = "integer", description = "Hire: how many levels below it" },
+                            retuneLimit = new { type = "integer" },
+                            retunePeriodHours = new { type = "integer" },
+                            trialRequired = new { type = "boolean" },
+                            reason = new { type = "string" }
+                        },
+                        required = new[] { "kind" }
+                    }
                 },
                 reason = new { type = "string", description = "Why; kept on revision 1 and on a hire request" }
             };
@@ -67,6 +97,11 @@ namespace Armada.Server.Mcp.Tools
         #endregion
 
         #region Private-Methods
+
+        private static void RefuseUnknownAuthorityFields(JsonTypeInfo info)
+        {
+            if (info.Type == typeof(AuthorityGrantRequest)) info.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow;
+        }
 
         private static HireRequest Read(JsonElement? args)
         {

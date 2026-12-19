@@ -48,10 +48,14 @@ namespace Armada.Core.Services.Organization
                 active = active.Where(e => below.Contains(e.Id)).ToList();
             }
 
-            List<Employee> written = active.Where(e => !e.IsBuiltIn).ToList();
+            // A remote employee is an agent at an address with a credential of this Admiral. A file that named only its duties
+            // would hire a local employee in its place, on any captain.
+            List<Employee> written = active.Where(e => !e.IsBuiltIn && e.RuntimeKind != EmployeeRuntimeKindEnum.Remote).ToList();
             HashSet<string> writtenIds = new HashSet<string>(written.Select(e => e.Id), StringComparer.Ordinal);
             OrganizationManifest manifest = new OrganizationManifest { Name = String.IsNullOrWhiteSpace(request.Name) ? root?.Name : request.Name!.Trim() };
             ManifestExport export = new ManifestExport();
+            foreach (Employee remote in active.Where(e => !e.IsBuiltIn && e.RuntimeKind == EmployeeRuntimeKindEnum.Remote).OrderBy(e => e.Name, StringComparer.Ordinal))
+                export.Notes.Add(remote.Name + " is a remote employee and is not written: its agent's address and credential belong to this Admiral. Add it where the file is applied with armada remote add.");
             Dictionary<string, Skill> skills = (await _Database.Skills.EnumerateAllAsync(new SkillQuery { TenantId = context.TenantId, MaxResults = CollectionLimits.MaxPageSize }, token).ConfigureAwait(false))
                 .ToDictionary(s => s.Id, s => s, StringComparer.Ordinal);
             foreach (Employee employee in TopDown(written))
