@@ -6,6 +6,7 @@ import ServerRoute from '../app/(app)/(more)/server';
 import * as files from '../platform/files';
 import { diagnosticsSummary } from '../screens/system/DiagnosticsTab';
 import { intOr, mergePush, pushPayload, remoteControlPayload, secretDraft, secretToSend } from '../screens/system/settingsModel';
+import { PUSH_CATEGORIES } from '../push/types';
 import { page, renderW4Routes, resetW4 } from '../test/w4';
 
 jest.mock('armada-ai-client', () => require('../test/w4Client').autoMockClient());
@@ -68,7 +69,7 @@ describe('settings model (secrets are never shown; the redacted value keeps them
     expect(pushPayload(push, secretDraft(REDACTED_SECRET)).expoAccessToken).toBe(REDACTED_SECRET);
     expect(pushPayload(push, { ...secretDraft(REDACTED_SECRET), clear: true }).expoAccessToken).toBe('');
     expect(mergePush({ categories: ['MissionFailed', 'Bogus' as never] }).categories).toEqual(['MissionFailed']);
-    expect(mergePush(null).categories).toHaveLength(12);
+    expect(mergePush(null).categories).toEqual([...PUSH_CATEGORIES]);
   });
 
   it('parses numbers like the dashboard (blank or 0 gives the fallback)', () => {
