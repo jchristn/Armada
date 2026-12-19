@@ -375,9 +375,7 @@ namespace Armada.Core.Services.Push
         public void OnWakeAttention(StandingOrder? order, Wake? wake, string? employeeName)
         {
             if (order == null || wake == null) return;
-            PushOccurrence occurrence = ForOrder(order, PushNotificationKinds.WakeAttention, wake.Id);
-            occurrence.TitleMessage = new ServerMessage(ServerMessages.WakeAttention, "employee", PushContentFormatter.Name(employeeName ?? order.EmployeeId));
-            occurrence.BodyMessage = new ServerMessage(ServerMessages.WakeAttentionBody, "order", PushContentFormatter.Name(order.Definition.Title), "condition", PushContentFormatter.Summary(wake.Condition ?? wake.Summary ?? ""));
+            PushOccurrence occurrence = FromWakeAttention(order, wake, employeeName);
             if (IsNewState("wake:" + wake.Id, occurrence.Kind)) Enqueue(occurrence);
         }
 
@@ -390,9 +388,7 @@ namespace Armada.Core.Services.Push
         public void OnStandingOrderPaused(StandingOrder? order, string? employeeName)
         {
             if (order == null) return;
-            PushOccurrence occurrence = ForOrder(order, PushNotificationKinds.StandingOrderPaused, order.Id);
-            occurrence.TitleMessage = new ServerMessage(ServerMessages.StandingOrderPaused);
-            occurrence.BodyMessage = new ServerMessage(ServerMessages.StandingOrderPausedBody, "order", PushContentFormatter.Name(order.Definition.Title), "employee", PushContentFormatter.Name(employeeName ?? order.EmployeeId));
+            PushOccurrence occurrence = FromStandingOrderPaused(order, employeeName);
             if (IsNewState("standing_order:" + order.Id, occurrence.Kind + ":" + order.Revision.ToString(CultureInfo.InvariantCulture))) Enqueue(occurrence);
         }
 
@@ -1023,6 +1019,40 @@ namespace Armada.Core.Services.Push
             occurrence.TenantId = report.TenantId;
             occurrence.OwnerUserId = ownerUserId;
             occurrence.Url = "/executives/" + report.EmployeeId + "?tab=reports&report=" + report.Id;
+            return occurrence;
+        }
+
+        /// <summary>
+        /// Occurrence for a wake that holds its standing order until a person answers.
+        /// </summary>
+        /// <param name="order">The order.</param>
+        /// <param name="wake">The wake that raised it.</param>
+        /// <param name="employeeName">Name of the employee.</param>
+        /// <returns>The occurrence.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when order or wake is null.</exception>
+        public static PushOccurrence FromWakeAttention(StandingOrder order, Wake wake, string? employeeName)
+        {
+            ArgumentNullException.ThrowIfNull(order);
+            ArgumentNullException.ThrowIfNull(wake);
+            PushOccurrence occurrence = ForOrder(order, PushNotificationKinds.WakeAttention, wake.Id);
+            occurrence.TitleMessage = new ServerMessage(ServerMessages.WakeAttention, "employee", PushContentFormatter.Name(employeeName ?? order.EmployeeId));
+            occurrence.BodyMessage = new ServerMessage(ServerMessages.WakeAttentionBody, "order", PushContentFormatter.Name(order.Definition.Title), "condition", PushContentFormatter.Summary(wake.Condition ?? wake.Summary ?? ""));
+            return occurrence;
+        }
+
+        /// <summary>
+        /// Occurrence for a standing order Armada paused because its wakes kept failing.
+        /// </summary>
+        /// <param name="order">The order as paused.</param>
+        /// <param name="employeeName">Name of the employee.</param>
+        /// <returns>The occurrence.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when order is null.</exception>
+        public static PushOccurrence FromStandingOrderPaused(StandingOrder order, string? employeeName)
+        {
+            ArgumentNullException.ThrowIfNull(order);
+            PushOccurrence occurrence = ForOrder(order, PushNotificationKinds.StandingOrderPaused, order.Id);
+            occurrence.TitleMessage = new ServerMessage(ServerMessages.StandingOrderPaused);
+            occurrence.BodyMessage = new ServerMessage(ServerMessages.StandingOrderPausedBody, "order", PushContentFormatter.Name(order.Definition.Title), "employee", PushContentFormatter.Name(employeeName ?? order.EmployeeId));
             return occurrence;
         }
 

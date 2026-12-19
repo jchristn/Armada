@@ -921,9 +921,15 @@ namespace Armada.Server.Routes
                 }
                 if (body.Retention != null)
                 {
-                    // A client that does not know this field must not shorten the audit by saving the others.
+                    // A client of 1.x does not know the fields 2.0.0 added, and must not reset them by saving the others.
                     JsonNode? sent = JsonNode.Parse(req.Http.Request.DataAsString, new JsonNodeOptions { PropertyNameCaseInsensitive = true })?[nameof(body.Retention)];
                     if (sent?[nameof(RetentionSettings.AgentAuditRetentionDays)] == null) body.Retention.AgentAuditRetentionDays = _settings.Retention.AgentAuditRetentionDays;
+                    if (sent?[nameof(RetentionSettings.InboxItemRetentionDays)] == null) body.Retention.InboxItemRetentionDays = _settings.Retention.InboxItemRetentionDays;
+                    if (sent?[nameof(RetentionSettings.WakeRetentionDays)] == null) body.Retention.WakeRetentionDays = _settings.Retention.WakeRetentionDays;
+                    if (sent?[nameof(RetentionSettings.TriggerFireRetentionDays)] == null) body.Retention.TriggerFireRetentionDays = _settings.Retention.TriggerFireRetentionDays;
+                    if (sent?[nameof(RetentionSettings.NotificationDeliveryRetentionDays)] == null) body.Retention.NotificationDeliveryRetentionDays = _settings.Retention.NotificationDeliveryRetentionDays;
+                    if (sent?[nameof(RetentionSettings.ReportArchiveAfterDays)] == null) body.Retention.ReportArchiveAfterDays = _settings.Retention.ReportArchiveAfterDays;
+                    if (sent?[nameof(RetentionSettings.ReportDeleteAfterDays)] == null) body.Retention.ReportDeleteAfterDays = _settings.Retention.ReportDeleteAfterDays;
                     _settings.Retention = body.Retention;
                 }
                 if (body.Permissions != null)

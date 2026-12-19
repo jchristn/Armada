@@ -1971,7 +1971,7 @@ in `settings.json`.
 
 Vessel health settings (see [VESSEL_HEALTH.md](VESSEL_HEALTH.md)): `GET /api/v1/settings` returns a `RepositoryHealth` object, and when `RepositoryHealth` is supplied on PUT it replaces the whole object. Out-of-range values are clamped, and every value applies live (the next scheduler tick or evaluation uses it).
 
-Retention settings (see [UPGRADING.md](UPGRADING.md#data-retention)): `GET /api/v1/settings` returns a `Retention` object, and when `Retention` is supplied on PUT it replaces the whole object (omitted fields take their defaults). Every field is a number of days from 0 to 3650, where 0 means never; values outside the range are clamped. Changes apply live; pruning runs on the health-check loop's slow cadence (every 100 health-check cycles).
+Retention settings (see [UPGRADING.md](UPGRADING.md#data-retention)): `GET /api/v1/settings` returns a `Retention` object, and when `Retention` is supplied on PUT it replaces the whole object: an omitted field of 1.x takes its default, and an omitted field added in 2.0.0 (`AgentAuditRetentionDays` and the rows below it) keeps its stored value, so an older client does not reset it. Every field is a number of days from 0 to 3650, where 0 means never; values outside the range are clamped. Changes apply live; pruning runs on the health-check loop's slow cadence (every 100 health-check cycles).
 
 | Field | Default | Effect |
 |-------|---------|--------|
@@ -1980,7 +1980,13 @@ Retention settings (see [UPGRADING.md](UPGRADING.md#data-retention)): `GET /api/
 | `JobRetentionDays` | 30 | Delete finished background jobs (Succeeded, Failed, Cancelled) older than this; the newest finished job of each kind and name per tenant is kept. Harbor metrics (ended Harbor job records, link samples, and link events except each Harbor's latest) follow the same retention. |
 | `ImportBatchRetentionDays` | 90 | Delete finished vessel import batches (Completed, CompletedWithFailures, Failed) with their items and recommendations; imported vessels are not affected. |
 | `CliPermissionRequestRetentionDays` | 90 | Delete CLI permission requests that were allowed, denied, expired, or cancelled more than this many days ago. Pending requests are never deleted, and remembered rules are not affected. Deleting a conversation also deletes its requests. |
-| `AgentAuditRetentionDays` | 90 | Delete rows of the [agent audit](#agent-audit) older than this. 1 to 3650: the audit is never switched off and never kept without end. A PUT that omits it leaves it unchanged. |
+| `AgentAuditRetentionDays` | 90 | Delete rows of the [agent audit](#agent-audit) older than this. 1 to 3650: the audit is never switched off and never kept without end. |
+| `InboxItemRetentionDays` | 90 | Delete items of an employee's inbox this long after they were done. |
+| `WakeRetentionDays` | 90 | Delete ended wakes older than this. The five latest of each standing order are kept. |
+| `TriggerFireRetentionDays` | 90 | Delete fires from a trigger's log. |
+| `NotificationDeliveryRetentionDays` | 90 | Delete deliveries from a notification endpoint's log. |
+| `ReportArchiveAfterDays` | 90 | Archive reports and briefs: still readable, and out of the recent lists. |
+| `ReportDeleteAfterDays` | 0 | Delete archived reports and briefs. |
 
 CLI tool permission settings (see [CLI Permissions](#cli-permissions) and [CAPTAINS.md](CAPTAINS.md#cli-tool-permissions)): `GET /api/v1/settings` returns a `Permissions` object, and when `Permissions` is supplied on PUT it replaces the whole object (omitted fields take their defaults). Changes apply live to the next captain launch; a pending permission request keeps its time.
 

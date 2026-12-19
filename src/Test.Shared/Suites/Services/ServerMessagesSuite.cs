@@ -122,12 +122,14 @@ namespace Test.Shared.Suites.Services
                     AssertNotNull(english.Data.MessageKey, push.Kind + " message key");
                     AssertEqual(PushContentFormatter.Body(ServerMessage.Fill(english.Data.MessageKey!, english.Data.MessageParams ?? new Dictionary<string, string>())), english.Body, push.Kind);
                     PushMessage japanese = PushNotificationService.BuildMessage(push, recipient, device, 1, catalog);
-                    AssertTrue(japanese.Title != english.Title && japanese.Body != english.Body, push.Kind + " is worded in the device's language: " + japanese.Title + " / " + japanese.Body);
+                    AssertTrue(japanese.Title != english.Title && (japanese.Body != english.Body || !HasWords(english.Data.MessageKey!)), push.Kind + " is worded in the device's language: " + japanese.Title + " / " + japanese.Body);
                     device.Locale = null;
-                    AssertEqual(PushContentFormatter.Title(catalog.Template("fr", english.Data.TitleKey!)), PushNotificationService.BuildMessage(push, recipient, device, 1, catalog).Title, "a device without a language uses the person's");
+                    AssertEqual(PushContentFormatter.Title(catalog.Word(push.TitleMessage!, "fr")), PushNotificationService.BuildMessage(push, recipient, device, 1, catalog).Title, "a device without a language uses the person's");
                     AssertTrue(JsonSerializer.Serialize(japanese.Data).Length < 3000, push.Kind + " payload stays well under the 4 KB limit");
                 }
             }));
+
+            cases.Add(Case("order_pushes_in_every_locale", "A wake that needs a person and a paused standing order are worded in every shipped locale with their values", OrderPushes));
 
             cases.Add(CaseAsync("every_inbox_item_has_words", "Every inbox kind carries its keys, and the English text is the filled key; a stored failure reason is quoted as written", async () =>
             {
@@ -196,6 +198,9 @@ namespace Test.Shared.Suites.Services
             AssertEqual("work", pushes[^1].BodyMessage!.Params["login"], "the renewal push names the login");
             pushes.Add(PushNotificationService.FromAskProposal(new Proposal { ToolName = "create_mission", SummaryText = "Create a mission" }));
             pushes.Add(PushNotificationService.FromBrief(new Report { Title = "Weekly brief", EmployeeName = "Vera", Kind = ReportKindEnum.Brief }, "usr_1"));
+            StandingOrder order = new StandingOrder { EmployeeId = "emp_1", Definition = new StandingOrderDefinition { Title = "Keep main green" } };
+            pushes.Add(PushNotificationService.FromWakeAttention(order, new Wake { Condition = "The build is red" }, "Vera"));
+            pushes.Add(PushNotificationService.FromStandingOrderPaused(order, "Vera"));
             foreach (StageOverrunTriggerEnum trigger in Enum.GetValues<StageOverrunTriggerEnum>())
                 foreach (WorkRecoveryActionEnum action in new[] { WorkRecoveryActionEnum.NoAction, WorkRecoveryActionEnum.Fail, WorkRecoveryActionEnum.Reroute, WorkRecoveryActionEnum.HoldForPerson })
                     pushes.Add(new PushOccurrence
@@ -205,6 +210,32 @@ namespace Test.Shared.Suites.Services
                         BodyMessage = StageOverrunMessages.Body(new StageOverrunVerdict { Trigger = trigger, Action = action, ElapsedMinutes = 21 }, "Build", "Ada")
                     });
             return pushes;
+        }
+
+        private static void OrderPushes()
+        {
+            ServerMessageCatalog catalog = Catalog();
+            foreach (PushOccurrence push in AllPushes().Where(p => p.Kind == PushNotificationKinds.WakeAttention || p.Kind == PushNotificationKinds.StandingOrderPaused))
+            {
+                string english = catalog.Word(push.BodyMessage!, "en");
+                AssertEqual(push.BodyMessage!.Text, english);
+                foreach (string locale in catalog.Locales)
+                {
+                    string title = catalog.Word(push.TitleMessage!, locale);
+                    string body = catalog.Word(push.BodyMessage!, locale);
+                    AssertFalse((title + body).Contains('{'), push.Kind + " " + locale + " fills every value: " + title + " / " + body);
+                    AssertContains("Keep main green", body, push.Kind + " " + locale);
+                    AssertContains(push.Kind == PushNotificationKinds.WakeAttention ? "The build is red" : "Vera", body, push.Kind + " " + locale);
+                    if (push.Kind == PushNotificationKinds.WakeAttention) AssertContains("Vera", title, push.Kind + " " + locale);
+                    AssertTrue(title != push.TitleMessage!.Text && (body != english || !HasWords(push.BodyMessage!.Key)), push.Kind + " is worded in " + locale + ": " + title + " / " + body);
+                }
+            }
+        }
+
+        // "{order}: {condition}" holds only values, so it reads the same in every language.
+        private static bool HasWords(string template)
+        {
+            return Regex.Replace(template, "\\{[^}]*\\}", "").Any(Char.IsLetter);
         }
 
         private static string Names(string template)
