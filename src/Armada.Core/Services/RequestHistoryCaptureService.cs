@@ -56,7 +56,9 @@ namespace Armada.Core.Services
         };
 
         // Routes whose request body is a write-only secret: never recorded, whatever its content type or shape.
-        private static readonly Regex _SecretBodyRoutes = new Regex("^/api/v1/(runtime-logins/[^/]+/api-key|authenticate|account/(password|elevate)|credentials/enroll|secrets(/[^/]+)?)/?$", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        private static readonly Regex _SecretBodyRoutes = new Regex("^/api/v1/(runtime-logins/[^/]+/api-key|authenticate|account/(password|elevate)|credentials/enroll|secrets(/[^/]+)?|chat/connections(/[^/]+)?)/?$", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        // What people write in a chat, with their names (AG-16.18): the conversation keeps it, for those who may read that conversation.
+        private static readonly Regex _PrivateRequestRoutes = new Regex("^/api/v1/chat/connections/[^/]+/teams/?$", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         // Routes whose answer holds a credential (AG-2.8), and the one that answers with the host user's own accounts.
         private static readonly Regex _CredentialResponseRoutes = new Regex("^/api/v1/(authenticate|onboarding|tenants|account/elevate|credentials(/(harbor|harness|provisioning|enroll|enrollment-codes|[^/]+/(reveal|rotate)))?|secrets/[^/]+/reveal)/?$", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         private static readonly Regex _PrivateResponseRoutes = new Regex("^/api/v1/runtime-logins/discover/?$", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
@@ -124,6 +126,8 @@ namespace Armada.Core.Services
 
             string? requestBody = IsSecretBodyRoute(input.Route) || IsSecretBodyRoute(input.RouteTemplate)
                 ? (String.IsNullOrEmpty(input.RequestBodyText) ? input.RequestBodyText : SecretBodyPlaceholder)
+                : IsPrivateRequestRoute(input.Route) || IsPrivateRequestRoute(input.RouteTemplate)
+                ? (String.IsNullOrEmpty(input.RequestBodyText) ? input.RequestBodyText : PrivateRequestPlaceholder)
                 : SanitizeBody(input.RequestBodyText, input.RequestContentType, out requestTruncated);
             string? responseBody = HoldsCredential(input.Method, input.Route) || HoldsCredential(input.Method, input.RouteTemplate)
                 ? (String.IsNullOrEmpty(input.ResponseBodyText) ? input.ResponseBodyText : CredentialResponsePlaceholder)
@@ -203,6 +207,23 @@ namespace Armada.Core.Services
         /// Placeholder stored instead of a response body that holds a credential.
         /// </summary>
         public const string CredentialResponsePlaceholder = "[OMITTED: holds a credential]";
+
+        /// <summary>
+        /// What the history keeps of a body with the messages of a chat.
+        /// </summary>
+        public const string PrivateRequestPlaceholder = "[OMITTED: messages of a chat]";
+
+        /// <summary>
+        /// Whether the body of a request holds what people wrote in a chat.
+        /// </summary>
+        /// <param name="path">Request path, with or without its query.</param>
+        /// <returns>True when the body is not kept.</returns>
+        public static bool IsPrivateRequestRoute(string? path)
+        {
+            if (String.IsNullOrWhiteSpace(path)) return false;
+            int query = path.IndexOf('?');
+            return _PrivateRequestRoutes.IsMatch(query >= 0 ? path.Substring(0, query) : path);
+        }
 
         /// <summary>
         /// Whether the answer of a route holds a credential in the clear, so that its body is never recorded anywhere.

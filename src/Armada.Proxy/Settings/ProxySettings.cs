@@ -201,6 +201,27 @@ namespace Armada.Proxy.Settings
         public bool WebhookRelay { get; set; } = true;
 
         /// <summary>
+        /// Whether Microsoft Teams may call the Teams connections of connected Admirals through this proxy, at
+        /// /instances/{instanceId}/api/v1/chat/connections/{id}/teams. The proxy relays only calls that Microsoft signed for
+        /// that connection's bot. Default true.
+        /// </summary>
+        public bool TeamsRelay { get; set; } = true;
+
+        /// <summary>
+        /// Most Teams calls taken from one caller address in a minute. Microsoft calls for every team from few addresses, so this
+        /// is higher than the limit of webhooks. Default 600. Range 1 to 100000.
+        /// </summary>
+        public int TeamsCallsPerMinute
+        {
+            get => _TeamsCallsPerMinute;
+            set
+            {
+                if (value < 1 || value > 100000) throw new ArgumentOutOfRangeException(nameof(TeamsCallsPerMinute), "Must be in range [1, 100000]");
+                _TeamsCallsPerMinute = value;
+            }
+        }
+
+        /// <summary>
         /// Most webhook deliveries relayed for one caller address in a minute. Default 120. Range 1 to 100000.
         /// </summary>
         public int WebhooksPerMinute
@@ -393,6 +414,7 @@ namespace Armada.Proxy.Settings
         private string? _Password = Constants.DefaultRemoteTunnelPassword;
         private int _LoginMaxFailures = 10;
         private int _WebhooksPerMinute = 120;
+        private int _TeamsCallsPerMinute = 600;
         private int _A2ARequestsPerMinute = 120;
         private int _A2AOpenRequestsPerCaller = 16;
         private int _A2ATimeoutSeconds = 120;
@@ -445,6 +467,8 @@ namespace Armada.Proxy.Settings
             if (section.SecureCookie.HasValue) SecureCookie = section.SecureCookie.Value;
             if (section.WebhookRelay.HasValue) WebhookRelay = section.WebhookRelay.Value;
             if (section.WebhooksPerMinute.HasValue) WebhooksPerMinute = section.WebhooksPerMinute.Value;
+            if (section.TeamsRelay.HasValue) TeamsRelay = section.TeamsRelay.Value;
+            if (section.TeamsCallsPerMinute.HasValue) TeamsCallsPerMinute = section.TeamsCallsPerMinute.Value;
             if (section.A2ARelay.HasValue) A2ARelay = section.A2ARelay.Value;
             if (section.A2ARequestsPerMinute.HasValue) A2ARequestsPerMinute = section.A2ARequestsPerMinute.Value;
             if (section.A2AOpenRequestsPerCaller.HasValue) A2AOpenRequestsPerCaller = section.A2AOpenRequestsPerCaller.Value;

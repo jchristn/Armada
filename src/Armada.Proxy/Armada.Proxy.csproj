@@ -6,6 +6,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Test.Shared" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Watson" Version="7.3.1" />
     <ProjectReference Include="..\Armada.Core\Armada.Core.csproj" />
   </ItemGroup>

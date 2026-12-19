@@ -159,7 +159,9 @@ namespace Armada.Core.Services.Chat
             {
                 if (other.Id == Connection.Id) break;
                 if (other.Provider == Connection.Provider && other.BotUserId != null && other.BotUserId == Connection.BotUserId && other.WorkspaceId == Connection.WorkspaceId)
-                    throw new ChatConnectorException("app_in_use", "Another chat connection of this Admiral uses the same app in the same workspace. Create an app of its own for this one, or delete the other connection.", true);
+                    throw new ChatConnectorException("app_in_use", other.TenantId == Connection.TenantId
+                        ? "Another chat connection of this Admiral uses the same app in the same workspace. Create an app of its own for this one, or delete the other connection."
+                        : "This app is in use already in this workspace. Create an app of its own for this connection.", true);
             }
         }
 
