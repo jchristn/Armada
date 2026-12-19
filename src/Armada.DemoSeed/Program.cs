@@ -34,7 +34,7 @@ namespace Armada.DemoSeed
         {
             if (args.Length > 1 && args[0] == "stand-in") return await StandInCaptain.RunAsync(args[1], args[2..]).ConfigureAwait(false);
 
-            if (args.Length == 2 && args[0] is "live" or "token") return await PlayLiveAsync(args[0], args[1]).ConfigureAwait(false);
+            if (args.Length == 2 && args[0] is "live" or "session") return await PlayLiveAsync(args[0], args[1]).ConfigureAwait(false);
 
             DemoSeedOptions options;
             try
@@ -104,7 +104,7 @@ namespace Armada.DemoSeed
                 string password = Environment.GetEnvironmentVariable(DemoSeedOptions.AdminPasswordVariable) ?? throw new InvalidOperationException("Set " + DemoSeedOptions.AdminPasswordVariable + ".");
                 LiveStory story = new LiveStory(baseUrl, password);
                 if (part == "live") await story.PlayAsync().ConfigureAwait(false);
-                else Console.WriteLine(await story.CreateTokenAsync().ConfigureAwait(false));
+                else Console.WriteLine(await story.CreateSessionAsync().ConfigureAwait(false));
                 return 0;
             }
             catch (Exception ex) when (ex is InvalidOperationException or ArmadaApiException or System.Net.Http.HttpRequestException)
