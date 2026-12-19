@@ -257,6 +257,30 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(voyageMissions.Any(m => m.DependsOnMissionId != null), "a voyage mission is chained");
             }));
 
+            cases.Add(Case("nothing_waits_for_a_failed_voyage", "Work that a failed or cancelled voyage left unlanded warns nobody and holds nobody; in an open voyage it does", TestTags.Positive, async () =>
+            {
+                using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                using BlackBoxRuntime bb = BlackBoxTestKit.Runtime(t.Driver);
+                bb.Insights.Analyzer.TrackedFilesOverride = v => new List<string> { "src/a.cs" };
+                AdmiralService admiral = CreateAdmiral(t.Driver);
+                admiral.DispatchAdvisor = bb.Insights.DispatchAdvisor;
+                Vessel vessel = await t.Driver.Vessels.CreateAsync(new Vessel("bb-ended-" + Suffix(), "https://example.invalid/ended.git") { SerializeOverlappingMissions = true }).ConfigureAwait(false);
+                Voyage voyage = await t.Driver.Voyages.CreateAsync(new Voyage("ended") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
+                Mission left = NewMission(vessel, "Left", "Touch only src/a.cs");
+                left.VoyageId = voyage.Id;
+                left.Status = MissionStatusEnum.WorkProduced;
+                left = await t.Driver.Missions.CreateAsync(left).ConfigureAwait(false);
+                AssertEqual(left.Id, (await bb.Insights.Analyzer.PreviewAsync(vessel, "Next", "Touch only src/a.cs", null, null).ConfigureAwait(false)).SuggestedDependsOnMissionId, "an open voyage may still land it");
+                foreach (VoyageStatusEnum end in new[] { VoyageStatusEnum.Failed, VoyageStatusEnum.Cancelled })
+                {
+                    voyage.Status = end;
+                    await t.Driver.Voyages.UpdateAsync(voyage).ConfigureAwait(false);
+                    Mission next = await admiral.DispatchMissionAsync(NewMission(vessel, "After " + end, "Touch only src/a.cs")).ConfigureAwait(false);
+                    AssertNull(next.DependsOnMissionId, end.ToString());
+                    await t.Driver.Missions.DeleteAsync(next.Id).ConfigureAwait(false);
+                }
+            }));
+
             cases.Add(Case("voyage_advice_reads_the_vessel_once_and_prefers_owned_paths", "Creating a voyage reads the vessel context once for all its missions, finds overlaps between them from declared owned paths, and ignores files guessed from prose when paths are declared (RS-10.4)", TestTags.Positive, async () =>
             {
                 using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
