@@ -118,7 +118,7 @@ export function RunbooksTab() {
       onRetry={() => void reload()}
       refreshing={refreshing}
       onRefresh={() => void refresh()}
-      search={{ value: search, onChange: setSearch, placeholder: t('Search by title, file name, description, environment, or ID...') }}
+      search={{ value: search, onChange: setSearch, placeholder: t('Search...') }}
       filters={[
         { key: 'state', label: t('State'), value: state, onChange: setState, options: [{ value: 'all', label: t('All states') }, { value: 'active', label: t('Active') }, { value: 'inactive', label: t('Inactive') }] },
       ]}

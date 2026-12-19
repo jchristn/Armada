@@ -7,7 +7,8 @@ these.
 **They are not from a device.** They show the web build of the app (the same screens, drawn by a headless Chromium at
 each device's size and pixel density), so there is no status bar, and fonts and controls can differ a little from iOS
 and Android. The app reached the server through a local HTTPS proxy under the made-up address
-`https://armada.example.com`, so the "Not encrypted" mark of a plain local address does not show. To replace them with
+`https://armada.example.com`, so the "Not encrypted" mark of a plain local address does not show. The server is
+saved in the app as "Larkspur". To replace them with
 device captures before submission, use the sizes and slots below.
 
 Every screen is signed in as the admin of the review organization, a VP of Product and its team, which
@@ -19,7 +20,7 @@ logins are seeded `example.com`, `example.org` and `example.net` accounts with n
 | --- | --- | --- | --- | --- |
 | App Store iPhone 6.9" | `ios-6.9/` | 440 x 956 at 3 | 1320 x 2868 | `APP_IPHONE_67` |
 | App Store iPad 13" | `ipad-13/` | 1032 x 1376 at 2 | 2064 x 2752 | `APP_IPAD_PRO_3GEN_129` |
-| Google Play phone | `android-phone/` | 360 x 720 at 3 | 1080 x 2160 | phone screenshots |
+| Google Play phone | `android-phone/` | 440 x 880 at 2.4545 | 1080 x 2160 | phone screenshots |
 | Google Play tablet | `android-tablet/` | 800 x 1280 at 2 | 1600 x 2560 | 7-inch and 10-inch tablet screenshots |
 
 | File | Shows |

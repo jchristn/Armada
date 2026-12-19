@@ -189,7 +189,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
 
   const placeholder = noCaptain
     ? t('Choose a captain to chat, or type / for commands')
-    : t('Message the captain, or type / for commands');
+    : t('Message the captain...'); // The Commands link below says the rest; the long form is cut on a phone.
 
   return (
     <View style={[styles.wrap, { borderTopColor: colors.border, backgroundColor: colors.surface }]} testID="ask-composer">

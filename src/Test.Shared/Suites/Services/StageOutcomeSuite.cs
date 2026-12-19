@@ -282,6 +282,11 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("cpt_strong", outcome.NextCaptainId);
             }));
 
+            cases.Add(Case("disposition_waiting_for_a_review_is_completed", "A stage that waits for a person's review is Completed, not Pending for good", TestTags.Positive, () =>
+            {
+                AssertEqual(StageDispositionEnum.Completed, Decide(MissionStatusEnum.Review));
+            }));
+
             cases.Add(Case("disposition_failure_reason_from_blocking_check", "The failure reason falls back to a blocking stage check message, truncated", TestTags.Negative, () =>
             {
                 StageAttemptCapture capture = Capture(exitCode: 0);
