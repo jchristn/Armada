@@ -50,7 +50,7 @@ export default function ChatPeopleCard({ connection, withMine, onLinked }: ChatP
     { key: 'account', label: t('Chat account'), required: true, render: (row) => row.accountName || <code>{row.accountId}</code> },
     { key: 'user', label: t('Person in Armada'), render: (row) => userName(row.userId) ?? row.userId },
     { key: 'seen', label: t('Last message'), cellClassName: 'text-dim cell-nowrap', cellTitle: (row) => formatDateTime(row.lastSeenUtc), render: (row) => (row.lastSeenUtc ? formatRelativeTime(row.lastSeenUtc) : t('None yet')) },
-    { key: 'act', label: t('Actions'), interactive: true, render: (row) => <button type="button" className="btn btn-sm" onClick={() => setAsking(row)} aria-label={t('Unlink {{name}}', { name: row.accountName || row.accountId })}>{t('Unlink')}</button> },
+    { key: 'act', label: t('Actions'), interactive: true, render: (row) => <button type="button" className="btn btn-sm" onClick={() => setAsking(row)} aria-label={`${t('Unlink')}: ${row.accountName || row.accountId}`}>{t('Unlink')}</button> },
   ];
   return (
     <section className="card artifact-card" aria-labelledby="chat-people">

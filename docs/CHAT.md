@@ -69,13 +69,18 @@ runs over SignalR, for which Microsoft names its client `Microsoft.AspNetCore.Si
 A connection is one Slack workspace or one Teams bot. Its tokens go into the vault of the organization and are never shown
 again. `State` and `LastError` say whether it works, and what to do when it does not.
 
+In the dashboard, Settings, Chat, **Connect Slack** or **Connect Microsoft Teams** shows these steps on one page. It then links the
+app's direct messages to the executive you choose, gives you a code that tells Armada who you are, and is done at the first answer.
+Follow a team from the same page, or from the page of its manager: the team's work then has one thread for each piece of work in
+the channel you choose, and **Turn off** stops it.
+
 ### Slack
 
 1. Create the app from Armada's manifest: `GET /api/v1/chat/manifests/Slack` answers the JSON and a link that opens Slack with it
    filled in. It turns on **Socket Mode**, asks for the scopes below and subscribes to the events Armada reads.
 2. On the app's page Basic Information, make an app-level token with `connections:write` (`AppToken`, `xapp-`).
 3. Install the app and copy the bot token from OAuth & Permissions (`BotToken`, `xoxb-`).
-4. Create the connection, and invite the app into each channel it is to work in.
+4. Create the connection. Direct messages work at once; invite the app into each channel it is to work in.
 
 | Scope | Without it |
 |---|---|
@@ -94,13 +99,14 @@ open before the old one ends.
 
 ### Teams over HTTPS
 
-1. Register an app in Microsoft Entra ID and a bot for it. The connection needs the tenant id (`WorkspaceId`), the app id
-   (`AppId`) and a client secret (`ClientSecret`). Enter the day Microsoft shows for the secret as `SecretExpiresUtc`: Armada then
-   warns in Needs You before that day, as it does for the key of a registry. Microsoft does not tell Armada the day.
+1. Make a bot in the Teams Developer Portal (Tools, Bot management, New Bot), which also registers its app in Microsoft Entra ID.
+   The connection needs the tenant id (`WorkspaceId`), the app id, which the portal calls the bot id (`AppId`), and a client
+   secret (`ClientSecret`). Enter the day Microsoft shows for the secret as `SecretExpiresUtc`: Armada then warns in Needs You
+   before that day, as it does for the key of a registry. Microsoft does not tell Armada the day.
 2. Create the connection, and enter its messaging endpoint at the bot. `GET /api/v1/chat/manifests/Teams?connectionId=` answers it:
    the public address of the Admiral (`a2a.publicBaseUrl`, or the query `address`) and the connection's `InboundPath`.
-3. The same answer holds the app package, a zip to upload in the Teams Developer Portal. Install the app in the teams and for the
-   people that use it.
+3. The same answer holds the app package, a zip to import in the Teams Developer Portal (Apps, Import app).
+   Install the app in the teams and for the people that use it.
 
 Every call is checked before anything of it is used: the signature (RS256, with a key that Microsoft publishes and endorses for
 Teams), the issuer, the bot, the time, the service address, the tenant and the recipient. The check cannot be turned off.

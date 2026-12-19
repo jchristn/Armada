@@ -51,7 +51,7 @@ namespace Armada.Core.Services.Chat
         /// <summary>
         /// What somebody from outside is told.
         /// </summary>
-        public const string LinkFirst = "I do not know who you are in Armada, so I did not act on this. To link your account, open Armada, go to Settings, Chat, choose Link a chat account, and send me the code in a direct message.";
+        public const string LinkFirst = "I do not know who you are in Armada, so I did not act on this. To link your account, open Armada, go to Settings, Chat, choose Get a code, and send it to me in a direct message.";
 
         /// <summary>
         /// What a linked person is told whom the channel's link does not name.

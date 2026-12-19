@@ -1,82 +1,59 @@
-import { useId, useState, type FormEvent } from 'react';
-import { apiErrorMessage, createChatConnection, updateChatConnection } from 'armada-ai-client';
-import type { ChatConnection, ChatProvider } from 'armada-ai-client/types/models';
+import { useState, type FormEvent } from 'react';
+import { apiErrorMessage, updateChatConnection } from 'armada-ai-client';
+import type { ChatConnection } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
-import { chatConnectionBody, chatConnectionForm, chatConnectionReady, chatFieldProblem, type ChatConnectionForm } from '../../lib/chat';
+import { chatConnectionBody, chatConnectionForm, chatConnectionReady, type ChatConnectionForm } from '../../lib/chat';
+import ChatCredentialField from './ChatCredentialField';
 import './Chat.css';
 
-type SecretField = 'botToken' | 'appToken' | 'clientSecret';
-
 interface ChatConnectFormProps {
-  provider: ChatProvider;
-  delivery?: ChatConnection['delivery'];
-  /** The stored connection, when one is changed. Its credentials stay unless new ones are typed. */
-  connection?: ChatConnection;
+  connection: ChatConnection;
   onSaved: (connection: ChatConnection) => void;
   onCancel: () => void;
-  /** Already-localized; Cancel when it is left out. */
-  cancelLabel?: string;
 }
 
-/** The name and the credentials of a connection, each field with where to find it. */
-export default function ChatConnectForm({ provider, delivery, connection, onSaved, onCancel, cancelLabel }: ChatConnectFormProps) {
+/** Change the name and the credentials of a connection. A credential stays unless a new one is typed. */
+export default function ChatConnectForm({ connection, onSaved, onCancel }: ChatConnectFormProps) {
   const { t } = useLocale();
-  const fieldId = useId();
-  const [draft, setDraft] = useState<ChatConnectionForm>(() => chatConnectionForm(provider, connection));
+  const [form, setForm] = useState<ChatConnectionForm>(() => chatConnectionForm(connection.provider, connection));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const form = { ...draft, delivery: delivery ?? draft.delivery };
-  const change = (part: Partial<ChatConnectionForm>) => setDraft((current) => ({ ...current, ...part }));
+  const change = (part: Partial<ChatConnectionForm>) => setForm((current) => ({ ...current, ...part }));
+  const field = { form, onChange: change, disabled: busy, stored: true };
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!chatConnectionReady(form, !!connection)) return;
+    if (!chatConnectionReady(form, true)) return;
     try {
       setBusy(true);
       setError('');
-      const body = chatConnectionBody(form, !!connection);
-      onSaved(connection ? await updateChatConnection(connection.id, body) : await createChatConnection(body));
+      onSaved(await updateChatConnection(connection.id, chatConnectionBody(form, true)));
     } catch (err: unknown) {
       setError(apiErrorMessage(err, t('The connection could not be saved.')));
       setBusy(false);
     }
   }
 
-  function field(name: SecretField | 'workspaceId' | 'appId', label: string, help: string) {
-    const secret = name !== 'workspaceId' && name !== 'appId';
-    const problem = chatFieldProblem(name, form[name]);
-    return (
-      <div className="form-field chat-field">
-        <label htmlFor={`${fieldId}-${name}`}>{t(label)}</label>
-        <input id={`${fieldId}-${name}`} aria-describedby={`${fieldId}-${name}-help`} type={secret ? 'password' : 'text'} className="mono" value={form[name]} onChange={(event) => change({ [name]: event.target.value })} disabled={busy} autoComplete="off" spellCheck={false}
-          required={!connection || !secret} placeholder={connection && secret ? t('Leave empty to keep the stored one') : undefined} aria-invalid={!!problem} />
-        <span id={`${fieldId}-${name}-help`} className={problem ? 'chat-field-problem' : 'text-dim'} role="status">{problem ? t(problem) : t(help)}</span>
-      </div>
-    );
-  }
-
   return (
     <form className="form-stack" onSubmit={(event) => void submit(event)} autoComplete="off">
       {error && <div className="alert alert-error" role="alert">{error}</div>}
-      {provider === 'Slack' ? (
+      {connection.provider === 'Slack' ? (
         <>
-          {field('appToken', 'App-level token', 'In the Slack app: Basic Information, App-Level Tokens, Generate. Give it the scope connections:write.')}
-          {field('botToken', 'Bot token', 'In the Slack app: OAuth & Permissions. Slack shows it after you install the app in the workspace.')}
+          <ChatCredentialField name="appToken" {...field} help={t('In the Slack app: Basic Information, App-Level Tokens.')} />
+          <ChatCredentialField name="botToken" {...field} help={t('In the Slack app: OAuth & Permissions.')} />
         </>
       ) : (
         <>
-          {field('workspaceId', 'Directory (tenant) ID', 'On the Overview page of the app registration in Microsoft Entra.')}
-          {field('appId', 'Application (client) ID', 'On the same page.')}
-          {field('clientSecret', 'Client secret', 'Certificates & secrets, New client secret. Copy its Value, not its ID.')}
+          <ChatCredentialField name="appId" {...field} />
+          <ChatCredentialField name="clientSecret" {...field} help={t('In the Teams Developer Portal: Tools, Bot management, the bot, Client secrets.')} />
           <label className="form-field"><span>{t('The secret ends on (optional)')}</span><input type="date" value={form.secretExpires} onChange={(event) => change({ secretExpires: event.target.value })} disabled={busy} /></label>
-          <p className="text-dim">{t('With the date that Microsoft shows, Armada warns you before the secret stops working.')}</p>
+          <ChatCredentialField name="workspaceId" {...field} />
         </>
       )}
       <label className="form-field"><span>{t('Name in Armada')}</span><input type="text" value={form.name} onChange={(event) => change({ name: event.target.value })} disabled={busy} required maxLength={128} /></label>
-      <p className="text-dim">{t('Armada keeps them in the vault and never shows them again.')}</p>
       <div className="chat-buttons">
-        <button type="submit" className="btn btn-primary" disabled={busy || !chatConnectionReady(form, !!connection)}>{busy ? t('Saving...') : connection ? t('Save') : t('Connect')}</button>
-        <button type="button" className="btn" onClick={onCancel} disabled={busy}>{cancelLabel ?? t('Cancel')}</button>
+        <button type="submit" className="btn btn-primary" disabled={busy || !chatConnectionReady(form, true)}>{busy ? t('Saving...') : t('Save')}</button>
+        <button type="button" className="btn" onClick={onCancel} disabled={busy}>{t('Cancel')}</button>
       </div>
     </form>
   );
