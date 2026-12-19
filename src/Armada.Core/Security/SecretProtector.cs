@@ -27,6 +27,14 @@ namespace Armada.Core.Security
             _Keys = keys ?? throw new ArgumentNullException(nameof(keys));
         }
 
+        /// <summary>
+        /// The keys values are encrypted with.
+        /// </summary>
+        public IMasterKeyProvider Keys
+        {
+            get { return _Keys; }
+        }
+
         /// <inheritdoc />
         public async Task<string> ProtectAsync(string purpose, string recordId, string value, CancellationToken token = default)
         {
@@ -50,8 +58,8 @@ namespace Armada.Core.Security
             byte[] associated = Associated(purpose, recordId);
             string[] parts = (stored ?? String.Empty).Split('.');
             if (parts.Length != 3 || !String.Equals(parts[0], _Version, StringComparison.Ordinal)) return null;
-            byte[] master = await _Keys.GetKeyAsync(token).ConfigureAwait(false);
-            if (!String.Equals(parts[1], MasterKeyProvider.Fingerprint(master), StringComparison.Ordinal)) return null;
+            byte[]? master = await _Keys.FindKeyAsync(parts[1], token).ConfigureAwait(false);
+            if (master == null) return null;
             byte[] sealedBytes = new byte[parts[2].Length];
             if (!Convert.TryFromBase64String(parts[2], sealedBytes, out int length) || length < _NonceBytes + _TagBytes) return null;
             byte[] plain = new byte[length - _NonceBytes - _TagBytes];

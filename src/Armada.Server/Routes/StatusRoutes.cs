@@ -79,6 +79,11 @@ namespace Armada.Server.Routes
         /// <summary>Shared live policy/settings coordinator, also used by MCP updates.</summary>
         public UsageSelectionConfigurationService? UsageSelectionConfiguration { get; set; }
 
+        /// <summary>
+        /// Keeps the secrets of the settings in the vault (AG-8.3). Null leaves them in the settings file.
+        /// </summary>
+        public Armada.Core.Services.Secrets.SettingsSecretService? SettingsSecrets { get; set; } = null;
+
 
         /// <summary>
         /// Instantiate.
@@ -932,6 +937,7 @@ namespace Armada.Server.Routes
                         incomingPush.ExpoAccessToken = _settings.Push.ExpoAccessToken;
                     else if (String.IsNullOrWhiteSpace(incomingPush.ExpoAccessToken))
                         incomingPush.ExpoAccessToken = null;
+                    SettingsSecretSlot.KeepReferences(incomingPush, _settings.Push);
                     _settings.Push = incomingPush;
                 }
 
@@ -944,7 +950,34 @@ namespace Armada.Server.Routes
                         incoming.EnrollmentToken = _settings.RemoteControl.EnrollmentToken;
                     if (incoming.Password == RedactedSecret)
                         incoming.Password = _settings.RemoteControl.Password;
+                    SettingsSecretSlot.KeepReferences(incoming, _settings.RemoteControl);
                     _settings.RemoteControl = incoming;
+                }
+
+                if (SettingsSecrets != null && (body.BlackBox != null || body.Push != null || body.RemoteControl != null))
+                {
+                    // The vault has the value before the file is written without it.
+                    string? problem = null;
+                    try
+                    {
+                        await SettingsSecrets.StoreChangedAsync(req.CancellationToken).ConfigureAwait(false);
+                    }
+                    catch (Exception refused) when (refused is ArgumentException || refused is InvalidOperationException)
+                    {
+                        problem = refused.Message;
+                    }
+                    catch (Armada.Core.Security.MasterKeyUnavailableException unavailable)
+                    {
+                        problem = unavailable.Message;
+                    }
+
+                    if (problem != null)
+                    {
+                        // What could not be stored is still written to the file, so nothing is lost.
+                        await _settings.SaveAsync().ConfigureAwait(false);
+                        req.Http.Response.StatusCode = 400;
+                        return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "A secret of the settings was not stored in the vault: " + problem };
+                    }
                 }
 
                 if (body.UsageSelection != null)
@@ -1104,6 +1137,7 @@ namespace Armada.Server.Routes
             copy.MaxPerUserPerMinute = source.MaxPerUserPerMinute;
             copy.DedupeWindowSeconds = source.DedupeWindowSeconds;
             copy.MaxDevicesPerUser = source.MaxDevicesPerUser;
+            copy.ExpoAccessTokenSecret = source.ExpoAccessTokenSecret;
             copy.ExpoAccessToken = String.IsNullOrEmpty(source.ExpoAccessToken) ? null : RedactedSecret;
             return copy;
         }

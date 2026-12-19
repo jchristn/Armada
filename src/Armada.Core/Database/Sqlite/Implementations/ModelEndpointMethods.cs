@@ -34,6 +34,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
         public async Task<ModelEndpoint> CreateAsync(ModelEndpoint endpoint, CancellationToken token = default)
         {
             if (endpoint == null) throw new ArgumentNullException(nameof(endpoint));
+            await EntitySecrets.StoreKeyAsync(_Driver, endpoint, token).ConfigureAwait(false);
             using (SqliteWriteLease writeLease = await _Driver.WriteGate.EnterAsync(token).ConfigureAwait(false))
             using (SqliteConnection conn = new SqliteProviderConnection(_Driver.ConnectionString))
             {
@@ -41,9 +42,9 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
                     cmd.CommandText = @"INSERT INTO model_endpoints
-                        (id, tenant_id, user_id, name, kind, scope, provider, base_url, api_key, model, region, project, api_version, access_key_id, auth_type, auth_username, auth_header_name, auth_query_parameter, auth_headers_json, inference_options_json, dimensionality, timeout_ms, enabled, health_status, last_health_check_utc, last_health_error, last_latency_ms, health_history_json, discovered_context_length, discovered_context_source, context_discovered_utc, created_utc, last_update_utc)
+                        (id, tenant_id, user_id, name, kind, scope, provider, base_url, api_key_secret_id, model, region, project, api_version, access_key_id, auth_type, auth_username, auth_header_name, auth_query_parameter, auth_headers_json, inference_options_json, dimensionality, timeout_ms, enabled, health_status, last_health_check_utc, last_health_error, last_latency_ms, health_history_json, discovered_context_length, discovered_context_source, context_discovered_utc, created_utc, last_update_utc)
                         VALUES
-                        (@id, @tenant_id, @user_id, @name, @kind, @scope, @provider, @base_url, @api_key, @model, @region, @project, @api_version, @access_key_id, @auth_type, @auth_username, @auth_header_name, @auth_query_parameter, @auth_headers_json, @inference_options_json, @dimensionality, @timeout_ms, @enabled, @health_status, @last_health_check_utc, @last_health_error, @last_latency_ms, @health_history_json, @discovered_context_length, @discovered_context_source, @context_discovered_utc, @created_utc, @last_update_utc);";
+                        (@id, @tenant_id, @user_id, @name, @kind, @scope, @provider, @base_url, @api_key_secret_id, @model, @region, @project, @api_version, @access_key_id, @auth_type, @auth_username, @auth_header_name, @auth_query_parameter, @auth_headers_json, @inference_options_json, @dimensionality, @timeout_ms, @enabled, @health_status, @last_health_check_utc, @last_health_error, @last_latency_ms, @health_history_json, @discovered_context_length, @discovered_context_source, @context_discovered_utc, @created_utc, @last_update_utc);";
                     BindEndpoint(cmd, endpoint);
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                 }
@@ -56,6 +57,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
         public async Task<ModelEndpoint> UpdateAsync(ModelEndpoint endpoint, CancellationToken token = default)
         {
             if (endpoint == null) throw new ArgumentNullException(nameof(endpoint));
+            await EntitySecrets.StoreKeyAsync(_Driver, endpoint, token).ConfigureAwait(false);
             using (SqliteWriteLease writeLease = await _Driver.WriteGate.EnterAsync(token).ConfigureAwait(false))
             using (SqliteConnection conn = new SqliteProviderConnection(_Driver.ConnectionString))
             {
@@ -70,7 +72,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                         scope = @scope,
                         provider = @provider,
                         base_url = @base_url,
-                        api_key = @api_key,
+                        api_key_secret_id = @api_key_secret_id,
                         model = @model,
                         region = @region,
                         project = @project,
@@ -205,7 +207,9 @@ namespace Armada.Core.Database.Sqlite.Implementations
         public async Task DeleteAsync(string id, CancellationToken token = default)
         {
             if (String.IsNullOrWhiteSpace(id)) throw new ArgumentNullException(nameof(id));
+            string? secretId = (await ReadAsync(id, token).ConfigureAwait(false))?.ApiKeySecretId;
             await ExecuteDeleteAsync("DELETE FROM model_endpoints WHERE id = @id;", cmd => cmd.Parameters.AddWithValue("@id", id), token).ConfigureAwait(false);
+            await EntitySecrets.ForgetDeletedAsync(_Driver, secretId, await ExistsAsync(id, token).ConfigureAwait(false), token).ConfigureAwait(false);
         }
 
         /// <inheritdoc />
@@ -213,11 +217,13 @@ namespace Armada.Core.Database.Sqlite.Implementations
         {
             if (String.IsNullOrWhiteSpace(tenantId)) throw new ArgumentNullException(nameof(tenantId));
             if (String.IsNullOrWhiteSpace(id)) throw new ArgumentNullException(nameof(id));
+            string? secretId = (await ReadAsync(id, token).ConfigureAwait(false))?.ApiKeySecretId;
             await ExecuteDeleteAsync("DELETE FROM model_endpoints WHERE tenant_id = @tenant_id AND id = @id;", cmd =>
             {
                 cmd.Parameters.AddWithValue("@tenant_id", tenantId);
                 cmd.Parameters.AddWithValue("@id", id);
             }, token).ConfigureAwait(false);
+            await EntitySecrets.ForgetDeletedAsync(_Driver, secretId, await ExistsAsync(id, token).ConfigureAwait(false), token).ConfigureAwait(false);
         }
 
         /// <inheritdoc />
@@ -274,6 +280,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 List<ModelEndpoint> rows = await SqliteCommandHelper.QueryAsync(conn,
                     "SELECT * FROM model_endpoints" + sql.Where + sql.OrderBy + SqliteCommandHelper.Page(query.Offset, query.Limit) + ";",
                     cmd => SqliteCommandHelper.Bind(cmd, sql.Parameters), EndpointFromReader, token).ConfigureAwait(false);
+                await EntitySecrets.FillKeysAsync(_Driver, rows, token).ConfigureAwait(false);
                 return EnumerationResult<ModelEndpoint>.Create(query, rows, total);
             }
         }
@@ -297,6 +304,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
 
         private async Task<ModelEndpoint?> ReadInternalAsync(string sql, Action<SqliteCommand> parameterize, CancellationToken token)
         {
+            ModelEndpoint? found = null;
             using (SqliteConnection conn = new SqliteProviderConnection(_Driver.ConnectionString))
             {
                 await conn.OpenAsync(token).ConfigureAwait(false);
@@ -307,12 +315,13 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     using (SqliteDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
                     {
                         if (await reader.ReadAsync(token).ConfigureAwait(false))
-                            return EndpointFromReader(reader);
+                            found = EndpointFromReader(reader);
                     }
                 }
             }
 
-            return null;
+            await EntitySecrets.FillKeyAsync(_Driver, found, token).ConfigureAwait(false);
+            return found;
         }
 
         private async Task<List<ModelEndpoint>> EnumerateInternalAsync(string sql, Action<SqliteCommand>? parameterize, CancellationToken token)
@@ -333,6 +342,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 }
             }
 
+            await EntitySecrets.FillKeysAsync(_Driver, results, token).ConfigureAwait(false);
             return results;
         }
 
@@ -361,7 +371,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
             cmd.Parameters.AddWithValue("@scope", endpoint.Scope.ToString());
             cmd.Parameters.AddWithValue("@provider", endpoint.Provider.ToString());
             cmd.Parameters.AddWithValue("@base_url", endpoint.BaseUrl);
-            cmd.Parameters.AddWithValue("@api_key", (object?)endpoint.ApiKey ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@api_key_secret_id", (object?)endpoint.ApiKeySecretId ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@model", (object?)endpoint.Model ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@region", (object?)endpoint.Region ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@project", (object?)endpoint.Project ?? DBNull.Value);
@@ -416,7 +426,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 LastUpdateUtc = SqliteDatabaseDriver.FromIso8601(reader["last_update_utc"].ToString()!)
             };
 
-            endpoint.ApiKey = SqliteDatabaseDriver.NullableString(reader["api_key"]);
+            endpoint.ApiKeySecretId = SqliteDatabaseDriver.NullableString(reader["api_key_secret_id"]);
             endpoint.AuthType = ParseEnum(reader["auth_type"], ModelEndpointAuthTypeEnum.ProviderDefault);
             endpoint.AuthUsername = SqliteDatabaseDriver.NullableString(reader["auth_username"]);
             endpoint.AuthHeaderName = SqliteDatabaseDriver.NullableString(reader["auth_header_name"]);

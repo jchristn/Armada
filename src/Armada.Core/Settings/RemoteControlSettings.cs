@@ -36,6 +36,11 @@ namespace Armada.Core.Settings
         public string? EnrollmentToken { get; set; } = null;
 
         /// <summary>
+        /// The vault secret that holds <see cref="EnrollmentToken"/>, by name or id. The value itself is never written to the settings file.
+        /// </summary>
+        public string? EnrollmentTokenSecret { get; set; } = null;
+
+        /// <summary>
         /// Shared password used to authenticate the tunnel with Armada.Proxy.
         /// Defaults to "armadaadmin" when blank.
         /// </summary>
@@ -44,6 +49,11 @@ namespace Armada.Core.Settings
             get => _Password;
             set => _Password = RemoteTunnelAuth.NormalizePassword(value);
         }
+
+        /// <summary>
+        /// The vault secret that holds <see cref="Password"/>, by name or id. The value itself is never written to the settings file.
+        /// </summary>
+        public string? PasswordSecret { get; set; } = null;
 
         /// <summary>
         /// Connection timeout in seconds.

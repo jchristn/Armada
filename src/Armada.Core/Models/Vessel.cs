@@ -85,8 +85,8 @@ namespace Armada.Core.Models
         public string? RequiredCapabilities { get; set; } = null;
 
         /// <summary>
-        /// Optional per-vessel GitHub token override.
-        /// This value is accepted on create and update, but is never serialized in read responses.
+        /// Optional per-vessel GitHub token override, as given on a create or an update. It is stored in the vault
+        /// (<see cref="GitHubTokenSecretId"/>), so a vessel that was read does not carry it, and no response does.
         /// </summary>
         [JsonIgnore]
         public string? GitHubTokenOverride
@@ -100,12 +100,18 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
+        /// The vault secret that holds the GitHub token (sec_), or null when the vessel has none. Never serialized.
+        /// </summary>
+        [JsonIgnore]
+        public string? GitHubTokenSecretId { get; set; } = null;
+
+        /// <summary>
         /// Indicates whether this vessel has a GitHub token override configured.
         /// </summary>
         [JsonInclude]
         public bool HasGitHubTokenOverride
         {
-            get => _HasGitHubTokenOverride ?? !String.IsNullOrWhiteSpace(GitHubTokenOverride);
+            get => _HasGitHubTokenOverride ?? (GitHubTokenSecretId != null || !String.IsNullOrWhiteSpace(GitHubTokenOverride));
             private set => _HasGitHubTokenOverride = value;
         }
 
@@ -411,13 +417,14 @@ namespace Armada.Core.Models
         #region Public-Methods
 
         /// <summary>
-        /// Normalizes the GitHub token override and clears it when blank.
+        /// Normalizes the GitHub token override a request gave. A blank one takes the vessel's token away.
         /// </summary>
         public void NormalizeGitHubTokenOverride()
         {
             if (String.IsNullOrWhiteSpace(GitHubTokenOverride))
             {
                 GitHubTokenOverride = null;
+                GitHubTokenSecretId = null;
                 return;
             }
 

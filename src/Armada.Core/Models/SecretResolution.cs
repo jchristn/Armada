@@ -47,6 +47,12 @@ namespace Armada.Core.Models
         /// </summary>
         public DateTime? ExpiresUtc { get; }
 
+        /// <summary>
+        /// The tenant the value was minted for, which a later revocation acts for. Null when nothing was minted.
+        /// </summary>
+        [JsonIgnore]
+        public string? TenantId { get; internal set; } = null;
+
         #endregion
 
         #region Constructors-and-Factories

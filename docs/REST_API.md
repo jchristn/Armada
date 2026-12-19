@@ -1197,7 +1197,7 @@ The tenant's plan limits (2.0.0). Global admins, or a tenant admin of the tenant
 
 **Response:** `200 OK` - `TenantEntitlements`: `TenantId`, `PlanName`, `MaxUsers`, `MaxCaptains`, `MaxHarbors`,
 `MaxVessels`, `MaxEmployees`, `MaxExecutives`, `MaxPeers`, `MaxPeerTasksPerHour`, `MaxConcurrentMissions`, `MaxScratchStorageBytes`,
-`MaxArtifactStorageBytes`, `MaxToolServers`, `RetentionDays`, `LastUpdateUtc`. A null limit is unlimited; a tenant that was
+`MaxArtifactStorageBytes`, `MaxToolServers`, `MaxSecrets`, `MaxRegistries`, `RetentionDays`, `LastUpdateUtc`. A null limit is unlimited; a tenant that was
 never given entitlements returns all nulls.
 
 #### PUT /api/v1/tenants/{id}/entitlements

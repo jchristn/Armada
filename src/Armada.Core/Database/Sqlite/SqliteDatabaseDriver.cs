@@ -764,8 +764,7 @@ namespace Armada.Core.Database.Sqlite
             vessel.ModelContext = NullableString(reader["model_context"]);
             try
             {
-                vessel.GitHubTokenOverride = NullableString(reader["github_token_override"]);
-                vessel.NormalizeGitHubTokenOverride();
+                vessel.GitHubTokenSecretId = NullableString(reader["github_token_secret_id"]);
             }
             catch { }
             string? landingModeStr = NullableString(reader["landing_mode"]);
