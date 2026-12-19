@@ -152,6 +152,7 @@ namespace Armada.Server
 
             string tenantId = caller.TenantId ?? Armada.Core.Constants.DefaultTenantId;
             ReviewerBatteryResult result = new ReviewerBatteryResult { Preview = asked.Preview, ReviewsPerRun = reviews * count };
+            Dictionary<string, ReviewerTokenUse> uses = new Dictionary<string, ReviewerTokenUse>(StringComparer.Ordinal);
             foreach (ReviewerBatteryPair pair in await new ReviewerBatteryPlanner(_Database).PlanAsync(tenantId, asked, token).ConfigureAwait(false))
             {
                 ReviewerBatteryRun entry = new ReviewerBatteryRun
@@ -163,9 +164,17 @@ namespace Armada.Server
                     SkippedReason = pair.SkippedReason
                 };
                 result.Runs.Add(entry);
-                if (asked.Preview || pair.Captain == null) continue;
+                if (pair.Captain == null) continue;
                 ModelEndpoint? endpoint = String.IsNullOrWhiteSpace(pair.Captain.ModelEndpointId) ? null
                     : await _Database.ModelEndpoints.ReadAsync(pair.Captain.ModelEndpointId!, token).ConfigureAwait(false);
+                if (!uses.TryGetValue(pair.Captain.Id, out ReviewerTokenUse? use))
+                {
+                    use = await _Database.ReviewDetections.ReadTokenUseAsync(tenantId, pair.Captain.Id, JudgeStrengthRule.ModelIdentity(pair.Captain, endpoint), token).ConfigureAwait(false);
+                    uses[pair.Captain.Id] = use;
+                }
+                entry.EstimatedTokens = use.Estimate(result.ReviewsPerRun);
+                entry.EstimatedFromReviews = entry.EstimatedTokens.HasValue ? use.Reviews : 0;
+                if (asked.Preview) continue;
                 BatteryRun run = await _Service.StartAsync(pair.Captain, endpoint, packs, count, null, asked.CreateFixtureVessel, tenantId, caller.UserId, null,
                     new BatteryRunOptions { Reviewer = pair.Reviewer }, token).ConfigureAwait(false);
                 entry.RunId = run.Id;

@@ -28,6 +28,17 @@ namespace Armada.Core.Models
         public string? CaptainName { get; set; } = null;
 
         /// <summary>
+        /// Roughly the tokens the run will use, input and output, from what earlier reviews of seeded changes used on this captain and
+        /// model. Null when there is none to go by.
+        /// </summary>
+        public long? EstimatedTokens { get; set; } = null;
+
+        /// <summary>
+        /// Earlier reviews the estimate comes from.
+        /// </summary>
+        public long EstimatedFromReviews { get; set; } = 0;
+
+        /// <summary>
         /// Battery run that was queued, or null.
         /// </summary>
         public string? RunId { get; set; } = null;

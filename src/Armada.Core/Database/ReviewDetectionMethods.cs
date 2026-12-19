@@ -73,6 +73,23 @@ namespace Armada.Core.Database
             return rates;
         }
 
+        /// <inheritdoc />
+        public async Task<ReviewerTokenUse> ReadTokenUseAsync(string tenantId, string captainId, string modelIdentity, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
+            if (String.IsNullOrEmpty(captainId)) throw new ArgumentNullException(nameof(captainId));
+            if (String.IsNullOrEmpty(modelIdentity)) throw new ArgumentNullException(nameof(modelIdentity));
+            List<ReviewerTokenUse> rows = await _Sql.QueryAsync("SELECT COUNT(DISTINCT source_id) AS reviews, COALESCE(SUM(total_tokens), 0) AS tokens FROM token_usage "
+                + "WHERE tenant_id = @tenant_id AND source = 'mission' AND source_id IN (SELECT mission_id FROM " + ReviewDetectionsSchema.Table
+                + " WHERE tenant_id = @tenant_id AND captain_id = @captain_id AND model_identity = @model_identity AND mission_id IS NOT NULL);", cmd =>
+                {
+                    _Sql.Add(cmd, "@tenant_id", tenantId);
+                    _Sql.Add(cmd, "@captain_id", captainId);
+                    _Sql.Add(cmd, "@model_identity", modelIdentity);
+                }, reader => new ReviewerTokenUse { Reviews = Number(reader, "reviews"), Tokens = Number(reader, "tokens") }, token).ConfigureAwait(false);
+            return rows.Count > 0 ? rows[0] : new ReviewerTokenUse();
+        }
+
         private void Bind(DbCommand cmd, ReviewDetection detection)
         {
             _Sql.Add(cmd, "@id", detection.Id);
