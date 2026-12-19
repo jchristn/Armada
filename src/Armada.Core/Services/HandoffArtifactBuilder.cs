@@ -203,7 +203,12 @@ namespace Armada.Core.Services
                 if (block == null) return;
                 HandoffFinding? finding = ToFinding(block, blockingVerdict, sectionNonBlocking, findings.Count + 1);
                 if (finding != null) findings.Add(finding);
-                if (finding != null && inCase) cases.Add(finding);
+                if (finding != null && inCase)
+                {
+                    finding.FromAffectedCase = true;
+                    cases.Add(finding);
+                }
+
                 block = null;
             }
 

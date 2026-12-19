@@ -74,12 +74,15 @@ namespace Test.Shared.Suites.Services
         private static async Task ReworkAsync(Rig rig)
         {
             List<Mission> chain = await rig.ChainAsync();
+            chain[3].BranchName = "armada/work";
+            await rig.Db.Missions.UpdateAsync(chain[3]);
             Finding finding = await rig.DisputedAsync(chain);
             await rig.Disputes.DecideAsync(rig.Fx.Admin, finding.Id, new DisputeDecisionRequest { Decision = DisputeDecisionEnum.Uphold, Reason = "It must be fixed." });
             List<Mission> missions = await rig.Db.Missions.EnumerateByVoyageAsync(rig.Base.Voyage.Id);
             AssertEqual(MissionStatusEnum.WorkProduced, missions.Single(m => m.Id == chain[3].Id).Status, "the failed review has done its job");
             Mission rework = missions.Single(m => m.DependsOnMissionId == chain[3].Id);
             AssertEqual(DutyEnum.Build, DutyResolver.Of(rework));
+            AssertEqual("armada/work", rework.BranchName, "it has the branch; without it the round waits for a handoff that nobody prepares");
             AssertContains(finding.Id, (await rig.Findings.Contract.PromptSectionAsync(rework)) ?? "");
             AssertContains("A manager upheld it", (await rig.Findings.Contract.PromptSectionAsync(rework)) ?? "");
             AssertTrue(missions.Any(m => m.DependsOnMissionId == rework.Id && DutyResolver.Of(m) == DutyEnum.Judge), "and a new review follows");

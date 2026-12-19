@@ -21,6 +21,12 @@ namespace Armada.Core.Models
         public string? File { get; set; } = null;
 
         /// <summary>
+        /// Whether it was read from the Affected Case section, which names the case behind the block and may only repeat a
+        /// finding. Not stored.
+        /// </summary>
+        internal bool FromAffectedCase { get; set; } = false;
+
+        /// <summary>
         /// Affected line, or null.
         /// </summary>
         public int? Line { get; set; } = null;
