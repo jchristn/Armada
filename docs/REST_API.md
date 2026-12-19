@@ -1867,6 +1867,9 @@ when other accounts of the computer can read it (or the settings file that holds
 Captains` warns when an executive has no captain whose runtime can hold an act for approval.
 `armada doctor` adds the settings 2.0.0 removed that the settings file still holds (`apiKey` among them).
 
+Chat adds up to three rows: `Chat Connections` (down, or without a permission), `Chat Secrets` (a client secret that runs out) and
+`Chat Channels` (a linked channel that is gone). See [CHAT.md](CHAT.md#when-a-connection-does-not-work).
+
 `Containment` states the [containment level](CONTAINMENT.md). It warns when other accounts can read the Admiral's data or when the
 level cannot be told. `Harness entries` fails when a captain that runs on the Admiral host uses an Antigravity profile with an Armada entry in it: such a
 captain is refused at launch, and the message names the captain and the file. `Containment Recommendation` and `Shared Harbor` are present only when they have something to warn about.

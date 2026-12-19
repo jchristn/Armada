@@ -129,6 +129,12 @@ are API only; see [TUI.md](TUI.md#telemetry).
 | `armada.captains.slots_in_use` | `armada_captains_slots_in_use` | Gauge | `runtime` | Concurrency |
 | `armada.captains.slots_total` | `armada_captains_slots_total` | Gauge | `runtime` | Concurrency |
 | `armada.captains.stalls` | `armada_captains_stalls_total` | Counter | none | Reliability |
+| `armada.chat.failures.total` | `armada_chat_failures_total` | Counter | `code`, `part`, `provider` | Agent Traffic |
+| `armada.chat.posts.delay` | `armada_chat_posts_delay_seconds` | Histogram | `outcome`, `provider` | Agent Traffic |
+| `armada.chat.posts.total` | `armada_chat_posts_total` | Counter | `outcome`, `provider` | Agent Traffic |
+| `armada.chat.received.delay` | `armada_chat_received_delay_seconds` | Histogram | `outcome`, `provider` | Agent Traffic |
+| `armada.chat.received.total` | `armada_chat_received_total` | Counter | `outcome`, `provider` | Agent Traffic |
+| `armada.chat.wakes.total` | `armada_chat_wakes_total` | Counter | `provider` | Agent Traffic |
 | `armada.concurrency.limit_violations` | `armada_concurrency_limit_violations_total` | Counter | `gate`, `cause` | Concurrency, Reliability |
 | `armada.consults.duration` | `armada_consults_duration_seconds` | Histogram | `outcome` | Agent Traffic |
 | `armada.consults.total` | `armada_consults_total` | Counter | `outcome` | Agent Traffic |
@@ -453,6 +459,10 @@ Added in 2.0.0. No id, name, reason or message text is ever a label. A value tha
 | `armada_attention_open` | gauge | `kind` | Items that wait for a person |
 | `armada_guards_trips_total` | counter | `guard`, `action` | Guards that tripped, one label per guard of [Guards](GUARDS.md#the-guards) in snake case. `action` is what the guard did: `refused`, `frozen`, `escalated` (to a manager or a person), `skipped`, `stopped` or `returned`. `budget` is a [budget](BUDGETS.md) that was used up, with the action `warned` or `frozen` |
 | `armada_assignments_total` | counter | `outcome` | Work a manager assigned with `assign_work`. `outcome` is `accepted` or `refused` when it is assigned, and `completed` or `failed` when its task ends |
+| `armada_chat_received_total`, `armada_chat_received_delay_seconds` | counter, histogram | `provider`, `outcome` | Messages from [chat services](CHAT.md), and the time from the arrival of one until Armada had taken it up. `provider` is `slack` or `teams`; `outcome` is `handled`, `ignored` (nothing answers in that channel) or `refused` (the person may not write there, or a freeze held) |
+| `armada_chat_posts_total`, `armada_chat_posts_delay_seconds` | counter, histogram | `provider`, `outcome` | Posts, and the time from queueing one until the service took it. `outcome` is `sent` or `undelivered` |
+| `armada_chat_failures_total` | counter | `provider`, `part`, `code` | Failures of a `connection` (each attempt), a `post` that was given up, or a `call` of Teams that did not pass the check. A `code` that [CHAT.md](CHAT.md#when-a-connection-does-not-work) does not list is `Other` |
+| `armada_chat_wakes_total` | counter | `provider` | Messages that started a turn of an employee |
 | `armada_consults_total` | counter | `outcome` | Questions an employee asked another. `outcome` is `answered` (inside the call), `ticketed` (answered later), `timed_out`, `refused` or `failed` |
 | `armada_consults_duration_seconds` | histogram | `outcome` | Time from a question to its answer, or to the end of a consult without one |
 | `armada_messages_total` | counter | `kind`, `urgency`, `outcome` | Messages to employees, per recipient. `kind` is the sender, `employee` or `person`; `outcome` is `delivered` (a turn took it up) or `refused` |

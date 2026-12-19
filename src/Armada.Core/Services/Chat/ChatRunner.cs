@@ -168,7 +168,9 @@ namespace Armada.Core.Services.Chat
             {
                 if (other.Id == Connection.Id) break;
                 if (other.Provider == Connection.Provider && other.BotUserId != null && other.BotUserId == Connection.BotUserId && other.WorkspaceId == Connection.WorkspaceId)
-                    throw new ChatConnectorException("app_in_use", "Another chat connection of this Admiral uses the same app in the same workspace. Create an app of its own for this one, or delete the other connection.", true);
+                    throw new ChatConnectorException("app_in_use", other.TenantId == Connection.TenantId
+                        ? "Another chat connection of this Admiral uses the same app in the same workspace. Create an app of its own for this one, or delete the other connection."
+                        : "This app is in use already in this workspace. Create an app of its own for this connection.", true);
             }
         }
 
@@ -177,6 +179,7 @@ namespace Armada.Core.Services.Chat
             ChatConnectorException? known = ex as ChatConnectorException;
             _Failures++;
             string code = known?.Code ?? "error";
+            ChatTelemetry.Failed(Connection.Provider, ChatTelemetry.ConnectionPart, code);
             string error = known?.Message ?? "The connection failed. The Admiral's log says more, and it is tried again.";
             if (known == null) _Host.Logging.Warn(_Header + "connection " + Connection.Id + " failed: " + ex.ToString());
             else _Host.Logging.Warn(_Header + "connection " + Connection.Id + " failed: " + code);

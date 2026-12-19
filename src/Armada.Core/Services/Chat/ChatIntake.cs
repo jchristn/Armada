@@ -144,6 +144,7 @@ namespace Armada.Core.Services.Chat
 
             if (!await _Database.ChatEvents.TryCreateAsync(chatEvent, token).ConfigureAwait(false)) return null;
             await _Database.ChatConnections.RecordEventAsync(connection.Id, incoming.ServiceUrl, now, token).ConfigureAwait(false);
+            if (chatEvent.HandledUtc != null) ChatTelemetry.Received(connection.Provider, chatEvent);
             if (code != null && incoming.AccountId != null)
             {
                 string answer = await _People.ClaimAsync(connection, incoming.AccountId, incoming.AccountName, code, token).ConfigureAwait(false);
@@ -198,6 +199,7 @@ namespace Armada.Core.Services.Chat
                 if (chatEvent.State == ChatEventStateEnum.Handling) chatEvent.State = ChatEventStateEnum.Handled;
                 chatEvent.HandledUtc = _Time.GetUtcNow().UtcDateTime;
                 await _Database.ChatEvents.UpdateAsync(chatEvent, CancellationToken.None).ConfigureAwait(false);
+                ChatTelemetry.Received(connection.Provider, chatEvent);
                 handled++;
             }
 
@@ -224,6 +226,7 @@ namespace Armada.Core.Services.Chat
                     // It was said. The turn that reads it answers.
                     chatEvent.State = ChatEventStateEnum.Handled;
                     await _Database.ChatEvents.UpdateAsync(chatEvent, token).ConfigureAwait(false);
+                    ChatTelemetry.Received(connection.Provider, chatEvent);
                     continue;
                 }
 
@@ -231,6 +234,7 @@ namespace Armada.Core.Services.Chat
                 chatEvent.Note = "The Admiral stopped while it handled this.";
                 await ReplyAsync(connection, chatEvent, "failed:" + chatEvent.Id, "Armada stopped while it read this message. Look in Armada before you write it again.", token).ConfigureAwait(false);
                 await _Database.ChatEvents.UpdateAsync(chatEvent, token).ConfigureAwait(false);
+                ChatTelemetry.Received(connection.Provider, chatEvent);
             }
 
             return cut.Count;

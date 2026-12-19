@@ -26,16 +26,14 @@ namespace Armada.Core.Services.Chat.Teams
         private static readonly TimeSpan _KeysFor = TimeSpan.FromHours(24);
         private static readonly TimeSpan _UnknownKeyPause = TimeSpan.FromMinutes(5);
         private readonly TimeProvider _Time;
-        private readonly string _OpenId;
-        private readonly bool _AllowsPlainHttp;
+        private readonly TeamsAddresses _Addresses;
         private readonly SemaphoreSlim _One = new SemaphoreSlim(1, 1);
         private volatile IReadOnlyList<TeamsKey> _Keys = Array.Empty<TeamsKey>();
         private DateTime _ReadUtc = DateTime.MinValue;
 
         internal TeamsTokenValidator(TeamsAddresses addresses, TimeProvider time)
         {
-            _OpenId = addresses.OpenId;
-            _AllowsPlainHttp = addresses.AllowsPlainHttp;
+            _Addresses = addresses;
             _Time = time;
         }
 
@@ -80,8 +78,8 @@ namespace Armada.Core.Services.Chat.Teams
                 if (known != null && now - _ReadUtc < _KeysFor) return known;
                 // A token that names an unknown key reads the list again, and not at will.
                 if (known == null && _Keys.Count > 0 && now - _ReadUtc < _UnknownKeyPause) return null;
-                TeamsOpenId? open = ChatHttp.Read<TeamsOpenId>(await GetAsync(http, _OpenId, token).ConfigureAwait(false));
-                if (open?.JwksUri == null || !(open.JwksUri.StartsWith("https://", StringComparison.Ordinal) || _AllowsPlainHttp)) return null;
+                TeamsOpenId? open = ChatHttp.Read<TeamsOpenId>(await GetAsync(http, _Addresses.OpenId, token).ConfigureAwait(false));
+                if (open?.JwksUri == null || !(open.JwksUri.StartsWith("https://", StringComparison.Ordinal) || _Addresses.AllowsPlainHttp)) return null;
                 TeamsKeys? keys = ChatHttp.Read<TeamsKeys>(await GetAsync(http, open.JwksUri, token).ConfigureAwait(false));
                 if (keys?.Keys == null || keys.Keys.Count == 0) return null;
                 _Keys = keys.Keys;

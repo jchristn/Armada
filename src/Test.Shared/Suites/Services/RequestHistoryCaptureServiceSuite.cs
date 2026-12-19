@@ -123,6 +123,15 @@ namespace Test.Shared.Suites.Services
                 AssertContains("...[truncated]", record.Detail.ResponseBodyText ?? string.Empty);
             }));
 
+            cases.Add(Case("build_record_omits_chat_messages", "BuildRecord never stores what people write in a chat, nor the tokens of a chat connection (AG-16.18)", TestTags.Positive, () =>
+            {
+                RequestHistoryCaptureService service = new RequestHistoryCaptureService(new ArmadaSettings());
+                RequestHistoryRecord call = service.BuildRecord(null, new RequestHistoryCaptureInput { Method = "POST", Route = "/api/v1/chat/connections/chc_1/teams", RequestContentType = "application/json", RequestBodyText = "{\"text\":\"a private word\"}" });
+                AssertEqual(RequestHistoryCaptureService.PrivateRequestPlaceholder, call.Detail!.RequestBodyText);
+                foreach (string route in new[] { "/api/v1/chat/connections", "/api/v1/chat/connections/chc_1" })
+                    AssertEqual(RequestHistoryCaptureService.SecretBodyPlaceholder, service.BuildRecord(null, new RequestHistoryCaptureInput { Method = "POST", Route = route, RequestContentType = "application/json", RequestBodyText = "{\"BotToken\":\"x\"}" }).Detail!.RequestBodyText, route);
+            }));
+
             cases.Add(Case("build_record_omits_discovery_responses", "UT-11: BuildRecord never stores a runtime login discovery response (it carries the host user's account emails)", TestTags.Positive, () =>
             {
                 RequestHistoryCaptureService service = new RequestHistoryCaptureService(new ArmadaSettings());

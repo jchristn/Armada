@@ -246,7 +246,7 @@ namespace Test.Shared.Suites.A2A
             string instances = root + "/proxy-api/v1/instances";
             AssertEqual(HttpStatusCode.Unauthorized, (await anyone.GetAsync(instances).ConfigureAwait(false)).StatusCode, "the counts need a session too");
             string before = (await person.GetStringAsync(instances).ConfigureAwait(false)).Replace(" ", "", StringComparison.Ordinal);
-            AssertContains("\"a2ARequestsRelayed\":0,\"webhooksRelayed\":0", before);
+            AssertContains("\"a2ARequestsRelayed\":0,\"webhooksRelayed\":0,\"teamsCallsRelayed\":0,\"teamsCallsRefused\":0", before);
             (await anyone.GetAsync(agentUrl + "/.well-known/agent-card.json").ConfigureAwait(false)).Dispose();
             (await anyone.PostAsync(agentUrl.Substring(0, agentUrl.IndexOf("/a2a/", StringComparison.Ordinal)) + "/api/v1/triggers/trg_none/webhook", new StringContent("{}")).ConfigureAwait(false)).Dispose();
             (await anyone.PostAsync(root + "/instances/elsewhere/api/v1/triggers/trg_none/webhook", new StringContent("{}")).ConfigureAwait(false)).Dispose();
@@ -302,38 +302,10 @@ namespace Test.Shared.Suites.A2A
         {
             return new TestCaseDescriptor(SuiteId, id, name, async (CancellationToken token) =>
             {
-                string directory = TestTemp.NewDirectory("a2a-proxy");
-                ProxySettings settings = new ProxySettings { Hostname = "127.0.0.1", Password = _Password, DataDirectory = directory, LogDirectory = Path.Combine(directory, "logs") };
-                configure?.Invoke(settings);
-                settings.InitializeDirectories();
-                LoggingModule quiet = new LoggingModule();
-                quiet.Settings.EnableConsole = false;
-                using ArmadaProxyServer proxy = await TestPorts.StartOnFreePortsAsync(1, async ports =>
-                {
-                    settings.Port = ports[0];
-                    ArmadaProxyServer candidate = new ArmadaProxyServer(quiet, settings, quiet: true);
-                    try
-                    {
-                        await candidate.StartAsync().ConfigureAwait(false);
-                        return candidate;
-                    }
-                    catch
-                    {
-                        candidate.Dispose();
-                        throw;
-                    }
-                }).ConfigureAwait(false);
-                string root = "http://127.0.0.1:" + settings.Port;
-                using A2AWorld world = await A2AWorld.StartAsync("a2a-proxy-home", admiral =>
-                {
-                    admiral.RemoteControl.Enabled = true;
-                    admiral.RemoteControl.TunnelUrl = "ws://127.0.0.1:" + settings.Port + "/tunnel";
-                    admiral.RemoteControl.Password = _Password;
-                    admiral.RemoteControl.InstanceId = _Instance;
-                    admiral.A2A.PublicBaseUrl = root + "/instances/" + _Instance;
-                }).ConfigureAwait(false);
+                using ProxiedAdmiral home = await ProxiedAdmiral.StartAsync("a2a-proxy", _Instance, _Password, configure).ConfigureAwait(false);
+                A2AWorld world = home.World;
+                ArmadaProxyServer proxy = home.Proxy;
                 await world.ExposeAsync(world.Executive, EmployeeExposureEnum.Public).ConfigureAwait(false);
-                AssertTrue(await LiveServerSetup.WaitUntilAsync(() => Task.FromResult(world.Server.Server!.Components.RemoteTunnel.GetStatus().State == RemoteTunnelStateEnum.Connected), A2AWorld.TimeoutMs).ConfigureAwait(false), "the tunnel connects");
                 await body(world, proxy, world.Server.Settings.A2A.PublicBaseUrl + "/a2a/" + Constants.DefaultTenantId + "/" + world.Executive.Handle).ConfigureAwait(false);
             }, tags: new[] { TestTags.Positive });
         }
