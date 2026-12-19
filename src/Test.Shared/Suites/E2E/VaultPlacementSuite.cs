@@ -5,13 +5,17 @@ namespace Test.Shared.Suites.E2E
     using System.IO;
     using System.Linq;
     using System.Net.Http;
+    using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Secrets;
     using Armada.Core.Settings;
+    using Armada.Runtimes.Mcp;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
@@ -33,6 +37,7 @@ namespace Test.Shared.Suites.E2E
                 Case("a_secret_lives_where_it_says", "A Harbor secret and a reference take no value, and neither is revealed through the Admiral", TestTags.Negative, PlacementAsync),
                 Case("hosted_rules_and_limit", "A hosted Admiral keeps no value for runs, and MaxSecrets limits the tenant", TestTags.Negative, HostedAsync),
                 Case("keys_of_records_are_secrets", "An endpoint's key is a secret that is renamed and deleted only with it, and no answer or file holds it", TestTags.Negative, EndpointAsync),
+                Case("keys_sent_to_tools_go_to_the_vault", "A key sent with the vessel and endpoint tools is in the vault, and no answer, log or file holds it", TestTags.Negative, ToolsAsync),
                 Case("a_setting_is_stored_in_the_vault", "A token sent to the settings is in the vault and not in the file", TestTags.Positive, SettingsAsync),
                 Case("the_master_key_changes_over_rest", "Only a global admin's elevated session changes the key, and secrets and tokens still work", TestTags.Negative, RotateAsync),
                 Case("names_of_secrets_on_a_profile_are_refused", "A workflow profile with RequiredSecrets answers the removal notice", TestTags.Negative, RemovedAsync)
@@ -133,6 +138,35 @@ namespace Test.Shared.Suites.E2E
 
             CredentialApi.AssertStatus(200, await SendAsync(client, HttpMethod.Put, "/api/v1/secrets/settings.expo-access-token", new { Value = Value + "-new" }, server.Admin).ConfigureAwait(false), "replaced in the vault");
             AssertEqual(Value + "-new", server.Settings.Push.ExpoAccessToken, "in use without a restart");
+        }
+
+        private static async Task ToolsAsync(CancellationToken ct)
+        {
+            using InProcessArmadaServer server = await StartAsync().ConfigureAwait(false);
+            DatabaseDriver database = server.Server!.Database;
+            Fleet fleet = await database.Fleets.CreateAsync(new Fleet("tools") { TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId }, ct).ConfigureAwait(false);
+            List<string> answers = new List<string>();
+            using McpToolClient tools = new McpToolClient("http://127.0.0.1:" + server.Settings.McpPort + "/mcp", null, new Dictionary<string, string> { ["Authorization"] = "Bearer " + server.AdminToken });
+            await tools.InitializeAsync(ct).ConfigureAwait(false);
+            async Task CallAsync(string tool, object arguments)
+            {
+                Armada.Runtimes.Mcp.McpToolCallResult result = await tools.CallToolResultAsync(tool, JsonSerializer.Serialize(arguments), ct).ConfigureAwait(false);
+                answers.Add(McpToolClient.RenderResultText(result));
+                AssertFalse(result.IsError, tool + ": " + answers.Last());
+            }
+
+            await CallAsync("add_vessel", new { name = "tooled", repoUrl = "https://example.invalid/tooled.git", fleetId = fleet.Id, gitHubTokenOverride = Value }).ConfigureAwait(false);
+            Vessel vessel = (await database.Vessels.EnumerateAsync(ct).ConfigureAwait(false)).Single(v => v.Name == "tooled");
+            SecretStore store = new SecretStore(database, database.Secrets!);
+            AssertEqual(Value, await store.UseAsync(Constants.DefaultTenantId, "vessel." + vessel.Id + ".github-token", ct).ConfigureAwait(false));
+            await CallAsync("update_vessel", new { vesselId = vessel.Id, gitHubTokenOverride = Value + "-b" }).ConfigureAwait(false);
+            AssertEqual(Value + "-b", await store.UseAsync(Constants.DefaultTenantId, "vessel." + vessel.Id + ".github-token", ct).ConfigureAwait(false));
+            await CallAsync("create_model_endpoint", new { name = "tooled", provider = "OpenAICompatible", kind = "Inference", baseUrl = "http://127.0.0.1:9", model = "stub", apiKey = Value }).ConfigureAwait(false);
+            ModelEndpoint endpoint = (await database.ModelEndpoints.EnumerateAsync(ct).ConfigureAwait(false)).Single(e => e.Name == "tooled");
+            AssertEqual(Value, await store.UseAsync(Constants.DefaultTenantId, "model-endpoint." + endpoint.Id + ".api-key", ct).ConfigureAwait(false));
+            AssertFalse(String.Join("\n", answers).Contains(Value, StringComparison.Ordinal), "no answer echoes it");
+            foreach (string file in Directory.EnumerateFiles(server.Settings.DataDirectory, "*", SearchOption.AllDirectories))
+                AssertFalse(Holds(file, Value), "no log, database or other file holds it: " + file);
         }
 
         private static async Task RotateAsync(CancellationToken ct)
