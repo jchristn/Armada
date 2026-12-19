@@ -1437,8 +1437,9 @@ armada chat link add <CONNECTION> <CHANNEL> [options]
 | `--employee <EMPLOYEE>` | Employee: the executive of an Office, or the head of the team of a TeamFeed |
 | `--kind <KIND>` | What it is for: Office (talk to an executive), TeamFeed, Lineage or NeedsYou |
 | `--lineage <ID>` | Lineage to follow (lin_ prefix) |
-| `--listen <WHICH>` | Mentions (only messages that mention the app, the default) or Everything |
+| `--listen <WHICH>` | Mentions (only messages that mention the app, the default) or Everything (what else is written wakes it, a few messages at a time) |
 | `--outside-people` | Whether people from outside the organization read the channel (true or false) |
+| `--outsiders-may-wake` | Whether messages of people who have not linked an account wake the executive (true or false). It reads them as information, never as an order |
 | `--person <PERSON>` | Only this person may write there: an email or user ID; repeat for more. 'everybody' lets everyone who linked an account write |
 | `--show <HOW>` | Summaries (the first lines, the default) or Full |
 
@@ -1513,8 +1514,9 @@ armada chat link update <LINK> [options]
 | `--employee <EMPLOYEE>` | Employee: the executive of an Office, or the head of the team of a TeamFeed |
 | `--enabled` | Whether Armada reads and posts there (true or false) |
 | `--lineage <ID>` | Lineage to follow (lin_ prefix) |
-| `--listen <WHICH>` | Mentions (only messages that mention the app, the default) or Everything |
+| `--listen <WHICH>` | Mentions (only messages that mention the app, the default) or Everything (what else is written wakes it, a few messages at a time) |
 | `--outside-people` | Whether people from outside the organization read the channel (true or false) |
+| `--outsiders-may-wake` | Whether messages of people who have not linked an account wake the executive (true or false). It reads them as information, never as an order |
 | `--person <PERSON>` | Only this person may write there: an email or user ID; repeat for more. 'everybody' lets everyone who linked an account write |
 | `--show <HOW>` | Summaries (the first lines, the default) or Full |
 
@@ -5620,15 +5622,17 @@ armada trigger create [options]
 | Argument or option | What it does |
 |---|---|
 | `--authority <KINDS>` | Comma-separated authority kinds of the employee's that what it starts may use |
+| `--channel <CHANNEL>` | Chat: the linked channel (chl_ id or its name); see armada chat link list |
 | `--employee <EMPLOYEE>` | The employee the work runs as (name or emp_ id) |
 | `--events <TYPES>` | Comma-separated event types (Event: mission.failed, pool.*; GitHub: issues, pull_request, ...) |
-| `--filter <FILTER>` | Event: only this vessel id. GitHub: only this repository (owner/name) |
+| `--filter <FILTER>` | Event: only this vessel id. GitHub: only this repository (owner/name). Chat: only messages with one of these words, comma-separated |
 | `--intake <ACTION>` | What an intake rule does: CreateObjective, FileMessage or WakeEmployee |
-| `--kind <KIND>` | Webhook, Event or GitHub |
+| `--kind <KIND>` | Webhook, Event, GitHub or Chat |
 | `--labels <MAPPINGS>` | Comma-separated label mappings, label=Kind or label=Priority (for example bug=Bug,urgent=P0) |
 | `--name <NAME>` | Name, unique in the tenant |
 | `--pipeline <PIPELINE>` | The pipeline a Pipeline target dispatches (name or ppl_ id) |
 | `--rate <N>` | Deliveries accepted per minute, 1 to 600 |
+| `--sender <SENDER>` | Chat: only messages of this person (usr_ id) or of this account at the chat service |
 | `--standing-order <ID>` | The standing order a StandingOrder target wakes |
 | `--target <TARGET>` | What it starts: StandingOrder, Employee, Pipeline or IntakeRule |
 | `--vessel <ID>` | The vessel of a Pipeline target or of an intake rule's objectives (vsl_ id) |
@@ -5707,18 +5711,20 @@ armada trigger update <NAME> [options]
 |---|---|
 | `NAME` | Trigger name or id (trg_ prefix) |
 | `--authority <KINDS>` | Comma-separated authority kinds of the employee's that what it starts may use |
+| `--channel <CHANNEL>` | Chat: the linked channel (chl_ id or its name); see armada chat link list |
 | `--disable` | Turn the trigger off: deliveries are refused with TriggerDisabled |
 | `--employee <EMPLOYEE>` | The employee the work runs as (name or emp_ id) |
 | `--enable` | Turn the trigger on |
 | `--events <TYPES>` | Comma-separated event types (Event: mission.failed, pool.*; GitHub: issues, pull_request, ...) |
-| `--filter <FILTER>` | Event: only this vessel id. GitHub: only this repository (owner/name) |
+| `--filter <FILTER>` | Event: only this vessel id. GitHub: only this repository (owner/name). Chat: only messages with one of these words, comma-separated |
 | `--intake <ACTION>` | What an intake rule does: CreateObjective, FileMessage or WakeEmployee |
-| `--kind <KIND>` | Webhook, Event or GitHub |
+| `--kind <KIND>` | Webhook, Event, GitHub or Chat |
 | `--labels <MAPPINGS>` | Comma-separated label mappings, label=Kind or label=Priority (for example bug=Bug,urgent=P0) |
 | `--name <NAME>` | Name, unique in the tenant |
 | `--pipeline <PIPELINE>` | The pipeline a Pipeline target dispatches (name or ppl_ id) |
 | `--rate <N>` | Deliveries accepted per minute, 1 to 600 |
 | `--rotate-secret` | Replace the signing secret and print the new one once |
+| `--sender <SENDER>` | Chat: only messages of this person (usr_ id) or of this account at the chat service |
 | `--standing-order <ID>` | The standing order a StandingOrder target wakes |
 | `--target <TARGET>` | What it starts: StandingOrder, Employee, Pipeline or IntakeRule |
 | `--vessel <ID>` | The vessel of a Pipeline target or of an intake rule's objectives (vsl_ id) |

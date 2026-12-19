@@ -17,6 +17,7 @@ _WIRE_NAMES = camel_names(
     "EmployeeId",
     "Frozen",
     "Triggers",
+    "Channels",
     "Drafts",
     "Paused",
     "DueUtc",
@@ -34,6 +35,7 @@ class NextWake:
         employee_id (str):
         frozen (bool):
         triggers (int):
+        channels (int):
         drafts (int):
         paused (int):
         due_utc (datetime.datetime | None | Unset):
@@ -46,6 +48,7 @@ class NextWake:
     employee_id: str
     frozen: bool
     triggers: int
+    channels: int
     drafts: int
     paused: int
     due_utc: datetime.datetime | None | Unset = UNSET
@@ -61,6 +64,8 @@ class NextWake:
         frozen = self.frozen
 
         triggers = self.triggers
+
+        channels = self.channels
 
         drafts = self.drafts
 
@@ -107,6 +112,7 @@ class NextWake:
                 "EmployeeId": employee_id,
                 "Frozen": frozen,
                 "Triggers": triggers,
+                "Channels": channels,
                 "Drafts": drafts,
                 "Paused": paused,
             }
@@ -132,6 +138,8 @@ class NextWake:
         frozen = d.pop("Frozen")
 
         triggers = d.pop("Triggers")
+
+        channels = d.pop("Channels")
 
         drafts = d.pop("Drafts")
 
@@ -202,6 +210,7 @@ class NextWake:
             employee_id=employee_id,
             frozen=frozen,
             triggers=triggers,
+            channels=channels,
             drafts=drafts,
             paused=paused,
             due_utc=due_utc,

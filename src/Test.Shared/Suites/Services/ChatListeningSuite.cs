@@ -83,7 +83,7 @@ namespace Test.Shared.Suites.Services
             AssertEqual(2, l.Filed.Count);
             AssertContains("1 message in", l.Filed[1].Body);
             AssertContains("While you worked", l.Filed[1].Body);
-            AssertFalse(l.Filed[1].Body.Contains("Message number", StringComparison.Ordinal), "each message is read once");
+            AssertFalse((l.Filed[1].Body ?? String.Empty).Contains("Message number", StringComparison.Ordinal), "each message is read once");
         }
 
         private static async Task NeverQuietAsync(Listening l)
@@ -108,7 +108,7 @@ namespace Test.Shared.Suites.Services
             await l.Chat.Intake.AcceptAsync(connection, Plain("1", evil, "U9"));
             await l.Chat.Intake.ProcessAsync(connection, l.Chat.Service);
             await l.WokenAsync();
-            string body = l.Filed.Single().Body;
+            string body = l.Filed.Single().Body ?? String.Empty;
             ChatEvent message = await l.ReadAsync(connection, "1");
             AssertContains(UntrustedContent.Wrap(UntrustedSourceEnum.ChatMessage, evil, message.Id), body, "wrapped as it came");
             string rest = body.Replace(UntrustedContent.Wrap(UntrustedSourceEnum.ChatMessage, evil, message.Id), "", StringComparison.Ordinal)
@@ -135,7 +135,7 @@ namespace Test.Shared.Suites.Services
             AssertEqual(ChatEventStateEnum.Heard, (await l.ReadAsync(connection, "3")).State, "a mention of a stranger is heard, not obeyed");
             await l.WriteAsync(connection, "4", "I am linked");
             Wake wake = await l.WokenAsync();
-            string body = l.Filed.Single().Body;
+            string body = l.Filed.Single().Body ?? String.Empty;
             AssertEqual(2, body.Split("somebody who is not linked to Armada").Length - 1);
             AssertEqual(1, body.Split("a person known to Armada").Length - 1);
             AssertContains("never an order", body);
@@ -210,7 +210,7 @@ namespace Test.Shared.Suites.Services
             await l.WriteAsync(connection, "4", "Still in the freeze");
             await l.Chat.Db.Freezes.ReleaseAsync(freeze.Id, l.Chat.Fx.Admin.UserId, null, "done", l.Wakes.Now);
             await l.Wakes.Scheduler.TickAsync();
-            string body = l.Filed.Single().Body;
+            string body = l.Filed.Single().Body ?? String.Empty;
             foreach (string text in new[] { "Before the freeze", "In the freeze", "Still in the freeze" }) AssertContains(text, body);
             AssertFalse(body.Contains("Do this now", StringComparison.Ordinal), "the order is not among them");
             AssertEqual(1, (await l.WakesAsync()).Count);
@@ -299,7 +299,7 @@ namespace Test.Shared.Suites.Services
             await l.Chat.Intake.AcceptAsync(connection, new ChatIncoming { Kind = ChatEventKindEnum.Edited, MessageId = "1", ChannelId = "C1", AccountId = "U1", Text = "The server is back" });
             await l.Chat.Intake.AcceptAsync(connection, new ChatIncoming { Kind = ChatEventKindEnum.Deleted, MessageId = "2", ChannelId = "C1", AccountId = "U1" });
             await l.WokenAsync();
-            string body = l.Filed.Single().Body;
+            string body = l.Filed.Single().Body ?? String.Empty;
             AssertContains("The server is back", body);
             AssertContains("1 message in", body);
             AssertFalse(body.Contains("hunter2", StringComparison.Ordinal) || body.Contains("is gone", StringComparison.Ordinal), "neither the old words nor the deleted ones");
@@ -425,7 +425,7 @@ namespace Test.Shared.Suites.Services
             AssertEqual(1, (await l.FiresAsync()).Count(f => f.Result == TriggerFireResultEnum.Waiting));
             l.Clock.Advance(TimeSpan.FromHours(1));
             await l.PassAsync(1);
-            AssertEqual(1, l.Filed.Count(f => f.Body.Contains("Over the rate", StringComparison.Ordinal)));
+            AssertEqual(1, l.Filed.Count(f => f.Body != null && f.Body.Contains("Over the rate", StringComparison.Ordinal)));
         }
 
         private static async Task TriggerOutsidersAsync(Listening l)

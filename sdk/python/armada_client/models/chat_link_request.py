@@ -26,6 +26,7 @@ _WIRE_NAMES = camel_names(
     "Listen",
     "Show",
     "HasOutsidePeople",
+    "OutsidersMayWake",
     "Enabled",
     "AnswerKinds",
 )
@@ -45,6 +46,7 @@ class ChatLinkRequest:
         listen (ChatListenEnum | None | Unset):
         show (ChatShowEnum | None | Unset):
         has_outside_people (bool | None | Unset):
+        outsiders_may_wake (bool | None | Unset):
         enabled (bool | None | Unset):
         answer_kinds (list[str] | None | Unset):
     """
@@ -59,6 +61,7 @@ class ChatLinkRequest:
     listen: ChatListenEnum | None | Unset = UNSET
     show: ChatShowEnum | None | Unset = UNSET
     has_outside_people: bool | None | Unset = UNSET
+    outsiders_may_wake: bool | None | Unset = UNSET
     enabled: bool | None | Unset = UNSET
     answer_kinds: list[str] | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -135,6 +138,12 @@ class ChatLinkRequest:
         else:
             has_outside_people = self.has_outside_people
 
+        outsiders_may_wake: bool | None | Unset
+        if isinstance(self.outsiders_may_wake, Unset):
+            outsiders_may_wake = UNSET
+        else:
+            outsiders_may_wake = self.outsiders_may_wake
+
         enabled: bool | None | Unset
         if isinstance(self.enabled, Unset):
             enabled = UNSET
@@ -173,6 +182,8 @@ class ChatLinkRequest:
             field_dict["Show"] = show
         if has_outside_people is not UNSET:
             field_dict["HasOutsidePeople"] = has_outside_people
+        if outsiders_may_wake is not UNSET:
+            field_dict["OutsidersMayWake"] = outsiders_may_wake
         if enabled is not UNSET:
             field_dict["Enabled"] = enabled
         if answer_kinds is not UNSET:
@@ -314,6 +325,15 @@ class ChatLinkRequest:
 
         has_outside_people = _parse_has_outside_people(d.pop("HasOutsidePeople", UNSET))
 
+        def _parse_outsiders_may_wake(data: object) -> bool | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(bool | None | Unset, data)
+
+        outsiders_may_wake = _parse_outsiders_may_wake(d.pop("OutsidersMayWake", UNSET))
+
         def _parse_enabled(data: object) -> bool | None | Unset:
             if data is None:
                 return data
@@ -351,6 +371,7 @@ class ChatLinkRequest:
             listen=listen,
             show=show,
             has_outside_people=has_outside_people,
+            outsiders_may_wake=outsiders_may_wake,
             enabled=enabled,
             answer_kinds=answer_kinds,
         )
