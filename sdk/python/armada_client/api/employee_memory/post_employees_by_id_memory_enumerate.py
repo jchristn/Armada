@@ -34,6 +34,7 @@ def _get_kwargs(
     memory_scope: PostEmployeesByIdMemoryEnumerateMemoryScope | Unset = UNSET,
     pinned: bool | Unset = UNSET,
     key: str | Unset = UNSET,
+    search: str | Unset = UNSET,
     vessel_id: str | Unset = UNSET,
     order: PostEmployeesByIdMemoryEnumerateOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
@@ -82,6 +83,8 @@ def _get_kwargs(
     params["pinned"] = pinned
 
     params["key"] = key
+
+    params["search"] = search
 
     params["vesselId"] = vessel_id
 
@@ -148,6 +151,7 @@ def sync(
     memory_scope: PostEmployeesByIdMemoryEnumerateMemoryScope | Unset = UNSET,
     pinned: bool | Unset = UNSET,
     key: str | Unset = UNSET,
+    search: str | Unset = UNSET,
     vessel_id: str | Unset = UNSET,
     order: PostEmployeesByIdMemoryEnumerateOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
@@ -175,6 +179,7 @@ def sync(
         memory_scope (PostEmployeesByIdMemoryEnumerateMemoryScope | Unset): Filter: memoryScope
         pinned (bool | Unset): Filter: pinned
         key (str | Unset): Filter: key
+        search (str | Unset): Filter: search
         vessel_id (str | Unset): Filter: vesselId
         order (PostEmployeesByIdMemoryEnumerateOrder | Unset): CreatedDescending (default) or
             CreatedAscending
@@ -203,6 +208,7 @@ def sync(
             memory_scope=memory_scope,
             pinned=pinned,
             key=key,
+            search=search,
             vessel_id=vessel_id,
             order=order,
             created_after=created_after,
@@ -231,6 +237,7 @@ async def asyncio(
     memory_scope: PostEmployeesByIdMemoryEnumerateMemoryScope | Unset = UNSET,
     pinned: bool | Unset = UNSET,
     key: str | Unset = UNSET,
+    search: str | Unset = UNSET,
     vessel_id: str | Unset = UNSET,
     order: PostEmployeesByIdMemoryEnumerateOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
@@ -258,6 +265,7 @@ async def asyncio(
         memory_scope (PostEmployeesByIdMemoryEnumerateMemoryScope | Unset): Filter: memoryScope
         pinned (bool | Unset): Filter: pinned
         key (str | Unset): Filter: key
+        search (str | Unset): Filter: search
         vessel_id (str | Unset): Filter: vesselId
         order (PostEmployeesByIdMemoryEnumerateOrder | Unset): CreatedDescending (default) or
             CreatedAscending
@@ -286,6 +294,7 @@ async def asyncio(
             memory_scope=memory_scope,
             pinned=pinned,
             key=key,
+            search=search,
             vessel_id=vessel_id,
             order=order,
             created_after=created_after,
