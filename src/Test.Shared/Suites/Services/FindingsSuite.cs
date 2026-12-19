@@ -179,7 +179,7 @@ namespace Test.Shared.Suites.Services
             await rig.Db.Missions.UpdateAsync(review);
             rig.Changes.Clear();
             StageOutcomeService recorder = new StageOutcomeService(rig.Db, new LoggingModule(), null, null, rig.Findings);
-            AssertNotNull(await recorder.RecordAttemptAsync(new StageAttemptCapture { Claimed = true, MissionId = review.Id, StartedUtc = review.StartedUtc, ExitCode = 0 }), "the attempt is recorded");
+            AssertNotNull(await recorder.RecordAttemptAsync(new StageAttemptCapture { Claimed = true, MissionId = review.Id, Captain = new Captain("reviewer") { TenantId = review.TenantId }, StartedUtc = review.StartedUtc, ExitCode = 0 }), "the attempt is recorded");
             Finding finding = (await rig.Db.Findings.EnumerateByVoyageAsync(rig.Voyage.Id, true, 10)).Single();
             AssertEqual(finding.Id, rig.Changes.Single().Id, "a finding raised by the recorder is announced like any other");
         }

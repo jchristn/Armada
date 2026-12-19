@@ -88,6 +88,8 @@ namespace Test.Shared.Suites.Database
             ConversationCarrySchema.Definition,
             SecretsSchema.Definition,
             VaultAccessSchema.Definition,
+            FindingsSchema.Definition,
+            SignalCarrySchema.Definition,
             ConsultsSchema.Definition,
             AgentMessagesSchema.Definition,
             EscalationsSchema.Definition,
@@ -97,9 +99,7 @@ namespace Test.Shared.Suites.Database
             GuardEventChainSchema.Definition,
             BudgetsSchema.Definition,
             LineageRetrospectivesSchema.Definition,
-            FeedbackRetentionSchema.Definition,
-            FindingsSchema.Definition,
-            SignalCarrySchema.Definition
+            FeedbackRetentionSchema.Definition
         };
 
         /// <summary>

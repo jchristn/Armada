@@ -156,6 +156,8 @@ namespace Test.Shared.Suites.E2E
             await ExpectAsync(400, () => mine.Findings.EnumerateAsync(new FindingEnumerateRequest { Status = "Lost" })).ConfigureAwait(false);
 
             using WebSocketTestClient ws = await WebSocketTestClient.ConnectAsync(fx.RestPort, null, new Dictionary<string, string> { ["Authorization"] = "Bearer " + owner.BearerToken }).ConfigureAwait(false);
+            // The hub adds a socket just after the handshake, so a change made before its first reply may miss it.
+            AssertContains("Open", await CommandAsync(ws, "get_finding", finding.Id, null).ConfigureAwait(false));
             AssertEqual(FindingStateEnum.Answered, (await mine.Findings.DisposeAsync(finding.Id, new FindingDisposeRequest { Disposition = FindingDispositionEnum.Fixed, CommitHash = "1234567" }).ConfigureAwait(false))!.State);
             AssertNotNull(await ws.WaitForAsync(m => m.Contains(FindingChange.EventType, StringComparison.Ordinal) && m.Contains(finding.Id, StringComparison.Ordinal)).ConfigureAwait(false), "the change is broadcast to its tenant");
             AssertContains("Reopened", await CommandAsync(ws, "reopen_finding", finding.Id, new { Evidence = "Whitespace still passes." }).ConfigureAwait(false));

@@ -297,7 +297,7 @@ namespace Armada.Core.Database
         /// <inheritdoc />
         public async Task<List<AgentMessage>> EnumerateUnfiledAsync(int limit, CancellationToken token = default)
         {
-            List<AgentMessage> messages = await MessagesAsync("id IN (SELECT message_id FROM agent_message_recipients WHERE " + _Unfiled + ")", null, "created_utc, id", limit, token).ConfigureAwait(false);
+            List<AgentMessage> messages = await MessagesAsync("id IN (SELECT message_id FROM agent_message_recipients WHERE " + _Unfiled + ")", null, "created_utc", limit, token).ConfigureAwait(false);
             List<string> unfiled = await _Sql.QueryAsync("SELECT id FROM agent_message_recipients WHERE " + _Unfiled + ";", null, reader => BlackBoxSqlDialect.ReadString(reader["id"])!, token).ConfigureAwait(false);
             foreach (AgentMessage message in messages) message.Recipients.RemoveAll(r => !unfiled.Contains(r.Id));
             return messages;
@@ -335,7 +335,7 @@ namespace Armada.Core.Database
 
         private async Task<List<AgentMessage>> MessagesAsync(string where, Action<DbCommand>? bind, string orderBy, int limit, CancellationToken token)
         {
-            List<AgentMessage> messages = await _Sql.QueryAsync("SELECT " + _MessageColumns + " FROM agent_messages WHERE " + where + " ORDER BY " + orderBy + " " + _Sql.Page(0, limit) + ";", bind, Map, token).ConfigureAwait(false);
+            List<AgentMessage> messages = await _Sql.QueryAsync("SELECT " + _MessageColumns + " FROM agent_messages WHERE " + where + " ORDER BY " + orderBy + ", id " + _Sql.Page(0, limit) + ";", bind, Map, token).ConfigureAwait(false);
             await FillAsync(messages, token).ConfigureAwait(false);
             return messages;
         }

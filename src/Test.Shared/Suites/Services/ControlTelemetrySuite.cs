@@ -32,7 +32,7 @@ namespace Test.Shared.Suites.Services
 
         private const string SuiteId = "Services.ControlTelemetry";
         private static readonly string[] _Prefixes = { "armada.turns.", "armada.authority.", "armada.proposals.", "armada.approvals.", "armada.reveals.", "armada.elevations.", "armada.attention.", "armada.guards.", "armada.freezes.", "armada.lineages.", "armada.hires.", "armada.consults.", "armada.messages." };
-        private static readonly HashSet<string> _Keys = new HashSet<string>(StringComparer.Ordinal) { "kind", "outcome", "result", "class", "actor", "via", "what", "client", "guard", "action", "scope", "origin", "root", "urgency", "level" };
+        private static readonly HashSet<string> _Keys = new HashSet<string>(StringComparer.Ordinal) { "kind", "outcome", "result", "class", "actor", "via", "what", "client", "guard", "action", "scope", "origin", "root", "urgency", "level", "severity", "target", "disposition", "verification" };
 
         #endregion
 
