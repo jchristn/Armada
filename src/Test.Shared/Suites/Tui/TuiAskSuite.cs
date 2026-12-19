@@ -844,7 +844,7 @@ namespace Test.Shared.Suites.Tui
                 {
                     AskController ask = host.Tui.Ask;
                     host.PumpUntil(() => ask.Captains.Count > 0 && ask.DraftCaptainId == "cpt_1");
-                    TuiCase.Contains(host.Screen(), "Ask claude-1 anything about your fleet", "greeting sub text");
+                    TuiCase.Contains(host.Screen(), "claude-1 answers questions about your fleet", "greeting sub text");
                     host.Type("hello").Press("enter");
                     AssertTrue(host.PumpUntil(() => host.Tui.Context.Router.Current!.FullPath == "/conversations/ath_new"), "navigated to the new thread");
                     AssertTrue(fx.Stub.BodiesFor<ConversationCreateRequest>("POST", "/api/v1/conversations").Any(c => c.CaptainId == "cpt_1"), "created with the draft captain");

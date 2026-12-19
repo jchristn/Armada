@@ -264,7 +264,7 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
       <AppText variant="title" accessibilityRole="header" style={styles.center}>{t(greeting)}</AppText>
       <AppText muted style={styles.center}>
         {activeCaptain
-          ? t('Ask {{name}} anything about your fleet, or start work with a quick action.', { name: executive?.name ?? activeCaptain.name })
+          ? t('{{name}} answers questions about your fleet. Type one, or start work with a quick action.', { name: executive?.name ?? activeCaptain.name })
           : t('Choose a captain to chat, or start work with a quick action.')}
       </AppText>
       <View style={styles.quickRow}>

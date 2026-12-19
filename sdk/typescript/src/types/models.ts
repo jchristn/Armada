@@ -2683,7 +2683,7 @@ export interface CheckRunImportRequest {
   completedUtc?: string | null;
 }
 
-export type ReleaseStatus = 'Draft' | 'Candidate' | 'Shipped' | 'Failed' | 'RolledBack';
+export type ReleaseStatus = 'Draft' | 'Candidate' | 'Shipped' | 'Failed' | 'RolledBack' | 'NothingToRelease';
 
 export type EnvironmentKind = 'Development' | 'Test' | 'Staging' | 'Production' | 'CustomerHosted' | 'Custom';
 

@@ -16,7 +16,7 @@ namespace Armada.Tui.Screens.Build
 
     /// <summary>
     /// Docks (W4.8, the Docks tab of <c>/captains</c>), the dashboard's Docks page: server paging with the admin user
-    /// scope, the branch and worktree path filters, sortable branch, active, and created, Delete Selected, and the row
+    /// scope, the search, sortable branch, active, and created, Delete Selected, and the row
     /// menu (View Detail, View JSON, the vessel and captain links, copy branch, Delete with worktree cleanup).
     /// Not thread-safe.
     /// </summary>
@@ -31,14 +31,9 @@ namespace Armada.Tui.Screens.Build
         }
 
         /// <summary>
-        /// Branch filter.
+        /// Search in branch, worktree path and ID, over all docks.
         /// </summary>
-        public TextInput BranchFilter { get; }
-
-        /// <summary>
-        /// Worktree path filter.
-        /// </summary>
-        public TextInput PathFilter { get; }
+        public TextInput Search { get; }
 
         /// <summary>
         /// User scope filter (admins only).
@@ -60,8 +55,7 @@ namespace Armada.Tui.Screens.Build
             Grid.EmptyText = "No docks found.";
             Reference.Ensure("vessels", "captains");
             UserScope = UserScopeFilter();
-            BranchFilter = TextFilter("Branch", 18, "Filter...");
-            PathFilter = TextFilter("Worktree Path", 18, "Filter...");
+            Search = TextFilter("Search", 28, "Branch, path or ID", true);
 
             Column("id", "ID", d => d.Id, 0, 26);
             Column("vessel", "Vessel", d => Reference.VesselName(d.VesselId), 2);
@@ -97,6 +91,7 @@ namespace Armada.Tui.Screens.Build
         protected override async Task<GridPage<Dock>> FetchAsync(GridQuery query, CancellationToken token)
         {
             ArmadaPageQuery q = new ArmadaPageQuery(query.Paging);
+            q.With("search", Search.Value.Trim());
             q.With("userId", UserScope?.Value);
             EnumerationResult<Dock>? result = await Context.Client.Docks.ListAsync(q, token).ConfigureAwait(false);
             List<Dock> rows = result?.Objects ?? new List<Dock>();
@@ -104,19 +99,9 @@ namespace Armada.Tui.Screens.Build
         }
 
         /// <inheritdoc />
-        protected override IEnumerable<Dock> FilterLocal(IEnumerable<Dock> rows)
-        {
-            string branch = BranchFilter.Value.Trim();
-            string path = PathFilter.Value.Trim();
-            return rows.Where(d =>
-                (branch.Length == 0 || (d.BranchName ?? "").IndexOf(branch, StringComparison.OrdinalIgnoreCase) >= 0) &&
-                (path.Length == 0 || (d.WorktreePath ?? "").IndexOf(path, StringComparison.OrdinalIgnoreCase) >= 0));
-        }
-
-        /// <inheritdoc />
         protected override void OnLoaded(IReadOnlyList<Dock> rows)
         {
-            Grid.EmptyText = rows.Count == 0 ? "No docks found." : "No docks match the current filters.";
+            Grid.EmptyText = String.IsNullOrWhiteSpace(Search.Value) ? "No docks found." : "No docks match the current filters.";
         }
 
         /// <inheritdoc />

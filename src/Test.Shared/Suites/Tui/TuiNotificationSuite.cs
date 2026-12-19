@@ -41,7 +41,13 @@ namespace Test.Shared.Suites.Tui
                 {
                     NotificationService svc = new NotificationService(new SystemClock(), new LocalizationService(), null, null, file);
                     AssertTrue(svc.PushEntityChange("Mission", "msn_1", "Fix", "InProgress"), "first");
+                    svc.PushEntityChange("Mission", "msn_1", "Fix", "Complete");
+                    svc.PushEntityChange("Captain", "cpt_1", "Mate", "Stopping");
                     AssertEqual(0, svc.ActiveToasts().Count(), "a step on the way covers nothing");
+                    svc.PushEntityChange("Mission", "msn_2", "Fix", "Review");
+                    svc.PushEntityChange("Voyage", "vyg_1", "Trip", "Complete");
+                    AssertEqual(2, svc.ActiveToasts().Count(), "what waits for a person, and the end of what was asked for, do show");
+                    AssertTrue(svc.PushEntityChange("Mission", "msn_1", "Fix", "InProgress"), "a different status is recorded");
                     AssertFalse(svc.PushEntityChange("Mission", "msn_1", "Fix", "InProgress"), "duplicate ignored");
                     for (int i = 0; i < 120; i++) svc.PushEntityChange("Mission", "msn_" + i, "M" + i, "Complete");
                     AssertEqual(100, svc.History.Count, "capped");

@@ -10,15 +10,11 @@ namespace Armada.Core.Models
     /// memory-specific filters and the sortable column. <see cref="EnumerationQuery.VesselId"/> matches either the
     /// memory's vessel or its source vessel; <see cref="EnumerationQuery.VoyageId"/> and
     /// <see cref="EnumerationQuery.MissionId"/> match the source voyage and mission.
+    /// <see cref="EnumerationQuery.Search"/> is matched against key, summary, content, topic and tags.
     /// </summary>
     public class MemoryEnumerateRequest : EnumerationQuery
     {
         #region Public-Members
-
-        /// <summary>
-        /// Case-insensitive substring matched against key, summary, content, topic, and tags.
-        /// </summary>
-        public string? Search { get; set; } = null;
 
         /// <summary>
         /// Memory type filter.

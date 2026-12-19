@@ -832,7 +832,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive }: A
       <p className="ask-empty-greeting">{t(greeting)}</p>
       <p className="ask-empty-sub">
         {activeCaptain
-          ? t('Ask {{name}} anything about your fleet, or start work with a quick action.', { name: executiveName ?? activeCaptain.name })
+          ? t('{{name}} answers questions about your fleet. Type one, or start work with a quick action.', { name: executiveName ?? activeCaptain.name })
           : <LoadingValue loading={!captainsLoaded}>{t('Choose a captain to chat, or start work with a quick action.')}</LoadingValue>}
       </p>
       <div className="ask-empty-actions">

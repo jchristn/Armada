@@ -26,27 +26,6 @@ export function canRetryLanding(status: string | null | undefined): boolean {
   return status === 'WorkProduced' || status === 'LandingFailed';
 }
 
-/** Restart is offered on these statuses by the dashboard home's recent missions. */
-export function canRestartFromHome(status: string | null | undefined): boolean {
-  return status === 'Failed' || status === 'Cancelled' || status === 'LandingFailed';
-}
-
-export interface MissionColumnFilters {
-  title: string;
-  status: string;
-  branch: string;
-}
-
-/** The Missions table's per-column text filters (case-insensitive substring; empty filters match). */
-export function matchesMissionColumnFilters(
-  mission: Pick<MissionSummary, 'title' | 'status' | 'branchName'>,
-  filters: MissionColumnFilters,
-): boolean {
-  return (!filters.title || mission.title.toLowerCase().includes(filters.title.toLowerCase()))
-    && (!filters.status || (mission.status ?? '').toLowerCase().includes(filters.status.toLowerCase()))
-    && (!filters.branch || (mission.branchName ?? '').toLowerCase().includes(filters.branch.toLowerCase()));
-}
-
 /** A translate function (the clients' `t`). */
 export type MissionTranslate = (text: string, params?: Record<string, string | number>) => string;
 

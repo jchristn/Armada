@@ -398,7 +398,8 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// Settle a voyage whose missions have all finished; does nothing while any is still running or completing, or
-        /// when the voyage is already settled.
+        /// when the voyage is already Complete or Cancelled. A Failed voyage whose failed work was repaired (a landing
+        /// retried, a mission completed by hand) takes the state its missions have now.
         /// </summary>
         /// <param name="voyageId">Voyage id.</param>
         /// <param name="token">Cancellation token.</param>
@@ -407,7 +408,8 @@ namespace Armada.Core.Services
         {
             if (String.IsNullOrEmpty(voyageId)) return;
             Voyage? voyage = await _Database.Voyages.ReadAsync(voyageId, token).ConfigureAwait(false);
-            if (voyage == null || voyage.Status == VoyageStatusEnum.Complete || voyage.Status == VoyageStatusEnum.Failed || voyage.Status == VoyageStatusEnum.Cancelled) return;
+            if (voyage == null || voyage.Status == VoyageStatusEnum.Complete || voyage.Status == VoyageStatusEnum.Cancelled) return;
+            if (voyage.Status == VoyageStatusEnum.Failed && !await HasRecoveredAsync(voyage, token).ConfigureAwait(false)) return;
             await UpdateVoyageTerminalStatusAsync(voyageId, token).ConfigureAwait(false);
         }
 
@@ -430,6 +432,21 @@ namespace Armada.Core.Services
         #endregion
 
         #region Private-Methods
+
+        // Whether no mission of a Failed voyage is failed any more. The voyage is open again then: it settles at once when all
+        // of its missions have finished, and otherwise when the last one does.
+        private async Task<bool> HasRecoveredAsync(Voyage voyage, CancellationToken token)
+        {
+            List<Mission> missions = await _Database.Missions.EnumerateByVoyageAsync(voyage.Id, token).ConfigureAwait(false);
+            if (!missions.Any(m => m.Status == MissionStatusEnum.Complete)) return false;
+            if (missions.Any(m => m.Status == MissionStatusEnum.Failed || m.Status == MissionStatusEnum.LandingFailed)) return false;
+            voyage.Status = VoyageStatusEnum.InProgress;
+            voyage.CompletedUtc = null;
+            voyage.LastUpdateUtc = DateTime.UtcNow;
+            await _Database.Voyages.UpdateAsync(voyage, token).ConfigureAwait(false);
+            _Logging.Info(_Header + "voyage " + voyage.Id + " has no failed mission any more; it takes the state of its missions");
+            return true;
+        }
 
         // A plan that cannot be dispatched fails its Plan stage, with the repair history behind the reason.
         private async Task<bool> FailPlanAsync(Mission architect, string reason, string note, CancellationToken token)
