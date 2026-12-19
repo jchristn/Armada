@@ -98,7 +98,7 @@ namespace Armada.Core.Database
         public async Task<DateTime?> LastSentUtcAsync(string endpointId, string eventName, string? subjectId, CancellationToken token = default)
         {
             List<DateTime?> found = await _Sql.QueryAsync("SELECT created_utc FROM " + _Table + " WHERE endpoint_id = @endpoint AND event_name = @event AND is_test = 0"
-                + (subjectId == null ? " AND subject_id IS NULL" : " AND subject_id = @subject") + " AND state IN ('Pending','Delivered') ORDER BY created_utc DESC" + _Sql.Page(0, 1) + ";", cmd =>
+                + (subjectId == null ? " AND subject_id IS NULL" : " AND subject_id = @subject") + " AND state IN ('Pending','Delivered') ORDER BY created_utc DESC, id DESC" + _Sql.Page(0, 1) + ";", cmd =>
                 {
                     _Sql.Add(cmd, "@endpoint", endpointId);
                     _Sql.Add(cmd, "@event", eventName);

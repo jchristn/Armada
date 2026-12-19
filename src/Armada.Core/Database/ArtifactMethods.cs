@@ -159,7 +159,7 @@ namespace Armada.Core.Database
         /// <inheritdoc />
         public Task<List<Artifact>> EnumerateExpiredAsync(DateTime utcNow, int limit, CancellationToken token = default)
         {
-            return _Sql.QueryAsync("SELECT " + _Select + " FROM " + _Table + " WHERE expires_utc IS NOT NULL AND expires_utc <= @now ORDER BY expires_utc" + _Sql.Page(0, Math.Max(1, limit)) + ";",
+            return _Sql.QueryAsync("SELECT " + _Select + " FROM " + _Table + " WHERE expires_utc IS NOT NULL AND expires_utc <= @now ORDER BY expires_utc, id" + _Sql.Page(0, Math.Max(1, limit)) + ";",
                 cmd => _Sql.AddDate(cmd, "@now", utcNow), FromReader, token);
         }
 
