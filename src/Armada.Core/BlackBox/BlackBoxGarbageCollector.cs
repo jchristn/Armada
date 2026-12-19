@@ -3,6 +3,7 @@ namespace Armada.Core.BlackBox
     using System;
     using System.Collections.Generic;
     using System.Diagnostics;
+    using System.IO;
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
@@ -20,7 +21,8 @@ namespace Armada.Core.BlackBox
     /// a vessel; maxTotalBytes evicts the oldest unpinned resolved entries, then the oldest unpinned), (4) cascades
     /// (entries of deleted vessels with deleteWithVessel, of purged missions with deleteWithMission), (5) sweeps orphans
     /// (external keys under the key prefix with no object row, older than orphanGraceHours) and checks a page of entries
-    /// for bytes deleted out of band (marking them ObjectMissing), then (6) emits blackbox.gc_completed. Deletes are
+    /// for bytes deleted out of band (marking them ObjectMissing, and taking the mark off when the bytes are back; a store
+    /// that holds nothing at all is reported and marks nothing), then (6) emits blackbox.gc_completed. Deletes are
     /// two-phase: mark Deleting (hidden from readers), delete external bytes, then delete the rows; a store failure leaves
     /// the entry Deleting for the next run. A dry run reports candidates and deletes nothing. Also implements the
     /// lifecycle hooks (mission, vessel and tenant deletion, vessel retention changes) and the expires_utc recompute.
@@ -602,20 +604,33 @@ namespace Armada.Core.BlackBox
                 _MissingCursor = null;
                 return;
             }
+            Dictionary<BlackBoxStorageTargetEnum, bool> present = new Dictionary<BlackBoxStorageTargetEnum, bool>();
             foreach (BlackBoxEntry entry in page.Objects)
             {
                 token.ThrowIfCancellationRequested();
                 int missing = 0;
+                int restored = 0;
+                int stillMissing = 0;
                 EnumerationQuery objectQuery = new EnumerationQuery { MaxResults = 100 };
                 try
                 {
                     while (true)
                     {
                         EnumerationResult<BlackBoxObject> objects = await _Database.BlackBoxObjects.EnumerateAsync(entry.Id, objectQuery, token).ConfigureAwait(false);
-                        foreach (BlackBoxObject obj in objects.Objects.Where(o => !o.IsMissing))
+                        foreach (BlackBoxObject obj in objects.Objects)
                         {
                             BlackBoxObjectRef reference = BlackBoxObjectRepository.RefOf(entry, obj);
-                            if (await _Stores.Get(reference.Target).ExistsAsync(reference, token).ConfigureAwait(false)) continue;
+                            if (obj.IsMissing)
+                            {
+                                if (!await IsBackAsync(reference, obj, token).ConfigureAwait(false)) { stillMissing++; continue; }
+                                restored++;
+                                if (!dryRun) await _Database.BlackBoxObjects.SetMissingAsync(obj.Id, false, token).ConfigureAwait(false);
+                                continue;
+                            }
+                            IBlackBoxStore store = _Stores.Get(reference.Target);
+                            if (await store.ExistsAsync(reference, token).ConfigureAwait(false)) continue;
+                            // A disk that is not mounted looks like a store that lost everything: say so and mark nothing.
+                            if (!await IsPresentAsync(store, present, report, token).ConfigureAwait(false)) continue;
                             missing++;
                             if (!dryRun) await _Database.BlackBoxObjects.SetMissingAsync(obj.Id, true, token).ConfigureAwait(false);
                         }
@@ -627,6 +642,15 @@ namespace Armada.Core.BlackBox
                     Fail(report, entry.Id + " missing-object check: " + e.Message);
                     continue;
                 }
+                if (restored > 0)
+                {
+                    _Logging.Info(_Header + restored + " object(s) of " + entry.Id + " are back in the " + entry.StorageTarget + " store");
+                    if (!dryRun && missing + stillMissing == 0 && entry.State == BlackBoxStateEnum.ObjectMissing)
+                    {
+                        BlackBoxStateEnum before = entry.AnalyzedUtc.HasValue ? BlackBoxStateEnum.Analyzed : entry.EnrichedUtc.HasValue ? BlackBoxStateEnum.Enriched : BlackBoxStateEnum.Captured;
+                        await _Database.BlackBoxEntries.UpdateStateAsync(entry.Id, before, null, null, null, token).ConfigureAwait(false);
+                    }
+                }
                 if (missing == 0) continue;
                 report.ObjectsMissing += missing;
                 if (!dryRun && entry.State != BlackBoxStateEnum.ObjectMissing)
@@ -634,6 +658,48 @@ namespace Armada.Core.BlackBox
                 _Logging.Warn(_Header + missing + " object(s) of " + entry.Id + " are missing from the " + entry.StorageTarget + " store");
             }
             _MissingCursor = page.Objects.Count < _Settings.Retention.GcBatchSize ? null : page.Objects[page.Objects.Count - 1].Id;
+        }
+
+        // Whether the bytes of an object marked missing are in the store again, and are the bytes that were written.
+        private async Task<bool> IsBackAsync(BlackBoxObjectRef reference, BlackBoxObject obj, CancellationToken token)
+        {
+            try
+            {
+                IBlackBoxStore store = _Stores.Get(reference.Target);
+                if (!await store.ExistsAsync(reference, token).ConfigureAwait(false)) return false;
+                if (obj.Sha256 == null) return true;
+                using (Stream stream = await store.OpenReadAsync(reference, 0, null, token).ConfigureAwait(false))
+                using (MemoryStream buffer = new MemoryStream())
+                {
+                    await stream.CopyToAsync(buffer, token).ConfigureAwait(false);
+                    return String.Equals(BlackBoxObjectCodec.Sha256Hex(buffer.ToArray()), obj.Sha256, StringComparison.OrdinalIgnoreCase);
+                }
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                _Logging.Debug(_Header + "object " + obj.Name + " of " + reference.EntryId + " cannot be checked: " + e.Message);
+                return false;
+            }
+        }
+
+        // An external store that holds nothing at all is gone, not emptied object by object. Asked once per run and target.
+        private async Task<bool> IsPresentAsync(IBlackBoxStore store, Dictionary<BlackBoxStorageTargetEnum, bool> known, BlackBoxGcReport report, CancellationToken token)
+        {
+            if (store.Target == BlackBoxStorageTargetEnum.Database) return true;
+            if (known.TryGetValue(store.Target, out bool present)) return present;
+            await foreach (BlackBoxStoredKey key in store.EnumerateAsync(_Settings.Storage.KeyPrefix.Trim('/') + "/", token).ConfigureAwait(false))
+            {
+                present = true;
+                break;
+            }
+            known[store.Target] = present;
+            if (!present)
+            {
+                string problem = "The " + store.Target + " store holds nothing. Check that it is mounted and that its settings name the right place. No object was marked missing.";
+                Fail(report, problem);
+                _Logging.Warn(_Header + problem);
+            }
+            return present;
         }
 
         private async Task<bool> DeleteOrCountAsync(BlackBoxEntry entry, string reason, bool dryRun, BlackBoxGcReport report, HashSet<string> counted, CancellationToken token)

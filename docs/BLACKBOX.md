@@ -789,7 +789,9 @@ Each garbage collection run (every `gcIntervalMinutes`, or `POST /api/v1/blackbo
    pinned entries are kept. Deleting a tenant deletes all of its entries, pinned ones too.
 5. Sweeps orphans on external targets: keys under `{keyPrefix}/` with no object row, older than `orphanGraceHours`
    (keys of unknown age and keys outside the prefix are never touched).
-6. Checks a rotating page of entries for objects missing from their store and marks them `ObjectMissing`.
+6. Checks a rotating page of entries for objects missing from their store and marks them `ObjectMissing`. An object that is
+   back, with the bytes that were written, loses the mark. A store that holds nothing at all, such as a disk that is not
+   mounted, is reported as a failure and marks nothing.
 7. Reports `blackbox.gc_completed` with the counts (expired, evicted, cascaded, retried deletes, orphans removed,
    objects missing, bytes freed, failures).
 
