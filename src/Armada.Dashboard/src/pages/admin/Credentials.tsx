@@ -21,6 +21,7 @@ import { useDeleteProgress } from '../../lib/useDeleteProgress';
 import LentApprovalsDialog, { APPROVAL_LABELS } from '../../components/credentials/LentApprovalsDialog';
 import RevealDialog from '../../components/credentials/RevealDialog';
 import RevealScopeDialog from '../../components/vault/RevealScopeDialog';
+import ChangePasswordDialog from '../../components/credentials/ChangePasswordDialog';
 import RevealsDialog from '../../components/credentials/RevealsDialog';
 import TokenValueDialog from '../../components/credentials/TokenValueDialog';
 
@@ -72,6 +73,7 @@ export default function Credentials() {
   const [lent, setLent] = useState<Record<string, LentApproval[]>>({});
   const [lastReveals, setLastReveals] = useState<Map<string, Reveal> | null>(null);
   const [showReveals, setShowReveals] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
   const [harbors, setHarbors] = useState<Harbor[]>([]);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<Credential | null>(null);
@@ -433,12 +435,14 @@ export default function Credentials() {
         </div>
         <div className="view-actions">
           {!remoteProxyMode && selected.length > 0 && <button className="btn btn-sm btn-danger" onClick={handleBulkDelete} title={t('Permanently delete the selected credentials. Anything using those tokens stops working at once. Asks first.')}>{t('Delete Selected')} ({selected.length})</button>}
+          {!remoteProxyMode && <button className="btn btn-sm" onClick={() => setChangingPassword(true)}>{t('Change password')}</button>}
           {admin && <button className="btn btn-sm" onClick={() => setShowReveals(true)} title={t('See who looked at a stored token again, when and why.')}>{t('Reveals')}</button>}
           {!remoteProxyMode && <button className="btn btn-primary btn-sm" onClick={openCreate} title={t('Create a token for a script, an agent or a computer, or a code that a computer trades for one.')}>+ {t('Credential')}</button>}
         </div>
       </div>
 
       <ErrorModal error={error} onClose={() => setError('')} />
+      {changingPassword && <ChangePasswordDialog onClose={() => { setChangingPassword(false); void load(); }} />}
       {remoteProxyMode && (
         <div className="alert alert-warning" style={{ marginBottom: '1rem' }}>
           {t(

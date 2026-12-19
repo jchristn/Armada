@@ -1244,6 +1244,8 @@ namespace Armada.Helm
                 .WithDescription("Sign in to the Admiral and keep the session for later commands");
             config.AddCommand<LogoutCommand>("logout")
                 .WithDescription("Sign out and forget the stored session");
+            config.AddCommand<PasswordCommand>("password")
+                .WithDescription("Change your password (ends your other sessions)");
             config.AddCommand<WhoamiCommand>("whoami")
                 .WithDescription("Show who you are signed in as");
             config.AddBranch("token", tokens =>

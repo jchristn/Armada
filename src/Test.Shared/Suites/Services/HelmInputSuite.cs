@@ -46,6 +46,13 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(CaseAsync("pi_mcp_install_target", "armada mcp install offers pi only when detected, writes mcpServers.armada into ~/.pi/agent/mcp.json (or $PI_CODING_AGENT_DIR) and keeps existing entries", TestTags.Positive, PiMcpInstallAsync));
 
+            cases.Add(Case("refusal_says_its_cause", "A 403 prints what the Admiral says, such as a wrong password, and the advice about roles only when it says nothing more", TestTags.Negative, () =>
+            {
+                AssertEqual("CurrentPassword is incorrect", Cause("CurrentPassword is incorrect"));
+                AssertNull(Cause("You do not have permission to perform this action"));
+                static string? Cause(string message) => BaseCommand<OutputSettings>.RefusalCause(null, message);
+            }));
+
             cases.Add(Case("secret_grant_names_the_variable", "armada secret grant without --variable suggests the secret's name in capitals, and nothing for an ID, a broker or a registry", TestTags.Positive, () =>
             {
                 SecretGrantSettings settings = new SecretGrantSettings { Secret = "stripe-test" };

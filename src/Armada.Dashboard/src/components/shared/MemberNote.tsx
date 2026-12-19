@@ -13,7 +13,7 @@ export default function MemberNote({ path, start = false }: { path?: string; sta
   const { t } = useLocale();
   if (!useIsMember() || !(start || OWN_LISTS.test(path ?? ''))) return null;
   return (
-    <div className="alert alert-info" role="note">
+    <div className="alert alert-info" role="note" style={{ marginBottom: 12 }}>
       {start
         ? t('Only an administrator of your tenant starts work from here. Ask an executive: it starts the work for you.')
         : t('You see only what is yours here. Administrators of your tenant see everything, set up vessels and captains, and manage work by hand.')}

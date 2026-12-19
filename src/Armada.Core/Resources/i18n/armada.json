@@ -19589,7 +19589,11 @@
         "The day the new value expires. The old date goes with the old value, and Armada warns you only when it knows a date.": "El día en que vence el valor nuevo. La fecha anterior desaparece con el valor anterior, y Armada solo avisa si conoce una fecha.",
         "Only an administrator of your tenant starts work from here. Ask an executive: it starts the work for you.": "Aquí solo inicia trabajo un administrador de su inquilino. Pídalo a un ejecutivo: él inicia el trabajo por usted.",
         "You see only what is yours here. Administrators of your tenant see everything, set up vessels and captains, and manage work by hand.": "Aquí solo ve lo que es suyo. Los administradores de su inquilino lo ven todo, configuran los repositorios y los capitanes y gestionan el trabajo a mano.",
-        "Ask an executive what to do about it.": "Pregunte a un ejecutivo qué hacer al respecto."
+        "Ask an executive what to do about it.": "Pregunte a un ejecutivo qué hacer al respecto.",
+        "Your password is changed, and your other sessions are ended.": "Su contraseña se ha cambiado y sus otras sesiones han terminado.",
+        "Your other sessions end and have to sign in again. This one and your tokens keep working.": "Sus otras sesiones terminan y deben volver a iniciar sesión. Esta y sus tokens siguen funcionando.",
+        "Signed in as {{email}}. Open your password, sessions and tokens.": "Sesión iniciada como {{email}}. Abra su contraseña, sesiones y tokens.",
+        "Password must be at least 8 characters.": "La contraseña debe tener al menos 8 caracteres."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -38721,7 +38725,11 @@
         "The day the new value expires. The old date goes with the old value, and Armada warns you only when it knows a date.": "新值到期的日期。旧日期会随旧值一起移除，Armada 只有知道日期时才会提醒你。",
         "Only an administrator of your tenant starts work from here. Ask an executive: it starts the work for you.": "只有您租户的管理员可以从这里启动工作。请向高管提出：它会替您启动工作。",
         "You see only what is yours here. Administrators of your tenant see everything, set up vessels and captains, and manage work by hand.": "您在这里只能看到属于您的内容。您租户的管理员可以看到全部内容，设置仓库和船长，并手动管理工作。",
-        "Ask an executive what to do about it.": "请询问高管该如何处理。"
+        "Ask an executive what to do about it.": "请询问高管该如何处理。",
+        "Your password is changed, and your other sessions are ended.": "您的密码已更改，您的其他会话已结束。",
+        "Your other sessions end and have to sign in again. This one and your tokens keep working.": "您的其他会话将结束，需要重新登录。此会话和您的令牌继续有效。",
+        "Signed in as {{email}}. Open your password, sessions and tokens.": "已登录为 {{email}}。打开您的密码、会话和令牌。",
+        "Password must be at least 8 characters.": "密码至少需要 8 个字符。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -57831,7 +57839,11 @@
         "The day the new value expires. The old date goes with the old value, and Armada warns you only when it knows a date.": "新值到期的日期。舊日期會隨舊值一起移除，Armada 只有知道日期時才會提醒你。",
         "Only an administrator of your tenant starts work from here. Ask an executive: it starts the work for you.": "只有您租戶的管理員可以從這裡啟動工作。請向高階主管提出：它會替您啟動工作。",
         "You see only what is yours here. Administrators of your tenant see everything, set up vessels and captains, and manage work by hand.": "您在這裡只能看到屬於您的內容。您租戶的管理員可以看到全部內容，設定儲存庫和船長，並手動管理工作。",
-        "Ask an executive what to do about it.": "請詢問高階主管該如何處理。"
+        "Ask an executive what to do about it.": "請詢問高階主管該如何處理。",
+        "Your password is changed, and your other sessions are ended.": "您的密碼已變更，您的其他工作階段已結束。",
+        "Your other sessions end and have to sign in again. This one and your tokens keep working.": "您的其他工作階段將結束，需要重新登入。此工作階段和您的權杖繼續有效。",
+        "Signed in as {{email}}. Open your password, sessions and tokens.": "已登入為 {{email}}。開啟您的密碼、工作階段和權杖。",
+        "Password must be at least 8 characters.": "密碼至少需要 8 個字元。"
       },
       "sections": {}
     },
@@ -76926,7 +76938,11 @@
         "The day the new value expires. The old date goes with the old value, and Armada warns you only when it knows a date.": "新值到期嘅日子。舊日期會同舊值一齊移除，Armada 知道日期先會提你。",
         "Only an administrator of your tenant starts work from here. Ask an executive: it starts the work for you.": "只有你租戶嘅管理員可以喺呢度開始工作。請同高階主管講：佢會幫你開始工作。",
         "You see only what is yours here. Administrators of your tenant see everything, set up vessels and captains, and manage work by hand.": "你喺呢度只會見到屬於你嘅嘢。你租戶嘅管理員可以睇到全部，設定儲存庫同船長，同埋手動管理工作。",
-        "Ask an executive what to do about it.": "問下高階主管應該點處理。"
+        "Ask an executive what to do about it.": "問下高階主管應該點處理。",
+        "Your password is changed, and your other sessions are ended.": "你嘅密碼已經改咗，你其他工作階段已經結束。",
+        "Your other sessions end and have to sign in again. This one and your tokens keep working.": "你其他工作階段會結束，要重新登入。呢個工作階段同你嘅權杖照樣用得。",
+        "Signed in as {{email}}. Open your password, sessions and tokens.": "已登入為 {{email}}。打開你嘅密碼、工作階段同權杖。",
+        "Password must be at least 8 characters.": "密碼最少要 8 個字元。"
       },
       "sections": {}
     },
@@ -96027,7 +96043,11 @@
         "The day the new value expires. The old date goes with the old value, and Armada warns you only when it knows a date.": "新しい値の有効期限の日です。古い日付は古い値とともに消え、Armada は日付がわかる場合だけ警告します。",
         "Only an administrator of your tenant starts work from here. Ask an executive: it starts the work for you.": "ここから作業を開始できるのはテナントの管理者だけです。エグゼクティブに依頼すると、代わりに作業を開始します。",
         "You see only what is yours here. Administrators of your tenant see everything, set up vessels and captains, and manage work by hand.": "ここにはあなた自身のものだけが表示されます。テナントの管理者はすべてを表示し、リポジトリとキャプテンを設定し、作業を手動で管理します。",
-        "Ask an executive what to do about it.": "対応方法をエグゼクティブに聞いてください。"
+        "Ask an executive what to do about it.": "対応方法をエグゼクティブに聞いてください。",
+        "Your password is changed, and your other sessions are ended.": "パスワードを変更し、他のセッションを終了しました。",
+        "Your other sessions end and have to sign in again. This one and your tokens keep working.": "他のセッションは終了し、再度サインインが必要です。このセッションとトークンは引き続き使えます。",
+        "Signed in as {{email}}. Open your password, sessions and tokens.": "{{email}} としてサインイン中。パスワード、セッション、トークンを開きます。",
+        "Password must be at least 8 characters.": "パスワードは 8 文字以上にしてください。"
       },
       "sections": {}
     },
@@ -115124,7 +115144,11 @@
         "The day the new value expires. The old date goes with the old value, and Armada warns you only when it knows a date.": "Der Tag, an dem der neue Wert abläuft. Das alte Datum entfällt mit dem alten Wert, und Armada warnt Sie nur, wenn es ein Datum kennt.",
         "Only an administrator of your tenant starts work from here. Ask an executive: it starts the work for you.": "Nur ein Administrator Ihres Mandanten startet hier Arbeit. Bitten Sie eine Führungskraft: Sie startet die Arbeit für Sie.",
         "You see only what is yours here. Administrators of your tenant see everything, set up vessels and captains, and manage work by hand.": "Hier sehen Sie nur, was Ihnen gehört. Administratoren Ihres Mandanten sehen alles, richten Repositorys und Captains ein und verwalten Arbeit von Hand.",
-        "Ask an executive what to do about it.": "Fragen Sie eine Führungskraft, was zu tun ist."
+        "Ask an executive what to do about it.": "Fragen Sie eine Führungskraft, was zu tun ist.",
+        "Your password is changed, and your other sessions are ended.": "Ihr Passwort ist geändert, und Ihre anderen Sitzungen sind beendet.",
+        "Your other sessions end and have to sign in again. This one and your tokens keep working.": "Ihre anderen Sitzungen enden und müssen sich neu anmelden. Diese und Ihre Token funktionieren weiter.",
+        "Signed in as {{email}}. Open your password, sessions and tokens.": "Angemeldet als {{email}}. Passwort, Sitzungen und Token öffnen.",
+        "Password must be at least 8 characters.": "Das Passwort muss mindestens 8 Zeichen lang sein."
       },
       "sections": {}
     },
@@ -134219,7 +134243,11 @@
         "The day the new value expires. The old date goes with the old value, and Armada warns you only when it knows a date.": "Le jour où la nouvelle valeur expire. L'ancienne date disparaît avec l'ancienne valeur, et Armada ne vous avertit que s'il connaît une date.",
         "Only an administrator of your tenant starts work from here. Ask an executive: it starts the work for you.": "Seul un administrateur de votre locataire lance du travail ici. Demandez à un dirigeant : il lance le travail pour vous.",
         "You see only what is yours here. Administrators of your tenant see everything, set up vessels and captains, and manage work by hand.": "Vous ne voyez ici que ce qui vous appartient. Les administrateurs de votre locataire voient tout, configurent les dépôts et les capitaines et gèrent le travail à la main.",
-        "Ask an executive what to do about it.": "Demandez à un dirigeant que faire."
+        "Ask an executive what to do about it.": "Demandez à un dirigeant que faire.",
+        "Your password is changed, and your other sessions are ended.": "Votre mot de passe est changé et vos autres sessions sont terminées.",
+        "Your other sessions end and have to sign in again. This one and your tokens keep working.": "Vos autres sessions se terminent et doivent se reconnecter. Celle-ci et vos jetons continuent de fonctionner.",
+        "Signed in as {{email}}. Open your password, sessions and tokens.": "Connecté en tant que {{email}}. Ouvrir votre mot de passe, vos sessions et vos jetons.",
+        "Password must be at least 8 characters.": "Le mot de passe doit comporter au moins 8 caractères."
       },
       "sections": {}
     },
@@ -153314,7 +153342,11 @@
         "The day the new value expires. The old date goes with the old value, and Armada warns you only when it knows a date.": "Il giorno in cui scade il nuovo valore. La vecchia data sparisce con il vecchio valore, e Armada ti avvisa solo se conosce una data.",
         "Only an administrator of your tenant starts work from here. Ask an executive: it starts the work for you.": "Solo un amministratore del tuo tenant avvia il lavoro da qui. Chiedi a un dirigente: avvia il lavoro per te.",
         "You see only what is yours here. Administrators of your tenant see everything, set up vessels and captains, and manage work by hand.": "Qui vedi solo ciò che è tuo. Gli amministratori del tuo tenant vedono tutto, configurano repository e capitani e gestiscono il lavoro a mano.",
-        "Ask an executive what to do about it.": "Chiedi a un dirigente cosa fare."
+        "Ask an executive what to do about it.": "Chiedi a un dirigente cosa fare.",
+        "Your password is changed, and your other sessions are ended.": "La password è cambiata e le altre sessioni sono terminate.",
+        "Your other sessions end and have to sign in again. This one and your tokens keep working.": "Le altre sessioni terminano e devono accedere di nuovo. Questa e i tuoi token continuano a funzionare.",
+        "Signed in as {{email}}. Open your password, sessions and tokens.": "Accesso eseguito come {{email}}. Apri password, sessioni e token.",
+        "Password must be at least 8 characters.": "La password deve contenere almeno 8 caratteri."
       },
       "sections": {}
     }

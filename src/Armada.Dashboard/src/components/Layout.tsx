@@ -399,7 +399,7 @@ export default function Layout() {
                 {isAdmin && <span className="auth-badge auth-badge-admin" title={t('You are a system administrator: you can manage every tenant, user, credential and server setting.')}>{t('Global Admin')}</span>}
                 {!isAdmin && isTenantAdmin && <span className="auth-badge auth-badge-tenant-admin" title={t('You administer this tenant: you can manage its users and credentials, but not other tenants or server settings.')}>{t('Tenant Admin')}</span>}
                 <span className="auth-badge auth-badge-tenant" title={t('Tenant: {{tenant}}. Everything you see and create belongs to this tenant.', { tenant: user.tenant?.name ?? '' })}>{user.tenant?.name}</span>
-                <span className="auth-badge auth-badge-user" title={t('Signed in as {{email}}.', { email: user.user?.email ?? '' })}>{user.user?.email}</span>
+                <Link className="auth-badge auth-badge-user" to="/server?tab=access" title={t('Signed in as {{email}}. Open your password, sessions and tokens.', { email: user.user?.email ?? '' })}>{user.user?.email}</Link>
               </>
             )}
 

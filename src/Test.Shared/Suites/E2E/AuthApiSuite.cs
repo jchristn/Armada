@@ -537,6 +537,9 @@ namespace Test.Shared.Suites.E2E
                     LastName = "User"
                 });
 
+                using HttpResponseMessage weak = await authClient.PostAsync("/api/v1/users", JsonHelper.ToJsonContent(new { TenantId = "default", Email = email, Password = "short" })).ConfigureAwait(false);
+                AssertEqual(HttpStatusCode.BadRequest, weak.StatusCode, "a user gets no password that the person could not choose");
+
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/users", content).ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.Created, response.StatusCode);
 

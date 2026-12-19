@@ -1039,8 +1039,20 @@ namespace Armada.Helm.Commands
                 return "this needs your password, and armada asks for it on a terminal only: not with --json, and not while its input is a pipe. Run it in a terminal (a secret's value then comes from --from-file or a prompt), or do it signed in to the dashboard.";
             if (String.Equals(code, ActRefusal.PersonOnly, StringComparison.Ordinal))
                 return "only a signed-in person can do this, and no token can. Sign in with: armada login";
-            // A refusal with a code knows its cause better than "ask for the needed role" does.
-            return String.IsNullOrEmpty(code) || String.IsNullOrEmpty(body!.Message) ? null : body.Message + " (" + code + ")";
+            return RefusalCause(code, body?.Message);
+        }
+
+        /// <summary>
+        /// What the Admiral says about a refusal, which knows its cause better than "ask for the needed role" does, or null when it says only that the act is not permitted.
+        /// </summary>
+        /// <param name="code">Code of the refusal, if it has one.</param>
+        /// <param name="message">Message of the refusal.</param>
+        /// <returns>The cause, or null.</returns>
+        internal static string? RefusalCause(string? code, string? message)
+        {
+            if (String.IsNullOrEmpty(message)) return null;
+            if (!String.IsNullOrEmpty(code)) return message + " (" + code + ")";
+            return String.Equals(message, "You do not have permission to perform this action", StringComparison.Ordinal) ? null : message;
         }
 
         /// <summary>

@@ -441,7 +441,7 @@ export default function Vessels() {
         placeholder={vessels.length > 0 ? undefined : loading ? <p className="text-dim">{t('Loading...')}</p> : (
           <div className="empty-state card" role="status">
             <h4 className="empty-state-title">{t('No vessels configured.')}</h4>
-            <div className="empty-state-body text-dim">{t('Add a single repository with + Vessel, or import many existing local repositories at once.')}</div>
+            {isTenantAdmin && <div className="empty-state-body text-dim">{t('Add a single repository with + Vessel, or import many existing local repositories at once.')}</div>}
             {isTenantAdmin && (
               <div className="empty-state-actions">
                 <button className="btn btn-primary btn-sm" onClick={() => setImportOpen(true)} title={t('Scan folders on the Admiral host for git repositories and create a vessel for each one you pick. You review the list before anything is created.')}>{t('Import repositories')}</button>
