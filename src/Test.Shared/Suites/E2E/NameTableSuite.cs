@@ -299,7 +299,7 @@ namespace Test.Shared.Suites.E2E
                 EntityTypes = new List<string> { "secrets" },
                 Commands = new List<string> { "secret add", "secret replace", "secret list", "secret remove", "secret reveal", "secret reveals", "secret rotate-key" },
                 Client = "SecretsClient",
-                Events = new List<string> { "secret.revealed" },
+                Events = new List<string> { "secret.revealed", "secret.expiring" },
                 IdPrefix = "sec_"
             },
             new NameTableRow("Secret grant")
@@ -391,9 +391,18 @@ namespace Test.Shared.Suites.E2E
                 Client = "RegistriesClient",
                 IdPrefix = "pin_"
             },
+            new NameTableRow("Release")
+            {
+                Routes = new List<string> { "POST /api/v1/releases/preview", "POST /api/v1/releases/start", "GET /api/v1/releases/{id}/run", "POST /api/v1/releases/{id}/version", "POST /api/v1/releases/{id}/retry", "POST /api/v1/releases/{id}/cancel", "POST /api/v1/releases/{id}/withdraw", "GET /api/v1/vessels/{id}/release-settings", "PUT /api/v1/vessels/{id}/release-settings" },
+                Tools = new List<string> { "preview_release", "propose_version", "armada_submit_release", "propose_withdrawal" },
+                SocketCommands = new List<string> { "start_release", "get_release_run", "retry_release", "cancel_release", "get_vessel_release_settings", "update_vessel_release_settings" },
+                Commands = new List<string> { "release list", "release start", "release status", "release withdraw" },
+                Client = "ReleasesClient",
+                Events = new List<string> { "release.approval", "release.intent", "release.progress" }
+            },
             new NameTableRow("Release approval")
             {
-                Word = "release",
+                Word = "release-approval",
                 Routes = new List<string> { "GET /api/v1/release-approvals", "POST /api/v1/release-approvals/enumerate", "GET /api/v1/release-approvals/{id}", "POST /api/v1/release-approvals/{id}/approve", "POST /api/v1/release-approvals/{id}/reject" },
                 SocketCommands = new List<string> { "list_release_approvals", "get_release_approval", "approve_release", "reject_release" },
                 Commands = new List<string> { "release approve" },
@@ -403,9 +412,10 @@ namespace Test.Shared.Suites.E2E
             new NameTableRow("Propagation")
             {
                 Word = "propagation",
-                Routes = new List<string> { "GET /api/v1/propagations", "POST /api/v1/propagations", "POST /api/v1/propagations/enumerate", "GET /api/v1/propagations/{id}" },
+                Routes = new List<string> { "GET /api/v1/propagations", "POST /api/v1/propagations", "POST /api/v1/propagations/enumerate", "GET /api/v1/propagations/{id}", "POST /api/v1/propagations/{id}/settle" },
                 Tools = new List<string> { "open_dependent_updates" },
-                SocketCommands = new List<string> { "list_propagations", "get_propagation" },
+                SocketCommands = new List<string> { "list_propagations", "get_propagation", "settle_propagation" },
+                Commands = new List<string> { "release settle" },
                 EntityTypes = new List<string> { "propagations" },
                 Client = "ReleasesClient",
                 IdPrefix = "pgn_"
@@ -583,8 +593,8 @@ namespace Test.Shared.Suites.E2E
             {
                 missing.AddRange(row.Routes.Where(r => !live.Rest.Any(l => l.Method + " " + l.Route == r)).Select(r => row.Concept + ": route " + r));
                 missing.AddRange(row.Tools.Where(t => !live.Mcp.Any(l => l.Name == t)).Select(t => row.Concept + ": tool " + t));
-                // A tool for the runs of employees has no command: a socket is a person's. An upload goes over HTTP only.
-                missing.AddRange(row.Tools.Where(t => t != "put_artifact" && McpToolAuthorizationRegistry.GetOrDefault(t).Audience != ToolAudienceEnum.RunsOnly).Concat(row.SocketCommands).Where(t => !live.WebSocket.Commands.Contains(t)).Select(t => row.Concept + ": WebSocket command " + t));
+                // A tool for the runs of employees has no command: a socket is a person's. An upload goes over HTTP only, and a person asks with probe_registry.
+                missing.AddRange(row.Tools.Where(t => t != "put_artifact" && t != "check_published" && McpToolAuthorizationRegistry.GetOrDefault(t).Audience != ToolAudienceEnum.RunsOnly).Concat(row.SocketCommands).Where(t => !live.WebSocket.Commands.Contains(t)).Select(t => row.Concept + ": WebSocket command " + t));
                 missing.AddRange(row.EntityTypes.Where(t => Regex.Matches(entityTypes, @"(?<![a-z_])" + t + @"(?![a-z_])").Count != 1).Select(t => row.Concept + ": enumerate names " + t + " exactly once"));
                 missing.AddRange(row.Commands.Where(c => !live.Cli.Any(l => l.Command == c)).Select(c => row.Concept + ": command armada " + c));
                 missing.AddRange(row.Events.Where(e => !live.WebSocket.Events.Any(l => l.Type == e)).Select(e => row.Concept + ": event " + e));

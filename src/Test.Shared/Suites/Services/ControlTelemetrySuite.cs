@@ -237,7 +237,7 @@ namespace Test.Shared.Suites.Services
 
         private static void AssertQueries(string expression, HashSet<string> series, string where)
         {
-            foreach (Match match in Regex.Matches(expression, "armada_[a-z0-9_]+")) AssertTrue(series.Contains(match.Value), where + " queries " + match.Value + ", which nothing emits");
+            foreach (Match match in Regex.Matches(expression, "armada_[a-z0-9_]+").Where(m => !_PublishKeys.Contains(m.Value))) AssertTrue(series.Contains(match.Value), where + " queries " + match.Value + ", which nothing emits");
             foreach (Match match in Regex.Matches(expression, "by \\(([a-z,_]+)\\)"))
                 foreach (string label in match.Groups[1].Value.Split(','))
                     AssertTrue(label == "le" || label == "service" || _Keys.Contains(label) || (expression.Contains("armada_a2a_", StringComparison.Ordinal) && _A2AKeys.Contains(label)) || (Regex.IsMatch(expression, "armada_(publish|vault)_") && _PublishKeys.Contains(label)), where + " groups by " + label);

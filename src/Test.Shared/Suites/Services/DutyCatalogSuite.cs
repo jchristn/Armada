@@ -383,6 +383,7 @@ namespace Test.Shared.Suites.Services
                 FallbackPromptSha256 = "db8f2defe89df595d6eb96c1b63c6440993f8718987f5221a53b068ee0dcaa83",
                 OwnTools = "claim_publish_intent,check_published,publish_package,propose_version,armada_submit_release",
                 Submits = StageSubmissionKindEnum.Release,
+                ReviewsOrPlans = true,
                 Template = "employee.release_captain",
                 Workspaces = "Scratch,Dock"
             }
