@@ -8,7 +8,7 @@ import { listAll } from 'armada-ai-client/paging';
 import type { CheckRun, Deployment, GitHubPullRequestDetail, Objective, Release, Voyage } from 'armada-ai-client/types/models';
 import { splitList } from '@dashboard/lib/deliveryForms';
 import { useAuth } from '../../auth/AuthContext';
-import { ActionBar, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet, TextBlock } from '../../components/resource/DetailParts';
+import { ActionBar, DangerActions, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet, TextBlock } from '../../components/resource/DetailParts';
 import { FormSheet } from '../../components/resource/FormSheet';
 import { ResourceRow, useConfirm } from '../../components/resource/ResourceRow';
 import { resourceStyles } from '../../components/resource/styles';
@@ -158,9 +158,8 @@ export function ReleaseDetailView({ id, embedded, approvalId = null, onDeleted, 
         <Button label={t('Deploy')} icon="rocket-outline" style={resourceStyles.action} onPress={() => go(deployLink)} testID="release-deploy" />
         <Button label={t('Run Check')} variant="secondary" style={resourceStyles.action} onPress={() => go(checkLink)} />
         <Button label={t('View JSON')} variant="ghost" style={resourceStyles.action} onPress={() => setJsonOpen(true)} />
-        {canManage ? <Button label={refreshingDerived ? t('Refreshing...') : t('Refresh Derived Fields')} variant="secondary" busy={refreshingDerived} style={resourceStyles.action} onPress={() => void refreshDerived()} testID="release-refresh" /> : null}
+        {canManage ? <Button label={refreshingDerived ? t('Refreshing...') : t('Refresh Derived Fields')} variant="ghost" busy={refreshingDerived} style={resourceStyles.action} onPress={() => void refreshDerived()} testID="release-refresh" /> : null}
         {canManage ? <Button label={t('Edit')} variant="secondary" icon="create-outline" style={resourceStyles.action} onPress={() => setEditing(true)} testID="release-edit" /> : null}
-        {canManage ? <Button label={t('Delete')} variant="danger" style={resourceStyles.action} onPress={remove} testID="release-delete" /> : null}
       </ActionBar>
 
       <ReleaseProgress releaseId={r.id} title={r.title} approvalId={approvalId} canManage={canManage} />
@@ -261,6 +260,7 @@ export function ReleaseDetailView({ id, embedded, approvalId = null, onDeleted, 
           onChanged?.();
         }}
       />
+      {canManage ? <DangerActions><Button label={t('Delete')} variant="dangerQuiet" style={resourceStyles.action} onPress={remove} testID="release-delete" /></DangerActions> : null}
       <JsonSheet open={jsonOpen} title={r.title} data={r} onClose={() => setJsonOpen(false)} />
       {dialog}
     </DetailBody>

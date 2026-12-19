@@ -5,7 +5,7 @@ import type { DeploymentEnvironment, DeploymentVerificationDefinition } from 'ar
 import { createVerificationDefinition } from '@dashboard/lib/environmentForm';
 import { buildEnvironmentDuplicatePayload } from '@dashboard/lib/duplicates';
 import { useAuth } from '../../auth/AuthContext';
-import { ActionBar, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet, TextBlock } from '../../components/resource/DetailParts';
+import { ActionBar, DangerActions, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet, TextBlock } from '../../components/resource/DetailParts';
 import { FormSheet } from '../../components/resource/FormSheet';
 import { ResourceRow, useConfirm } from '../../components/resource/ResourceRow';
 import { resourceStyles } from '../../components/resource/styles';
@@ -126,7 +126,6 @@ export function EnvironmentDetailView({ id, embedded, onDeleted, onChanged }: En
         <Button label={t('View JSON')} variant="ghost" style={resourceStyles.action} onPress={() => setJsonOpen(true)} />
         {canManage ? <Button label={t('Edit')} variant="secondary" icon="create-outline" style={resourceStyles.action} onPress={() => setEditing(true)} testID="environment-edit" /> : null}
         {canManage ? <Button label={t('Duplicate|verb')} variant="ghost" style={resourceStyles.action} busy={busy} onPress={() => void duplicate()} /> : null}
-        {canManage ? <Button label={t('Delete')} variant="danger" style={resourceStyles.action} onPress={remove} testID="environment-delete" /> : null}
       </ActionBar>
 
       <FieldCard title={t('Overview')}>
@@ -199,6 +198,7 @@ export function EnvironmentDetailView({ id, embedded, onDeleted, onChanged }: En
           setDefinition(null);
         }}
       />
+      {canManage ? <DangerActions><Button label={t('Delete')} variant="dangerQuiet" style={resourceStyles.action} onPress={remove} testID="environment-delete" /></DangerActions> : null}
       <JsonSheet open={jsonOpen} title={e.name} data={e} onClose={() => setJsonOpen(false)} />
       {dialog}
     </DetailBody>
