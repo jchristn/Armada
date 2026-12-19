@@ -15,6 +15,7 @@ class PushCategoryEnum(OpenStrEnum):
     PROPOSAL = "Proposal"
     RECOVERY_EXHAUSTED = "RecoveryExhausted"
     RELEASE_APPROVAL = "ReleaseApproval"
+    RELEASE_RESULT = "ReleaseResult"
     RUNTIME_LOGIN = "RuntimeLogin"
     VOYAGE_FINISHED = "VoyageFinished"
     WAKE_ATTENTION = "WakeAttention"

@@ -226,5 +226,20 @@
   "welcome.armadaReports.connecting": "Armada の提督に接続しています...",
   "welcome.armadaReports.connect": "Armada の提督に接続すると、エグゼクティブの報告を読めます。\n[接続](command:armada.connect)",
   "welcome.armadaStandingOrders.connecting": "Armada の提督に接続しています...",
-  "welcome.armadaStandingOrders.connect": "Armada の提督に接続すると、従業員が自分で見守っていることを確認できます。\n[接続](command:armada.connect)"
+  "welcome.armadaStandingOrders.connect": "Armada の提督に接続すると、従業員が自分で見守っていることを確認できます。\n[接続](command:armada.connect)",
+  "command.armada.releases.refresh": "リリースを更新",
+  "command.armada.releases.more": "リリースをさらに読み込む",
+  "command.armada.release.open": "リリースを開く...",
+  "command.armada.release.review": "リリースのバージョンを確認...",
+  "command.armada.release.approve": "リリースを承認",
+  "command.armada.release.reject": "リリースを拒否",
+  "command.armada.release.retry": "リリースを再試行...",
+  "command.armada.release.accept": "それでもリリースを続行...",
+  "command.armada.release.cancel": "リリースを中止...",
+  "command.armada.release.withdraw": "リリースを取り下げる...",
+  "command.armada.release.settle": "人に残されたリポジトリを終了",
+  "view.armadaReleases.name": "リリース",
+  "view.armadaReleases.contextualTitle": "Armada: リリース",
+  "welcome.armadaReleases.connecting": "Armada の提督に接続しています...",
+  "welcome.armadaReleases.connect": "Armada Admiral に接続すると、リリースの状況を確認できます。\n[接続](command:armada.connect)"
 }

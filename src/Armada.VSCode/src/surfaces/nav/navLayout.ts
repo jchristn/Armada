@@ -96,8 +96,8 @@ export function dashboardHubs(): NavHub[] {
       ],
     },
     {
-      key: 'delivery', label: 'Delivery', icon: 'package', section: 'Build', route: '/delivery', tooltip: 'Deployments, Environments, Releases, Incidents, Checks, and Runbooks',
-      pages: tabs('/delivery', 'tab', [['deployments', 'Deployments', 'cloud-upload'], ['environments', 'Environments', 'server-environment'], ['releases', 'Releases', 'tag'], ['incidents', 'Incidents', 'flame'], ['checks', 'Checks', 'pass'], ['runbooks', 'Runbooks', 'notebook']]),
+      key: 'delivery', label: 'Delivery', icon: 'package', section: 'Build', route: '/delivery', tooltip: 'Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks',
+      pages: tabs('/delivery', 'tab', [['deployments', 'Deployments', 'cloud-upload'], ['environments', 'Environments', 'server-environment'], ['releases', 'Releases', 'tag'], ['registries', 'Registries', 'package'], ['incidents', 'Incidents', 'flame'], ['checks', 'Checks', 'pass'], ['runbooks', 'Runbooks', 'notebook']]),
     },
     {
       key: 'configuration', label: 'Configuration', icon: 'settings', section: 'Configuration', route: '/configuration', tooltip: 'Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, Playbooks, Endpoints, Harbors, Memory and Tool Servers',

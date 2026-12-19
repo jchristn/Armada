@@ -338,6 +338,18 @@ namespace Armada.Core.Services.Push
         }
 
         /// <summary>
+        /// A release moved. Announces that it was published, failed or stopped, once for each time.
+        /// </summary>
+        /// <param name="run">The release.</param>
+        /// <param name="vesselName">Name of the vessel.</param>
+        public void OnReleaseMoved(ReleaseRun? run, string vesselName)
+        {
+            if (run == null) return;
+            PushOccurrence? occurrence = FromReleaseRun(run, vesselName);
+            if (IsNewState("release:" + run.ReleaseId, occurrence == null ? null : run.State + ":" + run.Stage)) Enqueue(occurrence);
+        }
+
+        /// <summary>
         /// Hook for an applied tier-up: announced once per tier-up (keyed by the mission's tier-up count) to the
         /// mission owner, or the tenant's admins when it has none.
         /// </summary>
@@ -999,6 +1011,32 @@ namespace Armada.Core.Services.Push
                 BodyMessage = new ServerMessage(withdrawal ? ServerMessages.InboxReleaseWithdrawal : ServerMessages.InboxReleaseApproval, "vessel", PushContentFormatter.Name(vesselName), "version", (withdrawal ? approval.CurrentVersion : approval.ProposedVersion) ?? ""),
                 EntityId = approval.Id, TenantId = approval.TenantId, OwnerUserId = approval.RequestedByUserId, Url = "/releases/" + approval.ReleaseId + "?approval=" + approval.Id
             };
+        }
+
+        /// <summary>
+        /// Occurrence for a release that was published, failed or stopped. Null while it moves, while its version waits for an
+        /// answer (that is its own push), when a person cancelled it, and for a dry run. Says nothing of the reason.
+        /// </summary>
+        /// <param name="run">The release.</param>
+        /// <param name="vesselName">Name of the vessel.</param>
+        /// <returns>The occurrence, or null.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when run is null.</exception>
+        public static PushOccurrence? FromReleaseRun(ReleaseRun run, string vesselName)
+        {
+            ArgumentNullException.ThrowIfNull(run);
+            bool published = run.State == ReleaseRunStateEnum.Completed;
+            bool failed = run.State == ReleaseRunStateEnum.Failed;
+            bool stopped = run.State == ReleaseRunStateEnum.WaitingForPerson && (run.Stage != ReleaseStageEnum.ApproveVersion || run.BlockedCondition != null);
+            if (run.DryRun || !published && !failed && !stopped) return null;
+            PushOccurrence occurrence = new PushOccurrence
+            {
+                Category = PushCategoryEnum.ReleaseResult, Kind = published ? PushNotificationKinds.ReleasePublished : PushNotificationKinds.ReleaseFailed,
+                EntityId = run.ReleaseId, TenantId = run.TenantId, OwnerUserId = run.UserId, Url = "/releases/" + run.ReleaseId
+            };
+            Say(occurrence, published ? ServerMessages.ReleasePublished : failed ? ServerMessages.ReleaseFailed : ServerMessages.ReleaseStopped,
+                published ? ServerMessages.ReleasePublishedBody : failed ? ServerMessages.ReleaseFailedBody : ServerMessages.ReleaseStoppedBody,
+                "release", PushContentFormatter.Name((vesselName + " " + (run.ApprovedVersion ?? run.ProposedVersion)).Trim()));
+            return occurrence;
         }
 
         /// <summary>

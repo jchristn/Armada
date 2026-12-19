@@ -41,6 +41,12 @@ namespace Armada.Core.Models
         /// <summary>The key of a registry needs to be replaced.</summary>
         public const string KeyExpiry = InboxItemKinds.KeyExpiry;
 
+        /// <summary>A release was published (category ReleaseResult); opens the release.</summary>
+        public const string ReleasePublished = "release_published";
+
+        /// <summary>A release failed, or stopped until a person acts (category ReleaseResult); opens the release.</summary>
+        public const string ReleaseFailed = "release_failed";
+
         /// <summary>A mission moved to another captain up its employee tier-up ladder.</summary>
         public const string TieredUp = "tiered_up";
 

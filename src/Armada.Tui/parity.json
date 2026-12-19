@@ -472,10 +472,10 @@
     {
       "kind": "route",
       "key": "/registries/:id",
-      "status": "extension",
+      "status": "implemented",
       "tui": "RegistryScreen",
       "workstream": "AG-8.29",
-      "notes": "One registry: its key, its packages, and asking it about a version (the dashboard opens the tab itself)"
+      "notes": "One registry: its key, its packages, and asking it about a version"
     },
     {
       "kind": "route",
@@ -1000,10 +1000,10 @@
     {
       "kind": "tab",
       "key": "DeliveryHub:registries",
-      "status": "extension",
+      "status": "implemented",
       "tui": "RegistriesScreen",
       "workstream": "AG-8.29",
-      "notes": "Registries: where releases publish packages, and the key for each (the dashboard opens the tab itself)"
+      "notes": "Registries: where releases publish packages, and the key for each"
     },
     {
       "kind": "tab",

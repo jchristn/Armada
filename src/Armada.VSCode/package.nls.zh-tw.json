@@ -226,5 +226,20 @@
   "welcome.armadaReports.connecting": "正在連線到 Armada 上將...",
   "welcome.armadaReports.connect": "連線到 Armada 上將，以閱讀高階主管的報告。\n[連線](command:armada.connect)",
   "welcome.armadaStandingOrders.connecting": "正在連線到 Armada 上將...",
-  "welcome.armadaStandingOrders.connect": "連線到 Armada 上將，以查看員工自行照看的事務。\n[連線](command:armada.connect)"
+  "welcome.armadaStandingOrders.connect": "連線到 Armada 上將，以查看員工自行照看的事務。\n[連線](command:armada.connect)",
+  "command.armada.releases.refresh": "重新整理發布",
+  "command.armada.releases.more": "載入更多發布",
+  "command.armada.release.open": "開啟發行...",
+  "command.armada.release.review": "檢視發布版本號...",
+  "command.armada.release.approve": "核准發布",
+  "command.armada.release.reject": "拒絕發布",
+  "command.armada.release.retry": "重試發布...",
+  "command.armada.release.accept": "仍然繼續發布...",
+  "command.armada.release.cancel": "停止發布...",
+  "command.armada.release.withdraw": "撤回發布...",
+  "command.armada.release.settle": "關閉留給人處理的儲存庫",
+  "view.armadaReleases.name": "發行",
+  "view.armadaReleases.contextualTitle": "Armada: 發行",
+  "welcome.armadaReleases.connecting": "正在連線到 Armada 上將...",
+  "welcome.armadaReleases.connect": "連線到 Armada Admiral 以檢視發布的進展。\n[連線](command:armada.connect)"
 }
