@@ -2,6 +2,8 @@ namespace Test.Shared.Suites.Docs
 {
     using System;
     using System.Collections.Generic;
+    using System.Diagnostics;
+    using System.IO;
     using System.Linq;
     using System.Net.Http;
     using System.Text;
@@ -57,6 +59,8 @@ namespace Test.Shared.Suites.Docs
             ["/api/v1/credentials/enroll"] = "needs a code that the Admiral had before it started"
         };
 
+        private static readonly string? _Node = FindNode();
+
         #endregion
 
         #region Public-Methods
@@ -70,7 +74,10 @@ namespace Test.Shared.Suites.Docs
                 Case("requests_exist", "Every curl example names a route of the Admiral", _ => RequestsExist()),
                 Case("json_is_valid", "Every JSON example parses, and the tool arguments and settings it names exist", _ => Json()),
                 Case("reads_run", "The armada commands that read run against an Admiral", CommandsRunAsync),
-                Case("requests_run", "The curl examples are understood by an Admiral", RequestsRunAsync)
+                Case("requests_run", "The curl examples are understood by an Admiral", RequestsRunAsync),
+                Case("dotnet_program_runs", "The .NET program of SDKS.md is the one that is compiled here, and it runs", DotNetProgramAsync),
+                new TestCaseDescriptor(SuiteId, "typescript_programs_run", "The TypeScript programs of SDKS.md and of the client's README run", TypeScriptProgramsAsync, new List<string> { TestTags.Positive },
+                    skip: _Node == null, skipReason: "Node 22.18 or later is not installed")
             });
         }
 
@@ -339,6 +346,99 @@ namespace Test.Shared.Suites.Docs
 
             AssertTrue(sent > 60, "the requests were sent: " + sent);
             AssertEqual("", String.Join("\n", problems), "requests of the documents that the Admiral does not accept");
+        }
+
+        private async Task DotNetProgramAsync(CancellationToken token)
+        {
+            string root = DashboardSource.RepoRoot();
+            string source = (await File.ReadAllTextAsync(Path.Combine(root, "src", "Test.Shared", "Infrastructure", "Docs", "SdkSample.cs"), token).ConfigureAwait(false)).Replace("\r\n", "\n");
+            string compiled = String.Join("\n", source.Split("// <sample>\n")[1].Split("// </sample>")[0].Split('\n').Select(l => l.Length > 12 ? l.Substring(12) : l.Trim())).Trim();
+            AssertContains(compiled, Programs("docs/SDKS.md", "csharp").Single(), "the program of the page is the one in SdkSample.cs");
+            E2EServerFixture server = await WithVesselAsync(token).ConfigureAwait(false);
+            List<string> said = new List<string>();
+            await SdkSample.RunAsync(server.BaseUrl, server.AdminToken, said.Add).ConfigureAwait(false);
+            AssertContains("missions are complete", String.Join("\n", said));
+            AssertContains("A person has to do this", String.Join("\n", said));
+        }
+
+        private async Task TypeScriptProgramsAsync(CancellationToken token)
+        {
+            E2EServerFixture server = await WithVesselAsync(token).ConfigureAwait(false);
+            string page = String.Join("\n", Programs("docs/SDKS.md", "ts"));
+            AssertContains("A person has to do this", await RunNodeAsync(page, server, token).ConfigureAwait(false));
+
+            // The examples of the README in the order of the page, up to the ones that are a fragment of an application.
+            string readme = String.Join("\n", Programs("sdk/typescript/README.md", "ts").Take(3));
+            AssertContains("Docs engineer is one of", await RunNodeAsync(readme, server, token).ConfigureAwait(false));
+        }
+
+        private static List<string> Programs(string page, string language)
+        {
+            return DocExamples.All().Where(e => e.Page == page && e.Language == language).Select(e => e.Text).ToList();
+        }
+
+        private async Task<E2EServerFixture> WithVesselAsync(CancellationToken token)
+        {
+            E2EServerFixture server = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+            if (await server.Server.Database.Vessels.ReadByNameAsync("sdk-sample", token).ConfigureAwait(false) == null)
+                await server.Server.Database.Vessels.CreateAsync(new Vessel { Name = "sdk-sample", TenantId = "default", RepoUrl = "https://example.invalid/sample.git" }, token).ConfigureAwait(false);
+            return server;
+        }
+
+        private static string? FindNode()
+        {
+            foreach (string folder in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator).Where(f => f.Length > 0))
+            {
+                string node = Path.Combine(folder, OperatingSystem.IsWindows() ? "node.exe" : "node");
+                if (!File.Exists(node)) continue;
+
+                // 22.18 is the first release that runs TypeScript without an option.
+                using Process? process = Process.Start(new ProcessStartInfo(node, "--version") { RedirectStandardOutput = true });
+                string version = process?.StandardOutput.ReadToEnd().Trim().TrimStart('v') ?? "";
+                process?.WaitForExit();
+                return Version.TryParse(version, out Version? found) && found >= new Version(22, 18) ? node : null;
+            }
+
+            return null;
+        }
+
+        private static async Task<string> RunNodeAsync(string program, E2EServerFixture server, CancellationToken token)
+        {
+            // Beside the package, so that it finds the package by its name; the condition takes its source and not a build.
+            string folder = Path.Combine(DashboardSource.RepoRoot(), "sdk", "typescript");
+            string file = Path.Combine(folder, ".docs-example-" + Guid.NewGuid().ToString("N") + ".mts");
+            await File.WriteAllTextAsync(file, program, token).ConfigureAwait(false);
+            try
+            {
+                ProcessStartInfo start = new ProcessStartInfo(_Node!) { WorkingDirectory = folder, RedirectStandardOutput = true, RedirectStandardError = true };
+                start.ArgumentList.Add("--conditions=armada-source");
+                start.ArgumentList.Add(file);
+                start.Environment["ARMADA_URL"] = server.BaseUrl;
+                start.Environment["ARMADA_TOKEN"] = server.AdminToken;
+                start.Environment["ARMADA_EMAIL"] = "admin@armada";
+                start.Environment["ARMADA_PASSWORD"] = TestAdmin.Password;
+                using Process process = Process.Start(start)!;
+                Task<string> output = process.StandardOutput.ReadToEndAsync(token);
+                Task<string> errors = process.StandardError.ReadToEndAsync(token);
+                using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(token);
+                limit.CancelAfter(TimeSpan.FromSeconds(60));
+                try
+                {
+                    await process.WaitForExitAsync(limit.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    process.Kill(true);
+                    throw;
+                }
+
+                AssertEqual(0, process.ExitCode, await errors.ConfigureAwait(false));
+                return await output.ConfigureAwait(false);
+            }
+            finally
+            {
+                File.Delete(file);
+            }
         }
 
         #endregion

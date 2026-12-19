@@ -12,22 +12,66 @@ cd sdk/typescript && npm ci && npm run build
 npm install /path/to/armada/sdk/typescript   # from your own project
 ```
 
-## Use
+## Sign in
+
+The examples read the address and the account from the environment:
 
 ```ts
 import { authenticate, configureClient, listAll, listVessels, setAuthToken } from 'armada-ai-client';
 
-configureClient({ baseUrl: 'http://localhost:7890' });
+const { ARMADA_URL, ARMADA_EMAIL, ARMADA_PASSWORD } = process.env as Record<string, string>;
+configureClient({ baseUrl: ARMADA_URL }); // for example http://localhost:7890
 
-const session = await authenticate({ email: 'admin@armada', password: 'password', tenantId: 'default' });
+const session = await authenticate({ email: ARMADA_EMAIL, password: ARMADA_PASSWORD, tenantId: 'default' });
 setAuthToken(session.token ?? null);
+```
+
+The client talks to one Admiral at a time: `configureClient` and `setAuthToken` apply to every call that follows. A program that
+runs on its own uses a personal token (`armada token create`) and does not sign in:
+`configureClient({ baseUrl, headers: { Authorization: 'Bearer ...' } })`.
+
+## List and dispatch
+
+A list call returns one page. `listAll` reads all of them. A voyage is a group of missions, and creating it dispatches them:
+
+```ts
+import { createVoyage, getVoyage } from 'armada-ai-client';
 
 const vessels = await listAll(listVessels);
 console.log(vessels.objects.map((vessel) => vessel.name));
+
+const voyage = await createVoyage({
+  title: 'Tidy the docs',
+  vesselId: vessels.objects[0].id,
+  missions: [{ title: 'Fix the links', description: 'Find the broken links in docs/ and repair them.' }],
+});
+const progress = await getVoyage(voyage.id);
+console.log(progress.completedMissions, 'of', progress.totalMissions, 'missions are complete');
 ```
 
-The client talks to one Admiral at a time: `configureClient` and `setAuthToken` apply to every call that follows. A
-personal token goes in `headers` instead: `configureClient({ baseUrl, headers: { Authorization: 'Bearer ...' } })`.
+## First employee
+
+Every tenant starts with one executive, `Ask Armada`, and the built-in staff under it. This hires an engineer who reports to the
+executive and may build and test:
+
+```ts
+import { createEmployee, getEmployeeByName, getOrganizationSubtree } from 'armada-ai-client';
+
+const executive = await getEmployeeByName('Ask Armada');
+const engineer = await createEmployee({
+  name: 'Docs engineer',
+  title: 'Documentation',
+  parentEmployeeId: executive.id,
+  duties: ['Build', 'Test'],
+  reason: 'First hire',
+});
+const team = await getOrganizationSubtree(executive.id);
+console.log(engineer.name, 'is one of', team.reports.length, 'direct reports');
+```
+
+[SDKS.md](../../docs/SDKS.md) shows one program in this language, in Python and in .NET.
+
+## When an act needs the password
 
 Some acts, such as creating a token, need a person who just gave their password. Set `askPassword` and the client asks once for
 calls that are refused together, keeps the elevation in memory, and sends each refused call again. Without it the call fails with

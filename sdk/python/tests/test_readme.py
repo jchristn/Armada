@@ -34,3 +34,17 @@ def test_examples_run(
     assert "captains" in printed
     assert "7 bytes" in printed
     assert "no such vessel" in printed
+
+
+def test_comparison_program_runs(
+    admiral: Admiral, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    page = README.parents[2] / "docs" / "SDKS.md"
+    monkeypatch.setenv("ARMADA_URL", admiral.url)
+    monkeypatch.setenv("ARMADA_TOKEN", admiral.token)
+    programs = re.findall(r"^```python\n(.*?)^```", page.read_text("utf-8"), re.MULTILINE | re.DOTALL)
+    assert len(programs) == 1
+    exec(compile(programs[0], "SDKS.md", "exec"), {})
+    printed = capsys.readouterr().out
+    assert "missions are complete" in printed
+    assert "A person has to do this" in printed
