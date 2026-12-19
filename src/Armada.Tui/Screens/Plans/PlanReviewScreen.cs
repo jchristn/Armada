@@ -173,6 +173,7 @@ namespace Armada.Tui.Screens.Plans
             Slices.ModalHost = Context.Modals;
             Slices.MultiSelect = false;
             Slices.ShowPagingBar = false;
+            Slices.PageSize = 250;
             Slices.EmptyText = "This plan has no slices.";
             Slices.AddColumn(new GridColumn<SliceFit>("slice", "#", s => s.Slice.ToString(CultureInfo.InvariantCulture)) { Width = 3, Pinned = true });
             Slices.AddColumn(new GridColumn<SliceFit>("title", "Slice", s => TitleOf(s)) { Weight = 4, MinWidth = 14, Primary = true });

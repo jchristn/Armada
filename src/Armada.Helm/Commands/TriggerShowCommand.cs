@@ -25,7 +25,7 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
-            TriggerOutput.Write(trigger, null, GetBaseUrl());
+            TriggerOutput.Write(trigger, null, GetBaseUrl(), (await ReadNamesAsync(new[] { trigger.EmployeeId }).ConfigureAwait(false)).Of(trigger.EmployeeId));
             return 0;
         }
     }

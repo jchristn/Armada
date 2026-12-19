@@ -1,6 +1,9 @@
 namespace Armada.Helm.Commands
 {
     using System;
+    using System.Collections.Generic;
+    using System.Linq;
+    using System.Text;
     using Armada.Core.Models;
     using Spectre.Console;
 
@@ -15,6 +18,58 @@ namespace Armada.Helm.Commands
             if (count > 0) return false;
             AnsiConsole.MarkupLine("[gold1]" + Markup.Escape(nothing) + "[/] " + Markup.Escape(next));
             return true;
+        }
+
+        // The first column of a list: what a person calls the row, with its ID whole on the line below. A column for the ID
+        // alone would break it over lines at 80 columns, where it can no longer be copied.
+        internal static TableColumn NamedColumn(string header, IEnumerable<string> ids)
+        {
+            return new TableColumn(header).NoWrap().Width(AnsiConsole.Profile.Width < 120 ? Math.Max(header.Length, ids.Select(i => i.Length).Append(28).Max()) : null);
+        }
+
+        internal static string Named(string? name, string id)
+        {
+            string title = Line(name, 90);
+            if (title.Length == 0) return "[dim]" + Markup.Escape(id) + "[/]";
+            return Markup.Escape(AnsiConsole.Profile.Width < 120 ? Fold(title, Math.Max(28, id.Length)) : title) + "\n[dim]" + Markup.Escape(id) + "[/]";
+        }
+
+        // Local time to the minute, as every list of the CLI shows it.
+        internal static string When(DateTime? utc)
+        {
+            return utc.HasValue ? DateTime.SpecifyKind(utc.Value, DateTimeKind.Utc).ToLocalTime().ToString("yyyy-MM-dd HH:mm") : "";
+        }
+
+        // One line of text for a table cell.
+        internal static string Line(string? text, int length = 80)
+        {
+            string line = (text ?? "").Replace("\r", " ").Replace("\n", " ").Trim();
+            return line.Length <= length ? line : line.Substring(0, length - 3) + "...";
+        }
+
+        // The column does not wrap, which keeps the ID whole; the name is broken here, between words.
+        private static string Fold(string text, int width)
+        {
+            StringBuilder folded = new StringBuilder();
+            int used = 0;
+            foreach (string word in text.Split(' '))
+            {
+                if (used > 0 && used + 1 + word.Length > width)
+                {
+                    folded.Append('\n');
+                    used = 0;
+                }
+                else if (used > 0)
+                {
+                    folded.Append(' ');
+                    used++;
+                }
+
+                folded.Append(word);
+                used += word.Length;
+            }
+
+            return folded.ToString();
         }
 
         internal static void WriteRest<T>(EnumerationResult<T> page, string option) where T : class

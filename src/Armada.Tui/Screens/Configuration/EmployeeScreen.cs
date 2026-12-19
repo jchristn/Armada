@@ -58,6 +58,21 @@ namespace Armada.Tui.Screens.Configuration
         public AuthorityPanel Authority { get; }
 
         /// <summary>
+        /// What was sent to the employee.
+        /// </summary>
+        public EmployeeInboxPanel Incoming { get; }
+
+        /// <summary>
+        /// What the employee remembers.
+        /// </summary>
+        public EmployeeNotesPanel Notes { get; }
+
+        /// <summary>
+        /// What the employee is told at the start of every turn.
+        /// </summary>
+        public DeskPanel Desk { get; }
+
+        /// <summary>
         /// Backing prompt summary.
         /// </summary>
         public LinkDetailView PromptSummary { get; } = new LinkDetailView();
@@ -106,6 +121,7 @@ namespace Armada.Tui.Screens.Configuration
         private string? _Address = null;
         private string? _SecretName = null;
         private string? _PeerName = null;
+        private IDisposable? _IncomingChanges = null;
 
         #endregion
 
@@ -124,6 +140,31 @@ namespace Armada.Tui.Screens.Configuration
             Authority = new AuthorityPanel(context);
             Envelope = new Armada.Tui.Screens.Plans.EnvelopePanel(context);
             Tools = new Armada.Tui.Screens.Tools.ToolGrantsPanel(context);
+            Incoming = new EmployeeInboxPanel(context);
+            Notes = new EmployeeNotesPanel(context);
+            Desk = new DeskPanel(context);
+        }
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <inheritdoc />
+        public override void OnActivated()
+        {
+            base.OnActivated();
+            _IncomingChanges = Context.Events.SubscribeCoalesced(Armada.Client.Socket.ArmadaEventTypes.EmployeeInboxChanged, () =>
+            {
+                if (Entity != null && ActivePanel == "incoming") Incoming.Grid.Reload();
+            });
+        }
+
+        /// <inheritdoc />
+        public override void OnDeactivated()
+        {
+            _IncomingChanges?.Dispose();
+            _IncomingChanges = null;
+            base.OnDeactivated();
         }
 
         #endregion
@@ -198,6 +239,15 @@ namespace Armada.Tui.Screens.Configuration
             AddAction("change-size", "Change Size", () => Envelope.Edit(false), () => ActivePanel == "limits" && CanEditEmployee() && Envelope.Grid.Current != null, "w");
             AddAction("accept-size", "Use Measured Size", Envelope.Accept, () => ActivePanel == "limits" && CanEditEmployee() && Envelope.CanAccept(), "a");
             AddAction("clear-size", "Remove Size", Envelope.Clear, () => ActivePanel == "limits" && CanEditEmployee() && Envelope.Grid.Current?.Configured != null, "x");
+            AddAction("read-item", "Read it", Incoming.Read, () => ActivePanel == "incoming" && Incoming.Grid.Current != null);
+            AddAction("open-item", "Open the conversation or lineage", () => Context.Navigate(Incoming.Address()!), () => ActivePanel == "incoming" && Incoming.Address() != null, "o");
+            AddAction("new-note", "New note", () => Notes.Write(), () => ActivePanel == "memory", "n");
+            AddAction("edit-note", "Change the note", Notes.Edit, () => ActivePanel == "memory" && Notes.IsOwn(), "c");
+            AddAction("pin-note", "Pin or unpin", Notes.Pin, () => ActivePanel == "memory" && Notes.IsOwn(), "p");
+            AddAction("remove-note", "Remove the note", Notes.Remove, () => ActivePanel == "memory" && Notes.IsOwn(), "x");
+            AddAction("new-order", "New standing order", () => new StandingOrderDialogs(Context).Open(null, o => Context.Navigate(TabLinks.StandingOrder(o.Id)), Entity!.Id), () => ActivePanel == "desk" && Entity != null && Entity.Status != EmployeeStatusEnum.Retired && Entity.RuntimeKind != EmployeeRuntimeKindEnum.Remote, "n");
+            AddAction("orders", "Standing orders", () => Context.Navigate(TabLinks.StandingOrdersPath + "&employee=" + Uri.EscapeDataString(Entity!.Id)), () => Entity != null && (ActivePanel == "desk" || ActivePanel == "incoming"), "s");
+            AddAction("reports", "Reports", () => Context.Navigate(TabLinks.ReportsPath + "&employee=" + Uri.EscapeDataString(Entity!.Id)), () => Entity != null && ActivePanel == "desk", "r");
             AddAction("freeze", "Freeze", () => { if (Entity != null) new FreezeDialogs(Context).Ask(FreezeDialogs.ForEmployee(Entity.Id, Entity.Name)); }, () => Entity != null && Entity.Status != EmployeeStatusEnum.Retired);
             AddAction("retire", "Retire", RequestRetire, () => Entity != null && !Entity.IsBuiltIn && CanEditEmployee(), "delete");
             AddAction("restore", "Bring back", () => new OrgTreeDialogs(Context).Restore(Entity!, Reload), () => Entity != null && OrgTreeDialogs.CanRestore(Context.Session, Entity), "u");
@@ -231,6 +281,9 @@ namespace Armada.Tui.Screens.Configuration
             limits.Add(Envelope.Grid, null, "Largest task it does reliably");
             limits.Add(Tools.Grid, null, "Tool servers it has");
             AddPanel("limits", "Size and Tools", limits);
+            AddPanel("desk", "Desk", Desk.View);
+            AddPanel("incoming", "Incoming", Incoming.Grid);
+            AddPanel("memory", "Memory", Notes.Grid);
             StackPanel history = new StackPanel();
             history.Add(Revisions.Grid, null, "Revisions", 2);
             history.Add(Trials.Grid, null, "Trials");
@@ -294,6 +347,9 @@ namespace Armada.Tui.Screens.Configuration
             Authority.Show(p);
             Envelope.Show(p, _Captains);
             Tools.Show(p);
+            Desk.Show(p.Id);
+            Incoming.Show(p.Id);
+            Notes.Show(p);
             Revisions.Show(p, _LoadedTemplate?.Content, _Captains);
             Trials.Show(p);
             if (PromptForm == null || !PromptForm.View.IsDirty || Template == null || _LoadedTemplate == null || Template.Name != _LoadedTemplate.Name) ApplyTemplate(_LoadedTemplate);

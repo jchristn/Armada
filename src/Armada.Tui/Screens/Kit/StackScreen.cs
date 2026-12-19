@@ -158,7 +158,7 @@ namespace Armada.Tui.Screens.Kit
                 if (h > 0 && stack.Y < stack.Height)
                 {
                     Rect r = stack.Place(part, h);
-                    if (surface != null && !r.IsEmpty) Scope.RenderChild(surface, part, r);
+                    if (surface != null && !r.IsEmpty && !IsHidden(part)) Scope.RenderChild(surface, part, r);
                 }
 
                 if (banner && !bannerDrawn)

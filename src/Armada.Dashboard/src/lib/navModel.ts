@@ -78,7 +78,7 @@ export const navModelSections: NavModelSection[] = [
     label: 'CONFIGURATION',
     matchers: ['/configuration', '/workflow-profiles', '/project-profiles', '/skills', '/pipelines', '/prompt-templates', '/playbooks'],
     items: [
-      { to: '/configuration', label: 'Configuration', tooltip: 'Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, and Playbooks as tabs', icon: 'configuration' },
+      { to: '/configuration', label: 'Configuration', tooltip: 'Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, Playbooks, and Tool Servers as tabs', icon: 'configuration' },
     ],
   },
   {

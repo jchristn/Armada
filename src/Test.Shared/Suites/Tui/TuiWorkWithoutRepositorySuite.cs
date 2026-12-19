@@ -101,7 +101,7 @@ namespace Test.Shared.Suites.Tui
                 StubHttpHandler stub = TuiPlanningFixtures.Server();
                 using TuiTestHost host = TuiEntityFixtures.Open(stub, "/artifacts");
                 AssertTrue(host.WaitForText("offers.csv"), "list\n" + host.Screen());
-                TuiCase.Contains(host.Screen(), "Researcher", "who made it");
+                AssertTrue(host.WaitForText("Researcher"), "who made it");
                 host.Press("enter");
                 AssertTrue(host.WaitForText("The second proposal costs 12 percent less."), "markdown\n" + host.Screen());
                 host.Tui.Context.Navigate("/artifacts/atf_table");

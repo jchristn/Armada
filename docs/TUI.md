@@ -2,7 +2,7 @@
 
 The Armada TUI is the web dashboard in a terminal. It talks to the same Admiral over the same REST API and WebSocket, enforces nothing the server does not, and is meant for people who live in a shell, work over SSH, or are on a machine without a browser. It ships inside the `armada` CLI, so one install gives you both.
 
-This page covers what exists today: installing and starting it, server profiles, signing in, getting around, the executives, Needs You, freezes, notifications, the Operations screens (Home, Needs You, Dispatch with its Planning and Backlog tabs, Fleet Actions, Missions, Voyages, Merge Queue, the Black Box tab, and Activity's Jobs tab), the Build screens (Vessels, the import wizard, Vessel Health, the vessel page, onboarding, and history, Fleets, the Workspace, Captains, and Docks), the Organization, Delivery, Configuration, Activity, and System screens, the keys, and troubleshooting. The executives are the screen the TUI opens into the first time. Every dashboard route now opens a real screen; progress on the remaining quality and documentation work is tracked in `archive/TUI_APP_PLAN.md`.
+This page covers what exists today: installing and starting it, server profiles, signing in, getting around, the executives, Needs You, freezes, notifications, the Operations screens (Home, Needs You, Dispatch with its Planning and Backlog tabs, Fleet Actions, Missions, Voyages, Merge Queue, the Black Box tab, and Activity's Jobs tab), the Build screens (Vessels, the import wizard, Vessel Health, the vessel page, onboarding, and history, Fleets, the Workspace, Captains, and Docks), the Organization, Delivery, Configuration, Activity, and System screens, standing orders with their wakes, triggers and reports, the keys, and troubleshooting. The executives are the screen the TUI opens into the first time. Every dashboard route now opens a real screen; progress on the remaining quality and documentation work is tracked in `archive/TUI_APP_PLAN.md`.
 
 ## Install and start
 
@@ -384,6 +384,54 @@ Pipelines. Configuration, Pipelines (`/pipelines`) shows each pipeline's stage c
 
 Prompts. Configuration, Prompts (`/prompt-templates`) filters by category (mission, employee, structure, commit, landing, agent, import), name, and description; a link such as `/configuration?tab=prompts&category=employee` opens with the category set. `.` offers Edit or Open, Duplicate, View JSON, and Reset to Default for built-in templates. `n` opens `/prompt-templates/create`, which requires a name, category, and content. On a template page, the Template panel edits the description and content with a character count and an unsaved marker; `Ctrl+E` opens `$EDITOR` and `Ctrl+S` saves. `Ctrl+P`, or the Parameters panel, inserts a placeholder such as `{MissionId}` at the cursor, grouped by Mission, Vessel, Captain, Pipeline Context, and System. Reset to Default restores a built-in template after confirmation.
 
+### Standing orders and wakes
+
+A standing order is something an employee looks after by itself. Organization, Standing Orders (`/organization?tab=orders`)
+lists them with who follows each, when it looks next and what it found last; the State and Employee filters narrow the
+list. `n` writes one: what it should keep an eye on, in your own words, what good looks like, what it may do about it, and
+when it should come to you. It then looks between two intervals, less often while nothing happens, or at fixed times with a
+cron expression. An interval below the five minute floor is refused, and the message says why and what to do instead. Each
+look is a run that costs tokens, which the form says too. `e` changes an order, `k` wakes it now, `p` pauses it or lets it
+go on, and `Enter` opens `/standing-orders/ID`.
+
+An order's page has three panels. Overview says when it looks next and why an order that stopped is waiting. Wakes
+(`?tab=wakes`) draws the interval over time, one column for each wake: the taller the column, the longer it had waited, with
+a mark below it for what it found. Looks that found nothing are drawn muted. Below the drawing is the list of wakes.
+Revisions (`?tab=revisions`) lists what changed; `d` compares a revision with the one before it.
+
+Organization, Wakes (`/organization?tab=orders&view=wakes`) lists the wakes of every order, filtered by what they found, why they woke
+and the employee. `Enter` opens `/wakes/ID`: what it found and what that means for the next look, what it said, why it woke,
+how long it had waited, and the conversation, work or lineage it belongs to. `Answer in Needs You` is there when the order
+waits for a person.
+
+### Triggers
+
+A trigger starts work when something happens outside a person's request. Organization, Triggers
+(`/organization?tab=orders&view=triggers`) lists them for administrators; `n` sets one up for a webhook, GitHub or an Armada event. The
+signing secret is shown once and stays until you close it; `y` copies it. `t` tries a trigger with a sample: it shows what
+would start, for whom, and the text the employee would read, and starts nothing unless you say so. `/triggers/ID` says how
+the sender is set up, and its Deliveries panel (`?tab=fires`) is the log of what arrived, the answer, and what came of it.
+`Enter` reads a delivery; for a refused one it also says what to do. `o` opens what it started, `s` makes a new signing
+secret.
+
+### Reports, the desk, incoming items and notes
+
+Organization, Reports (`/organization?tab=reports`) lists what employees report to those above them and the briefs written
+for you; `b` opens the newest brief. A report reads as text. Its Figures and sources panel (`f`, or `?tab=figures`) lists each
+number: `Enter` on one Armada counted opens the records behind it, and one the writer gave is marked as such.
+
+An employee's page has three panels for its own work. Desk (`?tab=desk`) is what a manager sees: how things are, its team,
+what waits from below, and its last wakes. Incoming (`?tab=incoming`) is the employee's inbox: messages, escalations and
+wakes, with who sent each and what became of it. Memory (`?tab=memory`) lists its notes with who wrote each and where it
+comes from, such as a person, a mission or outside text; `n` writes one, `c` changes it, `p` pins it and `x` removes it.
+
+### Notifications
+
+Settings, Notifications (`/server?tab=notifications`) has three parts. What reaches you says, for each kind of item, whether
+it goes to your phone at once, waits for the brief, or stays in Needs You, and sets quiet hours with their time zone; a
+refresh never replaces what you have typed and not saved. Administrators also see Webhooks, the addresses Armada posts
+events to, and Deliveries, what was posted and what came back.
+
 ## Activity and System screens
 
 The Activity hub (`g y`, including its native task-status tab), the API Explorer (`g x`), and the Settings hub (`g s`, including its Storage and CLI Tool Permissions tabs) are built. Every screen uses the dashboard's wording, so the language picker translates them like the rest of the shell. Lists share the grid keys from the key map; screen actions also appear under Actions in the menu bar (`F10`) and in the command palette, so `Ctrl+K` then "Export CSV" or "Backup Now" runs the action on the current screen. Anything that writes a file (exports, backups, saved responses) asks for a path first, suggests a file name in the current directory, expands `~`, and asks before overwriting an existing file. Restores ask for a file and then for confirmation.
@@ -475,7 +523,10 @@ The first time you sign in after the server was upgraded from an older major ver
 | Ask | `Enter` send; `Shift+Enter` or `Ctrl+J` newline; `Ctrl+E` `$EDITOR`; `/` commands (quick actions, `/new`, `/clear`, `/help`, `/summarize`, `/rename`, `/archive`, `/captain`, `/thinking`); `Esc` to the messages (twice to stop a turn); `Alt+Down` the oldest card waiting for approval; `Ctrl+C` stop; `Up`/`Down` messages and card rows (every pending card is a stop); `a`/`r` approve or reject what the highlighted block waits on (a chooser for several, a hint when nothing does); `A`/`d` allow and remember or deny a CLI permission request; `p` CLI tools policy; `x` arguments; `t` thinking; `i` a reply's turn statistics; `y`/`Y` copy; `o`/`l`/`d` pull request, log, diff; `n` new conversation; `e` rename; `c` captain; `s` summarize; `.` more; `w` next tracked work; `Ctrl+T` conversation list; `Alt+T` show thinking |
 | Conversation list | `Enter` open; `n` new; `/` search; `A` show archived; `e` rename; `p` pin; `s` summarize; `Del` delete; `.` row menu; `R` reload |
 | Needs You | `a` approve (allow once); `d` deny (with a reason for a proposal); `r` reject a proposal at once; `x` details and arguments; `A` approve and allow from now on (for a CLI request: allow and remember); `z` snooze; `f` decisions only or everything; `M` mark alerts read; `c` conditionally approve; `m` more work; `d` deny; `l` retry landing; `s` stop; `R` recall; `t` restart; `Enter` open; `F5` refresh |
-| Detail pages | `[` / `]` or `Ctrl+PgUp` / `Ctrl+PgDn` previous and next panel, `Alt+1` to `Alt+9` jump to a panel; `Tab` between the action buttons and the panel; `Enter` on a link row opens it; `e` edit, `j` View JSON, `Del` delete |
+| Detail pages | `[` / `]` or `Ctrl+PgUp` / `Ctrl+PgDn` previous and next panel, `Alt+1` to `Alt+9` jump to a panel; `PgUp` / `PgDn` a screen up or down, and the arrows scroll a value taller than the screen; `Tab` between the action buttons and the panel; `Enter` on a link row opens it; `e` edit, `j` View JSON, `Del` delete |
+| Standing orders | `n` new, `e` edit, `k` wake now, `p` pause or let it go on, `w` wakes; on an order `a` all its wakes, `d` what a revision changed; on Wakes `o` standing orders |
+| Triggers | `n` new, `e` edit, `t` try it, `p` turn on or off, `s` new signing secret, `o` open what a delivery started |
+| Reports | `b` newest brief; on a report `f` figures and sources, `r` the text, `n` Needs You, `c` copy |
 | Long text and list fields | `Ctrl+E` edit in `$EDITOR`; `Ctrl+Z` / `Ctrl+Y` undo and redo; in lists `a` add, `Enter` edit, `Del` remove, `Alt+Up` / `Alt+Down` move, `Space` toggle |
 | Workspace | `Tab` tree and editor; `Ctrl+S` save; `Ctrl+W` close tab; `Ctrl+PgUp` / `Ctrl+PgDn` switch tabs; in the tree `Space` mark, `n` new file, `N` new folder, `R` rename, `Del` delete, `i` metadata, `P` plan, `D` dispatch, `C` context, `d` diff, `t` terminal, `F` search, `V` switch vessel |
 | Vessel history | `H` from a Vessels row or the vessel page; heatmap: arrows a day or week, `Home`/`End`, `Enter` list that day, `[` / `]` a year back or forward; list: `Enter` the commit, `y` copy the SHA; `t` jump to a date, `l` latest, `b` branch, `Tab` heatmap and list, `.` actions |

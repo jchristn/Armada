@@ -18,7 +18,7 @@ namespace Armada.Helm.Commands
         {
             Report? report = await GetAsync<Report>("/api/v1/reports/" + Uri.EscapeDataString(settings.Id)).ConfigureAwait(false);
             if (IsJsonMode(settings)) WriteResponseJson(report);
-            else if (report != null) ReportRendering.Write(report);
+            else if (report != null) ReportRendering.Write(report, GetBaseUrl());
             return report == null ? 1 : 0;
         }
     }

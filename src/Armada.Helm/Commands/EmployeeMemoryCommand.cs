@@ -4,13 +4,14 @@ namespace Armada.Helm.Commands
     using System.Collections.Generic;
     using System.ComponentModel;
     using System.Globalization;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
-    using Spectre.Console;
-    using Spectre.Console.Cli;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Helm.Infrastructure;
+    using Spectre.Console;
+    using Spectre.Console.Cli;
 
     /// <summary>
     /// <c>armada employee memory list|show|add|update|pin|unpin|remove</c>: an employee's notes (AG-5.22). The command name
@@ -128,20 +129,18 @@ namespace Armada.Helm.Commands
 
             if (page == null || page.Objects.Count == 0)
             {
-                AnsiConsole.MarkupLine("[gold1]No notes found.[/]");
+                AnsiConsole.MarkupLine("[gold1]No notes.[/] Add one with: armada employee memory add " + Markup.Escape(settings.Name) + " --content \"<text>\"");
                 return 0;
             }
 
-            Table table = new Table().AddColumns("ID", "Scope", "Owner", "Pinned", "Version", "Key", "Summary");
+            Table table = new Table().AddColumn(ListNotes.NamedColumn("Note", page.Objects.Select(n => n.Id))).AddColumns("Scope", "Pinned", "Version", "Summary");
             foreach (Memory note in page.Objects)
             {
                 table.AddRow(
-                    Markup.Escape(note.Id),
+                    ListNotes.Named(note.Key, note.Id),
                     note.MemoryScope.ToString(),
-                    Markup.Escape(note.EmployeeId ?? ""),
                     note.Pinned ? "yes" : "",
                     note.Version.ToString(CultureInfo.InvariantCulture),
-                    Markup.Escape(note.Key ?? ""),
                     Markup.Escape(Line(note)) + (note.FromUntrusted ? " [gold1](untrusted)[/]" : ""));
             }
 
