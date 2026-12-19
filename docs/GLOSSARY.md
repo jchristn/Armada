@@ -225,7 +225,7 @@ term that no client shows on its own is not listed. [LOCALIZATION.md](LOCALIZATI
 | Exposure | Exposición | 公开范围 | 公開範圍 | 公開範圍 | 公開範囲 | Freigabe | Exposition | Esposizione |
 | Finding | Hallazgo | 发现 | 發現 | 發現 | 指摘 | Befund | Constat | Rilievo |
 | Freeze | Congelar | 冻结 | 凍結 | 凍結 | 凍結 | Einfrieren | Geler | Congela |
-| Grant | Conceder | 授予 | 授予 | 授予 | 許可 | Erteilen | Accorder | Concedi |
+| Grant | Permiso | 授权 | 授權 | 授權 | 許可 | Berechtigung | Autorisation | Autorizzazione |
 | Guard | Protección | 防护 | 防護 | 防護 | ガード | Schutzregel | Garde-fou | Protezione |
 | Inbox | Bandeja de entrada | 收件箱 | 收件箱 | 收件匣 | 受信箱 | Eingang | Boîte de réception | In arrivo |
 | Insights | Insights | Insights | Insights | Insights | Insights | Insights | Insights | Insights |

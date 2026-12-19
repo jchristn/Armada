@@ -101,8 +101,8 @@ namespace Test.Shared.Suites.Tui
                 LocalizationService loc = new LocalizationService();
                 AssertEqual("Open", loc.T("Open|verb"), "English shows the word");
                 I18nCatalog catalog = Catalog();
-                catalog.Locales["de"].Phrases["Open"] = "Offen";
-                catalog.Locales["de"].Phrases["Open|verb"] = "\u00d6ffnen";
+                catalog.Locales["de"].Phrases!["Open"] = "Offen";
+                catalog.Locales["de"].Phrases!["Open|verb"] = "\u00d6ffnen";
                 loc.SetCatalog(catalog);
                 loc.SetLocale("de");
                 AssertEqual("\u00d6ffnen", loc.T("Open|verb"), "action");

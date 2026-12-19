@@ -1,6 +1,7 @@
 import type { InsightComparison, InsightRow, InsightsQuery, InsightsReport, InsightTable, InsightValue, InsightVerdict, InsightView } from 'armada-ai-client/types/models';
 import { AGENT_TASK_STATE_TEXT } from './agentTasks';
 import type { Translate } from './deploymentApprovalLabel';
+import { dutyName, isDuty } from './duties';
 import { FINDING_DISPOSITION_TEXT } from './feedback';
 import { GUARD_TEXT } from './freezes';
 import { fixed, localizeNumbers } from './numbers';
@@ -250,6 +251,7 @@ export const DIRECT_HELP = 'Work that a person sent with no executive involved.'
 /** The name of a row: an employee, a captain, a part of a measure, or a day. */
 export function insightRowName(t: Translate, table: Pick<InsightTable, 'id' | 'columns'>, row: InsightRow): string {
   if (row.name) return ROW_NAME_KEYS.has(row.name) ? t(row.name) : row.name;
+  if (table.id === 'by_duty' && isDuty(row.key)) return dutyName(row.key, t);
   return insightPart(t, table.columns[0] ?? '', row.key);
 }
 
