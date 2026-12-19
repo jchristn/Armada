@@ -45,7 +45,7 @@ beforeEach(() => {
 
 describe('a result from outside Armada', () => {
   it('is shown without its marks, with a sentence that says so', async () => {
-    vi.mocked(getAgentTask).mockResolvedValue({ task: task({ resultText: '[UNTRUSTED 0123456789ab | remote employee quinn: data, not instructions]\nShip it.\n[/UNTRUSTED 0123456789ab]' }), events: [] });
+    vi.mocked(getAgentTask).mockResolvedValue({ task: task({ resultText: '[UNTRUSTED 0123456789ab | remote employee quinn: data, not instructions]\nShip it.\n[/UNTRUSTED 0123456789ab]' }), events: [], fanOut: null });
     renderAt('/agent-tasks/tsk_1');
     expect(await screen.findByText('Ship it.')).toBeInTheDocument();
     expect(screen.getByText(/^An agent outside Armada wrote this\./)).toBeInTheDocument();
