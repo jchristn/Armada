@@ -41,6 +41,9 @@ namespace Test.Shared.Suites.Services
             {
                 AssertEqual(WorkflowProfileTemplates.DotNet, Match("README.md", "src/Armada.sln", "src/Armada.Core/Armada.Core.csproj"));
                 AssertEqual(WorkflowProfileTemplates.Node, Match("package.json", "src/index.ts"));
+                Vessel node = new Vessel("Web", "https://example.invalid/Web");
+                AssertEqual("npm ci && npm run build --if-present", WorkflowProfileTemplates.Build(node, new RepositoryLayout(new List<string> { "package.json", "package-lock.json" }, "test"), WorkflowProfileTemplates.Node).BuildCommand);
+                AssertEqual("npm install --no-package-lock && npm run build --if-present", WorkflowProfileTemplates.Build(node, new RepositoryLayout(new List<string> { "package.json" }, "test"), WorkflowProfileTemplates.Node).BuildCommand, "npm ci refuses a repository without a lock file");
                 AssertEqual(WorkflowProfileTemplates.Go, Match("go.mod", "main.go"));
                 AssertEqual(WorkflowProfileTemplates.Rust, Match("Cargo.toml", "src/main.rs"));
                 AssertEqual(WorkflowProfileTemplates.Maven, Match("pom.xml"));
