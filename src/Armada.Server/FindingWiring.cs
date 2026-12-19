@@ -3,6 +3,7 @@ namespace Armada.Server
     using System;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Interfaces;
 
     /// <summary>
     /// Connects the findings of the mission services to the Admiral: the events it sends, and the managers it wakes.
@@ -16,13 +17,16 @@ namespace Armada.Server
         /// </summary>
         /// <param name="components">The Admiral's components.</param>
         /// <param name="missions">The mission services.</param>
+        /// <param name="waiting">Parks missions.</param>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        internal static void Apply(ArmadaServerComponents components, MissionService missions)
+        internal static void Apply(ArmadaServerComponents components, MissionService missions, IMissionWaiting waiting)
         {
             ArgumentNullException.ThrowIfNull(components);
             ArgumentNullException.ThrowIfNull(missions);
+            ArgumentNullException.ThrowIfNull(waiting);
             FindingService findings = missions.Findings;
             components.Findings = findings;
+            findings.AuthorWaits = new AmendmentWaits(components.Database, waiting, components.Logging);
             findings.Turns = components.AgentTasks.Turns;
             FindingMediation mediation = new FindingMediation(components.Database, findings, components.Disputes, components.Escalations, components.Logging) { Reviews = missions.ReviewResumption };
             findings.Escalations = mediation;
