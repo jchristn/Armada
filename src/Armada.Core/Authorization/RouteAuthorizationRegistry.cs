@@ -540,6 +540,7 @@ namespace Armada.Core.Authorization
             Add("GET", "/api/v1/employees/{id}/envelopes", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("PUT", "/api/v1/employees/{id}/envelopes", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/plans/fit/preview", "Plan", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/plans/{id}/fit", "Plan", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("PUT", "/api/v1/plans/{id}/slices/{n}/target", "Plan", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
             Add("POST", "/api/v1/employees/{id}/retune/preview", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/employees/{id}/retune", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated);

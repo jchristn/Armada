@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { configureClient, getEmployeeEnvelopes, previewPlanFit, setAuthToken, setEmployeeEnvelope, setSliceTarget } from './client.ts';
+import { configureClient, getEmployeeEnvelopes, getPlanFit, previewPlanFit, setAuthToken, setEmployeeEnvelope, setSliceTarget } from './client.ts';
 import { onlyCallArgs } from '../test/mockCalls.ts';
 
 function stub(status: number, body: unknown) {
@@ -50,6 +50,12 @@ describe('envelopes and the fit check', () => {
     expect(report.findings[0]?.field).toBe('missions[1].estimate');
     expect(report.slices[0]?.estimate?.files).toBe(9);
     expect(String(onlyCallArgs(fetchMock)[0])).toContain('/api/v1/plans/fit/preview');
+  });
+
+  it('reads the fit of a waiting plan', async () => {
+    const fetchMock = stub(200, REPORT);
+    expect((await getPlanFit('msn_1')).slices).toHaveLength(1);
+    expect(String(onlyCallArgs(fetchMock)[0])).toContain('/api/v1/plans/msn_1/fit');
   });
 
   it('changes the target of a slice', async () => {

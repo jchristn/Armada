@@ -119,6 +119,28 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// The fit of a Plan stage's plan now, with the choices people and executives made for its slices. Changes nothing.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="planId">The plan: its Plan stage mission (msn_ prefix).</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The plan's fit.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when caller is null.</exception>
+        /// <exception cref="ArgumentException">Thrown when the mission is not a Plan stage.</exception>
+        /// <exception cref="KeyNotFoundException">Thrown when the plan is not one the caller may see.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when the Plan stage has no plan yet.</exception>
+        public async Task<PlanFitReport> ReadAsync(AuthContext caller, string planId, CancellationToken token = default)
+        {
+            if (caller == null) throw new ArgumentNullException(nameof(caller));
+            Mission planMission = await ReadPlanMissionAsync(caller, planId, token).ConfigureAwait(false);
+            ArchitectPlan plan = RequirePlan(planMission);
+            PlanFitScope scope = await ArchitectScopeAsync(planMission, token).ConfigureAwait(false);
+            PlanFitReport report = await CheckAsync(scope, plan, token).ConfigureAwait(false);
+            Summarize(report);
+            return report;
+        }
+
+        /// <summary>
         /// Change a slice's employee, captain or tier before its plan is dispatched. The authority gate asks an executive's run
         /// for ChooseCaptain reaching what it names before the call gets here. Returns the plan's fit with the change.
         /// </summary>
@@ -144,7 +166,7 @@ namespace Armada.Core.Services
                 throw new InvalidOperationException("Plan " + planMission.Id + " is dispatched already. Change the slice's mission instead.");
             if (planMission.Status == MissionStatusEnum.Failed || planMission.Status == MissionStatusEnum.Cancelled)
                 throw new InvalidOperationException("Plan " + planMission.Id + " is " + planMission.Status + " and will not be dispatched.");
-            ArchitectPlan plan = ReadPlan(planMission) ?? throw new InvalidOperationException("Plan " + planMission.Id + " has no plan yet. Wait for its Plan stage to submit one.");
+            ArchitectPlan plan = RequirePlan(planMission);
             if (sliceNumber < 1 || sliceNumber > plan.Missions.Count || plan.Missions[sliceNumber - 1] == null)
                 throw new ArgumentException("The plan has slices 1 to " + plan.Missions.Count + "; there is no slice " + sliceNumber + ".");
 
@@ -699,6 +721,11 @@ namespace Armada.Core.Services
             if (DutyResolver.Of(mission) != DutyEnum.Plan)
                 throw new ArgumentException("Mission " + mission.Id + " is not a Plan stage. A plan is named by its Plan stage mission.");
             return mission;
+        }
+
+        private ArchitectPlan RequirePlan(Mission planMission)
+        {
+            return ReadPlan(planMission) ?? throw new InvalidOperationException("Plan " + planMission.Id + " has no plan yet. Wait for its Plan stage to submit one.");
         }
 
         private ArchitectPlan? ReadPlan(Mission planMission)

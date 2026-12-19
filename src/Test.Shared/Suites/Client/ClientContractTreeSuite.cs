@@ -59,6 +59,7 @@ namespace Test.Shared.Suites.Client
             ArchitectPlan plan = PlanFitHarness.PlanOf(9);
             plan.Missions[0].Employee = employee.Name;
             AssertEqual(SliceFitResultEnum.TooLarge, (await c.Envelopes.PreviewFitAsync(new PlanFitPreviewRequest { Plan = plan }))!.Result);
+            await ClientContract.ExpectErrorAsync(() => c.Envelopes.ReadFitAsync("msn_missing"), "unknown plan", 404, 404);
             await ClientContract.ExpectErrorAsync(() => c.Envelopes.SetSliceTargetAsync("msn_missing", 1, new SliceTargetRequest { Tier = CaptainTierEnum.Economy }), "unknown plan", 404, 404);
         }
 
