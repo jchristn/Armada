@@ -102,6 +102,35 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
+            cases.Add(Case("truncation_notes_are_redacted", "The notes of the record's Truncation section (exception messages) are redacted; its counters are left alone", TestTags.Negative, () =>
+            {
+                BlackBoxRedactor redactor = new BlackBoxRedactor();
+                BlackBoxRecord record = new BlackBoxRecord();
+                record.Truncation.Notes.Add("workspace: fatal: unable to access 'https://user:ghp_abcdefghijklmnopqrstuvwx@github.com/o/r/'");
+                record.Truncation.FieldTotal = 3;
+                redactor.RedactRecord(record);
+                string json = Encoding.UTF8.GetString(BlackBoxJson.SerializeRecord(record));
+                AssertFalse(json.Contains("ghp_abcdefghijklmnopqrstuvwx", StringComparison.Ordinal), "no token in a note: " + record.Truncation.Notes[0]);
+                AssertContains(BlackBoxRedactor.Marker, record.Truncation.Notes[0]);
+                AssertEqual(3, record.Truncation.FieldTotal);
+                return Task.CompletedTask;
+            }));
+
+            cases.Add(Case("longer_secret_first_and_timeout_fails_closed", "A registered value that starts a longer one leaves none of the longer one; a rule that runs out of time keeps none of the text", TestTags.Negative, () =>
+            {
+                BlackBoxRedactor redactor = new BlackBoxRedactor();
+                redactor.RegisterSecrets(new[] { "prefix-1", "prefix-1-and-the-rest-of-it" });
+                AssertEqual("key " + BlackBoxRedactor.Marker + ".", redactor.Redact("key prefix-1-and-the-rest-of-it."));
+
+                BlackBoxRedactionRule slow = new BlackBoxRedactionRule("Slow", new System.Text.RegularExpressions.Regex("(a+)+$", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromMilliseconds(1)));
+                BlackBoxRedactor timed = new BlackBoxRedactor(new[] { slow });
+                BlackBoxRedaction report = new BlackBoxRedaction();
+                string text = "secret-ish " + new string('a', 40000) + "!";
+                AssertEqual(BlackBoxRedactor.Marker, timed.Redact(text, report), "nothing kept after a timeout");
+                AssertTrue(report.RulesApplied.Exists(r => r.Rule == "SlowTimeout"), "the timeout is reported");
+                return Task.CompletedTask;
+            }));
+
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Black box redactor", cases: cases);
         }
 
