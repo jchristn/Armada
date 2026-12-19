@@ -793,6 +793,42 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(CaptainStateEnum.Idle, (await db.Captains.ReadAsync(captain.Id).ConfigureAwait(false))!.State, "its captain is free");
             }));
 
+            cases.Add(CaseAsync("failed_run_counts_its_tokens", "The tokens of a run that failed are recorded, once", TestTags.Positive, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();
+                DatabaseDriver db = testDb.Driver;
+                LoggingModule logging = CreateLogging();
+                ArmadaSettings settings = CreateSettings();
+                settings.MaxRecoveryAttempts = 0;
+                StubGitService git = new StubGitService();
+                DockService docks = new DockService(logging, db, settings, git);
+                CaptainService captains = new CaptainService(logging, db, settings, git, docks);
+                MissionService missions = new MissionService(logging, db, settings, docks, captains);
+                ChatTurnTelemetryRecorder? running = new ChatTurnTelemetryRecorder();
+                running.AddUsage(1000, 200, 50, null);
+                running.SetModel("spent-model");
+                missions.OnTakeMissionTelemetry = _ =>
+                {
+                    ChatTurnTelemetryRecorder? taken = running;
+                    running = null;
+                    return taken;
+                };
+                AdmiralService service = new AdmiralService(logging, db, settings, captains, missions, new VoyageService(logging, db), docks);
+                Vessel vessel = await db.Vessels.CreateAsync(new Vessel("spent", "https://github.com/test/repo.git")).ConfigureAwait(false);
+                Mission mission = await db.Missions.CreateAsync(new Mission("Spend", "Do the work.") { VesselId = vessel.Id, Status = MissionStatusEnum.InProgress, ProcessId = 8123 }).ConfigureAwait(false);
+                Captain captain = new Captain("spending-captain") { State = CaptainStateEnum.Working, Assignment = mission };
+                await CaptainAssignmentFixture.CreateAsync(db, captain).ConfigureAwait(false);
+
+                await service.HandleProcessExitAsync(8123, 1, captain.Id, mission.Id).ConfigureAwait(false);
+                await service.HandleProcessExitAsync(8123, 1, captain.Id, mission.Id).ConfigureAwait(false);
+                AssertEqual(MissionStatusEnum.Failed, (await db.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!.Status, "it failed");
+                TokenUsageRecord spent = (await db.TokenUsage.EnumerateAsync(new TokenUsageQuery()).ConfigureAwait(false)).Objects.Single();
+                AssertEqual(1000L, spent.InputTokens);
+                AssertEqual(200L, spent.OutputTokens);
+                AssertEqual("spent-model", spent.Model);
+                AssertEqual(mission.Id, spent.SourceId);
+            }));
+
             cases.Add(CaseAsync("model_profile_recovery_policy_overrides_unclassified_resumes", "RS-5.5: a captain's model profile recovery policy replaces the global Unclassified resume limit for its missions", TestTags.Reliability, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())

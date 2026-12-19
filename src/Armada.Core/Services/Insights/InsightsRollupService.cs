@@ -254,10 +254,20 @@ namespace Armada.Core.Services.Insights
                 DayRollup rollup = new DayRollup(tree, chains);
                 DateTime from = InsightDays.StartUtc(day, zone);
                 DateTime to = InsightDays.EndUtc(day, zone);
+                bool priced = await PriceAsync(await _Database.Insights.CollectUsageAsync(tenantId, from, to, token).ConfigureAwait(false), (usage, cost) => rollup.AddUsage(usage, cost), token).ConfigureAwait(false);
+                DateTime rolledUtc = _UtcNow();
+                if (!priced && day != today)
+                {
+                    // The prices are not loaded. An old day keeps the cost it was counted with; a recent one is counted without
+                    // it and stamped as partly counted, so the next pass counts it again.
+                    bool recent = day >= today.AddDays(-SettlingDays);
+                    if (!recent && (await _Database.Insights.EnumerateRolledDaysAsync(tenantId, text, text, token).ConfigureAwait(false)).Count > 0) continue;
+                    if (recent) rolledUtc = to;
+                }
+
                 foreach (RollupSource source in RollupSources.All(_Database.Insights.Sqlite))
                     rollup.Add(await _Database.Insights.CollectAsync(tenantId, source, from, to, Math.Max(1, _Settings.JudgeReworkRounds), token).ConfigureAwait(false));
-                await PriceAsync(await _Database.Insights.CollectUsageAsync(tenantId, from, to, token).ConfigureAwait(false), (usage, cost) => rollup.AddUsage(usage, cost), token).ConfigureAwait(false);
-                await _Database.Insights.ReplaceDayAsync(tenantId, text, InsightDays.NameOf(zone), _UtcNow(), rollup.Employees(), rollup.Organizations(), token).ConfigureAwait(false);
+                await _Database.Insights.ReplaceDayAsync(tenantId, text, InsightDays.NameOf(zone), rolledUtc, rollup.Employees(), rollup.Organizations(), token).ConfigureAwait(false);
                 written++;
             }
 
@@ -271,16 +281,22 @@ namespace Armada.Core.Services.Insights
             return written;
         }
 
-        private async Task PriceAsync(List<InsightUsageRow> rows, Action<InsightUsageRow, decimal?> priced, CancellationToken token)
+        // False when the prices are not loaded and at least one record needs them.
+        private async Task<bool> PriceAsync(List<InsightUsageRow> rows, Action<InsightUsageRow, decimal?> priced, CancellationToken token)
         {
             IUsageCostEstimator? pricing = Pricing();
             if (pricing != null && rows.Count > 0) await pricing.PrepareAsync(rows.Select(r => r.Usage).ToList(), token).ConfigureAwait(false);
+            bool loaded = true;
             foreach (InsightUsageRow row in rows)
             {
                 TokenUsageRecord usage = row.Usage;
                 decimal? reported = usage.ReportedCost >= 0 && String.Equals(usage.CostCurrency, "USD", StringComparison.Ordinal) ? (decimal)usage.ReportedCost.Value : null;
-                priced(row, reported ?? pricing?.Estimate(usage).DisplayedCost);
+                RecordCostEstimate? estimate = reported.HasValue ? null : pricing?.Estimate(usage);
+                if (pricing?.Enabled == true && estimate?.UnpricedReason == "CatalogUnavailable") loaded = false;
+                priced(row, reported ?? estimate?.DisplayedCost);
             }
+
+            return loaded;
         }
 
         private async Task SummarizeAsync(string tenantId, DateTime closedSinceUtc, CancellationToken token)

@@ -149,6 +149,7 @@ namespace Armada.Core.Services
             if (MissionStateMachine.IsTerminalOrPostWork(mission.Status))
             {
                 _Logging.Debug(_Header + "mission " + missionId + " already in terminal/post-work state " + mission.Status + ", skipping process exit handling");
+                if (mission.Status == MissionStatusEnum.Cancelled || mission.Status == MissionStatusEnum.Failed) await RecordSpentTokensAsync(captain, mission, token).ConfigureAwait(false);
                 return;
             }
 
@@ -207,6 +208,9 @@ namespace Armada.Core.Services
             {
                 _Logging.Debug(_Header + "could not record the endpoint outcome for captain " + captain.Id + ": " + ex.Message);
             }
+
+            // A completion records the tokens of its run with its output; a run that failed or was stopped spent them too.
+            if (exitCode != 0) await RecordSpentTokensAsync(captain, mission, token).ConfigureAwait(false);
 
             if (exitCode == 0)
             {
@@ -603,6 +607,29 @@ namespace Armada.Core.Services
         }
 
         // Commits what the captain had written to the mission's branch, before its dock goes.
+        // Taking the telemetry forgets it, so a run is counted once whichever path handles its end.
+        private async Task RecordSpentTokensAsync(Captain captain, Mission mission, CancellationToken token)
+        {
+            ChatTurnTelemetryRecorder? reported = _Missions.OnTakeMissionTelemetry?.Invoke(mission.Id);
+            if (reported == null || (!reported.InputTokens.HasValue && !reported.OutputTokens.HasValue)) return;
+            await TokenUsageCapture.CaptureAsync(
+                _Database, _Logging, "mission",
+                model: reported.Model ?? captain.Model,
+                runtime: captain.Runtime.ToString(),
+                tenantId: mission.TenantId,
+                userId: null,
+                vesselId: String.IsNullOrEmpty(mission.VesselId) ? null : mission.VesselId,
+                captainId: captain.Id,
+                sourceId: mission.Id,
+                inputTokens: reported.InputTokens ?? 0,
+                outputTokens: reported.OutputTokens ?? 0,
+                cachedTokens: reported.CachedTokens,
+                inputText: null,
+                outputText: null,
+                token: token,
+                harborId: mission.AssignedHarborId).ConfigureAwait(false);
+        }
+
         private async Task KeepDockWorkAsync(Captain captain, Mission mission, string when, CancellationToken token)
         {
             Dock? dock = String.IsNullOrEmpty(mission.DockId) ? null : await _Database.Docks.ReadAsync(mission.DockId, token).ConfigureAwait(false);

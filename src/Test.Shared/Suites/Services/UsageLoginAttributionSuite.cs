@@ -147,6 +147,20 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(UsageSelectionReasonCodes.UsageIdentityUnknown, on.Candidates.Single(c => c.Candidate.CaptainId == hostDefault.Id).ReasonCode, "with capture on an uncaptured host default captain keeps the generic reason");
             });
 
+            Add(cases, "first_capture_after_an_interruption_counts", "The first capture after a captain's attribution was closed is current at once", async token =>
+            {
+                using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                await SeedTenantAsync(db).ConfigureAwait(false);
+                FakeRuntimeLoginReader reader = new FakeRuntimeLoginReader();
+                RuntimeLogin login = await CreateLoginAsync(db, reader, "again@example.com").ConfigureAwait(false);
+                Captain captain = await db.Driver.Captains.CreateAsync(new Captain("claude-again") { TenantId = TenantId, Runtime = AgentRuntimeEnum.ClaudeCode, Model = "opus", MaxConcurrency = 1, LoginId = login.Id, UsageCaptureEnabled = true }, token).ConfigureAwait(false);
+                await CaptureAsync(db, reader, login.Id, new List<string> { captain.Id }, 38, 20, token).ConfigureAwait(false);
+                await db.Driver.UsageMemberships.CloseAsync(TenantId, captain.Id, DateTime.UtcNow, token).ConfigureAwait(false);
+                await CaptureAsync(db, reader, login.Id, new List<string> { captain.Id }, 40, 21, token).ConfigureAwait(false);
+                UsageSelectionEvaluation evaluation = await EvaluateAsync(db, new[] { captain }, token).ConfigureAwait(false);
+                AssertTrue(evaluation.Candidates.Single().Band != UsageSelectionBandEnum.Unknown, "its usage is known: " + evaluation.ReasonCode);
+            });
+
             Add(cases, "login_refresh_reads_for_a_custom_captain", "The refresh of a login counts for a captain on it whose own custom capture is off", async token =>
             {
                 using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

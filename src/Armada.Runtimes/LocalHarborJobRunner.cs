@@ -419,7 +419,9 @@ namespace Armada.Runtimes
                     captain: launchCaptain,
                     isolateLaunch: true,
                     showThinking: request.ShowThinking,
-                    token: token).ConfigureAwait(false);
+                    // An API endpoint run lives in this process under the token it is started with. The token here ends with
+                    // the link session, and a job outlives that; StopAsync ends the run.
+                    token: runtimeType == AgentRuntimeEnum.ApiEndpoint ? CancellationToken.None : token).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
