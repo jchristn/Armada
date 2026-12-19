@@ -92,8 +92,8 @@ Elsewhere: `armada inbox`. In the terminal UI, each card shows the key of each a
 ### 4. The people: Organization > Org Chart
 
 The VP of Product leads an Engineering Director, a QA Lead and their teams. The orange dots are employees without work in
-thirty days. Switch between **Outline** and **Chart**. Select somebody and click **Move to...** to see what a move would
-change; cancel it.
+thirty days. Switch between **Outline** and **Chart**. Click a name to open that
+employee. Or press the arrow keys to select one and **M** to see what a move would change; cancel it.
 
 **Export** writes the organization as a file; **Apply a manifest** reads one and shows the difference first. The files of
 this one and of twelve others are in [examples/organizations](../examples/organizations).
@@ -119,7 +119,7 @@ Elsewhere: `armada directory search --duty Judge`, `armada employee-template lis
 ### 7. Work that starts by itself: Organization > Standing Orders
 
 Open **Issues and pull requests** of the VP of Product. It says when the VP wakes next, what woke it before and what came of each wake. Quiet
-wakes, where nothing had to be done, are folded into one line. Click **Wake now**: a wake starts and ends after a few
+wakes, where nothing had to be done, are the dots under **Recent wakes**. Click **Wake now**: a wake starts and ends after a few
 seconds.
 
 Elsewhere: `armada order list`. The terminal UI and the phone can pause, resume and wake.
@@ -127,8 +127,8 @@ Elsewhere: `armada order list`. The terminal UI and the phone can pause, resume 
 ### 8. Something outside starts work: Organization > Standing Orders > Triggers
 
 Open **storefront issues**, which GitHub would call for each new issue. Click **Test**. **Preview** says what the sample
-event would do and does nothing. **Fire it for real** wakes the VP, which wants to have the issue sorted. The wake says so
-under **Recent wakes**.
+event would do and does nothing. **Fire it for real** wakes the VP, which wants to have the issue sorted. It may not start work by
+itself, so its request waits in **Needs You**.
 
 Elsewhere: `armada trigger list`.
 
@@ -160,7 +160,7 @@ Elsewhere: `armada registry list`.
 
 ### 12. Keys without showing them: Settings > Vault
 
-Everybody sees names, and only an administrator sees a value. **design-kit-feed** expires soon. Click **Show** on
+Everybody sees the names, and only an administrator sees a value. **design-kit-feed** expires soon. Click **Show** on
 **payments-sandbox**, give a reason and the password: the value is there for 30 seconds, and Armada notes who looked and
 why. **Who receives a secret** says that the Senior Engineer gets this one, until when, and what does not protect it.
 
@@ -187,7 +187,7 @@ Elsewhere: the terminal UI has all tabs. The phone shows the week on Needs You a
 
 ### 15. What stops a runaway: Settings > Guards
 
-**Freezes** has the one that you released. **Limits** says how far one request may go, **What limits stopped** lists what
+**Freezes** has the one that you released. **Limits** says how far one request may go, **Limits reached** lists what
 happened, and **Budgets** holds one for a month. Click **Freeze work**, freeze everything, look at any page, then release it.
 
 Elsewhere: `armada guard show`, `armada freeze list`.
@@ -200,7 +200,7 @@ Elsewhere: `armada audit agents`.
 
 ### 17. What they learned and made: an employee's notes, and artifacts
 
-On the page of the **VP of Product**, **Activity > Memory** has the notes that it keeps from one conversation to the next. On the mission **Specify partial refunds**, the
+On the page of the **VP of Product**, **Activity > Memory** has the notes that it keeps from one conversation to the next. Filter **Missions** for `Specify partial refunds`: on its page, the
 file `partial-refunds.md` is an artifact: a result that is not code. Click it to read it here.
 
 Elsewhere: `armada employee memory list "VP of Product"`, `armada artifact list`.

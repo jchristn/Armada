@@ -74,6 +74,7 @@ namespace Armada.DemoSeed.StandIns
         {
             string? print = args.FirstOrDefault(a => a.StartsWith("--print=", StringComparison.Ordinal));
             if (print != null) return print.Substring("--print=".Length);
+            if (harness == "agy") return args.Length > 1 && args[^2] == "--print" ? args[^1] : null;
             if (harness == "mux") return args[0] == "print" ? args[args.Length - 1] : null;
             if (harness == "claude" ? !args.Contains("--print") : harness != "codex" || args[0] != "exec") return null;
             return await Console.In.ReadToEndAsync().ConfigureAwait(false);

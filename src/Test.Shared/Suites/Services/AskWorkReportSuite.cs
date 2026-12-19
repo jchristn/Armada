@@ -9,6 +9,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Armada.Core.Services.Ask;
     using Armada.Server.Ask;
     using Test.Shared.Infrastructure;
@@ -49,6 +50,14 @@ namespace Test.Shared.Suites.Services
                     + "- Mission \"Run Test.Automated\" on DocConverter: complete, landed. Took 3m 05s.\n"
                     + "  - Captain's final message: \"All 412 tests passed in DocConverter. Nothing else changed.\"",
                     outcome);
+
+                string block = "\n\n" + StageSubmissionText.BoundaryMarker + " result sbm_1 (submitted)\n```" + StageSubmissionText.FenceInfo + "\n{\"kind\":\"Result\"}\n```\n";
+                AssertEqual("Read it.", StageSubmissionText.SpokenText("Read it.\n[ARMADA:RESULT] COMPLETE" + block), "a person does not read the markers");
+                AssertEqual("Read it.", StageSubmissionText.SpokenText("Read it.\n[ARMADA:VERDICT] PASS" + block.Substring(0, block.Length - 12)), "nor a block that was cut off");
+                AssertNull(StageSubmissionText.SpokenText("[ARMADA:RESULT] COMPLETE" + block), "no words, no message");
+                result.Missions[0].FinalMessage = "[ARMADA:RESULT] COMPLETE" + block;
+                AssertFalse(AskWorkOutcomeFormatter.FormatOutcome(snapshot, result).Contains("final message", StringComparison.Ordinal), "the line is left out when the captain said nothing");
+                result.Missions[0].FinalMessage = "All 412 tests passed in DocConverter.\n\nNothing else changed.";
 
                 string milestone = AskWorkOutcomeFormatter.AppendOutcome("Voyage \"Tests\" finished (1 of 1 missions done).", snapshot, result);
                 AssertStartsWith("Voyage \"Tests\" finished (1 of 1 missions done).\n\n**Outcome**", milestone, "outcome follows the milestone sentence");

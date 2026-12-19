@@ -91,7 +91,7 @@ namespace Armada.Core.Services.Ask
                     builder.Append("- " + MissionLine(mission) + "\n");
                     foreach (AskWorkCheckResult check in mission.Checks.Where(c => c.Status != CheckRunStatusEnum.Pending.ToString() && c.Status != CheckRunStatusEnum.Running.ToString()))
                         builder.Append("  - " + CheckLine(check) + "\n");
-                    string? excerpt = Excerpt(mission.FinalMessage, MaxExcerptChars);
+                    string? excerpt = Excerpt(StageSubmissionText.SpokenText(mission.FinalMessage), MaxExcerptChars);
                     if (excerpt != null) builder.Append("  - Captain's final message: \"" + excerpt + "\"\n");
                     lines++;
                 }

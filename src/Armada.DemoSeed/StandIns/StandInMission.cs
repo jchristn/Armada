@@ -193,6 +193,9 @@ namespace Armada.DemoSeed.StandIns
         {
             string answer = Armada.Runtimes.Mcp.McpToolClient.RenderResultText(await _Tools.CallAsync(tool, arguments).ConfigureAwait(false));
             if (answer.Contains("\"accepted\":false", StringComparison.Ordinal)) throw new InvalidOperationException(tool + " was not accepted: " + answer);
+            // What a person reads about the stage later.
+            System.Text.Json.Nodes.JsonNode? given = System.Text.Json.JsonSerializer.SerializeToNode(arguments);
+            _Voice.Say((string?)(given?["summary"] ?? given?["correctness"]) ?? "One slice, for the Senior Engineer.");
         }
 
         private static string Sentence(string section)
