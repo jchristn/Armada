@@ -5625,22 +5625,28 @@ client, complete traces and alerts. [Telemetry and analytics](#telemetry-and-ana
   attention caused), `compare_revisions`, `get_lineage_summary` and `get_attention_summary`. Results are tables cut
   to a size that fits a prompt, with a note when rows were dropped. Briefs (AG-5.10) and retune evidence (AG-3.6)
   read their numbers here from now on. Evidence:
-- [ ] **AG-9.7** One trace per lineage. The root span is written and closed when the lineage opens, and later spans
+- [x] **AG-9.7** One trace per lineage. The root span is written and closed when the lineage opens, and later spans
   attach to it, so work that stays open for days holds no span open. Turns, authority decisions, dispatches,
   selections, stages, stage checks, consults, message deliveries, escalation waits, landings and publishes are
   children. `TRACEPARENT` is set for every captain process, `HarborMessage.TraceParent` on every launch and job
   message, and the standard header on A2A requests, push notifications and outbound webhooks in both directions. A
-  tool call is joined to its run's span by the run token that made it. Evidence:
-- [ ] **AG-9.8** Logs, complete. Lines written inside a run have carried the lineage id since AG-2.43. `employeeId`,
+  tool call is joined to its run's span by the run token that made it. Evidence: `E2E.TraceContinuity`: one trace id
+  from a message through a Harbor to a publish, no span left open, and no prompt or key in a span or a log line. A
+  release joins the trace of its changes when one lineage made them all, and otherwise links to each. Joined run of
+  2026-12-19: 88 of 88 affected cases.
+- [x] **AG-9.8** Logs, complete. Lines written inside a run have carried the lineage id since AG-2.43. `employeeId`,
   `missionId` and `duty` join it here as structured fields wherever a run writes a line, and every component is
   checked for both. Loki labels stay service, level and component. A lineage page links to its log query. Evidence:
+  `Services.ArmadaTelemetryHost`. The fields are named `armada.employee.id`, `armada.mission.id` and `armada.duty`.
+  Joined run of 2026-12-19: 88 of 88 affected cases.
 - [ ] **AG-9.9** Instrument audit. Every instrument in the [Instruments](#instruments) table exists, uses bounded
   labels with `Other` for anything outside the enum, has a metrics test, and has a Grafana panel or an "API only"
   line in `docs/TELEMETRY.md`. The `persona` label is gone from every instrument. `Services.TelemetryCoverage`
   fails when a new instrument arrives without those. Evidence:
-- [ ] **AG-9.10** Grafana. The seven new dashboards are complete and the eight existing ones read the new labels.
-  All are provisioned by the compose stack, their JSON is validated in CI, and a suite fails when a panel queries
-  an instrument that does not exist. Evidence:
+- [x] **AG-9.10** Grafana. The seven new dashboards are complete and the eight existing ones read the new labels.
+  All are provisioned by the compose stack, their JSON is validated in CI, and a suite fails when a panel queries an
+  instrument that does not exist. Evidence: `Services.GrafanaDashboards`. The compose stack itself was not started.
+  Joined run of 2026-12-19: 88 of 88 affected cases.
 - [ ] **AG-9.11** Alerts. The Prometheus rules file has shipped since AG-2.43, and each iteration added its rules.
   The list in [Alerts](#alerts) is completed here with the rollup lag rule, and the compose stack gains an
   Alertmanager service, commented out, with instructions. Organization alerts reach owners through Needs You as
@@ -6462,3 +6468,4 @@ Build, test and measurement results go here, newest last, with the item they bel
 | 2026-12-18 | AG-8.5 to 8.33, AG-6.10, 6.17, 6.28 | The server gaps of Phase 8 merged; AG-8.22 stays open | 175 of 175, no warnings. Missing in AG-8.22: a release built and published on a Harbor |
 | 2026-12-18 | AG-7.14, AG-7.31, AG-8.36 | The adversarial suite is complete and exposed three defects, all fixed | 19 of 19, release pipeline 15 of 15, 135 of 135 affected service cases, no warnings |
 | 2026-12-18 | AG-3.33, 5.13, 5.33, 6.34, 4.37 | The first runs on real captains | AG-3.33 and 5.13 closed. Open: the two real days of AG-5.33, the tier mix of AG-6.34 (the rest ran: an oversized plan was sent back, amended and landed), the phone and the public address of AG-4.37 (a remote Judge answered PASS). Defects found and fixed: turns were not shown the tools to assign, report and end a wake; Mux gave up on permission prompts; a remote stage got neither handoff nor contract; a plan lost its one send-back. 418 of 418 affected cases |
+| 2026-12-19 | AG-9.7 to 9.11, 9.20 | Traces, logs, instruments, dashboards, alerts and the portals merged | 88 of 88, no warnings; before the join PostgreSQL 68 of 68 and the upgrade from v1.7.0 10 of 10 on each provider. AG-9.9, 9.11 and 9.20 stay open until the rollups of AG-9.1 supply their lag and the counts of wakes and A2A tasks |

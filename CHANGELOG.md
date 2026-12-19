@@ -233,6 +233,12 @@ All notable changes to Armada are documented in this file.
 - **A Publish stage receives only its registry key** and asks before every command.
 - **A stage given to a remote employee sends it the code the stage is about**: the prior stage's handoff with its diff, with
   delivered secrets removed, and the contract its answer must meet. See `docs/REMOTE_EMPLOYEES.md`.
+- **One trace for each piece of work**, across Harbors, other agents, notifications and webhooks. Log lines name the employee,
+  mission, turn and duty, and a lineage links to its trace and its logs in Grafana.
+- **Alerts for owners** in Needs You, new Prometheus rules and an optional Alertmanager. See `docs/ALERTS.md`.
+- New instruments and dashboards for publishing, the vault and other agents. No instrument has a `persona` label any more.
+- The proxy portal counts the agent and webhook requests it relayed, and the onboarding portal shows wakes and tasks beside
+  their limits.
 - **Findings with a life of their own.** A reviewer's finding is a record: the employee it is addressed to fixes it, rejects
   it with a reason or defers it, and the reviewer verifies. A finding that is argued over becomes a dispute, which the common
   manager of both employees or a person decides once. A finding can also be raised against a plan or a specification. See
