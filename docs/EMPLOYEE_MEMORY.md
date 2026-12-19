@@ -39,7 +39,7 @@ content (`memory note`) in the prompt.
 
 ## Private conversations
 
-A turn of a conversation that is not shared never writes a note (`MemoryPrivateConversation`, AG-2.12). The thread in which
+A turn of a conversation that is not shared never writes a note (`MemoryPrivateConversation`). The thread in which
 an employee gets its wakes and assignments is its own work, not a private conversation, until a person writes in it. A note written in a
 shared conversation because a member asked stores that member (`RequestedByUserId`).
 

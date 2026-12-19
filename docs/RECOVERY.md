@@ -128,10 +128,9 @@ milestone nor loses the notice that the work ended.
 
 ## Developer appendix
 
-Developer-facing inventory (R17-2.1) of every place that decided what happens to a mission that stopped without a
+Developer-facing inventory of every place that decided what happens to a mission that stopped without a
 result, or whose work exists but is not on its target branch. It was the specification for the decision table
-(R17-2.2) and its single owner (R17-2.3), described after it. Line numbers are as of the 1.7.0 branch after R17-3.2 and
-will drift; the class and method names are the stable reference.
+and its single owner, described after it. Line numbers are from before 1.7.0 and have moved; the class and method names are the stable reference.
 
 Abbreviations: AS `AdmiralService`, PEH `AdmiralProcessExitHandler`, CHC `AdmiralCaptainHealthCheck`, ARP
 `AdmiralRecoveryPhases`, SCH `StageCompletionHandler`, MLH `MissionLandingHandler` (Server).
@@ -271,13 +270,13 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 15. An exit with no PID mapping is lost; the health check later reports it as -1 and requeues work that may have
     finished cleanly.
 
-### Decision table (R17-2.2)
+### Decision table
 
 `RecoveryDecisionTable` (Core) is the table as data. A situation is keyed by status, landing mode, cause
 (`RecoveryCauseEnum`: ModelTimeout, ProcessExit, AdmiralRestart, HostLost, NoOp, RemoteUnavailable), whether the cause's allowance is
 left (`RecoveryBudgetStateEnum`), and stage kind (`RecoveryEmployeeKindEnum`: Work; Review is Judge; Planning is
 Architect, Product Manager, Recorder; Release is the Release duty), and whether a freeze holds the stage (`RecoveryAdmissionStateEnum`: Open,
-Frozen), and where the stage works (`WorkspaceKindEnum`: Dock, Scratch, None; AG-6.7). The rows above
+Frozen), and where the stage works (`WorkspaceKindEnum`: Dock, Scratch, None). The rows above
 `frozen_stage_held` that cover stopped stages, and the two `remote_unavailable` rows, apply only when it is Open; every other row applies to both. The four
 landing rows (`restart_resume_landing`, `restart_requeue_merge_entry`, `restart_landing_held` and
 `manual_landing_waits`) apply only to a Dock, and `workspace_finish` only to the others; every other row applies to
@@ -325,7 +324,7 @@ Fail, HoldForPerson and TierUp rows carry a reason naming the cause that ran out
 up (3 of 3: first response over 300 s at 04:28, 04:31, 04:39)."; a tier-up that finds no stronger captain fails
 with its row's reason.
 
-### Recovery owner (R17-2.3 to R17-2.6)
+### Recovery owner
 
 `UnlandedWorkRecovery` (Core, `AdmiralService.WorkRecovery`) evaluates the table. Each site asks it with the cause
 it saw and carries out the action; carrying it out counts one recovery against that cause only.
@@ -351,7 +350,7 @@ orphan holds (gap 4) and the reconcilers in D5 to D11 keep their behavior.
 before failing. Reasons name the cause, for example "Admiral restarts used up (5 of 5). Model timeouts: 1 of 3.";
 "Restart recovery limit reached after Admiral interruption" is gone. This closes gaps 8 and 9 and, for stalls, part of 10.
 
-### Stage overruns (R17-4.5)
+### Stage overruns
 
 `UnlandedWorkRecovery.DecideOverrun` decides an overrun from the resolved `StageTimeSettings` (`StageTimeResolver`):
 `WarnOnly` is NoAction, `Fail` is Fail, and `RerouteThenTierUp` is Reroute when the stage is not strictly pinned and

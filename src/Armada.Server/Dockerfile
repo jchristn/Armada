@@ -18,7 +18,7 @@ RUN npm run build
 FROM mcr.microsoft.com/dotnet/sdk:10.0.401-noble AS build
 WORKDIR /src
 
-# Restore first (layer cache) — restore individual projects, not the sln
+# Restore first (layer cache): restore individual projects, not the sln
 # (sln references test projects we don't need in the image)
 COPY src/Directory.Build.props src/Directory.Build.props
 COPY src/Armada.Core/Armada.Core.csproj src/Armada.Core/

@@ -302,9 +302,9 @@ may call it, scopes what it returns to the caller's tenant, counts the call agai
 request history with the address of the socket's client. A command that the caller may not run answers `command.error` with
 `code` `Forbidden`.
 
-Compared with 1.8.0: commands no longer need a global administrator, and a reply is the reply of the route. Deletes
+Compared with 1.x: commands no longer need a global administrator, and a reply is the reply of the route. Deletes
 (`delete_fleet`, `cancel_merge` and others) therefore have `statusCode` `204` and `data` `null` in place of a status object, a
-refusal carries the route's category (`BadRequest` where 1.8.0 often said `InvalidArgument`), and a rule that only REST or
+refusal carries the route's category (`BadRequest` where 1.x often said `InvalidArgument`), and a rule that only REST or
 only the socket had is now REST's: `delete_vessel` removes the vessel's missions and no longer lists
 warnings, a new captain belongs to the caller, and
 `transition_mission_status` lets an operator complete a read-only mission at a review gate.
@@ -1624,7 +1624,7 @@ as written there. A list value in a query string is sent joined by commas. A pat
 slash. A missing or unusable path value answers `InvalidArgument` and calls nothing. A `POST`, `PUT` or `PATCH` without
 `data` sends `{}`.
 
-These fields of 1.8.0 still work where the reference names them: `status`, `captainId`, `lines` and `offset`.
+These fields of 1.x still work where the reference names them: `status`, `captainId`, `lines` and `offset`.
 
 `data` in a reply is the route's reply with camelCase names. The keys of maps are left as they are. A route that answers text,
 such as `blackbox.brief`, gives a string; a route that answers nothing gives `null`.

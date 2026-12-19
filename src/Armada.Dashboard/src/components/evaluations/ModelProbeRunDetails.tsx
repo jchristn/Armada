@@ -78,7 +78,7 @@ export function ModelProbeResultsTable({ results }: { results: ModelProbeResult[
           <td>
             {result.summary && <div>{result.summary}</div>}
             {result.reason && <div className="text-dim">{result.reason}</div>}
-            {!result.summary && !result.reason && <span className="text-dim">—</span>}
+            {!result.summary && !result.reason && <span className="text-dim">-</span>}
           </td>
         </tr>)}</tbody>
       </table>

@@ -216,7 +216,7 @@ When a mission has an `Employee` field set (from a pipeline stage), the Admiral 
 
 A mission with a preferred captain (`RequestedCaptainId`, from the dispatch payload, the voyage's per-employee override, or the employee's default captain) goes to that captain whenever it is idle, regardless of `AllowedDuties`; when it is busy, assignment falls back by capability tier. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md).
 
-This allows dedicating specific captains to specific roles (e.g., an Opus-backed captain for Architect work, Sonnet-backed captains for Worker tasks).
+Use it to dedicate captains to roles (for example an Opus-backed captain for Architect work, Sonnet-backed captains for Worker tasks).
 
 ### Full Scheduling Scenario
 
