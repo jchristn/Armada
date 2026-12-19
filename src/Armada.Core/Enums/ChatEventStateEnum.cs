@@ -31,6 +31,11 @@ namespace Armada.Core.Enums
         /// <summary>
         /// It was not allowed. Note says why.
         /// </summary>
-        Refused
+        Refused,
+
+        /// <summary>
+        /// The employee of the channel has not read it yet. It reads it at its next wake, and the event is Handled then.
+        /// </summary>
+        Heard
     }
 }

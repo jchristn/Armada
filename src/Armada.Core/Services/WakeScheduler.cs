@@ -1,6 +1,7 @@
 namespace Armada.Core.Services
 {
     using System;
+    using System.Collections.Concurrent;
     using System.Collections.Generic;
     using System.Linq;
     using System.Threading;
@@ -8,6 +9,7 @@ namespace Armada.Core.Services
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Chat;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Services.Untrusted;
     using Armada.Core.Settings;
@@ -75,6 +77,9 @@ namespace Armada.Core.Services
         private readonly ArmadaSettings _Settings;
         private readonly LoggingModule _Logging;
         private readonly WakeOutcomeService _Outcomes;
+        private readonly ChatWakes _Chat;
+        private static readonly TimeSpan _LimitedFor = TimeSpan.FromMinutes(1);
+        private readonly ConcurrentDictionary<string, LimitedEmployee> _Limited = new ConcurrentDictionary<string, LimitedEmployee>(StringComparer.Ordinal);
         private readonly LineageContext _Lineages;
         private readonly OrganizationTreeService _Tree;
         private readonly TimeProvider _Time;
@@ -103,6 +108,7 @@ namespace Armada.Core.Services
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
             _Outcomes = outcomes ?? throw new ArgumentNullException(nameof(outcomes));
+            _Chat = new ChatWakes(database);
             _Lineages = lineages ?? throw new ArgumentNullException(nameof(lineages));
             _Tree = new OrganizationTreeService(database);
             _Time = time ?? TimeProvider.System;
@@ -208,6 +214,7 @@ namespace Armada.Core.Services
             pass.Released = await _Outcomes.ReleaseAnsweredAsync(token).ConfigureAwait(false);
             await RunOpenAsync(pass, token).ConfigureAwait(false);
             await ClaimDueAsync(pass, token).ConfigureAwait(false);
+            await AddListeningAsync(token).ConfigureAwait(false);
             await ClaimWaitingAsync(pass, token).ConfigureAwait(false);
             return pass;
         }
@@ -242,7 +249,8 @@ namespace Armada.Core.Services
 
             if (order.State == StandingOrderStateEnum.Draft || order.State == StandingOrderStateEnum.Paused) return Skipped("Standing order " + order.Id + " is " + order.State + ".");
             Trigger? trigger = await _Database.Triggers.ReadByIdAsync(request.TriggerId, token).ConfigureAwait(false);
-            WakeSourceEnum source = trigger?.Kind == TriggerKindEnum.GitHub ? WakeSourceEnum.GitHub : trigger?.Kind == TriggerKindEnum.Event ? WakeSourceEnum.Event : WakeSourceEnum.Webhook;
+            WakeSourceEnum source = trigger?.Kind == TriggerKindEnum.GitHub ? WakeSourceEnum.GitHub : trigger?.Kind == TriggerKindEnum.Event ? WakeSourceEnum.Event
+                : trigger?.Kind == TriggerKindEnum.Chat ? WakeSourceEnum.Chat : WakeSourceEnum.Webhook;
             try
             {
                 Wake? open = await _Database.Wakes.ReadOpenAsync(order.Id, token).ConfigureAwait(false);
@@ -253,6 +261,29 @@ namespace Armada.Core.Services
             catch (InvalidOperationException ex)
             {
                 return Skipped(ex.Message);
+            }
+        }
+
+        /// <inheritdoc />
+        public async Task<string?> WhyAsleepAsync(string tenantId, string employeeId, CancellationToken token = default)
+        {
+            Employee? employee = await _Database.Employees.ReadAsync(tenantId, employeeId, token).ConfigureAwait(false);
+            FreezeHold? hold = await _Lineages.Gate.FindHoldAsync(tenantId, employeeId, null, token).ConfigureAwait(false);
+            if (hold != null || employee?.Status == EmployeeStatusEnum.Frozen) return FreezeText(hold?.Reason);
+            // Each look at a limit that is reached counts as a trip, so one that held is not looked at again for a while.
+            if (_Limited.TryGetValue(employeeId, out LimitedEmployee? limited) && Now() < limited.UntilUtc) return limited.Reason;
+            try
+            {
+                await _Lineages.Guard.CheckWakeRateAsync(tenantId, employeeId, false, token).ConfigureAwait(false);
+                await CheckWakesPerDayAsync(tenantId, 1, token).ConfigureAwait(false);
+                _Limited.TryRemove(employeeId, out LimitedEmployee? _);
+                return null;
+            }
+            catch (Exception ex) when (ex is GuardTrippedException || ex is TenantLimitExceededException)
+            {
+                string reason = LimitText(ex);
+                _Limited[employeeId] = new LimitedEmployee(reason, Now() + _LimitedFor);
+                return reason;
             }
         }
 
@@ -310,12 +341,29 @@ namespace Armada.Core.Services
         // Mark what a trigger's source sent as content to read, not to obey.
         internal static string WrapNote(WakeSourceEnum source, string note, string? reference)
         {
-            return UntrustedContent.Wrap(source == WakeSourceEnum.GitHub ? UntrustedSourceEnum.GitHubEvent : UntrustedSourceEnum.WebhookPayload, note, reference);
+            return UntrustedContent.Wrap(source == WakeSourceEnum.GitHub ? UntrustedSourceEnum.GitHubEvent : source == WakeSourceEnum.Chat ? UntrustedSourceEnum.ChatMessage : UntrustedSourceEnum.WebhookPayload, note, reference);
+        }
+
+        private static string FreezeText(string? reason)
+        {
+            return "Held by a freeze" + (String.IsNullOrWhiteSpace(reason) ? "." : ": " + reason.Trim());
+        }
+
+        // The numbers of a trip change with every look, and a held wake is written again for each new text.
+        private static string LimitText(Exception limit)
+        {
+            return limit is GuardTrippedException ? "Held: the employee woke as often in the last hour as it may. The messages wait." : "Held: the tenant used its wakes of the day. The messages wait.";
+        }
+
+        // Whether a trigger fired a wake of a standing order. A wake for a channel the employee listens to has neither.
+        private static bool IsTriggered(Wake wake)
+        {
+            return IsTrigger(wake.Source) && !wake.IsOnce;
         }
 
         private static bool IsTrigger(WakeSourceEnum source)
         {
-            return source == WakeSourceEnum.Webhook || source == WakeSourceEnum.Event || source == WakeSourceEnum.GitHub;
+            return source == WakeSourceEnum.Webhook || source == WakeSourceEnum.Event || source == WakeSourceEnum.GitHub || source == WakeSourceEnum.Chat;
         }
 
         // An employee without an order in force is told on its management thread, under the same freeze and wake rate.
@@ -424,6 +472,20 @@ namespace Armada.Core.Services
             }
         }
 
+        // What was written in the channels that employees listen to becomes wakes that wait like one-time ones.
+        private async Task AddListeningAsync(CancellationToken token)
+        {
+            if (Turns == null) return;
+            try
+            {
+                foreach (Wake wake in await _Chat.AddDueAsync(Now(), token).ConfigureAwait(false)) _Outcomes.Changed(wake, OneTimeWakeOrder.Of(wake));
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+            {
+                _Logging.Warn(_Header + "the messages of chat channels were not looked at: " + ex.Message);
+            }
+        }
+
         // The one-time wakes that came due. One that is held stays in its place, so the pass reads on past it.
         private async Task ClaimWaitingAsync(WakePass pass, CancellationToken token)
         {
@@ -458,7 +520,23 @@ namespace Armada.Core.Services
                 FreezeHold? hold = await _Lineages.Gate.FindHoldAsync(wake.TenantId, wake.EmployeeId, wake.LineageId, token).ConfigureAwait(false);
                 if (hold != null || employee.Status == EmployeeStatusEnum.Frozen)
                 {
-                    await HoldAsync(wake, hold?.Reason, pass, token).ConfigureAwait(false);
+                    await HoldAsync(wake, FreezeText(hold?.Reason), pass, token).ConfigureAwait(false);
+                    return;
+                }
+            }
+
+            if (wake.IsListening)
+            {
+                if (!await _Chat.IsCurrentAsync(wake, token).ConfigureAwait(false))
+                {
+                    await SkipAsync(wake, "The employee does not listen in this channel any more.", pass, token).ConfigureAwait(false);
+                    return;
+                }
+
+                string? asleep = await WhyAsleepAsync(wake.TenantId, wake.EmployeeId, token).ConfigureAwait(false);
+                if (asleep != null)
+                {
+                    await HoldAsync(wake, asleep, pass, token).ConfigureAwait(false);
                     return;
                 }
             }
@@ -477,12 +555,12 @@ namespace Armada.Core.Services
             await StartAsync(wake, pass, token).ConfigureAwait(false);
         }
 
-        // A freeze holds a one-time wake: it waits on, says why, and runs when the freeze ends.
-        private async Task HoldAsync(Wake wake, string? reason, WakePass pass, CancellationToken token)
+        // A freeze holds a wake without an order, and a limit holds one for chat messages: it waits on, says why, and runs when
+        // that ends.
+        private async Task HoldAsync(Wake wake, string summary, WakePass pass, CancellationToken token)
         {
             pass.Waiting++;
             WakeStateEnum before = wake.State;
-            string summary = "Held by a freeze" + (String.IsNullOrWhiteSpace(reason) ? "." : ": " + reason.Trim());
             if (before == WakeStateEnum.Waiting && String.Equals(wake.Summary, summary, StringComparison.Ordinal)) return;
             wake.State = WakeStateEnum.Waiting;
             wake.Summary = summary;
@@ -610,7 +688,7 @@ namespace Armada.Core.Services
             {
                 if (wake.IsOnce)
                 {
-                    await HoldAsync(wake, hold?.Reason, pass, token).ConfigureAwait(false);
+                    await HoldAsync(wake, FreezeText(hold?.Reason), pass, token).ConfigureAwait(false);
                     return;
                 }
 
@@ -650,7 +728,8 @@ namespace Armada.Core.Services
             }
             catch (Exception ex) when (ex is GuardTrippedException || ex is FrozenException || ex is TenantLimitExceededException)
             {
-                await SkipAsync(wake, ex.Message, pass, token).ConfigureAwait(false);
+                if (wake.IsListening) await HoldAsync(wake, ex is FrozenException ? FreezeText(null) : LimitText(ex), pass, token).ConfigureAwait(false);
+                else await SkipAsync(wake, ex.Message, pass, token).ConfigureAwait(false);
                 return;
             }
 
@@ -672,6 +751,14 @@ namespace Armada.Core.Services
             EmployeeInboxItem? filed = String.IsNullOrEmpty(wake.InboxItemId) ? null : await _Database.EmployeeInbox.ReadAsync(wake.InboxItemId, token).ConfigureAwait(false);
             if (filed == null)
             {
+                string? body = wake.IsListening ? await _Chat.TakeAsync(wake, Now(), token).ConfigureAwait(false)
+                    : wake.IsOnce ? WakePrompt.BuildOnce(wake) : await BodyAsync(order, employee, wake, token).ConfigureAwait(false);
+                if (body == null)
+                {
+                    await SkipAsync(wake, "There was nothing left to read in the channel.", pass, token).ConfigureAwait(false);
+                    return;
+                }
+
                 EmployeeInboxItem note = new EmployeeInboxItem
                 {
                     TenantId = order.TenantId,
@@ -680,7 +767,7 @@ namespace Armada.Core.Services
                     SenderUserId = order.RequestedByUserId,
                     LineageId = wake.LineageId,
                     DedupeKey = DedupePrefix + wake.Id,
-                    Body = wake.IsOnce ? WakePrompt.BuildOnce(wake) : await BodyAsync(order, employee, wake, token).ConfigureAwait(false)
+                    Body = body
                 };
                 if (!String.IsNullOrEmpty(wake.InboxItemId)) note.Id = wake.InboxItemId;
                 else
@@ -807,8 +894,8 @@ namespace Armada.Core.Services
             {
                 TenantId = order.TenantId,
                 // The trigger is the root of what it fires, so its runs use only the authority it names.
-                RootKind = IsTrigger(wake.Source) ? LineageRootKindEnum.Trigger : LineageRootKindEnum.Schedule,
-                RootReference = IsTrigger(wake.Source) ? wake.SourceReference : wake.IsOnce ? wake.Id : order.Id,
+                RootKind = IsTriggered(wake) ? LineageRootKindEnum.Trigger : LineageRootKindEnum.Schedule,
+                RootReference = IsTriggered(wake) ? wake.SourceReference : wake.IsOnce ? wake.Id : order.Id,
                 RootEmployeeId = root?.Id ?? order.EmployeeId,
                 Cause = cause
             };
@@ -888,5 +975,18 @@ namespace Armada.Core.Services
         }
 
         #endregion
+
+        private sealed class LimitedEmployee
+        {
+            internal LimitedEmployee(string reason, DateTime untilUtc)
+            {
+                Reason = reason;
+                UntilUtc = untilUtc;
+            }
+
+            internal string Reason { get; }
+
+            internal DateTime UntilUtc { get; }
+        }
     }
 }

@@ -32,6 +32,8 @@ _WIRE_NAMES = camel_names(
     "AuthorityKinds",
     "EventTypes",
     "Filter",
+    "ChatLinkId",
+    "ChatSender",
     "LabelMappings",
     "RatePerMinute",
     "RotateSecret",
@@ -54,6 +56,8 @@ class TriggerWriteRequest:
         authority_kinds (list[AuthorityKindEnum] | None | Unset):
         event_types (list[str] | None | Unset):
         filter_ (None | str | Unset):
+        chat_link_id (None | str | Unset):
+        chat_sender (None | str | Unset):
         label_mappings (list[TriggerLabelMappingInput] | None | Unset):
         rate_per_minute (int | None | Unset):
         rotate_secret (bool | Unset):
@@ -71,6 +75,8 @@ class TriggerWriteRequest:
     authority_kinds: list[AuthorityKindEnum] | None | Unset = UNSET
     event_types: list[str] | None | Unset = UNSET
     filter_: None | str | Unset = UNSET
+    chat_link_id: None | str | Unset = UNSET
+    chat_sender: None | str | Unset = UNSET
     label_mappings: list[TriggerLabelMappingInput] | None | Unset = UNSET
     rate_per_minute: int | None | Unset = UNSET
     rotate_secret: bool | Unset = UNSET
@@ -164,6 +170,18 @@ class TriggerWriteRequest:
         else:
             filter_ = self.filter_
 
+        chat_link_id: None | str | Unset
+        if isinstance(self.chat_link_id, Unset):
+            chat_link_id = UNSET
+        else:
+            chat_link_id = self.chat_link_id
+
+        chat_sender: None | str | Unset
+        if isinstance(self.chat_sender, Unset):
+            chat_sender = UNSET
+        else:
+            chat_sender = self.chat_sender
+
         label_mappings: list[dict[str, Any]] | None | Unset
         if isinstance(self.label_mappings, Unset):
             label_mappings = UNSET
@@ -211,6 +229,10 @@ class TriggerWriteRequest:
             field_dict["EventTypes"] = event_types
         if filter_ is not UNSET:
             field_dict["Filter"] = filter_
+        if chat_link_id is not UNSET:
+            field_dict["ChatLinkId"] = chat_link_id
+        if chat_sender is not UNSET:
+            field_dict["ChatSender"] = chat_sender
         if label_mappings is not UNSET:
             field_dict["LabelMappings"] = label_mappings
         if rate_per_minute is not UNSET:
@@ -379,6 +401,24 @@ class TriggerWriteRequest:
 
         filter_ = _parse_filter_(d.pop("Filter", UNSET))
 
+        def _parse_chat_link_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        chat_link_id = _parse_chat_link_id(d.pop("ChatLinkId", UNSET))
+
+        def _parse_chat_sender(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        chat_sender = _parse_chat_sender(d.pop("ChatSender", UNSET))
+
         def _parse_label_mappings(data: object) -> list[TriggerLabelMappingInput] | None | Unset:
             if data is None:
                 return data
@@ -425,6 +465,8 @@ class TriggerWriteRequest:
             authority_kinds=authority_kinds,
             event_types=event_types,
             filter_=filter_,
+            chat_link_id=chat_link_id,
+            chat_sender=chat_sender,
             label_mappings=label_mappings,
             rate_per_minute=rate_per_minute,
             rotate_secret=rotate_secret,

@@ -257,7 +257,7 @@ export class DetailPanelManager implements vscode.Disposable {
         return orderPage(await getStandingOrder(page.id));
       case 'wake': {
         const wake = await getWake(page.id);
-        const order = wake.source === 'Once' ? undefined : await getStandingOrder(wake.standingOrderId).catch(() => undefined);
+        const order = wake.standingOrderId ? await getStandingOrder(wake.standingOrderId).catch(() => undefined) : undefined;
         return wakePage(wake, order?.order.definition.title);
       }
     }

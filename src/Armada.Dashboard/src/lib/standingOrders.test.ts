@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { StandingOrder, StandingOrderDefinition, Trigger, TriggerTestResult, Wake } from 'armada-ai-client/types/models';
 import { translateTemplate } from '../i18n/runtime';
 import { healthReasonText, metricLabel, reportHref, sourceLink } from './reports';
-import { idleOrdersText, intervalPoints, intervalText, nextWakeReason, nextWakeText, oneTimeWakeAsker, oneTimeWakeBody, oneTimeWakeError, oneTimeWakeNote, orderChanges, readCron, scheduleText, standingOrderBody, standingOrderForm, standingOrderFormError, triggersOf, wakeCauseText, wakeMoment, wasCancelled, writeCron } from './standingOrders';
-import { isPrivateAddress, samplePayload, startedHref, testResultText, triggerBody, triggerForm, triggerFormError, webhookUrl } from './triggers';
+import { idleOrdersText, intervalPoints, intervalText, isListeningWake, nextWakeReason, nextWakeText, oneTimeWakeAsker, oneTimeWakeBody, oneTimeWakeError, oneTimeWakeNote, orderChanges, orderlessWakeTitle, readCron, scheduleText, standingOrderBody, standingOrderForm, standingOrderFormError, triggersOf, wakeCauseText, wakeMoment, wasCancelled, writeCron } from './standingOrders';
+import { isPrivateAddress, samplePayload, startedHref, targetKinds, testResultText, triggerBody, triggerForm, triggerFormError, webhookUrl } from './triggers';
 import { rootHref } from './lineages';
 import { executiveForm, executiveReadyText } from './executives';
 
@@ -94,6 +94,18 @@ describe('triggers', () => {
     expect(triggerBody({ ...form, standingOrderId: 'sor_1', githubEvents: ['issues'] }, null)).toMatchObject({ kind: 'GitHub', standingOrderId: 'sor_1', eventTypes: ['issues'], authorityKinds: [] });
   });
 
+  it('a Chat trigger needs its channel, sends its words and sender, and starts no pipeline', () => {
+    const form = { ...triggerForm(null), name: 'Outages', kind: 'Chat' as const, targetKind: 'Employee' as const, employeeId: 'emp_1' };
+    expect(triggerFormError(form)).toBe('Choose the channel.');
+    expect(triggerFormError({ ...form, chatLinkId: 'chl_1' })).toBeNull();
+    expect(targetKinds('Chat')).not.toContain('Pipeline');
+    expect(targetKinds('Chat')).not.toContain('IntakeRule');
+    expect(targetKinds('GitHub')).toContain('IntakeRule');
+    expect(triggerBody({ ...form, chatLinkId: 'chl_1', chatSender: 'usr_1', filter: ' outage ' }, null)).toMatchObject({ kind: 'Chat', chatLinkId: 'chl_1', chatSender: 'usr_1', filter: 'outage', eventTypes: [], employee: 'emp_1' });
+    expect(triggerBody({ ...triggerForm(null), name: 'Issues', standingOrderId: 'sor_1' }, null)).not.toHaveProperty('chatLinkId');
+    expect(samplePayload({ kind: 'Chat', eventTypes: [] }).payload).toBe('Sample message');
+  });
+
   it('builds the address, a sample that names its event, and the place of what was started', () => {
     expect(webhookUrl('https://admiral.example/', { webhookPath: '/api/v1/triggers/trg_1/webhook' })).toBe('https://admiral.example/api/v1/triggers/trg_1/webhook');
     expect(webhookUrl('https://admiral.example', { webhookPath: null })).toBeNull();
@@ -137,7 +149,7 @@ describe('reports', () => {
 });
 
 describe('one-time wakes', () => {
-  const next = { employeeId: 'emp_1', dueUtc: null, source: null, standingOrderId: null, title: null, wakeId: null, frozen: false, triggers: 0, drafts: 0, paused: 0 };
+  const next = { employeeId: 'emp_1', dueUtc: null, source: null, standingOrderId: null, title: null, wakeId: null, frozen: false, triggers: 0, channels: 0, drafts: 0, paused: 0 };
   const when = () => 'in 2 hours';
 
   it('says when an employee wakes next and why, or that nothing wakes it', () => {
@@ -146,6 +158,13 @@ describe('one-time wakes', () => {
     expect(nextWakeText(t, { ...next, dueUtc: 'x', source: 'Schedule', title: 'Watch main' }, when)).toBe('Wakes in 2 hours, for Watch main');
     expect(nextWakeText(t, { ...next, dueUtc: 'x', source: 'Once' }, when)).toBe('Wakes in 2 hours, for a one-time wake');
     expect(nextWakeText(t, { ...next, dueUtc: 'x', source: 'Once', frozen: true }, when)).toBe('A freeze holds it, so nothing wakes it.');
+    expect(nextWakeText(t, { ...next, channels: 1 }, when)).toBe('It wakes when somebody writes in a channel it listens to.');
+    expect(nextWakeText(t, { ...next, channels: 2, triggers: 1 }, when)).toBe('It wakes when a trigger fires or somebody writes in a channel it listens to.');
+    expect(nextWakeText(t, { ...next, dueUtc: 'x', source: 'Chat' }, when)).toBe('Wakes in 2 hours, for messages in a chat channel');
+    expect(isListeningWake({ source: 'Chat', standingOrderId: '' })).toBe(true);
+    expect(isListeningWake({ source: 'Chat', standingOrderId: 'sor_1' })).toBe(false);
+    expect(orderlessWakeTitle({ source: 'Once', standingOrderId: '' })).toBe('One-time wake');
+    expect(orderlessWakeTitle({ source: 'Schedule', standingOrderId: 'sor_1' })).toBeNull();
     expect(idleOrdersText(t, next)).toBeNull();
     expect(idleOrdersText(t, { drafts: 1, paused: 2 })).toBe('1 standing order is a draft and has not started. 2 standing orders are paused.');
   });

@@ -23,7 +23,7 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// Kind.
         /// </summary>
-        [Description("Webhook, Event or GitHub")]
+        [Description("Webhook, Event, GitHub or Chat")]
         [CommandOption("--kind <KIND>")]
         public TriggerKindEnum? Kind { get; set; }
 
@@ -86,9 +86,23 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// Filter.
         /// </summary>
-        [Description("Event: only this vessel id. GitHub: only this repository (owner/name)")]
+        [Description("Event: only this vessel id. GitHub: only this repository (owner/name). Chat: only messages with one of these words, comma-separated")]
         [CommandOption("--filter <FILTER>")]
         public string? Filter { get; set; }
+
+        /// <summary>
+        /// Channel.
+        /// </summary>
+        [Description("Chat: the linked channel (chl_ id or its name); see armada chat link list")]
+        [CommandOption("--channel <CHANNEL>")]
+        public string? Channel { get; set; }
+
+        /// <summary>
+        /// Sender.
+        /// </summary>
+        [Description("Chat: only messages of this person (usr_ id) or of this account at the chat service")]
+        [CommandOption("--sender <SENDER>")]
+        public string? Sender { get; set; }
 
         /// <summary>
         /// Label mappings.
@@ -114,7 +128,7 @@ namespace Armada.Helm.Commands
             return new TriggerWriteRequest
             {
                 Name = TriggerName, Kind = Kind, TargetKind = Target, Employee = Employee, StandingOrderId = StandingOrder, Pipeline = Pipeline,
-                VesselId = Vessel, IntakeAction = Intake, Filter = Filter, RatePerMinute = Rate,
+                VesselId = Vessel, IntakeAction = Intake, Filter = Filter, ChatLinkId = Channel, ChatSender = Sender, RatePerMinute = Rate,
                 AuthorityKinds = Authority == null ? null : Split(Authority).Select(k => Parse<AuthorityKindEnum>(k, "authority kind")).ToList(),
                 EventTypes = Events == null ? null : Split(Events),
                 LabelMappings = Labels == null ? null : Split(Labels).Select(Mapping).ToList()

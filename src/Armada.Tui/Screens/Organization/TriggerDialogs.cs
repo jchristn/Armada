@@ -5,6 +5,7 @@ namespace Armada.Tui.Screens.Organization
     using System.Globalization;
     using System.Linq;
     using System.Text;
+    using Armada.Client;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Triggers;
@@ -73,6 +74,10 @@ namespace Armada.Tui.Screens.Organization
             InputField events = fields.Line("Which Armada events?", now.Kind == TriggerKindEnum.Event ? String.Join(", ", now.EventTypes) : "", "Such as mission.failed or pool.*, with commas between them.");
             InputField repository = fields.Line("Only this repository (optional)", now.Kind == TriggerKindEnum.GitHub ? now.Filter : "", null, "owner/name");
             SelectField<string> about = fields.Choose("Only about this vessel", now.Kind == TriggerKindEnum.Event ? now.Filter : "", new[] { fields.Option("", "Any vessel") }.Concat(Vessels(choices)));
+            SelectField<string> channel = fields.Choose("Which channel?", now.ChatLinkId, choices.Channels.Select(l => new SelectOption<string>(l.Id, ChatSetup.ChatWords.Channel(_Context.Loc, l.ChannelId, l.ChannelName), choices.Employees.Find(e => e.Id == l.EmployeeId)?.Name ?? "")),
+                choices.Channels.Count == 0 ? "No channel is linked to talk to an executive. Link one first." : null);
+            SelectField<string> sender = fields.Choose("Only from this person (optional)", now.ChatSender ?? "", Senders(now.ChatSender, Array.Empty<UserMaster>()));
+            InputField words = fields.Line("Only with one of these words (optional)", now.Kind == TriggerKindEnum.Chat ? now.Filter : "", "With commas between them, such as: outage, server down");
             SelectField<string> target = fields.Choose("What should it do?", now.TargetKind.ToString(), fields.Options<TriggerTargetKindEnum>(TriggerText.Target));
             SelectField<string> intake = fields.Choose("With each delivery", (now.IntakeAction ?? TriggerIntakeActionEnum.CreateObjective).ToString(), fields.Options<TriggerIntakeActionEnum>(TriggerText.Intake));
             SelectField<string> order = fields.Choose("Standing order", now.StandingOrderId, choices.Orders.Select(o => new SelectOption<string>(o.Id, o.Definition.Title, o.EmployeeName ?? "")));
@@ -93,6 +98,9 @@ namespace Armada.Tui.Screens.Organization
                 repository.Visible = Kind() == TriggerKindEnum.GitHub;
                 events.Visible = Kind() == TriggerKindEnum.Event;
                 about.Visible = Kind() == TriggerKindEnum.Event;
+                channel.Visible = Kind() == TriggerKindEnum.Chat;
+                sender.Visible = Kind() == TriggerKindEnum.Chat;
+                words.Visible = Kind() == TriggerKindEnum.Chat;
                 intake.Visible = Target() == TriggerTargetKindEnum.IntakeRule;
                 order.Visible = Target() == TriggerTargetKindEnum.StandingOrder;
                 employee.Visible = Target() != TriggerTargetKindEnum.StandingOrder;
@@ -112,6 +120,8 @@ namespace Armada.Tui.Screens.Organization
                 if (String.IsNullOrWhiteSpace(name.Value)) return "Enter a name.";
                 List<string> types = Kind() == TriggerKindEnum.GitHub ? deliveries.Values.ToList() : Kind() == TriggerKindEnum.Event ? EntityUi.SplitLines(events.Value) : new List<string>();
                 if (Kind() == TriggerKindEnum.Event && types.Count == 0) return "Name at least one Armada event, such as mission.failed.";
+                if (Kind() == TriggerKindEnum.Chat && String.IsNullOrEmpty(channel.Value)) return choices.Channels.Count == 0 ? "No channel is linked to talk to an executive. Link one first." : "Choose the channel.";
+                if (Kind() == TriggerKindEnum.Chat && Target() == TriggerTargetKindEnum.Pipeline) return "A message dispatches no pipeline by itself. Wake an employee, who decides what to do.";
                 StandingOrder? wakes = Target() == TriggerTargetKindEnum.StandingOrder ? choices.Orders.Find(o => o.Id == order.Value) : null;
                 if (Target() == TriggerTargetKindEnum.StandingOrder && wakes == null) return "Choose the standing order it wakes.";
                 if (wakes == null && String.IsNullOrEmpty(employee.Value)) return "Choose an employee.";
@@ -134,7 +144,9 @@ namespace Armada.Tui.Screens.Organization
                     IntakeAction = intake.Visible ? takes : null,
                     AuthorityKinds = may.Values.Select(Enum.Parse<AuthorityKindEnum>).ToList(),
                     EventTypes = types,
-                    Filter = Kind() == TriggerKindEnum.GitHub ? repository.Value.Trim() : Kind() == TriggerKindEnum.Event ? about.Value ?? "" : null,
+                    Filter = Kind() == TriggerKindEnum.GitHub ? repository.Value.Trim() : Kind() == TriggerKindEnum.Event ? about.Value ?? "" : Kind() == TriggerKindEnum.Chat ? words.Value.Trim() : null,
+                    ChatLinkId = channel.Visible ? channel.Value : null,
+                    ChatSender = sender.Visible ? sender.Value ?? "" : null,
                     LabelMappings = mappings,
                     RatePerMinute = perMinute
                 };
@@ -144,6 +156,13 @@ namespace Armada.Tui.Screens.Organization
             {
                 if (!(result is bool ok) || !ok) return;
                 _Context.Confirm(trigger == null ? "Create this trigger?" : "Change this trigger?", Summary(Kind(), request, choices), () => Save(trigger, request, saved), trigger == null ? "Create" : "Change|verb");
+            });
+            ScreenOps.Quiet(_Context, () => ArmadaPaging.ReadWholeAsync(new PagedQuery(), _Context.Client.Users.ListAsync), page =>
+            {
+                if (page == null) return;
+                string? chosen = sender.Value;
+                sender.Options = Senders(now.ChatSender, page.Objects);
+                sender.SetValue(chosen ?? "");
             });
             return modal;
         }
@@ -291,6 +310,15 @@ namespace Armada.Tui.Screens.Organization
             return choices.Vessels.Select(v => new SelectOption<string>(v.Id, v.Name));
         }
 
+        // The stored one stays a choice, because it can be an account at the chat service that no person here has.
+        private List<SelectOption<string>> Senders(string? stored, IEnumerable<UserMaster> people)
+        {
+            List<SelectOption<string>> senders = new List<SelectOption<string>> { new SelectOption<string>("", T("Everybody whom the link allows")) };
+            senders.AddRange(people.OrderBy(u => u.Email, StringComparer.OrdinalIgnoreCase).Select(u => new SelectOption<string>(u.Id, u.Email)));
+            if (!String.IsNullOrEmpty(stored) && !senders.Exists(s => s.Value == stored)) senders.Add(new SelectOption<string>(stored, _Context.Names.Person(stored) ?? stored));
+            return senders;
+        }
+
         private string? Address(Trigger trigger)
         {
             return String.IsNullOrEmpty(trigger.WebhookPath) ? null : _Context.Client.BaseUrl.TrimEnd('/') + trigger.WebhookPath;
@@ -299,7 +327,7 @@ namespace Armada.Tui.Screens.Organization
         private string Summary(TriggerKindEnum kind, TriggerWriteRequest request, WorkChoices choices)
         {
             StringBuilder text = new StringBuilder();
-            string what = request.EventTypes!.Count > 0 ? String.Join(", ", request.EventTypes) : kind == TriggerKindEnum.GitHub ? T("All of them") : T("Every signed message");
+            string what = request.EventTypes!.Count > 0 ? String.Join(", ", request.EventTypes) : kind == TriggerKindEnum.GitHub ? T("All of them") : kind == TriggerKindEnum.Chat ? Channel(request, choices) : T("Every signed message");
             string? where = kind == TriggerKindEnum.Event ? choices.Vessels.Find(v => v.Id == request.Filter)?.Name : request.Filter;
             Line(text, "When", T(TriggerText.Kind(kind)) + ": " + what + (String.IsNullOrEmpty(where) ? "" : " (" + where + ")"));
             string does = T(TriggerText.Target(request.TargetKind!.Value));
@@ -311,6 +339,13 @@ namespace Armada.Tui.Screens.Organization
             Line(text, "May do without asking", TriggerText.May(_Context.Loc, request.AuthorityKinds!));
             Line(text, "Deliveries a minute", request.RatePerMinute!.Value.ToString(CultureInfo.InvariantCulture));
             return text.ToString().TrimEnd();
+        }
+
+        private string Channel(TriggerWriteRequest request, WorkChoices choices)
+        {
+            ChatLink? link = choices.Channels.Find(l => l.Id == request.ChatLinkId);
+            string name = link == null ? request.ChatLinkId ?? "" : ChatSetup.ChatWords.Channel(_Context.Loc, link.ChannelId, link.ChannelName);
+            return String.IsNullOrEmpty(request.ChatSender) ? name : name + ", " + (_Context.Names.Person(request.ChatSender) ?? request.ChatSender);
         }
 
         private void Save(Trigger? trigger, TriggerWriteRequest request, Action<Trigger>? saved)
