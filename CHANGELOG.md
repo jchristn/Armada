@@ -227,6 +227,21 @@ All notable changes to Armada are documented in this file.
 - **Outward posts** to issues, pull requests and discussions, with rates, redaction and a footer that names the agent.
 - The dashboard, TUI, mobile app and VS Code show the vault, registries and releases, and a person approves a version on any
   of them: behind biometrics on a phone, by typing the version in the TUI. Secrets are never entered or shown on a phone.
+- **Findings with a life of their own.** A reviewer's finding is a record: the employee it is addressed to fixes it, rejects
+  it with a reason or defers it, and the reviewer verifies. A finding that is argued over becomes a dispute, which the common
+  manager of both employees or a person decides once. A finding can also be raised against a plan or a specification. See
+  `docs/FEEDBACK.md`.
+- **Consults and messages.** An employee can ask another a question, answered in a read-only turn, and employees and people
+  can leave each other messages. An urgent message wakes its recipient. See `docs/CONSULTS_AND_MESSAGES.md`.
+- **Escalations.** A question an employee cannot settle goes to its manager and, when nobody can answer, to Needs You with its
+  options and a recommendation.
+- **Limits that stop runaway work.** Hops, review rounds, fan-out, consults, messages, wakes and repeated work each have a
+  limit. Reaching one records why, freezes or stops what its row names, and asks a person where needed. See `docs/GUARDS.md`.
+- **Budgets**, none by default, and a retrospective with lessons when work closes.
+- **Reviewer battery.** Changes with known defects measure how many a reviewer catches and how often it is wrong. A minimum
+  rate per tier can be set by a person and is unset by default.
+- The dashboard and TUI have a Feedback tab. Every client answers questions, disputes and limit stops in Needs You, and VS Code
+  shows findings as problems on their line.
 - Changing a vessel saves its default pipeline, which 1.8.0 did not.
 - The Harbor app lists wakes, counts what waits for you and notifies. The Proxy relays signed webhooks (`webhookRelay`,
   `webhooksPerMinute`). Plans of the onboarding service carry limits for standing orders, wakes, triggers and the vault.
