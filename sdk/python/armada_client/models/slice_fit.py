@@ -30,6 +30,7 @@ _WIRE_NAMES = camel_names(
     "Result",
     "Reasons",
     "CandidateCaptainIds",
+    "CandidateCaptainCount",
     "Title",
     "EmployeeId",
     "EmployeeName",
@@ -52,6 +53,7 @@ class SliceFit:
         result (SliceFitResultEnum):
         reasons (list[str]):
         candidate_captain_ids (list[str]):
+        candidate_captain_count (int):
         title (None | str | Unset):
         employee_id (None | str | Unset):
         employee_name (None | str | Unset):
@@ -69,6 +71,7 @@ class SliceFit:
     result: SliceFitResultEnum
     reasons: list[str]
     candidate_captain_ids: list[str]
+    candidate_captain_count: int
     title: None | str | Unset = UNSET
     employee_id: None | str | Unset = UNSET
     employee_name: None | str | Unset = UNSET
@@ -97,6 +100,8 @@ class SliceFit:
         reasons = self.reasons
 
         candidate_captain_ids = self.candidate_captain_ids
+
+        candidate_captain_count = self.candidate_captain_count
 
         title: None | str | Unset
         if isinstance(self.title, Unset):
@@ -158,6 +163,7 @@ class SliceFit:
                 "Result": result,
                 "Reasons": reasons,
                 "CandidateCaptainIds": candidate_captain_ids,
+                "CandidateCaptainCount": candidate_captain_count,
             }
         )
         if title is not UNSET:
@@ -199,6 +205,8 @@ class SliceFit:
         reasons = cast(list[str], d.pop("Reasons"))
 
         candidate_captain_ids = cast(list[str], d.pop("CandidateCaptainIds"))
+
+        candidate_captain_count = d.pop("CandidateCaptainCount")
 
         def _parse_title(data: object) -> None | str | Unset:
             if data is None:
@@ -296,6 +304,7 @@ class SliceFit:
             result=result,
             reasons=reasons,
             candidate_captain_ids=candidate_captain_ids,
+            candidate_captain_count=candidate_captain_count,
             title=title,
             employee_id=employee_id,
             employee_name=employee_name,

@@ -22552,7 +22552,7 @@
           "required": false
         },
         {
-          "name": "maxResults",
+          "name": "limit",
           "type": "integer",
           "required": false
         },

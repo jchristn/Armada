@@ -1065,7 +1065,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `stop_harbor_job` | TenantAdmin | `harborId*: string`, `idempotencyKey: string`, `jobId*: string` | experimental |
 | `stop_server` | AdminOnly |  |  |
 | `stop_trial` | Authenticated | `reason: string`, `trialId*: string` |  |
-| `suggest_pipeline` | Authenticated | `description: string`, `maxResults: integer`, `title: string` |  |
+| `suggest_pipeline` | Authenticated | `description: string`, `limit: integer`, `title: string` |  |
 | `summarize_conversation` | Authenticated | `conversationId*: string`, `idempotencyKey: string` |  |
 | `token_usage_summary` | Authenticated | `bucketMinutes: number`, `captainId: string`, `fromUtc: string`, `harborId: string`, `model: string`, `modelLimit: integer`, `runtime: string`, `sinceHours: integer`, `source: string`, `sourceId: string`, `toUtc: string`, `vesselId: string` |  |
 | `transition_mission_status` | TenantAdmin | `missionId*: string`, `status*: string` |  |
