@@ -56,8 +56,7 @@ namespace Test.Shared.Infrastructure
             { "OpenTerminal", "name of the host passed to the terminal launcher" },
             { "ReportActivity", "the Activity log, a log kept in English" },
             { "Warn", "a log line, kept in English" },
-            { "new ColumnDefinitions", "grid column sizes" },
-            { "{StorageLocation", "storage category names the Admiral reads" }
+            { "new ColumnDefinitions", "grid column sizes" }
         };
 
         #endregion
