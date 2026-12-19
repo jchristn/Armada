@@ -999,6 +999,15 @@ namespace Armada.Core.Settings
         public string? GitHubToken { get; set; } = null;
 
         /// <summary>
+        /// Releases: how registries are asked, how long a push is given to appear and how often it may be tried (AG-8.9 to AG-8.15).
+        /// </summary>
+        public PublishingSettings Publishing
+        {
+            get => _Publishing;
+            set => _Publishing = value ?? new PublishingSettings();
+        }
+
+        /// <summary>
         /// New repositories: the template directory and where repositories are created (AG-6.16).
         /// </summary>
         public ScaffoldSettings Scaffolding
@@ -1516,6 +1525,7 @@ namespace Armada.Core.Settings
 
         private string _DataDirectory = Constants.DefaultDataDirectory;
         private ScaffoldSettings _Scaffolding = new ScaffoldSettings();
+        private PublishingSettings _Publishing = new PublishingSettings();
 
         private string _DatabasePath = Path.Combine(
             Constants.DefaultDataDirectory,
