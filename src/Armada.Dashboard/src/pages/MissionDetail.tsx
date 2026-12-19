@@ -48,6 +48,7 @@ import CaptainSelectionCard from '../components/missions/CaptainSelectionCard';
 import AssignmentBlockerCard from '../components/missions/AssignmentBlockerCard';
 import MissionWaitsCard from '../components/missions/MissionWaitsCard';
 import MissionAttemptsCard from '../components/missions/MissionAttemptsCard';
+import FindingsCard from '../components/feedback/FindingsCard';
 import MissionSubmissionsCard from '../components/missions/MissionSubmissionsCard';
 import MissionHierarchyCard from '../components/missions/MissionHierarchyCard';
 import VerificationStatusCard from '../components/missions/VerificationStatusCard';
@@ -530,6 +531,7 @@ export default function MissionDetail() {
       <MissionWaitsCard missionId={mission.id} revision={mission.lastUpdateUtc} readyUtc={mission.readyUtc} assignedUtc={mission.assignedUtc} />
       <MissionAttemptsCard missionId={mission.id} revision={mission.lastUpdateUtc} />
       <MissionSubmissionsCard missionId={mission.id} revision={mission.lastUpdateUtc} />
+      <FindingsCard of={{ missionId: mission.id }} />
       <MissionHierarchyCard mission={mission} />
 
       {showManualMerge && mission.vesselId && (

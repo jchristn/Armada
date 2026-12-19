@@ -320,7 +320,7 @@ namespace Armada.Core.Services
                 items.Add(new InboxItem
                 {
                     Kind = InboxItemKinds.BudgetWarning, Severity = InboxSeverityEnum.Info, EntityName = name, EntityType = "budget", EntityId = budget.Id,
-                    Href = employee ? "/employees/" + Uri.EscapeDataString(budget.ScopeId!) : budget.Scope == BudgetScopeEnum.Lineage ? "/lineages/" + Uri.EscapeDataString(budget.ScopeId!) : "/usage"
+                    Href = employee ? "/employees/" + Uri.EscapeDataString(budget.ScopeId!) : budget.Scope == BudgetScopeEnum.Lineage ? "/lineages/" + Uri.EscapeDataString(budget.ScopeId!) : "/server?tab=guards&view=budgets"
                 }.Say(new ServerMessage(ServerMessages.InboxBudgetWarning, "scope", name), new ServerMessage(detail, "limit", budget.Limit.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))));
             }
 

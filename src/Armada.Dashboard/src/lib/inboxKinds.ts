@@ -56,13 +56,17 @@ export function splitInbox(items: InboxItem[]): { approvals: InboxItem[]; interv
   };
 }
 
+export function isNotice(item: Pick<InboxItem, 'kind' | 'tier'>): boolean {
+  return item.tier === 'Notice' || NOTICE_KINDS.has(item.kind);
+}
+
 /** The same in three tiers: what waits for a decision, what went wrong, and what is only good to know. */
 export function splitInboxTiers(items: InboxItem[]): { decisions: InboxItem[]; problems: InboxItem[]; notices: InboxItem[] } {
   const { approvals, interventions } = splitInbox(items);
   return {
     decisions: approvals,
-    problems: interventions.filter((i) => !NOTICE_KINDS.has(i.kind)),
-    notices: interventions.filter((i) => NOTICE_KINDS.has(i.kind)),
+    problems: interventions.filter((i) => !isNotice(i)),
+    notices: interventions.filter(isNotice),
   };
 }
 

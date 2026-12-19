@@ -21,6 +21,7 @@ import VoyageBlockerBanner from '../components/voyages/VoyageBlockerBanner';
 import VoyageBlockerChip from '../components/voyages/VoyageBlockerChip';
 import { blockersByMission } from '../lib/voyageBlockers';
 import BlackBoxPanel from '../components/blackbox/BlackBoxPanel';
+import FindingsCard from '../components/feedback/FindingsCard';
 import VoyageMissionTree from '../components/missions/VoyageMissionTree';
 import VoyageAssignmentsCard from '../components/missions/VoyageAssignmentsCard';
 import VoyageCascadeGraph from '../components/blackbox/VoyageCascadeGraph';
@@ -432,6 +433,8 @@ export default function VoyageDetail() {
         voyageId={voyage.id}
         missionLimit={detail?.vesselId ? vessels.find(v => v.id === detail.vesselId)?.maxParallelMissionsPerVoyage : undefined}
       />
+
+      <FindingsCard of={{ voyageId: voyage.id }} />
 
       {/* Missions table */}
       <h3 style={{ marginBottom: 12 }}>{t('Missions')}</h3>

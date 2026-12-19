@@ -33,6 +33,10 @@ const ProjectProfileDetail = lazy(() => import('./pages/ProjectProfileDetail'));
 const SkillDetail = lazy(() => import('./pages/SkillDetail'));
 const Executives = lazy(() => import('./pages/Executives'));
 const LineageDetail = lazy(() => import('./pages/LineageDetail'));
+const FindingDetail = lazy(() => import('./pages/FindingDetail'));
+const EscalationDetail = lazy(() => import('./pages/EscalationDetail'));
+const ConsultDetail = lazy(() => import('./pages/ConsultDetail'));
+const MessageThreadDetail = lazy(() => import('./pages/MessageThreadDetail'));
 const AgentTaskDetail = lazy(() => import('./pages/AgentTaskDetail'));
 const PeerDetail = lazy(() => import('./pages/PeerDetail'));
 const Inbox = lazy(() => import('./pages/Inbox'));
@@ -118,6 +122,10 @@ export default function AppRoutes({ layout }: { layout: ReactNode }) {
         <Route path="events/:id" element={<EventDetail />} />
 
         <Route path="lineages/:id" element={<LineageDetail />} />
+        <Route path="findings/:id" element={<FindingDetail />} />
+        <Route path="escalations/:id" element={<EscalationDetail />} />
+        <Route path="consults/:id" element={<ConsultDetail />} />
+        <Route path="message-threads/:id" element={<MessageThreadDetail />} />
         <Route path="agent-tasks/:id" element={<AgentTaskDetail />} />
         <Route path="peers/:id" element={<PeerDetail />} />
 
