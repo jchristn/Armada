@@ -18,7 +18,8 @@ namespace Armada.Onboarding.Services
         #region Public-Members
 
         /// <summary>
-        /// Provisioning attempts before a sign-up is left for staff.
+        /// Provisioning attempts before a sign-up is left for staff. Attempts that an unavailable Admiral ended are not
+        /// counted for 7 days.
         /// </summary>
         public const int MaxAttempts = 10;
 
@@ -30,6 +31,7 @@ namespace Armada.Onboarding.Services
         private readonly OnboardingContext _Context;
         private readonly PlanService _Plans;
         private readonly SignupCodeService _Codes;
+        private static readonly TimeSpan _OutageLimit = TimeSpan.FromDays(7);
         private static readonly TimeSpan _StaleClaim = TimeSpan.FromMinutes(5);
 
         #endregion
@@ -172,6 +174,9 @@ namespace Armada.Onboarding.Services
             }
             catch (Exception e) when (e is AdmiralGatewayException || e is OnboardingException)
             {
+                // An Admiral that does not answer says nothing about the sign-up, so waiting for it uses no attempt up.
+                bool outage = e is AdmiralGatewayException down && (down.StatusCode == 0 || down.StatusCode >= 500);
+                if (outage && _Context.Now - (signup.VerifiedUtc ?? signup.CreatedUtc) < _OutageLimit) signup.Attempts--;
                 signup.Status = signup.Attempts >= MaxAttempts ? PendingSignupStatusEnum.Failed : PendingSignupStatusEnum.Pending;
                 signup.LastError = e.Message;
                 signup.ClaimUtc = null;
