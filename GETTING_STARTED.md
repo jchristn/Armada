@@ -174,7 +174,8 @@ armada authority grant "Product" Dispatch --scope Vessel=hello --reason "Trusted
 armada authority show "Product"
 ```
 
-The apply prints the command that undoes all of it, `armada org revert <id>`. The fields of a manifest are in
+These commands took 10 seconds together on a Mac, with a scripted agent that answers at once; your agent's answer takes a minute or
+two. The apply prints the command that undoes all of it, `armada org revert <id>`. The fields of a manifest are in
 [docs/ORG_MANIFESTS.md](docs/ORG_MANIFESTS.md), and the 31 job descriptions you can hire from are in [docs/HIRING.md](docs/HIRING.md).
 
 ---
@@ -183,22 +184,26 @@ The apply prints the command that undoes all of it, `armada org revert <id>`. Th
 
 Only 1.7.0 and later upgrade to 2.0.0. From an older release, install 1.7.0 and start it once first.
 
+Let running missions finish. Stop the old Admiral first, because the update replaces the files it runs from:
+
 ```bash
+armada server stop
 dotnet tool update -g Armada.Helm      # or the update script or package that you installed with
 armada doctor --upgrade-check          # changes nothing; says what moves and what would stop the upgrade
 ```
 
-Let running missions finish. Then stop the old Admiral and start the new one. The first start backs up a SQLite database and upgrades it;
-on PostgreSQL take a `pg_dump` first.
+The first start backs up a SQLite database and upgrades it; on PostgreSQL take a `pg_dump` first.
 
 ```bash
-armada server stop
-armada server start
+armada server start                    # says where the one-time code is, when there is one
 armada login                           # add --code when your password was still "password"
 armada mcp install                     # entries of 1.x no longer work
 armada token create --name my-script   # one for each script that sent X-Api-Key
 armada doctor                          # names what is left to do
 ```
+
+These commands took 25 seconds together on a Mac with a small SQLite database, 13 of them for the backup, the upgrade and the first
+start. A large database takes longer ([timing](docs/UPGRADING.md#one-machine)).
 
 Settings > What Changed in the dashboard lists what the upgrade did to your data. Personas are now employees, Ask Armada is an
 executive, and it holds no authority, so it asks you before it starts work. The whole procedure, with Docker, Kubernetes and

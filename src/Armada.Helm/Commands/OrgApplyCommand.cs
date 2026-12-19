@@ -66,7 +66,7 @@ namespace Armada.Helm.Commands
             AnsiConsole.MarkupLine((apply.Status == ManifestApplyStatusEnum.Applied ? "[green]Applied[/] " : "[gold1]Partly applied[/] ") + Markup.Escape(settings.File) + " [dim](" + Markup.Escape(apply.Id) + ")[/].");
             WriteSteps(apply.Steps);
             WriteChecklist(apply.Checklist);
-            AnsiConsole.MarkupLine("Undo it with: armada org revert " + Markup.Escape(apply.Id));
+            if (apply.Steps.Count > 0) AnsiConsole.MarkupLine("Undo it with: armada org revert " + Markup.Escape(apply.Id));
             return 0;
         }
 

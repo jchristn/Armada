@@ -55,6 +55,11 @@ armada org apply payments.yaml --dry-run
 armada org apply payments.yaml --reason "Payments team"
 ```
 
+Timed on 2026-12-19 on a Mac, the preview and the apply of a first organization took 4 seconds together, and the whole quickstart in
+[GETTING_STARTED.md](../GETTING_STARTED.md#your-first-organization-from-a-file), with the first question to the executive and a grant,
+10 seconds with a scripted agent. Writing the file is your own time. That run stumbled in one place: adding the captain `builder-1`, as
+the checklist asks, does not route to it. Apply the file again after you add it.
+
 The preview prints each step with the line it comes from (hire, change, move, retire, template, skills, card, team
 connection, grant) and the setup
 checklist. Nothing changes until you apply.
@@ -118,7 +123,8 @@ Each employee:
   an executive, never grants authority, and never changes a definition from a file, because a file carries no evidence
   and no diff a person accepted: it uses `retune_employee`.
 - **Missing captains and logins.** A captain or login the Admiral does not have is left out of the routing, and the
-  checklist says to add it. The employee runs on any captain its duties allow until then.
+  checklist says to add it. The employee runs on any captain its duties allow until then. Add it, then apply the file again to
+  route to it.
 - **Missing skills.** A skill the Admiral does not have goes on the checklist. Create it, then apply the file again to attach it.
 
 Every apply is recorded (`mfa_` id) with each step, what became of it and how to undo it, and ends with a setup
