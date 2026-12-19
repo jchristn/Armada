@@ -365,7 +365,6 @@ namespace Test.Shared.Suites.E2E
             },
             new NameTableRow("Fleet dependency")
             {
-                Word = "dependencies",
                 Routes = new List<string> { "GET /api/v1/fleets/{id}/dependencies", "POST /api/v1/fleets/{id}/dependencies/enumerate", "POST /api/v1/fleets/{id}/dependencies/scan" },
                 SocketCommands = new List<string> { "list_fleet_dependencies", "scan_fleet_dependencies" },
                 Commands = new List<string> { "deps show" },
@@ -431,16 +430,13 @@ namespace Test.Shared.Suites.E2E
             },
             new NameTableRow("Release workflow")
             {
-                Word = "workflow",
                 Routes = new List<string> { "GET /api/v1/releases/{id}/workflow", "POST /api/v1/releases/{id}/workflow" },
                 Tools = new List<string> { "start_release_workflow" },
                 SocketCommands = new List<string> { "get_release_workflow" },
-                Events = new List<string> { "release.workflow_started", "release.workflow_succeeded", "release.workflow_failed" },
                 Client = "ReleasesClient"
             },
             new NameTableRow("Release audit")
             {
-                Word = "audit",
                 Routes = new List<string> { "GET /api/v1/releases/{id}/audit" },
                 SocketCommands = new List<string> { "get_release_audit" },
                 Commands = new List<string> { "release audit" },

@@ -303,6 +303,13 @@ namespace Test.Shared.Suites.E2E
             tour.Values["scratch-workspaces"] = scratch.Id;
             tour.Values["scratch"] = scratch.Id;
 
+            Armada.Core.Models.OutwardPost post = new Armada.Core.Models.OutwardPost { TenantId = Armada.Core.Constants.DefaultTenantId, UserId = Armada.Core.Constants.DefaultUserId, VesselId = tour.Values["vessels"], Channel = "github:tour/tour/issues", Target = "1", Text = "tour" };
+            await fx.Server.Components.Database.OutwardPosts.CreateAsync(post).ConfigureAwait(false);
+            tour.Values["outward-posts"] = post.Id;
+            Armada.Core.Models.Propagation propagation = new Armada.Core.Models.Propagation { TenantId = post.TenantId, UserId = post.UserId, ReleaseId = "rel_tour", SourceVesselId = tour.Values["vessels"], SourceVesselName = "tour", CauseLineageId = "lin_tour", RootLineageId = "lin_tour" };
+            await fx.Server.Components.Database.Propagations.TryCreateAsync(propagation).ConfigureAwait(false);
+            tour.Values["propagations"] = propagation.Id;
+
             tour.Values["now"] = DateTime.UtcNow.AddMinutes(-5).ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
             tour.Values["yesterday"] = DateTime.UtcNow.AddDays(-1).ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
             tour.Values["overrides"] = nameof(Armada.Core.Enums.VesselHealthCriterionEnum.Branches);

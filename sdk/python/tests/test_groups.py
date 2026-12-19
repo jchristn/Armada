@@ -50,8 +50,15 @@ from armada_client.api.missions import post_missions
 from armada_client.api.objectives import post_objectives
 from armada_client.api.organization import get_organization_manifest, post_organization_manifest_apply_preview
 from armada_client.api.outbound import get_outbound_allowed_networks, put_outbound_allowed_networks
-from armada_client.api.remote_employees import get_remote_employees_by_id, post_remote_employees_announcements
 from armada_client.api.plans import post_plans_fit_preview
+from armada_client.api.publishing import (
+    get_releases_by_id_audit,
+    post_outward_posts,
+    post_outward_posts_enumerate,
+    post_propagations_enumerate,
+    post_toolchains_probe,
+)
+from armada_client.api.remote_employees import get_remote_employees_by_id, post_remote_employees_announcements
 from armada_client.api.secrets import (
     delete_secrets_by_id,
     get_secrets_by_id,
@@ -109,9 +116,10 @@ from armada_client.models import (
     ObjectiveUpsertRequest,
     OutboundAllowedNetworkEntry,
     OutboundAllowedNetworksRequest,
-    RemoteAnnouncement,
+    OutwardPostRequest,
     PlanFitPreviewRequest,
     PlanFitReport,
+    RemoteAnnouncement,
     RetirePreview,
     RetireRequest,
     RetunePreview,
@@ -432,6 +440,18 @@ def test_manifests(client: ArmadaClient) -> None:
     )
     assert not broken.valid
     assert broken.errors
+
+
+def test_publishing(client: ArmadaClient) -> None:
+    assert post_propagations_enumerate.sync(client=client).total_records == 0
+    assert post_outward_posts_enumerate.sync(client=client).total_records == 0
+    assert any(tool.host_id == "admiral" for tool in post_toolchains_probe.sync(client=client).objects)
+    with pytest.raises(ArmadaApiError) as missing:
+        get_releases_by_id_audit.sync("rel_none", client=client)
+    assert missing.value.status == 404
+    with pytest.raises(ArmadaApiError) as refused:
+        post_outward_posts.sync(client=client, body=OutwardPostRequest(text="nowhere"))
+    assert refused.value.status == 400
 
 
 def test_employee_tools(client: ArmadaClient) -> None:

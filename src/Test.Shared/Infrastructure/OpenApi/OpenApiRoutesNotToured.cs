@@ -75,6 +75,13 @@ namespace Test.Shared.Infrastructure.OpenApi
                 "POST credentials/enroll",
                 "POST credentials/provisioning"
             } },
+            { "It needs a release that has shipped, or a vessel on GitHub, and the tour's vessel is a local repository. E2E.Publishing calls them with GitHub answered by a stub.", new string[]
+            {
+                "POST propagations",
+                "POST outward-posts",
+                "GET releases/{id}/workflow",
+                "POST releases/{id}/workflow"
+            } },
             { "It calls GitHub.", new string[]
             {
                 "POST check-runs/sync/github-actions",
@@ -240,6 +247,7 @@ namespace Test.Shared.Infrastructure.OpenApi
                 "DELETE docks/{id}/purge", "POST docks/{id}/repair", "POST docks/{id}/unstick", "DELETE merge-queue/{id}/purge", "POST missions/{id}/retry-landing",
                 "POST fleet-action-runs/{id}/cancel", "POST conversations/{id}/work/{workId}/targets/enumerate", "POST blackbox/{id}/recommendations/{recommendationId}/apply"
             } },
+            { "Success needs a person's approval of the version, and nothing records one in the fixture. Services.ReleaseWorkflows starts one.", new string[] { "POST releases/{id}/workflow" } },
             { "The fixtures sign in with a key, which has no password to change.", new string[] { "PUT account/password" } }
         };
 

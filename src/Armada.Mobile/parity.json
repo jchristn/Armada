@@ -3644,7 +3644,7 @@
       "key": "getOutwardPost",
       "status": "planned",
       "mobile": "",
-      "workstream": "W4.4",
+      "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -3692,7 +3692,7 @@
       "key": "getPropagation",
       "status": "planned",
       "mobile": "",
-      "workstream": "W4.4",
+      "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -3740,7 +3740,7 @@
       "key": "getReleaseApproval",
       "status": "planned",
       "mobile": "",
-      "workstream": "W4.4",
+      "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -3748,7 +3748,7 @@
       "key": "getReleaseAudit",
       "status": "planned",
       "mobile": "",
-      "workstream": "W4.4",
+      "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -3764,7 +3764,7 @@
       "key": "getReleaseRun",
       "status": "planned",
       "mobile": "",
-      "workstream": "W4.4",
+      "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -3772,7 +3772,7 @@
       "key": "getReleaseWorkflow",
       "status": "planned",
       "mobile": "",
-      "workstream": "W4.4",
+      "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -4156,7 +4156,7 @@
       "key": "getVesselReleaseSettings",
       "status": "planned",
       "mobile": "",
-      "workstream": "W4.4",
+      "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -4164,7 +4164,7 @@
       "key": "getVesselRemoteProtection",
       "status": "planned",
       "mobile": "",
-      "workstream": "W4.4",
+      "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -4588,7 +4588,7 @@
       "key": "listFleetDependencies",
       "status": "planned",
       "mobile": "",
-      "workstream": "W4.4",
+      "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -4748,7 +4748,7 @@
       "key": "listOutwardPosts",
       "status": "planned",
       "mobile": "",
-      "workstream": "W4.4",
+      "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -4788,7 +4788,7 @@
       "key": "listPropagations",
       "status": "planned",
       "mobile": "",
-      "workstream": "W4.4",
+      "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -4796,7 +4796,7 @@
       "key": "listPublishIntents",
       "status": "planned",
       "mobile": "",
-      "workstream": "W4.4",
+      "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -4804,7 +4804,7 @@
       "key": "listRegistries",
       "status": "planned",
       "mobile": "",
-      "workstream": "W4.4",
+      "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -4812,7 +4812,7 @@
       "key": "listReleaseApprovals",
       "status": "planned",
       "mobile": "",
-      "workstream": "W4.4",
+      "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -4940,7 +4940,7 @@
       "key": "listToolchains",
       "status": "planned",
       "mobile": "",
-      "workstream": "W4.4",
+      "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -5148,7 +5148,7 @@
       "key": "openDependentUpdates",
       "status": "planned",
       "mobile": "",
-      "workstream": "W4.4",
+      "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -5180,7 +5180,7 @@
       "key": "postOutward",
       "status": "planned",
       "mobile": "",
-      "workstream": "W4.4",
+      "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -5348,7 +5348,7 @@
       "key": "probeToolchains",
       "status": "planned",
       "mobile": "",
-      "workstream": "W4.4",
+      "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -5892,7 +5892,7 @@
       "key": "scanFleetDependencies",
       "status": "planned",
       "mobile": "",
-      "workstream": "W4.4",
+      "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -6052,7 +6052,7 @@
       "key": "startRelease",
       "status": "planned",
       "mobile": "",
-      "workstream": "W4.4",
+      "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -6060,7 +6060,7 @@
       "key": "startReleaseWorkflow",
       "status": "planned",
       "mobile": "",
-      "workstream": "W4.4",
+      "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },
     {

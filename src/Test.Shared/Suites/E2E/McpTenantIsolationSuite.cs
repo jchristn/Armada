@@ -1035,6 +1035,8 @@ namespace Test.Shared.Suites.E2E
                 case "status": return tool == "set_vessel_health_override" ? "\"Pass\"" : "\"Cancelled\"";
                 case "criterion": return "\"Overall\"";
                 case "type": return "\"Build\"";
+                case "kind" when tool == "post_outward": return "\"IssueComment\"";
+                case "target" when tool == "post_outward": return "\"1\"";
                 case "deliveryMode": return "\"InlineFullContent\"";
                 case "entityType": return "\"missions\"";
                 case "section": return "\"Status\"";

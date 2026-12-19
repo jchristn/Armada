@@ -629,6 +629,14 @@
             "value": ""
         },
         {
+            "key": "propagationId",
+            "value": ""
+        },
+        {
+            "key": "outwardPostId",
+            "value": ""
+        },
+        {
             "key": "registryId",
             "value": ""
         },
@@ -3683,6 +3691,86 @@
                         },
                         "description": "Step 1: Create a fleet to group repositories."
                     }
+                },
+                {
+                    "name": "List Fleet Dependencies",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/fleets/{{fleetId}}/dependencies?maxResults=100",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "fleets",
+                                "{{fleetId}}",
+                                "dependencies"
+                            ],
+                            "query": [
+                                {
+                                    "key": "maxResults",
+                                    "value": "100"
+                                }
+                            ]
+                        },
+                        "description": "What the fleet's vessels use and another vessel publishes."
+                    }
+                },
+                {
+                    "name": "Enumerate Fleet Dependencies",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/fleets/{{fleetId}}/dependencies/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "fleets",
+                                "{{fleetId}}",
+                                "dependencies",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of the same list.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Scan Fleet Dependencies",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/fleets/{{fleetId}}/dependencies/scan",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "fleets",
+                                "{{fleetId}}",
+                                "dependencies",
+                                "scan"
+                            ]
+                        },
+                        "description": "Reads the manifests of the fleet's vessels now."
+                    }
                 }
             ]
         },
@@ -4487,6 +4575,27 @@
                             }
                         }
                     ]
+                },
+                {
+                    "name": "Get Vessel Remote Protection",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/vessels/{{vesselId}}/remote-protection",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "vessels",
+                                "{{vesselId}}",
+                                "remote-protection"
+                            ]
+                        },
+                        "description": "What GitHub protects on the release branch and tags. Reads only."
+                    }
                 }
             ]
         },
@@ -11314,6 +11423,80 @@
                             ]
                         },
                         "description": "Asks a connected Harbor to stop one job (TenantAdmin). 202 when sent, 200 when it had already ended, 409 when the Harbor is not connected."
+                    }
+                },
+                {
+                    "name": "List Toolchains",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/toolchains?hostId=admiral",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "toolchains"
+                            ],
+                            "query": [
+                                {
+                                    "key": "hostId",
+                                    "value": "admiral"
+                                }
+                            ]
+                        },
+                        "description": "The tools on each host and their versions."
+                    }
+                },
+                {
+                    "name": "Enumerate Toolchains",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/toolchains/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "toolchains",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of the same list.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Probe Toolchains",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/toolchains/probe",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "toolchains",
+                                "probe"
+                            ]
+                        },
+                        "description": "Asks every connected host now. Tenant admins."
                     }
                 }
             ]
@@ -18282,6 +18465,297 @@
                             ]
                         },
                         "description": "Paginated enumeration of releases via a JSON body."
+                    }
+                },
+                {
+                    "name": "Get Release Audit",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/releases/{{releaseId}}/audit",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "releases",
+                                "{{releaseId}}",
+                                "audit"
+                            ]
+                        },
+                        "description": "Who approved, built, verified and published a release. Names and hashes, never a value."
+                    }
+                },
+                {
+                    "name": "Get Release Workflow",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/releases/{{releaseId}}/workflow",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "releases",
+                                "{{releaseId}}",
+                                "workflow"
+                            ]
+                        },
+                        "description": "The workflow that publishes a release."
+                    }
+                },
+                {
+                    "name": "Start Release Workflow",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/releases/{{releaseId}}/workflow",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "releases",
+                                "{{releaseId}}",
+                                "workflow"
+                            ]
+                        },
+                        "description": "Starts it for the approved version and commit. Tenant admins."
+                    }
+                },
+                {
+                    "name": "List Propagations",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/propagations?maxResults=100",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "propagations"
+                            ],
+                            "query": [
+                                {
+                                    "key": "maxResults",
+                                    "value": "100"
+                                }
+                            ]
+                        },
+                        "description": "The updates that releases opened."
+                    }
+                },
+                {
+                    "name": "Enumerate Propagations",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/propagations/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "propagations",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of propagations.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Open Dependent Updates",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/propagations",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "propagations"
+                            ]
+                        },
+                        "description": "Opens the updates of the repositories that use a shipped release. Tenant admins.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"ReleaseId\": \"{{releaseId}}\",\n    \"Packages\": []\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Id) pm.collectionVariables.set('propagationId', body.Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Get Propagation",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/propagations/{{propagationId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "propagations",
+                                "{{propagationId}}"
+                            ]
+                        },
+                        "description": "A propagation with its targets."
+                    }
+                },
+                {
+                    "name": "List Outward Posts",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/outward-posts?releaseId={{releaseId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "outward-posts"
+                            ],
+                            "query": [
+                                {
+                                    "key": "releaseId",
+                                    "value": "{{releaseId}}"
+                                }
+                            ]
+                        },
+                        "description": "Posts made where outsiders read."
+                    }
+                },
+                {
+                    "name": "Enumerate Outward Posts",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/outward-posts/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "outward-posts",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of posts.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25,\n    \"Status\": \"Posted\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Post Outward",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/outward-posts",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "outward-posts"
+                            ]
+                        },
+                        "description": "Posts where outsiders read. This really posts on GitHub. Tenant admins.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Kind\": \"IssueComment\",\n    \"VesselId\": \"{{vesselId}}\",\n    \"Target\": \"42\",\n    \"Text\": \"Fixed in 2.0.0.\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Id) pm.collectionVariables.set('outwardPostId', body.Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Get Outward Post",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/outward-posts/{{outwardPostId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "outward-posts",
+                                "{{outwardPostId}}"
+                            ]
+                        },
+                        "description": "The record of one post."
                     }
                 },
                 {

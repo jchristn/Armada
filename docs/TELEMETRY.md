@@ -244,6 +244,9 @@ Added in 2.0.0. No id, name, reason or message text is ever a label. A value tha
 | `armada_reveals_total` | counter | `what`, `via`, `outcome` | Attempts to read a stored credential (`what=credential`) or a vault secret (`what=secret`) back |
 | `armada_tools_calls_total` | counter | `source`, `outcome` | Tool calls. `source` is `armada` for Armada's own MCP tools and `tool_server` for a [tool server](TOOL_SERVERS.md) a conversation turn used; `outcome` is `ok` or `error` |
 | `armada_tool_servers_probes_total` | counter | `health` | Probes of tool servers: `healthy`, `unhealthy` or `notprobed` |
+| `armada_publish_propagations_total`, `armada_publish_propagation_targets_total` | counter | `armada_publish_state` (targets) | Propagations opened by releases, and the repositories in them by the state they started in ([PUBLISHING.md](PUBLISHING.md)) |
+| `armada_publish_outward_posts_total` | counter | `armada_publish_kind`, `armada_publish_state` | Outward posts: `Posted`, `Failed` or `Unconfirmed`. Any `Unconfirmed` post needs a look on GitHub |
+| `armada_publish_workflows_total` | counter | `armada_publish_state` | Releases published by a workflow, when started and when ended |
 | `armada_elevations_total` | counter | `client`, `outcome` | Attempts to elevate a session |
 | `armada_attention_items_total`, `armada_attention_wait_seconds` | counter, histogram | `kind`, `outcome` | Items a person answered, and how long they waited |
 | `armada_attention_open` | gauge | `kind` | Items that wait for a person |
