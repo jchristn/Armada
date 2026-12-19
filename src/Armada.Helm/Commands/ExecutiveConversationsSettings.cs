@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for <c>armada executive conversations</c>.
     /// </summary>
-    public class ExecutiveConversationsSettings : EmployeeNameSettings
+    public class ExecutiveConversationsSettings : EmployeeRecordsSettings
     {
         /// <summary>
         /// Text the title must hold.

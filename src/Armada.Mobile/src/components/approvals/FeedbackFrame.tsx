@@ -12,10 +12,10 @@ import { Icon, type IconName } from '../ui/Icon';
 
 /** How a question, a dispute and a freeze look: each has its own icon, color and words, so none is taken for another. */
 export const FEEDBACK_LOOK: Record<FeedbackKind, { icon: IconName; color: keyof Palette }> = {
-  escalation: { icon: 'help-circle', color: 'info' },
-  dispute: { icon: 'git-compare', color: 'warning' },
-  guard_freeze: { icon: 'hand-left', color: 'danger' },
-  lineage_renewal: { icon: 'hourglass', color: 'primary' },
+  escalation: { icon: 'arrow-up-circle', color: 'warning' },
+  dispute: { icon: 'git-compare', color: 'dispute' },
+  guard_freeze: { icon: 'stop-circle', color: 'danger' },
+  lineage_renewal: { icon: 'hourglass', color: 'info' },
 };
 
 /** The kind of a card, as an icon with words. */

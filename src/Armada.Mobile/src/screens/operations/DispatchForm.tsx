@@ -12,6 +12,8 @@ import { buildCaptainTarget, emptyTargetDraft, targetDraftError, type CaptainTar
 import type { Captain, Employee, Pipeline, SelectedPlaybook, Vessel, VesselReadinessResult } from 'armada-ai-client/types/models';
 import { AppText, Banner, Button, Screen, Section, SelectField, TextField } from '../../components/ui';
 import { errorMessage } from '../../data/errors';
+import { usePickerData } from '../../data/usePickerData';
+import { PickerLoadError } from '../../components/app/PickerLoadError';
 import { useLocale } from '../../i18n/LocaleContext';
 import { EMPLOYEES_PATH } from '../../navigation/hubLinks';
 import { loadEmployees } from '../../resource/employees';
@@ -75,22 +77,12 @@ export function DispatchForm({ prefill, header, testID = 'dispatch-screen', sche
   const mounted = useRef(true);
   useEffect(() => () => { mounted.current = false; }, []);
 
-  useEffect(() => {
-    let cancelled = false;
-    void Promise.all([
-      listAll(listVessels).catch(() => null),
-      listAll(listPipelines).catch(() => null),
-      listAll(listCaptains).catch(() => null),
-      loadEmployees().catch(() => null),
-    ]).then(([v, p, c, pr]) => {
-      if (cancelled) return;
-      if (v) setVessels(sortByName(v.objects));
-      if (p) setPipelines(p.objects ?? []);
-      if (c) setCaptains(c.objects ?? []);
-      if (pr) setEmployees(pr);
-    });
-    return () => { cancelled = true; };
-  }, []);
+  const pickers = usePickerData(() => [
+    listAll(listVessels).then((r) => setVessels(sortByName(r?.objects))),
+    listAll(listPipelines).then((r) => setPipelines(r?.objects ?? [])),
+    listAll(listCaptains).then((r) => setCaptains(r?.objects ?? [])),
+    loadEmployees().then(setEmployees),
+  ], t('Request failed.'));
 
   useEffect(() => {
     if (!vesselId) return undefined;
@@ -168,6 +160,7 @@ export function DispatchForm({ prefill, header, testID = 'dispatch-screen', sche
     <Screen testID={testID} footer={footer}>
       {header}
       <View style={styles.wrap} testID="dispatch-form">
+        <PickerLoadError data={pickers} />
         <RunApprovalFields value={approvalOptions} onChange={setApprovalOptions} disabled={dispatching} />
         <AppText muted style={styles.intro}>{t('Describe the work you want Armada to dispatch through the selected vessel and pipeline.')}</AppText>
         {notice ? (

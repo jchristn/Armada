@@ -12,7 +12,7 @@ namespace Armada.Helm.Commands
     /// Base of the commands about one employee.
     /// </summary>
     /// <typeparam name="T">Settings type.</typeparam>
-    public abstract class EmployeeCommandBase<T> : BaseCommand<T> where T : BaseSettings
+    public abstract class EmployeeCommandBase<T> : BaseCommand<T> where T : OutputSettings
     {
         /// <summary>
         /// Read an employee by id or by name.

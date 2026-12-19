@@ -148,9 +148,8 @@ namespace Armada.Core.Services
                 if (threads.Count == 0) break;
                 foreach (Conversation thread in threads)
                 {
-                    thread.Archived = true;
-                    await _Database.Conversations.UpdateAsync(thread, token).ConfigureAwait(false);
-                    archived++;
+                    // Only the flag, and only while it is still inactive: somebody may have written to it since the list was read.
+                    if (await _Database.Conversations.ArchiveIfInactiveAsync(thread.Id, cutoff, token).ConfigureAwait(false)) archived++;
                 }
 
                 if (threads.Count < _BatchSize) break;
@@ -303,7 +302,7 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Delete run tokens that expired more than a day ago, and turns that ended and inbox items that were disposed of more than
+        /// Delete run tokens that expired more than a day ago, and turns that ended more than
         /// <see cref="ArmadaSettings.DataRetentionDays"/> days ago (none when that is 0).
         /// </summary>
         /// <param name="token">Cancellation token.</param>
@@ -315,7 +314,6 @@ namespace Armada.Core.Services
             {
                 DateTime before = _Clock().AddDays(-_Settings.DataRetentionDays);
                 deleted += await _Database.Turns.DeleteEndedAsync(before, token).ConfigureAwait(false);
-                deleted += await _Database.EmployeeInbox.DeleteDoneAsync(before, token).ConfigureAwait(false);
             }
 
             return deleted;

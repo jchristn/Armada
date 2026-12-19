@@ -154,7 +154,7 @@ export function StorageTab() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  flex: { flex: 1 },
+  flex: { flex: 1, minWidth: 0 },
   note: { marginHorizontal: spacing.lg, marginBottom: spacing.md },
   list: { paddingTop: spacing.md, marginBottom: spacing.lg },
   card: { borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden', marginHorizontal: spacing.md },

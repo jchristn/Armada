@@ -57,7 +57,8 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', borderRadius: radius.md, borderWidth: 1, padding: 3, gap: 3, marginBottom: spacing.lg },
-  segment: { flex: 1, minHeight: MIN_TOUCH - 6, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.sm },
+  // Each choice takes the room its words need, so that one long word is not cut while its neighbours have space.
+  segment: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minHeight: MIN_TOUCH - 6, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xs },
   wrap: { flexWrap: 'wrap' },
   wrapSegment: { flexBasis: '45%', flexGrow: 1 },
   fullSegment: { flexBasis: '100%' },

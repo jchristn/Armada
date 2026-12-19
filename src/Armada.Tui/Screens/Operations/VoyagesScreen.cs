@@ -190,11 +190,11 @@ namespace Armada.Tui.Screens.Operations
                     if (success > 0)
                     {
                         Toast(failed > 0 || left != null ? NotificationSeverityEnum.Warning : NotificationSeverityEnum.Success, failed > 0
-                            ? Tr("Cancelled {{success}} voyages. {{failed}} failed.", LocalizationArgs.Of("success", success, "failed", failed))
-                            : Tr("Cancelled {{success}} voyages.", LocalizationArgs.Of("success", success)));
+                            ? Tr("Voyages cancelled: {{success}}. Failed: {{failed}}.", LocalizationArgs.Of("success", success, "failed", failed))
+                            : Tr("Voyages cancelled: {{success}}.", LocalizationArgs.Of("success", success)));
                     }
 
-                    if (failed > 0) ShowMessage(Tr("Cancelled {{success}} voyages, {{failed}} failed.", LocalizationArgs.Of("success", success, "failed", failed)));
+                    if (failed > 0) ShowMessage(Tr("Voyages cancelled: {{success}}. Failed: {{failed}}.", LocalizationArgs.Of("success", success, "failed", failed)));
                     if (left != null) ScreenOps.ShowText(Context, "Cancelled, but not everything stopped", left);
                     Refresh();
                 }, "Cancel failed.");

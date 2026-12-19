@@ -24,9 +24,9 @@ namespace Armada.Tui.Screens.Workspaces
         {
             switch (kind)
             {
-                case ScratchWorkspaceKindEnum.Persistent: return "Kept by an employee";
-                case ScratchWorkspaceKindEnum.Ephemeral: return "Empty, for work done with tools";
-                default: return "For one mission";
+                case ScratchWorkspaceKindEnum.Persistent: return "An employee's own";
+                case ScratchWorkspaceKindEnum.Ephemeral: return "Removed when its mission ends";
+                default: return "One mission's";
             }
         }
 

@@ -205,6 +205,20 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "review_answered_elsewhere", "A review that another device answered while its dialog was open says so instead of showing a server error", () =>
+            {
+                using (TuiTestHost host = Host(out StubHttpHandler stub))
+                {
+                    Load(host);
+                    Select(host, ApprovalKindEnum.MissionReview);
+                    stub.Json("POST", "/api/v1/missions/msn_r/review/approve", "{\"Message\":\"Mission msn_r is not waiting for an explicit review decision.\"}", System.Net.HttpStatusCode.BadRequest);
+                    stub.Json("GET", "/api/v1/missions/msn_r", "{\"Id\":\"msn_r\",\"Title\":\"Fix tables\",\"Status\":\"Complete\"}");
+                    host.Press("a").Press("enter");
+                    AssertTrue(host.PumpUntil(() => TuiToasts.Has(host, NotificationSeverityEnum.Info, "This no longer waits for an answer.")), "said\n" + host.Screen());
+                    AssertFalse(host.App.Modals.IsActive, "no error dialog");
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "deployment_decisions", "Deployments approve and deny after the dashboard's confirmation", () =>
             {
                 using (TuiTestHost host = Host(out StubHttpHandler stub))

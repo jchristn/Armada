@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for the battery cancel command.
     /// </summary>
-    public class BatteryCancelSettings : BaseSettings
+    public class BatteryCancelSettings : OutputSettings
     {
         /// <summary>
         /// Run ID (bat_ prefix).
@@ -21,5 +21,12 @@ namespace Armada.Helm.Commands
         [Description("Reason recorded on the run (at most 500 characters)")]
         [CommandOption("--reason")]
         public string? Reason { get; set; }
+
+        /// <summary>
+        /// Go ahead without asking.
+        /// </summary>
+        [Description("Do not ask (required without a terminal, and with --json)")]
+        [CommandOption("--yes|-y")]
+        public bool Yes { get; set; } = false;
     }
 }

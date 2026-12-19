@@ -94,7 +94,7 @@ namespace Armada.Helm.Infrastructure
 
             // Diagnostics go to stderr so a script that reads stdout never parses an error as a result.
             IAnsiConsole console = ErrorConsole(error);
-            string? conversion = DescribeConversionFailure(exception.Message);
+            string? conversion = DescribeConversionFailure(exception.Message) ?? DescribeConversionFailure(inner.Message);
             if (conversion != null)
             {
                 console.MarkupLine("[red]Error:[/] " + Markup.Escape(conversion));
@@ -104,10 +104,12 @@ namespace Armada.Helm.Infrastructure
             if (exception is CommandAppException app && app.Pretty != null)
             {
                 console.Write(app.Pretty);
+                console.MarkupLine("[dim]Run the command with --help to see its arguments and options.[/]");
                 return -1;
             }
 
             console.MarkupLine("[red]Error:[/] " + Markup.Escape(inner.Message));
+            if (exception is CommandParseException || inner is CommandRuntimeException) console.MarkupLine("[dim]Run the command with --help to see its arguments and options.[/]");
             return -1;
         }
 
@@ -122,6 +124,9 @@ namespace Armada.Helm.Infrastructure
         private static string? DescribeConversionFailure(string? message)
         {
             if (String.IsNullOrEmpty(message)) return null;
+            Match name = Regex.Match(message, "^(?<value>.*) is not a valid value for (?<type>\\w+)\\.", RegexOptions.Singleline);
+            Type? names = name.Success ? typeof(Armada.Core.Constants).Assembly.GetTypes().FirstOrDefault(t => t.IsEnum && t.Name == name.Groups["type"].Value) : null;
+            if (names != null) return "Invalid value '" + name.Groups["value"].Value + "': expected one of " + String.Join(", ", Enum.GetNames(names)) + ".";
             Match match = Regex.Match(message, "^Failed to convert '(?<value>.*)' to (?<type>[^ ]+)\\.$", RegexOptions.Singleline);
             if (!match.Success) return null;
 

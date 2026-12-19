@@ -392,6 +392,32 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("Judge", h.Dispatcher.EmployeesByVessel[vessel.Id], "the action's employee must be applied at dispatch");
             }));
 
+            cases.Add(CaseAsync("mission_dispatch_cut_off", "A repository whose dispatch was cut off fails as Interrupted and is not dispatched again", TestTags.Reliability, async () =>
+            {
+                using FleetActionTestHarness h = await FleetActionTestHarness.CreateAsync().ConfigureAwait(false);
+                Vessel vessel = await h.CreateVesselAsync("cut", null).ConfigureAwait(false);
+                TaskCompletionSource cut = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                h.Dispatcher.Dispatching = () =>
+                {
+                    h.Runner.Stop();
+                    cut.TrySetResult();
+                    throw new OperationCanceledException();
+                };
+                FleetActionRun run = await h.Service.StartRunAsync(h.Admin, null, new FleetActionRunRequest
+                {
+                    VesselIds = new List<string> { vessel.Id },
+                    Definition = new FleetActionUpsertRequest { Name = "m", Kind = FleetActionKindEnum.Mission, PromptTemplate = "do it" }
+                }).ConfigureAwait(false);
+
+                await cut.Task.WaitAsync(TimeSpan.FromSeconds(20)).ConfigureAwait(false);
+                h.Dispatcher.Dispatching = null;
+                await h.Runner.SyncMissionRunsAsync().ConfigureAwait(false);
+                FleetActionRunTarget target = (await h.TargetsAsync(run.Id).ConfigureAwait(false)).Single();
+                AssertEqual(FleetActionTargetStatusEnum.Failed, target.Status);
+                AssertEqual(FleetActionReasonCodes.Interrupted, target.FailureReason);
+                AssertEqual(0, h.Dispatcher.Dispatched.Count, "not dispatched again");
+            }));
+
             cases.Add(CaseAsync("mission_dispatch_rejected_and_failed", "Rejected dispatch is Skipped/DispatchRejected; a failed voyage fails the target", TestTags.Negative, async () =>
             {
                 using FleetActionTestHarness h = await FleetActionTestHarness.CreateAsync().ConfigureAwait(false);

@@ -730,7 +730,7 @@ GET  /api/v1/blackbox/storage/migrations/bbm_...
 ```
 
 A migration job (global administrator) copies each entry's objects to the target, verifies every SHA-256 after
-writing and reading back, switches the entry, then deletes the source copies (`DeleteSource`, default true). It pages
+writing and reading back, switches the entry, then deletes the source copies (`DeleteSource`, default true). `To` is required: a request without it is refused with 400. It pages
 in id order (`BatchSize` 1 to 1000, default 50), saves its cursor after every entry, resumes after a restart, and is
 idempotent: running it again skips entries already moved. A corrupt or unreadable object fails only its entry, which
 stays where it was (the job ends `Failed` with `FailedEntries` and `LastError`). Only one migration runs at a time (409

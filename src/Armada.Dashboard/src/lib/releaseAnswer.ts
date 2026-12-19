@@ -45,6 +45,7 @@ export function permanenceTexts(t: Translate, approval: Pick<ReleaseApproval, 'k
   const known = registries.filter((registry) => ids.includes(registry.id));
   const note = approval.permanenceNote ? [t(approval.permanenceNote)] : [];
   if (known.length < ids.length) return note;
+  if (approval.kind === 'LostPush') return note;
   if (approval.kind === 'Withdrawal') return [...[...new Set(known.map((registry) => registry.kind))].map((kind) => t(REGISTRY_WITHDRAWAL_TEXT[kind])), ...note];
   return permanenceLines(known).map((line) => (known.length > 0 ? `${t(line.name)}: ${t(line.text)}` : t(line.text)));
 }
@@ -57,5 +58,6 @@ export function dependentText(t: Translate, target: Pick<PropagationTarget, 'hol
 /** The Admiral's sentences for a withdrawal's note and a proposal that has no counts in it, which the clients translate as they are. */
 export const RELEASE_SERVER_SENTENCES: readonly string[] = [
   'Withdrawing hides the version from new installs. Whoever has it keeps it, and the number cannot be used again at most registries.',
+  'The release ends as failed. The version may be published, so Armada does not push it again. If the Harbor comes back, Armada corrects the record and pushes nothing.',
   'Nothing was released yet.', 'No feature and no breaking change was found in the commit messages.',
 ];

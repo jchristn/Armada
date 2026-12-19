@@ -352,10 +352,12 @@ program has a token of its own. Do this after the first start:
    values. `armada token reveal <id> --reason <text>` shows each new value.
 6. **Remove the leftovers.** `armada doctor` names an `apiKey` or session key that is still in `settings.json`. The Admiral
    ignores both. Everyone who was signed in signs in again.
+7. **Give the tunnel to Armada.Proxy its password**, if you use it. A `remoteControl.password` of your own keeps working. The
+   `armadaadmin` that 1.x shipped counts as none: the tunnel does not start and says so under Settings > Remote Control.
 
-Every request that 1.8.0 sent with `X-Api-Key` or without a credential:
+Every request that 1.x sent with `X-Api-Key` or without a credential:
 
-| What sent it | In 1.8.0 | In 2.0.0 |
+| What sent it | In 1.x | In 2.0.0 |
 |---|---|---|
 | CLI (`armada ...`) on the Admiral's machine | `apiKey` from `settings.json` | The session of `armada login`. A script gives `--token` or `ARMADA_TOKEN` |
 | `armada server stop`, `restart`, `reset` | The same | The same; a global administrator |
@@ -763,7 +765,31 @@ written before the upgrade still reads (`SchemaVersion` 1, no `FindingId`).
 
 A list request that sends a filter its list does not take now answers `400` with `UnknownFilter` where 1.x ignored it, for
 example `TenantId` on `POST /api/v1/users/enumerate` or `userId` on `GET /api/v1/objectives`. The message names the filters the
-list takes.
+list takes. A value the filter cannot have, such as `status=Runing` or `createdAfter=yesterday`, answers `400` with
+`FilterValueInvalid` and names the values; 1.x answered an empty list, or ignored it.
+
+#### A mission on its own refuses the fields of a voyage
+
+`POST /api/v1/missions` with `key`, `parentKey`, `ownedPaths`, `estimate` or `verifier` answers `400`; it ignored them before.
+They are read for the missions of a voyage (`POST /api/v1/voyages`). A mission with neither a title nor a description is refused too.
+
+#### A voyage needs a vessel and a mission
+
+`POST /api/v1/voyages` and MCP `dispatch` without a vessel or without missions answer `400`. 1.x created an empty voyage, and dropped
+the missions of a request that named no vessel. Send `Draft: true` (`draft` over MCP) to create a voyage empty and add its missions later.
+
+A "not found" message names the id that was asked for (`Vessel not found: vsl_abc`) where the request names one. The same text
+answers for a record of another tenant. Branch on the code `NotFound`, not on the message.
+
+#### CLI commands that print no list refuse the paging options
+
+`--max-results`, `--skip` and `--continuation-token` were accepted by many commands that do not page, and did nothing there.
+
+#### CLI commands that delete or stop something ask first
+
+`armada fleet remove`, `voyage cancel`, `vessel remove`, `token revoke`, `server stop`, `server restart`, `freeze --cancel` and
+every other command of this kind say what goes with the act and ask. A script passes `--yes` (`-y`). Without a terminal, or
+with `--json`, a command without `--yes` changes nothing and exits 1.
 
 #### The dashboard, mobile app and VS Code
 
@@ -1542,7 +1568,7 @@ The `Upgrade.AtScale` suite runs after it. It fills an old database with 20,000 
 ```bash
 scripts/common/run-upgrade-test.sh                          # SQLite, baseline v1.7.0
 scripts/common/run-upgrade-test.sh --providers all          # plus PostgreSQL in Docker
-scripts/common/run-upgrade-test.sh --from-ref v1.8.0        # any other baseline from 1.7.0 on
+scripts/common/run-upgrade-test.sh --from-ref <tag>         # any other baseline from 1.7.0 on
 ```
 
 The baseline defaults to the `v1.7.0` tag when the repository has one, and to its commit `74dddc30` otherwise. An older baseline is refused, as an Admiral refuses it. Run it before every release candidate.

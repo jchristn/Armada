@@ -101,9 +101,9 @@ namespace Armada.Tui.Screens.Delivery
             Summary = Form.Area("Summary", "", 3);
             Notes = Form.Area("Notes", "", notesHeight);
             VoyageIds = Form.Area("Voyage IDs", "", 3, false, null, ".txt");
-            VoyageIds.Placeholder = "voy_...";
+            VoyageIds.Placeholder = "vyg_...";
             MissionIds = Form.Area("Mission IDs", "", 3, false, null, ".txt");
-            MissionIds.Placeholder = "mis_...";
+            MissionIds.Placeholder = "msn_...";
             CheckRunIds = Form.Area("Check Run IDs", "", 3, false, null, ".txt");
             CheckRunIds.Placeholder = "chk_...";
         }

@@ -13,7 +13,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for captain remove command.
     /// </summary>
-    public class CaptainRemoveSettings : BaseSettings
+    public class CaptainRemoveSettings : OutputSettings
     {
         /// <summary>
         /// Captain identifier or name.
@@ -21,5 +21,12 @@ namespace Armada.Helm.Commands
         [Description("Captain name or ID")]
         [CommandArgument(0, "<captain>")]
         public string Id { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Go ahead without asking.
+        /// </summary>
+        [Description("Do not ask (required without a terminal, and with --json)")]
+        [CommandOption("--yes|-y")]
+        public bool Yes { get; set; } = false;
     }
 }

@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for playbook show command.
     /// </summary>
-    public class PlaybookShowSettings : BaseSettings
+    public class PlaybookShowSettings : OutputSettings
     {
         /// <summary>
         /// Playbook ID or file name.

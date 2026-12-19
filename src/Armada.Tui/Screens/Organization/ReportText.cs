@@ -31,7 +31,7 @@ namespace Armada.Tui.Screens.Organization
                 case ReportKindEnum.Incident: return "Incident report";
                 case ReportKindEnum.Decision: return "Decision report";
                 case ReportKindEnum.Handoff: return "Handoff report";
-                case ReportKindEnum.Brief: return "Daily brief";
+                case ReportKindEnum.Brief: return "Brief";
                 default: return kind.ToString();
             }
         }
@@ -45,10 +45,10 @@ namespace Armada.Tui.Screens.Organization
         {
             switch (health)
             {
-                case ReportHealthEnum.Healthy: return "All well";
+                case ReportHealthEnum.Healthy: return "Healthy";
                 case ReportHealthEnum.AtRisk: return "At risk";
-                case ReportHealthEnum.Unhealthy: return "In trouble";
-                default: return "Not known";
+                case ReportHealthEnum.Unhealthy: return "Unhealthy";
+                default: return "Health not known";
             }
         }
 
@@ -111,8 +111,8 @@ namespace Armada.Tui.Screens.Organization
             {
                 case "acts_without_asking": return loc.T("Done without asking you");
                 case "waiting_decision": return loc.T("Decisions that wait for you");
-                case "waiting_problem": return loc.T("Problems that stopped work");
-                case "waiting_notice": return loc.T("Notices for you");
+                case "waiting_problem": return loc.T("Problems that wait for you");
+                case "waiting_notice": return loc.T("Notices that wait for you");
                 default: return metric.Label;
             }
         }

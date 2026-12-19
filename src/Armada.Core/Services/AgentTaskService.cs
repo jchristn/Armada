@@ -109,6 +109,7 @@ namespace Armada.Core.Services
         private readonly LineageContext _Lineages;
         private readonly IAdmiralService? _Admiral;
         private readonly LoggingModule _Logging;
+        private readonly SemaphoreSlim _Deciding = new SemaphoreSlim(1, 1);
 
         #endregion
 
@@ -239,9 +240,16 @@ namespace Armada.Core.Services
 
                     if (task.State == AgentTaskStateEnum.AuthRequired || task.State == AgentTaskStateEnum.InputRequired)
                     {
-                        A2ATaskBinding? binding = await _Database.A2A.ReadBindingByTaskAsync(task.Id, token).ConfigureAwait(false);
-                        Proposal? proposal = binding?.ProposalId == null ? null : await _Database.Proposals.ReadAsync(task.TenantId ?? Constants.DefaultTenantId, binding.ProposalId, token).ConfigureAwait(false);
+                        Proposal? proposal = await ProposalOfAsync(task, token).ConfigureAwait(false);
                         if (proposal != null && proposal.Status != ProposalStatusEnum.Pending) changed += await OnProposalDecidedAsync(proposal, token).ConfigureAwait(false);
+                        else if (proposal == null && IsTurnQuestion(task) && task.LastUpdateUtc <= DateTime.UtcNow - LostAfter && !await IsPermissionOpenAsync(task.ConversationId, null, token).ConfigureAwait(false)
+                            && await FailTaskAsync(task, "What the question waited for is gone. Ask again.", token).ConfigureAwait(false)) changed++;
+                        continue;
+                    }
+
+                    if (IsTurnQuestion(task) && task.LastUpdateUtc <= DateTime.UtcNow - LostAfter)
+                    {
+                        changed += await SettleUnheardAsync(task, token).ConfigureAwait(false);
                         continue;
                     }
 
@@ -270,17 +278,39 @@ namespace Armada.Core.Services
         public async Task<int> OnTurnEndedAsync(Turn turn, bool finished, string? reply, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(turn);
-            List<string> held = (await _Database.EmployeeInbox.EnumerateByTurnAsync(turn.Id, token).ConfigureAwait(false)).Select(i => i.Id).ToList();
+            List<EmployeeInboxItem> held = await _Database.EmployeeInbox.EnumerateByTurnAsync(turn.Id, token).ConfigureAwait(false);
             if (held.Count == 0) return 0;
             int changed = 0;
-            foreach (AgentTask task in await _Database.AgentTasks.EnumerateByInboxItemsAsync(held, token).ConfigureAwait(false))
+            List<AgentTask> tasks = await _Database.AgentTasks.EnumerateByInboxItemsAsync(held.Select(i => i.Id).ToList(), token).ConfigureAwait(false);
+            // The turn that reads the answer to a permission prompt goes on with the question of the turn the prompt stopped.
+            if (held.Any(i => i.DedupeKey != null && i.DedupeKey.StartsWith(CliPermissionService.AnswerNoteKey, StringComparison.Ordinal)))
+                foreach (AgentTask parked in await _Database.AgentTasks.EnumerateUnfinishedInConversationAsync(turn.ConversationId, token).ConfigureAwait(false))
+                    if (parked.State == AgentTaskStateEnum.AuthRequired && IsTurnQuestion(parked) && tasks.All(t => t.Id != parked.Id) && await ProposalOfAsync(parked, token).ConfigureAwait(false) == null) tasks.Add(parked);
+
+            foreach (AgentTask task in tasks)
             {
                 if (AgentTaskStates.IsFinal(task.State)) continue;
                 task.TurnId = turn.Id;
                 string? text = Clip(reply);
                 if (!finished)
                 {
-                    if (turn.State == TurnStateEnum.Cancelled) continue;
+                    if (turn.State == TurnStateEnum.Cancelled)
+                    {
+                        // An objective goes on without the turn. A question has nobody left who reads it.
+                        if (task.Kind != AgentTaskKindEnum.Question) continue;
+                        if (await IsPermissionOpenAsync(turn.ConversationId, turn.CreatedUtc, token).ConfigureAwait(false))
+                        {
+                            task.State = AgentTaskStateEnum.AuthRequired;
+                            if (await MoveAsync(task, "Waiting for a person to answer a permission prompt.", token).ConfigureAwait(false)) changed++;
+                            continue;
+                        }
+
+                        task.State = AgentTaskStateEnum.Canceled;
+                        task.ErrorText = "The turn that read the question was stopped before it answered.";
+                        if (await MoveAsync(task, task.ErrorText, token).ConfigureAwait(false)) changed++;
+                        continue;
+                    }
+
                     task.State = AgentTaskStateEnum.Failed;
                     task.ErrorText = text ?? "The turn that read the task failed.";
                     if (await MoveAsync(task, "The turn that read it failed: " + task.ErrorText, token).ConfigureAwait(false)) changed++;
@@ -560,22 +590,54 @@ namespace Armada.Core.Services
             ArgumentNullException.ThrowIfNull(proposal);
             if (proposal.Status == ProposalStatusEnum.Pending || Turns == null) return 0;
             int moved = 0;
-            foreach (A2ATaskBinding binding in await _Database.A2A.EnumerateBindingsByProposalAsync(proposal.Id, token).ConfigureAwait(false))
+            // The decision and the sweep may both bring the same proposal: the second finds the tasks at work.
+            await _Deciding.WaitAsync(token).ConfigureAwait(false);
+            try
             {
-                AgentTask? task = await _Database.AgentTasks.ReadAsync(binding.TaskId, token).ConfigureAwait(false);
-                if (task == null || (task.State != AgentTaskStateEnum.AuthRequired && task.State != AgentTaskStateEnum.InputRequired)) continue;
-                string decided = "Proposal " + proposal.Id + " (" + proposal.SummaryText + ") was " + proposal.Status.ToString().ToLowerInvariant() + ".";
-                await _Database.A2A.SetBindingProposalAsync(binding.TaskId, null, token).ConfigureAwait(false);
-                AgentTask? resumed = await RefileAsync(task, decided + " Finish task " + task.Id + " and give your answer to the caller.", "decided:" + proposal.Id, decided, token).ConfigureAwait(false);
-                if (resumed != null) moved++;
+                List<string> bound = (await _Database.A2A.EnumerateBindingsByProposalAsync(proposal.Id, token).ConfigureAwait(false)).Select(b => b.TaskId).ToList();
+                List<string> ids = new List<string>(bound);
+                // A question a person asked in Armada has no binding: it waits on the proposals of the turn that read it.
+                foreach (AgentTask waiting in await _Database.AgentTasks.EnumerateUnfinishedInConversationAsync(proposal.ConversationId, token).ConfigureAwait(false))
+                    if (!ids.Contains(waiting.Id) && (await ProposalOfAsync(waiting, token).ConfigureAwait(false))?.Id == proposal.Id) ids.Add(waiting.Id);
+
+                foreach (string id in ids)
+                {
+                    AgentTask? task = await _Database.AgentTasks.ReadAsync(id, token).ConfigureAwait(false);
+                    if (task == null || (task.State != AgentTaskStateEnum.AuthRequired && task.State != AgentTaskStateEnum.InputRequired)) continue;
+                    string decided = "Proposal " + proposal.Id + " (" + proposal.SummaryText + ") was " + proposal.Status.ToString().ToLowerInvariant() + ".";
+                    if (bound.Contains(id)) await _Database.A2A.SetBindingProposalAsync(id, null, token).ConfigureAwait(false);
+                    AgentTask? resumed = await RefileAsync(task, decided + " Finish task " + task.Id + " and give your answer to the caller.", "decided:" + proposal.Id, decided, token).ConfigureAwait(false);
+                    if (resumed != null) moved++;
+                }
+            }
+            finally
+            {
+                _Deciding.Release();
             }
 
             return moved;
         }
 
+        /// <summary>
+        /// Whether an employee takes a question: one that runs turns (an executive or a manager), or a remote employee.
+        /// </summary>
+        /// <param name="employee">Employee.</param>
+        /// <returns>Whether a question to it is accepted.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when employee is null.</exception>
+        public static bool TakesQuestions(Employee employee)
+        {
+            ArgumentNullException.ThrowIfNull(employee);
+            return employee.RuntimeKind == EmployeeRuntimeKindEnum.Remote || RunsTurns(employee);
+        }
+
         #endregion
 
         #region Private-Methods
+
+        private static bool RunsTurns(Employee employee)
+        {
+            return employee.HasOffice || employee.Duties.Contains(DutyEnum.Manage);
+        }
 
         // Text that left cannot be called back, so a freeze is checked before a task is made: no turn of the employee checks it later.
         private async Task<AssignWorkResult?> RefuseRemoteAsync(AuthContext caller, Employee employee, CancellationToken token)
@@ -782,6 +844,49 @@ namespace Armada.Core.Services
             if (String.IsNullOrEmpty(turn.ConversationId)) return null;
             List<Proposal> pending = await _Database.Proposals.EnumerateByConversationAsync(turn.TenantId ?? Constants.DefaultTenantId, turn.ConversationId, ProposalStatusEnum.Pending, token).ConfigureAwait(false);
             return pending.Where(p => p.TurnId == turn.Id).OrderBy(p => p.CreatedUtc).FirstOrDefault();
+        }
+
+        // The proposal a waiting task waits on: the one its A2A binding names, else the first of its turn that is still open,
+        // else the last of its turn that was decided.
+        private async Task<Proposal?> ProposalOfAsync(AgentTask task, CancellationToken token)
+        {
+            string tenantId = task.TenantId ?? Constants.DefaultTenantId;
+            A2ATaskBinding? binding = await _Database.A2A.ReadBindingByTaskAsync(task.Id, token).ConfigureAwait(false);
+            if (binding?.ProposalId != null) return await _Database.Proposals.ReadAsync(tenantId, binding.ProposalId, token).ConfigureAwait(false);
+            if (String.IsNullOrEmpty(task.ConversationId) || String.IsNullOrEmpty(task.TurnId)) return null;
+            List<Proposal> made = (await _Database.Proposals.EnumerateByConversationAsync(tenantId, task.ConversationId, null, token).ConfigureAwait(false)).Where(p => p.TurnId == task.TurnId).OrderBy(p => p.CreatedUtc).ToList();
+            return made.FirstOrDefault(p => p.Status == ProposalStatusEnum.Pending) ?? made.OrderBy(p => p.DecidedUtc ?? p.CreatedUtc).LastOrDefault();
+        }
+
+        // Whether a permission prompt that stopped a turn of the conversation can still bring an answer.
+        private async Task<bool> IsPermissionOpenAsync(string? conversationId, DateTime? since, CancellationToken token)
+        {
+            if (String.IsNullOrEmpty(conversationId)) return false;
+            List<CliPermissionRequest> requests = await _Database.CliPermissionRequests.EnumerateAsync(new CliPermissionRequestQuery { ConversationId = conversationId, MaxResults = 50 }, token).ConfigureAwait(false);
+            CliPermissionRequest? latest = requests.Where(r => r.ParkedUtc.HasValue && (since == null || r.CreatedUtc >= since)).OrderBy(r => r.ParkedUtc).LastOrDefault();
+            return latest != null && latest.Status != CliPermissionRequestStatusEnum.Cancelled && latest.Status != CliPermissionRequestStatusEnum.Expired;
+        }
+
+        private static bool IsTurnQuestion(AgentTask task)
+        {
+            return task.Kind == AgentTaskKindEnum.Question && !String.IsNullOrEmpty(task.InboxItemId);
+        }
+
+        // A question whose turn ended while nobody told this service, or whose item was disposed of without a turn.
+        private async Task<int> SettleUnheardAsync(AgentTask task, CancellationToken token)
+        {
+            EmployeeInboxItem? item = await _Database.EmployeeInbox.ReadAsync(task.InboxItemId!, token).ConfigureAwait(false);
+            if (item != null && item.State != InboxItemStateEnum.Done) return 0;
+            Turn? turn = item?.TurnId == null ? null : await _Database.Turns.ReadAsync(item.TurnId, token).ConfigureAwait(false);
+            if (turn != null && (!TurnStateMachine.IsEnd(turn.State) || turn.EndedUtc > DateTime.UtcNow - LostAfter)) return 0;
+            if (turn == null || item!.Outcome == InboxItemOutcomeEnum.Forwarded)
+            {
+                string why = item?.Outcome == InboxItemOutcomeEnum.Forwarded ? "The question was delivered several times without an answer and went to the employee's manager." : "The question ended without an answer. Ask again.";
+                return await FailTaskAsync(task, why, token).ConfigureAwait(false) ? 1 : 0;
+            }
+
+            ConversationMessage? reply = String.IsNullOrEmpty(turn.ReplyMessageId) ? null : await _Database.ConversationMessages.ReadAsync(turn.TenantId, turn.ReplyMessageId, token).ConfigureAwait(false);
+            return await OnTurnEndedAsync(turn, turn.State == TurnStateEnum.Finished, turn.State == TurnStateEnum.Finished ? reply?.ContentText : turn.EndReason, token).ConfigureAwait(false);
         }
 
         // A task whose turn ended on a proposal waits: for its caller when the caller may decide it, else for the employee's people.
@@ -1460,11 +1565,6 @@ namespace Armada.Core.Services
         private static bool IsTurnKind(AgentTaskKindEnum kind)
         {
             return kind == AgentTaskKindEnum.Question || kind == AgentTaskKindEnum.Objective;
-        }
-
-        private static bool RunsTurns(Employee employee)
-        {
-            return employee.HasOffice || employee.Duties.Contains(DutyEnum.Manage);
         }
 
         private static DutyEnum? MissionDuty(Employee employee)

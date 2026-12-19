@@ -99,4 +99,16 @@ describe('ReleaseApprovalCard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Take it back' }));
     await waitFor(() => expect(approveRelease).toHaveBeenCalledWith('rap_1', {}));
   });
+
+  it('declares a push lost only with a reason, and offers no rejection', async () => {
+    vi.mocked(getReleaseApproval).mockResolvedValue(approval({ kind: 'LostPush', currentVersion: '2.0.0' }));
+    show();
+    expect(await screen.findByText('Was the push of shared-lib 2.0.0 lost?')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Do not release' })).toBeNull();
+    const declare = screen.getByRole('button', { name: 'Declare the push lost' });
+    expect(declare).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Why the push is lost'), { target: { value: ' The computer is gone ' } });
+    fireEvent.click(declare);
+    await waitFor(() => expect(approveRelease).toHaveBeenCalledWith('rap_1', { comment: 'The computer is gone' }));
+  });
 });

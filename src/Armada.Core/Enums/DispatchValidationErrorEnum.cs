@@ -33,6 +33,11 @@ namespace Armada.Core.Enums
         /// <summary>
         /// A full dispatch (not a bare voyage) requires at least one mission.
         /// </summary>
-        NoMissions
+        NoMissions,
+
+        /// <summary>
+        /// A draft (a bare voyage) was sent with missions, which it would not create.
+        /// </summary>
+        DraftWithMissions
     }
 }

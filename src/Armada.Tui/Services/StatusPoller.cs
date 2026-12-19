@@ -45,6 +45,11 @@ namespace Armada.Tui.Services
         public bool InboxChecked { get; private set; } = false;
 
         /// <summary>
+        /// Why the last read of the inbox failed, or null when it succeeded. <see cref="Inbox"/> keeps the last good read.
+        /// </summary>
+        public string? InboxError { get; private set; } = null;
+
+        /// <summary>
         /// Active freezes, newest first, at most 100. Never null.
         /// </summary>
         public List<Freeze> Freezes { get; private set; } = new List<Freeze>();
@@ -126,7 +131,10 @@ namespace Armada.Tui.Services
             {
                 _NextHealth = _NextJobs = _NextInbox = _NextFreezes = null;
             }
+            // Another sign-in: what the last server had waiting is not this one's.
+            Inbox = new List<InboxItem>();
             InboxChecked = false;
+            InboxError = null;
             _ = Task.Run(() => LoopAsync(cts.Token));
         }
 
@@ -326,12 +334,17 @@ namespace Armada.Tui.Services
                 {
                     Inbox = inbox ?? new List<InboxItem>();
                     InboxChecked = true;
+                    InboxError = null;
                     Changed?.Invoke(this, EventArgs.Empty);
                 });
             }
-            catch (ArmadaApiException)
+            catch (ArmadaApiException ex)
             {
-                // Keep the last value.
+                _Dispatcher.Post(() =>
+                {
+                    InboxError = ex.Message;
+                    Changed?.Invoke(this, EventArgs.Empty);
+                });
             }
         }
 

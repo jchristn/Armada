@@ -22,7 +22,7 @@ namespace Armada.Core.Models
         public string? Description { get; set; } = null;
 
         /// <summary>
-        /// Target vessel. Null or empty creates a bare voyage when <see cref="AllowBareVoyage"/> is set.
+        /// Target vessel. Required, unless <see cref="AllowBareVoyage"/> is set.
         /// </summary>
         public string? VesselId { get; set; } = null;
 
@@ -85,8 +85,8 @@ namespace Armada.Core.Models
         public string? SourceMessageId { get; set; } = null;
 
         /// <summary>
-        /// Whether a request with no vessel or no missions creates a bare voyage (missions added later) rather than
-        /// being refused.
+        /// Whether the voyage is created bare, with its missions added later (the Draft of a request). Without it a request
+        /// with no vessel or no missions is refused; with it a request that has missions is.
         /// </summary>
         public bool AllowBareVoyage { get; set; } = false;
 

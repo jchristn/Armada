@@ -27,7 +27,13 @@ const upstreamResolve = config.resolver.resolveRequest;
 const resolve = (context, moduleName, platform) =>
   upstreamResolve ? upstreamResolve(context, moduleName, platform) : context.resolveRequest(context, moduleName, platform);
 
+const decodeShim = path.join(projectRoot, 'shims', 'decode-uri-component.js');
+
 config.resolver.resolveRequest = (context, moduleName, platform) => {
+  // See shims/decode-uri-component.js.
+  if (moduleName === 'decode-uri-component' && context.originModulePath !== decodeShim) {
+    return { type: 'sourceFile', filePath: decodeShim };
+  }
   for (const [prefix, target] of Object.entries(aliases)) {
     if (moduleName.startsWith(prefix)) {
       return context.resolveRequest(context, target + moduleName.slice(prefix.length), platform);

@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for playbook remove command.
     /// </summary>
-    public class PlaybookRemoveSettings : BaseSettings
+    public class PlaybookRemoveSettings : OutputSettings
     {
         /// <summary>
         /// Playbook ID or file name.
@@ -14,5 +14,12 @@ namespace Armada.Helm.Commands
         [Description("Playbook ID or file name")]
         [CommandArgument(0, "<playbook>")]
         public string Id { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Go ahead without asking.
+        /// </summary>
+        [Description("Do not ask (required without a terminal, and with --json)")]
+        [CommandOption("--yes|-y")]
+        public bool Yes { get; set; } = false;
     }
 }

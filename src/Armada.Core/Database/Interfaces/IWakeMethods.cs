@@ -47,7 +47,18 @@ namespace Armada.Core.Database.Interfaces
         Task<List<Wake>> EnumerateOpenAsync(int limit, CancellationToken token = default);
 
         /// <summary>
-        /// Count the wakes of a tenant that are Running, for its concurrency limit.
+        /// Set a claimed wake that dispatches Running, if fewer wakes of its tenant than the limit are at work. Counts and starts
+        /// in one transaction.
+        /// </summary>
+        /// <param name="wake">The wake, with its start time set.</param>
+        /// <param name="maxWakes">The most wakes of one tenant at work at once.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>False when there is no place, or another attempt moved the wake.</returns>
+        Task<bool> TryStartDispatchAsync(Wake wake, int maxWakes, CancellationToken token = default);
+
+        /// <summary>
+        /// Count the wakes of a tenant that are Running, for its concurrency limit. A wake whose turn waits for a captain runs
+        /// nothing and is not counted.
         /// </summary>
         /// <param name="tenantId">Tenant.</param>
         /// <param name="token">Cancellation token.</param>

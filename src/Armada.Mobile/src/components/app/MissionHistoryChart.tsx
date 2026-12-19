@@ -125,7 +125,11 @@ export function MissionHistoryChart({ vessels, fleets, refreshToken }: { vessels
             accessible
             accessibilityRole="adjustable"
             accessibilityLabel={`${t('Mission History')}: ${summary}`}
-            accessibilityValue={shown ? { text: bucketText(shown) } : undefined}
+            accessibilityValue={{ min: 0, max: buckets.length - 1, now: shown ? buckets.indexOf(shown) : 0, text: shown ? bucketText(shown) : summary }}
+            // A browser reads the number from these, and an adjustable control must have one.
+            aria-valuemin={0}
+            aria-valuemax={buckets.length - 1}
+            aria-valuenow={shown ? buckets.indexOf(shown) : 0}
             accessibilityHint={t('Swipe up or down to read each time period.')}
             accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
             onAccessibilityAction={(e) => step(e.nativeEvent.actionName === 'increment' ? 1 : -1)}

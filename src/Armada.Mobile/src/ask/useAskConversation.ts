@@ -16,6 +16,7 @@ import { isWorkActive } from '@dashboard/lib/askWork';
 import { quickActionForm } from '@dashboard/lib/askQuickActions';
 import { isPendingRequest, parseCliPermissionEvent } from '@dashboard/lib/cliPermissions';
 import { randomThinkingMessage } from '@dashboard/lib/askThinkingMessages';
+import { answerIsUnknown } from '../approvals/decisions';
 import { useLocale } from '../i18n/LocaleContext';
 import { useNotifications } from '../notifications/NotificationContext';
 import { useSocket } from '../socket/SocketContext';
@@ -38,7 +39,7 @@ export interface AskConversation {
   /** Rotating "waiting" text while the captain has not produced output yet. */
   waitingText: string;
   reload: () => void;
-  send: (text: string) => Promise<void>;
+  send: (text: string) => Promise<boolean>;
   stop: () => void;
   runQuickAction: (action: ConversationAction, args: Record<string, unknown>) => Promise<boolean>;
   proposalDecided: (proposal: Proposal) => void;
@@ -224,10 +225,16 @@ export function useAskConversation({ conversationId, onCreated, schedule = (fn, 
     }
   }), [subscribe, refreshLatest, refreshDetail, announce]);
 
+  const creatingRef = useRef<Promise<Conversation> | null>(null);
+  const unsentRef = useRef<{ conversationId: string; text: string; showThinking: boolean; key: string } | null>(null);
   const ensureThread = useCallback(async (): Promise<string> => {
     const current = convRef.current.conversationId;
     if (current) return current;
-    const created = await createConversation({ employeeId: executive?.id ?? null, captainId: draftCaptainId || null });
+    // Two messages sent one after the other belong in one new conversation.
+    creatingRef.current ??= createConversation({ employeeId: executive?.id ?? null, captainId: draftCaptainId || null });
+    const creating = creatingRef.current;
+    const created = await creating.finally(() => { if (creatingRef.current === creating) creatingRef.current = null; });
+    if (convRef.current.conversationId === created.id) return created.id;
     dispatch({ type: 'reset', conversationId: created.id });
     dispatch({ type: 'thread', thread: created });
     convRef.current = { ...initialConversation(created.id), thread: created };
@@ -236,14 +243,18 @@ export function useAskConversation({ conversationId, onCreated, schedule = (fn, 
     return created.id;
   }, [executive?.id, draftCaptainId, upsertThread, onCreated]);
 
-  const send = useCallback(async (text: string) => {
+  /** Sends a message; false when it was not sent, so the message box can give the text back. */
+  const send = useCallback(async (text: string): Promise<boolean> => {
     let id: string;
     try {
       id = await ensureThread();
     } catch (err: unknown) {
       reportError(errorText(err, tRef.current('Failed to start a conversation.')));
-      return;
+      return false;
     }
+    // Sent again after a lost connection, the same text keeps its key: if the first one did arrive, it is not taken twice.
+    const unsent = unsentRef.current;
+    const key = unsent?.conversationId === id && unsent.text === text && unsent.showThinking === showThinking ? unsent.key : `msg-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
     const localId = `local-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
     const maxSeq = convRef.current.messages.reduce((max, m) => Math.max(max, m.sequence), 0);
     const optimistic: ConversationMessage = {
@@ -251,11 +262,16 @@ export function useAskConversation({ conversationId, onCreated, schedule = (fn, 
     };
     dispatch({ type: 'optimisticUser', message: optimistic });
     try {
-      const result = await sendConversationMessage(id, text, showThinking);
+      const result = await sendConversationMessage(id, text, showThinking, key);
+      unsentRef.current = null;
       dispatch({ type: 'confirmUser', localId, messageId: result?.messageId ?? null, turnId: result?.turnId ?? null, queued: !!result?.queuePosition });
+      return true;
     } catch (err: unknown) {
       dispatch({ type: 'dropOptimistic', localId });
+      // A refused message has an answer; only one whose fate is unknown is the same message when it is sent again.
+      unsentRef.current = answerIsUnknown(err) ? { conversationId: id, text, showThinking, key } : null;
       reportError(errorText(err, tRef.current('The message could not be sent.')));
+      return false;
     }
   }, [ensureThread, showThinking, reportError]);
 

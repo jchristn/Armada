@@ -615,7 +615,7 @@ namespace Armada.Tui.Screens.Activity
             Kpis.SetCards(new List<KpiCard>
             {
                 new KpiCard("Total Requests", _SummaryLoading ? dots : Context.Loc.FormatNumber(s?.TotalCount ?? 0), null, Context.Loc.T("Current activity window")),
-                new KpiCard("Success Rate", _SummaryLoading ? dots : (s?.SuccessRate ?? 0).ToString("0.0", CultureInfo.InvariantCulture) + "%", t => t.Success, Context.Loc.T("Based on visible summary range")),
+                new KpiCard("Success Rate", _SummaryLoading ? dots : (s?.SuccessRate ?? 0).ToString("0.0", Context.Loc.Culture) + "%", t => t.Success, Context.Loc.T("Based on visible summary range")),
                 new KpiCard("Failures", _SummaryLoading ? dots : Context.Loc.FormatNumber(s?.FailureCount ?? 0), t => t.Error, Context.Loc.T("Non-successful responses")),
                 new KpiCard("Average Duration", _SummaryLoading ? dots : RequestHistoryFormat.Ms(s?.AverageDurationMs ?? 0), null, Context.Loc.T("Across summary buckets")),
             });

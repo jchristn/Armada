@@ -219,6 +219,7 @@ namespace Armada.Server.Ask
                 {
                     _Logging.Warn(_Header + "could not store the end of turn " + turn.Id + " (attempt " + attempt + "): " + ex.Message);
                     if (attempt < 3) await Task.Delay(500 * attempt).ConfigureAwait(false);
+                    else _Turns.EndLater(turn.Id, state, reason, _Dispatcher.SlotFreed);
                 }
             }
 

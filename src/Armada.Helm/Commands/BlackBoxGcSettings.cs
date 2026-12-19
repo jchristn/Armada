@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for <c>armada blackbox gc</c>.
     /// </summary>
-    public class BlackBoxGcSettings : BaseSettings
+    public class BlackBoxGcSettings : OutputSettings
     {
         /// <summary>
         /// Dry run.
@@ -14,5 +14,12 @@ namespace Armada.Helm.Commands
         [Description("Report what garbage collection would remove without deleting anything")]
         [CommandOption("--dry-run")]
         public bool DryRun { get; set; } = false;
+
+        /// <summary>
+        /// Go ahead without asking.
+        /// </summary>
+        [Description("Do not ask (required without a terminal, and with --json)")]
+        [CommandOption("--yes|-y")]
+        public bool Yes { get; set; } = false;
     }
 }

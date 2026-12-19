@@ -6,9 +6,11 @@ interface StatusBadgeProps {
   className?: string;
   /** Tooltip that replaces the status description, for example the reasons behind an Invalid status. */
   title?: string;
+  /** Words (an English catalog key) shown in place of the status name. The status still decides the color. */
+  text?: string;
 }
 
-export default function StatusBadge({ status, className = '', title }: StatusBadgeProps) {
+export default function StatusBadge({ status, className = '', title, text }: StatusBadgeProps) {
   const { t } = useLocale();
   const normalized = (status || '').toLowerCase();
   const description = statusDescription(normalized);
@@ -19,7 +21,7 @@ export default function StatusBadge({ status, className = '', title }: StatusBad
       className={`tag ${normalized} ${className}`.trim()}
       title={title || tooltip}
     >
-      {status ? t(status) : null}
+      {text || status ? t(text || status) : null}
     </span>
   );
 }

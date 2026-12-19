@@ -233,7 +233,7 @@ namespace Armada.Tui.Screens.Configuration
             AddAction("edit", "Edit", () => { if (Entity != null) EmployeeForms.OpenDetailForm(Context, Entity, _Templates, _Captains, Reload); }, () => Entity != null && CanEditEmployee(), "e");
             AddAction("talk", "Talk", () => new MessageDialogs(Context).Talk(Entity!.Id, Entity.Name, Entity.HasOffice), CanReach, "k");
             AddAction("message", "Leave A Message", () => new MessageDialogs(Context).Leave(Entity!.Id, Entity.Name), CanReach, "m");
-            AddAction("send-task", "Send a task", () => new RemoteEmployeeDialogs(Context).SendTask(Entity!), () => OnOverview() && Entity?.RuntimeKind == EmployeeRuntimeKindEnum.Remote && Entity.Status == EmployeeStatusEnum.Active && _Remote?.Agent.State == RemoteAgentStateEnum.Available, "s");
+            AddAction("send-task", "Send a task", () => new RemoteEmployeeDialogs(Context).SendTask(Entity!), () => OnOverview() && Entity?.RuntimeKind == EmployeeRuntimeKindEnum.Remote && Entity.Status == EmployeeStatusEnum.Active && _Remote?.Agent.State == RemoteAgentStateEnum.Available, "K");
             AddAction("accept-remote", "Accept into the organization", () => new RemoteEmployeeDialogs(Context).Hire(_Remote!, Reload), () => OnOverview() && CanEditEmployee() && _Remote?.Agent.State == RemoteAgentStateEnum.Draft, "a");
             AddAction("accept-card", "Accept the changed card", () => new RemoteEmployeeDialogs(Context).AcceptCard(_Remote!, Reload), () => OnOverview() && CanEditEmployee() && _Remote?.Agent.State == RemoteAgentStateEnum.CardChanged, "a");
             AddAction("fetch-card", "Read its card again", () => new RemoteEmployeeDialogs(Context).Fetch(Entity!.Id, Reload), () => OnOverview() && CanEditEmployee() && _Remote?.Agent.Protocol == RemoteProtocolEnum.A2A, "f");
@@ -264,11 +264,11 @@ namespace Armada.Tui.Screens.Configuration
             AddAction("read-item", "Read it", Incoming.Read, () => ActivePanel == "incoming" && Incoming.Grid.Current != null);
             AddAction("open-item", "Open the conversation or lineage", () => Context.Navigate(Incoming.Address()!), () => ActivePanel == "incoming" && Incoming.Address() != null, "o");
             AddAction("new-note", "New note", () => Notes.Write(), () => ActivePanel == "memory", "n");
-            AddAction("edit-note", "Change the note", Notes.Edit, () => ActivePanel == "memory" && Notes.IsOwn(), "c");
+            AddAction("edit-note", "Change the note", Notes.Edit, () => ActivePanel == "memory" && Notes.IsOwn(), "w");
             AddAction("pin-note", "Pin or unpin", Notes.Pin, () => ActivePanel == "memory" && Notes.IsOwn(), "p");
             AddAction("remove-note", "Remove the note", Notes.Remove, () => ActivePanel == "memory" && Notes.IsOwn(), "x");
             AddAction("new-order", "New standing order", () => new StandingOrderDialogs(Context).Open(null, o => Context.Navigate(TabLinks.StandingOrder(o.Id)), Entity!.Id), () => ActivePanel == "desk" && Entity != null && Entity.Status != EmployeeStatusEnum.Retired && Entity.RuntimeKind != EmployeeRuntimeKindEnum.Remote, "n");
-            AddAction("orders", "Standing orders", () => Context.Navigate(TabLinks.StandingOrdersPath + "&employee=" + Uri.EscapeDataString(Entity!.Id)), () => Entity != null && (ActivePanel == "desk" || ActivePanel == "incoming"), "s");
+            AddAction("orders", "Standing orders", () => Context.Navigate(TabLinks.StandingOrdersPath + "&employee=" + Uri.EscapeDataString(Entity!.Id)), () => Entity != null && (ActivePanel == "desk" || ActivePanel == "incoming"), "O");
             AddAction("reports", "Reports", () => Context.Navigate(TabLinks.ReportsPath + "&employee=" + Uri.EscapeDataString(Entity!.Id)), () => Entity != null && ActivePanel == "desk", "r");
             AddAction("freeze", "Freeze", () => { if (Entity != null) new FreezeDialogs(Context).Ask(FreezeDialogs.ForEmployee(Entity.Id, Entity.Name)); }, () => Entity != null && Entity.Status != EmployeeStatusEnum.Retired);
             AddAction("retire", "Retire", RequestRetire, () => Entity != null && !Entity.IsBuiltIn && CanEditEmployee(), "delete");

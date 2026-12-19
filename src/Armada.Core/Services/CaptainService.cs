@@ -311,7 +311,7 @@ namespace Armada.Core.Services
                     ? await _Database.Docks.ReadAsync(captain.Assignment!.DockId!, token).ConfigureAwait(false)
                     : null;
 
-                if (mission == null || dock == null)
+                if (mission == null || (dock == null && mission.WorkspaceKind == WorkspaceKindEnum.Dock))
                 {
                     string missingReason = "Auto-recovery failed because the mission or dock could not be reloaded.";
                     _Logging.Warn(_Header + "cannot recover captain " + captain.Id + ": mission or dock not found -- failing mission and releasing to idle");
@@ -358,17 +358,23 @@ namespace Armada.Core.Services
 
                     try
                     {
-                        await _Docks.ReclaimAsync(dock.Id, token: token).ConfigureAwait(false);
+                        if (dock != null) await _Docks.ReclaimAsync(dock.Id, token: token).ConfigureAwait(false);
                     }
                     catch (Exception ex)
                     {
-                        _Logging.Warn(_Header + "error reclaiming dock " + dock.Id + " while skipping recovery for captain " + captain.Id + ": " + ex.ToString());
+                        _Logging.Warn(_Header + "error reclaiming dock " + dock?.Id + " while skipping recovery for captain " + captain.Id + ": " + ex.ToString());
                     }
 
                     await ReleaseAsync(captain, token: token).ConfigureAwait(false);
                     _Logging.Debug(_Header + "skipping auto-recovery for captain " + captain.Id +
                         " because mission " + mission.Id + " is " + mission.Status +
                         (voyageCancelled ? " and voyage " + mission.VoyageId + " is Cancelled" : String.Empty));
+                    return;
+                }
+
+                if (dock == null)
+                {
+                    await RequeueWithoutDockAsync(captain, mission, token).ConfigureAwait(false);
                     return;
                 }
 
@@ -761,6 +767,19 @@ namespace Armada.Core.Services
         /// <summary>
         /// Mark the mission as failed and return the captain to Idle when auto-recovery cannot continue.
         /// </summary>
+        // A mission that works outside a repository has no dock to relaunch in. It goes through Pending, and its scratch
+        // workspace keeps the files it wrote.
+        private async Task RequeueWithoutDockAsync(Captain captain, Mission mission, CancellationToken token)
+        {
+            MissionStatusEnum stoppedIn = mission.Status;
+            await ReleaseAsync(captain, token: token).ConfigureAwait(false);
+            mission.CaptainId = null;
+            mission.ProcessId = null;
+            mission.StartedUtc = null;
+            if (!await Transitions.TryTransitionAsync(mission, new[] { stoppedIn }, MissionStatusEnum.Pending, null, token).ConfigureAwait(false)) return;
+            _Logging.Info(_Header + "mission " + mission.Id + " has no dock; it starts again from Pending in its " + mission.WorkspaceKind + " workspace");
+        }
+
         private async Task FinalizeRecoveryFailureAsync(Captain captain, Mission? mission, string reason, MissionFailureKindEnum failureKind, CancellationToken token, Exception? exception = null)
         {
             bool failed = false;

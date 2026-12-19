@@ -38,6 +38,9 @@ namespace Armada.Helm.Commands
                 }
             }
 
+            if (!HelmConfirmation.Ask(settings.Yes, IsJsonMode(settings), "Remove fleet " + settings.Id + "?",
+                "Its vessels and their missions stay, and belong to no fleet.")) return 1;
+
             await DeleteAsync($"/api/v1/fleets/{fleetId}").ConfigureAwait(false);
             AnsiConsole.MarkupLine($"[gold1]Fleet removed:[/] [bold]{Markup.Escape(settings.Id)}[/]");
             return 0;

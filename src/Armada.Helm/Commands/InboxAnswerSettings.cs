@@ -47,7 +47,7 @@ namespace Armada.Helm.Commands
         /// Whether to skip the question before something standing is granted.
         /// </summary>
         [Description("With approve_and_allow: you have read what it grants. Without it armada shows that and asks")]
-        [CommandOption("--yes")]
+        [CommandOption("--yes|-y")]
         public bool Yes { get; set; } = false;
     }
 }

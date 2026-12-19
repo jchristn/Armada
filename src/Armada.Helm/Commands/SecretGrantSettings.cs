@@ -104,7 +104,7 @@ namespace Armada.Helm.Commands
         /// Days until it ends
         /// </summary>
         [Description("Days until it ends (default: it does not)")]
-        [CommandOption("--expires-days")]
+        [CommandOption("--days")]
         public int? ExpiresDays { get; set; }
 
         /// <summary>

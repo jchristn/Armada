@@ -182,7 +182,7 @@ Overview:
   without structured output show no `>` line.
 - A click on a row (or Enter or Space on it) shows its last five output lines (readable output and activity lines; the
   raw events of a conversation turn are not shown); a second click hides them.
-- **Open in Dashboard** opens the mission (`/missions/{id}`) or the conversation (`/ask/{id}`) under the dashboard
+- **Open in Dashboard** opens the mission (`/missions/{id}`) or the conversation (`/conversations/{id}`) under the dashboard
   address in Settings > General. **View output** opens Status > Logs on the job's log in
   `~/.armada-harbor/logs/jobs`, which records the same activity lines.
 
@@ -504,7 +504,7 @@ says why and keeps the last charts it had:
 
 | Situation | What Harbor says |
 |---|---|
-| 401 | The Admiral did not accept Harbor's credential; set the access key to this Harbor's credential. |
+| 401 | The Admiral needs this Harbor's own sign-in: choose **Pair This Harbor** in Settings, General, or set the access key to this Harbor's credential. |
 | 403 | The credential belongs to another Harbor, or is not a Harbor credential. |
 | 404, and the Admiral knows the Harbor | The Admiral needs updating: it is older than this Harbor and has no metrics endpoint. |
 | 404, and the Admiral does not know the Harbor | The Harbor has not connected to this Admiral yet. |

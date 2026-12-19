@@ -103,8 +103,7 @@ namespace Test.Shared.Suites.Services
                 foreach (RecoveryCauseEnum cause in Enum.GetValues<RecoveryCauseEnum>())
                 {
                     UnlandedWorkRecovery.Spend(mission, cause);
-                    // A remote stage counts the tasks it sent, so the mission has no counter for it.
-                    AssertEqual(cause == RecoveryCauseEnum.RemoteUnavailable ? 0 : 1, UnlandedWorkRecovery.Used(mission, cause), cause + " counted once");
+                    AssertEqual(1, UnlandedWorkRecovery.Used(mission, cause), cause + " counted once");
                 }
                 UnlandedWorkRecovery.Spend(mission, RecoveryCauseEnum.ModelTimeout);
                 WorkRecoveryVerdict verdict = owner.Decide(mission, RecoveryCauseEnum.ModelTimeout, LandingModeEnum.MergeAndPush, "first response over 300 s at 04:28, 04:31");

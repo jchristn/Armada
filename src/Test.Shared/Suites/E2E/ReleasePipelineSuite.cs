@@ -140,6 +140,9 @@ namespace Test.Shared.Suites.E2E
             catch (ArmadaApiException e) { refused = e.StatusCode + " " + e.Message; }
             AssertContains("armada release start", refused);
 
+            ReleasePreview unedited = (await rig.Admin.Releases.PreviewAsync(new ReleaseStartRequest { VesselId = rig.Repository.Vessel.Id, EmployeeId = rig.Publisher.Id }).ConfigureAwait(false))!;
+            AssertEqual(rig.Judge.Id, unedited.VerifierEmployeeId, "the Judge of the same organization verifies before the built-in one the pipeline came with");
+
             Employee auditor = (await rig.Admin.Employees.CreateAsync(new EmployeeCreateRequest { Name = "Release auditor", Duties = new List<DutyEnum> { DutyEnum.Judge } }).ConfigureAwait(false))!;
             foreach (PipelineStage stage in pipeline.Stages)
             {

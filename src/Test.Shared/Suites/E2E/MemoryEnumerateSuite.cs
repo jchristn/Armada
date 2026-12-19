@@ -175,8 +175,8 @@ namespace Test.Shared.Suites.E2E
                 E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "mem-ids", true).ConfigureAwait(false);
                 using HttpClient a = admin.CreateClient(fx.BaseUrl);
                 string vessel = await CreateVesselAsync(a, "mem-ids-" + Guid.NewGuid().ToString("N")).ConfigureAwait(false);
-                string voyage = (await PostAsync<Voyage>(a, "/api/v1/voyages", new { Title = "mem-ids" }).ConfigureAwait(false)).Id;
-                string mission = (await PostAsync<Mission>(a, "/api/v1/missions", new { Title = "mem-ids" }).ConfigureAwait(false)).Id;
+                string voyage = (await PostAsync<Voyage>(a, "/api/v1/voyages", new { Title = "mem-ids", Draft = true }).ConfigureAwait(false)).Id;
+                string mission = (await PostAsync<Mission>(a, "/api/v1/missions", new { Title = "mem-ids", Draft = true }).ConfigureAwait(false)).Id;
                 Memory direct = await CreateAsync(a, new { Content = "direct", VesselId = vessel }).ConfigureAwait(false);
                 Memory sourced = await CreateAsync(a, new { Content = "sourced", SourceVesselId = vessel, SourceVoyageId = voyage }).ConfigureAwait(false);
                 Memory fromMission = await CreateAsync(a, new { Content = "mission", SourceVoyageId = voyage, SourceMissionId = mission }).ConfigureAwait(false);
@@ -224,7 +224,8 @@ namespace Test.Shared.Suites.E2E
                 string query = "?type=Procedural&topicContains=deploy&summaryContains=CHECK&scope=UserSpecific&minSalience=0.1&search=green";
                 AssertEqual(deploy.Id, Ids(await ListAsync(a, query).ConfigureAwait(false)), "GET passes every memory filter");
                 AssertEqual(Join(webhook, percent), Ids(await ListAsync(a, "?type=semantic&order=CreatedAscending").ConfigureAwait(false)), "GET type is the memory type");
-                AssertEqual(4L, (await ListAsync(a, "?type=NotAType").ConfigureAwait(false)).TotalRecords, "GET ignores an unknown type like the other list routes");
+                using HttpResponseMessage unknown = await a.GetAsync("/api/v1/memories?type=NotAType").ConfigureAwait(false);
+                AssertEqual(HttpStatusCode.BadRequest, unknown.StatusCode, "a type that does not exist is refused, like the other list routes");
             }));
 
             cases.Add(CaseAsync("visibility_scoping", "Users see tenant-wide memories plus their own; other users' personal memories and other tenants never appear", async () =>

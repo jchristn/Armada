@@ -144,7 +144,7 @@ try {
             if ($env:CI) { Check 'fresh install created no ~/.armada/logins' (-not (Test-Path (Join-Path $env:USERPROFILE '.armada\logins'))) }
 
             Log 'armada server stop'
-            & $Tool server stop 2>&1 | Out-String | Write-Host
+            & $Tool server stop --yes 2>&1 | Out-String | Write-Host
             if ($match.Success) {
                 $serverProc = Get-Process -Id ([int]$match.Groups[1].Value) -ErrorAction SilentlyContinue
                 if ($serverProc) { $exited = $serverProc.WaitForExit(30000) } else { $exited = $true }

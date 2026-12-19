@@ -85,8 +85,8 @@ namespace Armada.Tui.Screens.Delivery
             InputField environmentName = form.Text("Environment Name", seed.EnvironmentName, context.Loc.T("staging, production, customer-a"));
             SelectField<string> release = form.Select("Release", ReleaseOptions(data, seed.VesselId), seed.ReleaseId, "No linked release");
             InputField sourceRef = form.Text("Source Ref", seed.SourceRef, context.Loc.T("branch, tag, or commit"));
-            InputField missionId = form.Text("Mission ID", seed.MissionId, "mis_...");
-            InputField voyageId = form.Text("Voyage ID", seed.VoyageId, "voy_...");
+            InputField missionId = form.Text("Mission ID", seed.MissionId, "msn_...");
+            InputField voyageId = form.Text("Voyage ID", seed.VoyageId, "vyg_...");
             InputField title = form.Text("Title", String.IsNullOrEmpty(seed.Title) ? "Deployment" : seed.Title);
             TextAreaField summary = form.Area("Summary", seed.Summary, 3);
             TextAreaField notes = form.Area("Notes", seed.Notes, 4);

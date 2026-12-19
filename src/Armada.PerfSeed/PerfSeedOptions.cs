@@ -81,6 +81,24 @@ namespace Armada.PerfSeed
         /// </summary>
         public int SelectionDecisions { get; set; } = 2000;
 
+        /// <summary>Employees, executives among them. Default 0.</summary>
+        public int Employees { get; set; } = 0;
+
+        /// <summary>Executives: employees with an office. Default 0.</summary>
+        public int Executives { get; set; } = 0;
+
+        /// <summary>Items in the inboxes of the employees; one in a hundred still waits. Default 0.</summary>
+        public int InboxItems { get; set; } = 0;
+
+        /// <summary>Standing orders, shared out over the executives. Default 0.</summary>
+        public int StandingOrders { get; set; } = 0;
+
+        /// <summary>Seconds after the seeding when every standing order falls due. Default 120.</summary>
+        public int StandingOrdersDueSeconds { get; set; } = 120;
+
+        /// <summary>Connection string of an empty PostgreSQL database, or null for SQLite in the data directory.</summary>
+        public string? PostgreSql { get; set; } = null;
+
         #endregion
 
         #region Public-Methods
@@ -115,6 +133,12 @@ namespace Armada.PerfSeed
                     case "--ask-threads": options.Conversations = Int(value, name); break;
                     case "--seed": options.Seed = Int(value, name); break;
                     case "--selection-decisions": options.SelectionDecisions = Int(value, name); break;
+                    case "--employees": options.Employees = Int(value, name); break;
+                    case "--executives": options.Executives = Int(value, name); break;
+                    case "--inbox-items": options.InboxItems = Int(value, name); break;
+                    case "--standing-orders": options.StandingOrders = Int(value, name); break;
+                    case "--orders-due-seconds": options.StandingOrdersDueSeconds = Int(value, name); break;
+                    case "--postgresql": options.PostgreSql = value; break;
                     default: throw new ArgumentException("unknown option " + name);
                 }
             }

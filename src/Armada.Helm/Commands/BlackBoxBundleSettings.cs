@@ -1,6 +1,7 @@
 namespace Armada.Helm.Commands
 {
     using System.ComponentModel;
+    using Spectre.Console;
     using Spectre.Console.Cli;
 
     /// <summary>
@@ -35,5 +36,16 @@ namespace Armada.Helm.Commands
         [Description("Strip host paths")]
         [CommandOption("--redact-hosts")]
         public bool RedactHosts { get; set; } = false;
+
+        /// <summary>
+        /// Refuse the paging options, which this command does not read.
+        /// </summary>
+        /// <returns>The validation result.</returns>
+        public override ValidationResult Validate()
+        {
+            if (MaxResults.HasValue || Skip.HasValue || ContinuationToken != null)
+                return ValidationResult.Error("This command is not a list: use --max for the most entries it takes.");
+            return base.Validate();
+        }
     }
 }

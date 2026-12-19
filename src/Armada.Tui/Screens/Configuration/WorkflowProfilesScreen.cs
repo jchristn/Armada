@@ -9,6 +9,7 @@ namespace Armada.Tui.Screens.Configuration
     using Armada.Client;
     using Armada.Client.Models;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Armada.Tui.Input;
     using Armada.Tui.Routing;
     using Armada.Tui.Screens.Entities;
@@ -30,6 +31,13 @@ namespace Armada.Tui.Screens.Configuration
         {
             get { return "Workflow Profile"; }
         }
+
+        #endregion
+
+        #region Private-Members
+
+        // The profile in use of each scope that has more than one default.
+        private HashSet<string> _KeepDefault = new HashSet<string>(StringComparer.Ordinal);
 
         #endregion
 
@@ -154,14 +162,19 @@ namespace Armada.Tui.Screens.Configuration
         /// <inheritdoc />
         protected override async Task<List<KpiItem>?> FetchKpisAsync(CancellationToken token)
         {
-            List<WorkflowProfile> all = await EntityLookups.WorkflowProfilesAsync(Context.Client, token).ConfigureAwait(false);
-            return new List<KpiItem>
+            // A failed read must fail here: the figures then keep their last values instead of showing 0.
+            List<WorkflowProfile> all = await ArmadaPaging.ReadAllAsync(new ArmadaPageQuery(), (q, ct) => Context.Client.WorkflowProfiles.ListAsync(q, ct), 20, token).ConfigureAwait(false);
+            List<List<WorkflowProfile>> duplicates = WorkflowProfileDefaults.Duplicates(all);
+            _KeepDefault = duplicates.Select(g => g[0].Id).ToHashSet(StringComparer.Ordinal);
+            List<KpiItem> items = new List<KpiItem>
             {
                 new KpiItem("Total Profiles", EntityUi.Number(Context, all.Count)),
                 new KpiItem("Active", EntityUi.Number(Context, all.Count(p => p.Active)), t => t.Success),
                 new KpiItem("Defaults", EntityUi.Number(Context, all.Count(p => p.IsDefault))),
                 new KpiItem("Environment Targets", EntityUi.Number(Context, all.Sum(p => p.Environments?.Count ?? 0)))
             };
+            if (duplicates.Count > 0) items.Add(new KpiItem("Duplicate defaults", EntityUi.Number(Context, duplicates.Sum(g => g.Count - 1)), t => t.Warning));
+            return items;
         }
 
         /// <inheritdoc />
@@ -170,6 +183,7 @@ namespace Armada.Tui.Screens.Configuration
             List<ActionMenuItem> items = base.RowActions(row);
             int json = items.FindIndex(i => i.Key == ActionMenuItem.JsonKey);
             items.Insert(Math.Max(0, json), new ActionMenuItem("Duplicate|verb", () => WorkflowProfileForms.Duplicate(Context, row)));
+            if (_KeepDefault.Contains(row.Id) && CanEdit(row)) items.Insert(0, new ActionMenuItem(EntityUi.T(Context, "Keep only {{name}} as default", "name", row.Name), () => WorkflowProfileForms.KeepDefault(Context, row, Reload)));
             return items;
         }
 

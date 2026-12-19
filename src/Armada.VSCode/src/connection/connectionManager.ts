@@ -253,6 +253,22 @@ export class ConnectionManager implements vscode.Disposable {
   }
 
   /**
+   * The Admiral refused the sign-in of the connection in use: it expired or was revoked. Says so once and offers to sign in to the
+   * same Admiral again, instead of looking connected while every view fails. Never throws.
+   */
+  public async sessionEnded(): Promise<void> {
+    const endpoint = this._Endpoint;
+    const target = this._State.target;
+    if (!this.connected || !endpoint || !target) return;
+    const failure: Failure = { kind: 'unauthorized', summary: t('credential rejected'), message: t('Your session expired. Sign in again.') };
+    // Set before the first await, so other requests that fail at the same moment do not ask again.
+    this._State = { ...this._State, phase: 'failed', failure };
+    await this.fail(target, failure);
+    const choice = await vscode.window.showWarningMessage(`Armada: ${failure.message}`, t('Sign in'));
+    if (choice && !this.connected) await this.promptForSignIn(endpoint, failure);
+  }
+
+  /**
    * Drops the connection, removes the session or token kept for this Admiral from SecretStorage, and remembers the choice so a
    * restart does not reconnect until "Connect".
    */

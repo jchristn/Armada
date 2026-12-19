@@ -94,6 +94,17 @@ namespace Armada.Server.WebSocket
         }
 
         /// <summary>
+        /// The message of a refused upgrade: no credential came with it, or the one that came is not valid.
+        /// </summary>
+        /// <returns>The message.</returns>
+        public string UnauthenticatedMessage()
+        {
+            return HasAny
+                ? "Authentication required. The credential is not valid: it is mistyped, expired or revoked. Sign in again, or make a new token with armada token create."
+                : "Authentication required. No credential was sent: pass a token as ?token=, in Sec-WebSocket-Protocol, or as Authorization: Bearer <token>. Make one with armada token create.";
+        }
+
+        /// <summary>
         /// Every raw token candidate (query token first, then protocol tokens), without duplicates.
         /// </summary>
         /// <returns>Candidate tokens.</returns>

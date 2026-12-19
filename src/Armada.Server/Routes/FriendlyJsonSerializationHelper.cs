@@ -65,6 +65,7 @@ namespace Armada.Server.Routes
         /// <returns>JSON text.</returns>
         public string SerializeJson(object obj, bool pretty = true)
         {
+            NotFoundAnswers.Complete(obj);
             // The reply of a route that serves a WebSocket command is written in the socket's JSON form.
             if (WebSocketJson.ServesCommand) return JsonSerializer.Serialize(obj, WebSocketJson.Options);
             return _Inner.SerializeJson(obj, pretty);

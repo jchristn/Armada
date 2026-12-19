@@ -40,6 +40,9 @@ namespace Armada.Helm.Commands
                 }
             }
 
+            if (!HelmConfirmation.Ask(settings.Yes, IsJsonMode(settings), "Remove captain " + settings.Id + "?",
+                "Its events go with it. The missions it ran stay. A captain that works is refused: stop it first.")) return 1;
+
             await DeleteAsync($"/api/v1/captains/{captainId}").ConfigureAwait(false);
             AnsiConsole.MarkupLine($"[gold1]Captain removed:[/] [bold]{Markup.Escape(settings.Id)}[/]");
             return 0;

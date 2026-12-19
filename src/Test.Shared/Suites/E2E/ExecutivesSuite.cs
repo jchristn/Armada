@@ -45,6 +45,7 @@ namespace Test.Shared.Suites.E2E
                 Case("cli_grants_with_password", "authority grant previews in a dry run, is refused to a script, grants after the password and is revoked", TestTags.Positive, GrantAsync),
                 Case("doctor_access_rows", "doctor --json gives the rows about approving tokens, the master key and executive captains, and names removed settings", TestTags.Positive, DoctorAsync),
                 Case("token_create_approve", "token create --approve lends a harness token approvals after the password, and refuses what it cannot lend", TestTags.Positive, TokenApprovesAsync),
+                Case("token_update_approve", "token update --approve replaces what a harness token holds, and what stays keeps its expiry", TestTags.Positive, TokenUpdateApprovesAsync),
                 Case("login_names_what_changed", "The first sign-in of the CLI after an upgrade names the What Changed page once", TestTags.Positive, WhatChangedAsync)
             });
         }
@@ -157,7 +158,7 @@ namespace Test.Shared.Suites.E2E
             AssertEqual(vessel.Id, item.Scopes.Single().Value, "the name became the id");
             AssertNotNull(item.ExpiresUtc, "for seven days");
             AssertContains(item.Id, (await world.CliAsync("authority", "show", name, "--json").ConfigureAwait(false)).StandardOutput, "shown");
-            HelmCliRun revoked = await world.CliAsync("authority", "revoke", name, item.Id).ConfigureAwait(false);
+            HelmCliRun revoked = await world.CliAsync("authority", "revoke", name, item.Id, "--yes").ConfigureAwait(false);
             AssertEqual(0, revoked.ExitCode, revoked.StandardError + revoked.Output);
             AssertNotNull((await world.Db.AuthorityItems.ReadAsync(Constants.DefaultTenantId, item.Id).ConfigureAwait(false))!.RevokedUtc, "taken back");
         }
@@ -208,6 +209,48 @@ namespace Test.Shared.Suites.E2E
             List<LentApproval> lent = await world.Db.CredentialApprovals.EnumerateAsync(token.Id).ConfigureAwait(false);
             AssertEqual("MissionReview,Proposal", String.Join(",", lent.Select(a => a.Kind.ToString()).OrderBy(k => k, StringComparer.Ordinal)), "lent what was asked");
             AssertContains("Containment: ", output.ToString(), "what the level in use protects is stated beside the grant");
+        }
+
+        private static async Task TokenUpdateApprovesAsync(World world)
+        {
+            DateTime ends = DateTime.UtcNow.AddDays(3);
+            Credential token = await world.Db.Credentials.CreateAsync(new Credential(Constants.DefaultTenantId, Constants.DefaultUserId) { Name = "changed", Kind = CredentialKindEnum.Harness }).ConfigureAwait(false);
+            await world.Db.CredentialApprovals.ReplaceAsync(token.TenantId, token.Id, new List<LentApproval>
+            {
+                new LentApproval { Kind = LendableApprovalEnum.Proposal, ExpiresUtc = ends, LentByUserId = Constants.DefaultUserId, LentUtc = DateTime.UtcNow },
+                new LentApproval { Kind = LendableApprovalEnum.MissionReview, LentByUserId = Constants.DefaultUserId, LentUtc = DateTime.UtcNow }
+            }).ConfigureAwait(false);
+            HelmCliRun nothing = await world.CliAsync("token", "update", token.Id).ConfigureAwait(false);
+            AssertTrue(nothing.ExitCode != 0, "nothing to change");
+
+            AssertContains("Deployment", await UpdateTokenAsync(world, token.Id, "Proposal,Deployment").ConfigureAwait(false));
+            List<LentApproval> lent = (await world.Db.CredentialApprovals.EnumerateAsync(token.Id).ConfigureAwait(false)).OrderBy(a => a.Kind.ToString(), StringComparer.Ordinal).ToList();
+            AssertEqual("Deployment,Proposal", String.Join(",", lent.Select(a => a.Kind.ToString())), "the list is replaced");
+            AssertNotNull(lent[1].ExpiresUtc, "what stays keeps its expiry");
+            AssertContains("may approve nothing", await UpdateTokenAsync(world, token.Id, "").ConfigureAwait(false));
+            AssertEqual(0, (await world.Db.CredentialApprovals.EnumerateAsync(token.Id).ConfigureAwait(false)).Count, "everything taken back");
+        }
+
+        private static async Task<string> UpdateTokenAsync(World world, string id, string approve)
+        {
+            FakeElevationPrompt person = PromptedTokenUpdateCommand.Person;
+            person.Password = TestAdmin.Password;
+            IAnsiConsole previous = AnsiConsole.Console;
+            StringWriter output = new StringWriter();
+            AnsiConsole.Console = AnsiConsole.Create(new AnsiConsoleSettings { Ansi = AnsiSupport.No, Interactive = InteractionSupport.No, Out = new AnsiConsoleOutput(output) });
+            try
+            {
+                CommandApp<PromptedTokenUpdateCommand> app = new CommandApp<PromptedTokenUpdateCommand>();
+                app.Configure(config => config.PropagateExceptions());
+                AssertEqual(0, await app.RunAsync(new[] { id, "--approve", approve, "--server", world.BaseUrl, "--token", world.Session }).ConfigureAwait(false), output.ToString());
+            }
+            finally
+            {
+                person.Password = null;
+                AnsiConsole.Console = previous;
+            }
+
+            return output.ToString();
         }
 
         private static async Task WhatChangedAsync(World world)

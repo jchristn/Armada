@@ -100,7 +100,7 @@ namespace Test.Shared.Suites.Client
             AssertEqual(0, list.ExitCode, list.Output);
             AssertContains("10 of ", list.Output, "how many are shown of how many");
             AssertContains("Next records: --", list.Output, "and how to see the rest");
-            HelmCliRun removed = await HelmCliHarness.RunCapturedAsync(new[] { "fleet", "remove", "whole-00" }.Concat(target).ToArray()).ConfigureAwait(false);
+            HelmCliRun removed = await HelmCliHarness.RunCapturedAsync(new[] { "fleet", "remove", "whole-00", "--yes" }.Concat(target).ToArray()).ConfigureAwait(false);
             AssertEqual(0, removed.ExitCode, "the oldest fleet is on the second page: " + removed.Output + removed.StandardError);
         }
 

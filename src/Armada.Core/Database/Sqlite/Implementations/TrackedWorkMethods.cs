@@ -215,6 +215,24 @@ namespace Armada.Core.Database.Sqlite.Implementations
             }
         }
 
+        /// <inheritdoc />
+        public async Task<Dictionary<string, int>> CountByConversationsAsync(string tenantId, IReadOnlyList<string> conversationIds, TrackedWorkStateEnum state, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
+            if (conversationIds == null) throw new ArgumentNullException(nameof(conversationIds));
+            if (conversationIds.Count == 0) return new Dictionary<string, int>(StringComparer.Ordinal);
+            string names = String.Join(", ", conversationIds.Select((id, index) => "@conversation_id" + index));
+            List<KeyValuePair<string, int>> rows = await SqliteCommandHelper.QueryAsync(_ConnectionString,
+                "SELECT conversation_id, COUNT(*) AS works FROM tracked_work WHERE tenant_id = @tenant_id AND state = @state AND conversation_id IN (" + names + ") GROUP BY conversation_id;",
+                cmd =>
+                {
+                    SqliteCommandHelper.Add(cmd, "@tenant_id", tenantId);
+                    SqliteCommandHelper.Add(cmd, "@state", state.ToString());
+                    for (int i = 0; i < conversationIds.Count; i++) SqliteCommandHelper.Add(cmd, "@conversation_id" + i, conversationIds[i]);
+                }, reader => new KeyValuePair<string, int>(reader.GetString(0), Convert.ToInt32(reader.GetValue(1))), token).ConfigureAwait(false);
+            return new Dictionary<string, int>(rows, StringComparer.Ordinal);
+        }
+
         #endregion
 
         #region Private-Methods

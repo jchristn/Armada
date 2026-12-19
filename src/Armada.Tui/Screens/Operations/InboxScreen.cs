@@ -9,6 +9,7 @@ namespace Armada.Tui.Screens.Operations
     using Armada.Tui.Approvals;
     using Armada.Tui.Input;
     using Armada.Tui.Routing;
+    using Armada.Tui.Screens.Feedback;
     using Armada.Tui.Screens.Organization;
     using Armada.Tui.Screens.Publishing;
     using Armada.Tui.Services;
@@ -295,7 +296,14 @@ namespace Armada.Tui.Screens.Operations
             RenderHeader(surface, items, width);
             if (items.Count == 0)
             {
-                bool loading = !Context.Status.InboxChecked && Context.Approvals.Count == 0 && Context.Events.IsLive;
+                if (Context.Status.InboxError != null)
+                {
+                    List<string> lines = TextCells.Wrap(ReadFailure(), Math.Max(1, width - 4));
+                    for (int i = 0; i < lines.Count && _HeaderRows + i < height; i++) SurfaceText.Draw(surface, 2, _HeaderRows + i, lines[i], Theme.Error, width - 4);
+                    return;
+                }
+
+                bool loading = !Context.Status.InboxChecked;
                 SurfaceText.Draw(surface, 2, _HeaderRows, Tr(loading ? "Loading..." : DecisionsOnly ? "Nothing needs your decision right now." : "You are all caught up."), Theme.Success, width - 4);
                 SurfaceText.Draw(surface, 2, _HeaderRows + 1, DecisionsOnly ? "f " + Tr("Show everything") : loading ? "" : Tr("Nothing needs your attention right now."), Theme.Muted, width - 4);
                 return;
@@ -387,6 +395,11 @@ namespace Armada.Tui.Screens.Operations
             return true;
         }
 
+        private string ReadFailure()
+        {
+            return "! " + Tr("Failed to load") + ": " + Context.Status.InboxError + "  (F5 " + Tr("Retry") + ")";
+        }
+
         private void RenderHeader(ISurface surface, List<ApprovalItem> items, int width)
         {
             SurfaceText.FillRow(surface, 0, 0, width, Theme.Header);
@@ -395,6 +408,12 @@ namespace Armada.Tui.Screens.Operations
             string right = "F5 " + Tr("Refresh") + "  Enter " + Tr("Open|verb");
             int x = Math.Max(TextCells.Width(head) + 3, width - TextCells.Width(right) - 1);
             if (x + TextCells.Width(right) <= width) SurfaceText.Draw(surface, x, 0, right, Theme.Header.WithForeground(Theme.Muted.Foreground), width);
+            if (items.Count > 0 && Context.Status.InboxError != null)
+            {
+                SurfaceText.Draw(surface, 1, 1, Tr("Needs You could not be read. This is the last known list.") + " " + Tr("Press F5 to retry."), Theme.Warning, width - 2);
+                return;
+            }
+
             int unread = Context.Notifications.UnreadCount;
             if (unread == 0) return;
             string newest = Context.Notifications.RenderTitle(Context.Notifications.History.First(n => !n.Read));
@@ -458,8 +477,9 @@ namespace Armada.Tui.Screens.Operations
             int detail = Math.Max(_MinimumDetail, width - 1 - bx - buttons - 2);
             if (!String.IsNullOrEmpty(item.Detail))
             {
-                SurfaceText.Draw(surface, bx, y + 1, item.Detail, row.WithForeground(Theme.Muted.Foreground), Math.Min(detail, width - 1 - bx));
-                bx += Math.Min(TextCells.Width(item.Detail), detail) + 3;
+                string line = LongText.Start(item.Detail, width);
+                SurfaceText.Draw(surface, bx, y + 1, line, row.WithForeground(Theme.Muted.Foreground), Math.Min(detail, width - 1 - bx));
+                bx += Math.Min(TextCells.Width(line), detail) + 3;
             }
 
             _ButtonStyle.Label = row.WithForeground(Theme.Accent.Foreground).WithAttribute(CellAttributes.Bold, true);
@@ -510,9 +530,9 @@ namespace Armada.Tui.Screens.Operations
                 y++;
             }
 
-            string? code = item.CliPermission?.InputText ?? item.Arguments;
+            string? code = item.CliPermission != null ? null : item.Arguments;
             if (String.IsNullOrEmpty(code) || y >= bottom) return;
-            SurfaceText.Draw(surface, 1, y++, item.Kind == ApprovalKindEnum.Proposal ? Tr("Exact arguments") + " (x):" : Tr("Input") + ":", Theme.Muted, width - 2);
+            SurfaceText.Draw(surface, 1, y++, Tr("Exact arguments") + " (x):", Theme.Muted, width - 2);
             foreach (string line in ApprovalActions.Pretty(code).Split('\n'))
             {
                 if (y >= bottom) return;
@@ -524,6 +544,8 @@ namespace Armada.Tui.Screens.Operations
         {
             List<string> lines = new List<string>();
             lines.Add(Tr(ApprovalKeys.Label(item)) + ": " + (item.EntityName ?? item.Title) + "   (" + item.EntityId + ")");
+            // What would run comes first: it is what the person allows, and a small terminal cuts the rest.
+            if (!String.IsNullOrEmpty(item.CliPermission?.InputText)) lines.AddRange(ApprovalActions.Pretty(item.CliPermission.InputText).Split('\n'));
             if (item.Proposal != null) lines.AddRange(ProposalText.Lines(Context, item.Proposal, item.WaitingPeerName));
             else if (!String.IsNullOrEmpty(item.Detail) && item.CliPermission == null) lines.Add(item.Detail);
             if (item.Inbox != null && FeedbackApprovals.Handles(item.Inbox)) lines.AddRange(_Feedback.Lines(item.Inbox));

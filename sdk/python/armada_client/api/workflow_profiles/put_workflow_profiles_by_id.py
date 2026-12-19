@@ -48,7 +48,9 @@ def sync(
 ) -> WorkflowProfile:
     """Update a workflow profile
 
-     Updates an existing workflow profile.
+     Updates an existing workflow profile. Naming a secret, or changing the address or a command of a
+    record that has one, takes a signed-in person with an elevation: a token is refused (403 PersonOnly,
+    ElevationRequired or AccountHeld).
 
     Args:
         id (str): Workflow profile ID (wfp_ prefix)
@@ -73,7 +75,9 @@ async def asyncio(
 ) -> WorkflowProfile:
     """Update a workflow profile
 
-     Updates an existing workflow profile.
+     Updates an existing workflow profile. Naming a secret, or changing the address or a command of a
+    record that has one, takes a signed-in person with an elevation: a token is refused (403 PersonOnly,
+    ElevationRequired or AccountHeld).
 
     Args:
         id (str): Workflow profile ID (wfp_ prefix)

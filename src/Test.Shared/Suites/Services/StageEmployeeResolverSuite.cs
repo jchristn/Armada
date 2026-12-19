@@ -47,6 +47,7 @@ namespace Test.Shared.Suites.Services
             Row(cases, "stage_employee_before_nearest", new StageEmployeeFacts { StageName = "Stage", StageEmployee = _Stage, StageDuty = DutyEnum.Test, Nearest = _Nearest }, StageEmployeeSourceEnum.Stage, "Stage", DutyEnum.Test);
             Row(cases, "assigned_duty_goes_to_the_nearest", new StageEmployeeFacts { AssignedDuty = DutyEnum.Test, Nearest = _Nearest, BuiltIn = _BuiltIn }, StageEmployeeSourceEnum.Subtree, "Nearest", DutyEnum.Test);
             Row(cases, "assignment_before_nearest", new StageEmployeeFacts { AssignedName = "Assigned", Assigned = _Assigned, AssignedDuty = DutyEnum.Build, Nearest = _Nearest }, StageEmployeeSourceEnum.Assignment, "Assigned", DutyEnum.Build);
+            cases.Add(new TestCaseDescriptor(_Suite, "remote_only_when_named", "AG-11.1: a remote employee is never chosen by duty, only when a pipeline or a mission names it", RemoteIsNamedAsync, tags: new List<string> { TestTags.Negative, TestTags.Database }));
             cases.Add(new TestCaseDescriptor(_Suite, "nearest_in_the_organization", "AG-3.14: with an employee dispatching, the nearest employee below it with the duty does the stage, by levels and then name; else a shared one; executives, built-in and retired employees are passed over; without a dispatcher nothing changes", NearestAsync, tags: new List<string> { TestTags.Positive, TestTags.Database }));
             cases.Add(new TestCaseDescriptor(_Suite, "stored_employees", "Stored employees: an id and a name resolve, a retired stage employee gives way to the built-in one, and a retired, unknown or unfit assignment is refused", StoredAsync, tags: new List<string> { TestTags.Positive, TestTags.Database }));
             cases.Add(new TestCaseDescriptor(_Suite, "duty_without_a_built_in", "AG-6.13: a Research or Triage stage goes to a shared employee with the duty, also when a person dispatches, and is refused with a code when nobody has it", NoBuiltInAsync, tags: new List<string> { TestTags.Negative, TestTags.Database }));
@@ -69,6 +70,10 @@ namespace Test.Shared.Suites.Services
             AssertEqual(own.Id, (await ResolveAsync(resolver, " Strict Judge ", null, null, ct)).Employee!.Id, "by name");
             AssertEqual(own.Id, (await ResolveAsync(resolver, null, null, stage, ct)).Employee!.Id, "by the stage");
             AssertEqual(builtIn.Id, (await ResolveAsync(resolver, null, DutyEnum.Judge, stage, ct)).Employee!.Id, "an assigned duty comes before the stage");
+            PipelineStage general = new PipelineStage(1, "Strict Judge") { EmployeeId = own.Id, Duty = DutyEnum.General };
+            AssertEqual(DutyEnum.Judge, (await ResolveAsync(resolver, null, null, general, ct)).Duty, "a stage stored as General before its duty was asked for takes the employee's");
+            Employee both = await StoreAsync(db, "Both", DutyEnum.Judge, null, ct, e => e.Duties.Add(DutyEnum.General));
+            AssertEqual(DutyEnum.General, (await ResolveAsync(resolver, null, null, new PipelineStage(1, "Both") { EmployeeId = both.Id, Duty = DutyEnum.General }, ct)).Duty, "one that has General keeps it");
             await RefusedAsync(resolver, "emp_missing", null, "was not found", ct);
             await RefusedAsync(resolver, own.Id, DutyEnum.Build, "does not have the duty Build", ct);
 
@@ -150,6 +155,31 @@ namespace Test.Shared.Suites.Services
             shared.Status = EmployeeStatusEnum.Retired;
             await EmployeeStore.UpdateAsync(db.Employees, shared, ct);
             AssertEqual(builtIn.Id, (await DispatchAsync(resolver, deep.Id, stage, ct)).Employee!.Id, "a retired shared employee is passed over");
+        }
+
+        private static async Task RemoteIsNamedAsync(CancellationToken ct)
+        {
+            using IsolatedTestDatabase isolated = await IsolatedTestDatabase.CreateAsync("stageremote", token: ct);
+            LoggingModule logging = new LoggingModule();
+            logging.Settings.EnableConsole = false;
+            using DatabaseDriver db = DatabaseDriverFactory.Create(isolated.Settings, logging);
+            await db.InitializeAsync(ct);
+            StageEmployeeResolver resolver = new StageEmployeeResolver(db);
+            Employee builtIn = await StoreAsync(db, "Judge", DutyEnum.Judge, null, ct, e => e.IsBuiltIn = true);
+            Employee head = await StoreAsync(db, "Head", DutyEnum.General, null, ct, e => e.HasOffice = true);
+            Employee below = await StoreAsync(db, "Outside Judge", DutyEnum.Judge, head.Id, ct, e => e.RuntimeKind = EmployeeRuntimeKindEnum.Remote);
+            await StoreAsync(db, "Shared Outside Judge", DutyEnum.Judge, null, ct, e => { e.RuntimeKind = EmployeeRuntimeKindEnum.Remote; e.Shared = true; });
+            await StoreAsync(db, "Shared Outside Researcher", DutyEnum.Research, null, ct, e => { e.RuntimeKind = EmployeeRuntimeKindEnum.Remote; e.Shared = true; });
+
+            PipelineStage byDuty = new PipelineStage(1, "Judge") { Duty = DutyEnum.Judge };
+            AssertEqual(builtIn.Id, (await DispatchAsync(resolver, head.Id, byDuty, ct)).Employee!.Id, "neither the one below nor the shared one is chosen by duty");
+            NoEmployeeForDutyException? refused = null;
+            try { await ResolveAsync(resolver, null, DutyEnum.Research, null, ct); }
+            catch (NoEmployeeForDutyException ex) { refused = ex; }
+            AssertNotNull(refused, "nor where no built-in employee can do it");
+
+            AssertEqual(below.Id, (await DispatchAsync(resolver, head.Id, new PipelineStage(1, below.Name) { EmployeeId = below.Id, Duty = DutyEnum.Judge }, ct)).Employee!.Id, "a pipeline names it");
+            AssertEqual(below.Id, (await ResolveAsync(resolver, below.Id, null, null, ct)).Employee!.Id, "a mission names it");
         }
 
         private static Task<StageEmployeeResolution> DispatchAsync(StageEmployeeResolver resolver, string dispatcherId, PipelineStage stage, CancellationToken ct)

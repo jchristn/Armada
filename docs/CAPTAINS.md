@@ -214,7 +214,7 @@ measured on a Harbor.
 | ApiEndpoint | No | Yes | The endpoint's `ReadOnlyTools` policy, which also removes Armada's MCP tools | Depends on the model |
 | Custom | No | No | No | |
 
-Armada uses resume for conversation turns when `Executives.ResumeSessions` is on (2.0.0, AG-5.13): only Claude Code on the
+Armada uses resume for conversation turns when `Executives.ResumeSessions` is on (2.0.0): only Claude Code on the
 Admiral's host, where Armada chooses the session id (`--session-id <uuid>` on the first turn, `--resume <uuid>` after it). The
 other runtimes that resume do so by an id their harness chooses, which Armada does not capture yet, so their turns run fresh.
 See [EMPLOYEE_MEMORY.md](EMPLOYEE_MEMORY.md#session-continuity).
@@ -449,7 +449,7 @@ Mux is the most configurable runtime because its per-captain options (endpoint, 
 type, temperature, max tokens, system prompt path, approval policy) are stored on the captain and passed through.
 `--mcp-config` is added whenever `mcp-servers.json` exists in the Mux config directory (`--config-dir`, then
 `MUX_CONFIG_DIR`, then `~/.mux`). An empty, `auto`, or `autoapprove` approval policy becomes `--yolo`; anything else is passed as
-`--approval-policy`. With no policy set and auto-approve off, the policy is `deny`. Mux is the only runtime with a
+`--approval-policy`. When the CLI tool permission policy resolves to `Refuse`, the policy is `deny` whatever the captain sets. Mux is the only runtime with a
 named approval policy per captain (`muxApprovalPolicy` on the captain MCP tools); the other runtimes have only the
 on/off policy. Launches keep `MUX_CONFIG_DIR` where the login puts it (it holds
 `endpoints.json`) and pass a scoped `mcp-servers.json` with `--mcp-config` and `--strict-mcp-config`; for a mission with a
@@ -532,11 +532,11 @@ turns that offer only the submit tool with `tool_choice` set to `required`; if t
 marker text decides as before. A structured-output (`response_format: json_schema`) final turn is not used: the
 inference client Armada uses does not expose it.
 
-Armada's MCP catalog has about 270 tools, and their schemas are resent on every model turn (about 62,000 input tokens
-for the whole catalog). A mission launch therefore names the few Armada tools its employee uses in
-`ARMADA_MCP_TOOL_SCOPE` (see [MCP API](MCP_API.md#calls-of-a-mission)); those are sent up front (about 700 to
-900 tokens, 1,800 for the Recorder) and the rest stay available through `armada_discover_mcp_tools`. Without a scope
-(conversation turns), a catalog of more than 32 tools is deferred behind discovery as before. The context-window check that
+Armada's MCP catalog has more than 360 tools, and the schemas of a list are resent on every model turn. The Admiral
+therefore keeps each list inside a budget and offers [`find_tools`](MCP_API.md#tool-lists-and-find_tools) for the rest, on
+every runtime. The API runtime sends that list as it is. An endpoint with `AllowedTools` gets exactly those tools and no
+search. Against an Admiral without `find_tools`, the runtime defers by itself as before (`ARMADA_MCP_TOOL_SCOPE` and
+`armada_discover_mcp_tools`). The context-window check that
 compacts earlier tool output counts the tool schemas sent, not only the messages.
 
 Since 1.5.0 the loop also absorbs three common open-model tool-calling failures:
@@ -601,7 +601,7 @@ These settings turn the switch off (the full resolution order is under [CLI tool
   page in the dashboard (global admins, or tenant admins of the captain's tenant). Under `Refuse`, Claude Code runs
   with `--permission-mode acceptEdits --allowedTools mcp__armada`, Codex with `--sandbox workspace-write`, Gemini with
   `--approval-mode auto_edit`, Cursor without `--force`, OpenCode without `--auto`, pi with `--exclude-tools bash,powershell`, and Mux with approval policy `deny`
-  (unless `muxApprovalPolicy` is set).
+  (a captain's `muxApprovalPolicy` can be stricter than the policy, never looser).
 - **Per employee:** the same policy on the employee, set with `PUT /api/v1/employees/{id}/cli-permission-policy`, the MCP
   tool `set_employee_cli_permission_policy`, or the employee page. It wins over the captain the employee runs on.
 - **Per vessel:** a command rule with scope `Vessel` and pattern `*`. A `Deny` rule for every tool turns a `Bypass`
@@ -767,7 +767,7 @@ and never matches.
 
 ### API captain limits and failure details
 
-API missions require tool execution. If the endpoint disables tool calls or explicitly supplies an empty allowed-tool list, dispatch fails before creating a runtime or calling the provider. Mission details and the mission API retain the configuration problem and corrective action; the captain/dock are released and dependent stages are cancelled. Enable tools under **Configuration > Endpoints**, allow the tools needed for the task, then restart the mission. Blank/unrestricted and nonempty allowlists remain supported, as do read-only policies for appropriate tasks. This guard does not require a particular tool name, widen permissions, or disable plain Ask Armada chats that intentionally have no tools.
+API missions require tool execution. If the endpoint disables tool calls or explicitly supplies an empty allowed-tool list, dispatch fails before creating a runtime or calling the provider. Mission details and the mission API retain the configuration problem and corrective action; the captain/dock are released and dependent stages are cancelled. Enable tools under **Configuration > Endpoints**, allow the tools needed for the task, then restart the mission. Blank/unrestricted and nonempty allowlists remain supported, as do read-only policies for appropriate tasks. This guard does not require a particular tool name, widen permissions, or disable conversations that intentionally have no tools.
 
 Inference endpoints configure `inferenceOptions.maxIterations` (model turns, not individual tool calls),
 `maxTokens` (reasoning and visible output share the provider's output budget), and `timeoutMs` per request.

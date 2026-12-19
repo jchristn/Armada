@@ -12,7 +12,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for config set command.
     /// </summary>
-    public class ConfigSetSettings : BaseSettings
+    public class ConfigSetSettings : OutputSettings
     {
         /// <summary>
         /// Configuration key (e.g. admiralPort, mcpPort, dataDirectory).

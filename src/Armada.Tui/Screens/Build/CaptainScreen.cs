@@ -136,7 +136,6 @@ namespace Armada.Tui.Screens.Build
             Call((client, token) => client.Usage.GetLatestAsync(new UsageQuery { CaptainId = CaptainId }, token), result => { _UsageViews = result?.Objects ?? new List<UsageSnapshotView>(); _UsageError = null; _Usage.Invalidate(); }, null, error => { _UsageError = FailureText.Of(Context.Loc, "Usage could not be loaded.", error); _Usage.Invalidate(); });
             // R17-5.20: observed stage speed is advisory; a failed read shows no speed rows.
             Call((client, token) => client.Captains.GetStageSpeedAsync(CaptainId, token: token), result => { _Speed = result; Overview.Invalidate(); }, null, error => { _Speed = null; Overview.Invalidate(); });
-            bool initial = !Loaded;
             Call(async (c, t) =>
             {
                 CaptainLoad result = new CaptainLoad();
@@ -163,7 +162,7 @@ namespace Armada.Tui.Screens.Build
             {
                 if (r.Captain == null)
                 {
-                    if (initial) LoadError = Tr("Captain not found.");
+                    LoadError = Tr("Captain not found.");
                     return;
                 }
 
@@ -179,7 +178,7 @@ namespace Armada.Tui.Screens.Build
                 Overview.Invalidate();
             }, null, ex =>
             {
-                if (initial) LoadError = FailureText.Of(Context.Loc, "Failed to load captain.", ex);
+                LoadError = FailureText.Of(Context.Loc, "Failed to load captain.", ex);
             });
         }
 

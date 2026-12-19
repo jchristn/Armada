@@ -77,6 +77,7 @@ namespace Armada.Core.Errors
             Refusal("MalformedJson", "The body is not valid JSON.", "Fix the syntax."),
             Refusal("UnknownArgument", "An MCP call sent an argument the tool does not have.", "Remove it. Read the tool schema."),
             Refusal("UnknownFilter", "A list query named a filter that the list does not take.", "Remove it. The answer names the filters the list takes."),
+            Refusal("FilterValueInvalid", "A filter of a list query has a value the list cannot read.", "Send one of the values the message names."),
             Refusal("EnvironmentOverride", "The usage selection policy comes from the environment and is read-only here.", "Change the environment variables and restart."),
             Refusal("EnforcementUnavailable", "This server cannot enforce usage selection.", "Choose Observe or Disabled."),
             Refusal("SettingsRevisionConflict", "The usage selection policy changed after it was read.", "Read the settings again, then save."),

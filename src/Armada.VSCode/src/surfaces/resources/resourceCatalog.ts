@@ -8,7 +8,7 @@
 
 import * as vscode from 'vscode';
 import * as api from 'armada-ai-client';
-import type { Harbor, Objective, UsageCost } from 'armada-ai-client/types/models';
+import type { FailureCause, Harbor, Objective, UsageCost } from 'armada-ai-client/types/models';
 import { listAll } from 'armada-ai-client/paging';
 import { CreateField, ResourceRecord, ResourceSpec, rowsOf } from './resourceSpec';
 import { buildObjectivePlanningPrompt } from '@dashboard/lib/backlogUtils';
@@ -18,6 +18,7 @@ import { HOST_PLATFORM_LABELS, LOGIN_MODE_TEXT, runtimeLabel } from '@dashboard/
 import { t, tf } from '../../i18n';
 import { HARNESS_RUNTIMES, loginKey, loginOptionLabel, runtimeLoginDescription, statusText, usageText } from '../ops/captainTargets';
 import { drainResultText, terminalResultText } from '../ops/loginCommands';
+import { humanize } from '../ops/presentation';
 import { costText } from '../ops/usageCost';
 import { employeeSpec } from '../organization/employeeSpec';
 import { STAGES_HINT } from '../organization/organizationText';
@@ -35,6 +36,8 @@ export interface CatalogDeps {
 }
 
 const recent = { maxResults: 200 };
+/** Causes a failure rule can assign (FailureCause without None, which a rule may not set). */
+const RULE_CAUSES: FailureCause[] = ['Protocol', 'InstructionFollowing', 'ToolUse', 'Context', 'Capability', 'NotTheModel', 'Unknown', 'Mixed', 'OwnershipViolation'];
 const str = (r: ResourceRecord, k: string): string => (typeof r[k] === 'string' ? (r[k] as string) : '');
 const id = (r: ResourceRecord): string => String(r.id ?? '');
 
@@ -379,6 +382,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       create: (d) => api.createObjective(d as never),
       update: (i, d) => api.updateObjective(i, d as never),
       remove: (i) => api.deleteObjective(i),
+      readOnly: ['sourceProvider', 'sourceType', 'sourceId', 'sourceNumber', 'sourceUrl'],
       describe: (r) => join(str(r, 'status'), str(r, 'priority'), str(r, 'kind')),
       createFields: [
         { key: 'title', label: 'Title', type: 'text', required: true },
@@ -406,9 +410,10 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       key: 'fleetAction', label: 'Fleet Action', plural: 'Actions', icon: 'run-all', view: 'fleetActions',
       list: async () => rowsOf(await listAll(api.enumerateFleetActions)),
       get: async (i) => asRecord(await api.getFleetAction(i)),
-      update: (i, d) => api.updateFleetAction(i, d as never),
+      // The record names its employee employeeName; the update reads employee.
+      update: (i, d) => api.updateFleetAction(i, { ...d, employee: d.employeeName } as never),
       remove: (i) => api.deleteFleetAction(i),
-      readOnly: ['isBuiltIn', 'builtInKey'],
+      readOnly: ['isBuiltIn', 'builtInKey', 'employeeId', 'active'],
       describe: (r) => join(str(r, 'kind'), r.isBuiltIn ? t('built in') : ''),
       actions: [{
         label: 'Run on Vessels...',
@@ -424,8 +429,8 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     },
     {
       key: 'fleetActionRun', label: 'Fleet Action Run', plural: 'Runs', icon: 'play-circle', view: 'fleetActions',
-      list: async () => rowsOf(await api.enumerateFleetActionRuns({ maxResults: 100 } as never)),
-      get: async (i) => asRecord(await api.getFleetActionRun(i)),
+      list: async () => rowsOf(await api.enumerateFleetActionRuns({ maxResults: 100 })),
+      get: async (i) => asRecord((await api.getFleetActionRun(i)).run),
       describe: (r) => join(str(r, 'status'), str(r, 'actionName')),
       actions: [{
         label: 'Cancel Run',
@@ -439,11 +444,12 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     // Delivery
     {
       key: 'release', label: 'Release', plural: 'Releases', icon: 'tag', view: 'delivery',
-      list: async () => rowsOf(await api.listReleases(recent as never)),
+      list: async () => rowsOf(await api.listReleases(recent)),
       get: async (i) => asRecord(await api.getRelease(i)),
       create: (d) => api.createRelease(d as never),
       update: (i, d) => api.updateRelease(i, d as never),
       remove: (i) => api.deleteRelease(i),
+      readOnly: ['artifacts'],
       describe: (r) => join(str(r, 'version'), str(r, 'status')),
       createFields: [
         { key: 'title', label: 'Title', type: 'text', required: true },
@@ -455,7 +461,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     },
     {
       key: 'deployment', label: 'Deployment', plural: 'Deployments', icon: 'cloud-upload', view: 'delivery',
-      list: async () => rowsOf(await api.listDeployments(recent as never)),
+      list: async () => rowsOf(await api.listDeployments(recent)),
       get: async (i) => asRecord(await api.getDeployment(i)),
       remove: (i) => api.deleteDeployment(i),
       describe: (r) => join(str(r, 'status'), str(r, 'environmentName')),
@@ -484,11 +490,12 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     },
     {
       key: 'incident', label: 'Incident', plural: 'Incidents', icon: 'flame', view: 'delivery',
-      list: async () => rowsOf(await api.listIncidents(recent as never)),
+      list: async () => rowsOf(await api.listIncidents(recent)),
       get: async (i) => asRecord(await api.getIncident(i)),
       create: (d) => api.createIncident(d as never),
       update: (i, d) => api.updateIncident(i, d as never),
       remove: (i) => api.deleteIncident(i),
+      readOnly: ['failureKind', 'recoveryAttempts', 'rescueMissionIds'],
       describe: (r) => join(str(r, 'severity'), str(r, 'status'), str(r, 'environmentName')),
       createFields: [
         { key: 'title', label: 'Title', type: 'text', required: true },
@@ -503,11 +510,12 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       get: async (i) => asRecord(await api.getRunbook(i)),
       update: (i, d) => api.updateRunbook(i, d as never),
       remove: (i) => api.deleteRunbook(i),
+      readOnly: ['playbookId'],
       describe: (r) => join(str(r, 'environmentName'), str(r, 'fileName')),
       actions: [{
         label: 'Start Execution',
         confirm: (r) => tf('Start the runbook "{{title}}"?', { title: str(r, 'title') }),
-        run: (r) => api.startRunbookExecution(id(r), {} as never),
+        run: (r) => api.startRunbookExecution(id(r), {}),
       }],
       route: (r) => `/runbooks/${id(r)}`,
     },
@@ -639,9 +647,10 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       create: (d) => api.createMemory(d as never),
       update: (i, d) => api.updateMemory(i, d as never),
       remove: (i) => api.deleteMemory(i),
-      describe: (r) => join(str(r, 'scope'), str(r, 'category')),
+      describe: (r) => join(str(r, 'scope'), str(r, 'type'), str(r, 'topic')),
       createFields: [
-        { key: 'title', label: 'Title', type: 'text', required: true },
+        { key: 'topic', label: 'Topic', type: 'text' },
+        { key: 'summary', label: 'Summary', type: 'text' },
         { key: 'content', label: 'Content', type: 'textarea', required: true },
       ],
       route: () => '/configuration?tab=memory',
@@ -660,8 +669,8 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
         { key: 'name', label: 'Name', type: 'text', required: true },
         { key: 'description', label: 'Description', type: 'text' },
         { key: 'priority', label: 'Priority', type: 'number', value: '100', kind: 'number' },
-        { key: 'match', label: 'Match', type: 'textarea', kind: 'json', value: '{\n  "messageContains": ""\n}', hint: 'JSON: what a failure must look like for the rule to apply.' },
-        { key: 'cause', label: 'Cause', type: 'textarea', kind: 'json', value: '{\n  "category": "Environment",\n  "summary": ""\n}', hint: 'JSON: the cause the rule assigns.' },
+        { key: 'match', label: 'Match', type: 'textarea', kind: 'json', value: '{\n  "textPattern": ""\n}', hint: 'JSON: what a failure must look like for the rule to apply.' },
+        { key: 'cause', label: 'Cause', type: 'select', value: 'Unknown', options: RULE_CAUSES.map((v) => ({ value: v, label: humanize(v) })) },
       ],
       route: () => '/configuration',
     },
@@ -677,9 +686,9 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     },
     {
       key: 'stageOutcome', label: 'Stage Outcome', plural: 'Stage Outcomes', icon: 'milestone', view: 'activity',
-      list: async () => rowsOf(await api.listStageOutcomes({ maxResults: 200 } as never)),
+      list: async () => rowsOf(await api.listStageOutcomes({ maxResults: 200 })),
       get: async (i) => asRecord(await api.getStageOutcome(i)),
-      describe: (r) => join(str(r, 'outcome'), str(r, 'causeCategory') || str(r, 'category'), str(r, 'missionId')),
+      describe: (r) => join(humanize(str(r, 'disposition')), humanize(str(r, 'suspectedCause')), str(r, 'missionId')),
       actions: [{ label: 'Reclassify All Outcomes', confirm: () => 'Reclassify every stage outcome with the current failure cause rules?', showResult: 'Reclassification', run: () => api.reclassifyStageOutcomes({}) }],
       route: () => '/activity',
     },
@@ -701,7 +710,10 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     {
       key: 'requestHistory', label: 'Request', plural: 'Request History', icon: 'history', view: 'activity',
       list: async () => rowsOf(await api.listRequestHistory({ maxResults: 200 })),
-      get: async (i) => asRecord(await api.getRequestHistoryEntry(i)),
+      get: async (i) => {
+        const { entry, detail } = await api.getRequestHistoryEntry(i);
+        return { ...entry, ...detail, id: entry.id };
+      },
       describe: (r) => join(`${String(r.statusCode ?? '')}`, `${String(r.durationMs ?? '')} ms`, str(r, 'principalDisplay')),
       route: () => '/activity?source=requests',
     },
@@ -716,7 +728,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     {
       key: 'vesselHealth', label: 'Vessel Health', plural: 'Vessel Health', icon: 'heart', view: 'activity', idKey: 'vesselId',
       list: async () => rowsOf(await api.enumerateVesselHealth({ MaxResults: 1000 })).map((r) => ({ name: r.vesselName ?? r.vesselId, ...r })),
-      get: async (i) => asRecord(await api.getVesselHealth(i)),
+      get: async (i) => asRecord((await api.getVesselHealth(i)).health),
       describe: (r) => join(str(r, 'overallStatus'), str(r, 'currentBranch'), r.isDirty ? 'dirty' : ''),
       actions: [{ label: 'Evaluate All Vessels', run: () => api.evaluateVesselHealth({}) }],
       route: (r) => `/vessels/${str(r, 'vesselId')}`,
@@ -800,7 +812,8 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       get: async (i) => asRecord(await api.getCliPermissionRule(i)),
       update: (i, d) => api.updateCliPermissionRule(i, d as never),
       remove: (i) => api.deleteCliPermissionRule(i),
-      describe: (r) => join(str(r, 'decision'), str(r, 'toolName'), str(r, 'scope')),
+      readOnly: ['scope', 'vesselId', 'captainId', 'employeeId'],
+      describe: (r) => join(str(r, 'pattern'), humanize(str(r, 'action')), humanize(str(r, 'scope'))),
       route: () => '/server?tab=cli-permissions',
     },
     {
@@ -819,7 +832,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       create: (d) => api.createUser(d as never),
       update: (i, d) => api.updateUser(i, d as never),
       remove: (i) => api.deleteUser(i),
-      readOnly: ['passwordSha256', 'password'],
+      readOnly: ['passwordSha256', 'password', 'isProtected'],
       describe: (r) => join(r.isAdmin ? t('admin') : r.isTenantAdmin ? t('tenant admin') : '', r.active === false ? t('inactive') : ''),
       createFields: [
         { key: 'email', label: 'Email', type: 'text', required: true },
@@ -863,7 +876,10 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     {
       key: 'batteryPack', label: 'Battery Pack', plural: 'Battery Packs', icon: 'package', view: 'system',
       list: async () => rowsOf(await api.listBatteryPacks()),
-      get: async (i) => asRecord(await api.getBatteryPack(i)),
+      get: async (i) => {
+        const pack = await api.getBatteryPack(i);
+        return { ...pack.info, id: pack.id, manifestJson: pack.manifestJson, files: pack.files };
+      },
       remove: (i) => api.deleteBatteryPack(i),
       describe: (r) => str(r, 'description'),
       route: () => '/captains?tab=battery',

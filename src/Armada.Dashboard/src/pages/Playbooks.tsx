@@ -317,7 +317,7 @@ export default function Playbooks() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             title={t('Show only playbooks whose file name, description or ID contains this text.')}
-            placeholder={t('Search by filename, description, or ID...')}
+            aria-label={t('Search by filename, description, or ID...')} placeholder={t('Search by filename, description, or ID...')}
           />
           <select aria-label={t('All statuses')} title={t('Show all playbooks, or only active or only inactive ones.')} value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as 'all' | 'active' | 'inactive')}>
             <option value="all">{t('All statuses')}</option>

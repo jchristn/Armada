@@ -40,9 +40,7 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                     TuiCase.Contains(frame, "Step 1 of 5", "step count");
                     TuiCase.Contains(frame, "Name a group", "what the wizard does");
 
-                    host.Press("tab");
-                    AssertTrue(ReferenceEquals(screen.Scope.Focused, screen.Navigation), "navigation focused");
-                    host.Press("right").Press("enter");
+                    host.Press("enter");
                     AssertEqual(1, screen.Current, "fleet step");
                     AssertEqual(SetupWizardModeEnum.New, screen.FleetMode, "new fleet on empty server");
                     TuiScreenDump.Write("setup-fleet", host.Screen());
@@ -103,6 +101,26 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                     host.Press("enter");
                     AssertTrue(host.Tui.Context.Prefs.Current.SetupCompleted, "completed flag");
                     AssertEqual("/conversations/cnv_1", host.Tui.Context.Router.Current!.Path, "the conversation");
+                }
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "small_terminal", "In 80x24 the keys shown start the setup, a form keeps its fields in view, and a missing value takes the cursor", () =>
+            {
+                StubHttpHandler stub = EmptyServer();
+                using (TuiTestHost host = TuiCase.SignedIn(80, 24, "/setup", stub))
+                {
+                    SetupWizardScreen screen = Current(host);
+                    AssertTrue(host.PumpUntil(() => !screen.Loading), "loaded");
+                    host.Press("ctrl+s");
+                    AssertEqual(1, screen.Current, "Ctrl+S starts");
+                    host.Press("ctrl+s");
+                    AssertTrue(host.PumpUntil(() => screen.Current == 2), "vessel step");
+                    string frame = host.Screen();
+                    foreach (string label in new string[] { "Name", "Repository URL", "Default Branch" }) TuiCase.Contains(frame, label, label + " is in view\n" + frame);
+                    host.Type("svc").Press("ctrl+s");
+                    AssertTrue(host.WaitForText("Repository URL is required."), "why\n" + host.Screen());
+                    host.Type("/tmp/svc").Press("ctrl+s");
+                    AssertTrue(host.PumpUntil(() => screen.Current == 3), "typing went to the missing field\n" + host.Screen());
                 }
             }));
 
@@ -253,7 +271,7 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                 {
                     SetupWizardScreen screen = Current(host);
                     AssertFalse(host.Tui.Context.Prefs.Current.SetupCompleted, "not completed");
-                    host.Press("tab");
+                    for (int i = 0; i < 4 && !Focused(screen.Navigation, "Skip Setup"); i++) host.Press("tab");
                     AssertTrue(Focused(screen.Navigation, "Skip Setup"), "skip focused");
                     host.Press("enter");
                     AssertTrue(host.Tui.Context.Prefs.Current.SetupCompleted, "completed after skip");
@@ -316,6 +334,28 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                     AssertEqual(2048, options.MaxTokens, "max tokens: " + json);
                     AssertEqual("deny", options.ApprovalPolicy, "approval policy: " + json);
                     AssertNull(SetupWizardScreen.BuildMuxRuntimeOptionsJson(AgentRuntimeEnum.ClaudeCode, "x", "", "", "", "", "", ""), "not mux");
+                }
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "api_endpoint_captain", "An API endpoint captain asks for an inference endpoint, takes the only one, and can be created", () =>
+            {
+                StubHttpHandler stub = EmptyServer();
+                stub.Json("POST", "/api/v1/model-endpoints/enumerate", "{\"Success\":true,\"MaxResults\":1000,\"TotalRecords\":2,\"Objects\":[{\"Id\":\"mep_e\",\"Name\":\"vectors\",\"Kind\":\"Embedding\"},{\"Id\":\"mep_1\",\"Name\":\"local\",\"Kind\":\"Inference\",\"Model\":\"qwen\"}]}");
+                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/setup", stub))
+                {
+                    SetupWizardScreen screen = Current(host);
+                    AssertTrue(host.PumpUntil(() => !screen.Loading), "loaded");
+                    screen.GoTo(3);
+                    screen.Runtime.Choose(screen.Runtime.Options.First(o => o.Value == AgentRuntimeEnum.ApiEndpoint));
+                    AssertTrue(host.PumpUntil(() => screen.InferenceEndpoint.Value == "mep_1"), "the only inference endpoint is chosen");
+                    screen.InferenceEndpoint.SetValue("");
+                    screen.SubmitCaptain();
+                    AssertTrue(host.WaitForText("API-endpoint captains require an inference endpoint."), "validation");
+                    screen.InferenceEndpoint.SetValue("mep_1");
+                    screen.SubmitCaptain();
+                    AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/captains") == 1), "captain posted");
+                    SetupWizardCaptainBody body = stub.LastBody<SetupWizardCaptainBody>("POST", "/api/v1/captains");
+                    AssertEqual("ApiEndpoint mep_1", body.Runtime + " " + body.ModelEndpointId, "runtime and endpoint");
                 }
             }));
 

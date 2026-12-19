@@ -190,6 +190,16 @@ namespace Armada.Tui.Widgets
         }
 
         /// <summary>
+        /// Put the cursor in a field, so a refusal shows the field it is about.
+        /// </summary>
+        /// <param name="field">A field of this form.</param>
+        /// <returns>True when the field has focus.</returns>
+        public bool FocusField(IWidget field)
+        {
+            return Scope.Focus(field);
+        }
+
+        /// <summary>
         /// Rows that all fields take at a width, without the buttons.
         /// </summary>
         /// <param name="width">Width in cells.</param>
@@ -271,7 +281,7 @@ namespace Armada.Tui.Widgets
                 int top = tops[focusIdx];
                 int bottom = top + RowHeight(_Rows[focusIdx], labelWidth, fieldWidth);
                 if (top < _Scroll) _Scroll = top;
-                if (bottom > _Scroll + viewport) _Scroll = bottom - viewport;
+                if (bottom > _Scroll + viewport) _Scroll = Math.Min(top, bottom - viewport); // a row taller than the view shows its field, not its hint
             }
             else if (ReferenceEquals(Scope.Focused, _ButtonRow))
             {

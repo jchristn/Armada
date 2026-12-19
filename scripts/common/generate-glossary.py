@@ -152,7 +152,8 @@ def render():
         out += [wrap("**%s**%s. %s%s" % (term, " (%s)" % prefix if prefix else "", body, more)), ""]
     table = text[text.index("| 1.8.0 |"):].strip()
     out += ["## What 1.x called it", "", table, TRANSLATORS.rstrip()]
-    return "\n".join(out + labels(found)) + "\n"
+    # The plan compares with 1.8.0, which was never released: to a reader that is 1.x.
+    return "\n".join(out + labels(found)).replace("1.8.0", "1.x") + "\n"
 
 
 def main():

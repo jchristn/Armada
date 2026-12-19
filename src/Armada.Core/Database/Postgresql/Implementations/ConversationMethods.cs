@@ -134,6 +134,29 @@ namespace Armada.Core.Database.Postgresql.Implementations
         }
 
         /// <inheritdoc />
+        public async Task<bool> ArchiveIfInactiveAsync(string id, DateTime inactiveBeforeUtc, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(id)) throw new ArgumentNullException(nameof(id));
+
+            int updated = 0;
+            await PostgresqlCommandHelper.WriteAsync(_ConnectionString, _WriteLock, async (NpgsqlConnection conn, NpgsqlTransaction tx) =>
+            {
+                updated = await PostgresqlCommandHelper.ExecuteAsync(conn, tx,
+                    "UPDATE conversations SET archived = @archived, last_update_utc = @now WHERE id = @id AND pinned = @pinned AND archived = @open AND COALESCE(last_message_utc, created_utc) < @cutoff;",
+                    cmd =>
+                    {
+                        PostgresqlCommandHelper.Add(cmd, "@archived", true);
+                        PostgresqlCommandHelper.AddDate(cmd, "@now", DateTime.UtcNow);
+                        PostgresqlCommandHelper.Add(cmd, "@id", id);
+                        PostgresqlCommandHelper.Add(cmd, "@pinned", false);
+                        PostgresqlCommandHelper.Add(cmd, "@open", false);
+                        PostgresqlCommandHelper.AddDate(cmd, "@cutoff", inactiveBeforeUtc);
+                    }, token).ConfigureAwait(false);
+            }, token).ConfigureAwait(false);
+            return updated > 0;
+        }
+
+        /// <inheritdoc />
         public async Task<bool> UpdateCliPermissionPolicyAsync(string tenantId, string id, CliPermissionPolicyEnum? policy, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));

@@ -85,9 +85,9 @@ def sync(
 ) -> EnumerationResultOfReleaseApproval:
     """List release approvals
 
-     The questions for a person: which version a release gets, and whether a release is withdrawn. Newest
-    first. An administrator sees the tenant's, others those they were asked. status is a state: Open,
-    Approved, Rejected, Stale or Closed.
+     The questions for a person: which version a release gets, whether a release is withdrawn, and
+    whether a push that nobody can confirm is lost. Newest first. An administrator sees the tenant's,
+    others those they were asked. status is a state: Open, Approved, Rejected, Stale or Closed.
 
     Args:
         max_results (int | Unset): Most records to return, 1 to 1000 (default 10)
@@ -133,9 +133,9 @@ async def asyncio(
 ) -> EnumerationResultOfReleaseApproval:
     """List release approvals
 
-     The questions for a person: which version a release gets, and whether a release is withdrawn. Newest
-    first. An administrator sees the tenant's, others those they were asked. status is a state: Open,
-    Approved, Rejected, Stale or Closed.
+     The questions for a person: which version a release gets, whether a release is withdrawn, and
+    whether a push that nobody can confirm is lost. Newest first. An administrator sees the tenant's,
+    others those they were asked. status is a state: Open, Approved, Rejected, Stale or Closed.
 
     Args:
         max_results (int | Unset): Most records to return, 1 to 1000 (default 10)

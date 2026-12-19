@@ -21,6 +21,9 @@ namespace Armada.Helm.Commands
         public override async Task<int> ExecuteAsync(CommandContext context, ServerStopSettings settings, CancellationToken cancellationToken)
         {
             AdmiralTarget target = GetTarget();
+            if (!HelmConfirmation.Ask(settings.Yes, IsJsonMode(settings), "Stop the Admiral" + (target.IsLocal ? "" : " at " + target.Describe()) + "?",
+                "The dashboard, the API and every client lose it, and nothing new starts until it runs again.")) return 1;
+
             try
             {
                 using HttpClient client = CreateAdminHttpClient(TimeSpan.FromSeconds(5));

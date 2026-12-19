@@ -140,7 +140,7 @@ namespace Test.Shared.Infrastructure.Scenarios
         }
 
         // A turn may ask who it is. A mission may not, and is found by its captain. The update of a repository that uses a release
-        // belongs to no employee.
+        // goes to the organization's nearest builder, or to the built-in Worker when it has none.
         private async Task<string> WhoAsync(ScriptedCaptainRun run, Mission? mission)
         {
             if (mission != null) return mission.EmployeeId == null ? "Armada" : (await _Database.Employees.ReadAsync(mission.EmployeeId).ConfigureAwait(false))!.Name;

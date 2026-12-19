@@ -14,23 +14,20 @@ namespace Armada.Helm.Commands
     /// Reuses <see cref="ServerStartCommand"/> for the start half so restart and start stay in lockstep.
     /// </summary>
     [Description("Restart the Admiral server")]
-    public class ServerRestartCommand : ServerStartCommand
+    public class ServerRestartCommand : BaseCommand<ServerRestartSettings>
     {
         /// <inheritdoc />
-        public override async Task<int> ExecuteAsync(CommandContext context, ServerStartSettings settings, CancellationToken cancellationToken)
+        public override async Task<int> ExecuteAsync(CommandContext context, ServerRestartSettings settings, CancellationToken cancellationToken)
         {
             AdmiralTarget target = GetTarget();
-            if (!target.IsLocal) return await RestartRemoteAsync(target, cancellationToken).ConfigureAwait(false);
-            await StopRunningServerAsync(cancellationToken).ConfigureAwait(false);
-            return await base.ExecuteAsync(context, settings, cancellationToken).ConfigureAwait(false);
-        }
+            if (!HelmConfirmation.Ask(settings.Yes, IsJsonMode(settings), "Restart the Admiral" + (target.IsLocal ? "" : " at " + target.Describe()) + "?",
+                "The dashboard, the API and every client lose it until it answers again.")) return 1;
 
-        /// <summary>
-        /// Restart acts on a remote Admiral through POST /api/v1/server/restart, so it is not local-only (start is).
-        /// </summary>
-        protected override LocalOnlyCommandInfo? LocalOnly
-        {
-            get { return null; }
+            if (!target.IsLocal) return await RestartRemoteAsync(target, cancellationToken).ConfigureAwait(false);
+            if (!await StopRunningServerAsync(target, cancellationToken).ConfigureAwait(false)) return 1;
+            ServerStartCommand start = new ServerStartCommand();
+            start.Validate(context, settings);
+            return await start.ExecuteAsync(context, settings, cancellationToken).ConfigureAwait(false);
         }
 
         private async Task<int> RestartRemoteAsync(AdmiralTarget target, CancellationToken cancellationToken)
@@ -121,40 +118,27 @@ namespace Armada.Helm.Commands
             return wentDown ? RestartWaitResultEnum.DidNotReturn : RestartWaitResultEnum.NeverWentDown;
         }
 
-        private async Task StopRunningServerAsync(CancellationToken cancellationToken)
+        // The replacement starts only when the old Admiral is gone: one that still answers would be taken for the new one.
+        private async Task<bool> StopRunningServerAsync(AdmiralTarget target, CancellationToken cancellationToken)
         {
-            try
+            HttpStatusCode? refused = null;
+            bool stopped = await StopLocalServerAndWaitAsync(async () =>
             {
-                using HttpClient client = CreateAdminHttpClient(TimeSpan.FromSeconds(5));
-                await client.PostAsync(GetBaseUrl() + "/api/v1/server/stop", null, cancellationToken).ConfigureAwait(false);
                 AnsiConsole.MarkupLine("[green]Stopping Admiral server...[/]");
-            }
-            catch (HttpRequestException)
-            {
-                AnsiConsole.MarkupLine("[gold1]Admiral server was not running; starting a fresh instance.[/]");
-                return;
-            }
+                using HttpClient client = CreateAdminHttpClient(TimeSpan.FromSeconds(5));
+                using HttpResponseMessage response = await client.PostAsync(GetBaseUrl() + "/api/v1/server/stop", null, cancellationToken).ConfigureAwait(false);
+                if (response.IsSuccessStatusCode) return;
+                refused = response.StatusCode;
+                throw new HttpRequestException("stop refused", null, response.StatusCode);
+            }, cancellationToken).ConfigureAwait(false);
+            if (stopped) return true;
 
-            // Wait for the process to fully exit so the port is freed and the executable is unlocked
-            // before we start the replacement instance.
-            for (int i = 0; i < 15; i++)
-            {
-                await Task.Delay(1000, cancellationToken).ConfigureAwait(false);
-
-                try
-                {
-                    using HttpClient pollClient = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
-                    await pollClient.GetAsync(GetBaseUrl() + "/api/v1/status/health", cancellationToken).ConfigureAwait(false);
-                    // Still responding: keep waiting.
-                }
-                catch
-                {
-                    AnsiConsole.MarkupLine("[green]Admiral server stopped.[/]");
-                    return;
-                }
-            }
-
-            AnsiConsole.MarkupLine("[gold1]Server did not stop within the timeout; attempting to start anyway.[/]");
+            if (refused == HttpStatusCode.Unauthorized || refused == HttpStatusCode.Forbidden)
+                throw CredentialError(target, refused.Value, "POST /api/v1/server/stop");
+            HelmConsole.Error.MarkupLine(refused != null
+                ? "[red]Not restarted: the Admiral refused to stop (HTTP " + (int)refused.Value + ").[/]"
+                : "[red]Not restarted: the Admiral still answers. Stop it with [green]armada server stop[/], then run [green]armada server start[/].[/]");
+            return false;
         }
     }
 }

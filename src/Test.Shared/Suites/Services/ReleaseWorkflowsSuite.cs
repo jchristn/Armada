@@ -38,7 +38,8 @@ namespace Test.Shared.Suites.Services
                 Case("other_commit", "A run on a commit nobody approved is a failure", TestTags.Negative, OtherCommitAsync),
                 Case("propagates_back", "Work that a release started in a dependent cannot start that dependent's workflow on the release's approval", TestTags.Negative, PropagatedAsync),
                 Case("delivery", "Word of a run makes Armada ask GitHub at once, only for that tenant, repository and run, and what GitHub answers decides", TestTags.Negative, DeliveryAsync),
-                Case("no_answer", "A start without a clear answer is followed and never sent again", TestTags.Negative, NoAnswerAsync)
+                Case("no_answer", "A start without a clear answer is followed and never sent again", TestTags.Negative, NoAnswerAsync),
+                Case("unread_runs", "A listing that GitHub refuses does not end a workflow whose run may exist, an empty one does, and a run GitHub deleted ends it", TestTags.Negative, UnreadRunsAsync)
             });
         }
 
@@ -171,6 +172,35 @@ namespace Test.Shared.Suites.Services
             AssertEqual(1, fx.GitHub.CountFor("POST", _Dispatch));
             Run(fx, PublishingFixture.Commit, "completed", "\"failure\"");
             AssertEqual(ReleaseWorkflowStateEnum.Failed, (await FollowAsync(fx, release)).State);
+        }
+
+        private static async Task UnreadRunsAsync(CancellationToken ct)
+        {
+            using PublishingFixture fx = await PublishingFixture.CreateAsync();
+            Release release = await fx.ReleaseAsync(ReleasePublisherEnum.WorkflowDispatch);
+            fx.Remote(PublishingFixture.Commit, "[]", null);
+            fx.GitHub.Json("POST", _Dispatch, "", HttpStatusCode.NoContent);
+            await StartAsync(fx, release);
+            fx.Workflows.AppearsWithin = TimeSpan.Zero;
+            fx.GitHub.Json("GET", _Runs, "{\"message\":\"rate limited\"}", HttpStatusCode.Forbidden);
+            ReleaseWorkflow unread = await FollowAsync(fx, release);
+            AssertEqual(ReleaseWorkflowStateEnum.Started, unread.State, "not known is not none");
+            AssertContains("could not be read", unread.Message!);
+            Run(fx, PublishingFixture.Commit, "in_progress", "null");
+            AssertEqual(ReleaseWorkflowStateEnum.Running, (await FollowAsync(fx, release)).State);
+            fx.GitHub.Json("GET", PublishingFixture.Repo + "/actions/runs/55", "{\"message\":\"Not Found\"}", HttpStatusCode.NotFound);
+            ReleaseWorkflow gone = await FollowAsync(fx, release);
+            AssertEqual("Failed 55", gone.State + " " + gone.RunId);
+            AssertContains("no longer has run", gone.Message!);
+
+            using PublishingFixture none = await PublishingFixture.CreateAsync();
+            Release silent = await none.ReleaseAsync(ReleasePublisherEnum.WorkflowDispatch);
+            none.Remote(PublishingFixture.Commit, "[]", null);
+            none.GitHub.Json("POST", _Dispatch, "", HttpStatusCode.NoContent);
+            none.GitHub.Json("GET", _Runs, "{\"workflow_runs\":[]}");
+            none.Workflows.AppearsWithin = TimeSpan.Zero;
+            await StartAsync(none, silent);
+            AssertEqual(ReleaseWorkflowStateEnum.Failed, (await FollowAsync(none, silent)).State, "no run appeared");
         }
 
         private static ReleaseApprovalFacts Copy(ReleaseApprovalFacts from, Action<ReleaseApprovalFacts> change)

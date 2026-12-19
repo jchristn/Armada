@@ -2,6 +2,7 @@ namespace Armada.Core.Models
 {
     using System.Collections.Generic;
     using System.Text.Json.Serialization;
+    using Armada.Core.Services;
 
     /// <summary>
     /// Result of cancelling a voyage (REST DELETE /api/v1/voyages/{id}, MCP cancel_voyage, WebSocket cancel_voyage):
@@ -41,6 +42,7 @@ namespace Armada.Core.Models
         /// <summary>
         /// The missions that go on, at most <see cref="MaxContinuing"/>.
         /// </summary>
+        [CollectionBound(MaxContinuing)]
         public List<ContinuingMission> Continuing { get; set; } = new List<ContinuingMission>();
 
         /// <summary>

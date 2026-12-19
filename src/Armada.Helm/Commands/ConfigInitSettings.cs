@@ -12,7 +12,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for config init command.
     /// </summary>
-    public class ConfigInitSettings : BaseSettings
+    public class ConfigInitSettings : OutputSettings
     {
     }
 }

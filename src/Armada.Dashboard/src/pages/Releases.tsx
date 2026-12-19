@@ -393,7 +393,7 @@ export default function Releases() {
             type="text"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder={t('Search by title, version, tag, summary, or ID...')}
+            aria-label={t('Search by title, version, tag, summary, or ID...')} placeholder={t('Search by title, version, tag, summary, or ID...')}
             title={t('Filters the list to releases whose title, version, tag, summary, or ID contains this text.')}
           />
           <select aria-label={t('All statuses')} title={t('Show only releases in this lifecycle stage.')} value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)}>

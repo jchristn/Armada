@@ -517,6 +517,32 @@ namespace Test.Shared.Suites.Services
                 AssertTrue((await db.Captains.EnumerateAsync()).All(c => c.ActiveMissionCount == 0));
             }));
 
+            cases.Add(CaseAsync("startup_recovery_leaves_own_launches", "Startup recovery leaves a mission alone that this Admiral is launching or has just launched", TestTags.Reliability, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();
+                DatabaseDriver db = testDb.Driver;
+                ServiceSet services = CreateServices(CreateLogging(), db, CreateSettings(), new StubGitService());
+                TestFixture work = await SetupFixtureAsync(db, captainCount: 1, missionCount: 1);
+                TaskCompletionSource started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                TaskCompletionSource<int> process = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+                services.Captains.OnLaunchAgent = (_, _, _) => { started.TrySetResult(); return process.Task; };
+                AdmiralService admiral = new AdmiralService(CreateLogging(), db, CreateSettings(), services.Captains, services.Missions, new VoyageService(CreateLogging(), db), services.Docks,
+                    hosts: new AdmiralHosts { Processes = new TestAgentProcessMonitor { Tracked = pid => pid == 2000000021 } });
+                Task<bool> launch = services.Missions.TryAssignAsync(work.Missions[0], work.Vessel);
+                await started.Task.WaitAsync(TimeSpan.FromSeconds(30));
+                await admiral.CleanupStaleCaptainsAsync();
+                Mission during = (await db.Missions.ReadAsync(work.Missions[0].Id))!;
+                AssertEqual(MissionStatusEnum.Assigned, during.Status, "nothing was interrupted");
+                AssertEqual(0, during.AdmiralRestartRecoveries, "and no allowance is spent");
+                process.SetResult(2000000021);
+                AssertTrue(await launch, "the launch goes on");
+                await admiral.CleanupStaleCaptainsAsync();
+                Mission after = (await db.Missions.ReadAsync(work.Missions[0].Id))!;
+                AssertEqual(MissionStatusEnum.InProgress, after.Status);
+                AssertEqual(2000000021, after.ProcessId);
+                AssertEqual(0, after.AdmiralRestartRecoveries);
+            }));
+
             cases.Add(CaseAsync("captain_slots_complete_fail_recover", "One captain isolates completion, failure and recovery of its three missions", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();

@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for the vessel import command.
     /// </summary>
-    public class VesselImportCommandSettings : BaseSettings
+    public class VesselImportCommandSettings : OutputSettings
     {
         /// <summary>
         /// Explicit directories. A git repository becomes one candidate; any other directory is scanned like a root.

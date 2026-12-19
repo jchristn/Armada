@@ -99,8 +99,8 @@ namespace Armada.Tui.Screens.Delivery
             InputField? environmentName = full ? form.Text("Environment Name", seed.EnvironmentName) : null;
             SelectField<string> deployment = form.Select("Deployment", EntityLookups.Options(data.Deployments, d => d.Id, d => d.Title), seed.DeploymentId, "No linked deployment");
             SelectField<string> release = form.Select("Release", EntityLookups.Options(data.Releases, r => r.Id, r => r.Title), seed.ReleaseId, "No linked release");
-            InputField? missionId = full ? form.Text("Mission ID", seed.MissionId, "mis_...") : null;
-            InputField? voyageId = full ? form.Text("Voyage ID", seed.VoyageId, "voy_...") : null;
+            InputField? missionId = full ? form.Text("Mission ID", seed.MissionId, "msn_...") : null;
+            InputField? voyageId = full ? form.Text("Voyage ID", seed.VoyageId, "vyg_...") : null;
             DateField? detected = null;
             DateField? mitigated = null;
             DateField? closed = null;

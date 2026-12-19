@@ -330,6 +330,11 @@ namespace Armada.Server
                     catch (NotSupportedException e) { return Failed(e.Message); }
                 }
 
+                // A conversation runs as its employee. A chat with one captain has no token, and its tools are not counted.
+                long listTokens = !scopedMcp || run == null ? 0 : options.ReadOnly ? ToolOffers.ContributorTokens : await ListTokensAsync(run.EmployeeId, token).ConfigureAwait(false);
+                string? tooSmall = await new ModelWindowReader(_Database, _Logging).RefusalAsync(captain, runtime, prompt, listTokens, token).ConfigureAwait(false);
+                if (tooSmall != null) return Failed(tooSmall, CaptainChatErrorCodeEnum.ContextWindowTooSmall);
+
                 // Claude Code streams token-by-token only in streaming-JSON mode; enable it for chat so the
                 // reply renders incrementally and we can read a clean final message + metrics from the
                 // terminal "result" event instead of scraping human-readable --print output.
@@ -983,6 +988,12 @@ namespace Armada.Server
         private static string AppendRunLocation(string prompt, string section)
         {
             return prompt.TrimEnd() + "\n\n" + section + "\n";
+        }
+
+        private async Task<long> ListTokensAsync(string? employeeId, CancellationToken token)
+        {
+            Employee? employee = String.IsNullOrEmpty(employeeId) ? null : await _Database.Employees.ReadAsync(employeeId, token).ConfigureAwait(false);
+            return employee?.HasOffice == true ? ToolOffers.ExecutiveListTokens : ToolOffers.ManagerListTokens;
         }
 
         private CaptainChatTurnResult Failed(string error)

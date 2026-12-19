@@ -59,11 +59,11 @@ namespace Armada.Core.Services.Releases
                 });
             }
 
-            foreach (ReleaseApproval approval in (await _Database.ReleaseApprovals.EnumerateByReleaseAsync(release.Id, token).ConfigureAwait(false)).Where(a => a.Kind == ReleaseApprovalKindEnum.Withdrawal))
+            foreach (ReleaseApproval approval in (await _Database.ReleaseApprovals.EnumerateByReleaseAsync(release.Id, token).ConfigureAwait(false)).Where(a => a.Kind != ReleaseApprovalKindEnum.Version))
             {
                 audit.Acts.Add(new ReleaseAuditAct
                 {
-                    Kind = ReleaseAuditActKindEnum.Approval, Summary = "Withdrawal of " + approval.CurrentVersion + ": " + approval.Reason, Outcome = approval.State.ToString(), PersonId = approval.AnsweredByUserId,
+                    Kind = ReleaseAuditActKindEnum.Approval, Summary = (approval.Kind == ReleaseApprovalKindEnum.LostPush ? "Lost push of " + approval.CurrentVersion + ": " + (approval.Comment ?? approval.Reason) : "Withdrawal of " + approval.CurrentVersion + ": " + approval.Reason), Outcome = approval.State.ToString(), PersonId = approval.AnsweredByUserId,
                     ReferenceId = approval.Id, OccurredUtc = approval.AnsweredUtc ?? approval.CreatedUtc
                 });
             }

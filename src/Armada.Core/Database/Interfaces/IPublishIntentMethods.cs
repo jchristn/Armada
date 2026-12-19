@@ -89,6 +89,25 @@ namespace Armada.Core.Database.Interfaces
         Task<bool> TryAbandonAsync(string id, string reason, CancellationToken token = default);
 
         /// <summary>
+        /// Give up an intent whose push was declared lost, once it is certain that nothing arrived, and free its version.
+        /// </summary>
+        /// <param name="id">The intent.</param>
+        /// <param name="attempts">The attempt that was settled.</param>
+        /// <param name="reason">Why it is certain.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>False when the intent moved meanwhile.</returns>
+        Task<bool> TryFreeLostAsync(string id, int attempts, string reason, CancellationToken token = default);
+
+        /// <summary>
+        /// The intents whose push was declared lost and whose release ran on one of some Harbors, oldest change first.
+        /// </summary>
+        /// <param name="harborIds">The Harbors. None gives no intents.</param>
+        /// <param name="limit">Most to return.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The intents with their parts.</returns>
+        Task<List<PublishIntent>> EnumerateLostAsync(IReadOnlyCollection<string> harborIds, int limit, CancellationToken token = default);
+
+        /// <summary>
         /// Replace the parts of an intent.
         /// </summary>
         /// <param name="id">The intent.</param>

@@ -134,6 +134,29 @@ namespace Armada.Core.Database.Sqlite.Implementations
         }
 
         /// <inheritdoc />
+        public async Task<bool> ArchiveIfInactiveAsync(string id, DateTime inactiveBeforeUtc, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(id)) throw new ArgumentNullException(nameof(id));
+
+            int updated = 0;
+            await SqliteCommandHelper.WriteAsync(_ConnectionString, _WriteGate, async (SqliteConnection conn, SqliteTransaction tx) =>
+            {
+                updated = await SqliteCommandHelper.ExecuteAsync(conn, tx,
+                    "UPDATE conversations SET archived = @archived, last_update_utc = @now WHERE id = @id AND pinned = @pinned AND archived = @open AND COALESCE(last_message_utc, created_utc) < @cutoff;",
+                    cmd =>
+                    {
+                        SqliteCommandHelper.Add(cmd, "@archived", true);
+                        SqliteCommandHelper.AddDate(cmd, "@now", DateTime.UtcNow);
+                        SqliteCommandHelper.Add(cmd, "@id", id);
+                        SqliteCommandHelper.Add(cmd, "@pinned", false);
+                        SqliteCommandHelper.Add(cmd, "@open", false);
+                        SqliteCommandHelper.AddDate(cmd, "@cutoff", inactiveBeforeUtc);
+                    }, token).ConfigureAwait(false);
+            }, token).ConfigureAwait(false);
+            return updated > 0;
+        }
+
+        /// <inheritdoc />
         public async Task<bool> UpdateCliPermissionPolicyAsync(string tenantId, string id, CliPermissionPolicyEnum? policy, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));

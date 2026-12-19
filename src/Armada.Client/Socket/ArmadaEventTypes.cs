@@ -93,9 +93,6 @@ namespace Armada.Client.Socket
         /// <see cref="Armada.Core.Models.ArmadaEvent"/>).</summary>
         public const string LoginRenewalFailed = "login.renewal_failed";
 
-        /// <summary>login.deleted: a runtime login was deleted (1.6.0). Deletion is also reported as login.changed with kind Deleted.</summary>
-        public const string LoginDeleted = "login.deleted";
-
         /// <summary>deployment.changed: a deployment changed (<see cref="EntityChangedEvent"/>).</summary>
         public const string DeploymentChanged = "deployment.changed";
 

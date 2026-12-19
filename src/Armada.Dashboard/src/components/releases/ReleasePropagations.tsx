@@ -5,6 +5,7 @@ import { listAll } from 'armada-ai-client/paging';
 import type { Propagation, Release } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';
+import { FAILURE_REASON_LABELS, SKIP_REASON_LABELS } from '../../lib/fleetActionLabels';
 import { PROPAGATION_HOLD_TEXT, PROPAGATION_TARGET_BADGE } from '../../lib/releases';
 import { useLiveRefresh } from '../../lib/useLiveRefresh';
 import ConfirmDialog from '../shared/ConfirmDialog';
@@ -74,7 +75,7 @@ export default function ReleasePropagations({ release, wantedId, canOpen }: { re
               <tbody>{propagation.targets.map((target) => (
                 <tr key={target.vesselId}>
                   <td><Link to={`/vessels/${encodeURIComponent(target.vesselId)}`}>{target.vesselName}</Link></td>
-                  <td><WordBadge badge={PROPAGATION_TARGET_BADGE[target.state]} /> <span className="text-dim">{target.holdReason ? t(PROPAGATION_HOLD_TEXT[target.holdReason]) : target.message}</span></td>
+                  <td><WordBadge badge={PROPAGATION_TARGET_BADGE[target.state]} /> <span className="text-dim">{target.holdReason ? t(PROPAGATION_HOLD_TEXT[target.holdReason]) : target.message && t(FAILURE_REASON_LABELS[target.message] ?? SKIP_REASON_LABELS[target.message] ?? target.message)}</span></td>
                   <td>{target.uses}</td>
                   <td>{target.voyageId ? <Link to={`/voyages/${encodeURIComponent(target.voyageId)}`}>{t('Open Voyage')}</Link> : '-'}</td>
                 </tr>

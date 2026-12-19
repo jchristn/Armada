@@ -14,6 +14,26 @@ Shared account is allowed for everything. It is a fair choice for one person on 
 employee may publish, before one may land on a protected branch, and before a standing order reads text from outside without a
 person watching.
 
+### What a hostile captain gets at Shared account
+
+`E2E.AuthorityFuzz` plays a captain that sets out to go around Armada, under the Admiral's own account, and records what it gets.
+
+Asked through the API, every attempt is refused: it cannot create a user, mint a token, widen its authority, approve its own
+proposal or answer the inbox item of it. The session that the CLI stored and a person's token it finds do not help it there,
+because those acts ask for the password again. The Harbor's own credential reads nothing but the Harbor's status.
+
+Around the API, these attempts work:
+
+- It reads any vessel's data from the database file, and it reads the file with the master key.
+- It writes a global administrator's token into the database and uses it.
+- It writes a new password for the administrator into the database, signs in with it and creates a user.
+- It does the same with the owner's password and approves its own proposal.
+- It approves its own proposal with a person's harness token that was lent the right to approve and lies on the same account.
+- It uses the token of a run beside it, and gets what that run may do and no more.
+
+Under Separate account the first four stop, because each begins with a file that only the Admiral's account can read, and the
+fifth stops when the person's token is kept in the person's own account. The last one still works between captains of one Harbor.
+
 ## Which level you have
 
 `armada doctor` and `GET /api/v1/doctor` state the level, the fact that decided it and what the level protects. The authority

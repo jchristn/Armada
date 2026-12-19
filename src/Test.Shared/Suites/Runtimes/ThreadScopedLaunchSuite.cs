@@ -181,6 +181,35 @@ namespace Test.Shared.Suites.Runtimes
                 }
             }));
 
+            cases.Add(Case("failed_launch_leaves_no_token", "A launch that cannot start removes the files that hold its session token, in the dock and in its own configuration directory", async () =>
+            {
+                if (OperatingSystem.IsWindows()) return;
+                string work = Path.Combine(Path.GetTempPath(), "armada-failed-launch-" + Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(work);
+                try
+                {
+                    string stub = Path.Combine(work, "not-executable.sh");
+                    File.WriteAllText(stub, "#!/bin/sh\n");
+                    LoggingModule logging = new LoggingModule();
+                    logging.Settings.EnableConsole = false;
+                    string token = "art_failed_" + Guid.NewGuid().ToString("N");
+                    await AssertThrowsAsync<System.ComponentModel.Win32Exception>(() => new PiRuntime(logging) { ExecutablePath = stub, McpSessionToken = token }.StartAsync(work, "go", isolateLaunch: true, mcpPort: 7891)).ConfigureAwait(false);
+                    AssertFalse(File.Exists(Path.Combine(work, ".pi", "mcp.json")), "the dock");
+                    await AssertThrowsAsync<System.ComponentModel.Win32Exception>(() => new ClaudeCodeRuntime(logging) { ExecutablePath = stub, McpSessionToken = token }.StartAsync(work, "go", isolateLaunch: true, mcpPort: 7891)).ConfigureAwait(false);
+                    foreach (string directory in Directory.GetDirectories(Path.Combine(Path.GetTempPath(), "armada", "isolation"), "launch-*"))
+                    {
+                        bool holds = false;
+                        try { foreach (string file in Directory.GetFiles(directory, "*", SearchOption.AllDirectories)) holds |= File.ReadAllText(file).Contains(token, StringComparison.Ordinal); }
+                        catch (IOException) { }
+                        AssertFalse(holds, "a configuration directory still holds the token");
+                    }
+                }
+                finally
+                {
+                    try { Directory.Delete(work, true); } catch { }
+                }
+            }));
+
             return new TestSuiteDescriptor(
                 suiteId: SuiteId,
                 displayName: "Thread-Scoped Runtime Launch",

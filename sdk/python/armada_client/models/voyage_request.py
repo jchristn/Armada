@@ -34,6 +34,7 @@ _WIRE_NAMES = camel_names(
     "CaptainTarget",
     "LandingMode",
     "IsEvaluation",
+    "Draft",
 )
 
 
@@ -54,6 +55,7 @@ class VoyageRequest:
         captain_target (CaptainTargetInput | None | Unset):
         landing_mode (LandingModeEnum | None | Unset):
         is_evaluation (bool | Unset):
+        draft (bool | Unset):
     """
 
     approval_options: None | RunApprovalOptionsInput | Unset = UNSET
@@ -69,6 +71,7 @@ class VoyageRequest:
     captain_target: CaptainTargetInput | None | Unset = UNSET
     landing_mode: LandingModeEnum | None | Unset = UNSET
     is_evaluation: bool | Unset = UNSET
+    draft: bool | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -151,6 +154,8 @@ class VoyageRequest:
 
         is_evaluation = self.is_evaluation
 
+        draft = self.draft
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
@@ -180,6 +185,8 @@ class VoyageRequest:
             field_dict["LandingMode"] = landing_mode
         if is_evaluation is not UNSET:
             field_dict["IsEvaluation"] = is_evaluation
+        if draft is not UNSET:
+            field_dict["Draft"] = draft
 
         return field_dict
 
@@ -321,6 +328,8 @@ class VoyageRequest:
 
         is_evaluation = d.pop("IsEvaluation", UNSET)
 
+        draft = d.pop("Draft", UNSET)
+
         voyage_request = cls(
             approval_options=approval_options,
             title=title,
@@ -335,6 +344,7 @@ class VoyageRequest:
             captain_target=captain_target,
             landing_mode=landing_mode,
             is_evaluation=is_evaluation,
+            draft=draft,
         )
 
         voyage_request.additional_properties = d

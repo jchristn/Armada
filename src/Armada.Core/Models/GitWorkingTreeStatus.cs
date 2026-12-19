@@ -1,6 +1,7 @@
 namespace Armada.Core.Models
 {
     using System.Collections.Generic;
+    using Armada.Core.Services;
 
     /// <summary>
     /// Summary of a working tree's status, as reported by git status --porcelain.
@@ -36,6 +37,7 @@ namespace Armada.Core.Models
         /// <summary>
         /// The first changed and untracked paths, at most <see cref="MaxPaths"/>.
         /// </summary>
+        [CollectionBound(MaxPaths)]
         public List<string> Paths { get; set; } = new List<string>();
 
         /// <summary>

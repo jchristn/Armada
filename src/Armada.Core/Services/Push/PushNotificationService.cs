@@ -971,7 +971,7 @@ namespace Armada.Core.Services.Push
             string pageUrl = "/server?tab=cli-permissions&request=" + request.Id;
             if (!String.IsNullOrEmpty(request.ConversationId))
             {
-                occurrence.Url = "/ask/" + request.ConversationId;
+                occurrence.Url = "/conversations/" + request.ConversationId;
                 occurrence.ApproverUrl = pageUrl;
                 occurrence.ConversationId = request.ConversationId;
             }
@@ -1013,11 +1013,11 @@ namespace Armada.Core.Services.Push
         public static PushOccurrence FromReleaseApproval(ReleaseApproval approval, string vesselName)
         {
             ArgumentNullException.ThrowIfNull(approval);
-            bool withdrawal = approval.Kind == ReleaseApprovalKindEnum.Withdrawal;
+            bool asksVersion = approval.Kind == ReleaseApprovalKindEnum.Version;
             return new PushOccurrence
             {
                 Category = PushCategoryEnum.ReleaseApproval, Kind = PushNotificationKinds.ReleaseApproval, TitleMessage = new ServerMessage(ServerMessages.ReleaseApproval),
-                BodyMessage = new ServerMessage(withdrawal ? ServerMessages.InboxReleaseWithdrawal : ServerMessages.InboxReleaseApproval, "vessel", PushContentFormatter.Name(vesselName), "version", (withdrawal ? approval.CurrentVersion : approval.ProposedVersion) ?? ""),
+                BodyMessage = new ServerMessage(asksVersion ? ServerMessages.InboxReleaseApproval : approval.Kind == ReleaseApprovalKindEnum.LostPush ? ServerMessages.InboxReleaseLostPush : ServerMessages.InboxReleaseWithdrawal, "vessel", PushContentFormatter.Name(vesselName), "version", (asksVersion ? approval.ProposedVersion : approval.CurrentVersion) ?? ""),
                 EntityId = approval.Id, TenantId = approval.TenantId, OwnerUserId = approval.RequestedByUserId, Url = "/releases/" + approval.ReleaseId + "?approval=" + approval.Id
             };
         }

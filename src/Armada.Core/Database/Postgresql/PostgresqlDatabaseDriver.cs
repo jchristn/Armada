@@ -352,6 +352,8 @@ namespace Armada.Core.Database.Postgresql
                     cmd.Connection = conn;
                     cmd.Transaction = tx;
                     cmd.CommandText = sql;
+                    // Rewriting a large table takes longer than the default of 30 seconds, after which the upgrade would fail every time.
+                    cmd.CommandTimeout = 0;
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                 }
             }

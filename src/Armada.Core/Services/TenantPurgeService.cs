@@ -75,29 +75,7 @@ namespace Armada.Core.Services
         public async Task DeleteCascadeAsync(string tenantId, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
-            if (BlackBoxHooks != null) await BlackBoxHooks.OnTenantDeletedAsync(tenantId, token).ConfigureAwait(false);
-            foreach (ArmadaEvent evt in await _Database.Events.EnumerateAsync(tenantId, token).ConfigureAwait(false))
-                await _Database.Events.DeleteAsync(tenantId, evt.Id, token).ConfigureAwait(false);
-            foreach (MergeEntry entry in await _Database.MergeEntries.EnumerateAsync(tenantId, token).ConfigureAwait(false))
-                await _Database.MergeEntries.DeleteAsync(tenantId, entry.Id, token).ConfigureAwait(false);
-            foreach (Mission mission in await _Database.Missions.EnumerateAsync(tenantId, token).ConfigureAwait(false))
-                await _Database.Missions.DeleteAsync(tenantId, mission.Id, token).ConfigureAwait(false);
-            foreach (Dock dock in await _Database.Docks.EnumerateAsync(tenantId, token).ConfigureAwait(false))
-                await _Database.Docks.DeleteAsync(tenantId, dock.Id, token).ConfigureAwait(false);
-            foreach (Voyage voyage in await _Database.Voyages.EnumerateAsync(tenantId, token).ConfigureAwait(false))
-                await _Database.Voyages.DeleteAsync(voyage.Id, token).ConfigureAwait(false);
-            foreach (Vessel vessel in await _Database.Vessels.EnumerateAsync(tenantId, token).ConfigureAwait(false))
-                await _Database.Vessels.DeleteAsync(tenantId, vessel.Id, token).ConfigureAwait(false);
-            foreach (Captain captain in await _Database.Captains.EnumerateAsync(tenantId, token).ConfigureAwait(false))
-                await _Database.Captains.DeleteAsync(tenantId, captain.Id, token).ConfigureAwait(false);
-            foreach (Fleet fleet in await _Database.Fleets.EnumerateAsync(tenantId, token).ConfigureAwait(false))
-                await _Database.Fleets.DeleteAsync(tenantId, fleet.Id, token).ConfigureAwait(false);
-            foreach (Credential cred in await _Database.Credentials.EnumerateAsync(tenantId, token).ConfigureAwait(false))
-                await _Database.Credentials.DeleteAsync(tenantId, cred.Id, token).ConfigureAwait(false);
-            await _Database.OneTimeCodes.DeleteByTenantAsync(tenantId, token).ConfigureAwait(false);
-            await _Database.PushDevices.DeleteByTenantAsync(tenantId, token).ConfigureAwait(false);
-            foreach (UserMaster user in await _Database.Users.EnumerateAsync(tenantId, token).ConfigureAwait(false))
-                await _Database.Users.DeleteAsync(tenantId, user.Id, token).ConfigureAwait(false);
+            await DeleteChildrenAsync(tenantId, token).ConfigureAwait(false);
             await _Database.Tenants.DeleteAsync(tenantId, token).ConfigureAwait(false);
         }
 
@@ -126,7 +104,8 @@ namespace Armada.Core.Services
             List<string> missionIds = (await _Database.Missions.EnumerateAsync(tenantId, token).ConfigureAwait(false)).Select(m => m.Id).ToList();
             List<string> captainIds = (await _Database.Captains.EnumerateAsync(tenantId, token).ConfigureAwait(false)).Select(c => c.Id).ToList();
 
-            await DeleteCascadeAsync(tenantId, token).ConfigureAwait(false);
+            // The sweep takes what the entity deletes do not know, and the tenant itself last.
+            await DeleteChildrenAsync(tenantId, token).ConfigureAwait(false);
             List<TenantPurgeTableCount> swept = await _Database.Tenants.PurgeRowsAsync(tenantId, token).ConfigureAwait(false);
 
             TenantPurgeReceipt receipt = new TenantPurgeReceipt { TenantId = tenantId };
@@ -151,6 +130,42 @@ namespace Armada.Core.Services
         #endregion
 
         #region Private-Methods
+
+        private async Task DeleteChildrenAsync(string tenantId, CancellationToken token)
+        {
+            if (BlackBoxHooks != null) await BlackBoxHooks.OnTenantDeletedAsync(tenantId, token).ConfigureAwait(false);
+            foreach (ArmadaEvent evt in await _Database.Events.EnumerateAsync(tenantId, token).ConfigureAwait(false))
+                await _Database.Events.DeleteAsync(tenantId, evt.Id, token).ConfigureAwait(false);
+            foreach (MergeEntry entry in await _Database.MergeEntries.EnumerateAsync(tenantId, token).ConfigureAwait(false))
+                await _Database.MergeEntries.DeleteAsync(tenantId, entry.Id, token).ConfigureAwait(false);
+            foreach (Mission mission in await _Database.Missions.EnumerateAsync(tenantId, token).ConfigureAwait(false))
+                await _Database.Missions.DeleteAsync(tenantId, mission.Id, token).ConfigureAwait(false);
+            foreach (Dock dock in await _Database.Docks.EnumerateAsync(tenantId, token).ConfigureAwait(false))
+                await _Database.Docks.DeleteAsync(tenantId, dock.Id, token).ConfigureAwait(false);
+            foreach (Voyage voyage in await _Database.Voyages.EnumerateAsync(tenantId, token).ConfigureAwait(false))
+                await _Database.Voyages.DeleteAsync(voyage.Id, token).ConfigureAwait(false);
+            foreach (Vessel vessel in await _Database.Vessels.EnumerateAsync(tenantId, token).ConfigureAwait(false))
+                await _Database.Vessels.DeleteAsync(tenantId, vessel.Id, token).ConfigureAwait(false);
+            foreach (Captain captain in await _Database.Captains.EnumerateAsync(tenantId, token).ConfigureAwait(false))
+                await _Database.Captains.DeleteAsync(tenantId, captain.Id, token).ConfigureAwait(false);
+            foreach (Fleet fleet in await _Database.Fleets.EnumerateAsync(tenantId, token).ConfigureAwait(false))
+                await _Database.Fleets.DeleteAsync(tenantId, fleet.Id, token).ConfigureAwait(false);
+            foreach (Credential cred in await _Database.Credentials.EnumerateAsync(tenantId, token).ConfigureAwait(false))
+                await _Database.Credentials.DeleteAsync(tenantId, cred.Id, token).ConfigureAwait(false);
+            // Deleting a mission writes an event, and an event holds the users of the tenant.
+            foreach (ArmadaEvent evt in await _Database.Events.EnumerateAsync(tenantId, token).ConfigureAwait(false))
+                await _Database.Events.DeleteAsync(tenantId, evt.Id, token).ConfigureAwait(false);
+            await _Database.OneTimeCodes.DeleteByTenantAsync(tenantId, token).ConfigureAwait(false);
+            await _Database.PushDevices.DeleteByTenantAsync(tenantId, token).ConfigureAwait(false);
+            foreach (UserMaster user in await _Database.Users.EnumerateAsync(tenantId, token).ConfigureAwait(false))
+                await _Database.Users.DeleteAsync(tenantId, user.Id, token).ConfigureAwait(false);
+
+            // These name the tenant and do not go with it.
+            foreach (Pipeline pipeline in (await _Database.Pipelines.EnumerateAsync(token).ConfigureAwait(false)).Where(p => String.Equals(p.TenantId, tenantId, StringComparison.Ordinal)))
+                await _Database.Pipelines.DeleteAsync(pipeline.Id, token).ConfigureAwait(false);
+            foreach (PromptTemplate template in (await _Database.PromptTemplates.EnumerateAsync(token).ConfigureAwait(false)).Where(t => String.Equals(t.TenantId, tenantId, StringComparison.Ordinal)))
+                await _Database.PromptTemplates.DeleteAsync(template.Id, token).ConfigureAwait(false);
+        }
 
         private int DeleteLogFiles(List<string> missionIds, List<string> captainIds)
         {

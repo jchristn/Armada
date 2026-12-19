@@ -3646,6 +3646,13 @@ export interface HistoricalTimelineQuery extends PageParams {
   order?: 'CreatedAscending' | 'CreatedDescending';
 }
 
+/**
+ * A mission dispatched on its own. The fields that tie the missions of one voyage together are not here: the Admiral
+ * refuses them outside a voyage.
+ */
+export type MissionDispatchRequest = Omit<DispatchRequest, 'key' | 'parentKey' | 'ownedPaths' | 'estimate' | 'verifier'>;
+
+/** One mission of a voyage request. */
 export interface DispatchRequest {
   /** The vessel; not needed for a Scratch or None mission dispatched on its own. */
   vesselId?: string;
@@ -3697,6 +3704,8 @@ export interface VoyageCreateRequest {
   landingMode?: string;
   /** Default captain target for every mission that names neither its own target nor a requested captain (1.6.0). */
   captainTarget?: CaptainTarget | null;
+  /** Create the voyage empty (missions: []) and add its missions later with their voyageId. Otherwise vesselId and one mission are required. */
+  draft?: boolean;
 }
 
 export interface TransitionRequest {
@@ -10851,7 +10860,7 @@ export interface ReleaseWithdrawRequest {
   reason: string;
 }
 
-export type ReleaseApprovalKind = 'Version' | 'Withdrawal';
+export type ReleaseApprovalKind = 'Version' | 'Withdrawal' | 'LostPush';
 
 export type ReleaseApprovalState = 'Open' | 'Approved' | 'Rejected' | 'Stale' | 'Closed';
 

@@ -25,7 +25,7 @@ namespace Armada.Tui.Screens.Tools
         {
             switch (effect)
             {
-                case ToolServerEffectClassEnum.Writes: return "Changes things";
+                case ToolServerEffectClassEnum.Writes: return "Writes";
                 case ToolServerEffectClassEnum.Outward: return "Reaches outside";
                 default: return "Only reads";
             }
@@ -40,9 +40,9 @@ namespace Armada.Tui.Screens.Tools
         {
             switch (effect)
             {
-                case ToolServerEffectClassEnum.Writes: return "Its tools change something inside your organization, such as a ticket or a table.";
-                case ToolServerEffectClassEnum.Outward: return "Its tools reach people or systems outside, such as a post or a sent message.";
-                default: return "Its tools read and change nothing.";
+                case ToolServerEffectClassEnum.Writes: return "Its tools change files, records or settings.";
+                case ToolServerEffectClassEnum.Outward: return "Its tools reach people or systems outside, for example by sending a message.";
+                default: return "Its tools look things up and change nothing.";
             }
         }
 
@@ -56,9 +56,9 @@ namespace Armada.Tui.Screens.Tools
             switch (health)
             {
                 case ToolServerHealthEnum.Healthy: return "Works";
-                case ToolServerHealthEnum.Unhealthy: return "Does not answer";
-                case ToolServerHealthEnum.NotProbed: return "Cannot be checked";
-                default: return "Not checked yet";
+                case ToolServerHealthEnum.Unhealthy: return "Does not work";
+                case ToolServerHealthEnum.NotProbed: return "Cannot be tested from here";
+                default: return "Never tested";
             }
         }
 

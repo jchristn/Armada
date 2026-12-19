@@ -2,6 +2,7 @@ namespace Armada.Core.Models
 {
     using System;
     using System.Collections.Generic;
+    using System.Text.Json.Serialization;
     using Armada.Core.Enums;
     using Armada.Core.Services;
 
@@ -132,6 +133,15 @@ namespace Armada.Core.Models
         public bool MayHavePushed
         {
             get { return State != PublishIntentStateEnum.Intent && State != PublishIntentStateEnum.Abandoned || PushStartedUtc.HasValue; }
+        }
+
+        /// <summary>
+        /// Whether a person declared its push lost: it may be published, nobody knows, and it is not pushed again.
+        /// </summary>
+        [JsonIgnore]
+        public bool IsDeclaredLost
+        {
+            get { return State == PublishIntentStateEnum.Pushed && PushStartedUtc.HasValue && !PushedUtc.HasValue; }
         }
 
         /// <summary>

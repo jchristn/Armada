@@ -33,10 +33,7 @@ namespace Armada.Server.Mcp.Tools
             ArgumentNullException.ThrowIfNull(messages);
 
             register("consult_employee",
-                "Ask another employee a question and get its answer. It answers in a read-only turn of its own, so ask for knowledge, a check or an opinion, never for work. "
-                + "The call waits up to 90 seconds. If Consult.State is then Queued or Running, go on with other work: the answer is told to you when it comes, and get_consult reads it. After 10 minutes a consult closes as Unanswered. "
-                + "You reach your managers, everybody below you, shared employees, teams yours is connected to and employees in the same work (find_employees shows who); anybody else is refused with NoLine, which names the manager to go through. "
-                + "Refused with GuardTripped (guard, limit, used) when consults nest too deep or come back to somebody already in the chain, at the hop limit and at the send rate, and with ConsultUnsupported when the employee has no captain that can be held to reading.",
+                "Ask another employee a question and get its answer. It answers in a read-only turn, so ask for knowledge or a check, never for work. The call waits up to 90 seconds. If Consult.State is then Queued or Running, go on: the answer is told to you, and get_consult reads it. You reach your managers, everybody below you, shared employees, connected teams and employees in the same work; anybody else is refused with NoLine, which names the manager to go through. GuardTripped means consults nest too deep, come back to somebody already asked, or are too many.",
                 new
                 {
                     type = "object",
@@ -61,10 +58,7 @@ namespace Armada.Server.Mcp.Tools
                 });
 
             register("send_message",
-                "Send a message to other employees, or answer a thread. It goes to their inboxes and is read in their next turn; nothing comes back in this call. Use consult_employee when you need an answer now. "
-                + "Use Urgent only when waiting costs something. Write only when the reader has to know or do something, and never only to confirm. "
-                + "You reach the employees consult_employee reaches, and everybody in a thread you take part in; anybody else is refused with NoLine, which names the manager to go through. "
-                + "Refused with Frozen during a freeze, ThreadClosed on a closed thread, and GuardTripped (guard, limit, used) at the hop limit, at the thread size and at the send rate.",
+                "Send a message to other employees, or answer a thread. They read it in their next turn; nothing comes back in this call (consult_employee does that). Write only when the reader has to know or do something, never only to confirm. You reach whom consult_employee reaches, and everybody in a thread you take part in; anybody else is refused with NoLine. Also refused: Frozen, ThreadClosed, and GuardTripped at the hop limit, the thread size and the send rate.",
                 new
                 {
                     type = "object",

@@ -109,7 +109,7 @@ namespace Test.Shared.Suites.E2E
                     if (!Char.IsDigit(field.Key[^1])) kinds.TryAdd(field.Key.Split('.')[^1], field.Value.TrimStart('!'));
             List<string> problems = new List<string>();
             int called = 0;
-            foreach (McpRemoteTool tool in await client.ListToolsAsync().ConfigureAwait(false))
+            foreach (McpRemoteTool tool in await client.ListEveryToolAsync().ConfigureAwait(false))
             {
                 JsonObject? properties = String.IsNullOrEmpty(tool.InputSchemaJson) ? null : JsonNode.Parse(tool.InputSchemaJson)!["properties"] as JsonObject;
                 if (properties == null) continue;

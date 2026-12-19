@@ -156,7 +156,7 @@ The preview answers 200 with `Valid: false` and the same errors.
 
 | Surface | Export | Preview | Apply | Revert |
 |---|---|---|---|---|
-| CLI | `armada org export [name] [--out FILE]` | `armada org apply FILE --dry-run` | `armada org apply FILE` | `armada org revert ID` |
+| CLI | `armada org export [name] [--output FILE]` | `armada org apply FILE --dry-run` | `armada org apply FILE` | `armada org revert ID` |
 | REST | `GET /api/v1/organization/manifest` | `POST /api/v1/organization/manifest/apply/preview` | `POST /api/v1/organization/manifest/apply` | `POST /api/v1/organization/manifest/applies/{id}/revert` |
 | MCP and WebSocket | `export_manifest` | `preview_manifest` | `apply_manifest` | `revert_manifest` |
 | .NET client | `client.Manifest.ExportAsync` | `PreviewAsync` | `ApplyAsync` | `RevertAsync` |

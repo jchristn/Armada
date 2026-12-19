@@ -77,7 +77,8 @@ namespace Armada.Core.Harbor
         /// keep running), its host-side helper stops the probe's process tree, and the cancelled probe's own
         /// reply reports ProbeCancelled. The cancel message itself gets no reply; a cancel for a probe that
         /// already finished or is unknown is ignored. Null or absent (a sender that predates the field) means
-        /// an ordinary request.
+        /// an ordinary request. A message of the same kind also cancels an ordinary command: the Harbor stops it, or never
+        /// starts it while it is queued, and sends no reply; an earlier Harbor finds no such probe and ignores it.
         /// </summary>
         public string? CancelsRequestId { get; set; } = null;
 

@@ -9,7 +9,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for diff command.
     /// </summary>
-    public class DiffSettings : BaseSettings
+    public class DiffSettings : OutputSettings
     {
         /// <summary>
         /// Mission identifier or title substring.

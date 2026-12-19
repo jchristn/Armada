@@ -635,11 +635,12 @@ namespace Armada.Server
 
             // A list refuses a filter it does not declare (AG-2.33), on REST and on every WebSocket command.
             Armada.Core.ApiSurface.UnknownFilterNotice? unknown = ListFilterGuard.Check(method, template, ctx.Request.Url.RawWithQuery, () => ctx.Request.DataAsString, ArmadaServer.JsonOptions);
-            if (unknown == null) return false;
+            Armada.Core.ApiSurface.InvalidFilterNotice? invalid = unknown != null ? null : ListFilterGuard.CheckValues(method, template, ctx.Request.Url.RawWithQuery, () => ctx.Request.DataAsString);
+            if (unknown == null && invalid == null) return false;
             ApplyCorsHeaders(ctx);
             ctx.Response.StatusCode = 400;
             ctx.Response.ContentType = "application/json";
-            ApiErrorResponse refused = new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = unknown.ToMessage(), Data = unknown };
+            ApiErrorResponse refused = new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = unknown?.ToMessage() ?? invalid!.ToMessage(), Data = (object?)unknown ?? invalid };
             await ctx.Response.Send(_Components.App.Serializer.SerializeJson(refused, false)).ConfigureAwait(false);
             return true;
         }
@@ -814,7 +815,7 @@ namespace Armada.Server
             // 404 for everything else
             ctx.Response.StatusCode = 404;
             ctx.Response.ContentType = "application/json";
-            await ctx.Response.Send(_Components.App.Serializer.SerializeJson(new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Not found" }, false)).ConfigureAwait(false);
+            await ctx.Response.Send(_Components.App.Serializer.SerializeJson(new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = UnknownRouteMessage.For(ctx.Request.Method.ToString().ToUpperInvariant(), ctx.Request.Url.RawWithoutQuery) }, false)).ConfigureAwait(false);
         }
 
         #endregion

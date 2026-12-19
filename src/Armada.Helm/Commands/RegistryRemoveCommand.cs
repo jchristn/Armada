@@ -15,12 +15,15 @@ namespace Armada.Helm.Commands
     /// Remove a package registry from Armada
     /// </summary>
     [Description("Remove a package registry from Armada")]
-    public class RegistryRemoveCommand : BaseCommand<RegistryIdSettings>
+    public class RegistryRemoveCommand : BaseCommand<RegistryRemoveSettings>
     {
         /// <inheritdoc />
-        public override async Task<int> ExecuteAsync(CommandContext context, RegistryIdSettings settings, CancellationToken cancellationToken)
+        public override async Task<int> ExecuteAsync(CommandContext context, RegistryRemoveSettings settings, CancellationToken cancellationToken)
         {
             PackageRegistry registry = RegistryFields.Find(await EnumerateAllAsync<PackageRegistry>("/api/v1/registries/enumerate").ConfigureAwait(false) ?? new List<PackageRegistry>(), settings.Registry);
+            if (!HelmConfirmation.Ask(settings.Yes, IsJsonMode(settings), "Remove registry " + registry.Name + "?",
+                "Armada no longer publishes there. What was published there stays.")) return 1;
+
             await DeleteAsync("/api/v1/registries/" + Uri.EscapeDataString(registry.Id)).ConfigureAwait(false);
             if (IsJsonMode(settings)) WriteResponseJson(new { Removed = registry.Id });
             else AnsiConsole.MarkupLine("[green]Removed[/] " + Markup.Escape(registry.Name) + ". What was published there stays.");

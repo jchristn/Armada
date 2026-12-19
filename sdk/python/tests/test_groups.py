@@ -131,6 +131,7 @@ from armada_client.models import (
     BudgetPeriodEnum,
     BudgetRequest,
     BudgetScopeEnum,
+    BudgetStatus,
     DeliveryModeEnum,
     DeliveryPreferencesInput,
     DeliveryTierPreferenceInput,
@@ -204,7 +205,7 @@ from armada_client.models import (
     WorkspaceKindEnum,
     WorkspaceSaveRequest,
 )
-from armada_client.types import File
+from armada_client.types import File, Unset
 
 from .conftest import PASSWORD
 
@@ -230,6 +231,12 @@ TESTED_ALONE = {
     "synthetic_activity",
     "workspace",
 }
+
+
+def text(value: str | Unset | None) -> str:
+    """The value of a field the answer always fills."""
+    assert isinstance(value, str)
+    return value
 
 
 def modules() -> list[ModuleType]:
@@ -331,9 +338,12 @@ def test_budgets(client: ArmadaClient) -> None:
     client.elevate(PASSWORD)
     budget = post_budgets.sync(client=client, body=wanted(1_000_000_000))
     assert isinstance(budget, Budget)
-    assert budget.status.reached is False
+    status = budget.status
+    assert isinstance(status, BudgetStatus)
+    assert status.reached is False
     client.elevate(PASSWORD)
     changed = post_budgets.sync(client=client, body=wanted(2_000_000_000))
+    assert isinstance(changed, Budget)
     assert (changed.id, changed.limit) == (budget.id, 2_000_000_000)
     listed = post_budgets_enumerate.sync(client=client, body=BudgetEnumerateRequest(scope=BudgetScopeEnum.TENANT))
     assert [b.id for b in listed.objects] == [budget.id]
@@ -349,7 +359,8 @@ def test_retrospective(client: ArmadaClient, vessel: Vessel) -> None:
     mission = post_missions.sync(
         client=client, body=MissionInput(title="Count me", description="Nothing to do.", vessel_id=vessel.id)
     )
-    retrospective = get_lineages_by_id_retrospective.sync(mission.lineage_id, client=client)
+    assert isinstance(mission, Mission)
+    retrospective = get_lineages_by_id_retrospective.sync(text(mission.lineage_id), client=client)
     assert isinstance(retrospective, LineageRetrospective)
     assert (retrospective.final, retrospective.missions) == (False, 1)
     assert (retrospective.findings.recorded, retrospective.findings.total) == (True, 0)
@@ -379,10 +390,10 @@ def test_envelopes_and_plan_fit(client: ArmadaClient) -> None:
     """A slice over its employee's envelope does not fit, and the finding names the slice and the field."""
     employee = post_employees.sync(client=client, body=EmployeeCreateRequest(name="Sliced", duties=[DutyEnum.BUILD]))
     view = put_employees_by_id_envelopes.sync(
-        employee.id, client=client, body=EmployeeEnvelopeRequest(duty=DutyEnum.BUILD, max_files=3)
+        text(employee.id), client=client, body=EmployeeEnvelopeRequest(duty=DutyEnum.BUILD, max_files=3)
     )
     assert isinstance(view, EmployeeEnvelopeView)
-    assert get_employees_by_id_envelopes.sync(employee.id, client=client).configured[0].max_files == 3
+    assert get_employees_by_id_envelopes.sync(text(employee.id), client=client).configured[0].max_files == 3
     mission = ArchitectPlanMissionInput(
         title="Big", description="Too many files", employee="Sliced", estimate=SliceEstimateInput(files=9)
     )
@@ -477,21 +488,23 @@ def test_tool_servers(client: ArmadaClient) -> None:
             effect_class=ToolServerEffectClassEnum.READ_ONLY,
         ),
     )
-    assert server.id.startswith("tls_")
-    changed = put_tool_servers_by_id.sync(server.id, client=client, body=ToolServerRequest(allowed_tools=["search"]))
+    assert text(server.id).startswith("tls_")
+    changed = put_tool_servers_by_id.sync(
+        text(server.id), client=client, body=ToolServerRequest(allowed_tools=["search"])
+    )
     assert changed.allowed_tools == ["search"]
     employee = post_employees.sync(client=client, body=EmployeeCreateRequest(name="SDK tool user"))
     grant = post_employees_by_id_tool_grants.sync(
-        employee.id, client=client, body=ToolGrantRequest(tool_server_id="sdk-tools")
+        text(employee.id), client=client, body=ToolGrantRequest(tool_server_id="sdk-tools")
     )
     assert grant.tool_server_name == "sdk-tools"
-    assert len(get_employees_by_id_tool_grants.sync(employee.id, client=client).grants) == 1
-    delete_employees_by_id_tool_grants_by_server_id.sync(employee.id, server.id, client=client)
-    probe = post_tool_servers_by_id_probe.sync(server.id, client=client)
+    assert len(get_employees_by_id_tool_grants.sync(text(employee.id), client=client).grants) == 1
+    delete_employees_by_id_tool_grants_by_server_id.sync(text(employee.id), text(server.id), client=client)
+    probe = post_tool_servers_by_id_probe.sync(text(server.id), client=client)
     assert probe.health == ToolServerHealthEnum.UNHEALTHY
-    delete_tool_servers_by_id.sync(server.id, client=client)
+    delete_tool_servers_by_id.sync(text(server.id), client=client)
     with pytest.raises(ArmadaApiError) as caught:
-        get_tool_servers_by_id.sync(server.id, client=client)
+        get_tool_servers_by_id.sync(text(server.id), client=client)
     assert caught.value.status == 404
 
 
@@ -556,7 +569,7 @@ def test_manifests(client: ArmadaClient) -> None:
 
 def test_messages(client: ArmadaClient) -> None:
     reader = post_employees.sync(client=client, body=EmployeeCreateRequest(name="SDK reader", duties=[DutyEnum.BUILD]))
-    sent = post_messages.sync(client=client, body=MessageSendRequest(to=[reader.id], body="Hold the release."))
+    sent = post_messages.sync(client=client, body=MessageSendRequest(to=[text(reader.id)], body="Hold the release."))
     assert isinstance(sent, AgentMessage)
     assert sent.recipients[0].employee_id == reader.id
     detail = get_message_threads_by_id.sync(sent.message_thread_id, client=client)
@@ -590,13 +603,13 @@ def test_publishing(client: ArmadaClient) -> None:
 def test_employee_tools(client: ArmadaClient) -> None:
     employee = post_employees.sync(client=client, body=EmployeeCreateRequest(name="SDK tool", duties=[DutyEnum.JUDGE]))
     tool = put_employees_by_id_mcp_tool.sync(
-        employee.id, client=client, body=EmployeeToolRequest(tool_name="ask_sdk_tool")
+        text(employee.id), client=client, body=EmployeeToolRequest(tool_name="ask_sdk_tool")
     )
     assert isinstance(tool, EmployeeTool)
-    assert get_employees_by_id_mcp_tool.sync(employee.id, client=client).tool_name == "ask_sdk_tool"
-    assert delete_employees_by_id_mcp_tool.sync(employee.id, client=client).withdrawn
+    assert get_employees_by_id_mcp_tool.sync(text(employee.id), client=client).tool_name == "ask_sdk_tool"
+    assert delete_employees_by_id_mcp_tool.sync(text(employee.id), client=client).withdrawn
     with pytest.raises(ArmadaApiError) as caught:
-        get_employees_by_id_mcp_tool.sync(employee.id, client=client)
+        get_employees_by_id_mcp_tool.sync(text(employee.id), client=client)
     assert caught.value.status == 404
 
 
@@ -606,7 +619,7 @@ def test_remote_employees(client: ArmadaClient) -> None:
         client=client, body=EmployeeCreateRequest(name="SDK not remote", duties=[DutyEnum.JUDGE])
     )
     with pytest.raises(ArmadaApiError) as caught:
-        get_remote_employees_by_id.sync(employee.id, client=client)
+        get_remote_employees_by_id.sync(text(employee.id), client=client)
     assert caught.value.status == 404
     with pytest.raises(ArmadaApiError) as refused:
         post_remote_employees_announcements.sync(

@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for <c>armada blackbox backfill</c>.
     /// </summary>
-    public class BlackBoxBackfillSettings : BaseSettings
+    public class BlackBoxBackfillSettings : OutputSettings
     {
         /// <summary>
         /// Since.

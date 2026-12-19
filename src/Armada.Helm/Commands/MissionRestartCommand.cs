@@ -47,11 +47,8 @@ namespace Armada.Helm.Commands
             if (!String.IsNullOrWhiteSpace(settings.Captain))
                 AnsiConsole.MarkupLine($"[dodgerblue1]Captain:[/]  {Markup.Escape(settings.Captain!)}");
 
-            if (!AnsiConsole.Confirm("Restart this mission?"))
-            {
-                AnsiConsole.MarkupLine("[dim]Aborted.[/]");
-                return 0;
-            }
+            if (!HelmConfirmation.Ask(settings.Yes, IsJsonMode(settings), "Restart this mission?",
+                "It goes back to the queue and runs again.")) return 1;
 
             Mission? restarted = await PostAsync<Mission>($"/api/v1/missions/{missionId}/restart", new
             {

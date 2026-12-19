@@ -42,7 +42,7 @@ SERVER_PID=""
 TOOL=""
 cleanup() {
   if [ -n "$TOOL" ] && [ -x "$TOOL" ] && [ -n "$SERVER_PID" ] && kill -0 "$SERVER_PID" 2>/dev/null; then
-    env HOME="$IV_WORK/home" ARMADA_DATA_DIR="$IV_WORK/data" "$TOOL" server stop >/dev/null 2>&1 || true
+    env HOME="$IV_WORK/home" ARMADA_DATA_DIR="$IV_WORK/data" "$TOOL" server stop --yes >/dev/null 2>&1 || true
   fi
   [ -n "$SERVER_PID" ] && IV_PIDS+=("$SERVER_PID")
   iv_stop_pids
@@ -131,7 +131,7 @@ if [ "$RESULT" -ne 0 ]; then
 fi
 
 iv_log "armada server stop"
-"$TOOL" server stop 2>&1 | tail -3 || true
+"$TOOL" server stop --yes 2>&1 | tail -3 || true
 for i in $(seq 1 30); do kill -0 "$SERVER_PID" 2>/dev/null || break; sleep 1; done
 if kill -0 "$SERVER_PID" 2>/dev/null; then iv_log "server PID $SERVER_PID still running after stop; killing it"; RESULT=1; fi
 

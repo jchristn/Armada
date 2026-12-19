@@ -59,8 +59,8 @@ Armada stores remote tunnel configuration in `settings.json`:
   proxy. `http`/`https` URLs are converted to `ws`/`wss`, and a URL with no path gets `/tunnel`.
 - Prefer `wss://` endpoints outside local development.
 - Leave `instanceId` empty unless you want an operator-friendly override.
-- Keep `remoteControl.password` aligned with `ArmadaProxy.password`. The built-in default (`armadaadmin`) is refused by
-  the proxy unless it sets `allowDefaultPassword`, and the Admiral logs a warning while it is in use.
+- Set `remoteControl.password` to the password of your proxy (`ArmadaProxy.password`). From 2.0.0 there is no default: without a
+  password, or with `armadaadmin`, which 1.x shipped, the tunnel does not start and its status says so (`missing_password`).
 - Use `allowInvalidCertificates = true` only for local development with self-signed certificates.
 
 ---
@@ -103,7 +103,7 @@ Armada stores remote tunnel configuration in `settings.json`:
 - `requireEnrollmentToken`
 - `enrollmentTokens`
 - `password` (required; `ARMADA_PROXY_PASSWORD` overrides it; the proxy refuses to start with the default `armadaadmin`)
-- `allowDefaultPassword` (default false; local testing only)
+- `allowDefaultPassword` (default false; local testing with a 1.x Admiral only, because a 2.0 Admiral never uses the default)
 - `loginMaxFailures`, `loginFailureWindowSeconds`, `loginLockoutSeconds` (defaults 10 / 900 / 900)
 - `trustForwardedHeaders` (default false), `secureCookie` (default false)
 - `handshakeTimeoutSeconds`

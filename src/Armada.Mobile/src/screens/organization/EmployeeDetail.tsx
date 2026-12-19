@@ -1,3 +1,4 @@
+import { View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { createEmployee, getEmployee, getPromptTemplate, listCaptains, resetPromptTemplate, setEmployeeCliPermissionPolicy, updateEmployee, updatePromptTemplate } from 'armada-ai-client';
@@ -205,12 +206,14 @@ export function EmployeeDetailView({ id, embedded, initialTab, onTabChange, onRe
         <Button label={t('View JSON')} variant="ghost" style={resourceStyles.action} onPress={() => setJsonOpen(true)} />
         {editable && !p.isBuiltIn ? <Button label={t('Retire')} variant="danger" style={resourceStyles.action} onPress={() => retire(p)} testID="employee-retire" /> : null}
       </ActionBar>
-      <SegmentedControl
-        label={t('Employee sections')}
-        value={tab}
-        onChange={changeTab}
-        options={TABS.map((key) => ({ value: key, label: t(TAB_TEXT[key]), testID: `employee-tab-${key}` }))}
-      />
+      <View style={resourceStyles.tabs}>
+        <SegmentedControl
+          label={t('Employee sections')}
+          value={tab}
+          onChange={changeTab}
+          options={TABS.map((key) => ({ value: key, label: t(TAB_TEXT[key]), testID: `employee-tab-${key}` }))}
+        />
+      </View>
 
       {tab === 'overview' ? (
         <>

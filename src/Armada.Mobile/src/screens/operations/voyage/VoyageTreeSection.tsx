@@ -20,7 +20,7 @@ export function VoyageTreeList({ tree, missionLimit }: { tree: VoyageTree; missi
   const { colors } = useTheme();
   const running = countRunning(tree.roots);
   return (
-    <View testID="voyage-tree" accessibilityRole="list">
+    <View testID="voyage-tree">
       <AppText variant="caption" muted style={styles.pad} testID="voyage-tree-running">
         {missionLimit === undefined ? t('{{running}} running', { running })
           : missionLimit === 0 ? t('{{running}} running (no limit)', { running })

@@ -55,7 +55,9 @@ def sync(
     """Create a workflow profile
 
      Creates a tenant-scoped workflow profile used to run builds, tests, release helpers, and deploy
-    checks.
+    checks. Naming a secret, or changing the address or a command of a record that has one, takes a
+    signed-in person with an elevation: a token is refused (403 PersonOnly, ElevationRequired or
+    AccountHeld).
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
@@ -83,7 +85,9 @@ async def asyncio(
     """Create a workflow profile
 
      Creates a tenant-scoped workflow profile used to run builds, tests, release helpers, and deploy
-    checks.
+    checks. Naming a secret, or changing the address or a command of a record that has one, takes a
+    signed-in person with an elevation: a token is refused (403 PersonOnly, ElevationRequired or
+    AccountHeld).
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the

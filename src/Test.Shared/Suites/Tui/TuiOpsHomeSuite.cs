@@ -64,6 +64,10 @@ namespace Test.Shared.Suites.Tui
                     home.Scope.Focus(home.Missions);
                     host.Press("r");
                     AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/missions/msn_x/restart") == 1), "restart failed mission");
+                    stub.Json("POST", "/api/v1/missions/msn_x/restart", "{\"Error\":\"Conflict\",\"Message\":\"It is running.\"}", System.Net.HttpStatusCode.Conflict);
+                    host.Press("r");
+                    AssertTrue(host.WaitForText("Restart failed: "), "a refused restart is said\n" + host.Screen());
+                    if (host.Tui.Context.Modals.IsModalOpen) host.Press("esc");
                     host.Press("del");
                     TuiCase.Contains(host.Screen(), "Delete this mission?", "delete confirm");
                     host.Press("y");
@@ -106,6 +110,21 @@ namespace Test.Shared.Suites.Tui
                 {
                     AssertTrue(host.WaitForText("You are all caught up."), "empty\n" + host.Screen());
                     TuiCase.Contains(host.Screen(), "Nothing needs your attention right now.", "empty detail");
+                }
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "inbox_unread", "A failed read of Needs You says so instead of looking empty, and F5 reads it", () =>
+            {
+                StubHttpHandler stub = Stub();
+                stub.Json("POST", "/api/v1/inbox/enumerate", "{\"Message\":\"The database is busy.\"}", System.Net.HttpStatusCode.InternalServerError);
+                using (TuiTestHost host = TuiCase.SignedIn(80, 24, "/inbox", stub))
+                {
+                    AssertTrue(host.WaitForText("Failed to load inbox."), "failed\n" + host.Screen());
+                    TuiCase.Contains(host.Screen(), "The database is busy.", "reason");
+                    AssertFalse(host.Screen().Contains("You are all caught up."), "not empty");
+                    stub.Page("/api/v1/inbox/enumerate", "[]");
+                    host.Press("f5");
+                    AssertTrue(host.WaitForText("You are all caught up."), "read\n" + host.Screen());
                 }
             }));
 

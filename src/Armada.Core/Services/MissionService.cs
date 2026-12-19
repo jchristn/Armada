@@ -800,6 +800,12 @@ namespace Armada.Core.Services
         internal CompletionRunTracker CompletionRuns => _CompletionRuns;
 
         /// <inheritdoc />
+        public bool IsLaunchInFlight(string missionId)
+        {
+            return !String.IsNullOrEmpty(missionId) && _Context.MissionLauncher.IsInFlight(missionId);
+        }
+
+        /// <inheritdoc />
         public bool IsCompletionInFlight(string missionId)
         {
             if (String.IsNullOrEmpty(missionId)) return false;

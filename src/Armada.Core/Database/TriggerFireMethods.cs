@@ -101,7 +101,8 @@ namespace Armada.Core.Database
         /// <inheritdoc />
         public Task<List<TriggerFire>> EnumerateWaitingAsync(int limit, CancellationToken token = default)
         {
-            return _Sql.QueryAsync("SELECT * FROM " + _Table + " WHERE result = @result ORDER BY created_utc ASC, id ASC" + _Sql.Page(0, Math.Max(1, limit)) + ";",
+            // The triggers take turns: one that is flooded does not keep the fires of the others off the page.
+            return _Sql.QueryAsync("SELECT f.* FROM " + _Table + " f JOIN (SELECT id, ROW_NUMBER() OVER (PARTITION BY trigger_id ORDER BY created_utc, id) AS place FROM " + _Table + " WHERE result = @result) p ON p.id = f.id ORDER BY p.place, f.created_utc, f.id" + _Sql.Page(0, Math.Max(1, limit)) + ";",
                 cmd => _Sql.Add(cmd, "@result", TriggerFireResultEnum.Waiting.ToString()), r => FromReader(r, true), token);
         }
 

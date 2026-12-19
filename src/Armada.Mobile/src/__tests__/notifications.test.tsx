@@ -65,6 +65,13 @@ describe('notification center', () => {
     expect(notif!.toasts[0].href).toBe('/missions/msn_1');
   });
 
+  it('a step on the way is in the center, and covers no screen as a toast', async () => {
+    const sockets = await mount();
+    await act(async () => { sockets[0].message({ type: 'mission.changed', data: { id: 'msn_1', title: 'Fix login', status: 'Assigned' } }); });
+    expect(notif!.notifications).toHaveLength(1);
+    expect(notif!.toasts).toHaveLength(0);
+  });
+
   it('the same state reported twice is one notification', async () => {
     const sockets = await mount();
     const msg = { type: 'voyage.changed', data: { id: 'vyg_1', title: 'Batch', status: 'Complete' } };

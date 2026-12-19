@@ -83,6 +83,23 @@ namespace Test.Shared.Suites.Services
             }));
 
 
+            cases.Add(CaseAsync("recovery_without_dock_requeues", "A mission that works in a scratch workspace has no dock to relaunch in: its recovery goes through Pending and does not fail it", TestTags.Negative, async () =>
+            {
+                using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync();
+                CaptainService service = new CaptainService(CreateLogging(), db.Driver, CreateSettings(), new StubGitService(), new StubDockService());
+                Mission mission = await db.Driver.Missions.CreateAsync(new Mission("scratch") { Status = MissionStatusEnum.InProgress, WorkspaceKind = WorkspaceKindEnum.Scratch, ProcessId = 4545 });
+                Captain captain = await CaptainAssignmentFixture.CreateAsync(db.Driver, new Captain("scratch") { State = CaptainStateEnum.Working, Assignment = new Mission { Id = mission.Id }});
+                mission.CaptainId = captain.Id;
+                await db.Driver.Missions.UpdateAsync(mission);
+
+                await service.TryRecoverAsync((await db.Driver.Captains.ReadAsync(captain.Id))!.ForMission(mission), RecoveryCauseEnum.ModelTimeout);
+                Mission stored = (await db.Driver.Missions.ReadAsync(mission.Id))!;
+                AssertEqual(MissionStatusEnum.Pending, stored.Status, stored.FailureReason ?? "");
+                AssertNull(stored.CaptainId);
+                AssertEqual(1, stored.StallRecoveryAttempts, "the attempt is spent");
+                AssertEqual(CaptainStateEnum.Idle, (await db.Driver.Captains.ReadAsync(captain.Id))!.State);
+            }));
+
             cases.Add(CaseAsync("recall_unconfirmed_stop_preserves_assignment", "Recall cannot release a captain or reclaim a dock after its stop failed", TestTags.Negative, async () =>
             {
                 using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

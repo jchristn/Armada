@@ -51,9 +51,10 @@ import { AskBlackBoxActionsContext, type AskBlackBoxActionsValue } from '../comp
 import { runLocalCommand, type AskCommandOutcome, type AskLocalCommand } from '../lib/askCommands';
 import { isWorkActive, workRoute } from '../lib/askWork';
 import { useFocusTrap } from '../lib/useFocusTrap';
-import { ASK_LIST_MAX_WIDTH, ASK_LIST_MIN_WIDTH, useAskListResize } from '../lib/askListResize';
+import { ASK_LIST_DEFAULT_WIDTH, ASK_LIST_MAX_WIDTH, ASK_LIST_MIN_WIDTH, useAskListResize } from '../lib/askListResize';
 import { askCaptainAccess, instructionsDocUrl } from '../lib/askCaptain';
 import { fallbackReasonText, isPendingRequest, parseCliPermissionEvent } from '../lib/cliPermissions';
+import { conversationCaptain } from '../lib/firstAnswer';
 
 const CAPTAIN_STORAGE_KEY = 'armada_ask_captain';
 const THINKING_STORAGE_KEY = 'armada_ask_show_thinking';
@@ -224,7 +225,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive }: A
       .then((result) => {
         const list = result.objects || [];
         setCaptains(list);
-        setDraftCaptainId((current) => (current && list.some((c) => c.id === current) ? current : list[0]?.id ?? ''));
+        setDraftCaptainId((current) => (current && list.some((c) => c.id === current) ? current : conversationCaptain(list)?.id ?? ''));
       })
       .catch(() => setCaptains([]))
       .finally(() => setCaptainsLoaded(true));
@@ -828,7 +829,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive }: A
     <p className="text-dim">{t('Send the first message to begin.')}</p>
   ) : (
     <div className="ask-empty">
-      <p className="ask-empty-greeting">{greeting}</p>
+      <p className="ask-empty-greeting">{t(greeting)}</p>
       <p className="ask-empty-sub">
         {activeCaptain
           ? t('Ask {{name}} anything about your fleet, or start work with a quick action.', { name: executiveName ?? activeCaptain.name })
@@ -892,7 +893,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive }: A
         aria-label={t('Resize conversation list')}
         aria-valuemin={ASK_LIST_MIN_WIDTH}
         aria-valuemax={ASK_LIST_MAX_WIDTH}
-        aria-valuenow={listResize.width ?? undefined}
+        aria-valuenow={listResize.width ?? ASK_LIST_DEFAULT_WIDTH}
         title={t('Drag to resize. Double-click to reset.')}
         tabIndex={0}
         data-testid="ask-list-splitter"

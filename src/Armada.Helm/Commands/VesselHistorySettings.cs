@@ -10,7 +10,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for the vessel history command.
     /// </summary>
-    public class VesselHistorySettings : BaseSettings
+    public class VesselHistorySettings : OutputSettings
     {
         #region Public-Members
 

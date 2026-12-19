@@ -211,7 +211,6 @@ namespace Armada.Core.Database
             await _Sql.WriteAsync(async (connection, transaction) =>
             {
                 deleted = await _Sql.ExecuteAsync(connection, transaction, "DELETE FROM employee_inbox_items WHERE state='Done' AND done_utc < @before;", cmd => _Sql.AddDate(cmd, "@before", beforeUtc), token).ConfigureAwait(false);
-                await _Sql.ExecuteAsync(connection, transaction, "DELETE FROM turn_speakers WHERE created_utc < @before AND NOT EXISTS (SELECT 1 FROM turns t WHERE t.id=turn_speakers.turn_id);", cmd => _Sql.AddDate(cmd, "@before", beforeUtc), token).ConfigureAwait(false);
             }, token).ConfigureAwait(false);
             return deleted;
         }

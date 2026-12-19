@@ -41,7 +41,7 @@ function isPasswordRejected(err: unknown): boolean {
 
 export function SignInScreen() {
   const {
-    activeProfile, profiles, login, saveProfile, selectProfile, proxyStage, signedOutByUser, sessionLeftOpen, readSavedPassword,
+    activeProfile, profiles, login, saveProfile, selectProfile, proxyStage, signedOutByUser, sessionLeftOpen, sessionExpired, readSavedPassword,
     forgetSavedPassword,
   } = useAuth();
   const { t, locale } = useLocale();
@@ -313,6 +313,13 @@ export function SignInScreen() {
           <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error} testID="sign-in-session-left-open">
             <Icon name="information-circle-outline" color="info" />
             <AppText style={styles.flex}>{t('You are signed out on this device. The server could not be reached, so your session there stays open until it expires.')}</AppText>
+          </View>
+        ) : null}
+
+        {sessionExpired && !error && !notice ? (
+          <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error} testID="sign-in-session-expired">
+            <Icon name="information-circle-outline" color="info" />
+            <AppText style={styles.flex}>{t('Your session expired. Sign in again.')}</AppText>
           </View>
         ) : null}
 

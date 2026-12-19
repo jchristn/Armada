@@ -13,7 +13,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for mission restart command.
     /// </summary>
-    public class MissionRestartSettings : BaseSettings
+    public class MissionRestartSettings : OutputSettings
     {
         /// <summary>
         /// Mission identifier or title.
@@ -49,5 +49,12 @@ namespace Armada.Helm.Commands
         [Description("Captain ID to run the stage (a strict pin)")]
         [CommandOption("--captain <CAPTAIN>")]
         public string? Captain { get; set; }
+
+        /// <summary>
+        /// Go ahead without asking.
+        /// </summary>
+        [Description("Do not ask (required without a terminal, and with --json)")]
+        [CommandOption("--yes|-y")]
+        public bool Yes { get; set; } = false;
     }
 }

@@ -83,6 +83,7 @@ namespace Armada.Server
             // 409 Conflict, never a 500 carrying provider text.
             app.Middleware.Add(RouteErrorMapper.DuplicateEntityMiddlewareAsync);
             app.Middleware.Add(_Components.SocketCommandOrigin.ReplyFormatMiddlewareAsync);
+            app.Middleware.Add(NotFoundAnswers.MiddlewareAsync);
             // A repeat answered from its idempotency key runs nothing, so it is neither attributed nor counted as an act.
             app.Middleware.Add(_Components.RequestRecords.RunOnceAsync);
             app.Middleware.Add(_Components.RequestRecords.AttributeAsync);
@@ -168,7 +169,7 @@ namespace Armada.Server
                     {
                         ctx.Response.StatusCode = 401;
                         ctx.Response.ContentType = "application/json";
-                        await ctx.Response.Send(app.Serializer.SerializeJson(new ApiErrorResponse { Error = ApiResultEnum.NotAuthorized, Message = "Authentication required: pass a token as ?token= or in Sec-WebSocket-Protocol, or the REST credential headers" }, false)).ConfigureAwait(false);
+                        await ctx.Response.Send(app.Serializer.SerializeJson(new ApiErrorResponse { Error = ApiResultEnum.NotAuthorized, Message = WebSocket.ArmadaWebSocketHub.ExtractCredentials(ctx).UnauthenticatedMessage() }, false)).ConfigureAwait(false);
                     }
                     return;
                 }

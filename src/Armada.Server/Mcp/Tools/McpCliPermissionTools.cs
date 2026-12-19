@@ -42,7 +42,7 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 CliPermissionPolicyResolver.PromptToolName,
-                "Permission prompt tool for CLI captains (Claude Code --permission-prompt-tool). Only callable by a captain with its own run token; people decide requests with decide_cli_permission_request. Waits until an approver allows or denies the call, a CLI permission rule decides it, or it expires, then returns {\"behavior\":\"allow\",\"updatedInput\":{...}} or {\"behavior\":\"deny\",\"message\":\"...\"}.",
+                "Called by the harness, never by you: asks Armada whether a tool may run, and waits for the answer of a person or a rule. Returns behavior allow with updatedInput, or deny with a message.",
                 new
                 {
                     type = "object",

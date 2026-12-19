@@ -49,7 +49,9 @@ def sync(
     """Change a tool server
 
      Tenant admins. A field left out is kept. A change of its command, address or transport sets its
-    health back to Unknown until the next probe.
+    health back to Unknown until the next probe. Naming a secret, or changing the address or a command
+    of a record that has one, takes a signed-in person with an elevation: a token is refused (403
+    PersonOnly, ElevationRequired or AccountHeld).
 
     Args:
         id (str): Tool server ID (tls_ prefix) or name
@@ -75,7 +77,9 @@ async def asyncio(
     """Change a tool server
 
      Tenant admins. A field left out is kept. A change of its command, address or transport sets its
-    health back to Unknown until the next probe.
+    health back to Unknown until the next probe. Naming a secret, or changing the address or a command
+    of a record that has one, takes a signed-in person with an elevation: a token is refused (403
+    PersonOnly, ElevationRequired or AccountHeld).
 
     Args:
         id (str): Tool server ID (tls_ prefix) or name

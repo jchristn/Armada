@@ -11,7 +11,7 @@ namespace Armada.Helm.Commands
     using Armada.Helm.Rendering;
 
     /// <summary>
-    /// Settings for mission retry command (alias for restart, creates new mission).
+    /// Settings for mission retry command (a restart without changes).
     /// </summary>
     public class MissionRetrySettings : BaseSettings
     {

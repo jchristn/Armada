@@ -7,6 +7,7 @@ namespace Armada.Core.Services
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Remote;
     using SyslogLogging;
 
     /// <summary>
@@ -96,6 +97,9 @@ namespace Armada.Core.Services
                 result.Message = "Not stored. Fix every error and call " + StageSubmissionTools.ToolFor(kind) + " again with the complete submission.";
                 return result;
             }
+
+            // What comes from outside is marked as outside text once it has passed the checks, whoever sent it in.
+            if (employee?.RuntimeKind == EmployeeRuntimeKindEnum.Remote) RemoteSubmissionMarks.Apply(check.Submission!, employee.Handle ?? employee.Name);
 
             StageSubmission submission = new StageSubmission
             {

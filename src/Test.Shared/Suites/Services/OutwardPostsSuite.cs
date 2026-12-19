@@ -212,6 +212,9 @@ namespace Test.Shared.Suites.Services
             fx.GitHub.On("POST", path, b => throw new HttpRequestException("gone"));
             AssertEqual(OutwardPostStateEnum.Unconfirmed, (await PostAsync(fx, fx.Authority.Admin, Comment(fx, "4", "Hello"))).State);
             AssertEqual(2, fx.GitHub.CountFor("POST", path), "each was sent once");
+            OutwardPost cut = await fx.Db.OutwardPosts.CreateAsync(new OutwardPost { TenantId = EmployeeFixture.TenantA, Kind = OutwardPostKindEnum.IssueComment, Channel = "github:acme/widgets/issues", Target = "4", Text = "Hello", TextHash = "x", VesselId = fx.Vessel.Id, State = OutwardPostStateEnum.Sending, CreatedUtc = DateTime.UtcNow.AddHours(-1) });
+            AssertEqual(1, await fx.Posts.SettleInterruptedAsync(), "one was being sent when the Admiral stopped");
+            AssertEqual(OutwardPostStateEnum.Unconfirmed, (await fx.Db.OutwardPosts.ReadAsync(EmployeeFixture.TenantA, cut.Id))!.State);
             fx.GitHub.Json("POST", path, "{\"message\":\"Locked\"}", HttpStatusCode.Forbidden);
             AssertEqual(OutwardPostStateEnum.Failed, (await PostAsync(fx, fx.Authority.Admin, Comment(fx, "4", "Hello"))).State);
         }

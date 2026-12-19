@@ -26,6 +26,12 @@ namespace Armada.Helm.Commands
                 return 1;
             }
 
+            if (create && String.IsNullOrWhiteSpace(settings.Employee))
+            {
+                HelmConsole.Error.MarkupLine("[red]Name the employee that works the order:[/] --employee <name>. List them with: armada employee list");
+                return 1;
+            }
+
             StandingOrderRequest request = new StandingOrderRequest
             {
                 EmployeeId = settings.Employee, Objective = settings.Objective, Title = settings.Title, Healthy = settings.Healthy, MayDo = settings.MayDo, EscalateTo = settings.EscalateTo,

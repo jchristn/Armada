@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { getConcurrencyMetrics, listVessels } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
@@ -9,6 +9,8 @@ import { AppText, ErrorState, LoadingState, ProgressBar, Section, SegmentedContr
 import { KeyValueRow } from '../../components/ui/KeyValueRow';
 import { KpiCard, KpiGrid } from '../../components/ui/KpiCard';
 import { useQuery } from '../../data/useQuery';
+import { usePickerData } from '../../data/usePickerData';
+import { PickerLoadError } from '../../components/app/PickerLoadError';
 import { useLocale } from '../../i18n/LocaleContext';
 import { spacing } from '../../theme/typography';
 
@@ -37,7 +39,7 @@ export function ConcurrencyTab() {
   const [rangeKey, setRangeKey] = useState<RangeKey>('24h');
   const [vesselId, setVesselId] = useState('');
   const [vessels, setVessels] = useState<Vessel[]>([]);
-  useEffect(() => { listAll(listVessels).then(r => setVessels(r.objects || [])).catch(() => {}); }, []);
+  const pickers = usePickerData(() => [listAll(listVessels).then(r => setVessels(r.objects || []))], t('Request failed.'));
   const query = useQuery<ConcurrencyMetrics>(() => {
     const w = concurrencyWindow(rangeKey);
     return getConcurrencyMetrics({ from: w.from, to: w.to, vesselId: vesselId || undefined });
@@ -51,6 +53,7 @@ export function ConcurrencyTab() {
   return (
     <ScrollView contentContainerStyle={styles.content} testID="concurrency"
       refreshControl={<RefreshControl refreshing={query.loading && !!metrics} onRefresh={() => { void query.reload(); }} />}>
+      <PickerLoadError data={pickers} />
       <SegmentedControl
         label={t('Window')}
         value={rangeKey}

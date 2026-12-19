@@ -9,6 +9,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Settings;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
@@ -36,6 +37,7 @@ namespace Test.Shared.Suites.Services
                 Case("report_audience", "A Manager report is read by the manager, a Chain report by every manager above, and neither by a peer", TestTags.Positive, AudienceAsync),
                 Case("report_read_across", "ReadAcross reads the reports of the teams it names, and one for an owner only when both organizations have that owner", TestTags.Positive, AcrossAsync),
                 Case("report_read_across_asker", "In a person's turn ReadAcross adds only what that person may read, and nothing for an owner in a shared conversation", TestTags.Negative, AcrossAskerAsync),
+                Case("owner_report_stays_with_the_owner", "A run that read an owner's report through ReadAcross files reports for the owner only and writes no note; another run of the employee does both", TestTags.Negative, OwnerReportStaysAsync),
                 Case("brief_by_root_only", "Only a root executive files a brief; it is for the owner, in the owner's language, opened with counted figures", TestTags.Positive, BriefAsync),
                 Case("unhealthy_is_announced", "An Unhealthy report raises report.unhealthy and a brief raises brief.filed", TestTags.Positive, AnnouncedAsync),
                 Case("person_lists", "A tenant admin lists every report; a person who may not talk to the executive lists none; a run lists what it may read", TestTags.Negative, ListsAsync)
@@ -230,6 +232,34 @@ namespace Test.Shared.Suites.Services
             AssertEqual("its own", String.Join(",", (await rig.Reports.EnumerateAsync(member, new ReportEnumerateRequest())).Objects.Select(r => r.Title)));
         }
 
+        private static async Task OwnerReportStaysAsync(Rig rig)
+        {
+            rig.Reports.Authority = rig.Fx.Authority;
+            Employee vp = await rig.OfficeAsync();
+            Report owner = await rig.Reports.FileAsync(vp, new ReportFiling { Title = "for the owner" }, null, null);
+            Report inside = await rig.Reports.FileAsync(rig.Fx.Builder, new ReportFiling { Title = "inside" }, null, null);
+            Employee reader = rig.Fx.Director;
+            await rig.Fx.GrantAsync(reader, AuthorityKindEnum.ReadAcross, null, new AuthorityScope(AuthorityScopeKindEnum.Subtree, AuthorityScope.Any));
+            EmployeeMemoryService notes = new EmployeeMemoryService(rig.Fx.Db, new MemorySettings(), rig.Logging);
+
+            AuthContext other = await TurnOfAsync(rig, reader, rig.Fx.Admin.UserId!, TurnKindEnum.Report, false);
+            AssertTrue(await rig.Reports.CanReadAsync(other, inside), "a report that is not for an owner");
+            AssertEqual(ReportAudienceEnum.Manager, (await rig.Reports.FileAsync(reader, new ReportFiling { Title = "usual" }, other.TurnId, null)).Audience, "changes nothing");
+            Memory note = await notes.CreateAsync(other, reader.Id, new MemoryNoteRequest { Content = "The build is slow on Mondays.", MemoryScope = MemoryScopeEnum.Team });
+
+            foreach (bool list in new[] { false, true })
+            {
+                AuthContext wake = await TurnOfAsync(rig, reader, rig.Fx.Admin.UserId!, TurnKindEnum.Report, false);
+                if (list) AssertTrue((await rig.Reports.EnumerateAsync(wake, new ReportEnumerateRequest())).Objects.Any(r => r.Id == owner.Id), "listed");
+                else AssertTrue(await rig.Reports.CanReadAsync(wake, owner), "read");
+                foreach (ReportAudienceEnum? asked in new ReportAudienceEnum?[] { null, ReportAudienceEnum.Manager, ReportAudienceEnum.Chain })
+                    AssertEqual(ReportAudienceEnum.Owner, (await rig.Reports.FileAsync(reader, new ReportFiling { Title = "what I saw", Audience = asked }, wake.TurnId, null)).Audience, "asked for " + asked);
+                foreach (MemoryScopeEnum scope in new[] { MemoryScopeEnum.Employee, MemoryScopeEnum.Team })
+                    await AssertThrowsAsync<MemoryRefusedException>(() => notes.CreateAsync(wake, reader.Id, new MemoryNoteRequest { Content = "What I saw.", MemoryScope = scope }), "no " + scope + " note");
+                await AssertThrowsAsync<MemoryRefusedException>(() => notes.UpdateAsync(wake, note.Id, new MemoryNoteRequest { Content = "What I saw.", ExpectedVersion = note.Version }), "nor a change of one");
+            }
+        }
+
         private static async Task<AuthContext> TurnOfAsync(Rig rig, Employee employee, string userId, TurnKindEnum kind, bool shared)
         {
             Conversation conversation = await rig.Fx.Db.Conversations.CreateAsync(new Conversation { TenantId = EmployeeFixture.TenantA, UserId = userId, EmployeeId = employee.Id, Shared = shared });
@@ -313,6 +343,8 @@ namespace Test.Shared.Suites.Services
 
             internal DateTime Start { get; }
 
+            internal LoggingModule Logging { get; } = new LoggingModule();
+
             internal RecordingNotificationEvents Events { get; } = new RecordingNotificationEvents();
 
             internal EmployeeInboxService Inbox { get; }
@@ -325,7 +357,7 @@ namespace Test.Shared.Suites.Services
             {
                 Fx = fx;
                 Start = Clock.GetUtcNow().UtcDateTime;
-                LoggingModule logging = new LoggingModule();
+                LoggingModule logging = Logging;
                 logging.Settings.EnableConsole = false;
                 Inbox = new EmployeeInboxService(fx.Db, logging, Clock) { Turns = new RecordingManagementTurns(fx.Db) };
                 Reports = new ReportService(fx.Db, logging, Clock) { Notifications = Events };

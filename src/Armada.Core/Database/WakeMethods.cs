@@ -79,7 +79,7 @@ namespace Armada.Core.Database
         /// <inheritdoc />
         public Task<long> CountRunningAsync(string tenantId, CancellationToken token = default)
         {
-            return _Sql.ScalarLongAsync("SELECT COUNT(*) FROM wakes WHERE tenant_id = @tenant AND state = @running;", cmd =>
+            return _Sql.ScalarLongAsync("SELECT COUNT(*) FROM wakes w WHERE w.tenant_id = @tenant AND w.state = @running AND NOT EXISTS (SELECT 1 FROM employee_inbox_items i JOIN turns t ON t.id = i.turn_id WHERE i.id = w.inbox_item_id AND t.state = 'Queued' AND t.wait_reason IS NOT NULL);", cmd =>
             {
                 _Sql.Add(cmd, "@tenant", tenantId);
                 _Sql.Add(cmd, "@running", WakeStateEnum.Running.ToString());
@@ -155,30 +155,41 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public async Task<bool> TryStartDispatchAsync(Wake wake, int maxWakes, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(wake);
+            int changed = 0;
+            await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
+            {
+                await WakeRunLimit.LockAsync(_Sql, conn, tx, wake.TenantId, token).ConfigureAwait(false);
+                changed = await _Sql.ExecuteAsync(conn, tx, "UPDATE wakes SET state = 'Running', lineage_id = @lineage, started_utc = @started, last_update_utc = @started WHERE id = @id AND state = 'Claimed' AND attempt = @attempt AND " + WakeRunLimit.AtWork + " < @max_wakes;", cmd =>
+                {
+                    _Sql.Add(cmd, "@id", wake.Id);
+                    _Sql.Add(cmd, "@attempt", wake.Attempt);
+                    _Sql.Add(cmd, "@lineage", wake.LineageId);
+                    _Sql.AddDate(cmd, "@started", wake.StartedUtc);
+                    _Sql.Add(cmd, "@wake_tenant", wake.TenantId);
+                    _Sql.Add(cmd, "@max_wakes", Math.Max(1, maxWakes));
+                }, token).ConfigureAwait(false);
+            }, token).ConfigureAwait(false);
+            return changed == 1;
+        }
+
+        /// <inheritdoc />
         public async Task<int> DeleteEndedBeforeAsync(DateTime beforeUtc, int keepPerOrder, int limit, CancellationToken token = default)
         {
-            List<Wake> old = await QueryAsync("state = @ended AND created_utc < @before", cmd =>
-            {
-                _Sql.Add(cmd, "@ended", WakeStateEnum.Ended.ToString());
-                _Sql.AddDate(cmd, "@before", beforeUtc);
-            }, " ORDER BY created_utc, id", limit, token).ConfigureAwait(false);
+            // Which wakes are kept is decided here and not row by row after: a page of kept ones would be read again for ever.
             int deleted = 0;
-            Dictionary<string, HashSet<string>> kept = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
-            foreach (Wake wake in old)
+            await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
             {
-                if (!kept.TryGetValue(wake.StandingOrderId, out HashSet<string>? newest))
+                deleted = await _Sql.ExecuteAsync(conn, tx, "DELETE FROM wakes WHERE id IN (SELECT id FROM (SELECT id, created_utc, ROW_NUMBER() OVER (PARTITION BY standing_order_id ORDER BY created_utc DESC, id DESC) AS place FROM wakes WHERE state = @ended) ranked "
+                    + "WHERE place > @keep AND created_utc < @before ORDER BY created_utc, id" + _Sql.Page(0, Math.Max(1, limit)) + ");", cmd =>
                 {
-                    newest = new HashSet<string>((await EnumerateRecentAsync(wake.StandingOrderId, keepPerOrder, token).ConfigureAwait(false)).Select(w => w.Id), StringComparer.Ordinal);
-                    kept[wake.StandingOrderId] = newest;
-                }
-
-                if (newest.Contains(wake.Id)) continue;
-                await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
-                {
-                    deleted += await _Sql.ExecuteAsync(conn, tx, "DELETE FROM wakes WHERE id = @id;", cmd => _Sql.Add(cmd, "@id", wake.Id), token).ConfigureAwait(false);
+                    _Sql.Add(cmd, "@keep", keepPerOrder);
+                    _Sql.Add(cmd, "@ended", WakeStateEnum.Ended.ToString());
+                    _Sql.AddDate(cmd, "@before", beforeUtc);
                 }, token).ConfigureAwait(false);
-            }
-
+            }, token).ConfigureAwait(false);
             return deleted;
         }
 

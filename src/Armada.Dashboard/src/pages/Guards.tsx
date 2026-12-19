@@ -9,7 +9,7 @@ import { useLocale } from '../context/LocaleContext';
 const VIEWS: TabDef[] = [
   { key: 'freezes', label: 'Freezes', tooltip: 'What is frozen, who froze it and why, and the way to release it.', render: () => <Freezes /> },
   { key: 'limits', label: 'Limits', tooltip: 'Every limit, the number in force for anybody, and the way to change it.', render: () => <GuardLimits /> },
-  { key: 'trips', label: 'What limits stopped', tooltip: 'Each time a limit stopped something, with what led to it.', render: () => <GuardTrips /> },
+  { key: 'trips', label: 'Limits reached', tooltip: 'Each time a limit stopped something, with what led to it.', render: () => <GuardTrips /> },
   { key: 'budgets', label: 'Budgets', tooltip: 'Amounts of tokens, cost or a login that you allow. There are none until you set one.', render: () => <Budgets /> },
 ];
 

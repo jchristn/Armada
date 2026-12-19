@@ -45,7 +45,7 @@ function tabs(path: string, param: string, entries: Array<[key: string, label: s
 export function dashboardHubs(): NavHub[] {
   return [
     { key: 'overview', label: 'Armada Overview', icon: 'home', route: '/', pages: [], tooltip: 'Fleet status at a glance: what needs you, mission history, API requests and token usage over time' },
-    { key: 'needsYou', label: 'Needs You', icon: 'bell', section: 'Operations', route: '/inbox', pages: [], tooltip: 'Reviews, failures, stalls, CLI permission requests and model alerts awaiting your attention' },
+    { key: 'needsYou', label: 'Needs You', icon: 'inbox', section: 'Operations', route: '/inbox', pages: [], tooltip: 'Reviews, failures, stalls, CLI permission requests and model alerts awaiting your attention' },
     {
       key: 'dispatch', label: 'Dispatch', icon: 'send', section: 'Operations', route: '/dispatch', tooltip: 'Send work to vessels, and capture and order backlog',
       pages: [
@@ -54,7 +54,7 @@ export function dashboardHubs(): NavHub[] {
       ],
     },
     {
-      key: 'fleetActions', label: 'Fleet Actions', icon: 'run-all', section: 'Operations', route: '/fleet-actions', tooltip: 'Run a command or mission across many vessels and watch each run',
+      key: 'fleetActions', label: 'Fleet Actions', icon: 'zap', section: 'Operations', route: '/fleet-actions', tooltip: 'Run a command or mission across many vessels and watch each run',
       pages: tabs('/fleet-actions', 'tab', [['actions', 'Actions', 'run-all'], ['runs', 'Runs', 'play-circle']]),
     },
     {

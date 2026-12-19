@@ -171,10 +171,11 @@ namespace Armada.Core.Services
         private async Task<List<PagedSection<InboxItem>>> BuildSectionsAsync(AuthContext auth, HashSet<string>? kinds, CancellationToken token)
         {
             List<PagedSection<InboxItem>> sections = new List<PagedSection<InboxItem>>();
+            HashSet<string> away = String.IsNullOrEmpty(auth.UserId) ? new HashSet<string>() : await _Database.InboxSnoozes.ReadActiveKindsAsync(auth.UserId, DateTime.UtcNow, token).ConfigureAwait(false);
             foreach (string kind in KindOrder)
             {
                 if (kinds != null && !kinds.Contains(kind)) continue;
-                HashSet<string> snoozed = String.IsNullOrEmpty(auth.UserId) ? new HashSet<string>() : await _Database.InboxSnoozes.ReadActiveIdsAsync(auth.UserId, kind, DateTime.UtcNow, token).ConfigureAwait(false);
+                HashSet<string> snoozed = !away.Contains(kind) ? new HashSet<string>() : await _Database.InboxSnoozes.ReadActiveIdsAsync(auth.UserId!, kind, DateTime.UtcNow, token).ConfigureAwait(false);
                 switch (kind)
                 {
                     case InboxItemKinds.Review:
@@ -477,15 +478,15 @@ namespace Armada.Core.Services
                 {
                     Vessel? vessel = approval.VesselId == null ? null : await _Database.Vessels.ReadAsync(approval.VesselId, token).ConfigureAwait(false);
                     string name = vessel?.Name ?? approval.ReleaseId;
-                    bool withdrawal = approval.Kind == ReleaseApprovalKindEnum.Withdrawal;
-                    string version = (withdrawal ? approval.CurrentVersion : approval.ProposedVersion) ?? "";
+                    bool asksVersion = approval.Kind == ReleaseApprovalKindEnum.Version;
+                    string version = (asksVersion ? approval.ProposedVersion : approval.CurrentVersion) ?? "";
                     items.Add(new InboxItem
                     {
                         WaitingSinceUtc = approval.CreatedUtc,
                         Kind = InboxItemKinds.ReleaseApproval, Severity = InboxSeverityEnum.Warning, EntityName = name, EntityType = "release_approval", EntityId = approval.Id,
                         ExecutiveId = approval.RequestedByEmployeeId, Href = "/releases/" + approval.ReleaseId + "?approval=" + approval.Id
-                    }.Say(new ServerMessage(withdrawal ? ServerMessages.InboxReleaseWithdrawal : ServerMessages.InboxReleaseApproval, "vessel", name, "version", version),
-                        new ServerMessage(withdrawal ? ServerMessages.InboxReleaseWithdrawalDetail : ServerMessages.InboxReleaseApprovalDetail)));
+                    }.Say(new ServerMessage(asksVersion ? ServerMessages.InboxReleaseApproval : approval.Kind == ReleaseApprovalKindEnum.LostPush ? ServerMessages.InboxReleaseLostPush : ServerMessages.InboxReleaseWithdrawal, "vessel", name, "version", version),
+                        new ServerMessage(asksVersion ? ServerMessages.InboxReleaseApprovalDetail : approval.Kind == ReleaseApprovalKindEnum.LostPush ? ServerMessages.InboxReleaseLostPushDetail : ServerMessages.InboxReleaseWithdrawalDetail)));
                 }
 
                 return EnumerationResult<InboxItem>.Create(window, items, page.TotalRecords);
@@ -882,7 +883,7 @@ namespace Armada.Core.Services
                 EntityId = request.Id,
                 EmployeeId = request.EmployeeId,
                 WaitsKey = WaitsOn(request.MissionId, request.ConversationId),
-                Href = ownThread ? "/ask/" + request.ConversationId : "/server?tab=cli-permissions&request=" + request.Id,
+                Href = ownThread ? "/conversations/" + request.ConversationId : "/server?tab=cli-permissions&request=" + request.Id,
                 CliPermission = request,
                 ExecutiveId = request.ExecutiveId,
                 ExpiresUtc = request.ExpiresUtc

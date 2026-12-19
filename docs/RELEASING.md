@@ -1,6 +1,6 @@
 # Releasing Armada
 
-Cutting an Armada release means working through the checklist below, from a release candidate through the final tag. Work it top to
+Cutting an Armada release means working through the checklist below, from the commit you choose to the final tag. Work it top to
 bottom and do not skip a gate because the previous release passed it. Most of what goes wrong in a release is
 something that was green last time.
 
@@ -8,13 +8,66 @@ One rule sits above everything else: **version numbers change only on the mainta
 agent preparing a release does not bump `Version` in `src/Directory.Build.props`, `src/Armada.Helm/Armada.Helm.csproj`,
 `ProductVersion` in `src/Armada.Core/Constants.cs`, the dashboard's and `sdk/typescript`'s `package.json` and `package-lock.json`, `sdk/python/pyproject.toml`, the build
 scripts, the image tags in the `docker/` compose files and in the Kubernetes folders (`k8s/`, `minikube/`, `k3s/`), the Postman collection, or the CHANGELOG heading on its own. It may propose a bump and explain why, then wait
-for approval. The rules are in `VERSIONING.md` in the shared requirements. The development tree is at `2.0.0`; a
-pre-release label is applied only on the maintainer's instruction.
+for approval. A pre-release label is applied only on the maintainer's instruction. 2.0.0 has no release candidate: the first tag
+is `v2.0.0`, and fixes follow as `v2.0.1` and so on.
+
+## Version locations
+
+`Services.ReleaseVersion` compares the places below with `ProductVersion` and fails when one differs. All of them said 2.0.0 on
+2026-12-19. For a patch release, change them together, on the maintainer's word, and run the suite.
+
+| Place | What holds the version | 2.0.0 |
+|---|---|---|
+| `src/Armada.Core/Constants.cs` | `ProductVersion` | yes |
+| `src/Directory.Build.props`, `src/Armada.Helm/Armada.Helm.csproj` | `<Version>` | yes |
+| `src/Armada.Dashboard`, `src/Armada.VSCode`, `src/Armada.Mobile`, `src/Armada.Onboarding/portal`, `sdk/typescript` | `package.json`, and `package-lock.json` in two places | yes |
+| `src/Armada.Mobile/app.config.ts` | `RELEASE_VERSION` and `STORE_VERSION`. The stores count build numbers themselves | yes |
+| `sdk/python/pyproject.toml` | `version` | yes |
+| `docker/armada/compose.yaml`, `docker/armada/compose.split.yaml`, `docker/proxy/compose.yaml` | Image tags | yes, `v2.0.0` |
+| `k8s/` (every `image:` line), `k3s/kustomization.yaml` (`newTag`, four times) | Image tags | yes, `v2.0.0` |
+| `docs/REST_API.md`, `docs/MCP_API.md`, `docs/PROXY_API.md`, `Armada.postman_collection.json` | The version line and the health examples | yes |
+| `README.md` | The line under the title, which no test reads | yes |
+
+The client contract has a number of its own, `ContractVersion` `2.0` in `Constants.cs`, `sdk/typescript/src/contract.ts` and
+`sdk/python/armada_client/contract.py`. A patch release does not change it.
+
+## What a person does for 2.0.0
+
+An agent can prepare every step and run every check. These acts are the maintainer's, in this order, each on their own word:
+
+1. **Read the readiness report** (`docs/READINESS_2.0.md`) on the commit to be released, and decide to release. Nothing in the
+   report blocks by itself. On 2026-12-19 the report was not written yet.
+2. **Run the manual workflows** on that commit: `full.yml`, `db-parity.yml`, `install-verify.yml` and `security.yml`.
+3. **Set the date.** `## v2.0.0 (unreleased)` in [CHANGELOG.md](../CHANGELOG.md) and `## 2.0.0 (unreleased)` in
+   `src/Armada.VSCode/CHANGELOG.md` get the day of the tag.
+4. **Approve the names of the client packages**, if they are published with this release. Until then `sdk/typescript` has
+   `"private": true` and `sdk/python` the classifier `Private :: Do Not Upload`, and no registry takes them. Say whether the
+   Python package is tried on TestPyPI first: PyPI takes each version once.
+5. **Merge** `feature/v2.0.0` into `main`.
+6. **Build and push the images** before anyone deploys from the merged commit, because the compose files and manifests name them:
+   the Admiral, dashboard, proxy and onboarding images. `build-all.sh` in the root builds all four.
+7. **Approve the version** on the release approval card, where Armada publishes itself. It needs the registry keys in the vault
+   and a grant of `Publish` ([PUBLISHING.md](PUBLISHING.md)).
+8. **Sign.** The certificates and their passwords are secrets of the repository (step 7 below). Without them, put the notice about
+   unsigned software in the release notes.
+9. **Tag** `v2.0.0` and push the tag. The tag builds the installers and makes the GitHub release. It does not publish to NuGet.
+10. **Publish the VS Code extension** to the Marketplace and Open VSX, update the Docker Hub description from
+    `DOCKERHUB_README.md`, and deploy the hosted proxy and onboarding portal.
+11. **Release the mobile app** when the store has approved it. It works with a 1.x and a 2.0 Admiral, so it can go out on another day.
+12. **Check a fresh install and an upgrade from 1.7.0** by hand, on Windows, macOS and Linux ([step 10](#10-after-the-release)).
+
+If Armada's own release fails, start `release.yml` by hand with the version and **publish_nuget** on, and write down why.
+
+After the tag, record the hashes of the migrations that 2.0.0 shipped in
+`src/Test.Shared/Suites/Database/ShippedMigrationHashes.cs`, from a build of the tag, and raise `LastShippedVersion`, which is
+still 154. From then on those migrations never change, and `docs/api-surface-2.0.json` is frozen.
+
+A patch release (2.0.1 and later) follows the same steps. It needs steps 4, 10 and 11 only for what changed.
 
 ## 1. Decide what is in the release
 
 Pick the commit you intend to tag and make sure `main` (or the release branch) is at it. Read the intended release
-section of [CHANGELOG.md](../CHANGELOG.md) against the commits since the last tag. The v1.3.0 section tracks concurrency development; completed v1.2.0 changes remain under that release. Every user-visible change, every new or changed setting,
+section of [CHANGELOG.md](../CHANGELOG.md) against the commits since the last tag. Every user-visible change, every new or changed setting,
 every migration, and every breaking change belongs under its release heading. A release with an incomplete
 CHANGELOG is not ready, however green the tests are.
 
@@ -109,7 +162,7 @@ Bash) builds the previous release (default the `v1.7.0` tag, the oldest release 
 captain, missions in every status, voyages, merge queue entries, edited employees, pipelines, and prompt templates,
 signals, a backlog objective, and a second tenant), upgrades the database with the candidate, and runs the
 `Upgrade.FromBaseline` suite on SQLite and PostgreSQL. It must pass on every provider. Use
-`--from-ref <ref>` for another baseline. Details are in [UPGRADING.md](UPGRADING.md#testing-an-upgrade) (W3.1).
+`--from-ref <ref>` for another baseline. Details are in [UPGRADING.md](UPGRADING.md#testing-an-upgrade).
 
 ## 5. Simulated user testing
 
@@ -117,8 +170,8 @@ Run a full session per [archive/SIMULATED_USER_TESTING.md](../archive/SIMULATED_
 results are in [SIMULATED_USER_TESTING_RESULTS_1.0.md](SIMULATED_USER_TESTING_RESULTS_1.0.md)). Use an
 isolated `armada-usertest` stack with its own data directory and ports so it cannot touch a real install or a
 developer's `~/.armada`. Triage every finding: S1 and S2 findings block the release; lower severities are either fixed
-or recorded in [BACKLOG.md](BACKLOG.md) with a reason. Release candidates (`-rc.N`) also get at least a week of real
-use on the maintainer's own repositories before promotion.
+or recorded in [BACKLOG.md](BACKLOG.md) with a reason. A release candidate (`-rc.N`), for a release that has one,
+gets at least a week of real use on the maintainer's own repositories before promotion.
 
 ## 6. Build the packages
 
@@ -153,7 +206,7 @@ Installers land in `installers/<version>/`. Each OS builds only its own formats;
 [BUILDING_INSTALLERS.md](../BUILDING_INSTALLERS.md) for the toolchain per platform. Docker images are built and
 pushed with `scripts/macos/build-all.sh <tag>` (or the `linux` / `windows` equivalent) to `jchristn77/armada-server`,
 `jchristn77/armada-dashboard`, and `jchristn77/armada-proxy`; the repository-root `build-all.sh <tag>` builds the
-same three on the cloud builder (see [DOCKER.md](DOCKER.md#building-images-from-source)). Push the images before
+same three and `jchristn77/armada-onboarding` on the cloud builder (see [DOCKER.md](DOCKER.md#building-images-from-source)). Push the images before
 pushing a commit whose compose files or Kubernetes manifests name the new tag: the compose files and the `k8s/` and
 `k3s/` manifests pull those tags rather than building. The Kubernetes manifests also run
 `jchristn77/armada-onboarding`, which needs the same tag. When the version changes, update the image tags in
@@ -286,13 +339,14 @@ Once the maintainer has approved the version number:
    ```
 
 The tag triggers `.github/workflows/release.yml`, which builds, signs (when secrets exist), packages, and attaches
-everything to a GitHub Release. The workflow can also be dispatched by hand with a version input. Watch it to the
+everything to a GitHub Release. It does not publish to NuGet: Armada's own release does, or a person who starts the workflow by
+hand with **publish_nuget** on. The workflow can also be dispatched by hand with a version input. Watch it to the
 end; a release with one failed OS job is a partial release and should be fixed or pulled, not left up.
 
 ## 10. After the release
 
 Confirm the GitHub Release lists every expected artifact and `SHA256SUMS`, that the NuGet package is live
 (`dotnet tool install -g Armada.Helm --version <version>`), that the Docker Hub tags `v<version>` and `latest` exist
-for `jchristn77/armada-server`, `jchristn77/armada-dashboard`, and `jchristn77/armada-proxy`, and that `docker/update.sh`
+for `jchristn77/armada-server`, `jchristn77/armada-dashboard`, `jchristn77/armada-proxy` and `jchristn77/armada-onboarding`, and that `docker/update.sh`
 from the tagged checkout pulls those tags and brings up a healthy stack. Then add a dated row for the release to the Progress Log in
 [archive/V1_READINESS.md](../archive/V1_READINESS.md) while that plan is active, and tell users about any manual upgrade steps.

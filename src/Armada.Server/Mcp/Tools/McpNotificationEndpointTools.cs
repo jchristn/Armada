@@ -54,7 +54,7 @@ namespace Armada.Server.Mcp.Tools
                     if (endpoints == null) return unavailable;
                     AuthContext caller = McpToolHelpers.ResolveCallerContext();
                     NotificationEndpointToolArgs request = Read(args);
-                    return await endpoints.CreateAsync(caller.TenantId ?? Constants.DefaultTenantId, request, caller.UserId, McpToolHelpers.CallToken).ConfigureAwait(false);
+                    return await endpoints.CreateAsync(caller, caller.TenantId ?? Constants.DefaultTenantId, request, McpToolHelpers.CallToken).ConfigureAwait(false);
                 });
 
             register("update_notification_endpoint",
@@ -83,7 +83,7 @@ namespace Armada.Server.Mcp.Tools
                     NotificationEndpoint? endpoint = await FindAsync(database, caller, request).ConfigureAwait(false);
                     if (endpoint == null) return McpToolError.NotFound("Notification endpoint not found: " + request.EndpointId);
                     if (endpoints == null) return unavailable;
-                    return await endpoints.UpdateAsync(endpoint, request, caller.UserId, McpToolHelpers.CallToken).ConfigureAwait(false);
+                    return await endpoints.UpdateAsync(caller, endpoint, request, McpToolHelpers.CallToken).ConfigureAwait(false);
                 });
 
             register("delete_notification_endpoint",

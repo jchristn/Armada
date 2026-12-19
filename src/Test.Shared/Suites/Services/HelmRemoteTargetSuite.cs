@@ -250,7 +250,7 @@ namespace Test.Shared.Suites.Services
                         userBearer = credential?.BearerToken ?? "";
                     }
 
-                    AdmiralTargetException forbidden = await ExpectTargetErrorAsync(() => RunCliAsync("server", "stop", "--server", server.BaseUrl, "--token", userBearer)).ConfigureAwait(false);
+                    AdmiralTargetException forbidden = await ExpectTargetErrorAsync(() => RunCliAsync("server", "stop", "--yes", "--server", server.BaseUrl, "--token", userBearer)).ConfigureAwait(false);
                     AssertEqual(AdmiralTargetErrorEnum.Forbidden, forbidden.ErrorCode);
                     AssertContains("HTTP 403", forbidden.Message);
                     AssertTrue(server.Server != null, "the Admiral is still running");
@@ -386,7 +386,7 @@ namespace Test.Shared.Suites.Services
                     }
                     finally
                     {
-                        await RunCliAsync("profile", "remove", "stub-remote").ConfigureAwait(false);
+                        await RunCliAsync("profile", "remove", "stub-remote", "--yes").ConfigureAwait(false);
                     }
 
                     PreferencesService after = new PreferencesService();

@@ -148,6 +148,35 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(Case("no_password_no_tunnel", "A tunnel without a shared password does not start and says what to set", TestTags.Negative, () =>
+            {
+                LoggingModule logging = new LoggingModule();
+                logging.Settings.EnableConsole = false;
+                ArmadaSettings settings = new ArmadaSettings();
+                settings.RemoteControl.Enabled = true;
+                settings.RemoteControl.TunnelUrl = "ws://127.0.0.1:9/tunnel";
+
+                RemoteTunnelManager manager = new RemoteTunnelManager(logging, settings);
+                using (CancellationTokenSource cts = new CancellationTokenSource())
+                {
+                    manager.Start(cts.Token);
+                    try
+                    {
+                        bool reported = SpinWait.SpinUntil(() => manager.GetStatus().State == RemoteTunnelStateEnum.Error, TimeSpan.FromSeconds(30));
+                        AssertTrue(reported, "the manager reports the configuration error");
+                        RemoteTunnelStatus status = manager.GetStatus();
+                        AssertEqual(RemoteTunnelErrorCodes.MissingPassword, status.LastErrorCode, "typed code for the missing password");
+                        AssertContains("remoteControl.password", status.LastError ?? "", "names the setting");
+                        AssertNull(status.LastConnectAttemptUtc, "nothing was sent to the proxy");
+                    }
+                    finally
+                    {
+                        cts.Cancel();
+                        manager.StopAsync().GetAwaiter().GetResult();
+                    }
+                }
+            }));
+
             cases.Add(Case("allow_invalid_certificates_is_off_by_default_and_warned", "AllowInvalidCertificates defaults off and produces a security warning when on", TestTags.Negative, () =>
             {
                 RemoteControlSettings settings = new RemoteControlSettings();

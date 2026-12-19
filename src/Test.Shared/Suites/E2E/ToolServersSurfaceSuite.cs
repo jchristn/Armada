@@ -74,11 +74,11 @@ namespace Test.Shared.Suites.E2E
             AssertEqual(script + " --root", String.Join(" ", (await mine.ToolServers.GetAsync("docs").ConfigureAwait(false))!.Arguments));
             if (!OperatingSystem.IsWindows()) AssertContains("search, write", (await CliAsync(fx, admin, 0, "probe", "docs").ConfigureAwait(false)).Replace("\n", " "));
             AssertContains("Granted", await CliAsync(fx, admin, 0, "grant", "docs", "Cli user").ConfigureAwait(false));
-            AssertContains("Revoked", await CliAsync(fx, admin, 0, "revoke", "docs", "Cli user").ConfigureAwait(false));
+            AssertContains("Revoked", await CliAsync(fx, admin, 0, "revoke", "docs", "Cli user", "--yes").ConfigureAwait(false));
             AssertContains("Changed", await CliAsync(fx, admin, 0, "update", "docs", "--tool", "search").ConfigureAwait(false));
             AssertEqual(2, (await mine.ToolServers.GetAsync("docs").ConfigureAwait(false))!.Arguments.Count, "an option left out keeps its value");
             AssertContains("docs", await CliAsync(fx, admin, 0, "list", "--json").ConfigureAwait(false));
-            AssertContains("Removed", await CliAsync(fx, admin, 0, "remove", "docs").ConfigureAwait(false));
+            AssertContains("Removed", await CliAsync(fx, admin, 0, "remove", "docs", "--yes").ConfigureAwait(false));
         }
 
         private static async Task<string> CliAsync(E2EServerFixture fx, E2ETenantUser user, int? exitCode, params string[] args)

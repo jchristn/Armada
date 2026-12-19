@@ -42,6 +42,15 @@ namespace Armada.Core.Services
 
         #endregion
 
+        #region Internal-Members
+
+        /// <summary>
+        /// How long <see cref="EndLater"/> waits before its first try.
+        /// </summary>
+        internal TimeSpan EndRetryDelay { get; set; } = TimeSpan.FromSeconds(5);
+
+        #endregion
+
         #region Private-Members
 
         private readonly string _Header = "[TurnService] ";
@@ -125,6 +134,40 @@ namespace Armada.Core.Services
 
             await _Database.RunTokens.RevokeForTurnAsync(id, "the turn ended", token).ConfigureAwait(false);
             return ended;
+        }
+
+        /// <summary>
+        /// Keep trying to end a turn whose end could not be stored, such as while the database is away. Until it is stored the
+        /// turn counts as running and holds its captain's slot. Returns at once.
+        /// </summary>
+        /// <param name="id">Turn id.</param>
+        /// <param name="state">Finished, Failed, Cancelled or Interrupted.</param>
+        /// <param name="reason">Why, or null.</param>
+        /// <param name="stored">Called once the end is stored.</param>
+        /// <exception cref="ArgumentNullException">Thrown when id or stored is null.</exception>
+        public void EndLater(string id, TurnStateEnum state, string? reason, Action stored)
+        {
+            if (String.IsNullOrEmpty(id)) throw new ArgumentNullException(nameof(id));
+            ArgumentNullException.ThrowIfNull(stored);
+            _ = Task.Run(async () =>
+            {
+                TimeSpan wait = EndRetryDelay;
+                while (true)
+                {
+                    await Task.Delay(wait).ConfigureAwait(false);
+                    try
+                    {
+                        await EndAsync(id, state, reason).ConfigureAwait(false);
+                        stored();
+                        return;
+                    }
+                    catch (Exception ex)
+                    {
+                        _Logging.Warn(_Header + "still could not store the end of turn " + id + ": " + ex.Message);
+                        if (wait < TimeSpan.FromMinutes(1)) wait *= 2;
+                    }
+                }
+            });
         }
 
         /// <summary>

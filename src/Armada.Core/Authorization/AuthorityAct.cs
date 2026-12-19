@@ -35,6 +35,12 @@ namespace Armada.Core.Authorization
         /// </summary>
         public PersonOnlyAct? PersonOnly { get; }
 
+        /// <summary>
+        /// Whether the call names an argument that the tool does not take. Nothing such a call says about its place can be
+        /// believed, so no authority covers it.
+        /// </summary>
+        public bool NamesUndeclared { get; set; } = false;
+
         #endregion
 
         #region Constructors-and-Factories

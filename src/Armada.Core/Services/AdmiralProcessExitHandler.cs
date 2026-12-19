@@ -656,10 +656,11 @@ namespace Armada.Core.Services
             }
 
             Dock? dock = String.IsNullOrEmpty(mission.DockId) ? null : await _Database.Docks.ReadAsync(mission.DockId!, token).ConfigureAwait(false);
-            if (dock == null || String.IsNullOrEmpty(dock.WorktreePath)) return false;
+            bool dockless = mission.WorkspaceKind != WorkspaceKindEnum.Dock;
+            if (!dockless && (dock == null || String.IsNullOrEmpty(dock.WorktreePath))) return false;
 
             int attempt = captain.RecoveryAttempts + 1;
-            string note = ResumeNote(attempt, failureReason);
+            string note = dockless ? ScratchResumeNote(attempt, failureReason) : ResumeNote(attempt, failureReason);
             // An outage ridden out over many resumes repeats one failure; record it once instead of once per attempt.
             string? earlier = MissionNotes.Get(mission, MissionNoteKindEnum.Resume);
             if (earlier == null || !earlier.Contains(FailureReasonText.ForPrompt(failureReason.Trim()), StringComparison.Ordinal))
@@ -671,14 +672,15 @@ namespace Armada.Core.Services
 
             try
             {
-                await _Missions.RegenerateInstructionsAsync(mission, captain, dock, token).ConfigureAwait(false);
+                // A mission without a dock goes through Pending, and its launch writes the instructions.
+                if (dock != null) await _Missions.RegenerateInstructionsAsync(mission, captain, dock, token).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is InvalidOperationException || ex is IOException || ex is TimeoutException)
             {
                 _Logging.Warn(_Header + "could not rewrite the instructions for mission " + mission.Id + " before resuming: " + ex.Message);
             }
 
-            _Logging.Warn(_Header + "mission " + mission.Id + " stopped (" + failureReason + "); resuming captain " + captain.Id + " in the same dock (attempt " + attempt + ")");
+            _Logging.Warn(_Header + "mission " + mission.Id + " stopped (" + failureReason + "); resuming captain " + captain.Id + " in the same " + (dockless ? "workspace" : "dock") + " (attempt " + attempt + ")");
             await _Admiral.EmitEventAsync("mission.resumed", "Mission resumed in place after: " + failureReason,
                 entityType: "mission", entityId: mission.Id, captainId: captain.Id, missionId: mission.Id,
                 vesselId: mission.VesselId, voyageId: mission.VoyageId, token: token).ConfigureAwait(false);
@@ -687,6 +689,12 @@ namespace Armada.Core.Services
             else await _Captains.TryRecoverAsync(captain, token).ConfigureAwait(false);
             Mission? after = await _Database.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false);
             return after != null && after.Status != MissionStatusEnum.Failed;
+        }
+
+        private static string ScratchResumeNote(int attempt, string failureReason)
+        {
+            return "## Earlier attempt " + attempt + " stopped\n" + FailureReasonText.ForPrompt(failureReason.Trim())
+                + "\nThe files you wrote are still in your workspace, if you had one. Look at them first and continue from there.";
         }
 
         // What the relaunched captain reads about the attempt that stopped.

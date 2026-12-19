@@ -7,7 +7,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for the battery reviewers command.
     /// </summary>
-    public class BatteryReviewersSettings : BaseSettings
+    public class BatteryReviewersSettings : OutputSettings
     {
         /// <summary>
         /// Employees to measure; none measures every employee that checks work.

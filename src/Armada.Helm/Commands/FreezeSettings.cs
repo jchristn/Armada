@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for <c>armada freeze &lt;scope&gt;</c>.
     /// </summary>
-    public class FreezeSettings : BaseSettings
+    public class FreezeSettings : OutputSettings
     {
         /// <summary>
         /// Employee or lineage ID, for the scopes that need one.
@@ -35,5 +35,12 @@ namespace Armada.Helm.Commands
         [Description("Show the work it would hold and stop, and change nothing")]
         [CommandOption("--dry-run")]
         public bool DryRun { get; set; } = false;
+
+        /// <summary>
+        /// Go ahead without asking.
+        /// </summary>
+        [Description("With --cancel: do not ask (required without a terminal, and with --json)")]
+        [CommandOption("--yes|-y")]
+        public bool Yes { get; set; } = false;
     }
 }

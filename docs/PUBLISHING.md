@@ -102,7 +102,7 @@ armada release cancel rel_...                  # end it; what was published stay
 | Prepare | An employee with the `Release` duty reads the diff, proposes the version and writes the notes |
 | ApproveVersion | A person approves the number, in Needs You. No authority stands in for that. The approval is for this commit: when more lands, it goes stale and a new one is asked |
 | BuildAndTest | Armada writes the version into the version locations, builds, tests and packs at the approved commit |
-| Verify | An employee who did not build it, with the `Judge` duty, checks the result |
+| Verify | An employee who did not build it, with the `Judge` duty, checks the result. The one that the stage names, else one of the publisher's organization, else a shared one, else the built-in Judge |
 | Publish | One small stage for each registry, below |
 | Confirm | Armada asks each registry until it serves the version with the right digest, then installs it into an empty directory and runs the `SmokeCommand` |
 | Tag | The tag is pushed. For GitHub Releases and tag-driven workflows it is pushed first |
@@ -159,6 +159,17 @@ A release stage that stopped is never simply started again ([RECOVERY.md](RECOVE
 
 A registry that shows a push later than `SettleMinutes` can be asked to take it a second time. The registry then refuses it, and
 nothing is published twice. Raise the setting for a registry that is slow to show what it took.
+
+### A push that nobody can confirm
+
+When the Harbor of a release is gone, or the registry gives no answer, Armada cannot know whether a push arrived. Once the registry
+had `Publishing.SettleMinutes`, Needs You and the page of the release ask whether the push is lost. Somebody who may approve the
+release answers from an elevated session with a reason, also with `armada release approve rel_... --comment "That computer is gone."`.
+
+Armada asks the registry once more first. If it holds what was built, the release goes on. Otherwise the release ends as failed,
+the act is recorded, and the version counts as possibly published: no release pushes it again. Cancel the release to release
+another version, or retry it to ask the registry once more. When the Harbor comes back, Armada pushes nothing. It confirms the
+version if the registry holds it, and frees it if the Harbor and the registry say that it never arrived.
 
 ### Withdrawal
 
@@ -252,6 +263,7 @@ theirs, in dependency order. They run in batches no wider than the fan-out width
   freeze of that root holds it.
 - **A prerelease counts.** Dependents get update work from a prerelease version such as `1.1.0-rc.1` too. Nothing ships by that: each
   update waits for its review, and a dependent that should stay on the stable version closes it.
+- **Who does it.** The nearest Build employee of the organization that released, or the built-in Worker when it has none.
 - **An update is not a release.** It changes the dependency and opens the change for review. A dependent ships only when a person
   approved that vessel, at that version, after the update started and for this work. An earlier approval does not count, and a run of an
   update cannot mark a release shipped.

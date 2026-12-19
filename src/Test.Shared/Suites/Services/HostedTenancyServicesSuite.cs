@@ -246,6 +246,9 @@ namespace Test.Shared.Suites.Services
                     TenantMetadata gone = await testDb.Driver.Tenants.CreateAsync(new TenantMetadata("Gone Co")).ConfigureAwait(false);
                     await testDb.Driver.Budgets.CreateAsync(new Budget { TenantId = gone.Id, Scope = BudgetScopeEnum.Tenant, Limit = 5 }).ConfigureAwait(false);
                     await testDb.Driver.LineageRetrospectives.SaveAsync(new LineageRetrospective { TenantId = gone.Id, LineageId = "lin_gone", RootLineageId = "lin_gone", EmployeeIds = new List<string> { "emp_gone" } }).ConfigureAwait(false);
+                    UserMaster person = await testDb.Driver.Users.CreateAsync(new UserMaster(gone.Id, "person@gone.example", "password")).ConfigureAwait(false);
+                    await testDb.Driver.Missions.CreateAsync(new Mission("done") { TenantId = gone.Id, UserId = person.Id, Status = MissionStatusEnum.Complete }).ConfigureAwait(false);
+                    await testDb.Driver.Pipelines.CreateAsync(new Pipeline("own-pipeline") { TenantId = gone.Id }).ConfigureAwait(false);
                     TenantPurgeReceipt receipt = (await new TenantPurgeService(testDb.Driver, null, Logging()).PurgeAsync(gone.Id).ConfigureAwait(false))!;
                     foreach (string table in new[] { "budgets", "lineage_retrospectives", "lineage_retrospective_employees" })
                         AssertEqual(1L, receipt.Tables.Where(t => t.Table == table).Sum(t => t.Rows), table);

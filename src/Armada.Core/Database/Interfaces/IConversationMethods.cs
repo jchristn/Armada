@@ -53,6 +53,15 @@ namespace Armada.Core.Database.Interfaces
         Task<List<Conversation>> EnumerateInactiveAsync(DateTime inactiveBeforeUtc, bool includeArchived, int maxResults, CancellationToken token = default);
 
         /// <summary>
+        /// Archive one conversation if it is unpinned and its last activity is still before a cutoff. Changes nothing else of it.
+        /// </summary>
+        /// <param name="id">Conversation id.</param>
+        /// <param name="inactiveBeforeUtc">Activity cutoff (UTC).</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when it was archived.</returns>
+        Task<bool> ArchiveIfInactiveAsync(string id, DateTime inactiveBeforeUtc, CancellationToken token = default);
+
+        /// <summary>
         /// List conversations, across all tenants, that hold a reading dock (AG-3.13) and are archived or whose last
         /// activity is before a cutoff, oldest first. Used by the reading dock sweep.
         /// </summary>

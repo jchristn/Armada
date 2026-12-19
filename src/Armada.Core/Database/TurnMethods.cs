@@ -23,6 +23,8 @@ namespace Armada.Core.Database
         /// </summary>
         internal const string RunningOnCaptain = "(SELECT COUNT(*) FROM turns rt WHERE rt.captain_id=captains.id AND rt.state='Running')";
 
+        // The tenant of the wake that started a turn. The wake may not be Running yet: its item is filed first.
+        private const string _WakeTenant = "SELECT w.tenant_id FROM wakes w JOIN turns t ON t.inbox_item_id = w.inbox_item_id WHERE t.id = @id;";
         private const string Columns = "id, tenant_id, user_id, employee_id, revision_id, kind, state, conversation_id, inbox_item_id, reply_message_id, lineage_id, hop, depth, run_token_id, captain_id, wait_reason, wait_detail, end_reason, told_by_turn_id, created_utc, started_utc, ended_utc, last_update_utc";
         private readonly BlackBoxSqlDialect _Sql;
 
@@ -95,13 +97,15 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
-        public async Task<bool> TryClaimAsync(string turnId, string captainId, int ceiling, CancellationToken token = default)
+        public async Task<bool> TryClaimAsync(string turnId, string captainId, int ceiling, int maxWakes, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(turnId)) throw new ArgumentNullException(nameof(turnId));
             if (String.IsNullOrEmpty(captainId)) throw new ArgumentNullException(nameof(captainId));
             bool claimed = false;
             await _Sql.WriteAsync(async (connection, transaction) =>
             {
+                string? wakeTenant = await WakeTenantAsync(connection, transaction, turnId, token).ConfigureAwait(false);
+                if (wakeTenant != null) await WakeRunLimit.LockAsync(_Sql, connection, transaction, wakeTenant, token).ConfigureAwait(false);
                 // The same lock order as CaptainSlotStore.ClaimAsync: the login's row, then the captain's.
                 await _Sql.ExecuteAsync(connection, transaction, "UPDATE runtime_logins SET max_concurrent_missions=max_concurrent_missions WHERE max_concurrent_missions IS NOT NULL AND id=(SELECT login_id FROM captains WHERE id=@captain);",
                     cmd => _Sql.Add(cmd, "@captain", captainId), token).ConfigureAwait(false);
@@ -113,17 +117,32 @@ namespace Armada.Core.Database
                     + " AND captains.active_mission_count + " + RunningOnCaptain + " < CASE WHEN captains.max_concurrency<1 THEN 1 WHEN captains.max_concurrency>@ceiling THEN @ceiling ELSE captains.max_concurrency END)"
                     + " AND NOT EXISTS (SELECT 1 FROM runtime_logins l JOIN captains c ON c.login_id=l.id WHERE c.id=@captain AND l.max_concurrent_missions IS NOT NULL"
                     + " AND l.max_concurrent_missions <= (SELECT COALESCE(SUM(o.active_mission_count),0) FROM captains o WHERE o.login_id=l.id)"
-                    + " + (SELECT COUNT(*) FROM turns t JOIN captains o ON o.id=t.captain_id WHERE o.login_id=l.id AND t.state='Running'));",
+                    + " + (SELECT COUNT(*) FROM turns t JOIN captains o ON o.id=t.captain_id WHERE o.login_id=l.id AND t.state='Running'))"
+                    + (wakeTenant == null ? ";" : " AND " + WakeRunLimit.AtWork + " < @max_wakes;"),
                     cmd =>
                     {
                         _Sql.Add(cmd, "@id", turnId);
                         _Sql.Add(cmd, "@captain", captainId);
                         _Sql.Add(cmd, "@ceiling", Math.Clamp(ceiling, 1, 256));
+                        if (wakeTenant != null)
+                        {
+                            _Sql.Add(cmd, "@wake_tenant", wakeTenant);
+                            _Sql.Add(cmd, "@max_wakes", Math.Max(1, maxWakes));
+                        }
                         _Sql.AddDate(cmd, "@now", DateTime.UtcNow);
                     }, token).ConfigureAwait(false);
                 claimed = changed == 1;
             }, token).ConfigureAwait(false);
             return claimed;
+        }
+
+        /// <inheritdoc />
+        public async Task<bool> IsOverWakeLimitAsync(string turnId, int maxWakes, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(turnId)) return false;
+            string? tenant = (await _Sql.QueryAsync(_WakeTenant, cmd => _Sql.Add(cmd, "@id", turnId), reader => BlackBoxSqlDialect.ReadString(reader[0]), token).ConfigureAwait(false)).FirstOrDefault();
+            if (tenant == null) return false;
+            return await _Sql.ScalarLongAsync("SELECT " + WakeRunLimit.AtWork + ";", cmd => _Sql.Add(cmd, "@wake_tenant", tenant), token).ConfigureAwait(false) >= Math.Max(1, maxWakes);
         }
 
         /// <inheritdoc />
@@ -199,6 +218,7 @@ namespace Armada.Core.Database
             await _Sql.WriteAsync(async (connection, transaction) =>
             {
                 deleted = await _Sql.ExecuteAsync(connection, transaction, "DELETE FROM turns WHERE ended_utc IS NOT NULL AND ended_utc < @before;", cmd => _Sql.AddDate(cmd, "@before", beforeUtc), token).ConfigureAwait(false);
+                await _Sql.ExecuteAsync(connection, transaction, "DELETE FROM turn_speakers WHERE created_utc < @before AND NOT EXISTS (SELECT 1 FROM turns t WHERE t.id=turn_speakers.turn_id);", cmd => _Sql.AddDate(cmd, "@before", beforeUtc), token).ConfigureAwait(false);
             }, token).ConfigureAwait(false);
             return deleted;
         }
@@ -258,6 +278,11 @@ namespace Armada.Core.Database
                 changed = await _Sql.ExecuteAsync(connection, transaction, sql, bind, token).ConfigureAwait(false);
             }, token).ConfigureAwait(false);
             return changed == 1;
+        }
+
+        private async Task<string?> WakeTenantAsync(DbConnection connection, DbTransaction transaction, string turnId, CancellationToken token)
+        {
+            return (await _Sql.QueryAsync(connection, transaction, _WakeTenant, cmd => _Sql.Add(cmd, "@id", turnId), reader => BlackBoxSqlDialect.ReadString(reader[0]), token).ConfigureAwait(false)).FirstOrDefault();
         }
 
         private Turn Map(DbDataReader reader)

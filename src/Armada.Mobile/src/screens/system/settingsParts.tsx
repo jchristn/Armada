@@ -121,5 +121,5 @@ const styles = StyleSheet.create({
   card: { borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, marginHorizontal: spacing.md, padding: spacing.md },
   description: { marginBottom: spacing.md },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
-  button: { marginBottom: 0 },
+  button: { marginBottom: 0, maxWidth: '100%' },
 });

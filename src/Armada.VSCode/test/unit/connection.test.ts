@@ -460,6 +460,21 @@ describe('ConnectionManager', () => {
     assert.strictEqual(memento.get(MANUAL_DISCONNECT_KEY), undefined);
   });
 
+  it('says once that the session ended, stops looking connected, and offers to sign in to the same Admiral', async () => {
+    admiral();
+    const { conn } = manager();
+    await conn.connect();
+    assert.strictEqual(conn.state.phase, 'connected');
+    const offered: string[] = [];
+    fake.warning.push('Sign in');
+    fake.quickPick.push((items: Array<{ label: string }>, options: { title?: string }) => { offered.push(options.title ?? ''); return undefined; });
+    await Promise.all([conn.sessionEnded(), conn.sessionEnded()]);
+    assert.strictEqual(conn.state.phase, 'failed');
+    assert.strictEqual(conn.state.failure?.kind, 'unauthorized');
+    assert.deepStrictEqual(fake.messages.map((m) => m.text), ['Armada: Your session expired. Sign in again.']);
+    assert.ok(offered[0].includes(LOCAL.baseUrl), offered[0]);
+  });
+
   it('explains an unreachable Admiral with Retry, and Retry reconnects to the same Admiral', async () => {
     admiral({ down: true });
     const { conn } = manager();

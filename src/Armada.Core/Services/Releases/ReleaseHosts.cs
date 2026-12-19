@@ -136,6 +136,15 @@ namespace Armada.Core.Services.Releases
         }
 
         /// <summary>
+        /// The Harbors that are connected now.
+        /// </summary>
+        /// <returns>Their identifiers.</returns>
+        public IReadOnlyCollection<string> Connected()
+        {
+            return _Harbors?.ConnectedHarborIds ?? Array.Empty<string>();
+        }
+
+        /// <summary>
         /// Whether a captain's harness on a Harbor can send every command to Armada before it runs.
         /// </summary>
         /// <param name="harborId">The Harbor.</param>

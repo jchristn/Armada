@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for <c>armada org apply</c>.
     /// </summary>
-    public class OrgApplySettings : BaseSettings
+    public class OrgApplySettings : OutputSettings
     {
         /// <summary>
         /// Manifest file, or - for standard input.
