@@ -29,13 +29,17 @@ namespace Armada.Core.Database
         /// <inheritdoc />
         public int Revision { get; } = 1;
 
+        /// <summary>
+        /// The templates with a name of 1.x.
+        /// </summary>
+        internal const string HasOldName = "substr(name, 1, 8) = 'persona.'";
+
         #endregion
 
         #region Private-Members
 
         private const string _OldPrefix = "persona.";
         private const string _NewPrefix = "employee.";
-        private const string _HasOldPrefix = "substr(name, 1, 8) = 'persona.'";
         private static readonly Regex _NameInJson = new Regex("(?<=\"PromptTemplateName\"\\s*:\\s*\")[^\"\\\\]*(?=\")", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         #endregion
@@ -48,7 +52,7 @@ namespace Armada.Core.Database
             ArgumentNullException.ThrowIfNull(context);
             long before = await context.CountAsync("SELECT COUNT(*) FROM prompt_templates", token).ConfigureAwait(false);
 
-            List<string> old = await context.ReadColumnAsync("SELECT DISTINCT name FROM prompt_templates WHERE " + _HasOldPrefix + " ORDER BY name", token).ConfigureAwait(false);
+            List<string> old = await context.ReadColumnAsync("SELECT DISTINCT name FROM prompt_templates WHERE " + HasOldName + " ORDER BY name", token).ConfigureAwait(false);
             HashSet<string> taken = new HashSet<string>(await context.ReadColumnAsync("SELECT DISTINCT name FROM prompt_templates", token).ConfigureAwait(false), StringComparer.Ordinal);
             Dictionary<string, string> aside = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (string name in old)
@@ -69,7 +73,7 @@ namespace Armada.Core.Database
             await context.ExecuteAsync("UPDATE prompt_templates SET name = 'employee.' || substr(name, 9), "
                 + "category = CASE WHEN category = 'persona' THEN 'employee' ELSE category END, "
                 + "description = CASE WHEN is_built_in = " + True(context) + " THEN REPLACE(REPLACE(REPLACE(description, 'persona.', 'employee.'), ' persona ', ' employee '), ' persona:', ' employee:') ELSE description END "
-                + "WHERE " + _HasOldPrefix, token).ConfigureAwait(false);
+                + "WHERE " + HasOldName, token).ConfigureAwait(false);
             await context.ExecuteAsync("UPDATE prompt_templates SET category = 'employee' WHERE category = 'persona'", token).ConfigureAwait(false);
             await context.ExecuteAsync("UPDATE prompt_templates SET content = REPLACE(REPLACE(content, '{MissionPersona}', '{MissionEmployee}'), '{PersonaPrompt}', '{EmployeePrompt}') "
                 + "WHERE content LIKE '%{MissionPersona}%' OR content LIKE '%{PersonaPrompt}%'", token).ConfigureAwait(false);
@@ -80,19 +84,28 @@ namespace Armada.Core.Database
             await FillRevisionsAsync(context, aside, token).ConfigureAwait(false);
 
             long after = await context.CountAsync("SELECT COUNT(*) FROM prompt_templates", token).ConfigureAwait(false);
-            long left = await context.CountAsync("SELECT COUNT(*) FROM prompt_templates WHERE " + _HasOldPrefix, token).ConfigureAwait(false);
+            long left = await context.CountAsync("SELECT COUNT(*) FROM prompt_templates WHERE " + HasOldName, token).ConfigureAwait(false);
             if (after != before || left != 0)
                 throw new SchemaVerificationException(Name, new[] { "The rename of the prompt templates kept " + after + " of " + before + " templates and left " + left + " with an old name." });
         }
 
         #endregion
 
-        #region Private-Methods
+        #region Internal-Methods
 
-        private static string Renamed(string name)
+        /// <summary>
+        /// The 2.0 name of a template.
+        /// </summary>
+        /// <param name="name">Name in 1.x.</param>
+        /// <returns>The name, with the new prefix when it had the old one.</returns>
+        internal static string Renamed(string name)
         {
             return name.StartsWith(_OldPrefix, StringComparison.Ordinal) ? _NewPrefix + name.Substring(_OldPrefix.Length) : name;
         }
+
+        #endregion
+
+        #region Private-Methods
 
         private static string Renamed(string name, Dictionary<string, string> aside)
         {

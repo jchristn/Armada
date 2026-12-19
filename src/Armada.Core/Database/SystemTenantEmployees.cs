@@ -72,8 +72,7 @@ namespace Armada.Core.Database
                 if (spare.Contains(id))
                 {
                     await DeleteAsync(context, layout, id, token).ConfigureAwait(false);
-                    findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.SystemTenantMoved, UpgradeFindingSeverityEnum.Info, "employee " + name,
-                        "The copy of the built-in employee " + name + " that the 1.x API key worked with was removed: nothing used it, and the tenant default has its own " + name + "."));
+                    findings.Add(Removed(name));
                     continue;
                 }
 
@@ -93,11 +92,7 @@ namespace Armada.Core.Database
                 }
 
                 Renamed[id] = renamed;
-                string why = clash[2] == "1"
-                    ? "It is a copy of a built-in employee that work of the 1.x API key used, so it keeps that work and is no longer built in."
-                    : "The tenant default has an employee of that name.";
-                findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.SystemTenantMoved, UpgradeFindingSeverityEnum.Warning, "employee " + name,
-                    "The employee " + name + " of the 1.x API key is now " + renamed + " in the tenant default. " + why + " Rename or retire it if you do not need it."));
+                findings.Add(RenamedTo(name, renamed, clash[2] == "1"));
             }
         }
 
@@ -130,6 +125,44 @@ namespace Armada.Core.Database
                     SchemaStepContext.Add(command, "@id", clash[0]);
                 }, token).ConfigureAwait(false);
             }
+        }
+
+        /// <summary>
+        /// The finding about a copy of a built-in employee that is removed.
+        /// </summary>
+        /// <param name="name">Employee name.</param>
+        /// <returns>The finding.</returns>
+        internal static UpgradeFinding Removed(string name)
+        {
+            return new UpgradeFinding(UpgradeFindingKindEnum.SystemTenantMoved, UpgradeFindingSeverityEnum.Info, "employee " + name,
+                "The copy of the built-in employee " + name + " that the 1.x API key worked with was removed: nothing used it, and the tenant default has its own " + name + ".");
+        }
+
+        /// <summary>
+        /// The finding about an employee that gets another name.
+        /// </summary>
+        /// <param name="name">Name it had.</param>
+        /// <param name="renamed">Name it has now.</param>
+        /// <param name="builtIn">Whether it was a copy of a built-in employee.</param>
+        /// <returns>The finding.</returns>
+        internal static UpgradeFinding RenamedTo(string name, string renamed, bool builtIn)
+        {
+            string why = builtIn
+                ? "It is a copy of a built-in employee that work of the 1.x API key used, so it keeps that work and is no longer built in."
+                : "The tenant default has an employee of that name.";
+            return new UpgradeFinding(UpgradeFindingKindEnum.SystemTenantMoved, UpgradeFindingSeverityEnum.Warning, "employee " + name,
+                "The employee " + name + " of the 1.x API key is now " + renamed + " in the tenant default. " + why + " Rename or retire it if you do not need it.");
+        }
+
+        /// <summary>
+        /// The name to try for an employee whose own is taken.
+        /// </summary>
+        /// <param name="name">Employee name.</param>
+        /// <param name="i">Attempt, from 1.</param>
+        /// <returns>The candidate.</returns>
+        internal static string Candidate(string name, int i)
+        {
+            return name + (i == 1 ? _Suffix : " (system " + i.ToString(CultureInfo.InvariantCulture) + ")");
         }
 
         #endregion
@@ -199,7 +232,7 @@ namespace Armada.Core.Database
         {
             for (int i = 1; ; i++)
             {
-                string candidate = name + (i == 1 ? _Suffix : " (system " + i.ToString(CultureInfo.InvariantCulture) + ")");
+                string candidate = Candidate(name, i);
                 long taken = await CountAsync(context, "SELECT COUNT(*) FROM employees WHERE name = @id AND tenant_id IN (" + SystemTenantMoveStep.FromLiteral + ", " + SystemTenantMoveStep.ToLiteral + ")", candidate, token).ConfigureAwait(false);
                 if (taken == 0) return candidate;
             }

@@ -44,9 +44,17 @@ namespace Armada.Core.Database
         /// </summary>
         internal static readonly string ToLiteral = "'" + Constants.DefaultTenantId + "'";
 
+        /// <summary>
+        /// The captain selection policies of ten_system that default has too, each with the one of default.
+        /// </summary>
+        internal static readonly string SamePolicies = "SELECT s.id, d.id FROM " + _Policies + " s JOIN " + _Policies + " d ON d.fingerprint = s.fingerprint AND d.tenant_id = " + ToLiteral
+            + " WHERE s.tenant_id = " + FromLiteral;
+
         #endregion
 
         #region Private-Members
+
+        private const string _Policies = "captain_selection_policy_revisions";
 
         // What stays: the tenant's own limits, and the rows of the people who stay in ten_system.
         private static readonly string _StayingUsers = "SELECT id FROM users WHERE tenant_id = " + FromLiteral;
@@ -60,7 +68,7 @@ namespace Armada.Core.Database
         };
 
         // The persona tables stay as migration 162 read them, for the closing phase to check against the employees and drop.
-        private static readonly HashSet<string> _Stays = new HashSet<string>(StringComparer.Ordinal) { "tenant_entitlements", "personas", "persona_captain_priorities", "persona_escalation_rungs" };
+        internal static readonly HashSet<string> Stays = new HashSet<string>(StringComparer.Ordinal) { "tenant_entitlements", "personas", "persona_captain_priorities", "persona_escalation_rungs" };
 
         #endregion
 
@@ -75,7 +83,7 @@ namespace Armada.Core.Database
             if (tenants < 2) return;
 
             SystemTenantLayout layout = await SystemTenantLayout.ReadAsync(context, token).ConfigureAwait(false);
-            List<string> tables = layout.TenantTables().Where(t => !_Stays.Contains(t)).ToList();
+            List<string> tables = layout.TenantTables().Where(t => !Stays.Contains(t)).ToList();
             Dictionary<string, long> before = new Dictionary<string, long>(StringComparer.Ordinal);
             long waiting = 0;
             foreach (string table in tables)
@@ -91,7 +99,7 @@ namespace Armada.Core.Database
             SystemTenantEmployees employees = new SystemTenantEmployees();
             await employees.RunAsync(context, layout, findings, token).ConfigureAwait(false);
             await employees.FreeHandlesAsync(context, layout, token).ConfigureAwait(false);
-            long renamed = employees.Renamed.Count + await SystemTenantNames.RunAsync(context, layout, findings, token).ConfigureAwait(false);
+            long renamed = employees.Renamed.Count + await SystemTenantNames.RunAsync(context, layout, findings, true, token).ConfigureAwait(false);
             Dictionary<string, long> deleted = new Dictionary<string, long>(employees.Deleted, StringComparer.Ordinal);
             long samePolicies = await JoinSamePoliciesAsync(context, layout, deleted, token).ConfigureAwait(false);
 
@@ -148,6 +156,20 @@ namespace Armada.Core.Database
             return await context.CountAsync("SELECT COUNT(*) FROM schema_migrations WHERE version = " + SystemTenantMoveSchema.Version, token).ConfigureAwait(false) > 0;
         }
 
+        /// <summary>
+        /// The condition that a row of a table moves to default, as the check before the upgrade counts it: a name that
+        /// default has does not hold a row back, since the row is renamed first.
+        /// </summary>
+        /// <param name="table">Table.</param>
+        /// <param name="layout">Tables and columns.</param>
+        /// <returns>The condition.</returns>
+        internal static string MovingRows(string table, SystemTenantLayout layout)
+        {
+            ArgumentNullException.ThrowIfNull(layout);
+            string collides = table == "users" ? SameEmail() : SystemTenantNames.Renames(table) ? "" : layout.Collides(table, ToLiteral);
+            return "tenant_id = " + FromLiteral + " AND " + Moves(table) + (collides.Length == 0 ? "" : " AND NOT " + collides);
+        }
+
         #endregion
 
         #region Private-Methods
@@ -176,10 +198,9 @@ namespace Armada.Core.Database
         // A policy revision is identified by its fingerprint: the one default has with the same fingerprint holds the same values.
         private static async Task<long> JoinSamePoliciesAsync(SchemaStepContext context, SystemTenantLayout layout, Dictionary<string, long> deleted, CancellationToken token)
         {
-            const string policies = "captain_selection_policy_revisions";
+            const string policies = _Policies;
             if (!layout.Has(policies, "fingerprint") || !layout.Has("captain_selection_decisions", "policy_revision_id")) return 0;
-            List<string[]> same = await context.QueryAsync("SELECT s.id, d.id FROM " + policies + " s JOIN " + policies + " d ON d.fingerprint = s.fingerprint AND d.tenant_id = " + ToLiteral
-                + " WHERE s.tenant_id = " + FromLiteral, reader => new[] { Convert.ToString(reader[0])!, Convert.ToString(reader[1])! }, token).ConfigureAwait(false);
+            List<string[]> same = await context.QueryAsync(SamePolicies, reader => new[] { Convert.ToString(reader[0])!, Convert.ToString(reader[1])! }, token).ConfigureAwait(false);
             foreach (string[] pair in same)
             {
                 await context.ExecuteAsync("UPDATE captain_selection_decisions SET policy_revision_id = @to WHERE tenant_id = " + FromLiteral + " AND policy_revision_id = @from", command =>

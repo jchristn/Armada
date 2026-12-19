@@ -40,6 +40,11 @@ namespace Armada.Core.Database
             new PlanningCarrySource("objective_refinement_sessions", "objective_refinement_messages", "objective_refinement_session_id", true)
         };
 
+        /// <summary>
+        /// The captains that a session still holds.
+        /// </summary>
+        internal const string BusyCaptains = "state IN ('Planning', 'Refining')";
+
         #endregion
 
         #region Public-Methods
@@ -57,12 +62,8 @@ namespace Armada.Core.Database
                 done.Counts.Add(new UpgradeCount(source.Sessions + " carried over as conversations", conversations));
                 done.Counts.Add(new UpgradeCount(source.Messages + " carried over as conversation messages", messages));
 
-                long orphaned = await context.CountAsync(OrphanSql(source), token).ConfigureAwait(false);
-                if (orphaned > 0)
-                {
-                    done.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.Schema, UpgradeFindingSeverityEnum.Warning, source.Sessions,
-                        "Sessions with no tenant, or whose tenant has no user left, cannot be private to anyone and were not carried over. The backup holds them.", orphaned));
-                }
+                UpgradeFinding? orphaned = await FindOrphanedAsync(context, source, token).ConfigureAwait(false);
+                if (orphaned != null) done.Findings.Add(orphaned);
             }
 
             if (await context.ColumnExistsAsync("voyages", "source_planning_session_id", token).ConfigureAwait(false))
@@ -74,7 +75,7 @@ namespace Armada.Core.Database
 
             done.Counts.Add(new UpgradeCount("objectives whose sessions became conversations", await MergeObjectiveListsAsync(context, token).ConfigureAwait(false)));
 
-            int captains = await context.ExecuteAsync("UPDATE captains SET state = 'Idle', current_session_id = NULL, process_id = NULL WHERE state IN ('Planning', 'Refining')", token).ConfigureAwait(false);
+            int captains = await context.ExecuteAsync("UPDATE captains SET state = 'Idle', current_session_id = NULL, process_id = NULL WHERE " + BusyCaptains, token).ConfigureAwait(false);
             done.Counts.Add(new UpgradeCount("captains freed from a session", captains));
 
             await UpgradeReportRows.RecordAsync(context, done, token).ConfigureAwait(false);
@@ -95,14 +96,38 @@ namespace Armada.Core.Database
             return "s.tenant_id IS NOT NULL AND (s.user_id IS NOT NULL OR EXISTS (SELECT 1 FROM users u WHERE u.tenant_id = s.tenant_id))";
         }
 
+        /// <summary>
+        /// The finding about the sessions of a source that cannot be carried.
+        /// </summary>
+        /// <param name="context">Connection and provider.</param>
+        /// <param name="source">Source.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The finding, or null when every session can be carried.</returns>
+        internal static async Task<UpgradeFinding?> FindOrphanedAsync(SchemaStepContext context, PlanningCarrySource source, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(context);
+            long orphaned = await context.CountAsync("SELECT COUNT(*) FROM " + source.Sessions + " s WHERE NOT (" + CarriedCondition(source) + ")", token).ConfigureAwait(false);
+            return orphaned == 0 ? null : new UpgradeFinding(UpgradeFindingKindEnum.Schema, UpgradeFindingSeverityEnum.Warning, source.Sessions,
+                "Sessions with no tenant, or whose tenant has no user left, cannot be private to anyone and are not carried over. The backup holds them.", orphaned);
+        }
+
+        /// <summary>
+        /// Count the objectives of a 1.x database that name a session.
+        /// </summary>
+        /// <param name="context">Connection and provider.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The objectives.</returns>
+        internal static async Task<int> CountObjectivesAsync(SchemaStepContext context, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(context);
+            List<int> lists = await context.QueryAsync("SELECT planning_session_ids_json, refinement_session_ids_json FROM objectives WHERE planning_session_ids_json IS NOT NULL OR refinement_session_ids_json IS NOT NULL",
+                reader => Merge(Read(reader.GetValue(0)), Read(reader.GetValue(1))).Count, token).ConfigureAwait(false);
+            return lists.Count(ids => ids > 0);
+        }
+
         #endregion
 
         #region Private-Methods
-
-        private static string OrphanSql(PlanningCarrySource source)
-        {
-            return "SELECT COUNT(*) FROM " + source.Sessions + " s WHERE NOT (" + CarriedCondition(source) + ")";
-        }
 
         private static async Task<int> CarrySessionsAsync(SchemaStepContext context, PlanningCarrySource source, CancellationToken token)
         {
