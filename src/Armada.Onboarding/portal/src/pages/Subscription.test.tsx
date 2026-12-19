@@ -24,15 +24,15 @@ describe('Usage against entitlements', () => {
     expect(await screen.findByText('12 of 20')).toBeInTheDocument();
     expect(screen.getByText('2 of 3')).toBeInTheDocument();
     expect(screen.getByText('1.0 KB of 2.0 KB')).toBeInTheDocument();
-    expect(rowOf('Wakes, last 30 days')).toBe('1,204, up to 200 a day');
-    expect(rowOf('Tasks with other agents (A2A), last 30 days')).toBe('37, no limit');
+    expect(rowOf('Wakes, last 30 days')).toBe('1,204 (limit 200 a day)');
+    expect(rowOf('Tasks with other agents (A2A), last 30 days')).toBe('37 (no limit)');
   });
 
   it('does not call work unused when the Admiral did not answer', async () => {
     mockFetch({ 'GET /subscription': { body: { ...subscription, Usage: null } }, 'GET /plans': { body: [] } });
     renderPage(<Subscription />, { session: { session: userSession } });
     await screen.findByText('Usage and limits');
-    expect(rowOf('Wakes, last 30 days')).toBe('Not known, up to 200 a day');
+    expect(rowOf('Wakes, last 30 days')).toBe('Not known (limit 200 a day)');
   });
 
   it('shows staff the same of an account', async () => {
@@ -42,6 +42,6 @@ describe('Usage against entitlements', () => {
     });
     renderPage(<StaffAccount />, { route: '/staff/accounts/acc_1', path: '/staff/accounts/:id' });
     expect(await screen.findByText('12 of 20')).toBeInTheDocument();
-    expect(rowOf('Wakes, last 30 days')).toBe('1,204, up to 200 a day');
+    expect(rowOf('Wakes, last 30 days')).toBe('1,204 (limit 200 a day)');
   });
 });

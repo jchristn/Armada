@@ -416,6 +416,11 @@ h2 {
   white-space: nowrap;
 }
 
+.instance-relayed span {
+  display: block;
+  white-space: nowrap;
+}
+
 .state-pill {
   display: inline-flex;
   align-items: center;
@@ -637,11 +642,14 @@ h2 {
 
   .instance-ip,
   .instance-version,
-  .instance-last-seen,
-  .instance-relayed {
+  .instance-last-seen {
     white-space: normal;
     text-align: right;
     overflow-wrap: anywhere;
+  }
+
+  .instance-relayed div {
+    text-align: right;
   }
 
   .instance-empty {

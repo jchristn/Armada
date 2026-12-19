@@ -319,7 +319,7 @@ function formatRelayed(instance) {
   const agents = Number(instance.a2ARequestsRelayed) || 0;
   const webhooks = Number(instance.webhooksRelayed) || 0;
   if (!agents && !webhooks) return 'None';
-  return `${agents.toLocaleString()} A2A, ${webhooks.toLocaleString()} ${webhooks === 1 ? 'webhook' : 'webhooks'}`;
+  return `<span>${agents.toLocaleString()} A2A</span> <span>${webhooks.toLocaleString()} ${webhooks === 1 ? 'webhook' : 'webhooks'}</span>`;
 }
 
 // Which Agent Cards a deployment publishes through this proxy, as one line under its name.
@@ -413,7 +413,7 @@ function renderInstances() {
         <td class="instance-ip" data-label="IP address">${escapeHtml(formatIpAddress(instance.remoteAddress))}</td>
         <td class="instance-version" data-label="Version">${escapeHtml(instance.armadaVersion || '-')}</td>
         <td class="instance-last-seen" data-label="Last seen">${escapeHtml(formatTimestamp(instance.lastSeenUtc))}</td>
-        <td class="instance-relayed" data-label="Relayed requests">${escapeHtml(formatRelayed(instance))}</td>
+        <td class="instance-relayed" data-label="Relayed requests"><div>${formatRelayed(instance)}</div></td>
         <td data-label="State">
           <span class="state-pill ${escapeHtml(stateClass)}">${escapeHtml(formatState(instance.state))}</span>
         </td>

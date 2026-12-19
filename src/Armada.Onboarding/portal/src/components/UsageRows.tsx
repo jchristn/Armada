@@ -8,7 +8,7 @@ interface UsageRowsProps {
 
 function against(used: number | null | undefined, limit: number | null | undefined, per: string): string {
   const count = used === null || used === undefined ? 'Not known' : formatNumber(used);
-  return limit === null || limit === undefined ? `${count}, no limit` : `${count}, up to ${formatNumber(limit)} ${per}`;
+  return limit === null || limit === undefined ? `${count} (no limit)` : `${count} (limit ${formatNumber(limit)} ${per})`;
 }
 
 /** Rows of a details list for work whose limit is a rate: the count of the last 30 days, and the rate beside it. */
