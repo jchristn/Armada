@@ -11,6 +11,7 @@ namespace Armada.Core.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Secrets;
     using Armada.Core.Settings;
 
     /// <summary>
@@ -402,6 +403,7 @@ namespace Armada.Core.Services
                 if (_Secrets == null) throw new ArgumentException(field + ": this Admiral has no vault, so a secret cannot be named.");
                 Secret? secret = await _Secrets.ReadAsync(server.TenantId, reference.Secret, token).ConfigureAwait(false);
                 if (secret == null) throw new ArgumentException(field + ": no secret " + reference.Secret + " in this tenant.");
+                await SecretKinds.RequireSendableAsync(_Database, secret, token).ConfigureAwait(false);
                 reference.Secret = secret.Id;
             }
         }

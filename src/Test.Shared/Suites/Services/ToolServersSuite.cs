@@ -97,6 +97,8 @@ namespace Test.Shared.Suites.Services
             AssertEqual(created.Id, (await service.ReadAsync(Tenant, "search", ct).ConfigureAwait(false))!.Id, "by name");
             AssertNull(await service.ReadAsync("ten_other", created.Id, ct).ConfigureAwait(false), "another tenant");
 
+            await vault.CreateAsync(Tenant, "armada-own", SecretKindEnum.SigningKey, SecretValue, null, null, ct).ConfigureAwait(false);
+            AssertContains("never sent", await RefusedAsync(() => service.UpdateAsync(created, new ToolServerRequest { Environment = new List<ToolServerSecretReference> { new ToolServerSecretReference { Name = "KEY", Secret = "armada-own" } } }, ct), "a key Armada signs with").ConfigureAwait(false));
             Secret key = await vault.CreateAsync(Tenant, "key", SecretKindEnum.Token, SecretValue, null, null, ct).ConfigureAwait(false);
             ToolServer changed = await service.UpdateAsync(created, new ToolServerRequest { Environment = new List<ToolServerSecretReference> { new ToolServerSecretReference { Name = "KEY", Secret = "key" } } }, ct).ConfigureAwait(false);
             AssertEqual(key.Id, changed.Environment.Single().Secret, "a name is kept as the secret's id");

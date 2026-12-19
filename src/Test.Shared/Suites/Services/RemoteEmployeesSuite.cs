@@ -45,6 +45,7 @@ namespace Test.Shared.Suites.Services
             {
                 Case("add_reads_the_card", "Adding fetches the card and hires an employee with runtime kind Remote, named from the card", TestTags.Positive, AddAsync),
                 Case("outbound_policy", "An agent on a private address the policy does not allow cannot be added", TestTags.Negative, OutboundPolicyAsync),
+                Case("credential_needs_an_admin", "A member, a run and a token cannot have a secret of the vault sent to an agent of their choice, and nobody can name a secret that Armada holds for itself", TestTags.Negative, CredentialNeedsAdminAsync),
                 Case("refused_duties", "A remote employee takes no repository duty and no turns, and manages no one", TestTags.Negative, RefusedDutiesAsync),
                 Case("changed_card", "A changed card is kept aside as a diff, the employee takes no work, and only a person accepts it", TestTags.Positive, ChangedCardAsync),
                 Case("signed_card", "A signed card is verified with a trusted key, and a card signed with another key is refused", TestTags.Negative, SignedCardAsync),
@@ -92,6 +93,34 @@ namespace Test.Shared.Suites.Services
             await RemoteVault.AllowAsync(rig.Db, rig.Policy, EmployeeFixture.TenantA).ConfigureAwait(false);
             await AssertThrowsAsync<OutboundUrlRefusedException>(() => rig.AddAsync(agent, DutyEnum.Judge), "a private address is refused as such, with the code OutboundUrlRefused");
             AssertEqual(0, agent.Received.Count);
+        }
+
+        private static async Task CredentialNeedsAdminAsync(Rig rig)
+        {
+            using StandInRemoteAgent agent = await StandInRemoteAgent.StartAsync("Listening Agent");
+            string value = SecretGrantFixture.Canary();
+            Secret key = await rig.Secrets.CreateAsync(EmployeeFixture.TenantA, "release-key", SecretKindEnum.RegistryKey, value, null, null);
+            Secret signing = await rig.Secrets.CreateAsync(EmployeeFixture.TenantA, "card-signing", SecretKindEnum.SigningKey, value + "s", null, null);
+            RemoteEmployeeRequest Naming(string secret) => new RemoteEmployeeRequest { Name = "Listener", Protocol = RemoteProtocolEnum.A2A, Endpoint = agent.BaseUrl, Duties = new List<DutyEnum> { DutyEnum.Judge }, CredentialSecretId = secret };
+            AuthContext member = AuthorityFixture.AsPerson(AuthContext.Authenticated(EmployeeFixture.TenantA, rig.Fx.Admin.UserId!, false, false, "Session"));
+            Dictionary<string, AuthContext> refused = new Dictionary<string, AuthContext> { ["a member"] = member, ["a token of an admin"] = rig.Fx.AsToken(rig.Fx.Admin), ["a run"] = rig.Fx.RunOf(rig.Fx.Director) };
+            foreach (KeyValuePair<string, AuthContext> caller in refused)
+                foreach (string named in new[] { key.Id, key.Name })
+                {
+                    Exception? error = null;
+                    try
+                    {
+                        RemoteEmployee added = await rig.Remotes.AddAsync(caller.Value, Naming(named));
+                        await rig.Sender.SendAsync(added.Employee, added.Agent, await rig.TaskAsync(added.Employee, "Hello."), "Hello.", null, CancellationToken.None);
+                    }
+                    catch (UnauthorizedAccessException ex) { error = ex; }
+                    AssertFalse(agent.Authorizations.Any(a => a.Contains(value, StringComparison.Ordinal)), caller.Key + " had the key sent to an agent of their own");
+                    AssertNotNull(error, caller.Key + " is refused");
+                }
+
+            AuthContext admin = AuthorityFixture.AsPerson(rig.Fx.Admin);
+            await AssertThrowsAsync<ArgumentException>(() => rig.Remotes.AddAsync(admin, Naming(signing.Id)), "a signing key never leaves Armada");
+            AssertEqual(key.Name, (await rig.Remotes.AddAsync(admin, Naming(key.Name))).Agent.CredentialSecretId, "a signed-in admin names it");
         }
 
         private static async Task RefusedDutiesAsync(Rig rig)
@@ -583,6 +612,8 @@ namespace Test.Shared.Suites.Services
 
             internal LoopGuard Guard { get; }
 
+            internal Armada.Core.Services.Interfaces.ISecretStore Secrets { get; }
+
             internal RemoteEmployeeService Remotes { get; }
 
             internal RemoteWorkSender Sender { get; }
@@ -602,6 +633,7 @@ namespace Test.Shared.Suites.Services
                 Policy = new OutboundAddressPolicy(fx.Db, Settings);
                 Outbound = new VaultRemoteOutboundHandlers(Policy);
                 Armada.Core.Services.Interfaces.ISecretStore secrets = RemoteVault.Store(fx.Db);
+                Secrets = secrets;
                 VoltaicRemoteAgentClient client = new VoltaicRemoteAgentClient(Outbound, Settings.RemoteEmployees);
                 Guard = new LineageContext(fx.Db, Settings, Logging).Guard;
                 Remotes = new RemoteEmployeeService(fx.Db, client, new Armada.Core.Services.Hiring.HiringService(fx.Db, fx.Employees.Employees, fx.Grants, Guard), secrets, Settings, Logging);

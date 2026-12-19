@@ -9,6 +9,7 @@ namespace Armada.Core.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Secrets;
 
     /// <summary>
     /// Creates, changes and removes notification endpoints (AG-5.11). An endpoint's URL is checked by the outbound address
@@ -180,6 +181,7 @@ namespace Armada.Core.Services
         {
             Secret? secret = await _Secrets.ReadAsync(tenantId, idOrName.Trim(), token).ConfigureAwait(false);
             if (secret == null) throw new ArgumentException("CredentialSecret names no secret of the vault. Store it first (POST /api/v1/secrets), then name it here.");
+            await SecretKinds.RequireSendableAsync(_Database, secret, token).ConfigureAwait(false);
             return secret.Id;
         }
 

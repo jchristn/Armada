@@ -9,6 +9,7 @@ namespace Armada.Core.Services.Releases
     using Armada.Core.Enums;
     using Armada.Core.Harbor;
     using Armada.Core.Models;
+    using Armada.Core.Services.Secrets;
     using Armada.Core.Settings;
     using SyslogLogging;
 
@@ -326,7 +327,9 @@ namespace Armada.Core.Services.Releases
             if (String.IsNullOrWhiteSpace(nameOrId)) return null;
             string key = nameOrId.Trim();
             Secret? secret = await _Database.VaultSecrets.ReadAsync(tenantId, key, token).ConfigureAwait(false) ?? await _Database.VaultSecrets.ReadByNameAsync(tenantId, key, token).ConfigureAwait(false);
-            return secret?.Id ?? throw new ArgumentException("Secret " + key + " not found. Store the key in the vault first; a registry names the secret and never takes its value.", "registry");
+            if (secret == null) throw new ArgumentException("Secret " + key + " not found. Store the key in the vault first; a registry names the secret and never takes its value.", "registry");
+            await SecretKinds.RequireSendableAsync(_Database, secret, token).ConfigureAwait(false);
+            return secret.Id;
         }
 
         private async Task ValidateAsync(PackageRegistry registry, CancellationToken token)
