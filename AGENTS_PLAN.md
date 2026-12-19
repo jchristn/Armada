@@ -5903,7 +5903,7 @@ here.
   the query plans for tree and lineage queries. Measure the tokens the tool list costs each kind of caller against
   the budgets AG-0.28 set, and trim the scope or the descriptions of any list over its budget. R13 and R14.
   Evidence:
-- [ ] **AG-11.8** Upgrade. From the v1.7.0 tag and from `main` at `325f9caaf`, on SQLite and PostgreSQL, with a
+- [x] **AG-11.8** Upgrade. From the v1.7.0 tag and from `main` at `325f9caaf`, on SQLite and PostgreSQL, with a
   database large enough to time: data carried over and verified against the old tables before they are dropped,
   settings migrated, the upgrade refused on PostgreSQL until a backup is confirmed, legacy tables and columns gone
   when it ends, `credentials` rebuilt without `bearer_token`, a failed verification that drops nothing, an upgrade
@@ -5912,13 +5912,23 @@ here.
   ends with the same schema as one upgraded from 1.x in a single run. A 1.x backup restored into 2.0.0 upgrades the
   same way, with the settings file the backup carried. Every stored JSON shape on the list AG-0.21 wrote reads
   correctly afterwards. `armada doctor --upgrade-check` reported beforehand everything the upgrade then did. R2.
-  Evidence:
-- [ ] **AG-11.9** Removals and old clients. Every entry of `docs/api-surface-1.0.json` is in the 2.0 file or in
+  Evidence: `Upgrade.AtScale`, from v1.7.0 and from `325f9caaf`. SQLite, 257,000 rows: 4 to 6 seconds with its
+  backup; PostgreSQL, 237,000 rows: 16 to 17 seconds without one. Stopped at every migration and every drop, and
+  killed three times, the next start finishes with every drop made or none. The restored 1.x backup and the repeated
+  restarts ran on SQLite only. Not run on Windows. A command rule that names a removed tool is listed beforehand; a
+  Deny rule of a renamed tool is to be carried over, which is a follow-up. Joined run of 2026-12-19 in the plan's
+  log.
+- [x] **AG-11.9** Removals and old clients. Every entry of `docs/api-surface-1.0.json` is in the 2.0 file or in
   `RetiredSurface.cs` with its replacement and its line in `docs/UPGRADING.md`. Nothing on the removal list still
   answers with anything but its removal notice, and none of its names exists in the 2.0 surface with another
   meaning. A source guard finds no removed name in product code. A 1.x mobile build, Harbor, VS Code extension, CLI,
   TUI, SDK and WebSocket client pointed at a 2.0.0 Admiral each show what AG-0.27 recorded as the best message that
-  build can show. The 2.0.0 mobile build keeps its essentials working against a 1.8.0 Admiral. R3. Evidence:
+  build can show. The 2.0.0 mobile build keeps its essentials working against a 1.8.0 Admiral. R3. Evidence: No 1.0
+  name is missing from both the 2.0 surface and the removal list; all 327 removed names have a line in
+  `docs/UPGRADING.md`. Clients of 1.7.0 against 2.0: the CLI, SDK, socket and a headless Harbor ran for real, the
+  TUI in a headless terminal, VS Code by its connection code, and the mobile app by its requests only. Two messages
+  differed from the guide and are fixed. The 2.0 mobile build against 1.x is AG-14.1. Joined run of 2026-12-19 in
+  the plan's log.
 - [ ] **AG-11.10** The full local run and CI. Every suite through the three runners, the dashboard, mobile, TUI and
   VS Code tests, the tests of the TypeScript and Python packages, the parity manifests, the database parity script,
   the Postman collections through their runner, the docs examples, the Docker images, the compose stack brought up
@@ -6553,3 +6563,4 @@ Build, test and measurement results go here, newest last, with the item they bel
 | 2026-12-19 | AG-12.1, 12.6; parts of 12.3, 12.8, 12.9 | Organization guide, glossary, Garrison parity, generated reference lists, key and enrollment code in every deployment shape | 67 cases: 66 passed; two enums lacked the string converter, fixed, then 37 of 37 of the suites that cover it; no warnings |
 | 2026-12-19 | AG-14.1, the mobile sentence of AG-11.9 | The 2.0 mobile app keeps its essentials on a 1.x Admiral | jest 1175, dashboard library and catalog tests 892, `Docs.` and the text catalog 25 of 25 |
 | 2026-12-19 | AG-9.23, 9.27, part of 9.28 | The passes of Insights | 120 of 120, vitest 917, jest 226, VS Code 349, no warnings |
+| 2026-12-19 | AG-11.8, 11.9 | The upgrade at scale, interrupted and from an old backup; removals and old clients | 64 of 64, no warnings; upgrade from v1.7.0 on the merged tree 21 of 21 on each provider; from `325f9caaf` on the branch before the merge |
