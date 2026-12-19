@@ -450,7 +450,7 @@ namespace Armada.Server.Ask
                 LineageId = work.LineageId,
                 TrackedWorkId = work.Id,
                 AfterSequence = message?.Sequence,
-                DedupeKey = "work-ended:" + work.Id,
+                DedupeKey = "work-ended:" + stored.MessageId,
                 Body = withOutcome ? ExecutiveTurnBuilder.BuildReportNote(snapshot, result, employee) : milestone.Text
             };
             bool reports = withOutcome && conversation != null;

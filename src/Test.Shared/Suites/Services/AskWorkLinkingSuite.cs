@@ -90,7 +90,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(0, AskWorkLinker.Resolve("update_vessel", "{}", "{\"id\":\"vsl_1\"}").Count, "unrelated tool");
                 AssertEqual(0, AskWorkLinker.Resolve("dispatch", "{}", "\"Proposed as aap_1\"").Count, "string result");
                 AssertEqual(0, AskWorkLinker.Resolve("dispatch", "{}", "not json").Count, "invalid json");
-                AssertEqual(15, AskWorkLinker.LinkedTools().Count, "mapping table size");
+                AssertEqual(16, AskWorkLinker.LinkedTools().Count, "mapping table size");
                 foreach (string read in AskWorkLinker.LinkedReadTools())
                 {
                     AssertTrue(AskWorkLinker.LinkedTools().Contains(read), "linked read " + read + " is in the mapping table");
