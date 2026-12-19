@@ -31,6 +31,11 @@ namespace Armada.Core.Enums
         /// <summary>
         /// An employee of another Admiral asked for it.
         /// </summary>
-        Peer
+        Peer,
+
+        /// <summary>
+        /// A release opened update work in a repository that depends on it (AG-8.16). It always has a cause and is never a root.
+        /// </summary>
+        Release
     }
 }

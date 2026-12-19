@@ -887,6 +887,16 @@ namespace Armada.Core
         public static readonly string ArtifactIdPrefix = "atf_";
 
         /// <summary>
+        /// ID prefix for propagations, the update work a release opens (AG-8.16).
+        /// </summary>
+        public static readonly string PropagationIdPrefix = "pgn_";
+
+        /// <summary>
+        /// ID prefix for outward posts (AG-8.18).
+        /// </summary>
+        public static readonly string OutwardPostIdPrefix = "owp_";
+
+        /// <summary>
         /// Request header that names a creating call, so that a repeat does nothing twice.
         /// </summary>
         public const string IdempotencyKeyHeader = "Idempotency-Key";
