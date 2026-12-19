@@ -37,6 +37,7 @@ employees:
 
   - name: Researcher One
     title: Researcher
+    description: "Answers one question from first-hand sources, with links."
     manager: Research Lead
     duties: [Research]
     instructions: &researcher |
@@ -50,12 +51,14 @@ employees:
 
   - name: Researcher Two
     title: Researcher
+    description: "Answers one question from first-hand sources, with links."
     manager: Research Lead
     duties: [Research]
     instructions: *researcher
 
   - name: Researcher Three
     title: Researcher
+    description: "Answers one question from first-hand sources, with links."
     manager: Research Lead
     duties: [Research]
     instructions: *researcher

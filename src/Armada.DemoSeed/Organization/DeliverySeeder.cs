@@ -202,7 +202,7 @@ namespace Armada.DemoSeed.Organization
             string release = "";
             for (int i = 0; i < versions.Length; i++)
             {
-                DateTime at = story.Ago(36 - (9 * i));
+                DateTime at = story.Ago(32 - (9 * i));
                 release = story.Id("rel_");
                 string intent = story.Id("pin_");
                 await story.Rows.AddAsync("releases", new Row
@@ -233,13 +233,13 @@ namespace Armada.DemoSeed.Organization
             await story.Rows.AddAsync("propagations", new Row
             {
                 ["id"] = propagation, ["release_id"] = release, ["source_vessel_id"] = vessel, ["source_vessel_name"] = "design-kit", ["version"] = "2.3.0", ["state"] = PropagationStateEnum.Completed, ["cause_lineage_id"] = lineage, ["root_lineage_id"] = lineage, ["hop"] = 0, ["depth"] = 0, ["batch_width"] = 3,
-                ["target_count"] = 2, ["left_for_person_count"] = 0, ["created_utc"] = story.Ago(8.9), ["completed_utc"] = story.Ago(8.7)
+                ["target_count"] = 2, ["left_for_person_count"] = 0, ["created_utc"] = story.Ago(4.9), ["completed_utc"] = story.Ago(4.7)
             }).ConfigureAwait(false);
             int position = 0;
             foreach (string name in new[] { "storefront", "help-center" })
                 await story.Rows.AddAsync("propagation_targets", new Row
                 {
-                    ["propagation_id"] = propagation, ["vessel_id"] = story.Vessels[name].Id, ["vessel_name"] = name, ["position"] = position++, ["batch"] = 0, ["state"] = PropagationTargetStateEnum.Updated, ["uses"] = "Larkspur.DesignKit 2.2.0", ["created_utc"] = story.Ago(8.9), ["completed_utc"] = story.Ago(8.7)
+                    ["propagation_id"] = propagation, ["vessel_id"] = story.Vessels[name].Id, ["vessel_name"] = name, ["position"] = position++, ["batch"] = 0, ["state"] = PropagationTargetStateEnum.Updated, ["uses"] = "Larkspur.DesignKit 2.2.0", ["created_utc"] = story.Ago(4.9), ["completed_utc"] = story.Ago(4.7)
                 }).ConfigureAwait(false);
 
             string[] posts = { "Thank you for the report. Escape closes the menu again from today on.\n\nWritten by an AI agent.", "The message of a refused voucher says now why it was refused.\n\nWritten by an AI agent." };
@@ -256,9 +256,12 @@ namespace Armada.DemoSeed.Organization
             string peer = story.Id("apr_");
             await story.Rows.AddAsync("a2a_peers", new Row
             {
-                ["id"] = peer, ["name"] = "Northlight Logistics", ["description"] = "Their agents ask when a parcel leaves our warehouse.", ["state"] = A2APeerStateEnum.Active, ["secret_id"] = story.Secrets["northlight-peer"].Id, ["tasks_per_hour"] = 20, ["tasks_at_once"] = 2, ["tasks_per_day"] = 100,
+                ["id"] = peer, ["name"] = "Northlight Logistics", ["description"] = "Their agents ask when a parcel leaves our warehouse.", ["state"] = A2APeerStateEnum.Active, ["secret_id"] = story.Secrets["northlight-peer"].Id, ["credential_preview"] = story.Secrets["northlight-peer"].ValuePreview, ["tasks_per_hour"] = 20, ["tasks_at_once"] = 2, ["tasks_per_day"] = 100,
                 ["created_by_user_id"] = story.People.OwnerId, ["last_seen_utc"] = story.Ago(0, 8), ["created_utc"] = story.Ago(33)
             }).ConfigureAwait(false);
+            await story.Rows.AddAsync("a2a_peer_scopes", new Row { ["id"] = story.Id("aps_"), ["peer_id"] = peer, ["kind"] = "Employee", ["value"] = story.IdOf("Product Lead") }).ConfigureAwait(false);
+            // The service that adds a remote employee asks for its card first, and this one does not exist.
+            await story.Rows.ExecuteAsync("UPDATE employees SET runtime_kind = 'Remote' WHERE id = @id", new Row { ["id"] = story.IdOf("Translator") }).ConfigureAwait(false);
             await story.Rows.ExecuteAsync("UPDATE employees SET exposure = 'Tenant' WHERE id = @id", new Row { ["id"] = story.IdOf("Product Lead") }).ConfigureAwait(false);
 
             string[] questions = { "When does a parcel leave after the order?", "Do you send on Saturdays?", "Which size may a parcel have?", "Will the address format change this year?" };

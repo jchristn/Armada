@@ -75,6 +75,7 @@ employees:
 
   - name: Product Lead
     title: Product manager
+    description: "Turns a request into a specification with requirements that can be checked."
     manager: VP of Product
     duties: [Specify]
     instructions: |
@@ -92,6 +93,7 @@ employees:
 
   - name: Triage Lead
     title: Triage lead
+    description: "Sorts issues and pull requests: what it is, how much it matters and who takes it."
     manager: VP of Product
     duties: [Triage]
     instructions: |
@@ -106,6 +108,7 @@ employees:
 
   - name: Engineering Director
     title: Engineering director
+    description: "Gives engineers clear tasks and answers for what comes of them."
     manager: VP of Product
     duties: [Manage]
     instructions: |
@@ -127,6 +130,7 @@ employees:
 
   - name: Software Architect
     title: Architect
+    description: "Plans a change as pieces of work that do not touch the same files."
     manager: Engineering Director
     duties: [Plan]
     skills: [Code style]
@@ -138,6 +142,7 @@ employees:
 
   - name: Senior Engineer
     title: Senior engineer
+    description: "Builds the hard and the risky changes."
     manager: Engineering Director
     duties: [Build]
     skills: [Code style, Testing standard]
@@ -149,6 +154,7 @@ employees:
 
   - name: Engineer
     title: Engineer
+    description: "Builds changes that are well described."
     manager: Engineering Director
     duties: [Build]
     skills: [Code style, Testing standard]
@@ -159,6 +165,7 @@ employees:
 
   - name: Local Engineer
     title: Engineer on a local model
+    description: "Builds small changes on a model that runs on this computer."
     manager: Engineering Director
     duties: [Build]
     skills: [Code style]
@@ -174,6 +181,7 @@ employees:
 
   - name: Technical Writer
     title: Technical writer
+    description: "Writes the documentation that goes with a change."
     manager: Engineering Director
     duties: [Build]
     instructions: |
@@ -189,6 +197,7 @@ employees:
 
   - name: QA Lead
     title: QA lead
+    description: "Finds out which problems come back, and proposes what to change."
     manager: VP of Product
     duties: [Manage]
     instructions: |
@@ -204,6 +213,7 @@ employees:
 
   - name: QA Engineer
     title: Test engineer
+    description: "Writes the tests of a change, also for what must not happen."
     manager: QA Lead
     duties: [Test]
     skills: [Testing standard]
@@ -213,6 +223,7 @@ employees:
 
   - name: Lint Engineer
     title: Linter
+    description: "Checks the style of a change and corrects what is clear."
     manager: QA Lead
     duties: [Lint]
     skills: [Code style]
@@ -222,6 +233,7 @@ employees:
 
   - name: Usability Reviewer
     title: Usability reviewer
+    description: "Looks at a change as the person who will use it."
     manager: QA Lead
     duties: [ReviewUsability]
     routing:
@@ -231,6 +243,7 @@ employees:
 
   - name: Quality Judge
     title: Judge
+    description: "Decides whether a change does what was asked and breaks nothing."
     manager: QA Lead
     duties: [Judge]
     skills: [Code style, Testing standard]
@@ -242,6 +255,7 @@ employees:
   # Publishing is not asked for here: it needs a registry, a key and a grant that only a person makes. See README.md.
   - name: Release Engineer
     title: Release engineer
+    description: "Prepares releases and publishes them after a person approved the version."
     manager: VP of Product
     duties: [Release]
     routing:

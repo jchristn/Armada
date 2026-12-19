@@ -43,6 +43,7 @@ employees:
 
   - name: Reconciler
     title: Reconciler
+    description: "Compares invoices, orders and payments, and names what does not match."
     manager: Finance Lead
     duties: [Research]
     instructions: |

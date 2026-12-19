@@ -96,7 +96,7 @@ namespace Armada.DemoSeed.Organization
         private async Task WeeklyAsync()
         {
             string[] titles = { "The shop is ready for the holidays", "Refunds are the next big thing", "A slower week, and why", "Keyboard users can shop now" };
-            for (int week = 0; week < 4; week++)
+            for (int week = 3; week >= 0; week--)
             {
                 DateTime at = _Story.Ago(1 + (7 * week));
                 string wake = await WakeAsync(_Story.Orders[Brief], at, WakeSourceEnum.Schedule, WakeOutcomeEnum.Acted, null, "Filed the brief: " + titles[week] + ".", null).ConfigureAwait(false);

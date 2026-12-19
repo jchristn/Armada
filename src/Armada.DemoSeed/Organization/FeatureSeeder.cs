@@ -6,6 +6,8 @@ namespace Armada.DemoSeed.Organization
     using System.Text.Json;
     using System.Threading.Tasks;
     using Armada.Core.Enums;
+    using Armada.Core.Models;
+    using Armada.Core.Services;
 
     /// <summary>
     /// Seeds one feature from the request to the last review, with everything that people and agents said about it: "Partial refunds".
@@ -94,7 +96,7 @@ namespace Armada.DemoSeed.Organization
                 ["vessel_id"] = vessel, ["branch_name"] = "armada/partial-refunds/" + id.Substring(4), ["depends_on_mission_id"] = after, ["agent_output"] = output + "\n[ARMADA:RESULT] COMPLETE", ["total_runtime_ms"] = minutes * 60000L, ["hop"] = 2, ["lineage_depth"] = 2,
                 ["requested_by_employee_id"] = _Story.IdOf(DemoStory.Executive), ["created_utc"] = begun.AddMinutes(-2), ["started_utc"] = begun, ["completed_utc"] = begun.AddMinutes(minutes), ["fan_out_completed_utc"] = duty == DutyEnum.Plan ? begun.AddMinutes(minutes) : null
             }, by).ConfigureAwait(false);
-            Armada.Core.Models.Captain worker = _Story.Captains[captain];
+            Captain worker = _Story.Captains[captain];
             await _Story.Rows.AddAsync("stage_outcomes", new Row
             {
                 ["id"] = _Story.Id("sto_"), ["mission_id"] = id, ["voyage_id"] = _Voyage, ["vessel_id"] = vessel, ["captain_id"] = worker.Id, ["captain_name"] = captain, ["captain_tier"] = worker.Tier, ["runtime"] = worker.Runtime, ["model"] = worker.Model ?? "default", ["attempt"] = 1,
@@ -111,17 +113,19 @@ namespace Armada.DemoSeed.Organization
 
         private static string Plan()
         {
-            object Slice(string title, string file, string who, int files) => new
+            object Slice(string title, string file, string who, int files, bool last = false) => new
             {
-                title, description = "Outcome: " + title + ".", kind = "implementation", employee = who, duty = "Build", estimate = new { files, steps = files * 4, contextTokens = 14000 }, verifier = "Quality Judge", ownedPaths = new[] { file }, readsPaths = Array.Empty<string>(),
-                waitForOtherMissions = false, decisionIndexes = new[] { 1 }, validationCommands = new[] { "sh check.sh" },
+                title, description = "Outcome: " + title + ".", kind = last ? "integration" : "implementation", employee = who, duty = "Build", estimate = new { files, steps = files * 4, contextTokens = 14000 }, verifier = "Quality Judge", ownedPaths = new[] { file }, readsPaths = Array.Empty<string>(),
+                waitForOtherMissions = last, decisionIndexes = new[] { 1 }, validationCommands = new[] { "sh check.sh" },
                 acceptanceCriteria = new[] { new { id = "AC-" + files, requirementIds = new[] { "REQ-1", "REQ-2", "REQ-3" }, decisionIndexes = new[] { 1 }, scenario = title, expected = "It works for a part and for the whole amount", verification = file, negativeCases = new[] { "More than what is left is refused" } } }
             };
-            return "Two pieces of work that do not touch the same files.\n```armada-plan\n" + JsonSerializer.Serialize(new
+            string plan = "Two pieces of work that do not touch the same files, and one that puts them together.\n```armada-plan\n" + JsonSerializer.Serialize(new
             {
                 contractVersion = 5, requirements = new[] { "REQ-1", "REQ-2", "REQ-3" }, decisions = new[] { "The columns of the ledger export stay as they are." },
-                missions = new[] { Slice("Refund a part of an order", "api/refunds.ts", "Senior Engineer", 2), Slice("Write the refund to the ledger", "jobs/ledger-export.ts", "Engineer", 1) }
+                missions = new[] { Slice("Refund a part of an order", "api/refunds.ts", "Senior Engineer", 2), Slice("Write the refund to the ledger", "jobs/ledger-export.ts", "Engineer", 1), Slice("Refund an order and read it in the export", "tests/refunds.txt", "Engineer", 3, true) }
             }) + "\n```";
+            ArchitectPlanParseResult parsed = ArchitectPlanParser.Parse(plan, 3);
+            return parsed.Status == ArchitectPlanParseStatusEnum.Parsed ? plan : throw new InvalidOperationException("The plan of the history is not a plan: " + parsed.Error + " " + String.Join(" | ", parsed.Errors));
         }
 
         private async Task SlicesAsync(string plan, string build, string ledger)

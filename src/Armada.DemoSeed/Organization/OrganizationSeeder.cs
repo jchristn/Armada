@@ -73,7 +73,7 @@ namespace Armada.DemoSeed.Organization
 
             // Six weeks into it, somebody gave the Local Engineer less time.
             Employee local = await _Db.Employees.ReadByNameAsync(Constants.DefaultTenantId, "Local Engineer").ConfigureAwait(false) ?? throw new InvalidOperationException("The organization has no Local Engineer.");
-            await employees.UpdateAsync(_People.Administrator(), local.Id, new EmployeeUpdateRequest { StageBudgetMinutes = 25, StageBudgetMinutesPresent = true, Reason = "Tasks that take longer come back from the Judge. It gets smaller ones." }).ConfigureAwait(false);
+            await employees.UpdateAsync(_People.Administrator(), local.Id, new EmployeeUpdateRequest { StageBudgetMinutes = 25, StageBudgetMinutesPresent = true }, new EmployeeChangeNote { Reason = "Tasks that take longer come back from the Judge. It gets smaller ones." }).ConfigureAwait(false);
         }
 
         private async Task SeedVesselsAsync()
@@ -93,8 +93,8 @@ namespace Armada.DemoSeed.Organization
                     if (repository.Key == "design-kit")
                     {
                         // Work that was never released, so that there is a next version.
-                        made.Change("src/button.css", ".button { border-radius: 6px; padding: 8px 14px; }\n.button.wide { width: 100%; }\n", "feat: a button can be as wide as its place", DateTime.UtcNow.AddDays(-6), "v2.3.0");
-                        made.Change("src/focus.css", ":focus-visible { outline: 3px solid #2f5d50; }\n", "fix: the focus ring is easy to see", DateTime.UtcNow.AddDays(-3));
+                        made.Change("src/button.css", ".button { border-radius: 6px; padding: 8px 14px; }\n.button.wide { width: 100%; }\n", "feat: a button can be as wide as its place", DateTime.UtcNow.AddDays(-3), "v2.3.0");
+                        made.Change("src/focus.css", ":focus-visible { outline: 3px solid #2f5d50; }\n", "fix: the focus ring is easy to see", DateTime.UtcNow.AddDays(-1));
                     }
 
                     vessel.RepoUrl = made.Remote;

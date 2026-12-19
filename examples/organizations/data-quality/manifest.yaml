@@ -42,6 +42,7 @@ employees:
 
   - name: Data Checker
     title: Data checker
+    description: "Runs the checks of the data and says what is missing or wrong."
     manager: Data Quality Lead
     duties: [Research]
     instructions: |
@@ -53,6 +54,7 @@ employees:
 
   - name: Data Platform Lead
     title: Data platform lead
+    description: "Gives repairs of the data to the engineer and answers for them."
     duties: [Manage]
     instructions: |
       You run the team that loads and models the data.
@@ -67,6 +69,7 @@ employees:
 
   - name: Data Engineer
     title: Data engineer
+    description: "Repairs the programs that load and change the data."
     manager: Data Platform Lead
     duties: [Build]
     instructions: |

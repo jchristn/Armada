@@ -38,7 +38,12 @@ done
 
 DIR="${ARMADA_REVIEW_DIR:-${HOME}/armada-review}"
 case "$DIR" in /*) ;; *) die "ARMADA_REVIEW_DIR must be an absolute path." ;; esac
-case "$DIR/" in "${HOME}/.armada"*|"${HOME}/"|/) die "${DIR} is not a place for the review environment." ;; esac
+# One spelling of the folder, whatever links or ".." it was given with: the process is found again by it.
+PARENT="$(cd "$(dirname "$DIR")" 2>/dev/null && pwd -P)" || die "The folder that should hold ${DIR} does not exist."
+DIR="${PARENT%/}/$(basename "$DIR")"
+if [ -d "$DIR" ]; then DIR="$(cd "$DIR" && pwd -P)"; fi
+HOME_REAL="$(cd "$HOME" && pwd -P)"
+case "$DIR/" in "${HOME_REAL}/.armada"*|"${HOME_REAL}/"|"${HOME}/.armada"*|"${HOME}/"|/) die "${DIR} is not a place for the review environment." ;; esac
 MARKER="${DIR}/.armada-review"
 DATA="${DIR}/data"
 PID_FILE="${DIR}/admiral.pid"
@@ -75,9 +80,8 @@ describe() {
   Armada 2.0 review environment
 
   Open       http://127.0.0.1:${REVIEW_PORT}/dashboard
-  Sign in    organization  default
-             email         admin@armada
-             password      ${REVIEW_PASSWORD}
+  Sign in    email      admin@armada
+             password   ${REVIEW_PASSWORD}
   A member   reviewer@example.com, same password (no administrator)
 
   The tour   docs/REVIEW_2.0.md
@@ -173,7 +177,8 @@ say "Starting the Admiral..."
     export ARMADA_DATA_DIR="$DATA"
     if [ "$REVIEW_CAPTAINS" != real ]; then
         # No CLI, no login and no configuration of this computer is in reach.
-        export HOME="${DIR}/home" PATH="${DIR}/bin:$(dirname "$DOTNET"):/usr/bin:/bin:/usr/sbin:/sbin" DOTNET_CLI_HOME="${DIR}/home" DOTNET_NOLOGO=1
+        PATH="${DIR}/bin:$(dirname "$DOTNET"):/usr/bin:/bin:/usr/sbin:/sbin"
+        export PATH HOME="${DIR}/home" DOTNET_CLI_HOME="${DIR}/home" DOTNET_NOLOGO=1
         unset ANTHROPIC_API_KEY OPENAI_API_KEY GEMINI_API_KEY GOOGLE_API_KEY CLAUDE_CONFIG_DIR CODEX_HOME GH_TOKEN GITHUB_TOKEN || true
     fi
     cd "$DIR"
