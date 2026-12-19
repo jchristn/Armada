@@ -21,6 +21,8 @@ namespace Armada.Server
     {
         #region Private-Members
 
+        private const int HandshakeTimeoutMs = 15000;
+        private const int CloseTimeoutMs = 2000;
         private readonly string _Header = "[HarborLink] ";
         private readonly HarborConnectionManager _Manager;
         private readonly HarborServerSettings _Settings;
@@ -81,6 +83,16 @@ namespace Armada.Server
 
             try
             {
+                // Nothing the peer sends can make a link without a credential acceptable, so it is answered before a handshake.
+                string? refused = HasCredential(ctx) ? null : RefuseWithoutCredential(session.RemoteIp);
+                if (refused != null)
+                {
+                    _Logging.Warn(_Header + "refused link from " + session.RemoteIp + ": " + refused);
+                    await RefuseAsync(session, null, refused).ConfigureAwait(false);
+                    return;
+                }
+
+                linkCts.CancelAfter(HandshakeTimeoutMs);
                 await foreach (WebSocketMessage message in session.ReadMessagesAsync(linkCts.Token))
                 {
                     if (message.MessageType != WebSocketMessageType.Text || String.IsNullOrEmpty(message.Text)) continue;
@@ -113,7 +125,7 @@ namespace Armada.Server
                         if (identity.DenyReason != null)
                         {
                             _Logging.Warn(_Header + "refused link from " + session.RemoteIp + ": " + identity.DenyReason);
-                            await SendAsync(session, new HarborHandshakeAck { CorrelationId = handshake.CorrelationId, ProtocolVersion = HarborProtocol.Version, Accepted = false, Reason = identity.DenyReason }).ConfigureAwait(false);
+                            await RefuseAsync(session, handshake.CorrelationId, identity.DenyReason).ConfigureAwait(false);
                             break;
                         }
 
@@ -126,6 +138,7 @@ namespace Armada.Server
                         // disconnected when it closes.
                         if (!ack.Accepted) break;
                         harborId = handshake.HarborId;
+                        linkCts.CancelAfter(Timeout.Infinite);
                         continue;
                     }
 
@@ -136,7 +149,7 @@ namespace Armada.Server
             {
                 // Server shutting down, link closed, or the link was found dead.
                 if (linkCts.IsCancellationRequested && !ctx.Token.IsCancellationRequested)
-                    _Logging.Warn(_Header + "closing dead link" + (harborId != null ? " of harbor " + harborId : "") + " from " + session.RemoteIp + ":" + session.RemotePort);
+                    _Logging.Warn(_Header + (harborId != null ? "closing dead link of harbor " + harborId : "closing a link that sent no handshake") + " from " + session.RemoteIp + ":" + session.RemotePort);
             }
             catch (Exception e)
             {
@@ -161,6 +174,36 @@ namespace Armada.Server
             return session.SendTextAsync(HarborProtocol.Serialize(message));
         }
 
+        // The reason goes to a Harbor as the answer to its handshake, and to anything else as the reason the socket closes.
+        private static async Task RefuseAsync(WebSocketSession session, string? correlationId, string reason)
+        {
+            await SendAsync(session, new HarborHandshakeAck { CorrelationId = correlationId, ProtocolVersion = HarborProtocol.Version, Accepted = false, Reason = reason }).ConfigureAwait(false);
+            using CancellationTokenSource closing = new CancellationTokenSource(CloseTimeoutMs);
+            try
+            {
+                // A close reason holds at most 123 bytes; the message above has all of it.
+                await session.CloseAsync(WebSocketCloseStatus.PolicyViolation, "Refused: see the handshake answer.", closing.Token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is OperationCanceledException || ex is WebSocketException || ex is InvalidOperationException || ex is ObjectDisposedException)
+            {
+                // The peer did not answer the close, or is gone.
+            }
+        }
+
+        private static bool HasCredential(HttpContextBase ctx)
+        {
+            return !String.IsNullOrWhiteSpace(ctx.Request.Headers.Get("x-access-key")) || !String.IsNullOrWhiteSpace(ctx.Request.Headers.Get("Authorization"));
+        }
+
+        private string? RefuseWithoutCredential(string? remoteIp)
+        {
+            const string how = " Create one with: armada token create --kind harbor --harbor <harbor id>, and enter it as the access key in the Harbor's settings.";
+            if (_Settings.RequireAuth) return "Authentication is required on this Admiral: present a Harbor credential as x-access-key." + how;
+            bool remoteIsLoopback = System.Net.IPAddress.TryParse(remoteIp ?? String.Empty, out System.Net.IPAddress? address) && System.Net.IPAddress.IsLoopback(address);
+            if (!_ListenerIsLoopback || !remoteIsLoopback) return "A Harbor connecting from another host must present a Harbor credential as x-access-key." + how;
+            return null;
+        }
+
         /// <summary>
         /// Authenticate the Harbor on the link upgrade. A presented credential (x-access-key, or an Authorization header)
         /// must be a Harbor credential that names the Harbor of the handshake (AG-2.6); the Harbor registers under that
@@ -176,7 +219,7 @@ namespace Armada.Server
             string? accessKey = ctx.Request.Headers.Get("x-access-key");
             string? authorization = ctx.Request.Headers.Get("Authorization");
             string? requestedTenant = ctx.Request.Headers.Get("x-tenant-guid");
-            bool presented = !String.IsNullOrWhiteSpace(accessKey) || !String.IsNullOrWhiteSpace(authorization);
+            bool presented = HasCredential(ctx);
 
             if (presented)
             {
@@ -191,14 +234,8 @@ namespace Armada.Server
                 return HarborLinkIdentity.Allow(auth.TenantId, auth.UserId);
             }
 
-            if (_Settings.RequireAuth)
-                return HarborLinkIdentity.Deny("Authentication is required on this Admiral: present a Harbor credential as x-access-key.");
-
-            bool remoteIsLoopback = System.Net.IPAddress.TryParse(remoteIp ?? String.Empty, out System.Net.IPAddress? address) && System.Net.IPAddress.IsLoopback(address);
-            if (!_ListenerIsLoopback || !remoteIsLoopback)
-                return HarborLinkIdentity.Deny("A Harbor connecting from another host must present a Harbor credential as x-access-key.");
-
-            return HarborLinkIdentity.Allow(requestedTenant, null);
+            string? refused = RefuseWithoutCredential(remoteIp);
+            return refused != null ? HarborLinkIdentity.Deny(refused) : HarborLinkIdentity.Allow(requestedTenant, null);
         }
 
         #endregion
