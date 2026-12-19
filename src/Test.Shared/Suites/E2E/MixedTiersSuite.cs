@@ -75,6 +75,7 @@ namespace Test.Shared.Suites.E2E
             AssertEqual(economy.Id, small.CaptainId, "the cheaper captain is free, so it is used");
             AssertEqual(premium.Id, large.CaptainId);
             AssertEqual(SliceFitResultEnum.Fits, slices[1].FitResult);
+            AssertTrue((await AttributionCheck.AssertAsync(fx.Server.Database).ConfigureAwait(false)).Contains("plan_slices"), "every row says whose work it is (AG-9.1)");
         }
 
         private static async Task<Captain> CaptainAsync(E2EServerFixture fx, ArmadaClient admin, string name, CaptainTierEnum tier)

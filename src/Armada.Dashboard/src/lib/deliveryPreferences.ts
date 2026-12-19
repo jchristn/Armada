@@ -74,6 +74,7 @@ export const NOTIFICATION_EVENT_TEXT: Record<string, string> = {
   'wake.attention': 'A standing order found something that needs a person',
   'report.unhealthy': 'An employee reported that something is unhealthy',
   'brief.filed': 'An executive wrote a brief',
+  'insights.digest': 'The numbers of the week, every Monday',
   'hire.applied': 'An employee was hired',
   'retune.applied': 'An employee was changed',
   'trial.rolled_back': 'A change did worse and was taken back',

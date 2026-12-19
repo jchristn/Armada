@@ -186,6 +186,9 @@ namespace Armada.Helm
             HelpRow("budget set <scope> [id]", "Limit what work uses (--tokens, --cost or --allowance; --period; --action)");
             HelpRow("budget list", "The budgets you set and how much is used");
             HelpRow("budget clear <id>", "Remove a budget");
+            HelpRow("insights <view>", "How the organization does: attention, people, capacity and more (--range, --table, --csv)");
+            HelpRow("insights status", "How fresh the numbers are (also: rollup, time-zone)");
+            HelpRow("usage --by <what>", "Tokens and API-equivalent cost by employee, subtree, executive, lineage or login");
             HelpRow("lineage list", "What each piece of work caused");
             HelpRow("lineage show <id>", "Its missions and the freeze that holds it");
             HelpRow("lineage retro <id>", "What it took, from start to close");
@@ -591,7 +594,8 @@ namespace Armada.Helm
                     .WithDescription("List an employee's revisions, or read one")
                     .WithExample("employee", "revisions", "Worker")
                     .WithExample("employee", "revisions", "Worker", "--number", "3")
-                    .WithExample("employee", "revisions", "Worker", "--number", "3", "--diff");
+                    .WithExample("employee", "revisions", "Worker", "--number", "3", "--diff")
+                    .WithExample("employee", "revisions", "Worker", "--effect");
                 employee.AddCommand<EmployeeHireCommand>("hire")
                     .WithDescription("Hire an employee from a template or a definition; --dry-run prints the preview")
                     .WithExample("employee", "hire", "\"Data Analyst\"", "--template", "data-analyst", "--manager", "emp_...", "--dry-run");
@@ -913,6 +917,54 @@ namespace Armada.Helm
                 lineage.AddCommand<LineageRetroCommand>("retro")
                     .WithDescription("Show what a lineage took, from start to close");
             });
+            config.AddBranch("insights", insights =>
+            {
+                insights.SetDescription("How the organization does, with the interval of every rate");
+                insights.AddCommand<InsightsViewCommand>("attention")
+                    .WithDescription("What the work took from people")
+                    .WithExample("insights", "attention", "--range", "30d");
+                insights.AddCommand<InsightsViewCommand>("organization")
+                    .WithDescription("How the organizations do")
+                    .WithExample("insights", "organization", "--range", "30d");
+                insights.AddCommand<InsightsViewCommand>("people")
+                    .WithDescription("A scorecard per employee")
+                    .WithExample("insights", "people", "--range", "30d");
+                insights.AddCommand<InsightsViewCommand>("feedback")
+                    .WithDescription("Findings and what became of them")
+                    .WithExample("insights", "feedback", "--range", "30d");
+                insights.AddCommand<InsightsViewCommand>("escalations")
+                    .WithDescription("Questions that went up")
+                    .WithExample("insights", "escalations", "--range", "30d");
+                insights.AddCommand<InsightsViewCommand>("guards")
+                    .WithDescription("Guards that stopped work")
+                    .WithExample("insights", "guards", "--range", "30d");
+                insights.AddCommand<InsightsViewCommand>("wakes")
+                    .WithDescription("Wakes of standing orders")
+                    .WithExample("insights", "wakes", "--range", "30d");
+                insights.AddCommand<InsightsViewCommand>("a2a")
+                    .WithDescription("Tasks to and from other teams")
+                    .WithExample("insights", "a2a", "--range", "30d");
+                insights.AddCommand<InsightsViewCommand>("publishing")
+                    .WithDescription("Releases and what followed")
+                    .WithExample("insights", "publishing", "--range", "30d");
+                insights.AddCommand<InsightsViewCommand>("capacity")
+                    .WithDescription("Seats, allowance and waiting")
+                    .WithExample("insights", "capacity", "--range", "30d");
+                insights.AddCommand<InsightsViewCommand>("cost")
+                    .WithDescription("Tokens and their API-equivalent cost")
+                    .WithExample("insights", "cost", "--range", "30d");
+                insights.AddCommand<InsightsStatusCommand>("status")
+                    .WithDescription("Show how fresh the numbers are, and their time zone");
+                insights.AddCommand<InsightsRollupCommand>("rollup")
+                    .WithDescription("Count a range of days again")
+                    .WithExample("insights", "rollup", "--from", "2026-12-01", "--to", "2026-12-07");
+                insights.AddCommand<InsightsTimeZoneCommand>("time-zone")
+                    .WithDescription("Set the time zone in which days are counted")
+                    .WithExample("insights", "time-zone", "America/Los_Angeles");
+            });
+            config.AddCommand<UsageCommand>("usage")
+                .WithDescription("Show tokens and their API-equivalent cost")
+                .WithExample("usage", "--by", "subtree", "--range", "30d");
             config.AddBranch("budget", budget =>
             {
                 budget.SetDescription("Limit what work uses; nothing is limited until you set one");

@@ -14,6 +14,7 @@ from ..wire import camel_names
 
 if TYPE_CHECKING:
     from ..models.definition_change import DefinitionChange
+    from ..models.insight_value import InsightValue
     from ..models.organization_refusal import OrganizationRefusal
     from ..models.retune_evidence_check import RetuneEvidenceCheck
 
@@ -27,6 +28,7 @@ _WIRE_NAMES = camel_names(
     "Changes",
     "Origin",
     "Evidence",
+    "Performance",
     "LockedFields",
     "Effect",
     "Allowed",
@@ -48,6 +50,7 @@ class RetunePreview:
         changes (list[DefinitionChange]):
         origin (EmployeeRevisionOriginEnum):
         evidence (list[RetuneEvidenceCheck]):
+        performance (list[InsightValue]):
         locked_fields (list[str]):
         effect (RetuneEffectEnum):
         allowed (bool):
@@ -64,6 +67,7 @@ class RetunePreview:
     changes: list[DefinitionChange]
     origin: EmployeeRevisionOriginEnum
     evidence: list[RetuneEvidenceCheck]
+    performance: list[InsightValue]
     locked_fields: list[str]
     effect: RetuneEffectEnum
     allowed: bool
@@ -95,6 +99,11 @@ class RetunePreview:
         for evidence_item_data in self.evidence:
             evidence_item = evidence_item_data.to_dict()
             evidence.append(evidence_item)
+
+        performance = []
+        for performance_item_data in self.performance:
+            performance_item = performance_item_data.to_dict()
+            performance.append(performance_item)
 
         locked_fields = self.locked_fields
 
@@ -133,6 +142,7 @@ class RetunePreview:
                 "Changes": changes,
                 "Origin": origin,
                 "Evidence": evidence,
+                "Performance": performance,
                 "LockedFields": locked_fields,
                 "Effect": effect,
                 "Allowed": allowed,
@@ -151,6 +161,7 @@ class RetunePreview:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.definition_change import DefinitionChange  # noqa: PLC0415
+        from ..models.insight_value import InsightValue  # noqa: PLC0415
         from ..models.organization_refusal import OrganizationRefusal  # noqa: PLC0415
         from ..models.retune_evidence_check import RetuneEvidenceCheck  # noqa: PLC0415
 
@@ -181,6 +192,13 @@ class RetunePreview:
             evidence_item = RetuneEvidenceCheck.from_dict(evidence_item_data)
 
             evidence.append(evidence_item)
+
+        performance = []
+        _performance = d.pop("Performance")
+        for performance_item_data in _performance:
+            performance_item = InsightValue.from_dict(performance_item_data)
+
+            performance.append(performance_item)
 
         locked_fields = cast(list[str], d.pop("LockedFields"))
 
@@ -224,6 +242,7 @@ class RetunePreview:
             changes=changes,
             origin=origin,
             evidence=evidence,
+            performance=performance,
             locked_fields=locked_fields,
             effect=effect,
             allowed=allowed,

@@ -109,6 +109,7 @@ namespace Test.Shared.Suites.E2E
             await LiveServerSetup.WaitUntilAsync(async () => (session = await world.Db.RunSessions.ReadAsync(RunSessionOwnerEnum.StandingOrder, order.Id).ConfigureAwait(false)) != null, TimeoutMs).ConfigureAwait(false);
             AssertEqual(world.Captain.Id, session?.CaptainId, "the order keeps a session of its own");
             AssertTrue(world.Organization.Errors.IsEmpty, String.Join("; ", world.Organization.Errors));
+            AssertTrue((await AttributionCheck.AssertAsync(world.Db).ConfigureAwait(false)).Contains("trigger_fires"), "every row says whose work it is (AG-9.1)");
         }
 
         private static async Task AttentionAsync(World world)

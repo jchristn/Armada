@@ -44,9 +44,9 @@ namespace Test.Shared.Suites.E2E
             new NameTableRow("Revision")
             {
                 Word = "employee",
-                Routes = new List<string> { "POST /api/v1/employees/{id}/revisions/enumerate", "GET /api/v1/employees/{id}/revisions/{number}", "POST /api/v1/employees/{id}/revisions/{number}/rollback" },
+                Routes = new List<string> { "POST /api/v1/employees/{id}/revisions/enumerate", "GET /api/v1/employees/{id}/revisions/{number}", "GET /api/v1/employees/{id}/revisions/{number}/effect", "POST /api/v1/employees/{id}/revisions/{number}/rollback" },
                 Tools = new List<string> { "rollback_employee" },
-                SocketCommands = new List<string> { "get_employee_revision" },
+                SocketCommands = new List<string> { "get_employee_revision", "get_employee_revision_effect" },
                 EntityTypes = new List<string> { "employee_revisions" },
                 Commands = new List<string> { "employee revisions", "employee rollback" },
                 Client = "EmployeesClient",
@@ -132,14 +132,52 @@ namespace Test.Shared.Suites.E2E
             new NameTableRow("Lineage")
             {
                 Word = "lineage",
-                Routes = new List<string> { "POST /api/v1/lineages/enumerate", "GET /api/v1/lineages/{id}", "GET /api/v1/lineages/{id}/retrospective", "POST /api/v1/lineages/{id}/close" },
-                Tools = new List<string> { "get_lineage" },
-                SocketCommands = new List<string> { "close_lineage", "get_lineage_retrospective" },
+                Routes = new List<string> { "POST /api/v1/lineages/enumerate", "GET /api/v1/lineages/{id}", "GET /api/v1/lineages/{id}/retrospective", "GET /api/v1/lineages/{id}/summary", "GET /api/v1/lineages/{id}/timeline", "POST /api/v1/lineages/{id}/timeline/enumerate", "POST /api/v1/lineages/{id}/close" },
+                Tools = new List<string> { "get_lineage", "get_lineage_summary" },
+                SocketCommands = new List<string> { "close_lineage", "get_lineage_retrospective", "get_lineage_summary", "list_lineage_timeline" },
                 EntityTypes = new List<string> { "lineages" },
                 Commands = new List<string> { "lineage list", "lineage show", "lineage retro" },
                 Client = "LineagesClient",
                 Events = new List<string> { "lineage.changed" },
                 IdPrefix = "lin_"
+            },
+            new NameTableRow("Insight")
+            {
+                Word = "insights",
+                Routes = new List<string>
+                {
+                    "GET /api/v1/insights/attention",
+                    "GET /api/v1/insights/organization",
+                    "GET /api/v1/insights/people",
+                    "GET /api/v1/insights/feedback",
+                    "GET /api/v1/insights/escalations",
+                    "GET /api/v1/insights/guards",
+                    "GET /api/v1/insights/wakes",
+                    "GET /api/v1/insights/a2a",
+                    "GET /api/v1/insights/publishing",
+                    "GET /api/v1/insights/capacity",
+                    "GET /api/v1/insights/cost",
+                    "GET /api/v1/insights/definitions", "GET /api/v1/insights/status", "GET /api/v1/insights/{view}/export", "POST /api/v1/insights/rollup", "PUT /api/v1/insights/time-zone"
+                },
+                Tools = new List<string> { "get_insights", "get_attention_summary", "get_team_performance", "compare_revisions" },
+                SocketCommands = new List<string>
+                {
+                    "get_insights_attention",
+                    "get_insights_organization",
+                    "get_insights_people",
+                    "get_insights_feedback",
+                    "get_insights_escalations",
+                    "get_insights_guards",
+                    "get_insights_wakes",
+                    "get_insights_a2a",
+                    "get_insights_publishing",
+                    "get_insights_capacity",
+                    "get_insights_cost",
+                    "get_insights_definitions", "get_insights_status", "roll_up_insights", "set_insights_time_zone"
+                },
+                Commands = new List<string> { "insights attention", "insights organization", "insights people", "insights feedback", "insights escalations", "insights guards", "insights wakes", "insights a2a", "insights publishing", "insights capacity", "insights cost", "insights status", "insights rollup", "insights time-zone", "usage" },
+                Client = "InsightsClient",
+                IdPrefix = "rlp_"
             },
             new NameTableRow("Task")
             {
@@ -792,8 +830,9 @@ namespace Test.Shared.Suites.E2E
             {
                 missing.AddRange(row.Routes.Where(r => !live.Rest.Any(l => l.Method + " " + l.Route == r)).Select(r => row.Concept + ": route " + r));
                 missing.AddRange(row.Tools.Where(t => !live.Mcp.Any(l => l.Name == t)).Select(t => row.Concept + ": tool " + t));
+                // The tools of Insights answer an agent in few words; a person reads the view itself with get_insights_<view>.
                 // A tool for the runs of employees has no command: a socket is a person's. An upload goes over HTTP only, and a person asks with probe_registry.
-                missing.AddRange(row.Tools.Where(t => t != "put_artifact" && t != "check_published" && McpToolAuthorizationRegistry.GetOrDefault(t).Audience != ToolAudienceEnum.RunsOnly).Concat(row.SocketCommands).Where(t => !live.WebSocket.Commands.Contains(t)).Select(t => row.Concept + ": WebSocket command " + t));
+                missing.AddRange(row.Tools.Where(t => t != "put_artifact" && t != "check_published" && row.Client != "InsightsClient" && McpToolAuthorizationRegistry.GetOrDefault(t).Audience != ToolAudienceEnum.RunsOnly).Concat(row.SocketCommands).Where(t => !live.WebSocket.Commands.Contains(t)).Select(t => row.Concept + ": WebSocket command " + t));
                 missing.AddRange(row.EntityTypes.Where(t => Regex.Matches(entityTypes, @"(?<![a-z_])" + t + @"(?![a-z_])").Count != 1).Select(t => row.Concept + ": enumerate names " + t + " exactly once"));
                 missing.AddRange(row.Commands.Where(c => !live.Cli.Any(l => l.Command == c)).Select(c => row.Concept + ": command armada " + c));
                 missing.AddRange(row.Events.Where(e => !live.WebSocket.Events.Any(l => l.Type == e)).Select(e => row.Concept + ": event " + e));
@@ -811,7 +850,7 @@ namespace Test.Shared.Suites.E2E
                 List<NameTableRow> rows = _Rows.Where(r => r.Word == word).ToList();
                 extra.AddRange(live.Rest.Select(r => r.Method + " " + r.Route).Where(r => r.Contains(word, StringComparison.Ordinal) && !_Rows.Any(x => x.Routes.Contains(r))));
                 extra.AddRange(live.Mcp.Select(t => t.Name).Where(t => t.Contains(word, StringComparison.Ordinal) && !rows.Any(x => x.Tools.Contains(t))));
-                extra.AddRange(live.WebSocket.Commands.Where(c => c.Contains(word, StringComparison.Ordinal) && !rows.Any(x => x.Tools.Contains(c) || x.SocketCommands.Contains(c))).Select(c => "WebSocket " + c));
+                extra.AddRange(live.WebSocket.Commands.Where(c => c.Contains(word, StringComparison.Ordinal) && !_Rows.Any(x => x.Tools.Contains(c) || x.SocketCommands.Contains(c))).Select(c => "WebSocket " + c));
                 extra.AddRange(live.WebSocket.Events.Select(e => e.Type).Where(e => e.Contains(word, StringComparison.Ordinal) && !rows.Any(x => x.Events.Contains(e))));
             }
 

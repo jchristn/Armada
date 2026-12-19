@@ -4,6 +4,7 @@ namespace Armada.Client
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Client.Http;
+    using Armada.Client.Models;
     using Armada.Core.Client;
     using Armada.Core.Models;
 
@@ -69,6 +70,35 @@ namespace Armada.Client
         public Task<LineageRetrospective?> GetRetrospectiveAsync(string id, CancellationToken token = default)
         {
             return _Transport.GetAsync<LineageRetrospective>(Item(id) + "/retrospective", null, token);
+        }
+
+        /// <summary>
+        /// GET /api/v1/lineages/{id}/summary: one lineage in numbers, stored when it closed or counted now while it is open.
+        /// </summary>
+        /// <param name="id">Lineage id (lin_ prefix).</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The summary.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="id"/> is null.</exception>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("getLineageSummary")]
+        public Task<LineageSummary?> GetSummaryAsync(string id, CancellationToken token = default)
+        {
+            return _Transport.GetAsync<LineageSummary>(Item(id) + "/summary", null, token);
+        }
+
+        /// <summary>
+        /// GET /api/v1/lineages/{id}/timeline: one page of what happened in a lineage, oldest first.
+        /// </summary>
+        /// <param name="id">Lineage id (lin_ prefix).</param>
+        /// <param name="query">Paging, or null for the first 100.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The page.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="id"/> is null.</exception>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("enumerateLineageTimeline")]
+        public Task<EnumerationResult<LineageTimelineEntry>?> EnumerateTimelineAsync(string id, ArmadaPageQuery? query = null, CancellationToken token = default)
+        {
+            return _Transport.GetAsync<EnumerationResult<LineageTimelineEntry>>(Item(id) + "/timeline" + ArmadaQueryString.FromPage(query), null, token);
         }
 
         /// <summary>

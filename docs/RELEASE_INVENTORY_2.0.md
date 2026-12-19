@@ -81,7 +81,7 @@ change the table, not the page. With `--check` the script fails when a file has 
 | Routing, pipelines, recovery and captains | `docs/CAPTAINS.md`, `docs/CAPTAIN_ROUTING.md`, `docs/MODEL_HETEROGENEITY.md`, `docs/OPEN_MODELS.md` and 2 more | AG-2.1, AG-6.30, AG-7.30 |
 | Releases and delivery | `docs/DELIVERY_OPERATIONS.md`, `docs/RELEASING.md` | AG-8.35 |
 | Harbor, its protocol and runtime logins | `docs/HARBOR.md`, `docs/HARBOR_PROTOCOL.md`, `docs/RUNTIME_LOGINS.md` | AG-1.32, AG-8.35 |
-| Operations, telemetry, usage and security review | `docs/ALERTS.md`, `docs/OPERATIONS.md`, `docs/SECURITY_REVIEW.md`, `docs/TELEMETRY.md` and 1 more | AG-9.25, AG-11.1 |
+| Operations, telemetry, usage and security review | `docs/ALERTS.md`, `docs/INSIGHTS.md`, `docs/OPERATIONS.md`, `docs/SECURITY_REVIEW.md` and 2 more | AG-9.25, AG-11.1 |
 | Navigation and localization | `docs/DASHBOARD_NAVIGATION.md`, `docs/LOCALIZATION.md` | AG-1.29, AG-2.29 |
 | How text from outside is marked | `docs/CONTAINMENT.md`, `docs/UNTRUSTED_CONTENT.md` | AG-2.28 |
 | Demo Admiral | `docs/DEMO_ADMIRAL.md` | AG-14.3 |

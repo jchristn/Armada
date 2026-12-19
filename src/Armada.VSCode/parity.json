@@ -2817,6 +2817,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateLineageTimeline",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Lineages and freezes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateLineages",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -3206,6 +3214,22 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Missions"
+    },
+    {
+      "kind": "api",
+      "key": "exportInsights",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "exportInsightsJson",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Insights (2.0.0)"
     },
     {
       "kind": "api",
@@ -3609,6 +3633,14 @@
     },
     {
       "kind": "api",
+      "key": "getEmployeeRevisionEffect",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getEmployeeSkills",
       "status": "not-applicable",
       "surface": "",
@@ -3825,6 +3857,118 @@
     },
     {
       "kind": "api",
+      "key": "getInsights",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsA2a",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsAttention",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsCapacity",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsCost",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsDefinitions",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsEscalations",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsFeedback",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsGuards",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsOrganization",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsPeople",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsPublishing",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsStatus",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsWakes",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getInstalledRuntimes",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -3854,6 +3998,14 @@
       "surface": "",
       "milestone": "",
       "notes": "What a finished lineage took is on the phone and in the TUI; the editor shows the findings on their lines"
+    },
+    {
+      "kind": "api",
+      "key": "getLineageSummary",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Lineages and freezes (2.0.0)"
     },
     {
       "kind": "api",
@@ -6281,6 +6433,14 @@
     },
     {
       "kind": "api",
+      "key": "rollUpInsights",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "rollbackDeployment",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -6534,6 +6694,14 @@
       "surface": "view:armadaNav",
       "milestone": "V5",
       "notes": "Guards (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "setInsightsTimeZone",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Insights (2.0.0)"
     },
     {
       "kind": "api",

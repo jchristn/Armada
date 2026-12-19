@@ -86,6 +86,15 @@ lesson in an employee's memory: one that was upheld goes to the employee it was 
 employee who raised it. A manager may cite a retrospective (`rtp_`) as evidence when it [retunes](RETUNING.md) an employee who
 took part.
 
+## Summary and timeline
+
+`GET /api/v1/lineages/{id}/summary` is one lineage in numbers: its outcome, missions, turns, changes landed, findings, guard trips,
+acts of people, tokens and API-equivalent cost. It is stored in `lineage_summaries` when the lineage closes, and it outlives the
+missions that retention removes. While the lineage is open it is counted now. A summary of a root covers everything under it.
+
+`GET /api/v1/lineages/{id}/timeline` is what happened, oldest first and paged: turns, missions, findings, escalations, guard trips,
+acts of people and releases. [Insights](INSIGHTS.md) counts its autonomy rate from the summaries of the roots.
+
 ## Following a lineage elsewhere
 
 The lineage id is on every turn and mission record, and in the agent audit (`armada audit agents --lineage lin_abc123`).

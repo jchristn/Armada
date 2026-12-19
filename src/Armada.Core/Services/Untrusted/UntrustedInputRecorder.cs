@@ -8,6 +8,7 @@ namespace Armada.Core.Services.Untrusted
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Database;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using SyslogLogging;
 
@@ -144,6 +145,7 @@ namespace Armada.Core.Services.Untrusted
             evt.CaptainId = turn.CaptainId;
             evt.EmployeeId = turn.EmployeeId;
             evt.LineageId = turn.LineageId;
+            evt.Duty = DutyEnum.General;
             await StoreAsync(database, logging, evt, where, sources, token).ConfigureAwait(false);
         }
 

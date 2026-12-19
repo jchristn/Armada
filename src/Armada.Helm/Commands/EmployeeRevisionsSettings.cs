@@ -21,5 +21,19 @@ namespace Armada.Helm.Commands
         [Description("Show what a revision (--number, or the newest) changed from the one before it")]
         [CommandOption("--diff")]
         public bool Diff { get; set; } = false;
+
+        /// <summary>
+        /// Whether to compare the work under a revision with the work under the one before it.
+        /// </summary>
+        [Description("Compare the work under a revision (--number, or the newest) with the work under the one before it")]
+        [CommandOption("--effect")]
+        public bool Effect { get; set; } = false;
+
+        /// <summary>
+        /// Revision to compare with, or null for the last one before it that did work.
+        /// </summary>
+        [Description("With --effect: compare with this revision instead")]
+        [CommandOption("--against <N>")]
+        public int? Against { get; set; }
     }
 }

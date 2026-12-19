@@ -134,7 +134,7 @@ namespace Armada.Core.Services
             foreach (TenantPurgeTableCount count in swept)
             {
                 TenantPurgeTableCount? existing = receipt.Tables.FirstOrDefault(t => String.Equals(t.Table, count.Table, StringComparison.Ordinal));
-                if (existing != null) existing.Rows += count.Rows;
+                if (existing != null) existing.Rows = Math.Max(existing.Rows, count.Rows);
                 else receipt.Tables.Add(count);
             }
             if (!receipt.Tables.Any(t => String.Equals(t.Table, "tenants", StringComparison.Ordinal)))

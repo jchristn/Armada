@@ -63,8 +63,9 @@ from armada_client.api.guards import delete_guards_by_setting, get_guards, get_g
 from armada_client.api.handoff_artifacts import get_missions_by_id_handoff_artifacts
 from armada_client.api.hiring import post_employees_hire_preview
 from armada_client.api.inbox import get_inbox_preferences, put_inbox_preferences
-from armada_client.api.messages import get_message_threads_by_id, post_messages
+from armada_client.api.insights import get_insights_attention, get_insights_definitions, get_insights_status
 from armada_client.api.lineages import get_lineages_by_id_retrospective
+from armada_client.api.messages import get_message_threads_by_id, post_messages
 from armada_client.api.missions import post_missions
 from armada_client.api.notification_endpoints import (
     delete_notification_endpoints_by_id,
@@ -744,3 +745,16 @@ def test_delivery_preferences(client: ArmadaClient) -> None:
     assert not notice.is_default
     read = get_inbox_preferences.sync(client=client)
     assert [t for t in read.tiers if t.tier == InboxTierEnum.DECISION][0].is_default
+
+
+def test_insights(client: ArmadaClient) -> None:
+    assert any(d.id == "attentionPerChange" for d in get_insights_definitions.sync(client=client))
+    report = get_insights_attention.sync(client=client)
+    headline = report.values["attentionPerChange"]
+    # A server that has landed no change has no rate: withheld or unavailable, and never zero.
+    assert headline.withheld or headline.unavailable
+    assert not isinstance(headline.value, float)
+    assert get_insights_status.sync(client=client).time_zone == "UTC"
+    with pytest.raises(ArmadaApiError) as caught:
+        get_insights_attention.sync(client=client, range_="soon")
+    assert caught.value.status == 400

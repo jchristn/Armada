@@ -8,6 +8,7 @@ namespace Armada.Helm.Commands
     using System.Threading.Tasks;
     using Spectre.Console;
     using Spectre.Console.Cli;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Helm.Infrastructure;
@@ -36,6 +37,7 @@ namespace Armada.Helm.Commands
             }
 
             string root = PathOf(employee) + "/revisions/";
+            if (settings.Effect) return await EffectAsync(root, settings).ConfigureAwait(false);
             if (settings.Diff) return await DiffAsync(employee, root, settings).ConfigureAwait(false);
             if (settings.Number.HasValue)
             {
@@ -60,6 +62,24 @@ namespace Armada.Helm.Commands
             }
 
             EmployeeRevisionRendering.WriteList(employee, page, await ReadNamesAsync(page.Objects.SelectMany(r => new[] { r.AuthorEmployeeId, r.AuthorUserId, r.DirectedByUserId })).ConfigureAwait(false));
+            return 0;
+        }
+
+        // Compares the work under a revision with the work under an earlier one.
+        private async Task<int> EffectAsync(string root, EmployeeRevisionsSettings settings)
+        {
+            int number = settings.Number ?? (await PostAsync<EnumerationResult<EmployeeRevision>>(root + "enumerate", new EnumerationQuery { MaxResults = 1 }).ConfigureAwait(false))?.Objects.FirstOrDefault()?.Number ?? 1;
+            RevisionEffect? effect = await GetAsync<RevisionEffect>(root + number.ToString(CultureInfo.InvariantCulture) + "/effect" + (settings.Against.HasValue ? "?against=" + settings.Against.Value.ToString(CultureInfo.InvariantCulture) : "")).ConfigureAwait(false);
+            if (IsJsonMode(settings))
+            {
+                WriteJson(effect);
+                return 0;
+            }
+
+            if (effect == null) return 1;
+            AnsiConsole.MarkupLine("[bold]" + Markup.Escape(effect.EmployeeName) + "[/] revision " + effect.Number + (effect.PreviousNumber.HasValue ? " against revision " + effect.PreviousNumber : ", with no earlier revision to compare with"));
+            foreach (InsightComparison measure in effect.Measures)
+                AnsiConsole.MarkupLine("  " + (measure.Verdict == InsightVerdictEnum.Better ? "[green]" : measure.Verdict == InsightVerdictEnum.Worse ? "[red]" : "[default]") + Markup.Escape(measure.Text) + "[/]");
             return 0;
         }
 

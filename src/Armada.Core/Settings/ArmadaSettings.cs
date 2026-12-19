@@ -1190,6 +1190,15 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
+        /// Insights: how often the rollups run and how long they are kept (AG-9.2).
+        /// </summary>
+        public InsightsSettings Insights
+        {
+            get => _Insights;
+            set => _Insights = value ?? new InsightsSettings();
+        }
+
+        /// <summary>
         /// Bounds of standing orders and the wake scheduler: the default minimum and maximum interval, and how many wakes of a
         /// tenant run at once.
         /// </summary>
@@ -1584,6 +1593,7 @@ namespace Armada.Core.Settings
         #region Private-Members
 
         private WakeSettings _Wakes = new WakeSettings();
+        private InsightsSettings _Insights = new InsightsSettings();
 
         private string _DataDirectory = Constants.DefaultDataDirectory;
         private ScaffoldSettings _Scaffolding = new ScaffoldSettings();

@@ -91,7 +91,7 @@ namespace Test.Shared.Infrastructure
         }
 
         // A build that a Judge under the same executive reviews, on captains of their own.
-        internal async Task<Voyage> ReviewedWorkAsync(Func<ScriptedCaptainRun, ScriptedCaptainScript> build, Func<ScriptedCaptainRun, string, ScriptedCaptainScript> review)
+        internal async Task<Voyage> ReviewedWorkAsync(Func<ScriptedCaptainRun, ScriptedCaptainScript> build, Func<ScriptedCaptainRun, string, ScriptedCaptainScript> review, Func<ScriptedCaptainScript, ScriptedCaptainScript>? before = null)
         {
             Missions = run =>
             {
@@ -113,7 +113,7 @@ namespace Test.Shared.Infrastructure
             await ReachAsync(setup).ConfigureAwait(false);
             await _Admiral.Person.Authority.GrantAsync(Executive.Id, new AuthorityGrantRequest { Kind = AuthorityKindEnum.ChoosePipeline, Scopes = Any(AuthorityScopeKindEnum.Pipeline) }).ConfigureAwait(false);
             // The executive dispatches it: a person's own work has its rounds bounded too, but leaves no guard event.
-            Executives = new ScriptedCaptainScript().Call("dispatch", new { title = "Reviewed", vesselId = setup.Vessel.Id, pipeline = pipeline.Name, missions = new[] { new { title = "Check the body", description = "Refuse an empty body." } } }).Say("Dispatched.");
+            Executives = (before == null ? new ScriptedCaptainScript() : before(new ScriptedCaptainScript())).Call("dispatch", new { title = "Reviewed", vesselId = setup.Vessel.Id, pipeline = pipeline.Name, missions = new[] { new { title = "Check the body", description = "Refuse an empty body." } } }).Say("Dispatched.");
             await BeginAsync().ConfigureAwait(false);
             Voyage? voyage = null;
             bool started = await LiveServerSetup.WaitUntilAsync(async () =>

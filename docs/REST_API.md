@@ -1224,7 +1224,7 @@ Counts and token use (2.0.0). Global admins, or a tenant admin of the tenant. Qu
 
 **Response:** `200 OK` - `TenantUsageSummary`: `Users`, `Captains`, `Harbors`, `HarborsConnected`, `Vessels`,
 `Fleets`, `Employees`, `Executives` (both without built-in and retired ones), `MissionsTotal`, `MissionsInRange`, `VoyagesTotal`, `VoyagesInRange`, `InputTokensInRange`,
-`OutputTokensInRange`, with `FromUtc` and `ToUtc`.
+`OutputTokensInRange`, `ArtifactStorageBytes`, `ScratchStorageBytes`, `WakesInRange`, `A2ATasksInRange` (tasks from peers and to remote agents), with `FromUtc` and `ToUtc`.
 
 ---
 
@@ -9852,6 +9852,9 @@ fields; a value that a client sends is ignored.
 |---|---|---|
 | POST | `/api/v1/lineages/enumerate` | One page. `LineageEnumerateRequest` |
 | GET | `/api/v1/lineages/{id}` | A `LineageDetail`: the lineage, totals of its root, its missions, the lineages it caused, the freeze that holds it and its guard events |
+| GET | `/api/v1/lineages/{id}/summary` | The lineage in numbers ([Insights](#insights)) |
+| GET | `/api/v1/lineages/{id}/timeline` | What happened in it, oldest first, one page |
+| POST | `/api/v1/lineages/{id}/timeline/enumerate` | The same, with paging in the body |
 | GET | `/api/v1/lineages/{id}/retrospective` | What it took (`LineageRetrospective`). Stored when it closes; while it is open it is counted now, with `Final` false |
 | POST | `/api/v1/lineages/{id}/close` | Close it. `409` while work in it is left |
 
@@ -9861,6 +9864,38 @@ or `Closed`.
 
 **Enumerate filters:** `Status` (the state), `RootKind` (`Person`, `Objective`, `Schedule`, `Trigger`, `Peer`),
 `RootReference`, `RootEmployeeId`, `RootLineageId`, `CausedByLineageId`, the dates and the order.
+
+---
+
+### Insights
+
+How the organization does (2.0.0). What the values mean, how to read an interval and who sees what is in
+[INSIGHTS.md](INSIGHTS.md).
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | `/api/v1/insights/{view}` | An `InsightsReport`. `{view}` is `attention`, `organization`, `people`, `feedback`, `escalations`, `guards`, `wakes`, `a2a`, `publishing`, `capacity`, `cost` |
+| GET | `/api/v1/insights/{view}/export` | The same as a file. `format` is `csv` (default) or `json` |
+| GET | `/api/v1/insights/definitions` | Every value: name, definition, numerator, denominator, kind, unit and filters |
+| GET | `/api/v1/insights/status` | `InsightsRollupStatus`: the time zone, and how far each rollup table is behind |
+| POST | `/api/v1/insights/rollup` | Count `From` to `To` again. Tenant administrators |
+| PUT | `/api/v1/insights/time-zone` | Set `TimeZone`, an IANA name. Tenant administrators |
+| GET | `/api/v1/employees/{id}/revisions/{number}/effect` | A `RevisionEffect`: the work under a revision against the work under the last one before it, or under `against` |
+| GET | `/api/v1/lineages/{id}/summary` | A `LineageSummary` |
+| GET | `/api/v1/lineages/{id}/timeline` | One page of `LineageTimelineEntry`, oldest first |
+| POST | `/api/v1/lineages/{id}/timeline/enumerate` | The same, with paging in the body |
+
+**Query of a view:** `range` (`7d`, `12w`; default `7d`) or `from` and `to` (`yyyy-MM-dd`, both included, in the tenant's time zone),
+`bucket` (`day`, `week`, `month`), `executiveId` (`direct` is the work with no executive), `subtreeId`, `employeeId`, `duty`,
+`captainId`, `loginId`, `vesselId`, `table` (only this table), `limit` (rows per table, at most 500) and `viewerTimeZone` (for the
+hours of the heatmap).
+
+A report has `Values` (the headline by definition id), `Comparisons` with the range of the same length before, `Tables` and
+`Notes`. Each `InsightValue` has `Value`, `Numerator`, `Denominator`, `Lower`, `Upper`, `P90`, `Unit`, `Withheld`, `Estimated`,
+`Unavailable`, `UnavailableReason` and `Text`. With `Withheld` or `Unavailable` there is no `Value`: show `Text`, and draw nothing.
+A table's `Dropped` says how many rows `limit` left out.
+
+A range that is not valid is `400`. A filter that names something outside the caller's scope is `404`.
 
 ---
 

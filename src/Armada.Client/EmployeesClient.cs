@@ -183,6 +183,23 @@ namespace Armada.Client
         }
 
         /// <summary>
+        /// GET /api/v1/employees/{id}/revisions/{number}/effect: the employee's work under a revision against its work under the
+        /// one before, or under another one. A difference is named only when the two intervals do not overlap.
+        /// </summary>
+        /// <param name="id">Employee id (emp_ prefix).</param>
+        /// <param name="number">Revision number.</param>
+        /// <param name="against">Revision to compare with, or null for the last one before it that did work.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The comparison.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="id"/> is null.</exception>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("getEmployeeRevisionEffect")]
+        public Task<RevisionEffect?> GetRevisionEffectAsync(string id, int number, int? against = null, CancellationToken token = default)
+        {
+            return _Transport.GetAsync<RevisionEffect>($"{Revision(id, number)}/effect" + (against.HasValue ? "?against=" + against.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : String.Empty), null, token);
+        }
+
+        /// <summary>
         /// POST /api/v1/employees/{id}/revisions/{number}/rollback: make the definition of an earlier revision the active one
         /// again, as a new revision.
         /// </summary>

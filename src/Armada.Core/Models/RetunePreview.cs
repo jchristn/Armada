@@ -44,6 +44,12 @@ namespace Armada.Core.Models
         public List<RetuneEvidenceCheck> Evidence { get; set; } = new List<RetuneEvidenceCheck>();
 
         /// <summary>
+        /// How the employee did in the last thirty days, as Insights counts it: first-pass rate, rework, findings upheld, wake
+        /// yield and attention caused. A value says itself when it rests on too little. Empty when the caller may not read it.
+        /// </summary>
+        public List<InsightValue> Performance { get; set; } = new List<InsightValue>();
+
+        /// <summary>
         /// Fields the change touches that a person locked.
         /// </summary>
         [CollectionBound(64, Reason = "One per field of a definition")]

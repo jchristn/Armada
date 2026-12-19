@@ -37,6 +37,7 @@ STATUSES = ["implemented", "planned", "not-applicable", "extension"]
 TAB_PAGE_WORKSTREAMS = {"CliPermissions": "W4.4"}
 
 AREA_WORKSTREAMS = {
+    "Insights (2.0.0)": "AG-9.16",
     "Agent tasks (2.0.0)": "AG-3.25",
     "Employee memory (2.0.0)": "AG-5.25",
     "Consults and messages": "AG-7.26",

@@ -65,6 +65,7 @@ namespace Test.Shared.Suites.E2E
             AssertFalse(JsonHelper.Serialize(publish).Contains(ReleaseRig.Canary, StringComparison.Ordinal), "the key is in no record");
             foreach (Mission other in (await rig.Server.Server!.Database.Missions.EnumerateAsync().ConfigureAwait(false)).Where(m => m.Id != publish.Id))
                 AssertFalse(JsonHelper.Serialize(other).Contains(ReleaseRig.Canary, StringComparison.Ordinal), "nor in another mission");
+            AssertTrue((await AttributionCheck.AssertAsync(rig.Server.Server!.Database).ConfigureAwait(false)).Contains("secret_uses"), "every row says whose work it is (AG-9.1)");
         }
 
         private static async Task TamperedAsync(ReleaseRig rig)

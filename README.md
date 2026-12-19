@@ -1360,7 +1360,7 @@ ID prefixes include `flt_` (fleet), `vsl_` (vessel), `cpt_` (captain), `msn_` (m
 | Topic | Read |
 |-------|------|
 | First steps | [GETTING_STARTED.md](GETTING_STARTED.md), [FAST_TRACK_SETUP.md](FAST_TRACK_SETUP.md) |
-| Executives, authority and approvals | [docs/EXECUTIVES.md](docs/EXECUTIVES.md), [docs/AUTHORITY.md](docs/AUTHORITY.md), [docs/FREEZES.md](docs/FREEZES.md), [docs/GUARDS.md](docs/GUARDS.md), [docs/LINEAGE.md](docs/LINEAGE.md), [docs/BUDGETS.md](docs/BUDGETS.md) |
+| Executives, authority and approvals | [docs/EXECUTIVES.md](docs/EXECUTIVES.md), [docs/AUTHORITY.md](docs/AUTHORITY.md), [docs/FREEZES.md](docs/FREEZES.md), [docs/GUARDS.md](docs/GUARDS.md), [docs/LINEAGE.md](docs/LINEAGE.md), [docs/BUDGETS.md](docs/BUDGETS.md), [docs/INSIGHTS.md](docs/INSIGHTS.md) |
 | Findings, disputes and messages | [docs/FEEDBACK.md](docs/FEEDBACK.md), [docs/ESCALATIONS.md](docs/ESCALATIONS.md), [docs/CONSULTS_AND_MESSAGES.md](docs/CONSULTS_AND_MESSAGES.md) |
 | Open models in mixed pipelines | [docs/OPEN_MODELS.md](docs/OPEN_MODELS.md), [docs/MODEL_GUIDANCE.md](docs/MODEL_GUIDANCE.md), [docs/MODEL_HETEROGENEITY.md](docs/MODEL_HETEROGENEITY.md) |
 | Runtimes and captains | [docs/CAPTAINS.md](docs/CAPTAINS.md), [docs/CAPTAIN_ROUTING.md](docs/CAPTAIN_ROUTING.md), [docs/SCHEDULING.md](docs/SCHEDULING.md) |

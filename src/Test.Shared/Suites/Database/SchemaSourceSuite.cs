@@ -151,6 +151,12 @@ namespace Test.Shared.Suites.Database
             HostToolchainsSchema.Definition,
             OutwardAuthoritySchema.Definition,
             ReleaseHostSchema.Definition,
+            EmployeeDailyRollupsSchema.Definition,
+            OrgDailyRollupsSchema.Definition,
+            LineageSummariesSchema.Definition,
+            TenantTimeZoneSchema.Definition,
+            InsightsIndexesSchema.Definition,
+            AttributionBackfillSchema.Definition,
             TraceAndOrgAlertsSchema.Definition
         };
 

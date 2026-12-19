@@ -522,6 +522,27 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/employees/{id}/inbox/enumerate", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/reports/enumerate", "Report", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/reports/{id}", "Report", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            // Insights (AG-9.4): the service holds each caller to its scope.
+            Add("GET", "/api/v1/insights/attention", "Insight", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/insights/organization", "Insight", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/insights/people", "Insight", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/insights/feedback", "Insight", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/insights/escalations", "Insight", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/insights/guards", "Insight", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/insights/wakes", "Insight", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/insights/a2a", "Insight", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/insights/publishing", "Insight", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/insights/capacity", "Insight", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/insights/cost", "Insight", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/insights/definitions", "Insight", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/insights/status", "Insight", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/insights/{view}/export", "Insight", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/insights/rollup", "Insight", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
+            Add("PUT", "/api/v1/insights/time-zone", "Insight", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
+            Add("GET", "/api/v1/employees/{id}/revisions/{number}/effect", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/lineages/{id}/summary", "Lineage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/lineages/{id}/timeline", "Lineage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/lineages/{id}/timeline/enumerate", "Lineage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/notification-endpoints/events", "NotificationEndpoint", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/notification-endpoints", "NotificationEndpoint", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
             Add("POST", "/api/v1/notification-endpoints/enumerate", "NotificationEndpoint", ResourceOperationEnum.Read, PermissionLevel.TenantAdmin);

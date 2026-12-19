@@ -10,6 +10,7 @@ namespace Armada.Core.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Insights;
     using Armada.Core.Settings;
     using SyslogLogging;
 
@@ -34,6 +35,11 @@ namespace Armada.Core.Services
         /// Notification events (report.unhealthy, brief.filed), or null.
         /// </summary>
         public INotificationEvents? Notifications { get; set; } = null;
+
+        /// <summary>
+        /// Insights, from which a brief takes its numbers about the week, or null.
+        /// </summary>
+        public InsightsService? Insights { get; set; } = null;
 
         /// <summary>
         /// Settings, whose retention section says from what age a report is archived and left out of the lists. Null archives none.
@@ -359,6 +365,38 @@ namespace Armada.Core.Services
                         Counted = true
                     });
                 }
+            }
+
+            if (Insights != null) facts.AddRange(await WeekAsync(root, token).ConfigureAwait(false));
+            return facts;
+        }
+
+        // The week as Insights shows it to the owner. A number that is unavailable or rests on too little is left out, not sent as zero.
+        private async Task<List<ReportMetric>> WeekAsync(Employee root, CancellationToken token)
+        {
+            List<ReportMetric> facts = new List<ReportMetric>();
+            try
+            {
+                AuthContext reader = new AuthContext { IsAuthenticated = true, TenantId = root.TenantId ?? Constants.DefaultTenantId, EmployeeId = root.Id, AuthMethod = "Brief" };
+                foreach (InsightViewEnum view in new[] { InsightViewEnum.Attention, InsightViewEnum.Organization, InsightViewEnum.Capacity })
+                {
+                    InsightsReport report = await Insights!.ReadAsync(reader, view, new InsightsQuery { SubtreeId = root.Id, Table = "trend" }, token).ConfigureAwait(false);
+                    foreach (InsightDefinition definition in InsightsDigestService.BriefMeasures(view))
+                    {
+                        if (!report.Values.TryGetValue(definition.Id, out InsightValue? value) || !value.Value.HasValue) continue;
+                        bool rate = value.Unit == InsightUnitEnum.Rate;
+                        facts.Add(new ReportMetric
+                        {
+                            Name = "week_" + definition.Id, Label = definition.Name + ", last seven days" + (rate || value.Denominator.HasValue ? ": " + value.Text : ""), Value = Math.Round(rate ? value.Value.Value * 100 : value.Value.Value, 2), Unit = rate ? "%" : null,
+                            Source = "/insights?view=" + view.ToString().ToLowerInvariant() + "&range=7d&subtreeId=" + Uri.EscapeDataString(root.Id), Counted = true
+                        });
+                    }
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // A brief is filed without its week rather than not at all.
+                _Logging.Warn(_Header + "Insights for the brief of " + root.Id + " failed: " + ex.Message);
             }
 
             return facts;

@@ -495,6 +495,26 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Lineages and freezes", "get_lineage", "GET", "/lineages/{id}"));
             list.Add(Call("Lineages and freezes", "get_lineage_retrospective", "GET", "/lineages/{id}/retrospective"));
             list.Add(Call("Lineages and freezes", "close_lineage", "POST", "/lineages/{id}/close"));
+            list.Add(Call("Lineages and freezes", "get_lineage_summary", "GET", "/lineages/{id}/summary"));
+            list.Add(List("Lineages and freezes", "list_lineage_timeline", "/lineages/{id}/timeline/enumerate"));
+
+            // Insights
+            list.Add(Call("Insights", "get_insights_attention", "GET", "/insights/attention"));
+            list.Add(Call("Insights", "get_insights_organization", "GET", "/insights/organization"));
+            list.Add(Call("Insights", "get_insights_people", "GET", "/insights/people"));
+            list.Add(Call("Insights", "get_insights_feedback", "GET", "/insights/feedback"));
+            list.Add(Call("Insights", "get_insights_escalations", "GET", "/insights/escalations"));
+            list.Add(Call("Insights", "get_insights_guards", "GET", "/insights/guards"));
+            list.Add(Call("Insights", "get_insights_wakes", "GET", "/insights/wakes"));
+            list.Add(Call("Insights", "get_insights_a2a", "GET", "/insights/a2a"));
+            list.Add(Call("Insights", "get_insights_publishing", "GET", "/insights/publishing"));
+            list.Add(Call("Insights", "get_insights_capacity", "GET", "/insights/capacity"));
+            list.Add(Call("Insights", "get_insights_cost", "GET", "/insights/cost"));
+            list.Add(Call("Insights", "get_insights_definitions", "GET", "/insights/definitions"));
+            list.Add(Call("Insights", "get_insights_status", "GET", "/insights/status"));
+            list.Add(Call("Insights", "roll_up_insights", "POST", "/insights/rollup"));
+            list.Add(Call("Insights", "set_insights_time_zone", "PUT", "/insights/time-zone"));
+            list.Add(Call("Insights", "get_employee_revision_effect", "GET", "/employees/{id}/revisions/{number}/effect"));
 
             // Consults and messages
             list.Add(Call("Consults and messages", "get_consult", "GET", "/consults/{id}"));
@@ -948,6 +968,7 @@ namespace Armada.Server.WebSocket
                 new WebSocketRouteException("GET /api/v1/blackbox/{id}/download", "Download: it returns an archive"),
                 new WebSocketRouteException("GET /api/v1/blackbox/{id}/objects/{name}", "Download: it returns the bytes of a stored object"),
                 new WebSocketRouteException("GET /api/v1/tenants/{id}/exports/{exportId}/download", "Download: it returns an archive"),
+                new WebSocketRouteException("GET /api/v1/insights/{view}/export", "Download: it returns a CSV file. The commands get_insights_attention to get_insights_cost read the same tables"),
                 new WebSocketRouteException("GET /api/v1/audit/agents/export", "Download: it returns a CSV file. The command list_agent_acts pages through the same rows"),
                 new WebSocketRouteException("POST /api/v1/triggers/{id}/webhook", "A sender's delivery: it takes no credential, and its signature over the exact body is the proof"),
                 new WebSocketRouteException("GET /api/v1/status/health", "Health probe, for a caller with no credential"),

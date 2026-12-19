@@ -18,9 +18,6 @@ namespace Test.Shared.Suites.Services
     {
         private const string SuiteId = "Services.TelemetryCoverage";
 
-        // Instruments of the rollups (AG-9.2). Their rule and panels are here; this allowance ends when the rollups arrive.
-        private static readonly HashSet<string> _Arriving = new HashSet<string>(StringComparer.Ordinal) { "armada.insights.rollup.duration", "armada.insights.rollup.lag" };
-
         // Counters a service adds to in passing, with the suite that runs that service and measures them.
         private static readonly Dictionary<string, string> _MeasuredIn = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -105,7 +102,6 @@ namespace Test.Shared.Suites.Services
             string suites = Path.Combine(DashboardSource.RepoRoot(), "src", "Test.Shared", "Suites");
             foreach (InstrumentRow row in published)
             {
-                if (_Arriving.Contains(row.Name)) continue;
                 if (_MeasuredIn.TryGetValue(row.Name, out string? suite))
                 {
                     string? file = Directory.GetFiles(suites, suite + ".cs", SearchOption.AllDirectories).FirstOrDefault();
@@ -135,7 +131,7 @@ namespace Test.Shared.Suites.Services
             }
 
             AssertEqual("", String.Join("\n", problems), "rows to write under \"" + InstrumentCatalog.Heading + "\" of docs/TELEMETRY.md. An instrument no dashboard shows needs a panel, or the row says API only");
-            AssertEqual("", String.Join(", ", documented.Select(r => r.Name).Except(published.Select(r => r.Name)).Except(_Arriving)), "rows of instruments that are gone");
+            AssertEqual("", String.Join(", ", documented.Select(r => r.Name).Except(published.Select(r => r.Name))), "rows of instruments that are gone");
             AssertFalse(documented.Any(r => r.Labels.Contains("persona")), "the persona label is gone");
             foreach (string name in new[] { "armada.a2a.tasks.active", "armada.vault.redactions.total", "armada.publish.attempts.total" }) AssertTrue(documented.Any(r => r.Name == name), name);
             return Task.CompletedTask;
