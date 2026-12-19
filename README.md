@@ -798,54 +798,87 @@ Populate mission, API, event, and Harbor activity charts with the [C# synthetic 
 
 ## Screenshots
 
-Browse the dashboard, Harbor desktop app, and terminal UI. Expand a section to view its screenshots.
+Browse the dashboard, Harbor desktop app, and terminal UI. Expand a section to view its screenshots. The organization in them is made up; `scripts/common/start-review.sh` starts the same one on your computer ([docs/REVIEW_2.0.md](docs/REVIEW_2.0.md)).
 
 <details>
 <summary>Dashboard (11 screenshots)</summary>
 
-### System status and mission history
+### The state of the system, the latest brief and what it needs from you
 
-![System status and mission history](assets/screenshot-dashboard-1.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-dashboard-1-dark.png">
+  <img src="assets/screenshot-dashboard-1.png" alt="The state of the system, the latest brief and what it needs from you">
+</picture>
 
-### A conversation with Ask Armada, and its status report
+### A conversation with an executive, from the request to the result
 
-![Ask Armada conversation and status report](assets/screenshot-dashboard-2.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-dashboard-2-dark.png">
+  <img src="assets/screenshot-dashboard-2.png" alt="A conversation with an executive, from the request to the result">
+</picture>
 
-### Fleet action configuration
+### Needs You: a hire, a release and a dispute that wait for an answer
 
-![Fleet action configuration](assets/screenshot-dashboard-3.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-dashboard-3-dark.png">
+  <img src="assets/screenshot-dashboard-3.png" alt="Needs You: a hire, a release and a dispute that wait for an answer">
+</picture>
 
-### Architect employee prompt template
+### The org chart of the VP of Product organization
 
-![Architect employee prompt template](assets/screenshot-dashboard-4.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-dashboard-4-dark.png">
+  <img src="assets/screenshot-dashboard-4.png" alt="The org chart of the VP of Product organization">
+</picture>
 
-### API request detail and redacted headers
+### A release that waits for a person to approve its version
 
-![API request detail and redacted headers](assets/screenshot-dashboard-5.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-dashboard-5-dark.png">
+  <img src="assets/screenshot-dashboard-5.png" alt="A release that waits for a person to approve its version">
+</picture>
 
-### API request activity and summary
+### Everything that one request caused, and who worked when
 
-![API request activity and summary](assets/screenshot-dashboard-6.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-dashboard-6-dark.png">
+  <img src="assets/screenshot-dashboard-6.png" alt="Everything that one request caused, and who worked when">
+</picture>
 
-### Token activity heatmap
+### A standing order and the time between its wakes
 
-![Token activity heatmap](assets/screenshot-dashboard-7.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-dashboard-7-dark.png">
+  <img src="assets/screenshot-dashboard-7.png" alt="A standing order and the time between its wakes">
+</picture>
 
-### Token usage over time and by model
+### Insights: how the organization does and what it takes from you
 
-![Token usage over time and by model](assets/screenshot-dashboard-8.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-dashboard-8-dark.png">
+  <img src="assets/screenshot-dashboard-8.png" alt="Insights: how the organization does and what it takes from you">
+</picture>
 
 ### Runtime logins: who each captain runs as and how much allowance is left
 
-![Runtime logins: who each captain runs as and how much allowance is left](assets/screenshot-dashboard-9.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-dashboard-9-dark.png">
+  <img src="assets/screenshot-dashboard-9.png" alt="Runtime logins: who each captain runs as and how much allowance is left">
+</picture>
 
 ### Captain selection: why a mission ran on a login
 
-![Captain selection: why a mission ran on a login](assets/screenshot-dashboard-10.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-dashboard-10-dark.png">
+  <img src="assets/screenshot-dashboard-10.png" alt="Captain selection: why a mission ran on a login">
+</picture>
 
-### Dispatch to the Claude Code login with the most allowance left
+### A finding that two employees do not agree on
 
-![Dispatch to the Claude Code login with the most allowance left](assets/screenshot-dashboard-11.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-dashboard-11-dark.png">
+  <img src="assets/screenshot-dashboard-11.png" alt="A finding that two employees do not agree on">
+</picture>
 
 </details>
 
@@ -873,21 +906,21 @@ Browse the dashboard, Harbor desktop app, and terminal UI. Expand a section to v
 <details>
 <summary>Terminal UI (TUI) (4 screenshots)</summary>
 
-### TUI sign-in screen
+### The same conversation in the terminal
 
-![TUI sign-in screen](assets/screenshot-tui-1.png)
+![The same conversation in the terminal](assets/screenshot-tui-1.png)
 
-### TUI server settings
+### Needs You in the terminal
 
-![TUI server settings](assets/screenshot-tui-2.png)
+![Needs You in the terminal](assets/screenshot-tui-2.png)
 
-### TUI token activity heatmap and charts
+### The org chart in the terminal
 
-![TUI token activity heatmap and charts](assets/screenshot-tui-3.png)
+![The org chart in the terminal](assets/screenshot-tui-3.png)
 
-### TUI usability engineer employee
+### Insights in the terminal
 
-![TUI usability engineer employee](assets/screenshot-tui-4.png)
+![Insights in the terminal](assets/screenshot-tui-4.png)
 
 </details>
 
@@ -1411,7 +1444,7 @@ ID prefixes include `flt_` (fleet), `vsl_` (vessel), `cpt_` (captain), `msn_` (m
 | Upgrading from 1.x | [docs/UPGRADING.md](docs/UPGRADING.md), [docs/REMOVED_IN_2.0.md](docs/REMOVED_IN_2.0.md) |
 | Operating an install | [docs/OPERATIONS.md](docs/OPERATIONS.md), [docs/DOCKER.md](docs/DOCKER.md), [docs/KUBERNETES.md](docs/KUBERNETES.md), [docs/HOSTED_PLATFORM_CONTRACT.md](docs/HOSTED_PLATFORM_CONTRACT.md), [docs/RUN_ON_STARTUP.md](docs/RUN_ON_STARTUP.md), [docs/TELEMETRY.md](docs/TELEMETRY.md), [docs/ALERTS.md](docs/ALERTS.md), [docs/PERFORMANCE.md](docs/PERFORMANCE.md) |
 | Security | [SECURITY.md](SECURITY.md), [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md) |
-| Activity and screenshot data | [TOKEN_USAGE_HEATMAP.md](archive/TOKEN_USAGE_HEATMAP.md), [docs/SYNTHETIC_ACTIVITY.md](docs/SYNTHETIC_ACTIVITY.md), [docs/DEMO_ADMIRAL.md](docs/DEMO_ADMIRAL.md) |
+| Activity and screenshot data | [TOKEN_USAGE_HEATMAP.md](archive/TOKEN_USAGE_HEATMAP.md), [docs/SYNTHETIC_ACTIVITY.md](docs/SYNTHETIC_ACTIVITY.md), [docs/DEMO_ADMIRAL.md](docs/DEMO_ADMIRAL.md), [docs/REVIEW_2.0.md](docs/REVIEW_2.0.md) |
 | Contributing and testing | [docs/TESTING.md](docs/TESTING.md), [docs/TESTING_PIPELINES.md](docs/TESTING_PIPELINES.md), [docs/CONCURRENCY_TESTING.md](docs/CONCURRENCY_TESTING.md), [docs/TUI_PERFORMANCE.md](docs/TUI_PERFORMANCE.md), [BUILDING_INSTALLERS.md](BUILDING_INSTALLERS.md), [docs/RELEASING.md](docs/RELEASING.md), [docs/RELEASE_INVENTORY_2.0.md](docs/RELEASE_INVENTORY_2.0.md) |
 
 ## Community

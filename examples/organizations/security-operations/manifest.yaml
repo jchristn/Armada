@@ -53,6 +53,7 @@ employees:
 
   - name: Advisory Analyst
     title: Advisory analyst
+    description: "Finds out whether a published problem touches the repositories."
     manager: Security Lead
     duties: [Research]
     instructions: |
@@ -65,6 +66,7 @@ employees:
 
   - name: Patch Engineer
     title: Patch engineer
+    description: "Makes the smallest change that closes a known problem."
     manager: Security Lead
     duties: [Build]
     instructions: |
@@ -76,6 +78,7 @@ employees:
 
   - name: Security Reviewer
     title: Security reviewer
+    description: "Decides whether a repair closes the problem and opens no other."
     manager: Security Lead
     duties: [Judge]
     routing:

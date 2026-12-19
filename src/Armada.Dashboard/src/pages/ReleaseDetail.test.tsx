@@ -27,6 +27,7 @@ const localeValue = {
   formatRelativeTime: (value: string | null | undefined) => value ?? '',
 };
 vi.mock('../context/LocaleContext', () => ({ useLocale: () => localeValue }));
+vi.mock('../lib/useLiveRefresh', () => ({ useLiveRefresh: () => undefined }));
 vi.mock('../components/releases/ReleasePipeline', () => ({ default: () => null }));
 vi.mock('../components/releases/ReleasePropagations', () => ({ default: () => null }));
 vi.mock('../components/releases/ReleaseRecord', () => ({ default: () => null }));

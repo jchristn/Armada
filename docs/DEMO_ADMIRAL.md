@@ -6,7 +6,17 @@ schema matches a real install. Nothing in it is real: repositories point at `htt
 not exist), the open model endpoint is `https://models.example.test/v1`, and the users are `admin@armada` and
 `reviewer@example.com`.
 
+To try every feature of 2.0 on your own computer, use `scripts/common/start-review.sh` instead: the same content with
+stand-in agents that answer ([REVIEW_2.0.md](REVIEW_2.0.md)). This page is about the demo for the app stores.
+
 ## What it seeds
+
+- The organization of [examples/organizations/vp-of-product](../examples/organizations/vp-of-product) with six weeks of
+  history: the VP of Product with its conversations, proposals, briefs and standing orders; 16 employees with revisions, a
+  trial and a track record; triggers and wakes; a request with findings, a dispute and a question that went up; a freeze; a
+  release that waits for approval and a finished one; a package feed; artifacts, notes, Vault secrets and their uses; a peer
+  and a remote employee; a budget; and the figures of Insights. Four more vessels are `storefront`,
+  `checkout-api`, `help-center` and `design-kit`; with captains they are real git repositories in the data directory.
 
 - Fleets **Platform** and **Apps**, five vessels with repository health.
 - Captains on open and frontier models: two Qwen3.8 Workers on an OpenAI-compatible endpoint (Economy tier), GPT-6.1
@@ -58,6 +68,10 @@ ARMADA_DATA_DIR=/tmp/armada-demo dotnet run --project src/Armada.Server -f net10
 The seeder refuses a directory that already has a database. It prints `MISSION_ID`, `VOYAGE_ID`, `PROFILE_ID` and
 `LOGIN_ID` and writes them to `demo-ids.json` in the data directory. Sign in with `reviewer@example.com` (tenant `default`) or
 `admin@armada`. The iOS simulator reaches the Mac's `127.0.0.1`; the Android emulator uses `10.0.2.2`.
+
+`--captains` says who works. `none` (the default) is the store demo: nothing starts and standing orders are paused.
+`scripted` lets stand-in programs play every role without spending tokens. `real` uses the agent CLIs of this computer and
+spends tokens. `--owner` says who owns the seeded work: `reviewer` (the default) or `admin`.
 
 Options: `--hostname` (default `127.0.0.1`; `0.0.0.0` in a container), `--settings-data-dir` (the data path the Admiral
 sees, for example `/app/data`), `--reviewer-email`, `--tunnel-url` and `--instance-id` for remote control, with the

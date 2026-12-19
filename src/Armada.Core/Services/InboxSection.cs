@@ -5,6 +5,7 @@ namespace Armada.Core.Services
     using System.Linq;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Untrusted;
 
     /// <summary>
     /// The Inbox section of a run's prompt (AG-5.3): at most <see cref="MaxItems"/> items, urgent first and then oldest first,
@@ -20,7 +21,7 @@ namespace Armada.Core.Services
         public const int MaxItems = 50;
 
         /// <summary>
-        /// Most characters of one body in the section; read_incoming has the rest.
+        /// Most characters of one body in the section; read_incoming has the rest. A wake is never cut.
         /// </summary>
         public const int MaxBodyLength = 2000;
 
@@ -28,6 +29,8 @@ namespace Armada.Core.Services
         /// The longest notice of finished work that a turn reads: the whole report of a researcher and what to do with it.
         /// </summary>
         public const int MaxNoticeLength = 20000;
+
+        private const int _EndLength = 500;
 
         #endregion
 
@@ -59,7 +62,9 @@ namespace Armada.Core.Services
             List<string> notes = new List<string>();
             foreach (EmployeeInboxItem item in Order(held).Where(i => !String.IsNullOrWhiteSpace(i.Body)))
             {
-                string body = Trim(item.Body!, item.Kind == InboxItemKindEnum.CompletionNotice ? MaxNoticeLength : MaxBodyLength);
+                // A wake keeps its own limits, and it ends with how to report its outcome. Cut off, every long wake would go unreported.
+                bool wake = item.DedupeKey != null && item.DedupeKey.StartsWith(WakeScheduler.DedupePrefix, StringComparison.Ordinal);
+                string body = wake ? item.Body!.Trim() : Trim(item.Body!, item.Kind == InboxItemKindEnum.CompletionNotice ? MaxNoticeLength : MaxBodyLength);
                 bool plain = (item.Kind == InboxItemKindEnum.Note || item.Kind == InboxItemKindEnum.CompletionNotice || item.Kind == InboxItemKindEnum.Message) && item.Urgency == InboxUrgencyEnum.Normal;
                 if (plain) notes.Add(body);
                 else notes.Add("[" + Label(item.Kind) + (item.Urgency == InboxUrgencyEnum.Urgent ? ", urgent" : String.Empty) + ", " + item.Id + "] " + body);
@@ -98,7 +103,9 @@ namespace Armada.Core.Services
         private static string Trim(string body, int max)
         {
             string text = body.Trim();
-            return text.Length <= max ? text : text.Substring(0, max) + "... (trimmed; read_incoming has all of it)";
+            if (text.Length <= max) return text;
+            // Both ends stay: a request ends with what Armada says about it, and a long request must not push that out.
+            return UntrustedContent.KeepBoundaries(text.Substring(0, max - _EndLength)) + "\n... (trimmed; read_incoming has all of it) ...\n" + UntrustedContent.KeepBoundaries(text.Substring(text.Length - _EndLength));
         }
 
         #endregion

@@ -42,6 +42,7 @@ employees:
 
   - name: Triage Clerk
     title: Triage clerk
+    description: "Sorts requests: what it is, how much it matters and who takes it."
     manager: Support Desk
     duties: [Triage]
     instructions: |
@@ -56,6 +57,7 @@ employees:
 
   - name: Answer Finder
     title: Answer finder
+    description: "Finds the answer to a question in the documentation, with its source."
     manager: Support Desk
     duties: [Research]
     instructions: |
