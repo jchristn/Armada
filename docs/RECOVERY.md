@@ -92,6 +92,12 @@ holds no captain, so a restart, a lost Harbor or a timeout does not touch it and
 `waiting.dockKeepMinutes` (30) and then given back. The answer returns the stage to `Pending`. A cancelled mission or voyage
 ends it. See [CAPTAINS.md](CAPTAINS.md#when-nobody-answers) and [ESCALATIONS.md](ESCALATIONS.md#waiting-work).
 
+## Finished runs that Armada had not handled yet
+
+When Armada stops after a run ended, and before its checks, its review or its landing were done, it goes on with them after the
+restart. The run is not repeated. The same holds for a review that a person had decided. After three restarts in the middle of
+the same mission the mission fails with the category `Infra`, and you can restart it.
+
 ## Turns
 
 The turn of an executive is stored as `Queued`, `Running`, and then `Finished`, `Failed`, `Cancelled` or `Interrupted`. A turn is

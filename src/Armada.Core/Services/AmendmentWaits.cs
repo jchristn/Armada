@@ -96,9 +96,9 @@ namespace Armada.Core.Services
             return resumed;
         }
 
-        private async Task<bool> ResumeAsync(string missionId, string findingId, CancellationToken token)
+        private async Task<bool> ResumeAsync(string missionId, string? findingId, CancellationToken token)
         {
-            Finding? finding = await _Database.Findings.ReadAsync(findingId, token).ConfigureAwait(false);
+            Finding? finding = String.IsNullOrEmpty(findingId) ? null : await _Database.Findings.ReadAsync(findingId, token).ConfigureAwait(false);
             if (finding != null && finding.State != FindingStateEnum.Answered && finding.State != FindingStateEnum.Closed) return false;
             string note = "Your previous run ended while the plan was looked at again. Its committed work is on this branch; continue from it, and follow the task as it is written now.";
             if (finding != null)
