@@ -68,7 +68,7 @@ namespace Test.Shared.Infrastructure
         /// <returns>The vessel.</returns>
         public async Task<Vessel> VesselAsync(string name, params string[] uses)
         {
-            Vessel vessel = await Harness.CreateVesselAsync(name, null).ConfigureAwait(false);
+            Vessel vessel = await Db.Vessels.CreateAsync(new Vessel(name, "https://example.invalid/" + name + ".git") { TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId }).ConfigureAwait(false);
             Vessels[name] = vessel;
             Manifests.Project(vessel.Id, name, uses);
             return vessel;

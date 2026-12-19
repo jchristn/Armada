@@ -234,7 +234,7 @@ namespace Test.Shared.Suites.Services
             LineageContext.Apply(new LineagePosition { LineageId = propagation.Targets.Single().LineageId! }, update);
             update = await fx.Db.Missions.CreateAsync(update, ct).ConfigureAwait(false);
 
-            ReleaseService releases = new ReleaseService(fx.Db, new WorkflowProfileService(fx.Db), fx.Harness.Logging) { DependentUpdates = fx.Propagations };
+            ReleaseService releases = new ReleaseService(fx.Db, new WorkflowProfileService(fx.Db, fx.Harness.Logging), fx.Harness.Logging) { DependentUpdates = fx.Propagations };
             AuthContext run = new AuthContext { IsAuthenticated = true, TenantId = Tenant, UserId = Constants.DefaultUserId, MissionId = update.Id, AuthMethod = "Bearer" };
             ReleaseUpsertRequest shipped = new ReleaseUpsertRequest { VesselId = ant.Id, Version = "5.0.0", Status = ReleaseStatusEnum.Shipped };
             await AssertThrowsAsync<InvalidOperationException>(() => releases.CreateAsync(run, shipped, ct), "created as shipped").ConfigureAwait(false);
