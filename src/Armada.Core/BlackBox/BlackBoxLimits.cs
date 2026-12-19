@@ -246,7 +246,10 @@ namespace Armada.Core.BlackBox
         {
             if (value == null) return null;
             if (max < 0) max = 0;
-            return value.Length <= max ? value : value.Substring(0, max);
+            if (value.Length <= max) return value;
+            // Never end on the first half of a surrogate pair.
+            if (max > 0 && Char.IsHighSurrogate(value[max - 1])) max--;
+            return value.Substring(0, max);
         }
 
         /// <summary>
@@ -259,7 +262,11 @@ namespace Armada.Core.BlackBox
         {
             if (value == null) return null;
             if (max < 0) max = 0;
-            return value.Length <= max ? value : value.Substring(value.Length - max);
+            if (value.Length <= max) return value;
+            int start = value.Length - max;
+            // Never start on the second half of a surrogate pair.
+            if (start < value.Length && Char.IsLowSurrogate(value[start])) start++;
+            return value.Substring(start);
         }
     }
 }

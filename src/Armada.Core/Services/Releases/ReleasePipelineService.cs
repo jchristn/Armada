@@ -642,7 +642,9 @@ namespace Armada.Core.Services.Releases
 
         private static string? StartProblem(Vessel vessel, VesselReleaseSettings settings, List<PackageRegistry> registries)
         {
-            if (vessel.ReleasePublisher != ReleasePublisherEnum.Agent) return "Vessel " + vessel.Name + " is released by its CI workflow" + (String.IsNullOrWhiteSpace(vessel.ReleaseWorkflow) ? "" : " " + vessel.ReleaseWorkflow) + ". Set its release publisher to Agent to release it here.";
+            // A workflow publishes it: the pipeline starts the workflow it names, so it must name one.
+            if (vessel.ReleasePublisher != ReleasePublisherEnum.Agent && String.IsNullOrWhiteSpace(vessel.ReleaseWorkflow))
+                return "Vessel " + vessel.Name + " is published by a workflow (" + vessel.ReleasePublisher + ") and names none. Set ReleaseWorkflow to the file name of the workflow that publishes, such as release.yml, or set its release publisher to Agent.";
             if (registries.Any(r => r.Kind == RegistryKindEnum.GitHubReleases) && settings.TagPattern != "v{version}" && settings.TagPattern != "{version}") return "A GitHub release needs the tag pattern v{version} or {version}.";
             return null;
         }

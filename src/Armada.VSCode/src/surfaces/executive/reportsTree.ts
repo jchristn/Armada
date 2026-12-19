@@ -12,6 +12,7 @@ import { REPORT_KIND_TEXT } from '@dashboard/lib/reports';
 import { t } from '../../i18n';
 import { describeError } from '../../transport/errors';
 import { escapeMarkdown, relative, RecordTree, toneIcon, type RecordTreeText } from './recordTree';
+import { titleView } from '../nav/viewTitles';
 
 /** View id (package.json contributes.views.armada). */
 export const REPORTS_VIEW_ID = 'armadaReports';
@@ -99,7 +100,7 @@ async function resolveReport(arg: unknown, tree: ReportsTreeProvider): Promise<s
 
 /** Registers the Briefs and Reports view and its commands. `open` shows a report as a page. */
 export function registerReports(tree: ReportsTreeProvider, requireConnected: () => Promise<boolean>, open: (id: string) => Promise<void>): vscode.Disposable[] {
-  const view = vscode.window.createTreeView(REPORTS_VIEW_ID, { treeDataProvider: tree });
+  const view = titleView(REPORTS_VIEW_ID, vscode.window.createTreeView(REPORTS_VIEW_ID, { treeDataProvider: tree }));
   const updateView = (): void => {
     view.description = tree.briefsOnly ? t('briefs only') : undefined;
     void vscode.commands.executeCommand('setContext', 'armada.reports.briefsOnly', tree.briefsOnly);

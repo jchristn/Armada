@@ -191,7 +191,7 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 
 | # | Site | Trigger | Handles | Budget | Action | Events; reason |
 |---|---|---|---|---|---|---|
-| B1 | `SCH.TryRejectNoOpCompletionAsync` | completion | work stages (not read-only, not a blocked TestEngineer) | `NoOpRedispatchAttempts` vs `MaxNoOpRedispatchAttempts` | Pending on a fresh dock; then A8 (counter reset); else Failed, dependents cancelled | "Unfinished completion: ..." / "No-op completion: ..." |
+| B1 | `SCH.TryRejectNoOpCompletionAsync` + `UnlandedWorkRecovery.Decide` (rows `no_op_*`) | completion | work stages (not read-only, not a blocked TestEngineer); a review, planning or release stage gets no action | `NoOpRedispatchAttempts` vs `MaxNoOpRedispatchAttempts` | Pending on a fresh dock; then A8 (counter reset); else Failed, dependents cancelled | "Unfinished completion: ..." / "No-op completion: ..." |
 | B2 | `OutputRepairService.TryScheduleOutputRepairAsync` | completion | output contract broken | `MaxOutputRepairAttempts` | Pending | none |
 
 #### C. Host lost

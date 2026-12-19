@@ -153,7 +153,7 @@ namespace Armada.Server
             vesselContextService.LaunchRouter = _Components.LaunchRouter;
             vesselContextService.PlaceDockAsync = _Components.AgentLifecycle.Placement.ResolveDockPlacementAsync;
             new VesselRoutes(_Components.Database, _Components.VesselReadinessService, _Components.LandingPreviewService, _Server.Events.EmitEventAsync, ArmadaServer.JsonOptions, _Components.Docks, vesselContextService, _Components.Git, _Components.Settings, _Components.VesselService, _Components.ManualLandingReconciler, _Components.VesselHosts, _Components.Admiral)
-                { BlackBox = _Components.BlackBox?.Capture, BlackBoxHooks = _Components.BlackBox?.Hooks }
+                { CommitSecrets = _Components.CommitSecrets, BlackBox = _Components.BlackBox?.Capture, BlackBoxHooks = _Components.BlackBox?.Hooks }
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             // Vessel import (bulk onboarding)

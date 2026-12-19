@@ -36,6 +36,10 @@ document.documentElement.setAttribute('data-embed', 'vscode');
 
 installBridge(init.connected);
 try {
+  // The page speaks the extension's language (armada.language), not the one VS Code's window reports to the browser.
+  if (init.locale) localStorage.setItem('armada_locale', init.locale);
+} catch { /* storage can be unavailable */ }
+try {
   // The AuthProvider restores a session from storage; the host swaps this placeholder for the real credential.
   localStorage.setItem('armada_session_token', BRIDGE_TOKEN);
 } catch { /* storage can be unavailable */ }

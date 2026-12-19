@@ -93,6 +93,25 @@ describe('ChatLinksCard', () => {
     await waitFor(() => expect(api.createChatLink).toHaveBeenCalledWith(expect.objectContaining({ channelId: 'C0TEAM0001', kind: 'TeamFeed', employee: 'emp_1' })));
   });
 
+  it('lets an admin choose which kinds of Needs You can be answered in chat, and says so in the list', async () => {
+    const needsYou = { ...LINK, id: 'chl_9', channelId: 'direct', channelName: null, kind: 'NeedsYou', lineageId: null, hasOutsidePeople: false, answerKinds: ['failed'] };
+    api.enumerateChatLinks.mockResolvedValue(page([needsYou]));
+    api.updateChatLink.mockResolvedValue({ ...needsYou, answerKinds: ['failed', 'review'] });
+    show(<ChatLinksCard all />);
+    expect(await screen.findByText(/1 kind can be answered in chat/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Actions for Direct messages' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    const dialog = screen.getByRole('dialog');
+    const group = within(dialog).getByRole('group', { name: 'Answered in chat' });
+    expect(within(group).getAllByRole('checkbox')).toHaveLength(7);
+    expect(within(group).getByRole('checkbox', { name: /Missions that failed/ })).toBeChecked();
+    expect(within(group).getByText('Reviews of finished work').parentElement).toHaveTextContent('Buttons: Deny');
+    expect(within(dialog).getByText(/every approval stays in Armada/)).toBeInTheDocument();
+    await userEvent.click(within(group).getByRole('checkbox', { name: /Reviews of finished work/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(api.updateChatLink).toHaveBeenCalledWith('chl_9', expect.objectContaining({ answerKinds: ['failed', 'review'] })));
+  });
+
   it('turns a feed off with one button', async () => {
     api.enumerateChatLinks.mockResolvedValue(page([{ ...LINK, kind: 'TeamFeed', employeeId: 'emp_1', lineageId: null, hasOutsidePeople: false }]));
     api.updateChatLink.mockResolvedValue({ ...LINK, enabled: false });

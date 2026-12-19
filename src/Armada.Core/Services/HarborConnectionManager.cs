@@ -65,7 +65,7 @@ namespace Armada.Core.Services
         /// <summary>
         /// How long after a Harbor stops listing a started job (in its handshake or a heartbeat) the manager waits for the
         /// job's exit (which the Harbor may still be replaying from its outbox) before it reports the job to its listener as
-        /// failed. Minimum zero; defaults to 20 seconds.
+        /// failed. Each message of the job starts the wait again. Minimum zero; defaults to 20 seconds.
         /// </summary>
         public TimeSpan VanishedJobGrace
         {
@@ -102,6 +102,7 @@ namespace Armada.Core.Services
         private readonly ConcurrentDictionary<string, TaskCompletionSource<HarborRuntimeLoginCleanupResult>> _PendingLoginCleanup = new ConcurrentDictionary<string, TaskCompletionSource<HarborRuntimeLoginCleanupResult>>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, TaskCompletionSource<HarborRuntimeLoginReply>> _PendingRuntimeLogin = new ConcurrentDictionary<string, TaskCompletionSource<HarborRuntimeLoginReply>>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, TaskCompletionSource<HarborRegistryProbeResult>> _PendingRegistryProbe = new ConcurrentDictionary<string, TaskCompletionSource<HarborRegistryProbeResult>>(StringComparer.Ordinal);
+        private readonly ConcurrentDictionary<string, TaskCompletionSource<HarborCommitCheckResult>> _PendingCommitCheck = new ConcurrentDictionary<string, TaskCompletionSource<HarborCommitCheckResult>>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, TaskCompletionSource<HarborReleaseResult>> _PendingRelease = new ConcurrentDictionary<string, TaskCompletionSource<HarborReleaseResult>>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, string> _PendingOwners = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, IHarborJobListener> _JobListeners = new ConcurrentDictionary<string, IHarborJobListener>(StringComparer.Ordinal);
@@ -407,6 +408,11 @@ namespace Armada.Core.Services
                 }
             }
 
+            // A job that the Harbor no longer lists is still reporting: its exit comes after the output that is replayed
+            // now, so the wait for it starts again.
+            if (referencedJob != null && _VanishedSince.TryGetValue(referencedJob, out DateTime since))
+                _VanishedSince.TryUpdate(referencedJob, _Clock(), since);
+
             // Pending host operations are authorized by the requested Harbor, not by knowing a correlation ID.
             string? referencedRequest = message switch
             {
@@ -417,6 +423,7 @@ namespace Armada.Core.Services
                 HarborRuntimeLoginCleanupResult cleanupReply => cleanupReply.RequestId ?? String.Empty,
                 HarborRuntimeLoginReply loginReply => loginReply.RequestId ?? String.Empty,
                 HarborRegistryProbeResult probeReply => probeReply.RequestId ?? String.Empty,
+                HarborCommitCheckResult commitReply => commitReply.RequestId ?? String.Empty,
                 HarborReleaseResult releaseReply => releaseReply.RequestId ?? String.Empty,
                 HarborDeferredLaunchAck deferredReply => deferredReply.RequestId ?? String.Empty,
                 _ => null
@@ -740,6 +747,27 @@ namespace Armada.Core.Services
             if (!HarborCapabilityFlags.Supports(connection.Capabilities, HarborCapabilityFlags.ReleasePublish))
                 throw new InvalidOperationException("Harbor " + harborId + " cannot publish a release (capability '" + HarborCapabilityFlags.ReleasePublish + "'); update it.");
             return await SendAndWaitAsync(harborId, connection, request, request.RequestId, _PendingRelease, timeoutMs, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Have a connected Harbor look through commits for the values of secrets. Returns null when it does not answer in time.
+        /// </summary>
+        /// <param name="harborId">The Harbor.</param>
+        /// <param name="request">The commits and the secrets, by reference.</param>
+        /// <param name="timeoutMs">Timeout in milliseconds; values below 1 mean wait indefinitely.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The answer, or null on timeout.</returns>
+        /// <exception cref="ArgumentNullException">harborId or request is null.</exception>
+        /// <exception cref="InvalidOperationException">The Harbor is not connected, cannot do it, or its link closes first.</exception>
+        public async Task<HarborCommitCheckResult?> SendCommitCheckAsync(string harborId, HarborCommitCheckRequest request, int timeoutMs, CancellationToken token = default)
+        {
+            if (String.IsNullOrWhiteSpace(harborId)) throw new ArgumentNullException(nameof(harborId));
+            ArgumentNullException.ThrowIfNull(request);
+            if (!_Connections.TryGetValue(harborId, out HarborConnection? connection) || connection == null)
+                throw new InvalidOperationException("Harbor " + harborId + " is not connected.");
+            if (!HarborCapabilityFlags.Supports(connection.Capabilities, HarborCapabilityFlags.CommitCheck))
+                throw new InvalidOperationException("Harbor " + harborId + " cannot look through commits (capability '" + HarborCapabilityFlags.CommitCheck + "'); update it.");
+            return await SendAndWaitAsync(harborId, connection, request, request.RequestId, _PendingCommitCheck, timeoutMs, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -1394,14 +1422,21 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Number of jobs a linked Harbor currently reports running, or 0 when it is not linked.
+        /// Number of jobs a linked Harbor has: those it reports running and those sent to it since, or 0 when it is not
+        /// linked.
         /// </summary>
         /// <param name="harborId">Harbor identifier.</param>
         /// <returns>In-flight job count.</returns>
         public int InFlightJobs(string harborId)
         {
             if (!String.IsNullOrWhiteSpace(harborId) && _Connections.TryGetValue(harborId, out HarborConnection? connection))
-                return connection!.InFlightJobs;
+            {
+                HashSet<string> jobs = new HashSet<string>(connection!.LiveJobIds(), StringComparer.Ordinal);
+                foreach (KeyValuePair<string, string> owner in _JobOwners)
+                    if (String.Equals(owner.Value, harborId, StringComparison.Ordinal)) jobs.Add(owner.Key);
+                return jobs.Count;
+            }
+
             return 0;
         }
 
@@ -1493,6 +1528,13 @@ namespace Armada.Core.Services
             {
                 if (_PendingRelease.TryRemove(releaseResult.RequestId, out TaskCompletionSource<HarborReleaseResult>? pendingRelease))
                     pendingRelease.TrySetResult(releaseResult);
+                return;
+            }
+
+            if (message is HarborCommitCheckResult commitResult)
+            {
+                if (_PendingCommitCheck.TryRemove(commitResult.RequestId, out TaskCompletionSource<HarborCommitCheckResult>? pendingCommit))
+                    pendingCommit.TrySetResult(commitResult);
                 return;
             }
 
@@ -1857,6 +1899,7 @@ namespace Armada.Core.Services
                 if (_PendingRuntimeLogin.TryGetValue(owner.Key, out TaskCompletionSource<HarborRuntimeLoginReply>? login) && login.TrySetException(reason)) failed++;
                 if (_PendingRelease.TryGetValue(owner.Key, out TaskCompletionSource<HarborReleaseResult>? release) && release.TrySetException(reason)) failed++;
                 if (_PendingRegistryProbe.TryGetValue(owner.Key, out TaskCompletionSource<HarborRegistryProbeResult>? probe) && probe.TrySetException(reason)) failed++;
+                if (_PendingCommitCheck.TryGetValue(owner.Key, out TaskCompletionSource<HarborCommitCheckResult>? commit) && commit.TrySetException(reason)) failed++;
             }
             return failed;
         }

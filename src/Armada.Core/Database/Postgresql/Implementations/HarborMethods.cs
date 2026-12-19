@@ -144,7 +144,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             await ExecuteDeleteAsync(
                 id,
                 cmd => cmd.Parameters.AddWithValue("@id", id),
-                "DELETE FROM harbors WHERE id = @id;",
+                "id = @id",
                 token).ConfigureAwait(false);
         }
 
@@ -160,7 +160,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     cmd.Parameters.AddWithValue("@tenant_id", tenantId);
                     cmd.Parameters.AddWithValue("@id", id);
                 },
-                "DELETE FROM harbors WHERE tenant_id = @tenant_id AND id = @id;",
+                "tenant_id = @tenant_id AND id = @id",
                 token).ConfigureAwait(false);
         }
 
@@ -296,7 +296,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             return results;
         }
 
-        private async Task ExecuteDeleteAsync(string id, Action<NpgsqlCommand> parameterize, string harborSql, CancellationToken token)
+        private async Task ExecuteDeleteAsync(string id, Action<NpgsqlCommand> parameterize, string harborFilter, CancellationToken token)
         {
             using (NpgsqlConnection conn = _Driver.CreateConnection())
             {
@@ -306,15 +306,19 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     using (NpgsqlCommand capCmd = conn.CreateCommand())
                     {
                         capCmd.Transaction = tx;
-                        capCmd.CommandText = "DELETE FROM harbor_capabilities WHERE harbor_id = @id;";
-                        capCmd.Parameters.AddWithValue("@id", id);
+                        // The capabilities of the Harbor the delete matches, or orphans of a Harbor that is gone; a tenant
+                        // delete of another tenant's Harbor removes nothing.
+                        capCmd.CommandText = "DELETE FROM harbor_capabilities WHERE harbor_id = @capability_harbor_id AND (EXISTS (SELECT 1 FROM harbors WHERE "
+                            + harborFilter + ") OR NOT EXISTS (SELECT 1 FROM harbors WHERE id = @capability_harbor_id));";
+                        parameterize(capCmd);
+                        capCmd.Parameters.AddWithValue("@capability_harbor_id", id);
                         await capCmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                     }
 
                     using (NpgsqlCommand cmd = conn.CreateCommand())
                     {
                         cmd.Transaction = tx;
-                        cmd.CommandText = harborSql;
+                        cmd.CommandText = "DELETE FROM harbors WHERE " + harborFilter + ";";
                         parameterize(cmd);
                         await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                     }

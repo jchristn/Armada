@@ -28,6 +28,16 @@ namespace Armada.Server
         public DockHostResolver? DockHosts { get; set; } = null;
 
         /// <summary>
+        /// Looks in commits for the values of secrets before they are pushed or merged (AG-11.4). Without the Admiral's providers it
+        /// holds every push of work that was given a secret.
+        /// </summary>
+        public Armada.Core.Services.Secrets.CommitSecretCheck CommitSecrets
+        {
+            get => _CommitSecrets;
+            set => _CommitSecrets = value ?? throw new ArgumentNullException(nameof(CommitSecrets));
+        }
+
+        /// <summary>
         /// Landings that wait for someone who may allow them.
         /// </summary>
         /// <exception cref="ArgumentNullException">Thrown when set to null.</exception>
@@ -66,6 +76,8 @@ namespace Armada.Server
         private IPromptTemplateService? _PromptTemplateService;
         private IDockService _Docks;
         private ArmadaWebSocketHub? _WebSocketHub;
+
+        private Armada.Core.Services.Secrets.CommitSecretCheck _CommitSecrets;
 
         /// <summary>
         /// Landing semaphores by landing target (<see cref="LandingLockKey"/>), so landings into one branch of one
@@ -107,6 +119,7 @@ namespace Armada.Server
             Transitions = new MissionTransitions(database, logging);
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _HeldLandings = new HeldLandings(_Database, logging, _Settings);
+            _CommitSecrets = new Armada.Core.Services.Secrets.CommitSecretCheck(_Database, _Logging, null, null);
             _Git = git ?? throw new ArgumentNullException(nameof(git));
             _MergeQueue = mergeQueue ?? throw new ArgumentNullException(nameof(mergeQueue));
             _TemplateService = templateService ?? throw new ArgumentNullException(nameof(templateService));
@@ -432,6 +445,34 @@ namespace Armada.Server
                         landingFailureReason = "Landing verification refused publication: " + ex.Message;
                         landingStep = BlackBoxStepEnum.Verification;
                         landingException = ex;
+                    }
+                }
+
+                // The last look before anything leaves: no commit of this work may hold the value of a secret it was given.
+                // The merge queue looks itself, at what it pushes.
+                if (!synchronizationFailed && !landingModeIsNone && !landingModeIsMergeQueue && vessel != null)
+                {
+                    string? secretRefusal = null;
+                    try
+                    {
+                        Armada.Core.Services.Secrets.CommitSecretHold? hold = await _CommitSecrets.FindAsync(Armada.Core.Services.Secrets.CommitSecretWork.Of(mission), git, harborDock ? dock.HarborId : null, dock.WorktreePath!,
+                            (effectivePr ? null : mission.CommitHash) ?? await git.GetHeadCommitHashAsync(dock.WorktreePath!).ConfigureAwait(false) ?? "", vessel.DefaultBranch, new[] { syncFacts.LocalTargetTip, syncFacts.RemoteTargetTip }).ConfigureAwait(false);
+                        secretRefusal = hold?.ToMessage().Text;
+                    }
+                    catch (Exception ex)
+                    {
+                        secretRefusal = "Nothing was pushed or merged, because the commits could not be looked through for secrets: " + ex.Message;
+                        landingException = ex;
+                    }
+
+                    if (secretRefusal != null)
+                    {
+                        synchronizationFailed = true;
+                        landingAttempted = true;
+                        // Only a person can replace a key, so no rescue takes this up.
+                        landingFailureKind = MissionFailureKindEnum.Boundary;
+                        landingFailureReason = secretRefusal;
+                        landingStep = BlackBoxStepEnum.BoundaryViolation;
                     }
                 }
 

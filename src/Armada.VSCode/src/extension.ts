@@ -19,6 +19,7 @@ import { EntryViewManager } from './surfaces/blackbox/entryView';
 import { FAILURES_EXPLORER_VIEW_ID, FailuresTreeProvider } from './surfaces/blackbox/failuresTreeProvider';
 import { InsightCommands } from './surfaces/blackbox/insightCommands';
 import { ASK_VIEW_ID, AskViewProvider } from './surfaces/ask/askView';
+import { relabelViews, titleView } from './surfaces/nav/viewTitles';
 import { resourceCatalog } from './surfaces/resources/resourceCatalog';
 import { extendCatalog, resourceCatalogExtras } from './surfaces/resources/resourceCatalogExtras';
 import { ResourceSpec } from './surfaces/resources/resourceSpec';
@@ -209,8 +210,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   context.subscriptions.push(tree);
   // The Manage view: the dashboard's navigation as a table of contents; every entry opens its page in a tab.
   const badgeCount = (badge: vscode.ViewBadge | undefined): number | undefined => badge?.value || undefined;
-  const needsYouView = vscode.window.createTreeView(OPS_VIEW_IDS.needsYou, { treeDataProvider: opsTrees.needsYou });
-  const missionsView = vscode.window.createTreeView(OPS_VIEW_IDS.missions, { treeDataProvider: opsTrees.missions, showCollapseAll: true });
+  const needsYouView = titleView(OPS_VIEW_IDS.needsYou, vscode.window.createTreeView(OPS_VIEW_IDS.needsYou, { treeDataProvider: opsTrees.needsYou }));
+  const missionsView = titleView(OPS_VIEW_IDS.missions, vscode.window.createTreeView(OPS_VIEW_IDS.missions, { treeDataProvider: opsTrees.missions, showCollapseAll: true }));
   context.subscriptions.push(needsYouView, missionsView, ops.onDidChange(() => {
     // The only badge of the container: VS Code adds the badges of its views up, and the number is what waits for a person.
     needsYouView.badge = opsTrees.needsYou.badge();
@@ -226,7 +227,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
     context.subscriptions.push(vscode.commands.registerCommand(`armada.inbox.${answer}`, (arg: unknown) => answerItem(arg, answer)));
   }
   const nav = new NavTreeProvider(dashboardHubs(), () => connection.connected, { counts: { needsYou: () => badgeCount(opsTrees.needsYou.badge()) } });
-  const navView = vscode.window.createTreeView(NAV_VIEW_ID, { treeDataProvider: nav, showCollapseAll: true });
+  const navView = titleView(NAV_VIEW_ID, vscode.window.createTreeView(NAV_VIEW_ID, { treeDataProvider: nav, showCollapseAll: true }));
   let navCount = 0;
   // Organization: every employee under its manager, reloaded when one changes or the live connection was down.
   context.subscriptions.push(...registerOrganization(organization, async () => connection.connected || connection.connect({ interactive: true })));
@@ -348,7 +349,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   // The black box tree, in the Armada container, and in the Explorer when armada.failures.showInExplorer is on (the
   // view's `when` clause reads the setting).
 
-  const failureViews = [FAILURES_EXPLORER_VIEW_ID].map((id) => vscode.window.createTreeView(id, { treeDataProvider: tree, showCollapseAll: true }));
+  const failureViews = [FAILURES_EXPLORER_VIEW_ID].map((id) => titleView(id, vscode.window.createTreeView(id, { treeDataProvider: tree, showCollapseAll: true })));
   context.subscriptions.push(...failureViews);
   const updateViews = (): void => {
     for (const view of failureViews) {
@@ -402,6 +403,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
     statusBar.refresh();
     nav.refresh();
     organization.refreshIfLoaded();
+    reports.refreshIfLoaded();
+    standingOrders.refreshIfLoaded();
+    releases.refreshIfLoaded();
+    askView.relabel();
+    pages.relabel();
+    relabelViews();
     void store.refresh();
     void ops.refreshAll();
   };

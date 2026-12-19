@@ -13,6 +13,7 @@ import { t, tf } from '../../i18n';
 import { describeError } from '../../transport/errors';
 import { quietLine, say } from './executivePages';
 import { escapeMarkdown, relative, RecordTree, speak, toneIcon, type MessageRow, type RecordTreeText } from './recordTree';
+import { titleView } from '../nav/viewTitles';
 
 /** View id (package.json contributes.views.armada). */
 export const STANDING_ORDERS_VIEW_ID = 'armadaStandingOrders';
@@ -133,7 +134,7 @@ export interface StandingOrderHooks {
 
 /** Registers the Standing Orders view and its commands. */
 export function registerStandingOrders(tree: StandingOrdersTreeProvider, hooks: StandingOrderHooks): vscode.Disposable[] {
-  const view = vscode.window.createTreeView(STANDING_ORDERS_VIEW_ID, { treeDataProvider: tree, showCollapseAll: true });
+  const view = titleView(STANDING_ORDERS_VIEW_ID, vscode.window.createTreeView(STANDING_ORDERS_VIEW_ID, { treeDataProvider: tree, showCollapseAll: true }));
   const register = (command: string, fn: (arg: unknown) => Promise<unknown>): vscode.Disposable => vscode.commands.registerCommand(command, async (arg: unknown) => {
     try {
       if (await hooks.requireConnected()) await fn(arg);

@@ -674,10 +674,12 @@ namespace Armada.Core.Services
                 LoginId = String.IsNullOrWhiteSpace(group.LoginId) ? null : group.LoginId
             };
 
+            // Memberships first: closing one expires the latest state of an account nobody is on, which would be the state
+            // written here when a captain comes back to an account it was on before.
+            await ReconcileMembershipsAsync(group, memberCaptainIds, probe, receivedUtc, token).ConfigureAwait(false);
             UsageLatestState? latestState = await BuildLatestStateAsync(group, memberCaptainIds, snapshot, token).ConfigureAwait(false);
             snapshot = await _Database.UsageSnapshots.CreateWithLatestStateAsync(snapshot, memberCaptainIds, latestState, token).ConfigureAwait(false);
 
-            await ReconcileMembershipsAsync(group, memberCaptainIds, probe, receivedUtc, token).ConfigureAwait(false);
             await RecordLoginRenewalAsync(group, probe, token).ConfigureAwait(false);
             if (QuotaApplier != null)
             {

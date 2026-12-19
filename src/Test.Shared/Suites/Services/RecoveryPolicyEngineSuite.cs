@@ -114,12 +114,13 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(RuntimeFailureClassifier.IsIterationLimit(null));
             }));
 
-            cases.Add(Case("noop_redispatches_then_tiers up", "A no-op completion redispatches, then tiers up, then fails", TestTags.Positive, () =>
+            cases.Add(Case("noop_is_decided_by_unlanded_work_recovery", "A no-op completion is not decided here: UnlandedWorkRecovery owns it", TestTags.Negative, () =>
             {
                 RecoveryFacts facts = new RecoveryFacts(RecoverySiteEnum.NoOpCompletion) { RedispatchLimit = 2, Redispatches = 1 };
-                AssertEqual("Redispatch, Fail", Plan(facts));
-                facts.Redispatches = 2;
-                AssertEqual("TierUp, Fail", Plan(facts));
+                bool threw = false;
+                try { RecoveryPolicyEngine.Decide(facts); }
+                catch (ArgumentException) { threw = true; }
+                AssertTrue(threw, "the engine refuses a no-op completion");
             }));
 
             cases.Add(Case("output_repair_within_budget", "Output repair runs within its budget and never on review-gated stages", TestTags.Positive, () =>

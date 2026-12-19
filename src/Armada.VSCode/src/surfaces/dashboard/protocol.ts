@@ -21,6 +21,8 @@ export interface DashboardInit {
   dashboardUrl: string;
   /** Whether the host is connected (an unconnected page shows a prompt instead). */
   connected: boolean;
+  /** The extension's display language (armada.language, or VS Code's when "auto"), which the page uses too. */
+  locale?: string;
 }
 
 /** One HTTP header. */

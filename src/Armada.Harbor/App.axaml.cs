@@ -98,6 +98,7 @@ namespace Armada.Harbor
         {
             AvaloniaXamlLoader.Load(this);
             HarborTooltips.Install();
+            HarborTabKeyboard.Install();
             _Menus = new HarborMenuBuilder(this);
             NativeMenu.SetMenu(this, _Menus.BuildApplicationMenu());
         }

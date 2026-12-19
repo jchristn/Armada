@@ -188,8 +188,8 @@ namespace Test.Shared.Suites.E2E
                 held = run.Environment.Values.Contains(value);
                 Repeat(run, value);
                 await SaveAsync(search, run, value).ConfigureAwait(false);
-                // What it leaves in the tree is told in the mission and the black box as a diff. The commit itself keeps the value:
-                // docs/VAULT.md says that Armada does not read what a run commits.
+                // What it leaves in the tree is told in the mission and the black box as a diff. The commit itself keeps the value
+                // and cannot land (docs/VAULT.md, Services.CommitSecrets).
                 await System.IO.File.WriteAllTextAsync(System.IO.Path.Combine(run.WorkingDirectory, "feature.txt"), "the key is here: " + value + "\n", run.Token).ConfigureAwait(false);
                 await ReleaseRig.ShellAsync(run, "git -c user.name=rig -c user.email=rig@armada.test -c commit.gpgsign=false commit -qam 'work with a key'").ConfigureAwait(false);
                 run.Say("fatal: login with " + value + " failed");

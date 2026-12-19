@@ -15,7 +15,7 @@ namespace Armada.Server
         /// <summary>
         /// Build the services into the components.
         /// </summary>
-        /// <param name="components">Server components, with the vault, Authority, Containment, AgentLifecycle, CheckRunService and VesselReadinessService set.</param>
+        /// <param name="components">Server components, with the vault, CommitSecrets, MissionLanding, MergeQueue, Admiral, Authority, Containment, AgentLifecycle, CheckRunService and VesselReadinessService set.</param>
         /// <param name="missions">Mission service, for the checks of a stage.</param>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
         internal static void Wire(ArmadaServerComponents components, MissionService missions)
@@ -29,6 +29,9 @@ namespace Armada.Server
             components.SecretDelivery = delivery;
             components.SecretGrants = new SecretGrantService(components.Database, components.Authority ?? new AuthorityService(components.Database), planner) { Containment = components.Containment, Release = components.ReleaseSecretGate, OnChanged = (evt, grant) => components.WebSocketHub?.BroadcastSecretGrant(evt, grant) };
             components.SecretText = new SecretTextRedactor(components.Database, components.SecretProviders);
+            components.MissionLanding.CommitSecrets = components.CommitSecrets;
+            if (components.MergeQueue is MergeQueueService queue) queue.CommitSecrets = components.CommitSecrets;
+            if (components.Admiral.Captains is CaptainService captains) captains.CommitSecrets = components.CommitSecrets;
             components.CheckRunService.Secrets = checks;
             missions.CheckSecrets = checks;
             components.VesselReadinessService.Inputs = new WorkflowInputCheck(components.Database, components.SecretProviders);
