@@ -218,7 +218,7 @@ namespace Armada.Tui.Screens.Ask
             foreach (ConversationAction action in Ask.QuickActions)
             {
                 ConversationAction a = action;
-                ArmadaCommand qa = Cmd("ask.screen.qa." + a.Name, AskQuickActions.CommandOf(a) + " " + (String.IsNullOrEmpty(a.Title) ? a.Name : a.Title), () => { Scope.Focus(Composer); Composer.Choose(a); }, null);
+                ArmadaCommand qa = Cmd("ask.screen.qa." + a.Name, AskQuickActions.CommandOf(a) + " " + (String.IsNullOrEmpty(a.Title) ? a.Name : T(a.Title)), () => { Scope.Focus(Composer); Composer.Choose(a); }, null);
                 qa.SlashAliases.Add(AskQuickActions.CommandOf(a));
                 list.Add(qa);
             }

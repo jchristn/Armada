@@ -168,7 +168,7 @@ namespace Armada.Tui.Screens.Kit
             Login.PickerTitle = "Login";
             Login.Placeholder = "Select a login...";
             Runtime.PickerTitle = "Runtime";
-            Runtime.Options = Enum.GetNames<AgentRuntimeEnum>().Where(n => n != nameof(AgentRuntimeEnum.Custom)).Select(n => new SelectOption<string>(n, Armada.Tui.Screens.Build.CaptainForm.RuntimeLabel(Enum.Parse<AgentRuntimeEnum>(n)))).ToList();
+            Runtime.Options = Enum.GetNames<AgentRuntimeEnum>().Where(n => n != nameof(AgentRuntimeEnum.Custom)).Select(n => new SelectOption<string>(n, T(Armada.Tui.Screens.Build.CaptainForm.RuntimeLabel(Enum.Parse<AgentRuntimeEnum>(n))))).ToList();
             Runtime.SetValue(nameof(AgentRuntimeEnum.ClaudeCode));
             Model.Placeholder = "Any model";
             Strategy.PickerTitle = "Strategy";
@@ -246,7 +246,7 @@ namespace Armada.Tui.Screens.Kit
             _Captains = (captains ?? Enumerable.Empty<Captain>()).OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).ToList();
             string? keep = Captain.Value;
             _Syncing = true;
-            Captain.Options = _Captains.Select(c => new SelectOption<string>(c.Id, c.Name + " (" + Armada.Tui.Screens.Build.CaptainForm.RuntimeLabel(c.Runtime) + ")", c.Login != null ? (c.Login.AccountEmail ?? c.Login.Name) : T("Host default login"))).ToList();
+            Captain.Options = _Captains.Select(c => new SelectOption<string>(c.Id, c.Name + " (" + T(Armada.Tui.Screens.Build.CaptainForm.RuntimeLabel(c.Runtime)) + ")", c.Login != null ? (c.Login.AccountEmail ?? c.Login.Name) : T("Host default login"))).ToList();
             if (keep != null) Captain.SetValue(keep);
             _Syncing = false;
         }
