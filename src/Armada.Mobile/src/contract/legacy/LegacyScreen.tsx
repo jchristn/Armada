@@ -1,5 +1,5 @@
 import { Redirect, Stack, type Href } from 'expo-router';
-import type { ReactElement } from 'react';
+import { useMemo, type ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useAuth } from '../../auth/AuthContext';
 import { Banner } from '../../components/ui/Banner';
@@ -31,6 +31,8 @@ export function LegacyScreen({ routeName, children }: { routeName: string; child
   const { contract } = useAuth();
   const { t } = useLocale();
   const legacy = useLegacyServer();
+  // The same object on every render: setting the options renders this layout again.
+  const header = useMemo(() => ({ title: t(routeTitle(routeName)) }), [routeName, t]);
   if (!legacy) return children;
   // The Work tab opens on Home, which needs 2.0. Missions and voyages are what works there.
   if (routeName === 'home') return <Redirect href={LEGACY_WORK as Href} />;
@@ -38,7 +40,7 @@ export function LegacyScreen({ routeName, children }: { routeName: string; child
   if (!legacyRouteWorks(routeName)) {
     return (
       <View style={styles.fill} testID="needs-new-admiral">
-        <Stack.Screen options={{ title: t(routeTitle(routeName)) }} />
+        <Stack.Screen options={header} />
         <EmptyState
           icon="cloud-upload-outline"
           title={t('This screen needs a 2.0 Admiral')}

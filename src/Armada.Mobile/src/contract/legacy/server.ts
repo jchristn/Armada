@@ -23,6 +23,7 @@ import { legacyPathWorks } from './routes';
  *   components/app/DefaultCredentialsBanner.tsx
  *   components/approvals/ApprovalCard.tsx
  *   components/approvals/ProposalCard.tsx
+ *   components/cliPermissions/CliPermissionCard.tsx
  *   contract/serverContract.ts
  *   navigation/TabStack.tsx
  *   navigation/useOpenWhatChanged.ts

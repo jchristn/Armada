@@ -1,16 +1,22 @@
+import { readdirSync, readFileSync } from 'fs';
+import { join, relative } from 'path';
 import { act, screen, waitFor } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import * as client from 'armada-ai-client';
 import { CONTRACT_VERSION } from 'armada-ai-client/contract';
 import { LEGACY_HOME, LEGACY_ROUTES, legacyPathWorks, legacyRouteWorks } from '../contract/legacy/routes';
 import { legacyRequest, modernRecord } from '../contract/legacy/records';
-import { contractMode, contractProblemOf } from '../contract/serverContract';
+import { routeTitle } from '../contract/legacy/LegacyScreen';
+import { legacyCategories } from '../contract/legacy/push';
+import { answerLegacyProposal, legacyItemWaits } from '../contract/legacy/requests';
+import { applyContract, contractMode, contractProblemOf } from '../contract/serverContract';
 import { UpdateAppScreen } from '../contract/UpdateAppScreen';
 import WorkLayout from '../app/(app)/(work)/_layout';
 import { matchRoute } from '../navigation/routeMatch';
+import { readItemState } from '../approvals/decisions';
 import { parsePushData } from '../push/payload';
 import { createPushApi } from '../push/pushApi';
-import { pushCategories } from '../push/types';
+import { PUSH_CATEGORIES, pushCategories } from '../push/types';
 import { explorerAuthHeaders } from '../screens/system/ApiExplorerLogic';
 import { contractSocketFactory } from '../socket/nativeSocket';
 import { createProxySocketFactory } from '../proxy/proxySocket';
@@ -97,11 +103,58 @@ describe('against an Admiral on 1.x', () => {
     expect(screen.queryByText('Dispatch form')).toBeNull();
   });
 
+  it('names the page in the header and opens the Work tab on the missions', async () => {
+    expect(routeTitle('captains/[id]')).toBe('Captains');
+    expect(routeTitle('organization')).toBe('Organization');
+    expect(routeTitle('something-new')).toBe('Armada');
+    api.getHealth.mockResolvedValue(ONE);
+    await renderW4Routes(ROUTES, '/home');
+    expect(await screen.findByTestId('missions-hub')).toBeTruthy();
+  });
+
   it('a 2.0 Admiral shows every screen as it is', async () => {
     api.getHealth.mockResolvedValue({ status: 'healthy', version: '2.0.0', contractVersion: CONTRACT_VERSION });
     await renderW4Routes(ROUTES, '/dispatch');
     expect(await screen.findByText('Dispatch form')).toBeTruthy();
     expect(screen.queryByTestId('legacy-admiral-banner')).toBeNull();
+  });
+});
+
+describe('where the bridge to 1.x ends', () => {
+  it('only the files it lists use it', () => {
+    const src = join(__dirname, '..');
+    const files = readdirSync(src, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile() && /\.tsx?$/.test(entry.name))
+      .map((entry) => relative(src, join(entry.parentPath, entry.name)))
+      .filter((file) => !file.startsWith('__tests__') && !file.startsWith(join('contract', 'legacy')));
+    const users = files.filter((file) => /(\.\/|contract\/)legacy\//.test(readFileSync(join(src, file), 'utf8'))).sort();
+    const listed = readFileSync(join(src, 'contract/legacy/server.ts'), 'utf8').match(/^ \* {3}\S+\.tsx?$/gm)!.map((line) => line.slice(5)).sort();
+    expect(users).toEqual(listed);
+  });
+});
+
+describe('requests of a 1.x Admiral', () => {
+  it('are answered in their conversation, without a reason', async () => {
+    api.rejectProposal.mockResolvedValue({ id: 'aap_1' } as never);
+    await answerLegacyProposal('ath_1', 'aap_1', false);
+    expect(api.rejectProposal).toHaveBeenCalledWith('ath_1', 'aap_1');
+    expect(api.answerInboxItem).not.toHaveBeenCalled();
+  });
+
+  it('still wait while they are listed, and nothing is said about them while the Admiral is away', async () => {
+    api.getInbox.mockResolvedValue([{ kind: 'proposal', entityId: 'aap_1' }] as never);
+    expect(await legacyItemWaits('proposal', 'aap_1')).toBe(true);
+    expect(await legacyItemWaits('proposal', 'aap_2')).toBe(false);
+    api.getInbox.mockRejectedValue(new Error('offline'));
+    await expect(legacyItemWaits('proposal', 'aap_1')).rejects.toThrow('offline');
+  });
+
+  it('an unanswered decision is checked in that list and not by a route 1.x does not have', async () => {
+    applyContract(contractProblemOf(ONE)!);
+    api.getInbox.mockResolvedValue([{ kind: 'proposal', entityId: 'aap_1' }] as never);
+    expect(await readItemState('proposal', 'aap_1')).toEqual({ waiting: true });
+    expect(api.getInboxItem).not.toHaveBeenCalled();
+    applyContract(null);
   });
 });
 
@@ -145,7 +198,12 @@ describe('the contract header', () => {
   });
 });
 
-describe('tier-up pushes of a 1.x Admiral', () => {
+describe('pushes of a 1.x Admiral', () => {
+  it('are asked for only in the categories it has', () => {
+    // PushCategoryEnum of v1.7.0.
+    expect(legacyCategories(PUSH_CATEGORIES).sort()).toEqual(['AskProposal', 'CaptainStalled', 'CliPermission', 'DeploymentApproval', 'LandingFailed', 'MissionEscalated', 'MissionFailed', 'MissionReview', 'ModelAlert', 'RecoveryExhausted', 'RuntimeLogin', 'VoyageFinished']);
+  });
+
   it('are read under the new names', () => {
     expect(parsePushData({ kind: 'escalated', url: '/missions/msn_1', category: 'MissionEscalated' })).toEqual(expect.objectContaining({ kind: 'tiered_up', category: 'MissionTieredUp', path: '/missions/msn_1' }));
     expect(pushCategories(['MissionEscalated', 'ModelAlert', 'Nope', 3])).toEqual(['MissionTieredUp', 'ModelAlert']);
@@ -159,7 +217,7 @@ describe('tier-up pushes of a 1.x Admiral', () => {
       const refused = Categories.includes('MissionTieredUp');
       return { ok: !refused, status: refused ? 400 : 200, text: async () => (refused ? '{"Message":"unknown category"}' : JSON.stringify({ Id: 'pdv_1', Categories })) };
     });
-    await createPushApi(fetchImpl).updateCategories({ baseUrl: 'http://h', token: 't', headers: null }, 'pdv_1', ['MissionTieredUp', 'ModelAlert']);
-    expect(sent).toEqual([['MissionTieredUp', 'ModelAlert'], ['MissionEscalated', 'ModelAlert']]);
+    await createPushApi(fetchImpl).updateCategories({ baseUrl: 'http://h', token: 't', headers: null }, 'pdv_1', ['MissionTieredUp', 'ModelAlert', 'Brief']);
+    expect(sent).toEqual([['MissionTieredUp', 'ModelAlert', 'Brief'], ['MissionEscalated', 'ModelAlert']]);
   });
 });
