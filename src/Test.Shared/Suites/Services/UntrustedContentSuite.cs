@@ -369,8 +369,13 @@ namespace Test.Shared.Suites.Services
                     AssertContains(UntrustedContent.Guidance, brief);
                     return Task.FromResult(brief);
                 },
-                ["ask.work_report"] = () => Task.FromResult(AskWorkOutcomeFormatter.FormatReportContext(
-                    new TrackedWorkSnapshot { EntityType = TrackedEntityTypeEnum.Mission, EntityId = "msn_x", Title = "t", State = TrackedWorkStateEnum.Failed, ErrorText = reason }, null)),
+                ["ask.work_report"] = () =>
+                {
+                    AskWorkResult result = new AskWorkResult();
+                    result.Missions.Add(new AskWorkMissionResult { MissionId = "msn_x", Title = "t", Status = "Complete", FinalMessage = _Hostile, FinalMessageSource = UntrustedSourceEnum.ResearchResult });
+                    return Task.FromResult(AskWorkOutcomeFormatter.FormatReportContext(
+                        new TrackedWorkSnapshot { EntityType = TrackedEntityTypeEnum.Mission, EntityId = "msn_x", Title = "t", State = TrackedWorkStateEnum.Failed, ErrorText = reason }, result));
+                },
                 ["mission.handoff"] = () =>
                 {
                     HandoffArtifact artifact = new HandoffArtifact { MissionId = "msn_x", Output = _Hostile, OutputLength = _Hostile.Length, OutputSource = UntrustedSourceEnum.ResearchResult };

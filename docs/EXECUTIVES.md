@@ -78,7 +78,9 @@ path, start it with `//`.
 
 A conversation belongs to the person who started it, and nobody else sees it, admins included. Turn on **Shared** and the
 executive's owner and the members of its office can read it, its proposals and its work. Only the person who started it
-can write in it, change it or decide its proposals.
+can write in it, change it or decide its proposals. An employee keeps notes only of a shared conversation
+([EMPLOYEE_MEMORY.md](EMPLOYEE_MEMORY.md#private-conversations)), so share one in which you tell it what to look after:
+`armada executive say "Watcher" "Watch this page." --shared`.
 
 ## What the executive does with your request
 

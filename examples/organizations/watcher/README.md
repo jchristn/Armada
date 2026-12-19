@@ -31,10 +31,10 @@ armada org apply examples/organizations/watcher/manifest.yaml --reason "Try Watc
 ## What you do after applying it, in order
 
 1. Have a captain. `armada captain list` shows the ones you have; `armada captain add claude-1 --runtime ClaudeCode` adds one. A small model is enough: its routing accepts the Economy tier.
-2. **Tell it what to watch.** It asks until it knows.
+2. **Tell it what to watch.** It asks until it knows. `--shared` lets it keep a note of what you say; from a private conversation it keeps none.
 
    ```bash
-   armada executive say "Watcher" "Watch https://example.com/status. The line that says All systems operational." --follow
+   armada executive say "Watcher" "Watch https://example.com/status. The line that says All systems operational." --shared --follow
    ```
 3. **A page that needs a sign-in, or a system without a page.** Grant it the tools it reads with: the system it should look at. The command and its arguments are those of the server you use. Probe it
    before you grant it.

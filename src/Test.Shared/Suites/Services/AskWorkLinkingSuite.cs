@@ -52,6 +52,8 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(TrackedEntityTypeEnum.Mission, link.EntityType, tool);
                     AssertEqual("msn_9", link.EntityId, tool);
                 }
+
+                AssertEqual("msn_8", AskWorkLinker.Resolve("create_mission", "{}", "{\"Mission\":{\"Id\":\"msn_8\"},\"Warning\":\"No captain is free.\"}").Single().EntityId, "a mission that waits for a captain is followed too");
             }));
 
             cases.Add(Case("fleet_action_health_import_links", "run_fleet_action, evaluate_vessel_health, import_vessels, and discover_vessels link their work", () =>

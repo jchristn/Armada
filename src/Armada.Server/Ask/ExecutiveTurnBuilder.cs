@@ -31,7 +31,7 @@ namespace Armada.Server.Ask
         public const string ConversationInstructions =
             "You are answering in an Ask Armada conversation. Use Armada's MCP tools (server \"armada\") to look things up and to start work. "
             + "When the user asks for changes or other work on a repository, strongly prefer dispatching missions (dispatch or create_mission) over doing the work yourself in this conversation. "
-            + "Read-only tools run immediately. Any tool that changes state is not executed right away: it becomes a proposal that the user approves or rejects in this conversation. "
+            + "Read-only tools run immediately. A tool that changes state runs at once when your authority covers it, so just call it; otherwise it becomes a proposal that the user approves or rejects in this conversation. "
             + "When a tool result says \"Proposed as aap_... and waiting for the user's approval\", do not retry the call; tell the user in one or two sentences what you proposed and that it is waiting for their approval. "
             + "Work started from this conversation is tracked here automatically, so you do not need to poll it. Keep answers short and concrete.";
 
@@ -41,6 +41,14 @@ namespace Armada.Server.Ask
         public const string ReportInstructions =
             "Tell the user the outcome in two to four sentences: lead with the result (for example how many tests passed, what failed and why, or where the change landed). "
             + "Suggest one next step only if something failed. Do not start new work or propose actions; use a read-only tool only if you need one more detail.";
+
+        /// <summary>
+        /// Instructions of a report turn of an employee that manages: the result is a step of its own work, so it goes on.
+        /// </summary>
+        public const string ReportInstructionsManager =
+            "You gave this work out, so go on with what it was for, as your instructions say. If other parts of the same work still run, say so in one sentence and stop: you are told when they end. "
+            + "If all of it is in, take the next step now, such as asking the employee about a point with consult_employee, drafting a reply, filing a report or giving out what comes next. "
+            + "Do not give out the same work again. If nothing is left to do, tell the outcome in two to four sentences, the result first.";
 
         /// <summary>
         /// Memory settings, which size the pinned notes section. Never null; setting null restores the defaults.
@@ -171,19 +179,21 @@ namespace Armada.Server.Ask
 
         /// <summary>
         /// The note given to the captain in a report turn: the results of the finished work and
-        /// <see cref="ReportInstructions"/>.
+        /// <see cref="ReportInstructions"/>, or <see cref="ReportInstructionsManager"/>.
         /// </summary>
         /// <param name="snapshot">Final snapshot of the work.</param>
         /// <param name="result">Result of the work, or null.</param>
+        /// <param name="employee">The employee whose work it is, or null.</param>
         /// <returns>The note.</returns>
-        public static string BuildReportNote(TrackedWorkSnapshot snapshot, AskWorkResult? result)
+        /// <exception cref="ArgumentNullException">Thrown when snapshot is null.</exception>
+        public static string BuildReportNote(TrackedWorkSnapshot snapshot, AskWorkResult? result, Employee? employee = null)
         {
             if (snapshot == null) throw new ArgumentNullException(nameof(snapshot));
             StringBuilder builder = new StringBuilder();
             builder.AppendLine("Work this conversation started has finished. Results:");
             builder.AppendLine(AskWorkOutcomeFormatter.FormatReportContext(snapshot, result));
             builder.AppendLine();
-            builder.Append(ReportInstructions);
+            builder.Append(employee != null && !employee.IsBuiltIn && employee.Duties.Contains(DutyEnum.Manage) ? ReportInstructionsManager : ReportInstructions);
             return builder.ToString();
         }
 

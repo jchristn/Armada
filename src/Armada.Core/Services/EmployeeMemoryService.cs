@@ -477,7 +477,7 @@ namespace Armada.Core.Services
             {
                 Conversation? conversation = await _Database.Conversations.ReadByIdAsync(turn.ConversationId, token).ConfigureAwait(false);
                 if (conversation != null && !conversation.Shared && !await IsOwnWorkAsync(turn, conversation, token).ConfigureAwait(false))
-                    throw new MemoryRefusedException(MemoryRefusedException.PrivateConversation, "This conversation is private, so nothing from it goes into shared notes. Keep the note for the person with a user-specific tenant memory instead, or ask them to share the conversation.");
+                    throw new MemoryRefusedException(MemoryRefusedException.PrivateConversation, "This conversation is private, so nothing from it goes into notes, and no later wake or mission of yours would know it. When your later work needs it, ask the person to share this conversation and to say it again; when it is only about them, keep it with a user-specific tenant memory.");
             }
         }
 

@@ -10,6 +10,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Ask;
+    using Armada.Core.Services.Untrusted;
     using Armada.Server.Ask;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
@@ -81,6 +82,24 @@ namespace Test.Shared.Suites.Services
                 AssertContains("Failure reason: Captain exited with code 1", context);
                 AssertContains("I could not get the parser tests to pass.", context);
                 AssertContains("Suggest one next step only if something failed", context, "report instructions");
+                return Task.CompletedTask;
+            }));
+
+            cases.Add(Case("manager_goes_on", "A manager reads a researcher's whole report, marked as outside text, and is told to take the next step; the built-in executive only tells the outcome", TestTags.Positive, () =>
+            {
+                TrackedWorkSnapshot snapshot = VoyageSnapshot(TrackedWorkStateEnum.Succeeded, Row("msn_1", "Look it up", "Complete", null));
+                AskWorkMissionResult mission = MissionResult("msn_1", "Look it up", "Complete", null, null, new string('a', 5000) + " https://example.com/last-source");
+                mission.FinalMessageSource = UntrustedSourceEnum.ResearchResult;
+                Employee lead = new Employee { Name = "Lead", Duties = new List<DutyEnum> { DutyEnum.Manage, DutyEnum.Converse } };
+                string note = ExecutiveTurnBuilder.BuildReportNote(snapshot, Result(null, mission), lead);
+                AssertContains("https://example.com/last-source", note, "the sources at the end of a long report");
+                AssertTrue(UntrustedContent.HasBlock(note), "what it read outside is data");
+                AssertContains("consult_employee", note, "it may settle a point");
+                AssertFalse(note.Contains("Do not start new work", StringComparison.Ordinal), "nothing stops its next step");
+                lead.IsBuiltIn = true;
+                AssertContains(ExecutiveTurnBuilder.ReportInstructions, ExecutiveTurnBuilder.BuildReportNote(snapshot, Result(null, mission), lead));
+                mission.FinalMessage = new string('a', AskWorkOutcomeFormatter.MaxReportContextChars + 1);
+                AssertContains("Read the rest with mission_status msn_1", ExecutiveTurnBuilder.BuildReportNote(snapshot, Result(null, mission), lead));
                 return Task.CompletedTask;
             }));
 
