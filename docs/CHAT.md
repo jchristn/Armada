@@ -149,6 +149,24 @@ and says only whether the app is installed there. `POST .../links/{id}/test` pos
 | Phone | Settings, Chat shows how each connection stands, makes a code for your own account and unlinks it, and lists the linked channels with what each is for ("Office of Ava", "Follow the team of Ava"). Admins also see each permission the app lacks. Setup opens the dashboard |
 | VS Code | **Armada: Slack and Microsoft Teams...** does what the phone does, in two lists: the connections, then for one of them your code or account, its channels, what the app lacks, and Unlink last. A conversation that came from a chat shows where it was written in **Executives in an Editor Tab**. The dashboard's Chat page also opens from Manage |
 
+### Over MCP
+
+MCP reads chat and writes in it, and sets nothing up. This is on purpose.
+
+| Over MCP | What it does |
+|---|---|
+| `enumerate` `chat_connections` | How each connection stands. Never a token |
+| `enumerate` `chat_links` | The linked channels, filter `employeeId` |
+| `enumerate` `chat_people` | Linked accounts: an admin sees those of the tenant, anybody else only their own |
+| `enumerate` `chat_posts` | Posts and how each stands, filter `status`. Admins only, never an employee's run |
+| `post_to_chat` | An employee writes first in a linked channel ([Employees write first](#employees-write-first)) |
+
+There is no MCP tool that connects a service, links a channel, changes, tests or removes a link, or links a chat account. These acts stay
+with a signed-in person ([acts that stay with a person](AUTHORITY.md#acts-that-stay-with-a-person), `PersonOnlyActs`: `ConnectChat`, `LinkChatChannel` and `LinkChatAccount`), because each one opens
+Armada to the people of a channel or lets a chat account act as a person. MCP takes no signed-in session, only tokens and the runs of
+employees, which these acts refuse on every route, so a tool for them could only fail. Unlinking an account is refused to a run as well. Use the dashboard, the TUI,
+the CLI or REST from a signed-in session.
+
 ### Addresses
 
 Both services are reached under the outbound address policy of the organization ([Outbound addresses](OPERATIONS.md)).

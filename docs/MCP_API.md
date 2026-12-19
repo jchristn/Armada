@@ -959,7 +959,7 @@ No parameters required.
 
 ### enumerate
 
-Paginated enumeration of any entity type with filtering and sorting. This is the MCP equivalent of the `POST /api/v1/{entity}/enumerate` REST endpoints. Returns paginated results with total counts, page metadata, and query timing. Supports: inbox (the needs-you items, most urgent first; replaces the removed `inbox` tool), cli_permission_rules (replaces the removed `list_cli_permission_rules`), cli_permission_requests (replaces the removed `list_cli_permission_requests`), objectives (aliases `backlog`, `backlog_item`, `backlog_items`), fleets, vessels, captains, runtime_logins, missions, voyages, docks, events, merge_queue, harbors, playbooks, employees, employee_revisions, lineages, findings, freezes, memories, prompt_templates, pipelines, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, jobs, model_endpoints, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, blackbox (black box entry summaries, newest first; see [Black Box](#black-box)).
+Paginated enumeration of any entity type with filtering and sorting. This is the MCP equivalent of the `POST /api/v1/{entity}/enumerate` REST endpoints. Returns paginated results with total counts, page metadata, and query timing. Supports: inbox (the needs-you items, most urgent first; replaces the removed `inbox` tool), cli_permission_rules (replaces the removed `list_cli_permission_rules`), cli_permission_requests (replaces the removed `list_cli_permission_requests`), objectives (aliases `backlog`, `backlog_item`, `backlog_items`), fleets, vessels, captains, runtime_logins, missions, voyages, docks, events, merge_queue, harbors, playbooks, employees, employee_revisions, lineages, findings, freezes, memories, prompt_templates, pipelines, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, jobs, model_endpoints, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, blackbox (black box entry summaries, newest first; see [Black Box](#black-box)), chat_connections, chat_links, chat_people, chat_posts (Slack and Teams; see [CHAT.md](CHAT.md#over-mcp)).
 
 **Input Schema:**
 
@@ -1056,6 +1056,10 @@ Paginated enumeration of any entity type with filtering and sorting. This is the
 | `fleet_action_run` | `status` (Pending/Running/Completed/CompletedWithFailures/Cancelled/Failed), `createdAfter`, `createdBefore` |
 | `fleet_action_run_target` | `runId` (required), `status` (Pending/Skipped/Running/Succeeded/Failed/Cancelled/TimedOut/Findings) |
 | `vessel_health` (aliases `vessel-health`, `health`) | `status` (overall status: Pass/Warn/Fail/NotApplicable/Unknown), `fleetId`, `search` (vessel name substring). Every active vessel appears, including never-evaluated ones. Rows are sorted by vessel name; for richer filters and sorting use `POST /api/v1/vessel-health/enumerate` |
+| `chat_connections` (alias `chat_connection`) | `createdAfter`, `createdBefore`. How each Slack or Teams connection stands; never a token |
+| `chat_links` (alias `chat_link`) | `employeeId`, `createdAfter`, `createdBefore`. The linked channels |
+| `chat_people` (alias `chat_person`) | `createdAfter`, `createdBefore`. Linked chat accounts: a tenant admin sees the tenant's, anybody else only their own |
+| `chat_posts` (alias `chat_post`) | `status` (Waiting/Sending/Sent/Undelivered; `InvalidArgument` otherwise), `createdAfter`, `createdBefore`. Tenant admins only, never an employee's run |
 | `blackbox` (aliases `black_box`, `blackbox_entries`, `blackbox-entries`) | `status` (the resolution: Open/Resolved/Duplicate/WontFix/ArmadaFixed; `InvalidArgument` otherwise), `search` (case-insensitive substring of the reason, summary and notes), `fleetId`, `vesselId`, `voyageId`, `missionId`, `captainId`, `createdAfter`, `createdBefore`, `order`. Rows are `BlackBoxEntrySummary` objects, visible to the caller exactly as with [list_blackbox_entries](#list_blackbox_entries), which takes the richer filters (phase, step, kind, triage, fingerprint, path, pinned, isCurrent). `Unavailable` when the black box is not running |
 
 **Page contract (docs/ENUMERATION.md):** every `entityType` returns the same page shape as the REST enumerate routes:
@@ -1739,6 +1743,10 @@ proposal without it. No tool returns a secret value. `enumerate` lists `registri
 | `probe_registry` | `registryId` (required) | A person's harness |
 
 No tool starts or approves a release. Those are a person's acts.
+
+Chat is read with `enumerate` (`chat_connections`, `chat_links`, `chat_people`, `chat_posts`) and written with `post_to_chat`. No tool
+connects Slack or Teams, links a channel or links a chat account: those acts stay with a signed-in person, and MCP takes no session
+([CHAT.md](CHAT.md#over-mcp)).
 
 ---
 
