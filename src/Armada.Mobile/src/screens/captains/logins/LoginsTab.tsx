@@ -14,6 +14,7 @@ import { AppText, BottomSheet, Button, EmptyState, IconButton, SearchField, Sele
 import { errorMessage } from '../../../data/errors';
 import { useLiveRefresh } from '../../../data/useLiveRefresh';
 import { usePagedList } from '../../../data/usePagedList';
+import { useCompactRows } from '../../../components/ui/paneWidth';
 import { useLocale } from '../../../i18n/LocaleContext';
 import { useTheme } from '../../../theme/ThemeContext';
 import { MIN_TOUCH, spacing } from '../../../theme/typography';
@@ -52,6 +53,8 @@ function LoginRow({ login, hostLabel, stats, selected, onPress }: {
 }) {
   const { t, formatRelativeTime } = useLocale();
   const { colors } = useTheme();
+  // In a narrow pane the badge goes under the account, so an address is not broken in the middle (as ListRow does).
+  const compact = useCompactRows();
   const identity = loginIdentity(login);
   const secondary = loginSecondary(login);
   const attention = loginAttention(login);
@@ -76,8 +79,8 @@ function LoginRow({ login, hostLabel, stats, selected, onPress }: {
         selected ? { borderLeftWidth: 3, borderLeftColor: colors.primary } : null,
       ]}
     >
-      <View style={styles.head}>
-        <View style={styles.flex}>
+      <View style={compact ? styles.headCompact : styles.head}>
+        <View style={compact ? undefined : styles.flex}>
           <AppText variant="label" style={styles.identity} selectable={false}>{identity}</AppText>
           {secondary ? <AppText variant="caption" muted>{secondary}</AppText> : null}
           <AppText variant="caption" muted>{where}</AppText>
@@ -260,5 +263,6 @@ const styles = StyleSheet.create({
   intro: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
   row: { minHeight: MIN_TOUCH + 8, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
+  headCompact: { alignItems: 'flex-start', gap: spacing.xs },
   identity: { fontWeight: '700' },
 });
