@@ -15,10 +15,11 @@ rendered from `source/feature-graphic.html`.
 
 ## Screenshots
 
-**Current set (1.7.0, captured 2026-12-04):** `assets/store-screenshots/` at the repository root, four targets (iPhone
-6.9", iPad 13", Android phone and Android tablet) and ten shots each, including `10-voyage-blockers.png`. Those are the
-images attached to the App Store version and the Google Play listing; see that folder's README. The PNGs in this
-folder are the earlier 1.5.0 and 1.6.0 captures, kept for reference.
+**Current set (2.0.0, captured 2026-12-19):** `assets/store-screenshots/` at the repository root, four targets (iPhone
+6.9", iPad 13", Android phone and Android tablet) and ten shots each. They come from the web build of the app, not from
+a device, and nobody has uploaded them: the stores still show the 1.7.0 images. See that folder's README. The PNGs in
+this folder are the earlier 1.5.0 and 1.6.0 captures, kept for reference, and the rest of this section is about them
+and about the device procedure.
 
 Captured from Release builds (iOS simulator, Android emulator) signed in as the non-admin reviewer of a local demo
 Admiral seeded with `src/Armada.DemoSeed` (see `docs/DEMO_ADMIRAL.md`). Every name, repository, model and account in
@@ -46,7 +47,6 @@ runtime logins and captain targets) 08 and 09 were added and every shot whose sc
 | `07-approvals.png` | Approvals inbox: reviews waiting and items that need intervention |
 | `08-logins.png` | Captains hub, Logins tab: the Claude Code, Codex, Antigravity and Gemini accounts captains run as, signed in or signed out, with the 5-hour and weekly usage left (on the iPad, the foundation login open beside the list) |
 | `09-captain-selection.png` | A mission from the voyage "Spread work across Claude Code logins": what it asked for, the lowest-usage strategy, the login it ran as with its band and percent left, and why |
-| `10-voyage-blockers.png` | 1.7.0 only: the voyage "Redesign the storefront checkout" and why it is not finished |
 
 On iOS every `armada://` link opened with `simctl openurl` raises an "Open in Armada?" prompt, so the shots are driven
 with Maestro (`openLink`, then tap Open) rather than `scripts/mobile/capture-store-screenshots.sh` alone. The flows are

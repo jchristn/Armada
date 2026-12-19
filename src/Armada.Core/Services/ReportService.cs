@@ -285,7 +285,26 @@ namespace Armada.Core.Services
 
             if (asked != null) criteria.EmployeeIds = criteria.EmployeeIds == null ? asked : criteria.EmployeeIds.Intersect(asked, StringComparer.Ordinal).ToList();
             criteria.NotBeforeUtc = NotArchived(request);
-            return await _Database.Reports.EnumerateAsync(criteria, request, token).ConfigureAwait(false);
+            EnumerationResult<Report> found = await _Database.Reports.EnumerateAsync(criteria, request, token).ConfigureAwait(false);
+            await AddNamesAsync(found.Objects, token).ConfigureAwait(false);
+            return found;
+        }
+
+        /// <summary>
+        /// Put the name of the employee that filed each report on it. The name is not stored with a report.
+        /// </summary>
+        /// <param name="reports">Reports, changed in place.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when reports is null.</exception>
+        public async Task AddNamesAsync(IEnumerable<Report> reports, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(reports);
+            foreach (IGrouping<string, Report> filed in reports.GroupBy(r => r.EmployeeId, StringComparer.Ordinal).ToList())
+            {
+                Employee? author = await _Database.Employees.ReadAsync(filed.Key, token).ConfigureAwait(false);
+                foreach (Report report in filed) report.EmployeeName = author?.Name;
+            }
         }
 
         /// <summary>
@@ -333,6 +352,7 @@ namespace Armada.Core.Services
             };
             criteria.NotBeforeUtc = NotArchived(request);
             EnumerationResult<Report> page = await _Database.Reports.EnumerateAsync(criteria, request, token).ConfigureAwait(false);
+            await AddNamesAsync(page.Objects, token).ConfigureAwait(false);
             List<Report> kept = new List<Report>();
             foreach (Report report in page.Objects)
                 if (await CanEmployeeReadAsync(reader, report, token).ConfigureAwait(false)) kept.Add(report);
