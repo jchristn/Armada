@@ -4350,16 +4350,29 @@ rule).
 
 ### Iteration 4 passes and exit
 
-- [ ] **AG-4.35** UX and design pass. An administrator exposes one employee publicly and can state, from the screen
+- [x] **AG-4.35** UX and design pass. An administrator exposes one employee publicly and can state, from the screen
   alone, who can now reach it and what they can make it do. A day-to-day user adds a remote employee and understands
   what "this agent's Agent Card changed" is asking them. A hostile user with a peer credential tries to reach an
   employee outside the peer's list and to enumerate the directory. Check that exposure is never changed by accident,
-  and that a task waiting on a person looks like every other approval. Findings:
-- [ ] **AG-4.36** DX pass. An integrating developer goes from `docs/A2A_API.md` to a first answered message, timed
+  and that a task waiting on a person looks like every other approval. Findings: No blocker or major is open. Fixed:
+  a change of exposure, or of the allowed private networks, whose field was missing or misspelled closed the
+  employee or emptied the list, and is now a 400 that changes nothing (`E2E.A2AConformance`, `E2E.SecretReveal`);
+  the exposure screen did not say that callers can make an employee use what it may do alone; only mobile named the
+  outside agent that waits on an approval; a stranger could tell a handle that exists from one that does not.
+  Carried, minor: the exposure panels do not say when A2A is off, the task header says "A peer", the task history is
+  English only, the Agent Card tab can sit off-screen on a phone, older shared strings lack translations. Not
+  checked: a real screen reader, a live terminal session; mobile and VS Code by code and tests only.
+- [x] **AG-4.36** DX pass. An integrating developer goes from `docs/A2A_API.md` to a first answered message, timed
   for R16, using a client library that is not Voltaic's. The Postman folder runs top to bottom against a seeded
   Admiral. `armada a2a send` works against a third-party A2A agent. Every protocol error names its cause well enough
   to fix the request without reading Armada's source. A script reads a key with a token scoped to one secret, is
-  refused a second secret with a code that says why, and finds its own reveal in the record. Findings:
+  refused a second secret with a code that says why, and finds its own reveal in the record. Findings: No blocker or
+  major is open. Fixed: 28 of 44 requests of the Postman folders failed, now 54 run and none fails; `armada a2a
+  send` failed when the card names another address or HTTP+JSON only; `docs/A2A_API.md` had no token step, a route
+  that does not exist and a C# sample that did not build; protocol errors and CLI refusals lacked a cause or a code
+  (`Services.HelmA2A`, `Docs.`). Carried, minor: a 413 answers with the code `BadRequest`. R16, machine time only:
+  `@a2a-js/sdk` installs in 1.4 s and answers in 0.26 s, Python `a2a-sdk` 0.7 s and 1.4 s; no person has timed it. A
+  token scoped to one secret is refused a second with `OutsideRevealScope`, and its reveal is in the record.
 - [ ] **AG-4.37** Exit. From outside, fetch the VP of Product's card, verify its signature, send a request, follow
   the stream, hit `auth-required`, approve on a phone and receive the result by push. From inside, give a pipeline's
   review stage to a remote employee and watch its verdict come back as untrusted content. The conformance checks
@@ -6140,3 +6153,4 @@ Build, test and measurement results go here, newest last, with the item they bel
 | 2026-12-18 | AG-3.30, AG-4.16 to AG-4.34 | Merged `v2-land4`, then run on `317e37e25`: SQLite 1,578 of 1,587 (8 skipped), PostgreSQL 1,577 of 1,587 (9 skipped); upgrade from 1.7.0 10 of 10 on both; TypeScript 262, dashboard 2,411, mobile 1,693, VS Code 302, Python 229. One failure on each database: two collections of the proxy relay without a declared limit | Fixed in `ddaaecedb` with four null warnings that only a full build shows, one of them a crash of the CLI on an unsigned Agent Card; 49 of 49 affected cases |
 | 2026-12-18 | AG-2.27, AG-11.8 | The upgrade from `325f9caaf` failed one case on both databases: the test expected eleven dropped objects, the count for 1.7.0, and a 1.8.0 baseline also has `tenant_create_requests`, which AG-2.27 drops on purpose. The test now names the drops | Upgrade 10 of 10 from 1.7.0 and from `325f9caaf` on both databases |
 | 2026-12-18 | AG-4.8, AG-4.12 | A peer asks questions only. A request that names a vessel is refused (`Forbidden`) | For Joel: letting a peer work on a vessel needs a vessel scope |
+| 2026-12-18 | AG-4.37 | The scripted part of the exit, with a scripted captain | Interop checklist 34 of 34, CLI interop 13 steps, Postman 54 requests with none failed. Open: real captains with a remote review stage, an approval on a phone, a person timing R16, a published HTTPS address |

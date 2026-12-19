@@ -203,6 +203,9 @@ All notable changes to Armada are documented in this file.
   across both, so a chain stops at the limit. The Proxy relays A2A for an Admiral behind a router.
 - **Send a remote employee a task** from the dashboard, the TUI or `POST /api/v1/agent-tasks`.
 - A Grafana dashboard and an alert for A2A, and traces that follow a request from one agent to another.
+- Approvals name the outside agent that waits, and the exposure screens state what callers can make an employee do.
+- `PUT /api/v1/employees/{id}/exposure` and `PUT /api/v1/outbound/allowed-networks` refuse a request without their field.
+- `armada a2a send` follows the agent's card, and A2A errors carry a cause and an `armadaCode`.
 - VS Code: command titles, settings, notifications and prompts appear in every shipped language, and two commands open the
   changelog and the Discord server. The TUI can bring a retired employee back.
 
