@@ -26,7 +26,7 @@ start.sh uses the minikube profile `armada` (`MINIKUBE_PROFILE`), enables the `i
 with the Calico CNI so the NetworkPolicies are enforced (`MINIKUBE_CNI` changes it). It builds the four images with
 `minikube image build`, tagged with the release tag of the base manifests. `--load` loads images you already built in
 Docker instead, and `--skip-images` uses what is in minikube. With less than 6 GB for the node, build the images in
-Docker and use `--load`: a build inside a 4 GB node runs out of memory and does not finish.
+Docker and use `--load`: a build inside a 4 GB node filled its memory and did not finish in our run.
 
 | Script | Does |
 |---|---|

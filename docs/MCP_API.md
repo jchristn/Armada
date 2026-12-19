@@ -522,7 +522,7 @@ Armada hands every run of a captain its own **run token** (`armada_rt_...`), sen
 launch and a conversation turn has one for the turn. The database holds only its hash.
 
 - It is accepted by the MCP server and nowhere else. REST, `/ws` and the Harbor link refuse it.
-- It decides who is calling. Other credentials on the same request, the server's API key included, are ignored, and a
+- It decides who is calling. Other credentials on the same request are ignored, and a
   refused run token is not rescued by a good credential beside it.
 - It stops with its run: when the turn ends, when the mission leaves `Assigned` or `InProgress`, when the mission goes to
   another captain or is launched again, and when the captain's process exits. The server then answers `401` with
