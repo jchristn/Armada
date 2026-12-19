@@ -13,6 +13,9 @@ namespace Armada.Core.Services.Chat
 
         internal TimeSpan? RetryAfter { get; set; } = null;
 
+        // Slack names the scopes of the token with every answer.
+        internal string? Scopes { get; set; } = null;
+
         internal bool IsSuccess => Status >= 200 && Status < 300;
     }
 }

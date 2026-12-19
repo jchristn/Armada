@@ -2236,6 +2236,26 @@
     },
     {
       "method": "POST",
+      "route": "/api/v1/chat/connections/{id}/check-channel",
+      "auth": "TenantAdmin",
+      "resource": "Chat:Read",
+      "requestType": "ChatChannelCheckRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "ChatChannelCheck",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Chat"
+      ],
+      "summary": "Check a channel before it is linked",
+      "experimental": false
+    },
+    {
+      "method": "POST",
       "route": "/api/v1/chat/connections/{id}/link-code",
       "auth": "Authenticated",
       "resource": "Chat:Create",
@@ -2395,6 +2415,26 @@
         "Chat"
       ],
       "summary": "Test a chat link",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/chat/manifests/{provider}",
+      "auth": "Authenticated",
+      "resource": "Chat:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "ChatAppManifest",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Chat"
+      ],
+      "summary": "Get the app manifest for Slack or Teams",
       "experimental": false
     },
     {
@@ -30058,6 +30098,7 @@
       "capture_captain_usage",
       "categorize_vessel_import",
       "chat_with_captain",
+      "check_chat_channel",
       "classify_stage_outcome",
       "clean_scratch_workspace",
       "clean_up_vessel",
@@ -30229,6 +30270,7 @@
       "get_captain_tools",
       "get_chat_connection",
       "get_chat_link",
+      "get_chat_manifest",
       "get_check_run",
       "get_cli_permission_request",
       "get_cli_permission_rule",
@@ -30783,6 +30825,7 @@
       "capture_captain_usage": "POST /api/v1/captains/{id}/usage/capture",
       "categorize_vessel_import": "POST /api/v1/vessels/import/batches/{id}/categorize",
       "chat_with_captain": "POST /api/v1/captains/{id}/chat",
+      "check_chat_channel": "POST /api/v1/chat/connections/{id}/check-channel",
       "classify_stage_outcome": "PUT /api/v1/stage-outcomes/{id}/cause",
       "clean_scratch_workspace": "POST /api/v1/scratch-workspaces/{id}/clean",
       "clean_up_vessel": "POST /api/v1/vessels/{id}/cleanup",
@@ -30953,6 +30996,7 @@
       "get_captain_tools": "POST /api/v1/captains/{id}/tools/enumerate",
       "get_chat_connection": "GET /api/v1/chat/connections/{id}",
       "get_chat_link": "GET /api/v1/chat/links/{id}",
+      "get_chat_manifest": "GET /api/v1/chat/manifests/{provider}",
       "get_check_run": "GET /api/v1/check-runs/{id}",
       "get_cli_permission_request": "GET /api/v1/cli-permissions/requests/{id}",
       "get_cli_permission_rule": "GET /api/v1/cli-permissions/rules/{id}",

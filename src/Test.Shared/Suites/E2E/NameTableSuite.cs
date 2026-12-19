@@ -678,8 +678,8 @@ namespace Test.Shared.Suites.E2E
             new NameTableRow("Chat connection")
             {
                 Word = "chat/connections",
-                Routes = new List<string> { "POST /api/v1/chat/connections/enumerate", "POST /api/v1/chat/connections", "GET /api/v1/chat/connections/{id}", "PUT /api/v1/chat/connections/{id}", "DELETE /api/v1/chat/connections/{id}", "POST /api/v1/chat/connections/{id}/link-code", "POST /api/v1/chat/connections/{id}/teams" },
-                SocketCommands = new List<string> { "list_chat_connections", "create_chat_connection", "get_chat_connection", "update_chat_connection", "delete_chat_connection", "create_chat_link_code" },
+                Routes = new List<string> { "POST /api/v1/chat/connections/enumerate", "POST /api/v1/chat/connections", "GET /api/v1/chat/connections/{id}", "PUT /api/v1/chat/connections/{id}", "DELETE /api/v1/chat/connections/{id}", "POST /api/v1/chat/connections/{id}/check-channel", "POST /api/v1/chat/connections/{id}/link-code", "POST /api/v1/chat/connections/{id}/teams" },
+                SocketCommands = new List<string> { "list_chat_connections", "create_chat_connection", "get_chat_connection", "update_chat_connection", "delete_chat_connection", "check_chat_channel", "create_chat_link_code" },
                 EntityTypes = new List<string> { "chat_connections" },
                 Client = "ChatClient",
                 Events = new List<string> { "chat.changed" },
@@ -711,6 +711,13 @@ namespace Test.Shared.Suites.E2E
                 EntityTypes = new List<string> { "chat_posts" },
                 Client = "ChatClient",
                 IdPrefix = "cho_"
+            },
+            new NameTableRow("Chat app manifest")
+            {
+                Word = "chat/manifests",
+                Routes = new List<string> { "GET /api/v1/chat/manifests/{provider}" },
+                SocketCommands = new List<string> { "get_chat_manifest" },
+                Client = "ChatClient"
             },
             new NameTableRow("Chat link code")
             {

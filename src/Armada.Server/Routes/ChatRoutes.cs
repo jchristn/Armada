@@ -1,6 +1,7 @@
 namespace Armada.Server.Routes
 {
     using System;
+    using System.Collections.Generic;
     using System.Text.Json;
     using System.Threading.Tasks;
     using Armada.Core.Enums;
@@ -23,17 +24,20 @@ namespace Armada.Server.Routes
         private const string _Tag = "Chat";
         private readonly ChatComponents _Chat;
         private readonly JsonSerializerOptions _JsonOptions;
+        private readonly Func<string?> _PublicAddress;
 
         /// <summary>
         /// Instantiate.
         /// </summary>
         /// <param name="chat">Chat services.</param>
         /// <param name="jsonOptions">Request body serializer options.</param>
+        /// <param name="publicAddress">Reads the configured public address of the Admiral, or null.</param>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        internal ChatRoutes(ChatComponents chat, JsonSerializerOptions jsonOptions)
+        internal ChatRoutes(ChatComponents chat, JsonSerializerOptions jsonOptions, Func<string?> publicAddress)
         {
             _Chat = chat ?? throw new ArgumentNullException(nameof(chat));
             _JsonOptions = jsonOptions ?? throw new ArgumentNullException(nameof(jsonOptions));
+            _PublicAddress = publicAddress ?? throw new ArgumentNullException(nameof(publicAddress));
         }
 
         /// <summary>
@@ -97,7 +101,7 @@ namespace Armada.Server.Routes
                 req.Http.Response.StatusCode = 201;
                 return created;
             }), api => Errors(api.WithTag(_Tag).WithSummary("Connect Slack or Teams")
-                .WithDescription("A tenant admin's act from a signed-in session. Slack takes BotToken (xoxb-) and AppToken (xapp-) and opens a socket. Teams takes WorkspaceId (the Microsoft tenant), AppId and ClientSecret; Delivery is Https (Microsoft calls InboundPath at the Admiral's public address) or Socket, a public preview of Microsoft for newly created bots only, which needs no public address. The credentials go into the vault and are never returned. State and LastError say whether it works. See docs/CHAT.md.")
+                .WithDescription("A tenant admin's act from a signed-in session. Slack takes BotToken (xoxb-) and AppToken (xapp-) and opens a socket. Teams takes WorkspaceId (the Microsoft tenant), AppId, ClientSecret and SecretExpiresUtc, the day the secret runs out, before which Armada warns; Delivery is Https (Microsoft calls InboundPath at the Admiral's public address) or Socket, a public preview of Microsoft for newly created bots only, which needs no public address. The credentials go into the vault and are never returned. State and LastError say whether it works. See docs/CHAT.md.")
                 .WithRequestBody(OpenApiJson.BodyFor<ChatConnectionRequest>("The connection", true)))
                 .WithResponse(201, OpenApiJson.For<ChatConnection>("The connection"))
                 .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A connection of that name exists")));
@@ -123,6 +127,33 @@ namespace Armada.Server.Routes
                 return new SuccessResult { Success = true };
             }), api => Errors(Id(api.WithTag(_Tag).WithSummary("Delete a chat connection").WithDescription("A tenant admin's act from a signed-in session. Deletes its credentials, links, linked accounts, events and posts. Conversations in Armada stay."), "Connection ID (chc_ prefix) or name"))
                 .WithResponse(200, OpenApiJson.For<SuccessResult>("Deleted")));
+
+            app.Post("/api/v1/chat/connections/{id}/check-channel", req => HandleAsync(req, authenticate, authz, async ctx =>
+            {
+                ChatChannelCheckRequest body = ReadBody<ChatChannelCheckRequest>(req) ?? throw new ArgumentException("A JSON body with ChannelId is required.");
+                return await _Chat.Links.CheckAsync(ctx, RouteParameters.Get(req, "id"), body, req.Http.Token).ConfigureAwait(false);
+            }), api => Errors(Id(api.WithTag(_Tag).WithSummary("Check a channel before it is linked")
+                .WithDescription("Asks the service whether the channel exists and the app is in it, and for its name. Takes the channel's id or the link to it, and answers the id. Stores nothing. Ready says whether it can be linked now, Code and Message what is in the way. Teams tells a bot no name. Tenant admins.")
+                .WithRequestBody(OpenApiJson.BodyFor<ChatChannelCheckRequest>("The channel", true)), "Connection ID (chc_ prefix) or name"))
+                .WithResponse(200, OpenApiJson.For<ChatChannelCheck>("What the service says")));
+
+            app.Get("/api/v1/chat/manifests/{provider}", req => HandleAsync(req, authenticate, authz, async ctx =>
+            {
+                if (!Armada.Core.EnumNames.TryParse(RouteParameters.Get(req, "provider") ?? "", true, out ChatProviderEnum provider)) throw new KeyNotFoundException("There are manifests for Slack and Teams.");
+                string? connectionId = QueryValueReader.Read(req.Query, "connectionId");
+                string? name = QueryValueReader.Read(req.Query, "name");
+                if (provider == ChatProviderEnum.Slack) return ChatManifests.Slack(name);
+                ChatConnection? connection = String.IsNullOrWhiteSpace(connectionId) ? null : await _Chat.Connections.ReadAsync(ctx, connectionId, req.Http.Token).ConfigureAwait(false);
+                if (connection != null && connection.Provider != ChatProviderEnum.Teams) throw new ArgumentException("This connection is not one of Teams.");
+                return ChatManifests.Teams(name, QueryValueReader.Read(req.Query, "appId"), QueryValueReader.Read(req.Query, "address") ?? _PublicAddress(), connection);
+            }), api => Errors(api.WithTag(_Tag).WithSummary("Get the app manifest for Slack or Teams")
+                .WithDescription("What creates Armada's app at the service: Content to copy, and CreateUrl, where it goes (for Slack it opens with the manifest filled in). For Teams also Package, the zip to upload in base64, and MessagingEndpoint, the address to enter for the bot. Holds no secret.")
+                .WithParameter(OpenApiParameterMetadata.Path("provider", "Slack or Teams"))
+                .WithParameter(OpenApiParameterMetadata.Query("name", "Name of the app, at most 30 characters (default Armada)", false))
+                .WithParameter(OpenApiParameterMetadata.Query("connectionId", "Teams: the connection (id or name), which gives the app id and the messaging endpoint", false))
+                .WithParameter(OpenApiParameterMetadata.Query("appId", "Teams, without a connection: the application (client) id", false))
+                .WithParameter(OpenApiParameterMetadata.Query("address", "Teams: the public https address of this Admiral (default a2a.publicBaseUrl)", false)))
+                .WithResponse(200, OpenApiJson.For<ChatAppManifest>("The manifest")));
 
             app.Post("/api/v1/chat/connections/{id}/link-code", req => HandleAsync(req, authenticate, authz, async ctx =>
             {

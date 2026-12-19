@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import datetime
 from collections.abc import Mapping
 from typing import Any, TypeVar, cast
 
@@ -9,7 +10,7 @@ from attrs import field as _attrs_field
 from ..models.chat_delivery_enum import ChatDeliveryEnum
 from ..models.chat_provider_enum import ChatProviderEnum
 from ..types import UNSET, Unset
-from ..wire import camel_names
+from ..wire import camel_names, utc_text
 
 T = TypeVar("T", bound="ChatConnectionRequest")
 
@@ -23,6 +24,7 @@ _WIRE_NAMES = camel_names(
     "BotToken",
     "AppToken",
     "ClientSecret",
+    "SecretExpiresUtc",
 )
 
 
@@ -39,6 +41,7 @@ class ChatConnectionRequest:
         bot_token (None | str | Unset):
         app_token (None | str | Unset):
         client_secret (None | str | Unset):
+        secret_expires_utc (datetime.datetime | None | Unset):
     """
 
     name: None | str | Unset = UNSET
@@ -50,6 +53,7 @@ class ChatConnectionRequest:
     bot_token: None | str | Unset = UNSET
     app_token: None | str | Unset = UNSET
     client_secret: None | str | Unset = UNSET
+    secret_expires_utc: datetime.datetime | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -111,6 +115,14 @@ class ChatConnectionRequest:
         else:
             client_secret = self.client_secret
 
+        secret_expires_utc: None | str | Unset
+        if isinstance(self.secret_expires_utc, Unset):
+            secret_expires_utc = UNSET
+        elif isinstance(self.secret_expires_utc, datetime.datetime):
+            secret_expires_utc = utc_text(self.secret_expires_utc)
+        else:
+            secret_expires_utc = self.secret_expires_utc
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
@@ -132,6 +144,8 @@ class ChatConnectionRequest:
             field_dict["AppToken"] = app_token
         if client_secret is not UNSET:
             field_dict["ClientSecret"] = client_secret
+        if secret_expires_utc is not UNSET:
+            field_dict["SecretExpiresUtc"] = secret_expires_utc
 
         return field_dict
 
@@ -236,6 +250,23 @@ class ChatConnectionRequest:
 
         client_secret = _parse_client_secret(d.pop("ClientSecret", UNSET))
 
+        def _parse_secret_expires_utc(data: object) -> datetime.datetime | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                secret_expires_utc_type_0 = datetime.datetime.fromisoformat(data)
+
+                return secret_expires_utc_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(datetime.datetime | None | Unset, data)
+
+        secret_expires_utc = _parse_secret_expires_utc(d.pop("SecretExpiresUtc", UNSET))
+
         chat_connection_request = cls(
             name=name,
             provider=provider,
@@ -246,6 +277,7 @@ class ChatConnectionRequest:
             bot_token=bot_token,
             app_token=app_token,
             client_secret=client_secret,
+            secret_expires_utc=secret_expires_utc,
         )
 
         chat_connection_request.additional_properties = d

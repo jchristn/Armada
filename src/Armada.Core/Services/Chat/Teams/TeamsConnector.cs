@@ -71,16 +71,33 @@ namespace Armada.Core.Services.Chat.Teams
         }
 
         /// <inheritdoc />
-        public Task<ChatChannel?> FindChannelAsync(string channelId, CancellationToken token = default)
+        public async Task<ChatChannel?> FindChannelAsync(string channelId, CancellationToken token = default)
         {
-            // Teams tells a bot about a channel only together with its team, which a channel id does not name.
-            return Task.FromResult<ChatChannel?>(null);
+            if (String.IsNullOrEmpty(channelId)) throw new ArgumentNullException(nameof(channelId));
+            // Teams tells a bot a channel's name only together with its team, which a channel id does not name. Who is in it, it
+            // tells only an app that is installed there, and that is what matters here.
+            string service = await ServiceAsync(token).ConfigureAwait(false);
+            for (bool fresh = false; ; fresh = true)
+            {
+                using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, service.TrimEnd('/') + "/" + Conversation(channelId) + "/pagedmembers");
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await _Tokens.GetAsync(fresh, token).ConfigureAwait(false));
+                ChatHttpAnswer answer = await _Http.SendAsync(request, token).ConfigureAwait(false);
+                if (answer.IsSuccess) return new ChatChannel { Id = channelId, AppIsIn = true };
+                if (answer.Status == 401 && !fresh) continue;
+                if (answer.Status == 403 || answer.Status == 404) return new ChatChannel { Id = channelId, AppIsIn = false };
+                throw Failure(answer);
+            }
         }
 
         /// <inheritdoc />
         public ValueTask DisposeAsync()
         {
             return ValueTask.CompletedTask;
+        }
+
+        private async Task<string> ServiceAsync(CancellationToken token)
+        {
+            return (_Context.ServiceUrl == null ? null : await _Context.ServiceUrl(token).ConfigureAwait(false)) ?? _Addresses.Service;
         }
 
         private static string Conversation(string channelId)
@@ -90,7 +107,7 @@ namespace Armada.Core.Services.Chat.Teams
 
         private async Task<string> CallAsync(HttpMethod method, string path, ChatOutgoing message, CancellationToken token)
         {
-            string service = (_Context.ServiceUrl == null ? null : await _Context.ServiceUrl(token).ConfigureAwait(false)) ?? _Addresses.Service;
+            string service = await ServiceAsync(token).ConfigureAwait(false);
             string text = String.IsNullOrEmpty(message.AuthorName) ? message.Text : "**" + message.AuthorName + "** (agent)\n\n" + message.Text;
             TeamsActivity activity = new TeamsActivity { Type = "message", Text = text, TextFormat = "markdown" };
             for (bool fresh = false; ; fresh = true)

@@ -1099,6 +1099,14 @@
   },
   {
    "method": "post",
+   "path": "/api/v1/chat/connections/{id}/check-channel",
+   "summary": "Check a channel before it is linked",
+   "tag": "Chat",
+   "requestType": "ChatChannelCheckRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
    "path": "/api/v1/chat/connections/{id}/link-code",
    "summary": "Link your chat account",
    "tag": "Chat",
@@ -1160,6 +1168,14 @@
    "tag": "Chat",
    "requestType": "",
    "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/chat/manifests/{provider}",
+   "summary": "Get the app manifest for Slack or Teams",
+   "tag": "Chat",
+   "requestType": "",
+   "auth": "Authenticated"
   },
   {
    "method": "post",
