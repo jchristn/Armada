@@ -40,6 +40,8 @@ running it on Kubernetes next to the Admiral, see [KUBERNETES.md](KUBERNETES.md)
   invitations and credentials answer `403`. `GET /api/v1/session` reports `Restricted` and `StateReason`.
 - **Accounts.** Each tenant has one account row (`acc_`) with its plan, state and owner. Account state follows the
   Admiral tenant state: `Active`, `Suspended`, `PendingDeletion`, and `Deleted` after the purge.
+- **Address for other agents.** The account page shows where other agents reach the tenant's exposed employees over A2A:
+  the Admiral's `PublicUrl` from the settings below, then `/a2a/<tenant>` ([A2A_API.md](A2A_API.md)).
 
 ## Running it
 

@@ -8,13 +8,14 @@ namespace Armada.Helm.Commands
     using Spectre.Console;
     using Spectre.Console.Cli;
     using Armada.Core.Models;
+    using Armada.Core.Services.Untrusted;
     using Armada.Helm.Infrastructure;
     using Armada.Helm.Rendering;
 
     /// <summary>
     /// List agent tasks, or show one with its history.
     /// </summary>
-    [Description("List the work managers assigned to their direct reports, or show one task")]
+    [Description("List what employees were asked to do, by a manager, a person or a peer, or show one task")]
     public class AgentTasksCommand : EmployeeCommandBase<AgentTasksSettings>
     {
         /// <inheritdoc />
@@ -69,7 +70,7 @@ namespace Armada.Helm.Commands
             AnsiConsole.MarkupLine("  From " + Markup.Escape(names.Of(task.CallerEmployeeId ?? task.CallerUserId) ?? "-") + " to " + Markup.Escape(names.Of(task.EmployeeId) ?? "-"));
             if (task.VoyageId != null) AnsiConsole.MarkupLine("  Voyage " + Markup.Escape(task.VoyageId) + (task.MissionId == null ? "" : ", mission " + Markup.Escape(task.MissionId)));
             if (task.ConversationId != null) AnsiConsole.MarkupLine("  Conversation " + Markup.Escape(task.ConversationId));
-            if (task.ResultText != null) AnsiConsole.MarkupLine("  Result: " + Markup.Escape(task.ResultText));
+            if (task.ResultText != null) AnsiConsole.MarkupLine("  Result: " + Markup.Escape(UntrustedContent.Unwrap(task.ResultText) ?? ""));
             if (task.ErrorText != null) AnsiConsole.MarkupLine("  [red]Error:[/] " + Markup.Escape(task.ErrorText));
             foreach (AgentTaskEvent step in detail.Events)
                 AnsiConsole.MarkupLine("  " + step.CreatedUtc.ToString("yyyy-MM-dd HH:mm:ss") + " " + OrganizationWords.Say(step.State) + " [dim]" + Markup.Escape(step.Text ?? "") + "[/]");

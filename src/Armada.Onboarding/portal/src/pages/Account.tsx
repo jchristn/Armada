@@ -2,18 +2,21 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { changeEmail, changePassword, logoutAll, updateProfile } from '../api/client';
 import { Alert } from '../components/Alert';
+import { CopyField } from '../components/CopyButton';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { PageHeader } from '../components/PageHeader';
 import { useSession } from '../context/SessionContext';
+import { a2aUrl } from '../lib/admiral';
 import { errorMessage } from '../lib/format';
 import { PASSWORD_RULES, passwordProblem } from '../lib/password';
 
 type Result = { tone: 'success' | 'error'; text: string } | null;
 
 export function Account() {
-  const { session, setSession, clearSession } = useSession();
+  const { session, config, setSession, clearSession } = useSession();
   const navigate = useNavigate();
   const restricted = Boolean(session?.Restricted);
+  const agentsUrl = a2aUrl(session?.AdmiralUrl || config?.DefaultAdmiralUrl, session?.TenantId);
 
   const [firstName, setFirstName] = useState(session?.FirstName ?? '');
   const [lastName, setLastName] = useState(session?.LastName ?? '');
@@ -127,6 +130,17 @@ export function Account() {
           </form>
         )}
       </section>
+
+      {agentsUrl && (
+        <section className="card" aria-labelledby="acct-a2a">
+          <h2 id="acct-a2a">Address for other agents</h2>
+          <p>
+            Agents that speak A2A reach your employees at this address, followed by the employee&apos;s handle. Nobody is reachable
+            until you expose an employee on its page in the dashboard.
+          </p>
+          <CopyField id="a2aUrl" label="A2A address" value={agentsUrl} />
+        </section>
+      )}
 
       {!restricted && (
         <>

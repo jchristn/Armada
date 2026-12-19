@@ -605,7 +605,7 @@ namespace Armada.Helm
                 employee.AddCommand<EmployeeRestoreCommand>("restore")
                     .WithDescription("Bring a retired employee back");
                 employee.AddCommand<EmployeeSayCommand>("say")
-                    .WithDescription("Say something to an employee; --vessel gives a new conversation a vessel to read")
+                    .WithDescription("Say something to an employee; --vessel gives a new conversation a vessel to read, and a remote employee gets it as a task")
                     .WithExample("employee", "say", "Worker", "\"Why do the payment tests fail?\"", "--vessel", "my-app", "--follow");
                 employee.AddCommand<EmployeeLockCommand>("lock")
                     .WithDescription("Lock an employee, or fields of it, against retuning")

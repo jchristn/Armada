@@ -214,7 +214,7 @@ namespace Armada.Proxy.Services
         /// <summary>
         /// Send a live request to a connected instance.
         /// </summary>
-        public async Task<RemoteTunnelEnvelope> SendRequestAsync(string instanceId, string method, object? payload, CancellationToken token, string? requesterIp = null)
+        public async Task<RemoteTunnelEnvelope> SendRequestAsync(string instanceId, string method, object? payload, CancellationToken token, string? requesterIp = null, TimeSpan? timeout = null)
         {
             if (!_Records.TryGetValue(instanceId, out RemoteInstanceRecord? record) || record.Session == null)
             {
@@ -224,7 +224,7 @@ namespace Armada.Proxy.Services
             return await record.Session.SendRequestAsync(
                 method,
                 payload,
-                TimeSpan.FromSeconds(_Settings.RequestTimeoutSeconds),
+                timeout ?? TimeSpan.FromSeconds(_Settings.RequestTimeoutSeconds),
                 token,
                 requesterIp).ConfigureAwait(false);
         }

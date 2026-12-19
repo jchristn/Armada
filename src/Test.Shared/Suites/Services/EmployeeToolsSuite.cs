@@ -87,6 +87,8 @@ namespace Test.Shared.Suites.Services
             AssertTrue(UntrustedContent.HasBlock(task.ResultText), "wrapped");
             AssertContains("Ship it.", task.ResultText ?? "");
             AssertNotNull(task.LineageId, "the call opens a lineage");
+            string? first = (await rig.Fx.Db.AgentTasks.EnumerateEventsAsync(task.Id, 10))[0].Text;
+            AssertEqual("usr_employees_admin_a@example.com asked through tool employee_outside_reviewer; sent to the agent of Outside Reviewer.", first, "the history names the person and the tool");
             await AssertThrowsAsync<ArgumentException>(() => rig.Tools.CallAsync(rig.Fx.Admin, tool.ToolName, new EmployeeToolCall()), "no text");
 
             await rig.Tools.OfferAsync(rig.Fx.Admin, rig.Fx.Builder.Id, new EmployeeToolRequest());
@@ -143,7 +145,7 @@ namespace Test.Shared.Suites.Services
                 Remotes = new RemoteEmployeeService(fx.Db, client, new Armada.Core.Services.Hiring.HiringService(fx.Db, fx.Employees.Employees, fx.Grants, lineages.Guard), secrets, settings, logging);
                 RemoteWorkSender sender = new RemoteWorkSender(fx.Db, client, secrets, Remotes, settings, logging);
                 tasks.Remote = new RemoteTaskSender(fx.Db, sender, new RemoteConsultCheck(fx.Authority), logging) { Tasks = tasks };
-                Tools = new EmployeeToolService(fx.Db, tasks, lineages, settings) { IsServerTool = name => Armada.Core.Authorization.McpToolAuthorizationRegistry.TryGet(name, out _) };
+                Tools = new EmployeeToolService(fx.Db, tasks, settings) { IsServerTool = name => Armada.Core.Authorization.McpToolAuthorizationRegistry.TryGet(name, out _) };
             }
         }
     }

@@ -52,6 +52,7 @@ namespace Armada.Tui.Approvals
                 case InboxItemKinds.MergeFailed: return "Failed merge";
                 case InboxItemKinds.DeploymentFailed: return "Failed deployment";
                 case InboxItemKinds.SelectionBlocked: return "No captain free";
+                case InboxItemKinds.CardChanged: return "Changed Agent Card";
                 case InboxItemKinds.BackgroundJobFailed: return "Failed job";
                 case InboxItemKinds.WakeAttention: return "Wake needs you";
                 default: return "Other";

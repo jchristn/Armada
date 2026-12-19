@@ -6,6 +6,7 @@ class GuardEnum(OpenStrEnum):
     FAN_OUT_WIDTH = "FanOutWidth"
     HEADCOUNT = "Headcount"
     HIRE_RATE = "HireRate"
+    HOP_LIMIT = "HopLimit"
     LINEAGE_AGE = "LineageAge"
     LINEAGE_WORK = "LineageWork"
     RETUNE_INTERVAL = "RetuneInterval"

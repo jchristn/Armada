@@ -1465,6 +1465,14 @@
     },
     {
       "kind": "api",
+      "key": "createAgentTask",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-4.29",
+      "notes": "the phone has no task screen, so an answer could not be read there: the summary of a remote employee says to send it a task from the dashboard, the editor or the command line (AG-4.29)"
+    },
+    {
+      "kind": "api",
       "key": "createBatteryPack",
       "status": "not-applicable",
       "mobile": "",
@@ -3758,6 +3766,14 @@
       "mobile": "src/screens/configuration/PipelinesTab, PipelineDetail",
       "workstream": "W4.2",
       "notes": "Pipelines"
+    },
+    {
+      "kind": "api",
+      "key": "getPlanFit",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
     },
     {
       "kind": "api",

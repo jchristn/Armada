@@ -21,3 +21,13 @@ groups:
         annotations:
           summary: "Standing orders wake late"
           description: "One wake in twenty starts {{ $value | humanizeDuration }} after it was due, for ten minutes. Wakes wait for the tenant's limit (wakes.maxConcurrent) or for a free captain. See the Armada Wakes and Triggers dashboard; armada doctor says who holds the scheduler's lease and how late the oldest wake is."
+  - name: armada-a2a
+    rules:
+      - alert: ArmadaA2AAuthenticationFailures
+        expr: sum by (service) (increase(armada_a2a_auth_failures_total[15m])) > 20
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Many A2A requests carry a credential Armada refuses"
+          description: "{{ $value | humanize }} requests in 15 minutes came with a wrong, suspended or removed credential. Either a peer still uses an old one, or somebody is guessing. See the Armada A2A dashboard, and the peers and their last use in Armada."

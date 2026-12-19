@@ -27,9 +27,17 @@ namespace Armada.Core.Services
         void Start(AgentTask task, Employee employee);
 
         /// <summary>
-        /// Cancel a task at the agent, when it is with one. Returns at once; the agent is told in the background.
+        /// Cancel a task: stop following it and cancel it at the agent, when it is with one. Returns at once; the agent is told in
+        /// the background.
         /// </summary>
         /// <param name="taskId">Id of the task.</param>
         void Withdraw(string taskId);
+
+        /// <summary>
+        /// Whether this Admiral is sending or following a task now.
+        /// </summary>
+        /// <param name="taskId">Task id.</param>
+        /// <returns>True while it is.</returns>
+        bool IsSending(string taskId);
     }
 }

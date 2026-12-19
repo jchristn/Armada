@@ -51,6 +51,14 @@
   },
   {
    "method": "post",
+   "path": "/api/v1/agent-tasks",
+   "summary": "Ask an employee",
+   "tag": "Agent tasks",
+   "requestType": "AgentTaskCreateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
    "path": "/api/v1/agent-tasks/enumerate",
    "summary": "Enumerate agent tasks",
    "tag": "Agent tasks",
@@ -3679,6 +3687,14 @@
    "summary": "Check whether a draft plan fits",
    "tag": "Plans",
    "requestType": "PlanFitPreviewRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/plans/{id}/fit",
+   "summary": "Get a plan's slices with their fit",
+   "tag": "Plans",
+   "requestType": "",
    "auth": "Authenticated"
   },
   {

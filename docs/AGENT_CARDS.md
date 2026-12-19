@@ -42,6 +42,23 @@ card does not generate adds a skill. An empty body restores the generated card. 
 and so does an employee above it (`update_agent_card`, under `Retune`). Nobody writes over their own card, and a mission
 writes none. URLs must be http or https; modes are media types.
 
+## Signing
+
+An exposed employee's card is signed with the tenant's ES256 key, as a detached JWS in `signatures`. The keys are at
+`/a2a/{tenant}/.well-known/jwks.json`, without a credential. `armada a2a agent-card <url>` fetches any agent's card and says
+whether its signature verifies, and a remote employee's card is checked the same way
+([REMOTE_EMPLOYEES.md](REMOTE_EMPLOYEES.md)).
+
+A signature says that whoever holds the key wrote the card, and that nobody changed it on the way. It does not say who that
+is: trust in the key comes from the address it is read from, so use https. The key is rotated with
+`POST /api/v1/a2a/signing-keys/rotate`, and the previous one verifies for `a2a.previousKeyDays`.
+
+## The extended card
+
+A caller with a credential of the tenant, or a peer that may ask the employee, may read the extended card (`GetExtendedAgentCard`, or
+`/a2a/{tenant}/{handle}/extendedAgentCard`). It is the same card with the skills the public one hides (`Hidden` above).
+Hiding a skill keeps it from strangers; it does not stop a caller from asking for it.
+
 ## Lint
 
 `GET /api/v1/employees/{id}/agent-card/lint` reports `MissingDescription`, `SkillWithoutExample`, `NoSkills` and

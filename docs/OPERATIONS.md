@@ -769,6 +769,23 @@ An endpoint's address passes the outbound address policy at every attempt, so a 
 allowed (`PUT /api/v1/outbound/allowed-networks`). Deliveries that were queued when the Admiral stopped are sent after it
 starts. `POST /api/v1/notification-endpoints/{id}/deliveries/enumerate` shows each attempt's status and error.
 
+## A2A, peers and remote employees
+
+Other agents reach exposed employees over A2A, and Armada sends work to agents outside it. The settings are read from
+`settings.json` at start.
+
+| Settings | What they decide | Described in |
+|---|---|---|
+| `a2a.enabled`, `a2a.publicBaseUrl`, `a2a.bindings`, `a2a.maxMessageBytes`, `a2a.previousKeyDays` | Whether `/a2a` is served, the address Agent Cards name, and how long a rotated signing key still verifies | [A2A_API.md](A2A_API.md#settings) |
+| `remoteEmployees.*` | How often cards are fetched again, how long an outside agent may take, and how often a stage is tried again | [REMOTE_EMPLOYEES.md](REMOTE_EMPLOYEES.md#settings) |
+| `guards.hopLimit` (8) | How many times work may be handed from agent to agent, across Admirals | [FREEZES.md](FREEZES.md) |
+| `a2ARelay`, `a2ARequestsPerMinute`, `a2AOpenRequestsPerCaller`, `a2ATimeoutSeconds` (proxy) | What the proxy relays for outside callers | [PROXY_API.md](PROXY_API.md) |
+
+`armada doctor` checks in "A2A Address" that `a2a.publicBaseUrl` is the address the tunnel gives this Admiral and that the
+Admiral answers there. Publishing an Admiral without a public address is in
+[TUNNEL_OPERATIONS.md](TUNNEL_OPERATIONS.md#publishing-employees-through-the-proxy), and letting another system in is in
+[PEERS.md](PEERS.md).
+
 ## Stage time
 
 Armada 1.7.0 lets you say how long a stage may take and what happens when it runs over. Two limits apply to each

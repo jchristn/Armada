@@ -52,6 +52,11 @@ namespace Armada.Server.Routes
         public Armada.Core.BlackBox.BlackBoxRuntime? BlackBox { get; set; } = null;
 
         /// <summary>
+        /// Checks the address Agent Cards name for the doctor, or null to leave the check out.
+        /// </summary>
+        internal A2AAddressDoctor? A2AAddress { get; set; } = null;
+
+        /// <summary>
         /// Works out the containment level for the doctor, or null to leave those checks out.
         /// </summary>
         public Armada.Core.Services.Containment.ContainmentService? Containment { get; set; } = null;
@@ -485,12 +490,16 @@ namespace Armada.Server.Routes
                     }
                 }
 
+                // 20. The address Agent Cards name.
+                if (ctx.IsAdmin && _settings.A2A.Enabled && A2AAddress != null)
+                    results.Add(await A2AAddress.InspectAsync(req.Http.Token).ConfigureAwait(false));
+
                 return results;
             },
             api => api
                 .WithTag("Status")
                 .WithSummary("Run system health diagnostics")
-                .WithDescription("Runs up to 29 system health checks (settings, git, database, server, stalled captains, failed missions, the eight agent runtimes Claude Code, Codex, Gemini CLI, Cursor, Mux, OpenCode, Pi and Antigravity, black box storage, the migration ledger, the containment level harness entries in the profile of a captain that cannot be kept away from them, the tokens that may approve for their owner, for admins the readers of the master key and the executives no captain can run, whether an Admiral holds the wake scheduler's lease, how late the oldest due wake is, scratch workspaces near their storage limits, the granted tool servers, and triggers that need a person: no signing secret, or their last deliveries all refused or unable to start) and returns results as a JSON array. Containment adds a line for authority that should wait for a separate account and one for wide authority on a shared Harbor, when it finds any.")
+                .WithDescription("Runs up to 30 system health checks (settings, git, database, server, stalled captains, failed missions, the eight agent runtimes Claude Code, Codex, Gemini CLI, Cursor, Mux, OpenCode, Pi and Antigravity, black box storage, the migration ledger, the containment level harness entries in the profile of a captain that cannot be kept away from them, the tokens that may approve for their owner, for admins the readers of the master key and the executives no captain can run, whether an Admiral holds the wake scheduler's lease, how late the oldest due wake is, scratch workspaces near their storage limits, the granted tool servers, triggers that need a person: no signing secret, or their last deliveries all refused or unable to start, and for admins the address Agent Cards name) and returns results as a JSON array. Containment adds a line for authority that should wait for a separate account and one for wide authority on a shared Harbor, when it finds any.")
                 .WithResponse(200, OpenApiJson.For<List<DoctorCheckResult>>("The checks")));
 
             app.Post("/api/v1/server/stop", async (ApiRequest req) =>

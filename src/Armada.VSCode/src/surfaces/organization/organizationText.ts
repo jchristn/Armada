@@ -242,7 +242,14 @@ export const SEND_TEXT = keys({
   promptSelection: 'What do you want it to do? The selected lines of {{file}} go with it. Its answer arrives in the chat.',
   promptFile: 'What do you want it to do? The path of {{file}} goes with it. Its answer arrives in the chat.',
   empty: 'Write a message.',
-  remote: '{{name}} is a remote employee: an agent outside Armada. It takes work from its manager and from pipeline stages, not from a conversation.',
+  promptOutside: 'What should {{name}} do or answer? The text leaves Armada for the agent behind it.',
+  promptOutsideSelection: 'What should {{name}} do or answer? The text and the selected lines of {{file}} leave Armada for the agent behind it.',
+  promptOutsideFile: 'What should {{name}} do or answer? The text and the path of {{file}} leave Armada for the agent behind it.',
+  waiting: 'Waiting for {{name}} to answer',
+  goesOn: 'The task for {{name}} goes on. Read its answer on the dashboard, under Activity, Tasks.',
+  answer: 'Answer of {{name}}',
+  outside: 'An agent outside Armada wrote this. Check it before you act on it.',
+  failed: '{{name}} did not finish the task: {{reason}}',
 });
 
 /** Permissions, states, fields, retirements and revisions in words (organizationSay.ts). */

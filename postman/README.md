@@ -62,6 +62,18 @@ thinking turns, missing native tool-result names, or a file tool that did not ex
 includes sequential and parallel tools and completes without a retry. This is the regression for the upstream
 3.4.0 reasoning-loss issue; it must be run with the simulation environment variable above.
 
+# A2A peer mock
+
+`postman/mocks/a2a-peer` is an outside agent that speaks A2A 1.0 over HTTP+JSON, to hire as a remote employee with the
+`Peers and remote employees` folder. It needs no Postman CLI:
+
+```sh
+PORT=4919 node postman/mocks/a2a-peer/default.js
+```
+
+Allow `127.0.0.1` in the tenant's outbound networks first (`PUT /api/v1/outbound/allowed-networks`). `A2A_PEER_TOKEN` makes it
+ask for that bearer token, and another `A2A_PEER_VERSION` changes its card, to try accepting a changed card.
+
 # Black Box folder
 
 The `Black Box` folder of `Armada.postman_collection.json` has one request per route in

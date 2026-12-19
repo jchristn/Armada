@@ -1,6 +1,7 @@
 namespace Armada.Server.A2A
 {
     using System.Text.Json.Serialization;
+    using Armada.Core.Models;
 
     /// <summary>
     /// What a caller may say about its request in the metadata of its message: a vessel to work in, which makes the request
@@ -16,5 +17,11 @@ namespace Armada.Server.A2A
 
         [JsonPropertyName("hop")]
         public int? Hop { get; set; } = null;
+
+        /// <summary>
+        /// What another Admiral says about the chain the request belongs to. Its hop counts before <see cref="Hop"/>.
+        /// </summary>
+        [JsonPropertyName(ChainMetadata.Key)]
+        public ChainMetadata? Chain { get; set; } = null;
     }
 }

@@ -372,6 +372,29 @@ h2 {
   color: var(--warning);
 }
 
+.instance-meta a {
+  color: var(--accent-strong);
+  overflow-wrap: anywhere;
+}
+
+.instance-meta a:focus-visible,
+.instance-cards summary:focus-visible {
+  outline: none;
+  border-radius: 4px;
+  box-shadow: var(--focus-ring);
+}
+
+.instance-cards summary {
+  cursor: pointer;
+}
+
+.instance-cards ul {
+  max-height: 12rem;
+  margin: 0.35rem 0 0;
+  padding-left: 1.2rem;
+  overflow-y: auto;
+}
+
 .instance-current {
   display: inline-flex;
   align-items: center;

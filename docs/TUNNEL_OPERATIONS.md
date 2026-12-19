@@ -17,6 +17,7 @@ Armada 1.0.0 includes:
 - `Armada.Proxy`, which terminates tunnels at `/tunnel` and keeps an in-memory instance registry
 - a proxy portal at `/` with a password login, instance selection, and the shared dashboard
 - generic relay of dashboard REST (`/api/v1/*`) and live updates (`/ws`) from the proxy into the selected instance
+- from 2.0.0, relay of A2A requests from outside callers to an instance's exposed employees, streamed answers included
 
 Still not included:
 
@@ -24,7 +25,7 @@ Still not included:
 - delegated identity or local-session brokerage
 - notification delivery
 - persistent proxy storage
-- chunked or streamed relay bodies (a relayed request or response body is capped at 8 MiB)
+- chunked or streamed relay bodies for dashboard traffic (a relayed request or response body is capped at 8 MiB)
 
 Treat the current proxy as an implementation-stage operator service, not a hardened public SaaS surface.
 
@@ -274,12 +275,49 @@ Fix:
 
 ---
 
+## Publishing Employees Through The Proxy
+
+From 2.0.0 another agent can reach an exposed employee of an Admiral that has no public address. The proxy serves the
+instance's A2A addresses under its own:
+
+```
+https://<proxy>/instances/<instanceId>/a2a/<tenant>/<handle>
+```
+
+1. Connect the Admiral to the proxy, and give it a fixed `remoteControl.instanceId`, since the ID is part of the address.
+2. Set the address its cards name in the Admiral's `settings.json`, and restart it:
+
+   ```json
+   { "a2a": { "publicBaseUrl": "https://proxy.example.com/instances/home" } }
+   ```
+
+3. Expose the employee, as a person: `armada employee expose Judge Public`.
+4. Check it: `armada doctor` has the row "A2A Address", which says whether the address is the tunnel's and whether this
+   Admiral answers there. The portal shows under each deployment which cards it publishes.
+
+The proxy asks these callers for no proxy session: the Admiral checks their credential, as it does for a direct caller. It
+relays A2A paths only, so nothing else of the Admiral can be reached this way. It holds each caller to
+`a2ARequestsPerMinute` and `a2AOpenRequestsPerCaller`, and answers 429 with `Retry-After` beyond them. Behind a reverse
+proxy, set `trustForwardedHeaders`, or every caller counts as one. Turn the reverse proxy's response buffering off for
+`/instances/`, or streamed answers arrive all at once.
+
+To stop publishing, set `a2ARelay` to `false` on the proxy, or `a2a.enabled` to `false` on the Admiral.
+
+| Answer of the proxy | Meaning |
+|---|---|
+| 404 | No instance with this ID, or it does not relay A2A (an Admiral before 2.0.0, or `a2a.enabled` is off) |
+| 405, 413 | A method A2A does not use; a body over 8 MiB |
+| 429 | The caller is over its rate |
+| 503 | The instance is not connected, or is answering 64 requests already |
+| 504 | No answer in `a2ATimeoutSeconds`. Send with `returnImmediately` and read the task, or stream |
+
 ## Live Request Notes
 
 The Admiral serves only the generic relay methods over the tunnel:
 
 - `armada.http.request` (dashboard REST traffic for `/api/v1/*`)
 - `armada.ws.open`, `armada.ws.message`, `armada.ws.close` (the dashboard `/ws` WebSocket)
+- `armada.a2a.request`, `armada.a2a.cancel` and `armada.a2a.published` (A2A callers, from 2.0.0)
 
 The older feature-specific methods (`armada.instance.*`, `armada.fleets.list`, `armada.mission.create`, and the rest)
 were removed; any other method returns `404` with error code `unsupported_method`. See

@@ -40,8 +40,8 @@ namespace Armada.Server.A2A
         internal Task SignAsync(A2APushNotificationRequest request, CancellationToken token)
         {
             request.Headers.TryAddWithoutValidation(DeliveryHeader, request.DeliveryId);
-            Activity? activity = Activity.Current;
-            if (activity != null && activity.IdFormat == ActivityIdFormat.W3C) request.Headers.TryAddWithoutValidation("traceparent", activity.Id);
+            string? trace = A2ATrace.TraceParentOf(request.Configuration.TaskId);
+            if (trace != null) request.Headers.TryAddWithoutValidation("traceparent", trace);
             string? key = request.Configuration.PushNotificationConfig.Token;
             if (!String.IsNullOrEmpty(key))
                 request.Headers.TryAddWithoutValidation(SignatureHeader, NotificationSigner.Sign(key, DateTimeOffset.UtcNow.ToUnixTimeSeconds(), request.Body.Span));

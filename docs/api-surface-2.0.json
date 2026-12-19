@@ -266,6 +266,27 @@
     },
     {
       "method": "POST",
+      "route": "/api/v1/agent-tasks",
+      "auth": "Authenticated",
+      "resource": "AgentTask:Create",
+      "requestType": "AgentTaskCreateRequest",
+      "requestRequired": true,
+      "responses": {
+        "201": "AgentTask",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Agent tasks"
+      ],
+      "summary": "Ask an employee",
+      "experimental": false
+    },
+    {
+      "method": "POST",
       "route": "/api/v1/agent-tasks/enumerate",
       "auth": "Authenticated",
       "resource": "AgentTask:Read",
@@ -8411,6 +8432,27 @@
         "Plans"
       ],
       "summary": "Check whether a draft plan fits",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/plans/{id}/fit",
+      "auth": "Authenticated",
+      "resource": "Plan:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "PlanFitReport",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Plans"
+      ],
+      "summary": "Get a plan's slices with their fit",
       "experimental": false
     },
     {
@@ -26582,6 +26624,7 @@
       "close_lineage",
       "compose_pipeline",
       "connect_teams",
+      "create_agent_task",
       "create_battery_pack",
       "create_captain",
       "create_cli_permission_rule",
@@ -26800,6 +26843,7 @@
       "get_outbound_allowed_networks",
       "get_peer",
       "get_pipeline",
+      "get_plan_fit",
       "get_playbook",
       "get_project_profile",
       "get_prompt_template",
@@ -27204,6 +27248,7 @@
       "close_lineage": "POST /api/v1/lineages/{id}/close",
       "compose_pipeline": "POST /api/v1/pipelines/compose",
       "connect_teams": "POST /api/v1/team-connections",
+      "create_agent_task": "POST /api/v1/agent-tasks",
       "create_battery_pack": "POST /api/v1/battery/packs",
       "create_captain": "POST /api/v1/captains",
       "create_cli_permission_rule": "POST /api/v1/cli-permissions/rules",
@@ -27421,6 +27466,7 @@
       "get_outbound_allowed_networks": "GET /api/v1/outbound/allowed-networks",
       "get_peer": "GET /api/v1/a2a/peers/{id}",
       "get_pipeline": "GET /api/v1/pipelines/{name}",
+      "get_plan_fit": "GET /api/v1/plans/{id}/fit",
       "get_playbook": "GET /api/v1/playbooks/{id}",
       "get_project_profile": "GET /api/v1/project-profiles/{id}",
       "get_prompt_template": "GET /api/v1/prompt-templates/{name}",
@@ -38901,7 +38947,7 @@
     },
     {
       "command": "employee say",
-      "description": "Say something to an employee; --vessel gives a new conversation a vessel to read",
+      "description": "Say something to an employee; --vessel gives a new conversation a vessel to read, and a remote employee gets it as a task",
       "parameters": [
         {
           "kind": "argument",
@@ -54837,6 +54883,24 @@
       "key": "guards.hireRate.limit",
       "type": "int",
       "default": "10",
+      "experimental": false
+    },
+    {
+      "key": "guards.hopLimit",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "guards.hopLimit.enabled",
+      "type": "bool",
+      "default": "true",
+      "experimental": false
+    },
+    {
+      "key": "guards.hopLimit.limit",
+      "type": "int",
+      "default": "8",
       "experimental": false
     },
     {

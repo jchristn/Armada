@@ -171,7 +171,12 @@ namespace Armada.Core.Services
         public async Task PlaceTurnAsync(Turn turn, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(turn);
-            if (!String.IsNullOrEmpty(turn.LineageId)) return;
+            if (!String.IsNullOrEmpty(turn.LineageId))
+            {
+                await PlaceByTaskAsync(turn, token).ConfigureAwait(false);
+                return;
+            }
+
             if (turn.Kind != TurnKindEnum.Message && !String.IsNullOrEmpty(turn.ConversationId))
             {
                 Turn? before = await _Database.Turns.ReadLatestWithLineageAsync(turn.TenantId, turn.ConversationId, token).ConfigureAwait(false);
@@ -341,6 +346,17 @@ namespace Armada.Core.Services
             await _Database.Lineages.AddWorkAsync(position.LineageId, missions, turns, position.Hop, position.Depth, token).ConfigureAwait(false);
             Lineage? lineage = await _Database.Lineages.ReadAsync(position.LineageId, token).ConfigureAwait(false);
             if (lineage != null) await Guard.AfterWorkAsync(lineage, token).ConfigureAwait(false);
+        }
+
+        // A turn that answers an agent task stands where the task stands, so a chain of tasks keeps its count of hands.
+        private async Task PlaceByTaskAsync(Turn turn, CancellationToken token)
+        {
+            if (turn.Hop > 0 || String.IsNullOrEmpty(turn.InboxItemId)) return;
+            List<AgentTask> tasks = await _Database.AgentTasks.EnumerateByInboxItemsAsync(new List<string> { turn.InboxItemId }, token).ConfigureAwait(false);
+            AgentTask? task = tasks.FirstOrDefault(t => String.Equals(t.LineageId, turn.LineageId, StringComparison.Ordinal));
+            if (task == null) return;
+            turn.Hop = task.Hop;
+            turn.Depth = task.Depth;
         }
 
         /// <summary>

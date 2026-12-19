@@ -379,6 +379,15 @@ namespace Armada.Server
                 case "armada.ws.message":
                 case "armada.ws.close":
                     return await _Components.RemoteDashboardRelay.HandleAsync(envelope, token).ConfigureAwait(false);
+                case RemoteTunnelProtocol.A2ARequestMethod:
+                case RemoteTunnelProtocol.A2ACancelMethod:
+                    return await _Components.RemoteA2ARelay.HandleAsync(envelope, token).ConfigureAwait(false);
+                case RemoteTunnelProtocol.A2APublishedMethod:
+                    return new RemoteTunnelRequestResult
+                    {
+                        StatusCode = 200,
+                        Payload = await new A2APublishedReader(_Components.Database, _Components.Settings, _Components.RemoteTunnel).ReadAsync(token).ConfigureAwait(false)
+                    };
             }
 
             return new RemoteTunnelRequestResult

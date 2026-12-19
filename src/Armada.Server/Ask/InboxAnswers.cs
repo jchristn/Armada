@@ -205,6 +205,12 @@ namespace Armada.Server.Ask
                         exists = captain != null && Sees(auth, captain.TenantId, captain.UserId);
                         kind = captain?.State == CaptainStateEnum.Stalled ? InboxItemKinds.StalledCaptain : null;
                         break;
+                    case InboxItemKinds.CardChanged:
+                        Employee? outside = await _Database.Employees.ReadAsync(itemId, token).ConfigureAwait(false);
+                        exists = outside != null && Sees(auth, outside.TenantId, outside.UserId);
+                        RemoteAgent? agent = exists ? await _Database.RemoteAgents.ReadAsync(itemId, token).ConfigureAwait(false) : null;
+                        kind = agent?.PendingCardJson != null && outside!.Status != EmployeeStatusEnum.Retired ? InboxItemKinds.CardChanged : null;
+                        break;
                     case InboxItemKinds.BackgroundJobFailed:
                         Job? job = await _Database.Jobs.ReadAsync(itemId, token).ConfigureAwait(false);
                         exists = job != null && Sees(auth, job.TenantId, job.UserId);

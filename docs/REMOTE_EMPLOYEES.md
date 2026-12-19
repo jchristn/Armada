@@ -1,40 +1,15 @@
-# Peers, remote employees and employees as MCP tools
+# Remote employees and employees as MCP tools
 
-Added in 2.0.0 (AG-4.12 to AG-4.15, AG-4.20). Armada works with agents outside it in three ways:
+Added in 2.0.0 (AG-4.13 to AG-4.15, AG-4.20). Armada works with agents outside it in three ways:
 
-- A **peer** is another agent system that may send tasks to this Admiral's exposed employees over A2A.
+- A **peer** is another agent system that may send tasks to this Admiral's exposed employees over A2A
+  ([PEERS.md](PEERS.md)).
 - A **remote employee** is an agent outside Armada hired as an employee. Armada sends it work over A2A or MCP.
 - An **employee tool** offers one of your employees as a tool on the Admiral's MCP server, so your own Claude Code or
   Codex session can ask it a question.
 
-Exposing an employee over A2A (its Agent Card, `/employees/{id}/exposure`) is described with the A2A server.
-
-## Peers
-
-A peer has a name, a scope and rates. Its scope names the employees it may address, by ID or name, and the duties it
-may ask for. A peer whose scope is empty reaches no one. Its rates default to 60 tasks an hour, 5 at once and 500 a day.
-
-```
-armada a2a peer add partner --duty Judge --per-hour 20
-armada a2a peer list
-armada a2a peer remove apr_...
-```
-
-Registering a peer prints its credential (`armada_peer_` prefix) once. Armada keeps it in the vault as a `PeerCredential`
-secret named `a2a-peer.<peer id>` (the peer's `SecretId`), encrypted, with the hash it is found by. The peer sends it as
-its bearer token. Setting a new value on that secret rotates the credential; removing the peer deletes the secret.
-
-- **Registering a peer, and changing one (which may widen it), are a person's acts.** A run, a mission, an employee's
-  credential and MCP tools cannot do them. Removing a peer is the tool `remove_peer`, for a tenant admin's session.
-- A peer is a principal in the audit trail: every task it sends, and every refusal, is an agent act with its `PeerId`.
-- A peer's task opens a lineage whose root kind is `Peer`. The hop a peer declares is added to, and never trusted below
-  1. A task from a peer that answers a task Armada sent (by its context id or a reference task id) joins the lineage of
-  the task Armada sent instead.
-- A refusal is `Forbidden` (outside the scope, or the peer is suspended) or `SlowDown` (a rate is used up), with the
-  seconds to wait.
-
-Routes: `POST /api/v1/a2a/peers`, `POST /api/v1/a2a/peers/enumerate`, `GET`, `PUT` and `DELETE /api/v1/a2a/peers/{id}`.
-WebSocket: `register_peer`, `get_peer`, `update_peer`, `remove_peer`, list type `peers`. Event: `peer.changed`.
+Exposing an employee over A2A (its Agent Card, `/employees/{id}/exposure`) is described in
+[A2A_API.md](A2A_API.md).
 
 ## Remote employees
 
@@ -51,7 +26,8 @@ Armada uses, and a credential: the ID of a secret in the vault that Armada sends
   docs/VAULT.md): public addresses, and the private networks a tenant admin allowed with `PUT /api/v1/outbound/allowed-networks`. A signed card is checked; a signature that does not
   verify is refused. The card is fetched again every `RemoteEmployees.CardRefreshMinutes`.
 - **A changed card** is not used. It is kept aside, the employee is `CardChanged` and takes no work, and
-  `GET /api/v1/remote-employees/{id}` shows the change as a list of lines. Accepting it is a person's act:
+  `GET /api/v1/remote-employees/{id}` shows the change as a list of lines. It is in Needs You (`card_changed`) for the
+  employee's owner and administrators until it is accepted. Accepting it is a person's act:
   `armada remote accept`, or `POST /api/v1/remote-employees/{id}/accept-card`.
 - **Wakes** are not for remote employees: a standing order or a trigger aimed at one is refused with
   `RemoteNotWakeable`. Aim it at the employee the remote one reports to, which can assign it work.
@@ -59,9 +35,15 @@ Armada uses, and a credential: the ID of a secret in the vault that Armada sends
   follows it by stream when the card says the agent streams and otherwise polls the task, and cancels it at the agent
   when it runs over `RemoteEmployees.TaskTimeoutSeconds` or when the task or its stage is cancelled in Armada. Over MCP, it calls the named tool with `text`, `duty` and
   `taskId`.
+- **The chain** goes with each A2A message as `metadata["armada.dev"]`: the task, the lineage, the hop and the duty
+  ([A2A_API.md](A2A_API.md#the-chain-a-task-belongs-to)). An agent that asks this Admiral something back within it joins the
+  same lineage. Work already handed on more than `Guards.HopLimit` (8) times is not sent, and answers `GuardTripped`.
+- **A remote employee runs on no Harbor**, and no captain or login is chosen for it.
 - **What comes back** is wrapped as untrusted content (source `remote employee`). For a duty with an output contract
   (Plan, Specify, Judge and the others), the agent's data part must meet the contract and is stored as the stage's
   submission. A duty with no contract takes the agent's report as the stage's output.
+- **A person sends it a task** with `POST /api/v1/agent-tasks`, `armada employee say`, the dashboard, the TUI or VS Code
+  ([AGENT_TASKS.md](AGENT_TASKS.md#a-person-asks-an-employee)). It holds no conversations.
 - **Sending work needs ConsultOutside** for that remote employee, granted to the employee that sends it. A person may
   send it work without it.
 - **Hiring** goes through the hiring service, like any hire: its manager must keep within the Span guard and the
@@ -109,8 +91,7 @@ returns the task, to follow with `get_agent_task`.
 
 ## Hosted mode
 
-A tenant's entitlements gain `MaxPeers` (peers that are not removed) and `MaxPeerTasksPerHour` (tasks all its peers
-may send in an hour). A remote employee's credential stays in the vault, on the Admiral.
+The entitlements for peers are in [PEERS.md](PEERS.md#hosted-mode). A remote employee's credential stays in the vault, on the Admiral.
 
 ## Settings
 

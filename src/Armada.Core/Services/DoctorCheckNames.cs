@@ -21,6 +21,11 @@ namespace Armada.Core.Services
         public const string ToolServers = "Tool Servers";
 
         /// <summary>
+        /// The address Agent Cards name, against the tunnel's, and whether the Admiral answers there (AG-4.26).
+        /// </summary>
+        public const string A2AAddress = "A2A Address";
+
+        /// <summary>
         /// Who can read the master key and the database password.
         /// </summary>
         public const string KeyReaders = "Master Key";

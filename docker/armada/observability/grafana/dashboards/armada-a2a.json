@@ -1,0 +1,312 @@
+{
+  "title": "Armada A2A",
+  "uid": "armada-a2a",
+  "tags": [
+    "armada",
+    "a2a"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "timezone": "browser",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "refresh": "30s",
+  "links": [
+    {
+      "title": "Armada Guards and Freezes",
+      "type": "link",
+      "url": "/d/armada-guards"
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Refused credentials in the last hour",
+      "description": "A2A requests whose credential was not good here: wrong, suspended or removed. An alert fires when more than 20 arrive in 15 minutes.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "sum(increase(armada_a2a_auth_failures_total[1h])) or vector(0)",
+          "refId": "A",
+          "legendFormat": "refused"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Tasks taken in the last hour",
+      "description": "Tasks other agents and people sent over A2A, by whether Armada took them.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 9,
+        "x": 6,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "sum by (outcome) (increase(armada_a2a_tasks_total{outcome=~\"accepted|rejected\"}[1h]))",
+          "refId": "A",
+          "legendFormat": "{{outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Tasks sent in the last hour",
+      "description": "Tasks that went to remote employees and ended, by how.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 9,
+        "x": 15,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "sum by (state) (increase(armada_a2a_remote_tasks_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{state}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Requests",
+      "description": "A2A requests per minute, by method. Cards, the directory and the key set are read before any work is sent.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 5
+      },
+      "targets": [
+        {
+          "expr": "sum by (method) (rate(armada_a2a_requests_total[5m])) * 60",
+          "refId": "A",
+          "legendFormat": "{{method}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Agent Card reads",
+      "description": "Reads of Agent Cards per minute. Public ones sent no credential.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 5
+      },
+      "targets": [
+        {
+          "expr": "sum by (kind) (rate(armada_a2a_cards_total[5m])) * 60",
+          "refId": "A",
+          "legendFormat": "{{kind}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Tasks from peers",
+      "description": "What became of tasks that peers asked to send, per hour. Out of scope is an employee the peer may not ask, and rate limited is a peer over its rate.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 13
+      },
+      "targets": [
+        {
+          "expr": "sum by (outcome) (increase(armada_a2a_peer_tasks_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Refused credentials",
+      "description": "Refused A2A credentials per 15 minutes, the number the alert watches.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 13
+      },
+      "targets": [
+        {
+          "expr": "sum(increase(armada_a2a_auth_failures_total[15m]))",
+          "refId": "A",
+          "legendFormat": "refused"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "How tasks ended",
+      "description": "States that A2A tasks reached, per hour.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 21
+      },
+      "targets": [
+        {
+          "expr": "sum by (outcome) (increase(armada_a2a_tasks_total{outcome!~\"accepted|rejected\"}[1h]))",
+          "refId": "A",
+          "legendFormat": "{{outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Push notifications",
+      "description": "Attempts to send a push notification, per hour. Retrying is an attempt that failed and is tried again, and abandoned is one that is not.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 21
+      },
+      "targets": [
+        {
+          "expr": "sum by (outcome) (increase(armada_a2a_push_deliveries_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Time a remote employee takes",
+      "description": "Median and 95th percentile of the time from sending a task to a remote employee to its end.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 29
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(armada_a2a_remote_task_duration_seconds_bucket[6h])))",
+          "refId": "A",
+          "legendFormat": "median"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(armada_a2a_remote_task_duration_seconds_bucket[6h])))",
+          "refId": "B",
+          "legendFormat": "p95"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Card fetches",
+      "description": "Fetches of the Agent Cards of remote employees, per hour. Changed waits for a person to accept it, and refused is a signature that does not verify.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 29
+      },
+      "targets": [
+        {
+          "expr": "sum by (outcome) (increase(armada_a2a_card_fetches_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Chains stopped at the hop limit",
+      "description": "Work that was handed from agent to agent too often, here or by an Admiral it came from, per hour.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 37
+      },
+      "targets": [
+        {
+          "expr": "sum by (action) (increase(armada_guards_trips_total{guard=\"hop_limit\"}[1h]))",
+          "refId": "A",
+          "legendFormat": "{{action}}"
+        }
+      ]
+    }
+  ]
+}

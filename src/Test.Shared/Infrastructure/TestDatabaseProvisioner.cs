@@ -74,8 +74,8 @@ namespace Test.Shared.Infrastructure
             {
                 case DatabaseTypeEnum.Postgresql:
                     NpgsqlConnection.ClearAllPools();
-                    await ExecutePostgresAsync(maintenance, "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '" + databaseName + "' AND pid <> pg_backend_pid();", token).ConfigureAwait(false);
-                    await ExecutePostgresAsync(maintenance, "DROP DATABASE IF EXISTS \"" + databaseName + "\";", token).ConfigureAwait(false);
+                    // FORCE closes the connections as it drops: an Admiral that is stopping could open another in between.
+                    await ExecutePostgresAsync(maintenance, "DROP DATABASE IF EXISTS \"" + databaseName + "\" WITH (FORCE);", token).ConfigureAwait(false);
                     break;
                 default:
                     break;

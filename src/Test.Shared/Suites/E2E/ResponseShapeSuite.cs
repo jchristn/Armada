@@ -45,7 +45,7 @@ namespace Test.Shared.Suites.E2E
         private static readonly Dictionary<string, int> _CodeFixedResponses = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
         {
             ["GET /api/v1/conversations/actions"] = 10,
-            ["GET /api/v1/doctor"] = 29,
+            ["GET /api/v1/doctor"] = 30,
             ["GET /api/v1/notification-endpoints/events"] = 32,
         };
 

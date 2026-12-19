@@ -252,19 +252,21 @@ namespace Armada.Server
         /// <returns>Capability manifest.</returns>
         public RemoteTunnelCapabilityManifest BuildCapabilityManifest()
         {
+            List<string> features = new List<string>
+            {
+                "remoteControl.handshake",
+                "remoteControl.heartbeat",
+                "remoteControl.events",
+                "remoteControl.requests",
+                "dashboard.http.relay",
+                "dashboard.websocket.relay"
+            };
+            if (_Settings.A2A.Enabled) features.Add(RemoteTunnelProtocol.A2ARelayCapability);
             return new RemoteTunnelCapabilityManifest
             {
                 ProtocolVersion = Constants.RemoteTunnelProtocolVersion,
                 ArmadaVersion = Constants.ProductVersion,
-                Features = new List<string>
-                {
-                    "remoteControl.handshake",
-                    "remoteControl.heartbeat",
-                    "remoteControl.events",
-                    "remoteControl.requests",
-                    "dashboard.http.relay",
-                    "dashboard.websocket.relay"
-                }
+                Features = features
             };
         }
 
@@ -543,6 +545,13 @@ namespace Armada.Server
                 return;
             }
 
+            // An A2A request may wait for an employee's answer. The tunnel does not wait with it.
+            if (type == RemoteTunnelEnvelopeTypeEnum.Request && String.Equals(envelope.Method, RemoteTunnelProtocol.A2ARequestMethod, StringComparison.OrdinalIgnoreCase))
+            {
+                _ = Task.Run(() => AnswerInBackgroundAsync(socket, envelope, token), CancellationToken.None);
+                return;
+            }
+
             if (type == RemoteTunnelEnvelopeTypeEnum.Request)
             {
                 await HandleRequestEnvelopeAsync(socket, envelope, token).ConfigureAwait(false);
@@ -574,6 +583,21 @@ namespace Armada.Server
                     status.LastErrorCode = String.IsNullOrWhiteSpace(envelope.ErrorCode) ? RemoteTunnelErrorCodes.Rejected : envelope.ErrorCode;
                     return status;
                 });
+            }
+        }
+
+        private async Task AnswerInBackgroundAsync(ClientWebSocket socket, RemoteTunnelEnvelope envelope, CancellationToken token)
+        {
+            try
+            {
+                await HandleRequestEnvelopeAsync(socket, envelope, token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception ex)
+            {
+                _Logging.Debug(_Header + "the answer to " + envelope.Method + " was not sent: " + ex.Message);
             }
         }
 
@@ -725,7 +749,11 @@ namespace Armada.Server
             };
         }
 
-        private string ResolveInstanceId()
+        /// <summary>
+        /// The id the Admiral gives the proxy: remoteControl.instanceId, or one made from this machine and data directory.
+        /// </summary>
+        /// <returns>The id.</returns>
+        public string ResolveInstanceId()
         {
             if (!String.IsNullOrWhiteSpace(_Settings.RemoteControl.InstanceId))
             {

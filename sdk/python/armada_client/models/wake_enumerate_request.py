@@ -21,7 +21,6 @@ _WIRE_NAMES = camel_names(
     "Source",
     "EmployeeId",
     "StandingOrderId",
-    "LineageId",
     "Order",
     "CreatedAfter",
     "CreatedBefore",
@@ -43,6 +42,8 @@ _WIRE_NAMES = camel_names(
     "WaitingGate",
     "MaxConcurrency",
     "LoginId",
+    "LineageId",
+    "ConversationId",
     "UserId",
     "TenantId",
     "MaxResults",
@@ -59,7 +60,6 @@ class WakeEnumerateRequest:
         source (None | Unset | WakeSourceEnum):
         employee_id (None | str | Unset):
         standing_order_id (None | str | Unset):
-        lineage_id (None | str | Unset):
         order (EnumerationOrderEnum | Unset):
         created_after (datetime.datetime | None | Unset):
         created_before (datetime.datetime | None | Unset):
@@ -81,6 +81,8 @@ class WakeEnumerateRequest:
         waiting_gate (MissionWaitGateEnum | None | Unset):
         max_concurrency (int | None | Unset):
         login_id (None | str | Unset):
+        lineage_id (None | str | Unset):
+        conversation_id (None | str | Unset):
         user_id (None | str | Unset):
         tenant_id (None | str | Unset):
         max_results (int | None | Unset):
@@ -92,7 +94,6 @@ class WakeEnumerateRequest:
     source: None | Unset | WakeSourceEnum = UNSET
     employee_id: None | str | Unset = UNSET
     standing_order_id: None | str | Unset = UNSET
-    lineage_id: None | str | Unset = UNSET
     order: EnumerationOrderEnum | Unset = UNSET
     created_after: datetime.datetime | None | Unset = UNSET
     created_before: datetime.datetime | None | Unset = UNSET
@@ -114,6 +115,8 @@ class WakeEnumerateRequest:
     waiting_gate: MissionWaitGateEnum | None | Unset = UNSET
     max_concurrency: int | None | Unset = UNSET
     login_id: None | str | Unset = UNSET
+    lineage_id: None | str | Unset = UNSET
+    conversation_id: None | str | Unset = UNSET
     user_id: None | str | Unset = UNSET
     tenant_id: None | str | Unset = UNSET
     max_results: int | None | Unset = UNSET
@@ -149,12 +152,6 @@ class WakeEnumerateRequest:
             standing_order_id = UNSET
         else:
             standing_order_id = self.standing_order_id
-
-        lineage_id: None | str | Unset
-        if isinstance(self.lineage_id, Unset):
-            lineage_id = UNSET
-        else:
-            lineage_id = self.lineage_id
 
         order: str | Unset = UNSET
         if not isinstance(self.order, Unset):
@@ -290,6 +287,18 @@ class WakeEnumerateRequest:
         else:
             login_id = self.login_id
 
+        lineage_id: None | str | Unset
+        if isinstance(self.lineage_id, Unset):
+            lineage_id = UNSET
+        else:
+            lineage_id = self.lineage_id
+
+        conversation_id: None | str | Unset
+        if isinstance(self.conversation_id, Unset):
+            conversation_id = UNSET
+        else:
+            conversation_id = self.conversation_id
+
         user_id: None | str | Unset
         if isinstance(self.user_id, Unset):
             user_id = UNSET
@@ -331,8 +340,6 @@ class WakeEnumerateRequest:
             field_dict["EmployeeId"] = employee_id
         if standing_order_id is not UNSET:
             field_dict["StandingOrderId"] = standing_order_id
-        if lineage_id is not UNSET:
-            field_dict["LineageId"] = lineage_id
         if order is not UNSET:
             field_dict["Order"] = order
         if created_after is not UNSET:
@@ -375,6 +382,10 @@ class WakeEnumerateRequest:
             field_dict["MaxConcurrency"] = max_concurrency
         if login_id is not UNSET:
             field_dict["LoginId"] = login_id
+        if lineage_id is not UNSET:
+            field_dict["LineageId"] = lineage_id
+        if conversation_id is not UNSET:
+            field_dict["ConversationId"] = conversation_id
         if user_id is not UNSET:
             field_dict["UserId"] = user_id
         if tenant_id is not UNSET:
@@ -443,15 +454,6 @@ class WakeEnumerateRequest:
             return cast(None | str | Unset, data)
 
         standing_order_id = _parse_standing_order_id(d.pop("StandingOrderId", UNSET))
-
-        def _parse_lineage_id(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
-        lineage_id = _parse_lineage_id(d.pop("LineageId", UNSET))
 
         _order = d.pop("Order", UNSET)
         order: EnumerationOrderEnum | Unset
@@ -680,6 +682,24 @@ class WakeEnumerateRequest:
 
         login_id = _parse_login_id(d.pop("LoginId", UNSET))
 
+        def _parse_lineage_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        lineage_id = _parse_lineage_id(d.pop("LineageId", UNSET))
+
+        def _parse_conversation_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        conversation_id = _parse_conversation_id(d.pop("ConversationId", UNSET))
+
         def _parse_user_id(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -730,7 +750,6 @@ class WakeEnumerateRequest:
             source=source,
             employee_id=employee_id,
             standing_order_id=standing_order_id,
-            lineage_id=lineage_id,
             order=order,
             created_after=created_after,
             created_before=created_before,
@@ -752,6 +771,8 @@ class WakeEnumerateRequest:
             waiting_gate=waiting_gate,
             max_concurrency=max_concurrency,
             login_id=login_id,
+            lineage_id=lineage_id,
+            conversation_id=conversation_id,
             user_id=user_id,
             tenant_id=tenant_id,
             max_results=max_results,

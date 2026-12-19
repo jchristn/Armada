@@ -152,8 +152,8 @@ namespace Armada.Core.Services.Ask
         /// <param name="request">Optional title, captain, Harbor, and working directory.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The created conversation.</returns>
-        /// <exception cref="ArgumentException">Thrown when the captain or Harbor is not visible to the caller, or the
-        /// working directory is longer than <see cref="Conversation.MaxWorkingDirectoryLength"/> characters.</exception>
+        /// <exception cref="ArgumentException">Thrown when the captain or Harbor is not visible to the caller, the employee is
+        /// retired or remote, or the working directory is longer than <see cref="Conversation.MaxWorkingDirectoryLength"/> characters.</exception>
         /// <exception cref="UnauthorizedAccessException">Thrown when the caller has no tenant or user.</exception>
         public async Task<Conversation> CreateConversationAsync(AuthContext auth, ConversationCreateRequest? request, CancellationToken token = default)
         {
@@ -167,6 +167,7 @@ namespace Armada.Core.Services.Ask
             conversation.Shared = request.Shared == true;
             Employee? executive = await RequireExecutiveAsync(auth, request.EmployeeId, token).ConfigureAwait(false);
             if (executive?.Status == EmployeeStatusEnum.Retired) throw new ArgumentException(executive.Name + " is retired. Name another employee.");
+            if (executive?.RuntimeKind == EmployeeRuntimeKindEnum.Remote) throw new ArgumentException(executive.Name + " is a remote employee: an agent outside Armada, which holds no conversation here. Send it a task instead.");
             conversation.EmployeeId = executive?.Id;
             if (request.VesselId != null) conversation.VesselId = await RequireVesselAsync(auth, request.VesselId, token).ConfigureAwait(false);
             if (request.ObjectiveId != null) conversation.ObjectiveId = await RequireObjectiveAsync(auth, request.ObjectiveId, token).ConfigureAwait(false);

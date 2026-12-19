@@ -71,7 +71,7 @@ ENTRIES = [
     ("Docs", "The organization: retunes, locks, trials and shadow runs", r"docs/RETUNING\.md$", "AG-3.6 AG-3.7", ""),
     ("Docs", "Work breakdown: slices, envelopes and the fit check", r"docs/WORK_BREAKDOWN\.md$", "AG-6.30", ""),
     ("Docs", "The organization: hiring and employee templates, with the 31 role templates", r"(docs/HIRING\.md$|examples/employee-templates/)", "AG-3.1 AG-3.2", ""),
-    ("Docs", "Peers, remote employees and employees as MCP tools", r"docs/REMOTE_EMPLOYEES\.md$", "AG-4.12 AG-4.13 AG-4.14 AG-4.15", ""),
+    ("Docs", "Peers, remote employees and employees as MCP tools", r"docs/(PEERS|REMOTE_EMPLOYEES)\.md$", "AG-4.12 AG-4.13 AG-4.14 AG-4.15 AG-4.33", ""),
     ("Docs", "New repositories", r"docs/NEW_REPOSITORIES\.md$", "AG-6.16", ""),
     ("Docs", "Standing orders and wakes", r"docs/STANDING_ORDERS\.md$", "AG-5.29", ""),
     ("Docs", "Triggers", r"docs/TRIGGERS\.md$", "AG-5.29", ""),

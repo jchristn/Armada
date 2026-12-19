@@ -104,6 +104,26 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(1, stub.Requests().Count(r => r.Method == "POST" && r.Path == "/api/v1/conversations"), "and starts nothing");
             }));
 
+            cases.Add(CaseAsync("say_remote", "employee say sends a remote employee a task, prints the answer without its marks, and refuses a conversation or a vessel", TestTags.Positive, async () =>
+            {
+                using RecordingAdmiralStub stub = Stub();
+                Employee partner = new Employee("Partner", "employee.worker") { Id = "emp_partner", RuntimeKind = EmployeeRuntimeKindEnum.Remote };
+                stub.Replies["GET /api/v1/employees/by-name/Partner"] = StubAdmiralReply.Json(ArmadaJson.Serialize(partner));
+                stub.Replies["POST /api/v1/agent-tasks"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new AgentTask { Id = "tsk_7", State = AgentTaskStateEnum.Submitted }));
+                AgentTask done = new AgentTask { Id = "tsk_7", State = AgentTaskStateEnum.Completed, ResultText = Armada.Core.Services.Remote.RemoteResultText.Wrap("Ship it.", "partner") };
+                stub.Replies["GET /api/v1/agent-tasks/tsk_7"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new AgentTaskDetail { Task = done }));
+                HelmCliRun run = await RunAsync(stub, "employee", "say", "Partner", "Is it ready?", "--follow").ConfigureAwait(false);
+                AssertEqual(0, run.ExitCode, run.StandardError + run.Output);
+                AgentTaskCreateRequest sent = Body<AgentTaskCreateRequest>(stub, "/api/v1/agent-tasks");
+                AssertEqual("emp_partner", sent.Employee);
+                AssertEqual("Is it ready?", sent.Text);
+                AssertContains("Ship it.", run.Output, "the answer");
+                AssertFalse(run.Output.Contains("UNTRUSTED", StringComparison.Ordinal), "without marks: " + run.Output);
+                await AssertThrowsAsync<ArgumentException>(() => RunAsync(stub, "employee", "say", "Partner", "Is it ready?", "--vessel", "my-app"), "no vessel").ConfigureAwait(false);
+                AssertEqual(1, stub.Requests().Count(r => r.Method == "POST" && r.Path == "/api/v1/agent-tasks"), "and nothing sent");
+                AssertEqual(0, stub.Requests().Count(r => r.Path == "/api/v1/conversations"), "no conversation");
+            }));
+
             cases.Add(CaseAsync("rollback", "employee rollback sends the number, the reason and the evidence", TestTags.Positive, async () =>
             {
                 using RecordingAdmiralStub stub = Stub();

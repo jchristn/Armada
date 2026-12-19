@@ -76,6 +76,11 @@ namespace Armada.Core.Enums
         /// <summary>
         /// Wakes of one employee in an hour, over all its standing orders and triggers.
         /// </summary>
-        WakeRate
+        WakeRate,
+
+        /// <summary>
+        /// Hands from agent to agent in one causal chain, counted from its root.
+        /// </summary>
+        HopLimit
     }
 }
