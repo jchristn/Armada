@@ -29,6 +29,13 @@
 - **Questions, disputes and limits in Needs You**: a question lists its options with the recommended one marked, a dispute
   shows both sides and takes one decision for both, and work stopped by a limit says why and is released, given a higher
   limit, or ended.
+- **Insights in an editor tab** (Armada: Open Insights, or the graph button on Needs You): five questions about your organization
+  answered in sentences, and a page for each view with its numbers, how they changed, and its tables. Change the time, or
+  save a view as CSV or JSON. **Show Usage and Cost by Employee** opens on who used what.
+- **Open Lineage...**: everything that one request caused, for a mission of the repository open here: what it took, and what
+  happened in order. A mission's page links to it.
+- **The status bar counts what needs you** in an item of its own. Pointing at it names the item that has waited the longest
+  and how often people had to act in the last seven days. The work item counts missions only and opens Missions.
 - **Leave A Message...**: a note that an employee reads at its next run.
 - **Manage**: a new Organization hub (Org Chart, Employees) above Vessels; Configuration no longer lists Personas.
 - **Tier-ups**: the mission view says tier-up where it said escalation, and names the employee and the duty.

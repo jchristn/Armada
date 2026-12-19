@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { createConversation } from 'armada-ai-client';
+import { createConversation, getInsightsAttention, listMissionSummaries } from 'armada-ai-client';
 import { readSettings } from './config';
 import { describeError } from './transport/errors';
 import { loadCatalog, t, tf, useOfflineWords } from './i18n';
@@ -34,6 +34,8 @@ import { registerFindings } from './surfaces/feedback/findingCommands';
 import { FindingDiagnostics } from './surfaces/feedback/findingDiagnostics';
 import { registerOpsCommands, workspaceVessel } from './surfaces/ops/opsCommands';
 import { OpsStatusBar } from './surfaces/ops/opsStatusBar';
+import { AttentionStatusBar } from './surfaces/insights/attentionStatusBar';
+import { registerInsights } from './surfaces/insights/insightCommands';
 import { OpsStore } from './surfaces/ops/opsStore';
 import { CaptainsTreeProvider, FleetTreeProvider, MergeQueueTreeProvider, MissionsTreeProvider, NEEDS_YOU_MORE_COMMAND, NeedsYouTreeProvider, OPS_VIEW_IDS, VoyagesTreeProvider } from './surfaces/ops/opsTrees';
 import { answerProposal, ProposalAnswer } from './surfaces/ask/proposalAnswers';
@@ -141,7 +143,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   context.subscriptions.push(...Object.values(opsTrees));
   const details = new DetailPanelManager(ops);
   const documents = new ArmadaDocumentProvider(ops);
-  context.subscriptions.push(details, documents, vscode.workspace.registerTextDocumentContentProvider(ARMADA_DOCUMENT_SCHEME, documents), new OpsStatusBar(ops));
+  context.subscriptions.push(details, documents, vscode.workspace.registerTextDocumentContentProvider(ARMADA_DOCUMENT_SCHEME, documents), new OpsStatusBar(ops), new AttentionStatusBar(ops, () => getInsightsAttention({ range: '7d', table: 'trend' })));
   context.subscriptions.push(...registerOpsCommands({ store: ops, details, connection }));
   context.subscriptions.push(bus.subscribe((event) => ops.onEvent(event.type)), bus.onPoll(() => void ops.refreshAll()));
 
@@ -313,6 +315,17 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   // Artifacts open in an editor tab; a mission's page lists them, so it reads again when one is stored.
   context.subscriptions.push(...registerArtifacts(requireConnected, (id) => details.open('artifact', id)), bus.subscribe((event) => {
     if (event.type === ARTIFACT_EVENT) details.reloadKinds('mission');
+  }));
+  // Insights, and the lineages of the missions of the repository open here.
+  context.subscriptions.push(...registerInsights({
+    requireConnected,
+    openInsights: (id) => details.open('insights', id),
+    openLineage: (id) => details.open('lineage', id),
+    workspaceMissions: async () => {
+      if (ops.state('fleet') !== 'ready') await ops.refresh('fleet');
+      const vessel = workspaceVessel(ops.vessels);
+      return { vesselName: vessel?.name ?? null, missions: (await listMissionSummaries({ maxResults: 100, ...(vessel ? { filters: { vesselId: vessel.id } } : {}) })).objects ?? [] };
+    },
   }));
   context.subscriptions.push(...registerVesselWorkspace((vesselId) => ops.vesselName(vesselId)));
   context.subscriptions.push(watchNeedsYou(ops, () => vscode.workspace.getConfiguration('armada').get<boolean>('notifications.needsYou', true) !== false));

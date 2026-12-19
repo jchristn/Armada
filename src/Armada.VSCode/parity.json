@@ -2826,9 +2826,9 @@
     {
       "kind": "api",
       "key": "enumerateLineageTimeline",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.lineage.open",
+      "milestone": "V5",
       "notes": "Lineages and freezes (2.0.0)"
     },
     {
@@ -3226,17 +3226,17 @@
     {
       "kind": "api",
       "key": "exportInsights",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.insights.export",
+      "milestone": "V5",
       "notes": "Insights (2.0.0)"
     },
     {
       "kind": "api",
       "key": "exportInsightsJson",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.insights.export",
+      "milestone": "V5",
       "notes": "Insights (2.0.0)"
     },
     {
@@ -3642,9 +3642,9 @@
     {
       "kind": "api",
       "key": "getEmployeeRevisionEffect",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.insights.open",
+      "milestone": "V5",
       "notes": "Insights (2.0.0)"
     },
     {
@@ -3866,113 +3866,113 @@
     {
       "kind": "api",
       "key": "getInsights",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Insights (2.0.0)"
+      "notes": "Any view by its name, for scripts and agents; the Insights tab reads each view by its own call"
     },
     {
       "kind": "api",
       "key": "getInsightsA2a",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.insights.open",
+      "milestone": "V5",
       "notes": "Insights (2.0.0)"
     },
     {
       "kind": "api",
       "key": "getInsightsAttention",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.insights.open",
+      "milestone": "V5",
       "notes": "Insights (2.0.0)"
     },
     {
       "kind": "api",
       "key": "getInsightsCapacity",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.insights.open",
+      "milestone": "V5",
       "notes": "Insights (2.0.0)"
     },
     {
       "kind": "api",
       "key": "getInsightsCost",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.insights.cost",
+      "milestone": "V5",
       "notes": "Insights (2.0.0)"
     },
     {
       "kind": "api",
       "key": "getInsightsDefinitions",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.insights.open",
+      "milestone": "V5",
       "notes": "Insights (2.0.0)"
     },
     {
       "kind": "api",
       "key": "getInsightsEscalations",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.insights.open",
+      "milestone": "V5",
       "notes": "Insights (2.0.0)"
     },
     {
       "kind": "api",
       "key": "getInsightsFeedback",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.insights.open",
+      "milestone": "V5",
       "notes": "Insights (2.0.0)"
     },
     {
       "kind": "api",
       "key": "getInsightsGuards",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.insights.open",
+      "milestone": "V5",
       "notes": "Insights (2.0.0)"
     },
     {
       "kind": "api",
       "key": "getInsightsOrganization",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.insights.open",
+      "milestone": "V5",
       "notes": "Insights (2.0.0)"
     },
     {
       "kind": "api",
       "key": "getInsightsPeople",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.insights.open",
+      "milestone": "V5",
       "notes": "Insights (2.0.0)"
     },
     {
       "kind": "api",
       "key": "getInsightsPublishing",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.insights.open",
+      "milestone": "V5",
       "notes": "Insights (2.0.0)"
     },
     {
       "kind": "api",
       "key": "getInsightsStatus",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.insights.open",
+      "milestone": "V5",
       "notes": "Insights (2.0.0)"
     },
     {
       "kind": "api",
       "key": "getInsightsWakes",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.insights.open",
+      "milestone": "V5",
       "notes": "Insights (2.0.0)"
     },
     {
@@ -4010,9 +4010,9 @@
     {
       "kind": "api",
       "key": "getLineageSummary",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.lineage.open",
+      "milestone": "V5",
       "notes": "Lineages and freezes (2.0.0)"
     },
     {
@@ -6442,10 +6442,10 @@
     {
       "kind": "api",
       "key": "rollUpInsights",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Insights (2.0.0)"
+      "notes": "Counts days again after a repair: an administrator's command in the CLI (armada insights rollup)"
     },
     {
       "kind": "api",
@@ -6706,10 +6706,10 @@
     {
       "kind": "api",
       "key": "setInsightsTimeZone",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Insights (2.0.0)"
+      "notes": "One setting for the whole organization, which moves the days of every report; an administrator sets it on the dashboard or in the CLI"
     },
     {
       "kind": "api",

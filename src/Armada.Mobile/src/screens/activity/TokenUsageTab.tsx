@@ -6,6 +6,7 @@ import { getTokenUsage } from 'armada-ai-client';
 import type { TokenUsageSummaryResult } from 'armada-ai-client/types/models';
 import { formatTokens, TOKEN_USAGE_TIME_RANGES, type TokenUsageRangeValue } from '@dashboard/lib/tokenUsage';
 import { API_EQUIVALENT_LABEL, formatCost } from '@dashboard/lib/usageCost';
+import { UsageByEmployee } from '../../components/insights/UsageByEmployee';
 import { useAuth } from '../../auth/AuthContext';
 import { DetailBody, FieldCard } from '../../components/resource/DetailParts';
 import { AppText } from '../../components/ui/AppText';
@@ -52,7 +53,7 @@ function Legend({ series }: { series: Series[] }) {
 /**
  * Activity > Token Usage: totals (total, input, output, cached, estimated records), usage over time as stacked bars
  * (by model or by token type), and usage by model, for the last hour, day, week, or month. With Weathertop cost on,
- * an API-equivalent cost tile and the cost by provider and by model (UsageCostCard).
+ * an API-equivalent cost tile and the cost by provider and by model (UsageCostCard). Usage by employee follows, by whole days.
  */
 export function TokenUsageTab() {
   const { t, formatDateTime } = useLocale();
@@ -166,6 +167,7 @@ export function TokenUsageTab() {
       </FieldCard>
 
       {!loading || data ? <UsageCostCard data={data} isAdmin={isAdmin} /> : null}
+      <UsageByEmployee />
     </DetailBody>
   );
 }

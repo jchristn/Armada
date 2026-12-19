@@ -35,7 +35,7 @@ const TECHNICAL: Array<[file: string, start: string]> = [
 ];
 
 /** Product names and templates of values alone, which read the same in every language. */
-const SAME = new Set(['Armada', 'Markdown', 'JSON', 'FIX THIS', 'Weathertop URL', '{{model}} / {{effort}}']);
+const SAME = new Set(['Armada', 'Markdown', 'JSON', 'CSV', 'FIX THIS', 'Weathertop URL', '{{model}} / {{effort}}']);
 
 const translated = (key: string): boolean => Object.values(catalog.locales).every((pack) => Boolean(pack.phrases?.[key] ?? pack.terms?.[key] ?? pack.sections?.[key]));
 

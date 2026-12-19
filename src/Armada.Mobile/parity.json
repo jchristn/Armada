@@ -2890,10 +2890,10 @@
     {
       "kind": "api",
       "key": "enumerateLineageTimeline",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-2.40",
-      "notes": "Lineages and freezes (2.0.0)"
+      "workstream": "AG-9.16",
+      "notes": "The lineage screen lists the same missions, limits and findings from the lineage itself (getLineage); the chart of who worked when is on the dashboard"
     },
     {
       "kind": "api",
@@ -3290,18 +3290,18 @@
     {
       "kind": "api",
       "key": "exportInsights",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/components/insights/UsageByEmployee.tsx",
       "workstream": "AG-9.16",
-      "notes": "Insights (2.0.0)"
+      "notes": "Usage by employee, shared as CSV"
     },
     {
       "kind": "api",
       "key": "exportInsightsJson",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-9.16",
-      "notes": "Insights (2.0.0)"
+      "notes": "A file for a program; the phone shares usage by employee as CSV"
     },
     {
       "kind": "api",
@@ -3706,10 +3706,10 @@
     {
       "kind": "api",
       "key": "getEmployeeRevisionEffect",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-9.16",
-      "notes": "Insights (2.0.0)"
+      "notes": "What a retune changed is on the employee's History on the dashboard and in VS Code; the phone changes no definition by evidence"
     },
     {
       "kind": "api",
@@ -3930,114 +3930,114 @@
     {
       "kind": "api",
       "key": "getInsights",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-9.16",
-      "notes": "Insights (2.0.0)"
+      "notes": "Any view by its name, for scripts and agents; each card reads its own view"
     },
     {
       "kind": "api",
       "key": "getInsightsA2a",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-9.16",
-      "notes": "Insights (2.0.0)"
+      "notes": "The phone has the cards a person acts on and not the full hub; this view is on the dashboard, in VS Code and in the CLI"
     },
     {
       "kind": "api",
       "key": "getInsightsAttention",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/components/insights/AttentionCard.tsx",
       "workstream": "AG-9.16",
-      "notes": "Insights (2.0.0)"
+      "notes": "This week's attention and the oldest item, on Home and at the top of Needs You"
     },
     {
       "kind": "api",
       "key": "getInsightsCapacity",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/components/insights/CapacityCard.tsx",
       "workstream": "AG-9.16",
-      "notes": "Insights (2.0.0)"
+      "notes": "Where the allowance went, above the account limits"
     },
     {
       "kind": "api",
       "key": "getInsightsCost",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/components/insights/UsageByEmployee.tsx",
       "workstream": "AG-9.16",
-      "notes": "Insights (2.0.0)"
+      "notes": "Usage and cost by employee"
     },
     {
       "kind": "api",
       "key": "getInsightsDefinitions",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/components/insights/EmployeeScorecard.tsx",
       "workstream": "AG-9.16",
-      "notes": "Insights (2.0.0)"
+      "notes": "Names of the numbers of a scorecard"
     },
     {
       "kind": "api",
       "key": "getInsightsEscalations",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-9.16",
-      "notes": "Insights (2.0.0)"
+      "notes": "The phone has the cards a person acts on and not the full hub; this view is on the dashboard, in VS Code and in the CLI"
     },
     {
       "kind": "api",
       "key": "getInsightsFeedback",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-9.16",
-      "notes": "Insights (2.0.0)"
+      "notes": "The phone has the cards a person acts on and not the full hub; this view is on the dashboard, in VS Code and in the CLI"
     },
     {
       "kind": "api",
       "key": "getInsightsGuards",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-9.16",
-      "notes": "Insights (2.0.0)"
+      "notes": "The phone has the cards a person acts on and not the full hub; this view is on the dashboard, in VS Code and in the CLI"
     },
     {
       "kind": "api",
       "key": "getInsightsOrganization",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/components/insights/OrganizationHealth.tsx",
       "workstream": "AG-9.16",
-      "notes": "Insights (2.0.0)"
+      "notes": "Health above the org chart, and the first-pass rate of each row"
     },
     {
       "kind": "api",
       "key": "getInsightsPeople",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/components/insights/EmployeeScorecard.tsx",
       "workstream": "AG-9.16",
-      "notes": "Insights (2.0.0)"
+      "notes": "Scorecard on the employee summary"
     },
     {
       "kind": "api",
       "key": "getInsightsPublishing",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-9.16",
-      "notes": "Insights (2.0.0)"
+      "notes": "The phone has the cards a person acts on and not the full hub; this view is on the dashboard, in VS Code and in the CLI"
     },
     {
       "kind": "api",
       "key": "getInsightsStatus",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-9.16",
-      "notes": "Insights (2.0.0)"
+      "notes": "A card whose days were not counted says so itself; the state of the job is on the dashboard and in VS Code"
     },
     {
       "kind": "api",
       "key": "getInsightsWakes",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-9.16",
-      "notes": "Insights (2.0.0)"
+      "notes": "The phone has the cards a person acts on and not the full hub; this view is on the dashboard, in VS Code and in the CLI"
     },
     {
       "kind": "api",
@@ -4066,18 +4066,18 @@
     {
       "kind": "api",
       "key": "getLineageRetrospective",
-      "status": "implemented",
-      "mobile": "src/screens/operations/LineageFeedback.tsx",
-      "workstream": "AG-7.26",
-      "notes": "What a finished lineage took"
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-9.16",
+      "notes": "The lineage screen reads the summary (getLineageSummary), which has the same numbers and more"
     },
     {
       "kind": "api",
       "key": "getLineageSummary",
-      "status": "planned",
-      "mobile": "",
-      "workstream": "AG-2.40",
-      "notes": "Lineages and freezes (2.0.0)"
+      "status": "implemented",
+      "mobile": "src/screens/operations/LineageFeedback.tsx",
+      "workstream": "AG-9.16",
+      "notes": "What a lineage took, also while it is open"
     },
     {
       "kind": "api",
@@ -6538,10 +6538,10 @@
     {
       "kind": "api",
       "key": "rollUpInsights",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-9.16",
-      "notes": "Insights (2.0.0)"
+      "notes": "Counts days again after a repair: an administrator's command in the CLI (armada insights rollup)"
     },
     {
       "kind": "api",
@@ -6802,10 +6802,10 @@
     {
       "kind": "api",
       "key": "setInsightsTimeZone",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-9.16",
-      "notes": "Insights (2.0.0)"
+      "notes": "One setting for the whole organization, which moves the days of every report; an administrator sets it on the dashboard or in the CLI"
     },
     {
       "kind": "api",

@@ -157,7 +157,7 @@ describe('needs you and the status bar', () => {
     assert.match(proposal.contextValue, /armadaInbox\.answerable\b/);
   });
 
-  it('counts the requests that wait for an answer and shows when work is frozen', async () => {
+  it('counts the missions at work and shows when work is frozen', async () => {
     admiral()
       .on('GET', '/api/v1/missions/summaries', { json: page([]) })
       .on('POST', '/api/v1/inbox/enumerate', { json: page([{ Id: 'prp_1', Kind: 'proposal', Tier: 'Decision', Severity: 'Warning', Title: 'Ada asks', Detail: '', EntityType: null, EntityId: 'prp_1', Href: '/inbox' }, { Kind: 'failed', Tier: 'Problem', Severity: 'Critical', Title: 'Failed', Detail: '', EntityType: 'mission', EntityId: 'msn_1', Href: '/missions/msn_1' }]) })
@@ -166,9 +166,8 @@ describe('needs you and the status bar', () => {
     const bar = new OpsStatusBar(store);
     await Promise.all([store.refresh('missions'), store.refresh('inbox'), store.refresh('freezes')]);
     const [work, frozen] = fake.statusBarItems;
-    assert.strictEqual(work.text, '$(pulse) 0  $(bell-dot) 1');
-    assert.match(String(work.tooltip), /1 request waits for your answer\n1 other item needs you/);
-    assert.deepStrictEqual(work.command, { command: 'armadaNeedsYou.focus', title: 'Open Needs You' });
+    assert.strictEqual(work.text, '$(pulse) 0');
+    assert.deepStrictEqual(work.command, { command: 'armada.page.open', title: 'Open Missions', arguments: ['/missions'] });
     assert.ok(frozen.visible);
     assert.strictEqual(frozen.text, '$(debug-pause) 2 freezes');
     assert.match(String(frozen.tooltip), /Reason: The release must wait\./);

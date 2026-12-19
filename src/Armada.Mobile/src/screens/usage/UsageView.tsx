@@ -6,6 +6,7 @@ import { accountAlias, captainCaptureActive, reservationEstimateFor, USAGE_KIND_
 import type { Captain, UsageSnapshotView, UsageWindow } from 'armada-ai-client/types/models';
 import { useLiveResource } from '../../build/useLiveResource';
 import { useAuth } from '../../auth/AuthContext';
+import { CapacityCard } from '../../components/insights/CapacityCard';
 import { DetailBody } from '../../components/resource/DetailParts';
 import { AppText, Banner, Button, ErrorState, KeyValueRow, LoadingState, Pager, ProgressBar, Section, StatusBadge } from '../../components/ui';
 import type { StatusTone } from '../../components/ui/StatusBadge';
@@ -125,6 +126,7 @@ export function UsageView({ captain }: { captain?: Captain }) {
 
   const body = (
     <View testID="usage-view">
+      {!captain ? <CapacityCard /> : null}
       {disabled ? <Banner tone="info" title={t('Capture disabled')} message={t(USAGE_KIND_HINT.disabled)} testID="usage-disabled" /> : null}
       {resource.loading && !resource.data ? <Section title={t('Usage')}><LoadingState label={t('Loading usage...')} /></Section> : null}
       {resource.error ? <Section title={t('Usage')}><ErrorState title={t('Usage could not be loaded.')} message={resource.error} retryLabel={t('Retry')} onRetry={() => void resource.reload()} /></Section> : null}

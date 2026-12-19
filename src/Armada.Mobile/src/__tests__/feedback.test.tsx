@@ -23,7 +23,7 @@ import { ThemeProvider } from '../theme/ThemeContext';
 
 jest.mock('armada-ai-client', () => ({
   ...require('../test/askFixtures').askClientMockFactory(),
-  ...Object.fromEntries(['dismissInboxNotices', 'getLineage', 'enumerateFindings', 'getFinding', 'enumerateDisputes', 'enumerateEscalations', 'getEffectiveGuards', 'getLineageRetrospective', 'sendMessage'].map((name) => [name, jest.fn()])),
+  ...Object.fromEntries(['dismissInboxNotices', 'getLineage', 'enumerateFindings', 'getFinding', 'enumerateDisputes', 'enumerateEscalations', 'getEffectiveGuards', 'getLineageSummary', 'getInsightsPeople', 'getInsightsDefinitions', 'getInsightsAttention', 'sendMessage'].map((name) => [name, jest.fn()])),
 }));
 
 const api = client as jest.Mocked<typeof client>;

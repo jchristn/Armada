@@ -1005,6 +1005,8 @@ export interface CaptainToolsQuery extends PageParams {
 export type MissionMode = 'Implementation' | 'Audit' | 'Research';
 
 export interface Mission {
+  /** The lineage this work belongs to. Null for work from before 2.0.0. */
+  lineageId?: string | null;
   /** Captain target (1.6.0); wins over the requested captain. Absent on older servers. */
   captainTarget?: CaptainTarget | null;
   /** Overlap warnings dispatch returned for this mission (transient; only on the create response). */

@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
 import catalog from '@armada-i18n/armada.json';
 import { SLICE_FIT_KEYS } from '@dashboard/lib/sliceFitWords';
+import { LINEAGE_WORDS } from '@dashboard/lib/lineageSummaryWords';
 import { WORKSPACE_KIND_TEXT } from '@dashboard/lib/workspaceKinds';
 import { DISPUTE_CHOICES, FINDING_ACT_TEXT, FINDING_DISPOSITION_TEXT, FINDING_SEVERITY_TEXT, FINDING_STATE_TEXT, REACH_TEXT } from '@dashboard/lib/feedback';
 import { FEEDBACK_KIND_TEXT, FREEZE_ACTION_TEXT } from '@dashboard/lib/feedbackWords';
@@ -52,6 +53,8 @@ describe('strings of the organization, the duties and the contract check', () =>
       ...Object.values(CATEGORY_TEXT).flatMap((text) => [text.label, text.description]), ...Object.values(NOTE_SCOPE_TEXT), 'Standing orders', 'Reports', 'Notices', 'Agent Acts', 'Wake',
       // AG-6.26: the slices of a plan, artifacts, and where a mission works.
       ...fileLiterals('components/plan/PlanSlices.tsx'), ...literals('screens/artifacts'), ...SLICE_FIT_KEYS, ...Object.values(WORKSPACE_KIND_TEXT), ...fileLiterals('screens/operations/mission/MissionAnswer.tsx'), 'No repository', 'Works on',
+      // AG-9.16: what the week took, the health of the organization, scorecards, what a lineage took, capacity and usage by employee.
+      ...literals('components/insights'), ...LINEAGE_WORDS,
       'Refine', 'Open a conversation with the employee that writes specifications, which refines this item and saves its summary, acceptance criteria, non-goals and rollout constraints.',
       'Most missions this captain can run at once. Blank uses the server default on create.',
     ])];

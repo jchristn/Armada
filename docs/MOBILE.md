@@ -72,11 +72,15 @@ as on the dashboard), and a pending mission's blocker shows its typed reason wit
 **Organization** (v2.0.0) has the **Org Chart**, the **Employees** and the [standing orders](#briefs-and-standing-orders). The **Org Chart** is a glance at the tree: every employee under
 the manager it reports to, read-only. The employees at the top answer to a person and are shown first; each manager's
 group starts collapsed, and tapping its heading (or **Expand all**) shows its reports. A search shows every match.
+Above the chart is the **health of the last seven days**: the employee that stands out, when one measurably does, with the changes
+that landed, the first-pass rate and the failure rate, each with its counts. Each row ends with the employee's own rate, or
+its counts when there are fewer than five.
 **Employees** is the list, with filters for duty and state. A *duty* is what an employee does in a stage (for example
 Specify, Build, Test, Judge), and it decides what the stage has to hand in. An employee opens with a **Summary** (who
 hired it and when, or that it is built into Armada; its direct reports and the size of its team; **Incoming**, how many
 items wait for it in its inbox; **Talk**, which opens a
-conversation with it and answers while you wait; and **Leave a message**, a note it reads at its next run), then **Overview** (manager, direct reports, state), **Definition** (duties,
+conversation with it and answers while you wait; and **Leave a message**, a note it reads at its next run), a **Scorecard** of its last 30 days (missions, first-pass rate, failures and acts of people first,
+the rest under **More numbers**), then **Overview** (manager, direct reports, state), **Definition** (duties,
 prompt, captain priorities, tier-up ladder, constraints) and **History**: its revisions, newest first, each with who
 wrote it (and the person who asked, if one did), why, what it changed, and the definition it holds; an administrator can restore an older one, which writes a new revision. An
 employee is retired, never deleted: **Retire** shows the work, reports and permissions that stop with it, and asks who
@@ -103,7 +107,8 @@ An executive's page has, besides its desk and members, **Reports** and **Orders*
 - **Activity > Agent Acts** lists what employees did and whether a permission allowed it, a person approved it or it was refused.
 
 **What came of a piece of work.** A lineage (an activity's **Lineages** tab, or the link on a card in Needs You) shows how
-close it is to its limits (`Hop 5 of 8`), what it took once it has ended, and what the reviewers found: each finding with
+close it is to its limits (`Hop 5 of 8`), what it took so far or in all (time, missions, changes landed, decisions by people,
+review rounds, tokens and cost) and how it ended, and what the reviewers found: each finding with
 its file and line and, in a few words, what was done about it. A finding opens with the whole of it: what would settle
 it, the answer, the commit, and who decided when two employees disagreed. Below are its disputes and the questions that
 went up, with their answers. See [FEEDBACK.md](FEEDBACK.md).
@@ -502,6 +507,18 @@ center and a toast while the app is connected (the `login.changed` and `login.re
 the login. While the app is closed the same two events arrive as push notifications in the `RuntimeLogin` category
 (kinds `login_signed_out` and `login_renewal_failed`, carrying the login id), which open the login; see
 [Push notifications](#push-notifications).
+### Insights on the phone
+
+The phone has the numbers a person acts on, not the whole [Insights](INSIGHTS.md) hub. They are the API's own numbers in its own
+words, so they read the same as on the dashboard. A number that is unknown says why, and is never shown as zero.
+
+- **Home** and the top of **Needs You**: how often people had to act in the last seven days against the seven before, and the item
+  that has waited the longest. Tap it to open it first in Needs You.
+- **Organization > Org Chart**: the health of the last seven days, and the first-pass rate of each employee.
+- **An employee**: its scorecard of the last 30 days. **A lineage**: what it took.
+- **Activity > Account Limits**: where the allowance went, which window runs out first, and the time that work waited for a seat.
+- **Activity > Token Usage**: tokens and API-equivalent cost by employee for 7 or 30 whole days, which **Share as CSV** sends on.
+
 
 ## Employee routing configuration
 
