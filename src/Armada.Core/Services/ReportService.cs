@@ -9,6 +9,7 @@ namespace Armada.Core.Services
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Authority;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Services.Insights;
     using Armada.Core.Settings;
@@ -40,6 +41,11 @@ namespace Armada.Core.Services
         /// Insights, from which a brief takes its numbers about the week, or null.
         /// </summary>
         public InsightsService? Insights { get; set; } = null;
+
+        /// <summary>
+        /// Authority, which says whose reports an employee with ReadAcross reads. Null reads as never.
+        /// </summary>
+        public AuthorityService? Authority { get; set; } = null;
 
         /// <summary>
         /// Settings, whose retention section says from what age a report is archived and left out of the lists. Null archives none.
@@ -197,7 +203,8 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// Whether an employee may read a report: its own, one for its manager when it is that manager, one for the chain when it
-        /// stands above, and one for the owner when it is the root that filed it.
+        /// stands above, and one for the owner when it is the root that filed it. With ReadAcross it also reads what the teams its
+        /// authority names filed; a report for an owner then only when its own owner may read it.
         /// </summary>
         /// <param name="reader">The reading employee.</param>
         /// <param name="report">Report.</param>
@@ -209,11 +216,13 @@ namespace Armada.Core.Services
             ArgumentNullException.ThrowIfNull(reader);
             ArgumentNullException.ThrowIfNull(report);
             if (String.Equals(reader.Id, report.EmployeeId, StringComparison.Ordinal)) return true;
-            if (!String.Equals(reader.TenantId ?? Constants.DefaultTenantId, report.TenantId, StringComparison.Ordinal) || report.Audience == ReportAudienceEnum.Owner) return false;
+            if (!String.Equals(reader.TenantId ?? Constants.DefaultTenantId, report.TenantId, StringComparison.Ordinal)) return false;
             List<Employee> above = await _Tree.ReadAncestorsAsync(report.TenantId, report.EmployeeId, token).ConfigureAwait(false);
-            if (above.Count == 0) return false;
-            if (report.Audience == ReportAudienceEnum.Manager) return String.Equals(above[0].Id, reader.Id, StringComparison.Ordinal);
-            return above.Any(e => String.Equals(e.Id, reader.Id, StringComparison.Ordinal));
+            if (report.Audience == ReportAudienceEnum.Manager && above.Count > 0 && String.Equals(above[0].Id, reader.Id, StringComparison.Ordinal)) return true;
+            if (report.Audience == ReportAudienceEnum.Chain && above.Any(e => String.Equals(e.Id, reader.Id, StringComparison.Ordinal))) return true;
+            ReadAcrossScope across = await ReadAcrossScope.ReadAsync(_Database, Authority, report.TenantId, reader.Id, token).ConfigureAwait(false);
+            if (!across.Everything && !across.Tops.Contains(report.EmployeeId) && !above.Any(e => across.Tops.Contains(e.Id))) return false;
+            return report.Audience != ReportAudienceEnum.Owner || await SharesOwnerAsync(reader, report.TenantId, report.EmployeeId, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -267,7 +276,8 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// One page of the reports an employee's run may read: its own and those filed below it for it or the chain, newest first.
+        /// One page of the reports an employee's run may read: its own, those filed below it for it or the chain, and with ReadAcross those of the
+        /// teams its authority names, newest first.
         /// Reports it may not read are dropped from the page, so a page can hold fewer than asked.
         /// </summary>
         /// <param name="reader">The reading employee.</param>
@@ -283,6 +293,22 @@ namespace Armada.Core.Services
             List<string> ids = new List<string> { reader.Id };
             OrganizationTreeNode? subtree = await _Tree.ReadSubtreeAsync(tenantId, reader.Id, false, token).ConfigureAwait(false);
             if (subtree != null) foreach (OrganizationTreeNode child in subtree.Reports) Collect(child, ids);
+            List<string> owned = new List<string> { reader.Id };
+            ReadAcrossScope across = await ReadAcrossScope.ReadAsync(_Database, Authority, tenantId, reader.Id, token).ConfigureAwait(false);
+            if (across.Everything || across.Tops.Count > 0)
+            {
+                EnumerationResult<OrganizationTreeNode> trees = await _Tree.ReadTreesAsync(tenantId, false, new EnumerationQuery { MaxResults = 1000 }, token).ConfigureAwait(false);
+                foreach (OrganizationTreeNode tree in trees.Objects)
+                {
+                    List<string> seen = new List<string>();
+                    CollectAcross(tree, across, across.Everything, seen);
+                    ids.AddRange(seen);
+                    if (seen.Count > 0 && await SharesOwnerAsync(reader, tenantId, tree.Employee.Id, token).ConfigureAwait(false)) owned.AddRange(seen);
+                }
+
+                ids = ids.Distinct(StringComparer.Ordinal).ToList();
+            }
+
             if (!String.IsNullOrWhiteSpace(request.EmployeeId)) ids = ids.Where(i => String.Equals(i, request.EmployeeId.Trim(), StringComparison.Ordinal)).ToList();
             ReportCriteria criteria = new ReportCriteria
             {
@@ -290,7 +316,7 @@ namespace Armada.Core.Services
                 Kind = request.Kind,
                 Health = request.Health,
                 EmployeeIds = ids,
-                OwnerAudienceEmployeeIds = new List<string> { reader.Id }
+                OwnerAudienceEmployeeIds = owned.Distinct(StringComparer.Ordinal).ToList()
             };
             criteria.NotBeforeUtc = NotArchived(request);
             EnumerationResult<Report> page = await _Database.Reports.EnumerateAsync(criteria, request, token).ConfigureAwait(false);
@@ -434,6 +460,23 @@ namespace Armada.Core.Services
         {
             ids.Add(node.Employee.Id);
             foreach (OrganizationTreeNode child in node.Reports) Collect(child, ids);
+        }
+
+        // Both organizations report to the same person, or the other one has no owner, whose reports everybody reads.
+        private async Task<bool> SharesOwnerAsync(Employee reader, string tenantId, string employeeId, CancellationToken token)
+        {
+            Employee? theirs = await _Tree.ReadRootAsync(tenantId, employeeId, token).ConfigureAwait(false);
+            if (theirs == null) return false;
+            if (theirs.OwnerUserId == null) return theirs.HasOffice;
+            Employee? own = await _Tree.ReadRootAsync(tenantId, reader.Id, token).ConfigureAwait(false);
+            return String.Equals(own?.OwnerUserId, theirs.OwnerUserId, StringComparison.Ordinal);
+        }
+
+        private static void CollectAcross(OrganizationTreeNode node, ReadAcrossScope across, bool inside, List<string> ids)
+        {
+            bool within = inside || across.Tops.Contains(node.Employee.Id);
+            if (within) ids.Add(node.Employee.Id);
+            foreach (OrganizationTreeNode child in node.Reports) CollectAcross(child, across, within, ids);
         }
 
         private static bool IsOwner(AuthContext caller, Employee root)

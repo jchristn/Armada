@@ -35,17 +35,10 @@ namespace Armada.Core.Services.Insights
             if (CallerKinds.IsRun(caller))
             {
                 if (String.IsNullOrEmpty(caller.EmployeeId)) throw new UnauthorizedAccessException("This run belongs to no employee, so it has no team whose Insights it could read.");
+                ReadAcrossScope across = await ReadAcrossScope.ReadAsync(_Database, _Authority, tenantId, caller.EmployeeId, token).ConfigureAwait(false);
+                if (across.Everything) return new InsightScope();
                 List<string> tops = new List<string> { caller.EmployeeId };
-                List<AuthorityItem> held = (await _Database.AuthorityItems.EnumerateHeldAsync(tenantId, caller.EmployeeId, token).ConfigureAwait(false)).Where(i => i.Kind == AuthorityKindEnum.ReadAcross).ToList();
-                if (held.Count > 0 && _Authority != null) await _Authority.ResolveAsync(held, DateTime.UtcNow, token).ConfigureAwait(false);
-                foreach (AuthorityItem item in held.Where(i => _Authority != null && i.State == AuthorityItemStateEnum.Active))
-                {
-                    // An item with no scope, or with any, reads the whole tenant.
-                    List<string> values = item.Scopes.Where(s => s.Kind == AuthorityScopeKindEnum.Subtree).Select(s => s.Value).ToList();
-                    if (values.Count == 0 || values.Contains(AuthorityScope.Any)) return new InsightScope();
-                    tops.AddRange(values);
-                }
-
+                tops.AddRange(across.Tops);
                 return new InsightScope { Kind = InsightScopeKindEnum.Subtree, EmployeeIds = tops.Distinct(StringComparer.Ordinal).Take(_MaxScopes).ToList(), IncludesDirect = false };
             }
 

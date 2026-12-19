@@ -13,6 +13,11 @@ namespace Test.Shared.Infrastructure.Scenarios
         public string Story { get; set; } = "";
 
         /// <summary>
+        /// Other reference organizations that run on the same Admiral, applied first.
+        /// </summary>
+        public List<string> Beside { get; set; } = new List<string>();
+
+        /// <summary>
         /// Fleets a person made, by the names the manifest uses.
         /// </summary>
         public List<string> Fleets { get; set; } = new List<string>();
@@ -38,7 +43,7 @@ namespace Test.Shared.Infrastructure.Scenarios
         public List<string> Skills { get; set; } = new List<string>();
 
         /// <summary>
-        /// GitHub accounts whose repositories are kept in a local folder.
+        /// Whether the repositories that are started in the scenario are kept in a local folder, whatever the account.
         /// </summary>
         public bool LocalRepositories { get; set; } = false;
 

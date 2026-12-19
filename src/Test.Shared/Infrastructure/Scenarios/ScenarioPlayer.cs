@@ -55,7 +55,7 @@ namespace Test.Shared.Infrastructure.Scenarios
         /// <summary>
         /// Takes a run that the scenario itself does not play, such as a stage of a release. Null when it takes none.
         /// </summary>
-        public Func<ScriptedCaptainRun, string, Task<bool>>? Special { get; set; } = null;
+        public Func<ScriptedCaptainRun, Mission, Task<bool>>? Special { get; set; } = null;
 
         /// <summary>
         /// Whether a captain runs now.
@@ -109,20 +109,21 @@ namespace Test.Shared.Infrastructure.Scenarios
             try
             {
                 AgentRuntimeEnum runtime = _Runtimes[run.CaptainName];
-                who = await WhoAsync(run).ConfigureAwait(false);
+                Mission? mission = run.IsMission ? await MissionAsync(run).ConfigureAwait(false) : null;
+                who = await WhoAsync(run, mission).ConfigureAwait(false);
                 Worked.AddOrUpdate(who, 1, (string name, int count) => count + 1);
-                if (Special != null && await Special(run, who).ConfigureAwait(false)) return;
+                PlayedOn.AddOrUpdate(runtime, 1, (AgentRuntimeEnum key, int count) => count + 1);
+                if (mission != null && Special != null && await Special(run, mission).ConfigureAwait(false)) return;
                 ScenarioPart? part = Take(who, run.Prompt);
                 bool wake = !run.IsMission && run.Prompt.Contains("armada_submit_wake_outcome", StringComparison.Ordinal);
                 if (part == null)
                 {
-                    if (run.IsMission || wake) throw new InvalidOperationException("the scenario has no part for this " + (wake ? "wake" : "mission") + ": " + Tail(run.Prompt));
+                    if (run.IsMission || wake) throw new InvalidOperationException("the scenario has no part for this " + (wake ? "wake" : "mission") + (mission == null ? "" : " (" + mission.Title + ", " + mission.Status + ", earlier failure: " + mission.FailureReason + ")") + ": " + Tail(run.Prompt));
                     run.Say("Noted.");
                     return;
                 }
 
                 foreach (ScenarioAct act in part.Do) await ActAsync(run, runtime, act).ConfigureAwait(false);
-                PlayedOn.AddOrUpdate(runtime, 1, (AgentRuntimeEnum key, int count) => count + 1);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -137,18 +138,18 @@ namespace Test.Shared.Infrastructure.Scenarios
         }
 
         // A turn may ask who it is. A mission may not, and is found by its captain.
-        private async Task<string> WhoAsync(ScriptedCaptainRun run)
+        private async Task<string> WhoAsync(ScriptedCaptainRun run, Mission? mission)
         {
-            if (!run.IsMission)
-            {
-                ScriptedCaptainCall self = await run.CallAsync("whoami").ConfigureAwait(false);
-                if (self.IsError) throw new InvalidOperationException("whoami: " + self.Text);
-                return JsonHelper.Deserialize<EmployeeSelf>(self.Text).Employee.Name;
-            }
+            if (mission != null) return (await _Database.Employees.ReadAsync(mission.EmployeeId!).ConfigureAwait(false))!.Name;
+            ScriptedCaptainCall self = await run.CallAsync("whoami").ConfigureAwait(false);
+            if (self.IsError) throw new InvalidOperationException("whoami: " + self.Text);
+            return JsonHelper.Deserialize<EmployeeSelf>(self.Text).Employee.Name;
+        }
 
+        private async Task<Mission> MissionAsync(ScriptedCaptainRun run)
+        {
             Captain captain = (await _Database.Captains.ReadByNameAsync(run.CaptainName).ConfigureAwait(false))!;
-            Mission mission = (await _Database.Missions.EnumerateByCaptainAsync(captain.Id).ConfigureAwait(false)).OrderByDescending(m => m.LastUpdateUtc).First(m => !MissionEnds.IsAtRest(m.Status));
-            return (await _Database.Employees.ReadAsync(mission.EmployeeId!).ConfigureAwait(false))!.Name;
+            return (await _Database.Missions.EnumerateByCaptainAsync(captain.Id).ConfigureAwait(false)).OrderByDescending(m => m.LastUpdateUtc).First(m => !MissionEnds.IsAtRest(m.Status));
         }
 
         private ScenarioPart? Take(string who, string prompt)
@@ -174,7 +175,7 @@ namespace Test.Shared.Infrastructure.Scenarios
             if (runtime == AgentRuntimeEnum.Antigravity) throw new InvalidOperationException("an Antigravity captain holds no token and calls no tool");
             JsonNode? arguments = act.With == null ? null : JsonNode.Parse(await FillAsync(act.With.ToJsonString(), run.Prompt).ConfigureAwait(false));
             ScriptedCaptainCall call = await run.CallAsync(act.Call, arguments).ConfigureAwait(false);
-            bool refused = call.IsError || call.Text.Contains("Proposed as", StringComparison.Ordinal) || call.Text.Contains("\"outcome\":\"Proposed\"", StringComparison.OrdinalIgnoreCase)
+            bool refused = call.IsError || call.Text.Contains("\"accepted\":false", StringComparison.Ordinal) || call.Text.Contains("Proposed as", StringComparison.Ordinal) || call.Text.Contains("\"outcome\":\"Proposed\"", StringComparison.OrdinalIgnoreCase)
                 || call.Text.Contains("\"outcome\":\"Requested\"", StringComparison.OrdinalIgnoreCase);
             if (refused != act.Refused) throw new InvalidOperationException(act.Call + (refused ? " was refused: " : " was taken, and the scenario says it is refused: ") + call.Text);
             if (act.Gets != null && !call.Text.Contains(act.Gets, StringComparison.Ordinal)) throw new InvalidOperationException(act.Call + " answered without '" + act.Gets + "': " + call.Text);
@@ -197,7 +198,7 @@ namespace Test.Shared.Infrastructure.Scenarios
                     case "vessel": value = (await _Database.Vessels.EnumerateAsync().ConfigureAwait(false)).FirstOrDefault(v => v.Name == name)?.Id; break;
                     case "fleet": value = (await _Database.Fleets.EnumerateAsync().ConfigureAwait(false)).FirstOrDefault(f => f.Name == name)?.Id; break;
                     case "employee": value = (await _Database.Employees.ReadByNameAsync(Constants.DefaultTenantId, name).ConfigureAwait(false))?.Id; break;
-                    case "prompt": value = Regex.Matches(prompt, Regex.Escape(name) + "[A-Za-z0-9]+").LastOrDefault()?.Value; break;
+                    case "prompt": value = Regex.Matches(prompt, Regex.Escape(name) + "[A-Za-z0-9_]+").LastOrDefault()?.Value; break;
                     default: value = Saved.TryGetValue(name, out string? saved) ? saved : null; break;
                 }
 

@@ -43,6 +43,11 @@ namespace Test.Shared.Infrastructure.Scenarios
         public ScenarioDecision? Decide { get; set; } = null;
 
         /// <summary>
+        /// A release that a person starts and whose version they approve.
+        /// </summary>
+        public ScenarioRelease? Release { get; set; } = null;
+
+        /// <summary>
         /// The parts, in order for each employee.
         /// </summary>
         public List<ScenarioPart> Parts { get; set; } = new List<ScenarioPart>();

@@ -1,0 +1,93 @@
+{
+  "story": "The owner asks for an article. The writer drafts it to the writing standard as an artifact, the checker finds a number nobody can confirm, the writer corrects it, and the editor hands over the text.",
+  "captains": [{"name": "editor", "runtime": "ClaudeCode"}, {"name": "writer", "runtime": "ClaudeCode"}, {"name": "checker", "runtime": "Codex"}],
+  "skills": ["Writing standard"],
+  "steps": [
+    {
+      "title": "The article is drafted",
+      "ask": "Editor",
+      "text": "Write about our new export for people who leave a spreadsheet behind.",
+      "answer": "The draft is being written.",
+      "parts": [
+        {
+          "who": "Editor",
+          "do": [
+            {"call": "create_mission", "with": {"title": "Draft: from a spreadsheet to an export", "description": "Reader: someone who keeps orders in a spreadsheet. They should know afterwards that one click exports all orders. 400 words. Leave out prices.", "employee": "Content Writer", "duty": "General", "workspaceKind": "Scratch"}},
+            {"say": "The draft is being written."}
+          ]
+        },
+        {
+          "who": "Content Writer",
+          "do": [
+            {"call": "put_artifact", "with": {"name": "export.md", "text": "# Leave the spreadsheet\n\nOne click exports every order. Nine out of ten shops save an hour a day.\n"}, "save": {"draft": "atf_"}},
+            {"say": "The draft is {{saved:draft}}."},
+            {"say": "[ARMADA:RESULT] COMPLETE"}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The facts are checked",
+      "ask": "Editor",
+      "text": "How far is it?",
+      "answer": "The facts are being checked.",
+      "parts": [
+        {
+          "who": "Editor",
+          "do": [
+            {"call": "create_mission", "with": {"title": "Check the facts of the export draft", "description": "Check each claim of the artifact {{saved:draft}}.", "employee": "Fact Checker", "duty": "Research", "workspaceKind": "Scratch"}},
+            {"say": "The facts are being checked."}
+          ]
+        },
+        {
+          "who": "Fact Checker",
+          "when": "Check the facts of the export draft",
+          "do": [
+            {"call": "armada_submit_report", "with": {"summary": "One click exports every order: true. Nine out of ten shops save an hour a day: not confirmed.", "body": "No source names the nine out of ten.", "sources": [{"title": "Export in the product docs", "url": "https://example.com/docs/export"}], "confidence": "high"}},
+            {"say": "Submitted."}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The writer corrects it",
+      "ask": "Editor",
+      "text": "Fix what does not hold.",
+      "answer": "The writer takes the number out.",
+      "parts": [
+        {
+          "who": "Editor",
+          "do": [
+            {"call": "create_mission", "with": {"title": "Correct the export draft", "description": "Take out the sentence about nine out of ten shops in {{saved:draft}}. Nobody can confirm it.", "employee": "Content Writer", "duty": "General", "workspaceKind": "Scratch"}},
+            {"say": "The writer takes the number out."}
+          ]
+        },
+        {
+          "who": "Content Writer",
+          "when": "Correct the export draft",
+          "do": [
+            {"call": "put_artifact", "with": {"name": "export-final.md", "text": "# Leave the spreadsheet\n\nOne click exports every order.\n"}, "save": {"final": "atf_"}},
+            {"say": "The text is {{saved:final}}."},
+            {"say": "[ARMADA:RESULT] COMPLETE"}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The finished text is handed over",
+      "ask": "Editor",
+      "text": "Is it ready?",
+      "answer": "It is ready.",
+      "parts": [
+        {
+          "who": "Editor",
+          "do": [
+            {"call": "file_report", "with": {"kind": "Handoff", "health": "Healthy", "audience": "Owner", "title": "The article about the export is ready", "body": "The text is {{saved:final}}. Every claim in it is confirmed. One number was taken out because nobody could confirm it."}},
+            {"say": "It is ready. Nothing is published, the text is yours."}
+          ]
+        }
+      ]
+    }
+  ],
+  "end": {"missions": {"Content Writer": 2, "Fact Checker": 1}, "reports": ["The article about the export is ready"]}
+}

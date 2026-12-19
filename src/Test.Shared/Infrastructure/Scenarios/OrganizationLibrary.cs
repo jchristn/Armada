@@ -35,7 +35,7 @@ namespace Test.Shared.Infrastructure.Scenarios
         /// <returns>Directory names.</returns>
         public static List<string> Names()
         {
-            return Directory.GetDirectories(Root).Select(d => Path.GetFileName(d)!).OrderBy(n => n, StringComparer.Ordinal).ToList();
+            return Directory.GetDirectories(Root).Where(d => File.Exists(Path.Combine(d, "scenario.json"))).Select(d => Path.GetFileName(d)!).OrderBy(n => n, StringComparer.Ordinal).ToList();
         }
 
         /// <summary>

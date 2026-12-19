@@ -13,6 +13,7 @@ namespace Test.Shared.Infrastructure.Scenarios
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Armada.Core.Services.Triggers;
     using static Test.Shared.Infrastructure.Asserts;
 
@@ -33,6 +34,8 @@ namespace Test.Shared.Infrastructure.Scenarios
         private readonly Dictionary<string, TriggerWriteResult> _Triggers = new Dictionary<string, TriggerWriteResult>(StringComparer.Ordinal);
         private readonly Dictionary<string, string> _GitHub = new Dictionary<string, string>(StringComparer.Ordinal);
         private readonly HashSet<string> _MadeVessels = new HashSet<string>(StringComparer.Ordinal);
+        private readonly Dictionary<string, VesselSetup> _Repositories = new Dictionary<string, VesselSetup>(StringComparer.Ordinal);
+        private ReleaseRig? _Releases = null;
         private int _Deliveries = 0;
 
         /// <summary>
@@ -77,6 +80,8 @@ namespace Test.Shared.Infrastructure.Scenarios
             {
                 s.GitHubToken = "not-a-real-token";
                 s.Publishing.LoopbackOnly = true;
+                s.Publishing.SettleMinutes = 1;
+                s.Publishing.ProbeBackoffSeconds = 1;
                 if (runner.Scenario.LocalRepositories) s.Scaffolding.LocalRepositoryRoot = TestTemp.NewDirectory("org-remotes");
             }, runner._Clock).ConfigureAwait(false);
             try
@@ -85,7 +90,7 @@ namespace Test.Shared.Infrastructure.Scenarios
                 runner.Player = new ScenarioPlayer(runner.Db, runner.Scenario.Captains);
                 runner.Admiral.Organization.Otherwise = runner.Player.Choose;
                 await runner.PrepareAsync().ConfigureAwait(false);
-                await runner.ApplyAsync().ConfigureAwait(false);
+                foreach (string beside in runner.Scenario.Beside.Append(name)) await runner.ApplyAsync(beside).ConfigureAwait(false);
                 return runner;
             }
             catch
@@ -109,6 +114,7 @@ namespace Test.Shared.Infrastructure.Scenarios
                 if (step.Ask != null) await AskAsync(step, where).ConfigureAwait(false);
                 if (step.Wake != null) await Admiral.Person.StandingOrders.WakeAsync((await OrderAsync(step.Wake).ConfigureAwait(false)).Id, step.Text).ConfigureAwait(false);
                 if (step.Delivery != null) await DeliverAsync(step.Delivery).ConfigureAwait(false);
+                if (step.Release != null) await ReleaseAsync(step.Release, where).ConfigureAwait(false);
                 if (step.Decide != null) await DecideAsync(step.Decide, where).ConfigureAwait(false);
                 await SettleAsync(where).ConfigureAwait(false);
                 if (step.Ask != null && step.Answer != null) await AnsweredAsync(step, where).ConfigureAwait(false);
@@ -121,6 +127,7 @@ namespace Test.Shared.Infrastructure.Scenarios
         public void Dispose()
         {
             Admiral?.Dispose();
+            _Releases?.Dispose();
         }
 
         private async Task PrepareAsync()
@@ -140,9 +147,11 @@ namespace Test.Shared.Infrastructure.Scenarios
                     vessel.RepoUrl = TestGitRepoHelper.CreateBareRepoCopy();
                     vessel.WorkingDirectory = Path.Combine(TestTemp.NewDirectory("org-checkout"), "work");
                     AssertEqual(0, LiveServerSetup.Git(null, out string output, "clone", vessel.RepoUrl, vessel.WorkingDirectory), output);
+                    CommitFiles(vessel.WorkingDirectory, row.Files);
                 }
 
-                await Admiral.Person.Vessels.CreateAsync(vessel).ConfigureAwait(false);
+                Vessel made = (await Admiral.Person.Vessels.CreateAsync(vessel).ConfigureAwait(false))!;
+                if (row.GitHub == null) _Repositories[row.Name] = new VesselSetup { Vessel = made, Fleet = fleets[row.Fleet], BarePath = vessel.RepoUrl, WorkingDirectory = vessel.WorkingDirectory! };
                 _MadeVessels.Add(row.Name);
             }
 
@@ -150,21 +159,47 @@ namespace Test.Shared.Infrastructure.Scenarios
             foreach (string name in Scenario.Logins)
                 logins[name] = (await Admiral.Person.RuntimeLogins.CreateAsync(new RuntimeLoginRequest { Name = name, Runtime = AgentRuntimeEnum.ClaudeCode, Mode = RuntimeLoginModeEnum.ConfigDirectory, ConfigDirectory = TestTemp.NewDirectory("org-login") }).ConfigureAwait(false))!.Id;
             foreach (ScenarioCaptain captain in Scenario.Captains)
-                await Admiral.Person.Captains.CreateAsync(new Captain { Name = captain.Name, Runtime = captain.Runtime, LoginId = captain.Login == null ? null : logins[captain.Login] }).ConfigureAwait(false);
+            {
+                Captain made = new Captain { Name = captain.Name, Runtime = captain.Runtime, LoginId = captain.Login == null ? null : logins[captain.Login] };
+                if (captain.Runtime != AgentRuntimeEnum.Mux)
+                {
+                    await Admiral.Person.Captains.CreateAsync(made).ConfigureAwait(false);
+                    continue;
+                }
+
+                // Saving a Mux captain asks the endpoint of its model, and there is none here.
+                made.TenantId = Constants.DefaultTenantId;
+                made.RuntimeOptionsJson = "{\"endpoint\":\"local\"}";
+                await Db.Captains.CreateAsync(made).ConfigureAwait(false);
+            }
             foreach (string skill in Scenario.Skills)
                 await Admiral.Person.Skills.CreateAsync(new Skill { Name = skill, Content = "The rules of " + skill + "." }).ConfigureAwait(false);
         }
 
-        private async Task ApplyAsync()
+        private static void CommitFiles(string directory, Dictionary<string, string> files)
         {
-            ManifestApplyRequest request = new ManifestApplyRequest { Manifest = OrganizationLibrary.Text(_Name, "manifest.yaml"), GrantAuthority = true, Reason = "Try the " + _Name + " organization." };
+            if (files.Count == 0) return;
+            foreach (KeyValuePair<string, string> file in files)
+            {
+                string path = Path.Combine(directory, file.Key);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllText(path, file.Value);
+            }
+
+            foreach (string[] args in new[] { new[] { "add", "-A" }, new[] { "-c", "user.name=rig", "-c", "user.email=rig@armada.test", "-c", "commit.gpgsign=false", "commit", "-m", "Start" }, new[] { "push", "origin", "HEAD:main" } })
+                AssertEqual(0, LiveServerSetup.Git(directory, out string output, args), output);
+        }
+
+        private async Task ApplyAsync(string name)
+        {
+            ManifestApplyRequest request = new ManifestApplyRequest { Manifest = OrganizationLibrary.Text(name, "manifest.yaml"), GrantAuthority = true, Reason = "Try the " + name + " organization." };
             ManifestPlan plan = (await Admiral.Person.Manifest.PreviewAsync(request).ConfigureAwait(false))!;
-            AssertTrue(plan.Valid, _Name + ": " + String.Join(" | ", plan.Errors.Select(e => e.Line + ": " + e.Message)));
+            AssertTrue(plan.Valid, name + ": " + String.Join(" | ", plan.Errors.Select(e => e.Line + ": " + e.Message)));
             Apply = (await Admiral.Person.Manifest.ApplyAsync(request).ConfigureAwait(false))!;
-            AssertEqual(ManifestApplyStatusEnum.Applied, Apply.Status, _Name + ": " + String.Join(" | ", Apply.Steps.Where(s => s.Outcome != ManifestStepOutcomeEnum.Applied).Select(s => s.Kind + " " + s.EmployeeName + " " + s.Outcome + " " + s.Message)));
-            AssertEqual("", String.Join(" | ", Apply.Checklist.Select(i => i.Kind + ": " + i.Text)), _Name + ": the scenario made everything the manifest names");
+            AssertEqual(ManifestApplyStatusEnum.Applied, Apply.Status, name + ": " + String.Join(" | ", Apply.Steps.Where(s => s.Outcome != ManifestStepOutcomeEnum.Applied).Select(s => s.Kind + " " + s.EmployeeName + " " + s.Outcome + " " + s.Message)));
+            AssertEqual("", String.Join(" | ", Apply.Checklist.Select(i => i.Kind + ": " + i.Text)), name + ": the scenario made everything the manifest names");
             ManifestPlan again = (await Admiral.Person.Manifest.PreviewAsync(request).ConfigureAwait(false))!;
-            AssertEqual("", String.Join(" | ", again.Steps.Select(s => s.Kind + " " + s.EmployeeName)), _Name + ": applied twice is applied once");
+            AssertEqual("", String.Join(" | ", again.Steps.Select(s => s.Kind + " " + s.EmployeeName)), name + ": applied twice is applied once");
         }
 
         private async Task AskAsync(ScenarioStep step, string where)
@@ -199,7 +234,7 @@ namespace Test.Shared.Infrastructure.Scenarios
             {
                 trigger = (await Admiral.Person.Triggers.CreateAsync(new TriggerWriteRequest
                 {
-                    Name = delivery.Trigger, Kind = delivery.Kind, TargetKind = delivery.Target, Employee = delivery.Employee, Filter = delivery.Filter,
+                    Name = delivery.Trigger, Kind = delivery.Kind, TargetKind = delivery.Target, Employee = delivery.Employee, Filter = delivery.Filter, AuthorityKinds = delivery.Authority,
                     StandingOrderId = delivery.Order == null ? null : (await OrderAsync(delivery.Order).ConfigureAwait(false)).Id
                 }).ConfigureAwait(false))!;
                 _Triggers[delivery.Trigger] = trigger;
@@ -224,6 +259,24 @@ namespace Test.Shared.Infrastructure.Scenarios
             AssertEqual(202, (int)response.StatusCode, await response.Content.ReadAsStringAsync().ConfigureAwait(false));
             // The trigger has been quiet long enough for its batch to start.
             _Clock.Advance(TimeSpan.FromSeconds(61));
+        }
+
+        // A person adds the registries with their keys and grants, starts the release and approves the version it proposes.
+        private async Task ReleaseAsync(ScenarioRelease release, string where)
+        {
+            Employee publisher = (await Admiral.Person.Employees.GetByNameAsync(release.Employee).ConfigureAwait(false))!;
+            _Releases = await ReleaseRig.OnAsync(Admiral, _Repositories[release.Vessel], publisher).ConfigureAwait(false);
+            string vesselId = _Repositories[release.Vessel].Vessel.Id;
+            Player.Special = async (run, mission) =>
+            {
+                if (mission.Duty != DutyEnum.Release && (mission.Duty != DutyEnum.Judge || mission.VesselId != vesselId)) return false;
+                await _Releases.PlayAsync(run, mission.Duty!.Value).ConfigureAwait(false);
+                return true;
+            };
+            foreach (RegistryKindEnum kind in release.Registries) await _Releases.RegistryAsync(kind, kind != RegistryKindEnum.NuGet).ConfigureAwait(false);
+            string id = await _Releases.ReleaseAsync().ConfigureAwait(false);
+            ReleaseRun ended = await _Releases.RestAsync(id).ConfigureAwait(false);
+            AssertEqual(ReleaseRunStateEnum.Completed, ended.State, where + ": " + ended.Message + " " + String.Join("; ", _Releases.Asked.Concat(Player.Errors)) + "\n" + Tale());
         }
 
         private async Task DecideAsync(ScenarioDecision decision, string where)
@@ -266,7 +319,10 @@ namespace Test.Shared.Infrastructure.Scenarios
             foreach (TurnStateEnum state in new[] { TurnStateEnum.Queued, TurnStateEnum.Running })
                 open.AddRange((await Db.Turns.EnumerateByStateAsync(state, 50).ConfigureAwait(false)).Select(t => "turn " + t.Id + " " + t.State));
             open.AddRange((await Db.Wakes.EnumerateOpenAsync(50).ConfigureAwait(false)).Select(w => "wake " + w.Id + " " + w.State));
-            open.AddRange((await Db.Missions.EnumerateAsync().ConfigureAwait(false)).Where(m => !MissionEnds.IsAtRest(m.Status)).Select(m => "mission " + m.Title + " of " + m.EmployeeName + " " + m.Status));
+            // A repository takes the next mission when the change before it has landed, and that may wait for a person.
+            List<Mission> missions = await Db.Missions.EnumerateAsync().ConfigureAwait(false);
+            HashSet<string?> held = missions.Where(m => m.VesselId != null && MissionEnds.IsAtRest(m.Status) && !MissionStateMachine.IsTerminal(m.Status)).Select(m => m.VesselId).ToHashSet();
+            open.AddRange(missions.Where(m => !MissionEnds.IsAtRest(m.Status) && !(m.Status == MissionStatusEnum.Pending && held.Contains(m.VesselId))).Select(m => "mission " + m.Title + " of " + m.EmployeeName + " " + m.Status));
             return String.Join("; ", open);
         }
 
@@ -292,8 +348,20 @@ namespace Test.Shared.Infrastructure.Scenarios
             AssertEqual(Counted(end.NeedsYou), Counted(needsYou.GroupBy(i => i.Kind).ToDictionary(g => g.Key, g => g.Count())), _Name + ": left in Needs You. " + String.Join(" | ", needsYou.Select(i => i.Title + " " + i.Detail)));
             AssertEqual(end.Posts, GitHub.Log.Count(r => r.Method == "POST" && r.Path.EndsWith("/comments", StringComparison.Ordinal)), _Name + ": comments posted");
             AssertEqual(Sorted(end.NewVessels), Sorted((await Db.Vessels.EnumerateAsync().ConfigureAwait(false)).Select(v => v.Name).Where(n => !_MadeVessels.Contains(n))), _Name + ": new vessels");
+            foreach (AgentRuntimeEnum runtime in end.Runtimes) AssertTrue(Player.PlayedOn.ContainsKey(runtime), _Name + ": a captain on " + runtime + " did a part");
+            List<PublishIntent> published = new List<PublishIntent>();
+            foreach (ReleaseRun run in await AllReleasesAsync().ConfigureAwait(false)) published.AddRange(await Db.PublishIntents.EnumerateByReleaseAsync(run.ReleaseId).ConfigureAwait(false));
+            AssertEqual(Sorted(end.Published), Sorted(published.Where(i => i.State == PublishIntentStateEnum.Confirmed).Select(i => i.Package + " " + i.Version)), _Name + ": published once each");
             List<AgentTask> unfinished = await Db.AgentTasks.EnumerateUnfinishedAsync(50).ConfigureAwait(false);
             AssertEqual("", String.Join(" | ", unfinished.Select(t => t.Id + " " + t.State)), _Name + ": no assignment is left open. " + Tale());
+        }
+
+        private async Task<List<ReleaseRun>> AllReleasesAsync()
+        {
+            List<ReleaseRun> runs = new List<ReleaseRun>();
+            foreach (Release release in await Db.Releases.EnumerateAllAsync(new ReleaseQuery()).ConfigureAwait(false))
+                if (await Db.ReleaseRuns.ReadAsync(release.Id).ConfigureAwait(false) is ReleaseRun run) runs.Add(run);
+            return runs;
         }
 
         private string Tale()

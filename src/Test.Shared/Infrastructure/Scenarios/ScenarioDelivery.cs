@@ -1,5 +1,6 @@
 namespace Test.Shared.Infrastructure.Scenarios
 {
+    using System.Collections.Generic;
     using System.Text.Json.Nodes;
     using Armada.Core.Enums;
 
@@ -32,6 +33,11 @@ namespace Test.Shared.Infrastructure.Scenarios
         /// Title of the standing order it wakes.
         /// </summary>
         public string? Order { get; set; } = null;
+
+        /// <summary>
+        /// The part of the employee's authority that the work a delivery starts may use.
+        /// </summary>
+        public List<AuthorityKindEnum> Authority { get; set; } = new List<AuthorityKindEnum>();
 
         /// <summary>
         /// Filter of the trigger: the repository, for GitHub.

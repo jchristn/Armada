@@ -359,7 +359,7 @@ namespace Armada.Core.Services.Organization
                 HasOffice = entry.Executive,
                 Duties = duties,
                 Handle = String.IsNullOrWhiteSpace(entry.Handle) ? null : entry.Handle.Trim(),
-                PromptTemplateName = templateName ?? DutyCatalog.For(duties[0]).PromptTemplateName ?? DutyCatalog.For(DutyEnum.General).PromptTemplateName!
+                PromptTemplateName = templateName ?? DutyCatalog.For(duties[0]).PromptTemplateName ?? DutyCatalog.For(DutyEnum.Build).PromptTemplateName!
             };
             ManifestPlannedStep planned = new ManifestPlannedStep(step, entry) { Draft = draft, ManagerName = String.IsNullOrWhiteSpace(entry.Manager) ? null : entry.Manager.Trim() };
             try

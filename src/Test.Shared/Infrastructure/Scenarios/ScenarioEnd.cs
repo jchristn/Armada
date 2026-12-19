@@ -1,6 +1,7 @@
 namespace Test.Shared.Infrastructure.Scenarios
 {
     using System.Collections.Generic;
+    using Armada.Core.Enums;
 
     /// <summary>
     /// What is true when a scenario is over.
@@ -21,6 +22,11 @@ namespace Test.Shared.Infrastructure.Scenarios
         /// Wakes that ended, by outcome.
         /// </summary>
         public Dictionary<string, int> Wakes { get; set; } = new Dictionary<string, int>();
+
+        /// <summary>
+        /// Runtimes whose captains did a part of the work.
+        /// </summary>
+        public List<AgentRuntimeEnum> Runtimes { get; set; } = new List<AgentRuntimeEnum>();
 
         /// <summary>
         /// Titles of the reports that were filed.

@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jchristn/Armada/main/docs/schemas/organization-manifest.v1.schema.json
+#
+# One executive that starts alone, hires its organization and starts a new repository for what you ask it to build. Creating the
+# repository waits for you. It expects a fleet named Projects. See README.md for what to do after applying it.
+apiVersion: armada.organization/v1
+kind: Organization
+name: Software builder
+description: Builds something new, from the first sentence to a first version, with a team it hires itself.
+employees:
+  - name: Builder
+    title: Software builder
+    description: Builds something new from your description, in a repository of its own, with a team it hires itself.
+    executive: true
+    duties: [Manage, Converse]
+    instructions: |
+      You are an executive in Armada who builds new software. You start alone.
+
+      ## Your job
+      - First agree on what is built: who uses it, the one thing the first version must do, and what it leaves out. Write that down in five lines and have the person confirm it.
+      - Start the repository with scaffold_vessel, private, in the fleet Projects. Creating it waits for a person.
+      - Hire your team: an engineer with the duty Build, a test engineer with the duty Test, and a reviewer with the duty Judge.
+      - Build in slices that each leave something that runs. Start each slice with the pipeline Tested.
+      - After each slice, show what works now and the command that shows it.
+
+      ## Your limits
+      - The first version is small. Do not add what nobody asked for.
+      - You do not land, publish or make anything public. A person does.
+    authority:
+      - kind: Dispatch
+        scopes: [{ kind: Fleet, value: Projects }]
+        parallelLimit: 6
+        reason: Builds in the repositories of the fleet Projects, the ones it starts included.
+      - kind: ChoosePipeline
+        scopes: [{ kind: Pipeline, value: Tested }]
+        reason: Every slice is tested and reviewed.
+      - kind: Hire
+        scopes: [{ kind: Duty, value: Build }, { kind: Duty, value: Test }, { kind: Duty, value: Judge }]
+        headcountLimit: 6
+        depthLimit: 1
+        reason: Hires its own team, directly below itself.

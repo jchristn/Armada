@@ -1,0 +1,80 @@
+{
+  "story": "The builder starts alone with one sentence. It asks for a repository, which a person approves, hires three people, and has the first slice built, tested and reviewed. A person lands it.",
+  "fleets": ["Projects"],
+  "localRepositories": true,
+  "captains": [
+    {"name": "builder", "runtime": "ClaudeCode"},
+    {"name": "team-1", "runtime": "ClaudeCode"},
+    {"name": "team-2", "runtime": "ClaudeCode"},
+    {"name": "team-3", "runtime": "ClaudeCode"}
+  ],
+  "steps": [
+    {
+      "title": "It asks for a repository",
+      "ask": "Builder",
+      "text": "Build a command that turns a folder of photos into a contact sheet. One page is enough.",
+      "answer": "The repository waits for you in Needs You.",
+      "parts": [
+        {
+          "who": "Builder",
+          "do": [
+            {"call": "scaffold_vessel", "with": {"name": "contact-sheet", "account": "acme", "visibility": "Private", "fleetId": "{{fleet:Projects}}", "description": "Turns a folder of photos into one page."}, "refused": true},
+            {"say": "The repository waits for you in Needs You. It is private."}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "A person approves it",
+      "decide": {"kind": "proposal", "contains": "contact-sheet", "option": "approve"},
+      "parts": []
+    },
+    {
+      "title": "It hires its team and builds the first slice",
+      "ask": "Builder",
+      "text": "Go on.",
+      "answer": "The first slice is being built.",
+      "parts": [
+        {
+          "who": "Builder",
+          "do": [
+            {"call": "hire_employee", "with": {"name": "Product Engineer", "title": "Engineer", "duties": ["Build"], "instructions": "You do the Build work of a small team that keeps existing software healthy. Make the smallest change that does it.", "reason": "The team starts."}},
+            {"call": "hire_employee", "with": {"name": "Slice Tester", "title": "Test engineer", "duties": ["Test"], "instructions": "You do the Test work of a small team that keeps existing software healthy. Make the smallest change that does it.", "reason": "The team starts."}},
+            {"call": "hire_employee", "with": {"name": "Slice Reviewer", "title": "Reviewer", "duties": ["Judge"], "instructions": "You do the Judge work of a small team that keeps existing software healthy. Make the smallest change that does it.", "reason": "The team starts."}},
+            {"call": "dispatch", "with": {"title": "First slice", "vesselId": "{{vessel:contact-sheet}}", "pipeline": "Tested", "missions": [{"title": "One page from one folder", "description": "The command takes a folder and writes one page with every photo in it. Nothing else."}]}},
+            {"say": "I hired three people. The first slice is being built."}
+          ]
+        },
+        {
+          "who": "Product Engineer",
+          "do": [
+            {"commit": "src/sheet.txt", "content": "one page\n"},
+            {"call": "armada_submit_result", "with": {"status": "complete", "summary": "The command writes one page."}},
+            {"say": "Done."}
+          ]
+        },
+        {
+          "who": "Slice Tester",
+          "do": [
+            {"commit": "tests/sheet.txt", "content": "three photos, one page\n"},
+            {"call": "armada_submit_result", "with": {"status": "complete", "summary": "A folder with three photos gives one page with three."}},
+            {"say": "Done."}
+          ]
+        },
+        {
+          "who": "Slice Reviewer",
+          "do": [
+            {"call": "armada_submit_verdict", "with": {"verdict": "PASS", "correctness": "Read src/sheet.txt and compared it with the request: one folder gives one page.", "blastRadius": "The change touches src/sheet.txt and nothing that reads it behaves differently.", "sourceFidelity": "The request asks for this one change. The diff holds it and nothing that was not asked for.", "evidence": {"checksRun": ["git show --stat"], "inspectedFiles": ["src/sheet.txt"]}}},
+            {"say": "Passed."}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "A person lands it",
+      "decide": {"kind": "proposal", "contains": null, "option": "approve"},
+      "parts": []
+    }
+  ],
+  "end": {"missions": {"Product Engineer": 1, "Slice Tester": 1, "Slice Reviewer": 1}, "newVessels": ["contact-sheet"]}
+}
