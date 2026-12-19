@@ -7,6 +7,7 @@ namespace Armada.Core.BlackBox
     using System.Linq;
     using System.Reflection;
     using System.Text;
+    using System.Text.Json;
     using System.Text.RegularExpressions;
     using Armada.Core.Models;
     using Armada.Core.Services.Secrets;
@@ -44,6 +45,8 @@ namespace Armada.Core.BlackBox
         private static readonly RegexOptions _Options = RegexOptions.Compiled | RegexOptions.CultureInvariant;
         private static readonly TimeSpan _Timeout = TimeSpan.FromMilliseconds(250);
         private readonly List<BlackBoxRedactionRule> _Rules;
+        // \u002B, \u0026, \u003C, \u003E or \u0027 that is an escape (not preceded by an escaped backslash).
+        private static readonly Regex _HtmlSafeEscape = new Regex(@"(?<=(?<!\\)(?:\\\\)*)\\u00(?<hex>2[Bb]|26|3[CcEe]|27)", RegexOptions.Compiled | RegexOptions.CultureInvariant);
         private readonly ConcurrentDictionary<string, byte> _KnownSecrets = new ConcurrentDictionary<string, byte>(StringComparer.Ordinal);
 
         #endregion
@@ -58,6 +61,9 @@ namespace Armada.Core.BlackBox
             _Rules = new List<BlackBoxRedactionRule>
             {
                 Rule("PrivateKeyBlock", @"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?(-----END [A-Z0-9 ]*PRIVATE KEY-----|$)"),
+                // The body of a key whose BEGIN line was cut off (evidence keeps the tail of a log): the base64 lines right
+                // before an END line. Read right to left, so it starts from the END line and stays linear.
+                Rule("PrivateKeyTail", @"(?m)(?:^[A-Za-z0-9+/=]+\r?\n)+-----END [A-Z0-9 ]*PRIVATE KEY-----", RegexOptions.RightToLeft),
                 Rule("AuthorizationHeader", @"(?i)(?<keep>\bauthorization[""']?\s*[:=]\s*[""']?(?:bearer|basic|token|bot)?\s*)[^\s""',;]+"),
                 Rule("UrlCredentials", @"(?i)(?<keep>\b[a-z][a-z0-9+.\-]*://)[^\s/:@""']+:[^\s/@""']+(?=@)"),
                 Rule("GitHubToken", @"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})"),
@@ -113,11 +119,16 @@ namespace Armada.Core.BlackBox
             // Longest first: a registered value that is the start of a longer one would otherwise leave the longer one's rest.
             foreach (string secret in _KnownSecrets.Keys.OrderByDescending(k => k.Length).ThenBy(k => k, StringComparer.Ordinal))
             {
-                int count = Count(result, secret);
-                if (count > 0)
+                // Serialized evidence (events.json) holds a secret as JSON writes it: '+' as \u002B, for example.
+                string escaped = JsonEncodedText.Encode(secret).ToString();
+                foreach (string form in String.Equals(escaped, secret, StringComparison.Ordinal) ? new[] { secret } : new[] { secret, escaped })
                 {
-                    result = result.Replace(secret, Marker, StringComparison.Ordinal);
-                    Record(report, KnownSecretRule, count);
+                    int count = Count(result, form);
+                    if (count > 0)
+                    {
+                        result = result.Replace(form, Marker, StringComparison.Ordinal);
+                        Record(report, KnownSecretRule, count);
+                    }
                 }
             }
             foreach (BlackBoxRedactionRule rule in _Rules)
@@ -157,6 +168,22 @@ namespace Armada.Core.BlackBox
         }
 
         /// <summary>
+        /// Redact serialized JSON (UTF-8). The characters JSON writers escape for HTML safety ('+', '&amp;', '&lt;', '&gt;', '\'')
+        /// are written back as themselves first, so a rule or a registered secret that contains one still matches. The
+        /// result is the same JSON.
+        /// </summary>
+        /// <param name="data">Bytes.</param>
+        /// <param name="report">Report, or null.</param>
+        /// <returns>The redacted bytes.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when data is null.</exception>
+        public byte[] RedactJsonUtf8(byte[] data, BlackBoxRedaction? report = null)
+        {
+            if (data == null) throw new ArgumentNullException(nameof(data));
+            string json = _HtmlSafeEscape.Replace(Encoding.UTF8.GetString(data), m => ((char)Convert.ToInt32(m.Groups["hex"].Value, 16)).ToString());
+            return Encoding.UTF8.GetBytes(Redact(json, report) ?? String.Empty);
+        }
+
+        /// <summary>
         /// Redact every string in a black box model graph in place (string properties, string lists, string dictionary
         /// values, and nested Armada models and lists of them). The record's own Redaction section is updated.
         /// </summary>
@@ -174,9 +201,9 @@ namespace Armada.Core.BlackBox
 
         #region Private-Methods
 
-        private static BlackBoxRedactionRule Rule(string name, string pattern)
+        private static BlackBoxRedactionRule Rule(string name, string pattern, RegexOptions extra = RegexOptions.None)
         {
-            return new BlackBoxRedactionRule(name, new Regex(pattern, _Options, _Timeout));
+            return new BlackBoxRedactionRule(name, new Regex(pattern, _Options | extra, _Timeout));
         }
 
         private static int Count(string text, string value)
