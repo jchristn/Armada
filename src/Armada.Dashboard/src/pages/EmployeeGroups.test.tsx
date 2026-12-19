@@ -13,7 +13,7 @@ vi.mock('armada-ai-client', async (importOriginal) => {
   const empty = async () => ({ objects: [], totalRecords: 0 });
   return {
     ...actual,
-    getEmployee: vi.fn(), getEmployeeDuties: vi.fn(async () => ({ employeeId: 'emp_ann', duties: [] })), enumerateEmployees: vi.fn(empty), listCaptains: vi.fn(empty), listUsers: vi.fn(empty),
+    getEmployee: vi.fn(), getEmployeeTrackRecord: vi.fn(async () => ({ employeeId: 'emp_ann', employeeName: 'Ann', records: [], detection: [], findings: { raised: 0, upheld: 0, notUpheld: 0, unsettled: 0 }, precision: { count: 0, of: 0, rate: null, lower: null, upper: null } })), getEmployeeDuties: vi.fn(async () => ({ employeeId: 'emp_ann', duties: [] })), enumerateEmployees: vi.fn(empty), listCaptains: vi.fn(empty), listUsers: vi.fn(empty),
     listFleets: vi.fn(empty), listVessels: vi.fn(empty), getPromptTemplate: vi.fn(async () => ({ name: 'employee.worker', content: 'Do it.', category: 'Employee', isBuiltIn: true })), enumerateEmployeeRevisions: vi.fn(empty),
     getAgentCard: vi.fn(), updateAgentCard: vi.fn(), getEmployeeSkills: vi.fn(), setEmployeeSkills: vi.fn(), listSkills: vi.fn(), enumerateTrials: vi.fn(), stopTrial: vi.fn(),
     enumerateAuthority: vi.fn(), previewAuthority: vi.fn(), createAgentTask: vi.fn(), createConversation: vi.fn(), enumerateAgentActs: vi.fn(empty),

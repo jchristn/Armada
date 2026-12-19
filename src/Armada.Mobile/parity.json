@@ -3826,10 +3826,10 @@
     {
       "kind": "api",
       "key": "getEmployeeTrackRecord",
-      "status": "planned",
-      "mobile": "",
-      "workstream": "AG-1.30",
-      "notes": "Employees and the organization (2.0.0)"
+      "status": "implemented",
+      "mobile": "src/screens/organization/EmployeeTrackRecord.tsx",
+      "workstream": "AG-7.15",
+      "notes": "Track record card on an employee's Overview, read only: planted defects found, clean changes stopped, findings that held up, each with its counts and likely range"
     },
     {
       "kind": "api",
@@ -6737,6 +6737,14 @@
     },
     {
       "kind": "api",
+      "key": "runReviewerBattery",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-7.15",
+      "notes": "The app shows the track record read only; a measurement uses the allowance of real captains and is started on the dashboard, in the TUI or with the CLI"
+    },
+    {
+      "kind": "api",
       "key": "runVesselCleanup",
       "status": "not-applicable",
       "mobile": "",
@@ -8358,6 +8366,14 @@
       "mobile": "src/screens/system/ServerSettingsTab.tsx",
       "workstream": "W4.4",
       "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.verification",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-7.15",
+      "notes": "Minimum for reviewers per tier: an administrator's routing rule, edited on the dashboard Server page, in the TUI or with the CLI"
     },
     {
       "kind": "setting",

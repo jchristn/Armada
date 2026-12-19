@@ -8,6 +8,7 @@ import { DISPUTE_CHOICES, FINDING_ACT_TEXT, FINDING_DISPOSITION_TEXT, FINDING_SE
 import { FEEDBACK_KIND_TEXT, FREEZE_ACTION_TEXT } from '@dashboard/lib/feedbackWords';
 import { GUARD_TEXT } from '@dashboard/lib/freezes';
 import { GUARD_HELP_TEXT } from '@dashboard/lib/guards';
+import { TRACK_RECORD_TEXT } from '@dashboard/lib/trackRecord';
 import { CATEGORY_TEXT } from '../push/categoryLabels';
 import { EXPOSURE_TEXT } from '../screens/organization/EmployeeSummary';
 import { SECRET_KIND_TEXT } from '../screens/system/VaultTab';
@@ -44,7 +45,7 @@ describe('strings of the organization, the duties and the contract check', () =>
       ...['EscalationCard', 'DisputeCard', 'FreezeCard', 'FeedbackFrame', 'NeedsYouCard'].flatMap((name) => fileLiterals(`components/approvals/${name}.tsx`)),
       ...fileLiterals('screens/operations/LineageFeedback.tsx'), ...Object.values(FEEDBACK_KIND_TEXT), ...Object.values(FREEZE_ACTION_TEXT), ...Object.values(REACH_TEXT),
       ...Object.values(FINDING_STATE_TEXT), ...Object.values(FINDING_SEVERITY_TEXT), ...Object.values(FINDING_DISPOSITION_TEXT), ...Object.values(FINDING_ACT_TEXT),
-      ...DISPUTE_CHOICES.flatMap((choice) => [choice.label, choice.help]), ...Object.values(GUARD_HELP_TEXT), ...Object.values(GUARD_TEXT),
+      ...DISPUTE_CHOICES.flatMap((choice) => [choice.label, choice.help]), ...Object.values(TRACK_RECORD_TEXT), ...Object.values(GUARD_HELP_TEXT), ...Object.values(GUARD_TEXT),
       ...Object.values(CATEGORY_TEXT).flatMap((category) => [category.label, category.description]),
       'A secret or a token is never revealed on a phone. Reveal it in the dashboard.', 'Vault',
       // AG-5.25: briefs, standing orders, wakes, agent acts, pinned notes, and what reaches a person and this phone.

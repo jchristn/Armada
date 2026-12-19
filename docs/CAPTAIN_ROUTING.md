@@ -396,8 +396,19 @@ back is counted apart (`Unreviewed`) and is in neither rate. The same record has
 upheld over findings raised. The rows behind the rates are kept in `review_detections` when a battery run is deleted.
 
 Start a measurement with `POST /api/v1/battery/reviewer-runs` or MCP `run_reviewer_battery`. It needs an admin and starts only when
-you ask, because it uses real captains and their allowance. Send `Preview: true` first to see which runs it would start. The default
-pack, `review`, has 16 changes, so one employee on one captain with the default three runs makes 48 reviews.
+you ask, because it uses real captains and their allowance. Send `Preview: true` first to see which runs it would start, with the
+tokens each will roughly use (`EstimatedTokens`, from earlier measured reviews on the same captain and model; empty when there are
+none). The default pack, `review`, has 16 changes, so one employee on one captain with the default three runs makes 48 reviews.
+
+| Where | Track record | Start a measurement | Minimum per tier |
+|-------|--------------|---------------------|------------------|
+| Dashboard | Overview of the employee's page | Measure it there, or Measure the reviewers in Captains, Battery Runs | Server, Minimum for Reviewers |
+| TUI | Employee's page, Track record panel | `M` there or in Battery Runs | Server, Minimum for Reviewers |
+| CLI | `armada employee show <name>` | `armada battery reviewers [--employee] [--captain] [--runs] [--dry-run] [--yes]` | `armada battery minimum [--economy] [--standard] [--premium]`, a percent or `off` |
+| Mobile, VS Code | The employee's page, read only | | |
+
+Each shows first what would run and starts only after a yes. A rate whose 95 percent interval is wider than 20 points is shown as
+that range, for example "80% to 100% (15 of 15, too few to be sure)", and not as one number.
 
 **A minimum, if you want one.** `verification.minDetectionRate` names, for each tier of reviewed work, the detection rate a reviewer
 must have. It ships unset for every tier, and an unset tier refuses nothing: the rates are measured and shown, and routing does

@@ -111,3 +111,40 @@ export interface BatteryRun {
   completedUtc?: string | null;
   lastUpdateUtc: string;
 }
+
+/** Which employees that check work to measure, on which captains. An empty list means all of them, on the captains they use. */
+export interface ReviewerBatteryRequest {
+  /** Names or ids. */
+  employees?: string[];
+  captainIds?: string[];
+  /** Pack ids; empty runs the built-in `review` pack. */
+  packs?: string[];
+  /** Runs of every change, 1 to 10; 3 when missing. */
+  runCount?: number | null;
+  /** Create the repository of the pack when it does not exist yet. */
+  createFixtureVessel?: boolean;
+  preview?: boolean;
+}
+
+/** One employee on one captain of a reviewer battery. */
+export interface ReviewerBatteryRun {
+  employeeId: string;
+  employeeName: string;
+  captainId: string | null;
+  captainName: string | null;
+  /** Roughly the tokens it will use, from earlier reviews of planted defects on this captain and model; null when there is none. */
+  estimatedTokens: number | null;
+  /** Earlier reviews the estimate comes from. */
+  estimatedFromReviews: number;
+  /** The queued run; null in a preview and when nothing was started. */
+  runId: string | null;
+  /** Why nothing runs for this employee, or null. */
+  skippedReason: string | null;
+}
+
+export interface ReviewerBatteryResult {
+  preview: boolean;
+  /** Reviews in each run: the changes of the packs times the run count. */
+  reviewsPerRun: number;
+  runs: ReviewerBatteryRun[];
+}

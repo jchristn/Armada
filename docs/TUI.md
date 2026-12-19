@@ -280,7 +280,7 @@ The Model Profiles tab (`/captains?tab=profiles`; `/model-profiles` redirects th
 
 The Reliability tab (`/captains?tab=reliability`) shows each model and employee over the last 14 days: attempts, completion, failures, repairs, tier-ups, the Unclassified rate and the top failure kinds, filtered by model and employee and sorted on the server. The line above the table summarizes the latest acceptance gate report, and `g` shows it as JSON.
 
-The Battery Runs tab (`/captains?tab=battery-runs`) lists Full captain evaluations and acceptance gate runs, newest first, filtered by status. Cancel Run (`x`, queued or running runs only) asks first, then cancels the run's open mission and releases its dock.
+The Battery Runs tab (`/captains?tab=battery-runs`) lists Full captain evaluations, acceptance gate runs and measurements of reviewers, newest first, filtered by status. Measure the reviewers (`M`, administrators) lets every employee that checks work review changes with planted defects: it asks for a captain and the runs, shows what will run and roughly how many tokens it uses, and starts only after a yes. Cancel Run (`x`, queued or running runs only) asks first, then cancels the run's open mission and releases its dock.
 
 The Docks tab lists the git worktrees provisioned for captains with their vessel, captain, branch, worktree path, active state, and created time, filtered by branch and worktree path. Deleting a dock also cleans up its worktree. A dock's page (`/docks/ID`) shows every field and, when the dock recorded them, its starting point: the start commit, target and working branches, recent commits on the relevant paths, and the subject terms already in the tree.
 
@@ -406,6 +406,12 @@ what the mark was and what it is now. Only administrators change a slice, and on
 An employee's page has a Size and Tools panel (`?tab=limits`). Largest task it does reliably shows the size somebody set
 beside the one Armada measured, and how often such work passed the first time: `n` sets a size, `w` changes it, `a` takes
 over the measured one after a confirmation, and `x` removes it.
+
+Its Track record panel (`?tab=track-record`) shows how many planted defects the employee found, how many clean changes it
+stopped by mistake and how many of its findings held up, each with its counts and likely range. With few samples the range is
+shown instead of one number, and without any it says that nobody has measured it. `M` measures it, for administrators. The
+smallest share of planted defects a reviewer must have found, per tier, is under Minimum for Reviewers on the Server page;
+it is not set until a person sets it.
 
 ### Put a pipeline together
 

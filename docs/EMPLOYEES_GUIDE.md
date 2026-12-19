@@ -666,6 +666,10 @@ fields are in [WEBSOCKET_API.md](WEBSOCKET_API.md).
 
 `armada employee list`, `show`, `priorities`, `ladder` and `stage-time` read employees and change their captain settings.
 
+`armada battery reviewers` measures how well the employees that check work catch planted defects, after showing what it would run;
+`armada battery minimum` shows or sets the share a reviewer must have found. See
+[CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#do-the-reviewers-catch-defects).
+
 `armada executive create <name>` creates an executive, the employee that people talk to. It shows first what the executive could do
 without asking; `--dry-run` stops there.
 

@@ -1,5 +1,5 @@
 import type { RebuildStatus } from 'armada-ai-client';
-import type { ExecutiveSettingsData, CliPermissionSettingsData, FleetActionSettingsData, RetentionSettingsData, VesselImportSettingsData } from 'armada-ai-client/types/models';
+import type { ExecutiveSettingsData, CliPermissionSettingsData, FleetActionSettingsData, RetentionSettingsData, VerificationSettingsData, VesselImportSettingsData } from 'armada-ai-client/types/models';
 import { DEFAULT_GLOBAL_LANDING_MODE } from './vesselForm';
 
 /**
@@ -78,6 +78,8 @@ export interface ServerSettings {
   docksDirectory: string;
   reposDirectory: string;
   selfVesselId?: string | null;
+  /** What a reviewer must have shown, by tier of the reviewed work; unset until a person sets it. */
+  verification?: VerificationSettingsData | null;
   rebuildSlotRetentionCount?: number;
   /** True: missions wait for a Harbor instead of running on the Admiral host. Absent on older servers. */
   requireHarborForLaunch?: boolean;

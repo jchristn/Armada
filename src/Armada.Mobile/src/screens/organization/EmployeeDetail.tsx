@@ -35,6 +35,7 @@ import { EmployeeFormSheet } from './EmployeeFormSheet';
 import { EmployeeHistory } from './EmployeeHistory';
 import { EmployeePrioritySheet } from './EmployeePrioritySheet';
 import { EmployeeSummary } from './EmployeeSummary';
+import { EmployeeTrackRecord } from './EmployeeTrackRecord';
 import { PinnedNotes } from './PinnedNotes';
 import { EmployeeOrders } from '../standingOrders/EmployeeOrders';
 import { useRestoreEmployee } from './useRestoreEmployee';
@@ -214,6 +215,7 @@ export function EmployeeDetailView({ id, embedded, initialTab, onTabChange, onRe
       {tab === 'overview' ? (
         <>
           <EmployeeSummary employee={p} employees={employees} />
+          <EmployeeTrackRecord employee={p} captainName={(captainId) => captains.find((c) => c.id === captainId)?.name} />
           {!retired ? <EmployeeOrders employeeId={p.id} employeeName={p.name} /> : null}
           <FieldCard>
             <Field label={t('Job title')} value={p.title} />

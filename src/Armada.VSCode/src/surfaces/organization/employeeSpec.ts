@@ -15,6 +15,7 @@ import { pickCliPolicy } from '../resources/cliPolicyPicker';
 import { CreateField, ResourceRecord, ResourceSpec, rowsOf } from '../resources/resourceSpec';
 import { changedBy, changesMarkdown, Names, readPeople, retireConfirmation, showMarkdown, stateWords } from './organizationSay';
 import { CHANGE_TEXT, DUTY_TEXT, dutyLine, dutyName, EMPLOYEE_TEXT, RESTORE_TEXT, SAY_TEXT, SEND_TEXT, TREE_TEXT } from './organizationText';
+import { showTrackRecord } from './trackRecord';
 
 /** What PUT /api/v1/employees/{id} takes; the rest of the record is the server's. */
 const EDITABLE = [
@@ -239,6 +240,7 @@ export function employeeSpec(): ResourceSpec {
     },
     actions: [
       { label: EMPLOYEE_TEXT.showDuties, showResult: TREE_TEXT.duties, run: async (r) => (await api.getEmployeeDuties(id(r))).duties },
+      { label: EMPLOYEE_TEXT.showTrackRecord, run: async (r) => showTrackRecord(id(r)) },
       {
         label: EMPLOYEE_TEXT.showRevisions, showResult: EMPLOYEE_TEXT.revisions,
         run: async (r) => {

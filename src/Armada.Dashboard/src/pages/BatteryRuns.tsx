@@ -8,6 +8,7 @@ import LoadingIndicator from '../components/shared/LoadingIndicator';
 import PageHeader from '../components/shared/PageHeader';
 import ErrorModal from '../components/shared/ErrorModal';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
+import ReviewerBatteryDialog from '../components/reliability/ReviewerBatteryDialog';
 import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationContext';
 import { useLocale } from '../context/LocaleContext';
@@ -39,6 +40,7 @@ export default function BatteryRuns() {
   const [totalPages, setTotalPages] = useState(1);
   const [totalRecords, setTotalRecords] = useState(0);
   const [status, setStatus] = useState('');
+  const [measuring, setMeasuring] = useState(false);
   const [confirmRun, setConfirmRun] = useState<BatteryRun | null>(null);
 
   const load = useCallback(async () => {
@@ -112,8 +114,10 @@ export default function BatteryRuns() {
     <div>
       <PageHeader
         title={t('Battery Runs')}
-        subtitle={t('Full captain evaluations and acceptance gate runs, newest first. A queued or running run can be cancelled.')}
+        subtitle={t('Full captain evaluations, acceptance gate runs and measurements of reviewers, newest first. A queued or running run can be cancelled.')}
+        actions={canCancel && <button type="button" className="btn btn-sm" onClick={() => setMeasuring(true)} title={t('Let every employee that checks work check changes with planted defects and count what it finds. You see first what runs.')}>{t('Measure the reviewers')}</button>}
       />
+      {measuring && <ReviewerBatteryDialog onClose={() => setMeasuring(false)} onStarted={() => void load()} />}
       <ErrorModal error={error} onClose={() => setError('')} />
       <ConfirmDialog
         open={confirmRun !== null}

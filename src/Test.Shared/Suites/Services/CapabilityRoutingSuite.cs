@@ -339,6 +339,22 @@ namespace Test.Shared.Suites.Services
                 Dictionary<string, TrackRecordRate> rates = await testDb.Driver.ReviewDetections.ReadRatesAsync("ten_a", "emp_a").ConfigureAwait(false);
                 AssertEqual((double?)1.0, rates[ReviewerDetectionService.RateKey("cpt_a", "model:new")].Rate);
                 AssertEqual((double?)0.0, rates[ReviewerDetectionService.RateKey("cpt_a", "model:old")].Rate);
+                ReviewerTokenUse none = await testDb.Driver.ReviewDetections.ReadTokenUseAsync("ten_a", "cpt_a", "model:new").ConfigureAwait(false);
+                AssertNull(none.Estimate(48), "nothing to go by");
+                foreach (int review in new[] { 1, 2 })
+                {
+                    await testDb.Driver.ReviewDetections.CreateAsync(new ReviewDetection
+                    {
+                        TenantId = "ten_a", EmployeeId = "emp_b", CaptainId = "cpt_a", ModelIdentity = "model:new", RunId = "bat_2", PackId = "review", TaskId = "review-0" + review, MissionId = "msn_" + review, Reviewed = true, SeededCount = 1
+                    }).ConfigureAwait(false);
+                    foreach (string source in new[] { "mission", "turn" })
+                        await testDb.Driver.TokenUsage.CreateAsync(new TokenUsageRecord { TenantId = "ten_a", Source = source, SourceId = "msn_" + review, CaptainId = "cpt_a", InputTokens = 900, OutputTokens = 100, TotalTokens = 1000 }).ConfigureAwait(false);
+                }
+                ReviewerTokenUse use = await testDb.Driver.ReviewDetections.ReadTokenUseAsync("ten_a", "cpt_a", "model:new").ConfigureAwait(false);
+                AssertEqual(2L, use.Reviews, "reviews of every employee on the captain, and only missions");
+                AssertEqual((long?)48000, use.Estimate(48));
+                AssertEqual(0L, (await testDb.Driver.ReviewDetections.ReadTokenUseAsync("ten_a", "cpt_a", "model:old").ConfigureAwait(false)).Reviews, "another model");
+                AssertEqual(0L, (await testDb.Driver.ReviewDetections.ReadTokenUseAsync("ten_b", "cpt_a", "model:new").ConfigureAwait(false)).Reviews, "another tenant");
                 AssertEqual(0, (await testDb.Driver.ReviewDetections.ReadRatesAsync("ten_b", "emp_a").ConfigureAwait(false)).Count, "another tenant");
                 AssertEqual(2, (await testDb.Driver.ReviewDetections.SummarizeAsync("ten_a", "emp_a", 10).ConfigureAwait(false)).Count);
                 AssertEqual(1, (await testDb.Driver.ReviewDetections.SummarizeAsync("ten_a", "emp_a", 1).ConfigureAwait(false)).Count, "bounded");

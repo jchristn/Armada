@@ -23,6 +23,8 @@
 - **Employees replace personas**: the record kind has the employee's duties, manager, revisions and rollback, everyone
   below it, and previews of its captain priorities and prompt. An employee is retired and never deleted. No command id
   left the extension.
+- **An employee's track record**: Show Track Record on an employee's page says how many planted defects it finds and how many
+  clean changes it stops by mistake, on each captain, and how many of its findings held up. Few samples show as a range.
 - **Findings as problems**: what reviewers found in the work on an open folder shows in the Problems panel on its file and
   line, with what it waits for. **Show Findings in This Workspace...** lists all of it, and a finding opens as plain text
   with the answers that are possible now. New setting `armada.findings.showInProblems`.

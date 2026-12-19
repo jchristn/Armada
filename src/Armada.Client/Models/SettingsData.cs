@@ -187,6 +187,12 @@ namespace Armada.Client.Models
         /// </summary>
         public Armada.Core.Settings.WeathertopSettings? Weathertop { get; set; } = null;
 
+        /// <summary>
+        /// What Armada asks of the employees that verify work: the minimum detection rate for each tier, 0 to 1, null when no person
+        /// set one. Sent, it replaces the whole object, and only a signed-in person may send it. Null on a server that does not know it.
+        /// </summary>
+        public Armada.Core.Settings.VerificationSettings? Verification { get; set; } = null;
+
         #endregion
 
         #region Constructors-and-Factories

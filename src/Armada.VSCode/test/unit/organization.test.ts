@@ -174,6 +174,26 @@ describe('employee records', () => {
     assert.match(document, /### What changed\n\n#### Prompt text\n```diff\n {2}Review\.\n\+ Fail on missing tests\.\n```\n$/);
   });
 
+  it('opens the track record: a range for few samples, what is missing in words, and the captain by name', async () => {
+    const none = { Count: 0, Of: 0, Rate: null, Lower: null, Upper: null };
+    const report = (more: Record<string, unknown>) => ({ EmployeeId: 'emp_3', EmployeeName: 'Judge', Records: [], Detection: [], Findings: { Raised: 0, Upheld: 0, NotUpheld: 0, Unsettled: 0 }, Precision: none, ...more });
+    const judge = employee('emp_3', 'Judge', ['Judge'], { CurrentRevisionId: 'erv_2' });
+    const open = async (more: Record<string, unknown>): Promise<string> => {
+      fake.reset();
+      useMock(new MockFetch().on('GET', '/api/v1/employees/emp_3', { json: judge }).on('GET', '/api/v1/employees/emp_3/track-record', { json: report(more) }).on('GET', '/api/v1/captains', { json: page([{ Id: 'cpt_1', Name: 'Ada' }]) }));
+      await action(EMPLOYEE_TEXT.showTrackRecord).run({ id: 'emp_3', name: 'Judge' });
+      return String(fake.documents[0].content);
+    };
+    assert.match(await open({}), /^# Judge: Track record\n[\s\S]*Nobody has measured yet how well this employee catches defects\.\n$/);
+    const text = await open({
+      Detection: [{ EmployeeId: 'emp_3', Duty: 'Judge', CaptainId: 'cpt_1', ModelIdentity: 'model:gpt-6.1', RevisionId: 'erv_1', DefectiveChanges: 8, CleanChanges: 8, Unreviewed: 2, FalseFindings: 0, DetectionRate: { Count: 15, Of: 15, Rate: 1, Lower: 0.796, Upper: 1 }, FalsePositiveRate: none, FirstReviewUtc: '2026-12-01T00:00:00Z', LastReviewUtc: '2026-12-02T00:00:00Z' }],
+      Findings: { Raised: 150, Upheld: 140, NotUpheld: 9, Unsettled: 1 }, Precision: { Count: 140, Of: 150, Rate: 0.933, Lower: 0.882, Upper: 0.963 },
+    });
+    assert.match(text, /## Ada, gpt-6\.1\n\n- \*\*Planted defects found\*\*: 80% to 100% \(15 of 15, too few to be sure\)\n- \*\*Clean changes stopped by mistake\*\*: Not measured\n/);
+    assert.match(text, /Earlier definition\n\nChanges without an answer: 2\./);
+    assert.match(text, /\n---\n\n- \*\*Findings that held up\*\*: 93% \(140 of 150, likely 88% to 96%\)\n\nNot settled yet: 1\./);
+  });
+
   it('writes the outline of a tree and the words of a duty', () => {
     assert.strictEqual(outline({ employee: { name: 'Lead', duties: ['Plan'] }, depth: 0, reports: [{ employee: { name: 'Worker', duties: ['Build'] }, depth: 1, reports: [] }] } as never), 'Lead (Plan)\n  Worker (Build)');
     assert.strictEqual(dutyName('ReviewUsability'), 'Review usability');

@@ -17,7 +17,7 @@ vi.mock('armada-ai-client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('armada-ai-client')>();
   return {
     ...actual,
-    enumerateEmployees: vi.fn(), getEmployee: vi.fn(), getEmployeeDuties: vi.fn(), getOrganizationTree: vi.fn(), enumerateEmployeeRevisions: vi.fn(),
+    enumerateEmployees: vi.fn(), getEmployee: vi.fn(), getEmployeeTrackRecord: vi.fn(async () => ({ employeeId: 'emp_ann', employeeName: 'Ann', records: [], detection: [], findings: { raised: 0, upheld: 0, notUpheld: 0, unsettled: 0 }, precision: { count: 0, of: 0, rate: null, lower: null, upper: null } })), getEmployeeDuties: vi.fn(), getOrganizationTree: vi.fn(), enumerateEmployeeRevisions: vi.fn(),
     getEmployeeRevision: vi.fn(), rollbackEmployee: vi.fn(), previewRetire: vi.fn(), enumerateFreezes: vi.fn(), retireEmployeeWithReason: vi.fn(), restoreEmployee: vi.fn(), updateEmployee: vi.fn(), getPromptTemplate: vi.fn(),
     listCaptains: vi.fn(), listPromptTemplates: vi.fn(), getOrganizationAdvice: vi.fn(), listUsers: vi.fn(async () => ({ objects: [], totalRecords: 0 })),
     getEmployeeSkills: vi.fn(async () => ({ employeeId: 'emp_ann', attached: [], reaching: [] })), enumerateTrials: vi.fn(async () => ({ objects: [], totalRecords: 0 })),

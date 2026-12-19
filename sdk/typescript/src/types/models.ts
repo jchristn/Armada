@@ -5198,6 +5198,12 @@ export interface RetentionSettingsData {
   reportDeleteAfterDays: number;
 }
 
+/** What Armada asks of the employees that check work. PUT replaces it whole, and only a signed-in person may send it. */
+export interface VerificationSettingsData {
+  /** For each tier of reviewed work, the share of planted defects a reviewer must have found, 0 to 1. Null is not set and refuses nobody. */
+  minDetectionRate?: { economy?: number | null; standard?: number | null; premium?: number | null } | null;
+}
+
 /**
  * Server `Executives` settings group (conversations with executives). PUT replaces the whole group, so clients send every field.
  */

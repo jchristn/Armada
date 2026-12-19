@@ -41,5 +41,17 @@ namespace Armada.Core.Database.Interfaces
         /// <returns>The rates.</returns>
         /// <exception cref="ArgumentNullException">tenantId or employeeId is missing.</exception>
         Task<Dictionary<string, TrackRecordRate>> ReadRatesAsync(string tenantId, string employeeId, CancellationToken token = default);
+
+        /// <summary>
+        /// The tokens that reviews of seeded changes used on a captain and model, whichever employee reviewed. A review whose use was
+        /// not recorded is left out.
+        /// </summary>
+        /// <param name="tenantId">Tenant.</param>
+        /// <param name="captainId">Captain.</param>
+        /// <param name="modelIdentity">Identity of its model.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The use, with zero reviews when none is known.</returns>
+        /// <exception cref="ArgumentNullException">tenantId, captainId or modelIdentity is missing.</exception>
+        Task<ReviewerTokenUse> ReadTokenUseAsync(string tenantId, string captainId, string modelIdentity, CancellationToken token = default);
     }
 }
