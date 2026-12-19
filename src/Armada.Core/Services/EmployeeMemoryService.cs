@@ -9,7 +9,9 @@ namespace Armada.Core.Services
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Authority;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Publishing;
     using Armada.Core.Services.Untrusted;
     using Armada.Core.Settings;
     using SyslogLogging;
@@ -27,6 +29,10 @@ namespace Armada.Core.Services
         private readonly string _Header = "[EmployeeMemoryService] ";
         // Newest messages of an employee's own thread that are looked through for a person's.
         private const int OwnThreadMessages = 200;
+
+        // A run writes notes with nobody asked, so what one employee can store that way ends.
+        internal const int MaxRunNoteBytes = 32768;
+        internal const int MaxRunNotes = 1000;
 
         private readonly DatabaseDriver _Database;
         private readonly MemorySettings _Settings;
@@ -172,11 +178,13 @@ namespace Armada.Core.Services
                 SourceKind = IsRun(caller) ? MemorySourceKindEnum.Conversation : MemorySourceKindEnum.Manual
             };
             Apply(note, request);
+            CheckRunSize(caller, note);
             await StampAsync(caller, note, request.FromUntrusted == true, token).ConfigureAwait(false);
+            Memory? existing = String.IsNullOrWhiteSpace(note.Key) ? null : await FindByKeyAsync(_Database, owner, scope, note.Key!, token).ConfigureAwait(false);
+            if (IsRun(caller) && existing != null && existing.FromUntrusted) note.FromUntrusted = true;
             if (IsRun(caller) && note.Pinned && note.FromUntrusted)
                 throw new MemoryRefusedException(MemoryRefusedException.NotAllowed, "The note came from untrusted content; only a person or a manager above " + owner.Name + " may pin it. Write it unpinned.");
 
-            Memory? existing = String.IsNullOrWhiteSpace(note.Key) ? null : await FindByKeyAsync(owner, scope, note.Key!, token).ConfigureAwait(false);
             if (existing != null)
             {
                 if (request.ExpectedVersion.HasValue && request.ExpectedVersion.Value != existing.Version)
@@ -192,6 +200,7 @@ namespace Armada.Core.Services
                 return note;
             }
 
+            if (IsRun(caller)) await CheckRunRoomAsync(owner, token).ConfigureAwait(false);
             if (note.Pinned) await CheckPinRoomAsync(owner, note, token).ConfigureAwait(false);
             note.Version = 1;
             note.CreatedUtc = DateTime.UtcNow;
@@ -255,7 +264,9 @@ namespace Armada.Core.Services
             }
 
             Apply(current, request);
-            if (request.FromUntrusted == true || UntrustedContent.HasBlock(current.Content)) current.FromUntrusted = true;
+            CheckRunSize(caller, current);
+            if (request.FromUntrusted == true || UntrustedContent.HasBlock(current.Content) || UntrustedContent.HasBlock(current.Summary)) current.FromUntrusted = true;
+            if (IsRun(caller) && !pinOnly && !current.FromUntrusted) current.FromUntrusted = await HasReadUntrustedAsync(caller, token).ConfigureAwait(false);
             if (IsRun(caller) && current.Pinned && current.FromUntrusted && MemoryAccess.RunPinProblem(byId, caller.EmployeeId!, current) != null)
                 throw new MemoryRefusedException(MemoryRefusedException.NotAllowed, "The note now holds untrusted content; only a person or a manager above " + owner.Name + " may keep it pinned.");
             if (current.Pinned) await CheckPinRoomAsync(owner, current, token).ConfigureAwait(false);
@@ -373,7 +384,7 @@ namespace Armada.Core.Services
 
             for (int attempt = 0; attempt < 3; attempt++)
             {
-                Memory? existing = await FindByKeyAsync(owner, MemoryScopeEnum.Employee, key, token).ConfigureAwait(false);
+                Memory? existing = await FindByKeyAsync(_Database, owner, MemoryScopeEnum.Employee, key, token).ConfigureAwait(false);
                 if (existing == null)
                 {
                     note.CreatedUtc = DateTime.UtcNow;
@@ -487,25 +498,57 @@ namespace Armada.Core.Services
             note.FromUntrusted = untrusted || UntrustedContent.HasBlock(note.Content) || UntrustedContent.HasBlock(note.Summary);
             if (!IsRun(caller)) return;
 
-            if (!note.FromUntrusted && !String.IsNullOrEmpty(caller.MissionId))
-            {
-                Mission? mission = await _Database.Missions.ReadAsync(caller.MissionId, token).ConfigureAwait(false);
-                if (mission != null && (UntrustedContent.HasBlock(mission.Title) || UntrustedContent.HasBlock(mission.Description))) note.FromUntrusted = true;
-            }
+            if (!note.FromUntrusted) note.FromUntrusted = await HasReadUntrustedAsync(caller, token).ConfigureAwait(false);
 
             // AG-2.14: a note written because a member asked stores that member.
             Turn? turn = String.IsNullOrEmpty(caller.TurnId) ? null : await _Database.Turns.ReadAsync(caller.TurnId, token).ConfigureAwait(false);
             if (turn != null && turn.Kind == TurnKindEnum.Message && !String.IsNullOrEmpty(turn.UserId)) note.RequestedByUserId = turn.UserId;
         }
 
-        private async Task<Memory?> FindByKeyAsync(Employee owner, MemoryScopeEnum scope, string key, CancellationToken token)
+        // A run says in its own words what it read, so the note is judged by the run and not by its text: its mission, its
+        // conversation and the kind of its lineage, as a post to the outside is (AG-8.18).
+        private async Task<bool> HasReadUntrustedAsync(AuthContext caller, CancellationToken token)
+        {
+            string tenantId = caller.TenantId ?? Constants.DefaultTenantId;
+            Mission? mission = String.IsNullOrEmpty(caller.MissionId) ? null : await _Database.Missions.ReadAsync(tenantId, caller.MissionId, token).ConfigureAwait(false);
+            if (mission != null && (UntrustedContent.HasBlock(mission.Title) || UntrustedContent.HasBlock(mission.Description))) return true;
+            Turn? turn = String.IsNullOrEmpty(caller.TurnId) ? null : await _Database.Turns.ReadAsync(tenantId, caller.TurnId, token).ConfigureAwait(false);
+            AuthorityActor actor = new AuthorityActor
+            {
+                TenantId = tenantId,
+                MissionId = caller.MissionId,
+                ConversationId = caller.ConversationId ?? turn?.ConversationId,
+                LineageId = caller.LineageId ?? mission?.LineageId ?? turn?.LineageId
+            };
+            return await new OutwardLimits(_Database).HasReadUntrustedAsync(actor, token).ConfigureAwait(false);
+        }
+
+        private static void CheckRunSize(AuthContext caller, Memory note)
+        {
+            if (IsRun(caller) && Bytes(note) > MaxRunNoteBytes)
+                throw new MemoryRefusedException(MemoryRefusedException.NotAllowed, "The note is " + Bytes(note) + " bytes, over the " + MaxRunNoteBytes + " an employee may write. Keep the part that matters.");
+        }
+
+        private async Task CheckRunRoomAsync(Employee owner, CancellationToken token)
+        {
+            MemoryReach reach = new MemoryReach();
+            reach.Employee.Add(owner.Id);
+            reach.Team.Add(owner.Id);
+            reach.Organization.Add(owner.Id);
+            MemoryEnumerateRequest request = new MemoryEnumerateRequest { Reach = reach, MaxResults = 1 };
+            EnumerationResult<Memory> page = await _Database.Memories.EnumerateAsync(request, owner.TenantId ?? Constants.DefaultTenantId, null, null, token).ConfigureAwait(false);
+            if (page.TotalRecords >= MaxRunNotes)
+                throw new MemoryRefusedException(MemoryRefusedException.NotAllowed, owner.Name + " already has " + page.TotalRecords + " notes, the most it may add to by itself. Change or delete one of its own first.");
+        }
+
+        internal static async Task<Memory?> FindByKeyAsync(DatabaseDriver database, Employee owner, MemoryScopeEnum scope, string key, CancellationToken token)
         {
             MemoryReach reach = new MemoryReach();
             if (scope == MemoryScopeEnum.Employee) reach.Employee.Add(owner.Id);
             else if (scope == MemoryScopeEnum.Team) reach.Team.Add(owner.Id);
             else reach.Organization.Add(owner.Id);
             MemoryEnumerateRequest request = new MemoryEnumerateRequest { Reach = reach, Key = key.Trim(), MaxResults = 1 };
-            EnumerationResult<Memory> page = await _Database.Memories.EnumerateAsync(request, owner.TenantId ?? Constants.DefaultTenantId, null, null, token).ConfigureAwait(false);
+            EnumerationResult<Memory> page = await database.Memories.EnumerateAsync(request, owner.TenantId ?? Constants.DefaultTenantId, null, null, token).ConfigureAwait(false);
             return page.Objects.FirstOrDefault();
         }
 

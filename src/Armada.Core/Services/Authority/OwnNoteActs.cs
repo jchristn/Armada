@@ -11,7 +11,8 @@ namespace Armada.Core.Services.Authority
 
     /// <summary>
     /// Tells the writing of an employee's own note, which needs nobody's approval, from the writing of a memory of the tenant.
-    /// The note service keeps a run to its own notes and to a shared conversation.
+    /// A note that a person wrote for the employee is the person's word, so changing it is asked for. The note service keeps a run
+    /// to its own notes and to a shared conversation.
     /// </summary>
     internal static class OwnNoteActs
     {
@@ -33,10 +34,17 @@ namespace Armada.Core.Services.Authority
             OwnNoteArgs args;
             try { args = JsonSerializer.Deserialize<OwnNoteArgs>(act.Json, _Json) ?? new OwnNoteArgs(); }
             catch (JsonException) { return false; }
-            if (creates) return Enum.TryParse(args.MemoryScope, true, out MemoryScopeEnum scope) && Enum.IsDefined(scope) && scope != MemoryScopeEnum.Tenant;
+            if (creates)
+            {
+                if (!Enum.TryParse(args.MemoryScope, true, out MemoryScopeEnum scope) || !Enum.IsDefined(scope) || scope == MemoryScopeEnum.Tenant) return false;
+                if (String.IsNullOrWhiteSpace(args.Key)) return true;
+                Memory? replaced = await EmployeeMemoryService.FindByKeyAsync(database, actor.Employee, scope, args.Key, token).ConfigureAwait(false);
+                return replaced == null || replaced.WrittenByUserId == null;
+            }
+
             if (String.IsNullOrEmpty(args.MemoryId)) return false;
             Memory? memory = await database.Memories.ReadAsync(args.MemoryId, token).ConfigureAwait(false);
-            return memory != null && memory.MemoryScope != MemoryScopeEnum.Tenant && memory.TenantId == actor.TenantId && memory.EmployeeId == actor.Employee.Id;
+            return memory != null && memory.MemoryScope != MemoryScopeEnum.Tenant && memory.TenantId == actor.TenantId && memory.EmployeeId == actor.Employee.Id && memory.WrittenByUserId == null;
         }
     }
 }
