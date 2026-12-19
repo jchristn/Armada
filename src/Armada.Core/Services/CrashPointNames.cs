@@ -95,6 +95,12 @@ namespace Armada.Core.Services
         /// <summary>A registry took the images of a container for some platforms; the index is not pushed.</summary>
         public const string PublishPartPushed = "publish.part-pushed";
 
+        /// <summary>A Harbor wrote down that a push begins; nothing was pushed.</summary>
+        public const string HarborPushBegun = "publish.harbor-push-begun";
+
+        /// <summary>A push on a Harbor ended; its record and the Admiral do not say so yet.</summary>
+        public const string HarborPushEnded = "publish.harbor-push-ended";
+
         /// <summary>The tag of a release is at the remote; the release does not say so yet.</summary>
         public const string ReleaseTagPushed = "release.tag-pushed";
 

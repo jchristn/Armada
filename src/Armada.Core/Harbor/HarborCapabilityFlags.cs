@@ -98,13 +98,18 @@ namespace Armada.Core.Harbor
         public const string RegistryProbe = "registry-probe-v1";
 
         /// <summary>
+        /// The Harbor previews, builds and publishes a release, with a key that only it can read, and begins each push once (AG-8.22).
+        /// </summary>
+        public const string ReleasePublish = "release-publish-v1";
+
+        /// <summary>
         /// Every flag name this class declares, whether or not this build implements it yet.
         /// </summary>
         public static IReadOnlyList<string> All { get; } = new List<string>
         {
             InferenceStreaming, SubmitTool, ToolScope, CompletionLine, CliFinalMessageHygiene, TextToolCallRecovery, MalformedCallRetry,
             RepetitionGuard, ReasoningHygiene, ToolLimitsScaled, EditEncodingPreserve, EditLinePrefixGuard, ContextDiscovery, ModelWarmup,
-            RuntimeLogins, RuntimeLoginTerminal, SecretDelivery, HeldSecrets, ToolServers, RegistryProbe
+            RuntimeLogins, RuntimeLoginTerminal, SecretDelivery, HeldSecrets, ToolServers, RegistryProbe, ReleasePublish
         };
 
         /// <summary>
@@ -114,7 +119,7 @@ namespace Armada.Core.Harbor
         public static IReadOnlyList<string> Advertised { get; } = new List<string>
         {
             SubmitTool, ToolScope, CompletionLine, CliFinalMessageHygiene, TextToolCallRecovery, RepetitionGuard, ToolLimitsScaled, EditEncodingPreserve,
-            EditLinePrefixGuard, ContextDiscovery, MalformedCallRetry, ReasoningHygiene, ModelWarmup, RuntimeLogins, SecretDelivery, HeldSecrets, ToolServers, RegistryProbe
+            EditLinePrefixGuard, ContextDiscovery, MalformedCallRetry, ReasoningHygiene, ModelWarmup, RuntimeLogins, SecretDelivery, HeldSecrets, ToolServers, RegistryProbe, ReleasePublish
         };
 
         #endregion

@@ -144,6 +144,11 @@ namespace Armada.Core.Services
         public Func<HarborRegistryProbeRequest, CancellationToken, Task<HarborRegistryProbeResult>>? RegistryProbes { get; set; }
 
         /// <summary>
+        /// Carries out the steps of a release on this host. Null answers that this build cannot.
+        /// </summary>
+        public Func<HarborReleaseRequest, CancellationToken, Task<HarborReleaseResult>>? Releases { get; set; }
+
+        /// <summary>
         /// Removes what a deleted runtime login left on this host for a <c>runtimeLoginCleanup</c> request (the scoped
         /// Keychain item of a Claude Code login). Null answers every request with "runtime logins are not supported".
         /// </summary>
@@ -429,6 +434,21 @@ namespace Armada.Core.Services
             }
         }
 
+        /// <summary>
+        /// Stop the jobs of a mission.
+        /// </summary>
+        /// <param name="missionId">Mission.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Whether one was running. Ask again to learn whether it ended.</returns>
+        public async Task<bool> StopMissionAsync(string missionId, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(missionId)) throw new ArgumentNullException(nameof(missionId));
+            List<HarborJobInfo> jobs = _JobState.LiveJobs().FindAll(job => job.MissionId == missionId);
+            foreach (HarborJobInfo job in jobs)
+                if (_JobRunner != null) await _JobRunner.StopAsync(job.JobId, 10000, token).ConfigureAwait(false);
+            return jobs.Count > 0;
+        }
+
         #endregion
 
         #region Private-Methods
@@ -602,6 +622,12 @@ namespace Armada.Core.Services
             if (message is HarborRegistryProbeRequest probe)
             {
                 _ = Task.Run(() => HandleRegistryProbeAsync(probe, token));
+                return;
+            }
+
+            if (message is HarborReleaseRequest release)
+            {
+                _ = Task.Run(() => HandleReleaseAsync(release, token));
                 return;
             }
 
@@ -827,6 +853,22 @@ namespace Armada.Core.Services
             catch (OperationCanceledException) { return; }
             // The message of an unexpected failure could hold what was sent, so only its kind is passed on.
             catch (Exception ex) { result = new HarborRegistryProbeResult { Error = "The Harbor could not ask the registry (" + ex.GetType().Name + ")." }; }
+
+            result.RequestId = request.RequestId;
+            result.CorrelationId = request.CorrelationId;
+            Enqueue(result);
+        }
+
+        private async Task HandleReleaseAsync(HarborReleaseRequest request, CancellationToken token)
+        {
+            HarborReleaseResult result;
+            try
+            {
+                result = Releases == null ? new HarborReleaseResult { Error = "This Harbor build cannot publish a release. Update it." } : await Releases(request, token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) { return; }
+            // The message of an unexpected failure could hold what was sent, so only its kind is passed on.
+            catch (Exception ex) { result = new HarborReleaseResult { Error = "The Harbor could not do this step of the release (" + ex.GetType().Name + ")." }; }
 
             result.RequestId = request.RequestId;
             result.CorrelationId = request.CorrelationId;

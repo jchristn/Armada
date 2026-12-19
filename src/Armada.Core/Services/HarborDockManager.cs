@@ -23,6 +23,11 @@ namespace Armada.Core.Services
         #region Public-Members
 
         /// <summary>
+        /// Where the tags of the remote are kept for releases.
+        /// </summary>
+        public const string ReleaseTagPrefix = "refs/armada/tags/";
+
+        /// <summary>
         /// Opens a terminal window on this host's desktop in a folder and returns null, or returns why it could not; null
         /// when this host cannot open terminals (a headless Harbor). When set, the Harbor advertises
         /// <see cref="HarborProtocol.OpenTerminalCapability"/> and serves <see cref="HarborFileOperationEnum.OpenTerminal"/>
@@ -128,6 +133,55 @@ namespace Armada.Core.Services
             result.RequestId = request.RequestId;
             result.CorrelationId = request.CorrelationId;
             return result;
+        }
+
+        /// <summary>
+        /// The folder that holds this Harbor's docks, scratch workspaces and release directories.
+        /// </summary>
+        /// <returns>The folder.</returns>
+        /// <exception cref="InvalidOperationException">Thrown when the settings name none.</exception>
+        public string DocksDirectory()
+        {
+            return CurrentSettings().DocksDirectory;
+        }
+
+        /// <summary>
+        /// The repository a release of a vessel is made from (AG-8.22), with the newest commits of its default branch. The tags of the
+        /// remote are kept apart under <see cref="ReleaseTagPrefix"/>, so the tags in a person's checkout are neither trusted nor changed.
+        /// </summary>
+        /// <param name="vesselId">Vessel.</param>
+        /// <param name="vesselName">Its name.</param>
+        /// <param name="repoUrl">Its repository address, or null.</param>
+        /// <param name="defaultBranch">Its default branch.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Path of the repository.</returns>
+        /// <exception cref="InvalidOperationException">Thrown when this Harbor has none, it is another repository, or the remote did not answer.</exception>
+        public async Task<string> OpenForReleaseAsync(string vesselId, string vesselName, string? repoUrl, string defaultBranch, CancellationToken token = default)
+        {
+            HarborDockSettings settings = CurrentSettings();
+            HarborRepositoryLocation location = await _Locator.LocateAsync(settings, vesselId, vesselName, repoUrl, token).ConfigureAwait(false);
+            if (location.Source == HarborRepositorySourceEnum.None || String.IsNullOrEmpty(location.RepositoryPath)) throw new InvalidOperationException(location.Message ?? "it has no repository of the vessel");
+            if (location.CheckoutPath != null && HarborDockSettings.IsSameOrUnder(settings.DocksDirectory, location.CheckoutPath))
+                throw new InvalidOperationException("its docks folder " + settings.DocksDirectory + " is inside the checkout " + location.CheckoutPath + "; choose a docks folder outside your code in Harbor > Settings > Repositories");
+            string repository = location.RepositoryPath;
+            SemaphoreSlim repoLock = _RepoLocks.GetOrAdd(Path.GetFullPath(repository), _ => new SemaphoreSlim(1, 1));
+            await repoLock.WaitAsync(token).ConfigureAwait(false);
+            try
+            {
+                if (location.Source == HarborRepositorySourceEnum.Clone) await EnsureCloneAsync(repository, repoUrl!, settings, token).ConfigureAwait(false);
+                HostCommandResult origin = await RunGitAsync(repository, token, "remote", "get-url", "origin").ConfigureAwait(false);
+                if (!origin.Success) throw new InvalidOperationException("the repository " + repository + " has no remote named origin, so nothing can be released from it");
+                if (!String.IsNullOrWhiteSpace(repoUrl) && !GitRemoteUrl.SameRepository(origin.StandardOutput.Trim(), repoUrl))
+                    throw new InvalidOperationException("the repository " + repository + " is not the one of vessel " + vesselName + ": its remote is another address. Release from a checkout of the vessel's own repository");
+                HostCommandResult fetch = await RunGitAsync(repository, token, "fetch", "--quiet", "--no-tags", "--prune", "origin",
+                    "+refs/heads/" + defaultBranch + ":refs/remotes/origin/" + defaultBranch, "+refs/tags/*:" + ReleaseTagPrefix + "*").ConfigureAwait(false);
+                if (!fetch.Success) throw new InvalidOperationException("git fetch failed: " + (fetch.TimedOut ? "it ran out of time" : SecretRedactor.Redact(fetch.StandardError.Trim())));
+                return repository;
+            }
+            finally
+            {
+                repoLock.Release();
+            }
         }
 
         /// <summary>
