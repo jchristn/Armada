@@ -5741,9 +5741,11 @@ client, complete traces and alerts. [Telemetry and analytics](#telemetry-and-ana
 - [ ] **AG-9.22** [HUMAN] Reporting matrix. `~/Code/REPORTING_MATRIX.md` lies outside this repository. With Joel's
   agreement, add an Armada row for each chart in [Chart ids](#chart-ids) with the next free ids, and the VS Code
   column the matrix lacks. Evidence:
-- [ ] **AG-9.23** Exports and the digest. Every Insights table exports as CSV and JSON from the API and from each
+- [x] **AG-9.23** Exports and the digest. Every Insights table exports as CSV and JSON from the API and from each
   client that shows it. A weekly digest goes to a notification endpoint and into the root executive's brief.
-  Evidence:
+  Evidence: All eleven views export as CSV and JSON from the API and from each client that shows them, with equal
+  row counts; `Tui.Insights`, `Client.InsightsCli`, `Services.InsightsNumbers`. The CLI had stopped at 20 rows.
+  Joined run of 2026-12-19 in the plan's log.
 - [x] **AG-9.24** Hosted mode. Analytics are scoped to the tenant by the caller scope every other read uses, the
   rollup job serves tenants in turn, retention follows the entitlement, and an operator meters through the usage
   route without reading a tenant's work. Buildable now (AG-0.20). Evidence: `Services.HostedTenancy`,
@@ -5764,15 +5766,22 @@ client, complete traces and alerts. [Telemetry and analytics](#telemetry-and-ana
 
 ### Iteration 9 passes and exit
 
-- [ ] **AG-9.27** UX and design pass. The owner answers the five questions at the top of this phase on the
+- [x] **AG-9.27** UX and design pass. The owner answers the five questions at the top of this phase on the
   dashboard, the TUI and the phone, timed, without the docs. Check that a rate over a small denominator shows
-  counts, that nothing unavailable is drawn as zero, that no chart depends on color alone, that each has a
-  working table view, and that the same range gives the same number on the dashboard, the TUI, the mobile app and
-  the CLI. Findings:
-- [ ] **AG-9.28** DX pass. `/insights/definitions` matches `docs/INSIGHTS.md` word for word. A CSV export opens in
-  a spreadsheet with usable headers. `get_insights` output fits comfortably in an executive's turn. The PromQL
+  counts, that nothing unavailable is drawn as zero, that no chart depends on color alone, that each has a working
+  table view, and that the same range gives the same number on the dashboard, the TUI, the mobile app and the CLI.
+  Findings: The dashboard and the TUI answer all five questions on the Overview without a search; the CLI has no
+  overview, and the phone does not show which employee to retune. The same range gave the same numbers on the API,
+  dashboard, TUI and CLI. The phone was checked by code and jest only, and no screen reader was used. Fixed: counts
+  were compared with a range that was only partly counted, links of the brief opened the wrong tab, estimates were
+  not marked in `get_insights`, and durations read "0.0 s". Left: German key hints use one word for a state and a
+  verb, and the German dashboard keeps decimal points. Joined run of 2026-12-19 in the plan's log.
+- [ ] **AG-9.28** DX pass. `/insights/definitions` matches `docs/INSIGHTS.md` word for word. A CSV export opens in a
+  spreadsheet with usable headers. `get_insights` output fits comfortably in an executive's turn. The PromQL
   examples in the docs run against the compose stack. A lineage id copied from a log line finds its trace and its
-  page. Findings:
+  page. Findings: So far: 58 definitions match the document, the CSV has 21 named columns, `get_insights` takes at
+  most about 1,200 tokens, and all documented and dashboard queries run on Prometheus 3.1.0, most without data
+  there. Left: a lineage id from a log line to a live trace.
 - [ ] **AG-9.29** Exit. Every view in [Where each number appears](#where-each-number-appears) is populated on its
   client, from a seeded organization and from the maintainer's real data. One trace runs from a person's request to
   a published package. The checks behind R15 pass. The starting points this phase wrote before its first item
@@ -6543,3 +6552,4 @@ Build, test and measurement results go here, newest last, with the item they bel
 | 2026-12-19 | AG-6.34, 7.15, 9.12 to 9.17, 9.26 | Insights and the track record of reviewers merged on the dashboard, TUI, CLI, phone and VS Code | SQLite 179 of 179, PostgreSQL 31 of 31, vitest 2643, jest 326, VS Code 349, no warnings, no launch of a real CLI |
 | 2026-12-19 | AG-12.1, 12.6; parts of 12.3, 12.8, 12.9 | Organization guide, glossary, Garrison parity, generated reference lists, key and enrollment code in every deployment shape | 67 cases: 66 passed; two enums lacked the string converter, fixed, then 37 of 37 of the suites that cover it; no warnings |
 | 2026-12-19 | AG-14.1, the mobile sentence of AG-11.9 | The 2.0 mobile app keeps its essentials on a 1.x Admiral | jest 1175, dashboard library and catalog tests 892, `Docs.` and the text catalog 25 of 25 |
+| 2026-12-19 | AG-9.23, 9.27, part of 9.28 | The passes of Insights | 120 of 120, vitest 917, jest 226, VS Code 349, no warnings |
