@@ -60,7 +60,7 @@ export function PersonaRedirect() {
  */
 export function insightsRedirectTarget(params: Params): string {
   const tab = first(params.tab);
-  if (tab === 'usage') return '/activity?source=tokens';
+  if (tab === 'cost') return '/activity?source=tokens';
   if (tab === 'capacity') return '/activity?source=usage-limits';
   return '/organization?tab=chart';
 }

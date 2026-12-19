@@ -116,7 +116,7 @@ describe('routes that became hub tabs', () => {
   });
 
   it('opens the numbers behind an Insights link, which has no page on the phone', () => {
-    expect(insightsRedirectTarget({ tab: 'usage', range: '7d' })).toBe('/activity?source=tokens');
+    expect(insightsRedirectTarget({ tab: 'cost', range: '7d' })).toBe('/activity?source=tokens');
     expect(insightsRedirectTarget({ tab: 'capacity' })).toBe('/activity?source=usage-limits');
     expect(insightsRedirectTarget({ from: '2026-12-07' })).toBe('/organization?tab=chart');
   });

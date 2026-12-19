@@ -10,6 +10,7 @@ import { FreezeWorkList, PlaceFreezeSheet, ReleaseFreezeSheet } from '../../comp
 import { Field } from '../../components/resource/DetailParts';
 import { ResourceList } from '../../components/resource/ResourceList';
 import { ResourceRow } from '../../components/resource/ResourceRow';
+import { resourceStyles } from '../../components/resource/styles';
 import { AppText } from '../../components/ui/AppText';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
@@ -69,8 +70,8 @@ export function FreezesTab() {
         keyOf={(freeze) => freeze.id}
         header={(
           <>
-            <AppText muted>{t('A freeze holds work back until a person releases it. People place one, and so does Armada when work passes a limit. To freeze one employee, its team or one piece of work, open its page.')}</AppText>
-            {scopes.length > 0 ? <Button label={t('Freeze work')} variant="danger" onPress={() => setPlacing(true)} testID="freezes-place" /> : null}
+            <AppText muted style={resourceStyles.pad}>{t('A freeze holds work back until a person releases it. People place one, and so does Armada when work passes a limit. To freeze one employee, its team or one piece of work, open its page.')}</AppText>
+            {scopes.length > 0 ? <Button label={t('Freeze work')} variant="danger" onPress={() => setPlacing(true)} style={resourceStyles.create} testID="freezes-place" /> : null}
           </>
         )}
         filters={[{ key: 'state', label: t('Show'), value: state, options: [{ value: 'all', label: t('All') }, { value: 'Active', label: t('Active') }, { value: 'Released', label: t('Released') }], onChange: (value) => setState(value as FreezeState | 'all') }]}
