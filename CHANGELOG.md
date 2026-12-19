@@ -6,429 +6,243 @@ All notable changes to Armada are documented in this file.
 
 ## v2.0.0 (unreleased)
 
+Armada 2.0.0 turns personas into employees of an organization. You talk to executives, they plan and hand work to the
+employees below them inside limits you set, and what needs a person waits in Needs You. The work first planned as 1.8.0
+was never released and is part of this version, so these notes compare with 1.7.0.
+
+### Before you upgrade
+
+You upgrade from 1.7.0 or a later 1.x. An older database is refused at startup: install 1.7.0 first. There is no way back
+but a backup. [UPGRADING.md](docs/UPGRADING.md#changes-to-act-on-when-coming-to-200) has a runbook for each kind of
+installation, and [REMOVED_IN_2.0.md](docs/REMOVED_IN_2.0.md) lists every removed name with its replacement.
+
+- **See what the upgrade would do.** `armada doctor --upgrade-check`, run with the 2.0 CLI while 1.x is still installed,
+  changes nothing. It lists what moves, what is dropped and what would stop the upgrade.
+- **PostgreSQL: confirm a dump.** The Admiral does not start until you confirm a backup for exactly the target schema
+  version (`ARMADA_CONFIRM_BACKUP_FOR_SCHEMA_VERSION`). On SQLite it takes and checks a copy itself.
+- **Kubernetes: create the Secret `armada-admiral-master-key`** before you apply the new manifests. With a Docker Compose
+  file of your own, mount the key file and the volume `admiral-data`; `docker/update.sh` makes the key for the files that
+  ship with Armada. Keep a copy of the key apart from the database.
+- **Everyone signs in again.** `apiKey`, `X-Api-Key`, the token `default` and the password `password` of `admin@armada` no
+  longer work. A script needs a token of its own (`armada token create`), and each MCP client is connected again with
+  `armada mcp install`. Replace the old tokens too: `armada token rotate --issued-before-upgrade`.
+- **Update every Harbor and pair it again.** The Admiral and the Harbor refuse a 1.x partner, and a 1.x access key is
+  refused.
+- **Set a password for the remote tunnel.** The tunnel does not start with a blank password or with the `armadaadmin` that
+  1.x shipped. A password of your own keeps working.
+- **Read what happened to your command rules.** A Deny rule on a tool that 2.0 renamed moves to the new tool, and some now
+  deny more than before: one on `list_ask_threads` denies all of `enumerate`. An Allow rule is not rewritten and matches
+  nothing until you write it again. Each auto-approve switch became a policy or a rule; the upgrade report lists them all.
+- **Change scripts.** Page numbers, personas, planning sessions, Ask threads and signals are gone from every surface. CLI
+  options: `--persona` is `--employee`, `--page` and `--page-size` are `--skip` (or `--continuation-token`) and
+  `--max-results`, `--mux-config-dir` is `--login`, `--escalate-after-resumes` is `--tier-up-after-resumes`. Commands that
+  delete or stop something now ask first: pass `--yes` in a script.
+- **Change dashboards and alerts.** The metric label `persona` is now `duty`, and `armada_stage_escalations_total` is
+  `armada_stage_tier_ups_total`.
+- **Change a `settings.json` that a template writes.** The first start renames settings and moves secrets into the vault, and
+  a template would undo that at every start.
+- **Update the clients.** The VS Code extension 2.0.0 works only with a 2.x Admiral, and the 1.x extension only with a 1.x
+  one. The 2.0.0 mobile app works with both.
+
+After the first sign-in, What Changed shows the upgrade report. It stays under Settings.
+
 ### Added
 
-- **Onboarding service.** `src/Armada.Onboarding` (image `jchristn77/armada-onboarding`, port 7895) is the hosted
-  sign-up and account service in front of one or more Admirals. Sign-up by mode (`Closed`, `CodeRequired`, `Open`)
-  with sign-up codes, email verification, and idempotent tenant provisioning that retries in the background after an
-  Admiral failure; sign-in with a tenant choice, restricted sessions for suspended tenants, database sessions with
-  CSRF tokens; password reset, email change, invitations, users and credentials; plans, Stripe subscriptions, cards,
-  billing details and invoices, a signed and idempotent payment webhook, dunning and nightly reconciliation; data
-  exports and account deletion with a grace period and a purge job; support cases with attachments; staff sign-up
-  codes, accounts, support queue and audit log; Harbor downloads from the latest GitHub release. SQLite or PostgreSQL;
-  every setting from `ARMADA_ONBOARDING_*` environment variables; background jobs run under database leases so
-  several replicas can share PostgreSQL. `build-onboarding.sh`/`.bat` build the image and `build-all` includes it.
-  See `docs/ONBOARDING.md`.
-- **Onboarding portal.** `src/Armada.Onboarding/portal` is the web front end of the hosted sign-up and account
-  service (React, Vite, the dashboard's look in light and dark themes, usable at phone widths): sign-up per
-  `SignupMode` with email verification, sign-in with a tenant picker, password reset, invitations, Getting started
-  (the Admiral URL, app store links, Harbor downloads for the visitor's OS first, a Harbor credential shown once and
-  the Harbor link settings), account, users, credentials, subscription with usage meters, payment methods through
-  Stripe's card field, billing history and details, data export and account deletion with a grace period, support
-  cases with attachments, and staff pages for sign-up codes, accounts, the support queue and the audit log. The
-  onboarding service serves its build from `portal/dist`. See `src/Armada.Onboarding/portal/README.md`.
+#### Employees and executives
 
-- **Tenant creation with an owner and a credential, in one idempotent call.** `POST /api/v1/tenants` accepts `Owner`
-  (email, names, password), `CreateCredential` and `CredentialName`, and creates the tenant, its owner as tenant admin
-  and an optional bearer credential together, removing all of them if any step fails. An `Idempotency-Key` header
-  makes a retry return the first result for 24 hours; the same key with a different body is `409`.
-  `UniqueEmailAcrossTenants` (default off) keeps an email to one user across all tenants. Migration 155.
-- **Tenant state.** `PUT /api/v1/tenants/{id}/state` (global admins) sets `Active`, `Suspended` or `PendingDeletion`
-  (with a future `DeletionScheduledUtc`) and a reason. A tenant that is not `Active` cannot sign in or use its
-  credentials on REST, MCP, WebSocket or Harbor links, and its pending missions wait with the new blocker reason
-  `TenantSuspended`. The Admiral purges a `PendingDeletion` tenant when its time passes (checked every 5 minutes).
-- **Tenant entitlements.** `GET` and `PUT /api/v1/tenants/{id}/entitlements` hold a plan name and optional limits on
-  users, captains, Harbors, vessels and concurrent missions. Creating past a limit is `409` with
-  `Data.Code = TenantLimitExceeded`; a mission over `MaxConcurrentMissions` waits as `TenantConcurrencyLimit`. A
-  tenant without entitlements has no limits.
-- **Tenant usage, data export and purge.** `GET /api/v1/tenants/{id}/usage` counts users, captains, Harbors,
-  vessels, missions, voyages and tokens in a time range. `POST /api/v1/tenants/{id}/exports` builds a zip of the
-  tenant's data (no password hashes or tokens) that a tenant admin downloads for 7 days.
-  `DELETE /api/v1/tenants/{id}?purge=true` removes every row with the tenant's id and its log files and returns a
-  receipt with counts per table.
-- **`POST /api/v1/users/verify-password`** (global admins) checks a user's password in any tenant state without
-  opening a session, for the onboarding service.
-- **Hosted mode.** `hostedMode` (default off) prepares an Admiral to be shared by unrelated tenants: it forces
-  `UniqueEmailAcrossTenants`, `requireHarborForLaunch` and Harbor authentication, turns off self-registration and the
-  `apiKey`, and limits each tenant's REST and MCP requests to `tenantRateLimit.requestsPerMinute` (default 600; `429`
-  with `Retry-After` over it). `GET /api/v1/status` and `/api/v1/status/health` report `HostedMode`. See
-  docs/HOSTED_MODE.md.
-- **Hosted mode keeps tenant work off the Admiral.** With `hostedMode` on, vessels never resolve to a checkout on the
-  Admiral's computer (workspace, check runs, deployment commands, health, readiness and git views need a connected
-  Harbor, `409 VesselCheckoutUnavailable` otherwise); `LocalPath` and `WorkingDirectory` are global-admin only; vessel
-  import and discovery, local merge queue processing, local runtime logins, custom usage capture and captain tool
-  probes on the Admiral are refused with `409 HostedModeRefused`; repository URLs must be `https` or ssh; model
-  endpoint and deployment URLs on loopback, private, link-local or metadata addresses are refused
-  (`400 OutboundUrlRefused`) and outbound calls re-check the address and follow no redirects; the server's GitHub token
-  serves only the default tenant. See docs/HOSTED_MODE.md.
-- **.NET client.** `client.Tenants` gains `CreateAsync(request, idempotencyKey)`, `PurgeAsync`, `SetStateAsync`,
-  `GetEntitlementsAsync`, `SetEntitlementsAsync`, `GetUsageAsync`, `StartExportAsync`, `ListExportsAsync`,
-  `GetExportAsync`, `DownloadExportAsync` and `VerifyPasswordAsync`. `ArmadaRequestOptions.Headers` sends extra
-  request headers.
-- **Kubernetes deployment.** Three new folders run the hosted platform (Admiral, dashboard, proxy, onboarding
-  service) on Kubernetes: `k8s/`, a Kustomize base with an ingress-nginx Ingress (WebSockets, one-hour timeouts),
-  NetworkPolicies, and optional PostgreSQL components (`k8s/components/postgres` for the onboarding service with two
-  or more replicas and an autoscaler, `k8s/components/admiral-postgres` for the Admiral); `minikube/`, an overlay for
-  local development with `start`, `stop`, `reset` and `urls` scripts (`.sh` and `.bat`); and `k3s/`, an overlay for a
-  small self-hosted cluster with `local-path` storage, Traefik, a cert-manager example, and `install.sh`,
-  `upgrade.sh` and `backup.sh`. The Admiral is a StatefulSet with exactly one replica and its own volume, runs in
-  hosted split mode, and takes its admin password from a Secret; every pod runs as non-root with resource limits and
-  probes; each folder ships `secrets.example.yaml` with placeholders only. New test suite
-  `Services.KubernetesManifests` (one Admiral replica and no autoscaler on it, image tags, placeholder-only Secrets,
-  non-root pods, `kubectl kustomize` when kubectl is installed), the Kubernetes image tags in
-  `Services.ReleaseVersion`, and a `kubernetes-manifests` CI job that validates the rendered manifests with
-  kubeconform. See docs/KUBERNETES.md.
-- **Mobile app on the hosted platform.** When the Admiral's health reports `PortalUrl`, the sign-in screen links to
-  the portal's sign-up page and More (the sidebar on tablets) gains Manage account, Subscription and Delete account,
-  all opened in the browser; a build can offer a hosted Admiral in one tap (`ARMADA_MOBILE_HOSTED_ADMIRAL_URL`), and a
-  sign-in refused with `403` shows a suspended or scheduled-for-deletion screen with a link to the portal.
-- **The API document describes its bodies.** `/openapi.json` is OpenAPI 3.1 with a schema for every request and answer,
-  the error body and its codes, the `Bearer` and `ApiKey` schemes, and stable operation ids.
-- **WebSocket commands for nearly every route.** `/ws` runs 419 commands, each through its REST route with the same
-  checks and error codes. The server re-checks the credential before each message and every 30 seconds, and closes the
-  socket when the credential or a role is gone.
-- **Contract check.** Clients send `X-Armada-Contract`. The Admiral refuses another major with `422` and the code
-  `ContractMismatch`, and the message says which side to update. A request without the header is served.
-- **TypeScript client package.** `sdk/typescript` holds the client that the dashboard, the mobile app and the VS Code
-  extension share. An existing checkout needs `npm ci` in each app once; the rebuild from inside the app does that by
-  itself.
-- **Employees and an organization.** Each tenant has an executive, `Ask Armada`, and a built-in staff. Create, change,
-  retire and roll back employees, and read the tree, over REST, WebSocket, MCP and the clients. Every change to an
-  employee is a numbered revision with its reason, and `employee.changed` reports it.
-- **Organization on every screen.** The dashboard, the mobile app, VS Code and the terminal UI have an Organization page
-  with the org chart and the employee list. An employee's page shows its definition and its revisions, and can restore
-  one. `armada org tree`, `armada employee revisions` and `armada employee rollback` do the same.
-- **The mobile app still works with a 1.x Admiral** for approvals, missions and voyages, and says what needs 2.0.
-- **The upgrade turns personas into employees.** `armada doctor --upgrade-check` shows beforehand what moves, what is
-  dropped and what stops the upgrade, and changes nothing. One stored report says what the upgrade did.
-- **Python client.** `sdk/python` is generated from the API document and adds sign-in, paging, typed errors and a socket
-  client. It is not published yet.
-- **Metrics** for the number of employees, the depth and span of the organization, and WebSocket commands by name and
-  outcome.
-- **Continuation tokens.** Lists accept `MaxResults`, `Skip` and `ContinuationToken`. Lists that only grow, such as
-  events and request history, continue from the last row, so nothing is repeated or missed while new rows arrive. Every
-  paged list now has a fixed order for rows with the same time. See `docs/ENUMERATION.md`.
-- **Authority of employees.** A person grants an employee what it may do without asking, narrowed to fleets, vessels,
-  pipelines and more, with an expiry. A grant stops when the person who gave it loses that right. Every MCP tool says
-  what it does, and `tools/list` shows a caller only what it may call.
-- **Approvals you can lend.** A person can let their own harness token approve proposals, deployments, mission reviews or
-  single command requests. Nothing is lent until they do. `deny_deployment` is a new MCP tool.
-- **Every kind of token on one page.** Server > Credentials in the dashboard creates, replaces and reveals tokens and lends
-  approvals.
-- **Lineages.** Work carries the request that started it through every mission and conversation turn it causes.
-  `armada lineage show` answers "why did this run". Four loop guards (work, age, roots opened and runs per day) freeze
-  what runs away. Set them under `guards`.
-- **Freezes.** Freeze an employee, its team, a lineage, the tenant or the server, with a preview and, if you want, a stop
-  for what runs now: missions, conversation turns, checks, fleet actions, battery runs and sessions. It holds over a
-  restart.
-- **Agent audit.** Every act of an employee is recorded with its decision and result, at `/api/v1/audit/agents` with CSV
-  export, kept for `Retention.AgentAuditRetentionDays` (90).
-- **Who the work was for.** Token usage, stage outcomes, selection decisions, events and Harbor jobs name the employee,
-  lineage, objective and login. A ledger records each decision a person makes and how long it waited.
-- **Safe retries.** Every call that creates something takes an `Idempotency-Key` header, or `idempotencyKey` over MCP. A
-  repeat returns the first answer. WebSocket commands take no key.
-- **Create executives.** A signed-in person creates an executive from the VP of Product template or blank, in the dashboard
-  (`/executives/new`), with `armada executive create` or over REST and WebSocket. Four starting points (Ask First, Dispatch,
-  Run A Team and Ship) fill in its authority, and a preview says in plain words what it may do without asking.
-- **Executives act inside their limits.** What an executive's authority covers it does at once. Anything else is a proposal
-  to the people who may approve it, and waits until one of them answers. A proposal whose basis changed goes stale.
-- **Answer from anywhere.** Needs You items can be read, answered and snoozed over REST, WebSocket, MCP and the SDKs. The
-  record keeps who answered, from where and why. A held landing is an item with its diff.
-- **Messages wait their turn.** A message sent while an executive answers is stored and read by the next turn. A turn that
-  cannot start says why, and work an executive follows survives a restart of the Admiral.
-- **Harbor jobs say who they are for.** A job shows its executive and lineage, a freeze with cancel stops only the jobs of its
-  scope, and the Harbor app pairs itself from Settings > General.
-- **Setup ends with a first answer.** The setup wizard of the dashboard, the TUI and the mobile app ends with your
-  executive's first answer about the repository you added. After an upgrade, What Changed opens once for each person in
-  each client and stays under Settings.
-- **The TUI has executives.** A switcher (`Alt+E`), New executive, an Authority tab, `F4` to freeze, Freezes, Lineages and
-  Agent Acts, one Needs You screen for every decision, and an Access tab that shows a token after a reason.
-- **The CLI speaks executives.** `armada executive` (list, show, create, retire, members, `say --follow`), `armada authority`,
-  `armada audit agents`, and `armada inbox answer` and `snooze`. `armada token create --approve` lends approvals to a harness
-  token, and `armada doctor` reports tokens that can approve, who can read the master key and executives without a captain
-  that asks first.
-- **Executives lead teams.** Over MCP an executive reads itself with `whoami`, passes delegable authority down with
-  `grant_authority`, takes on a request of an employee below it with `act_for_team`, asks for more with `request_authority`,
-  and freezes its own subtree.
-- **Typed elevation errors.** The .NET, TypeScript and Python clients raise their own type for `ElevationRequired`, a
-  subclass of the usual API error.
-- **Guides.** `docs/EXECUTIVES.md`, `docs/AUTHORITY.md`, `docs/FREEZES.md` and `docs/LINEAGE.md`; `docs/OPERATIONS.md`
-  explains the master key and token reveals.
-- **Freezes follow the office.** A member of an executive's office may freeze it and anything under it; releasing takes the
-  people who approve for it, a tenant admin for the tenant and a global admin for the server.
-- **Lists say what they filter.** Every list declares its filters in the API document, MCP `enumerate` and WebSocket, and
-  an unknown filter is refused with `UnknownFilter`, which names it and the ones the list takes.
-- **Executives in every client.** The dashboard's Ask Armada becomes Executives (conversations, desk, members), with one
-  request card that answers Approve, Deny, Approve and allow from now on, or Snooze; a freeze banner and Freezes list;
-  Lineages and Agent Acts in Activity; and Settings > Access in place of Credentials. Mobile has Executives and Needs
-  You, shows whether each answer was sent, and never shows a token; signing out ends the server session. VS Code has
-  Needs You and Executives views, an executive picker, and a status bar for pending approvals and freezes.
-- **The upgrade moves what the 1.x API key created** in `ten_system` to `default`. A name `default` already has is
-  renamed, an unused copy of a built-in employee is removed, and What Changed lists each case.
-- **Clearer refusals.** A conversation refuses a captain that cannot wait for an approval when you choose it, and names
-  the runtimes that can; `X-Api-Key` is answered with how to send a bearer token; `POST /api/v1/credentials` refuses a
-  token kind it does not create; anyone who cannot approve a request is told who can. `armada status` shows freezes.
-- **Office members see the executive's lineages.**
-- **A mission's run token carries its lineage**, so a lineage freeze and the limit of the person behind it reach stage
-  work. Revealing a run token answers `409 NotRevealable`.
-- **A restart keeps frozen work waiting.** Work a freeze holds is not relaunched after an Admiral restart: its work stays
-  on its branch until the freeze is released.
-- **Managers assign work.** `assign_work` gives a direct report a question, an objective, a mission or a voyage, each a
-  task (`tsk_`) with its history (`armada a2a tasks`); a manager runs turns of its own; a new guard limits how deep work
-  is passed down (4).
-- **Employees find each other.** A directory (`find_employees`, `armada directory search`) says how each employee can
-  be reached; every employee has an Agent Card and a handle; skills reach a tenant, a team or one employee; team
-  connections join two teams.
-- **Conversations and offices.** Ask threads are conversations with an executive. An office has members, and you can share a
-  conversation with them. Nobody else sees one you did not share.
-- **Limits for hosted tenants.** A plan can limit employees and executives, and employees' calls have a rate budget of their own.
-- **Command policy per employee.** An employee has its own policy and its own rules for the commands its captains may run. A
-  mission that needs an answer shows the status `WaitingForApproval`.
-- **Employees dispatch and land within their authority.** Work an employee starts uses only the captains it may choose. It
-  lands only with the employee's authority to land or a person's approval, and stops as finished work until then.
-- **Containment levels.** `armada doctor` and the authority preview say what separates a captain from the Admiral, and what
-  that protects. `docs/CONTAINMENT.md` has the recipe for a separate account.
-- **More telemetry.** Metrics for turns, decisions, attention, guards, freezes and lineages, one trace per turn, the lineage
-  in log lines, alert rules and two Grafana dashboards.
-- **Pushes and inbox items in your language.** The server words them in the device's language, then the person's.
-- **Sign-in from the command line.** `armada login`, `logout` and `whoami`. The CLI and the TUI share one session, kept in
-  the OS keychain where there is one.
-- **Tokens by kind.** `armada token` creates, lists, replaces and revokes personal, harness and Harbor credentials. A
-  harness token works on MCP only, and a Harbor credential for one Harbor only. An enrollment code gives an unattended
-  machine its token once.
-- **Show a token again.** A tenant admin can reveal a token, with a reason. Each reveal is recorded and its owner is told.
-- A2A: errors carry the standard `google.rpc.ErrorInfo` details, and cancelling work given to a remote employee cancels it
-  at its agent. `scripts/common/a2a-interop/run.sh` runs the conformance checks with a client that is not Voltaic's.
-- **Two Admirals can work for each other.** An employee of one can be a remote employee of the other, and the hops are counted
-  across both, so a chain stops at the limit. The Proxy relays A2A for an Admiral behind a router.
-- **Send a remote employee a task** from the dashboard, the TUI or `POST /api/v1/agent-tasks`.
-- A Grafana dashboard and an alert for A2A, and traces that follow a request from one agent to another.
-- Approvals name the outside agent that waits, and the exposure screens state what callers can make an employee do.
-- `PUT /api/v1/employees/{id}/exposure` and `PUT /api/v1/outbound/allowed-networks` refuse a request without their field.
-- `armada a2a send` follows the agent's card, and A2A errors carry a cause and an `armadaCode`.
-- **Employees act between requests.** A standing order wakes an employee on a schedule that backs off while nothing changes;
-  webhooks, events and GitHub can trigger it. Each employee has an inbox, notes it keeps, and a desk its manager reads.
-  See `docs/STANDING_ORDERS.md` and `docs/TRIGGERS.md`.
-- **Briefs, reports and notifications.** Executives file briefs; each person chooses what reaches them at once, what waits
-  for the next brief, and quiet hours. Signed notification endpoints receive the events they ask for.
-- **Plans say who does each slice and why it fits.** A slice too large for its captain is found before dispatch, the cheapest
-  employee that fits is chosen, and a person can give a slice to somebody else. See `docs/WORK_BREAKDOWN.md`.
-- **Work without a repository,** in a scratch workspace or none, with stored artifacts, viewers and a file browser.
-- **Tool servers** are registered once and granted to an employee, and pipelines can be composed for one piece of work. Runs
-  on a Harbor do not receive tool servers yet.
-- Work for a duty that nobody holds is refused with `NoEmployeeForDuty`, and `RemoteUnavailable` has its own recovery limit.
-- The dashboard, TUI, CLI, mobile app and VS Code show all of this in every shipped language.
-- **A vault for every secret.** Keys live in the Admiral, on a Harbor, in another secret manager or as a lease. A person grants
-  a secret to an employee, tool server or workflow profile, with a preview; a mission receives it as a variable or a file
-  only its owner can read, and delivered values are removed from output, logs, events and traces. See `docs/VAULT.md`.
-- **Releases.** Registries with key-expiry warnings; a release with a dry run, a person's approval of the version, a narrow
-  publish stage, publishing once across crashes, confirmation and withdrawal; updates for dependent repositories; an
-  exportable record. A GitHub workflow can do the publishing. See `docs/PUBLISHING.md`.
-- **Outward posts** to issues, pull requests and discussions, with rates, redaction and a footer that names the agent.
-- The dashboard, TUI, mobile app and VS Code show the vault, registries and releases, and a person approves a version on any
-  of them: behind biometrics on a phone, by typing the version in the TUI. Secrets are never entered or shown on a phone.
-- **A built-in Release pipeline**, and the events `secret.granted`, `secret.grant_revoked` and `secret.withheld`.
-- **Harbors run tool servers and registry probes** with keys that never leave them, remove those values from what they send, and
-  show the computer's package tools on a Toolchains tab. Tenant usage counts releases, secrets, registries and tool servers.
-- **A Publish stage receives only its registry key** and asks before every command.
-- **A stage given to a remote employee sends it the code the stage is about**: the prior stage's handoff with its diff, with
-  delivered secrets removed, and the contract its answer must meet. See `docs/REMOTE_EMPLOYEES.md`.
-- **One trace for each piece of work**, across Harbors, other agents, notifications and webhooks. Log lines name the employee,
-  mission, turn and duty, and a lineage links to its trace and its logs in Grafana.
-- **Alerts for owners** in Needs You, new Prometheus rules and an optional Alertmanager. See `docs/ALERTS.md`.
-- New instruments and dashboards for publishing, the vault and other agents. No instrument has a `persona` label any more.
-- **Insights.** Eleven views of attention, the organization, people, feedback, escalations, limits, wakes, other agents,
-  publishing, capacity and cost, over REST, WebSocket, MCP, the CLI and the SDKs, with CSV export. A rate says how many samples it
-  rests on, and what is not known is said and never shown as zero. A weekly digest is sent to a notification endpoint. Every
-  record of work names its employee, organization, objective, trigger and login. See `docs/INSIGHTS.md`.
-- **Insights on every client.** The dashboard has an Insights page with ten tabs, where each chart has its definition, a table
-  and an export; a lineage draws who worked when, Home shows attention this week against last, and a revision of an employee
-  says whether it helped. The TUI has the same tabs, the phone shows the numbers where the work is, VS Code has an Insights tab
-  and a count of what needs you, and `armada insights` and `armada usage --by` fit 80 columns.
-- **The vault's key in every deployment.** Compose, Kubernetes, k3s and minikube mount the master key as a secret and take an
-  enrollment code. A Kubernetes install must create the secret `armada-admiral-master-key` before it upgrades;
-  `docker/update.sh` creates the key for compose. Compose keeps `/app/data` in the volume `admiral-data`; the database, settings
-  and logs stay where they were.
-- A key in a read-only directory no longer stops the Admiral at its start, and `armada doctor` no longer advises a file mode that
-  a container cannot set.
-- New pages: `docs/ORGANIZATIONS.md`, `docs/GLOSSARY.md` and `docs/GARRISON_PARITY.md`.
-- **One mobile app for 1.x and 2.0.** On a 1.x Admiral the app keeps sign-in, requests with approve and deny, missions, voyages and
-  notification settings under a banner; other screens say that they need a 2.0 Admiral.
-- Every table of Insights exports as CSV and as JSON on every client, and counts are not compared with a range that was only
-  partly counted.
-- `armada doctor --upgrade-check` lists everything the upgrade will carry, rename or drop, and the command rules that name a tool
-  2.0 does not have. The upgrade carries a Deny rule to the tool's new name and leaves Allow rules to a person. `docs/UPGRADING.md` lists every removed name with its replacement. A 1.x Harbor is told to install 2.0.
-- Reviews, disputes, escalations and releases are fixed after runs with real agents: new work no longer waits behind a failed
-  voyage, rework starts after a dispute is decided, and reviewers see earlier answers. npm prereleases publish under `next`.
-- **Track record of reviewers.** A battery of planted defects measures how many a reviewer finds and how many clean changes it
-  stops, with counts and a range. A minimum for reviewers can be set by tier and is empty until a person fills it.
-- A voyage shows which tiers did the work, and cancelling names the missions that go on.
-- **Releases on a Harbor.** A release can be previewed, built, published and tagged on the computer that holds the registry key,
-  also with a hosted Admiral. The key never leaves it, and a lost link or a restart never publishes a version twice.
-- The Harbor app has an Employees tab with seats, tokens and launch speed by employee, and shows a banner while a freeze holds
-  work on the computer.
-- The CLI retries and cancels a release and takes names where it took only IDs. A blocked release names the condition.
-- A captain that works through a restart of the Admiral is no longer stopped as stalled. Files it left out of its commit are kept
-  under a ref and no longer block the landing, a resumed session is charged by turn, and a quiet wake cannot skip the backoff.
-- A run's own token is masked in output.
-- The proxy portal counts the agent and webhook requests it relayed, and the onboarding portal shows wakes and tasks beside
-  their limits.
-- **Findings with a life of their own.** A reviewer's finding is a record: the employee it is addressed to fixes it, rejects
-  it with a reason or defers it, and the reviewer verifies. A finding that is argued over becomes a dispute, which the common
-  manager of both employees or a person decides once. A finding can also be raised against a plan or a specification. See
-  `docs/FEEDBACK.md`.
-- **Consults and messages.** An employee can ask another a question, answered in a read-only turn, and employees and people
-  can leave each other messages. An urgent message wakes its recipient. See `docs/CONSULTS_AND_MESSAGES.md`.
-- **Escalations.** A question an employee cannot settle goes to its manager and, when nobody can answer, to Needs You with its
-  options and a recommendation.
-- **Limits that stop runaway work.** Hops, review rounds, fan-out, consults, messages, wakes and repeated work each have a
-  limit. Reaching one records why, freezes or stops what its row names, and asks a person where needed. See `docs/GUARDS.md`.
-  Work that a wake, a trigger or an urgent message started keeps its place in the chain.
-- **Budgets**, none by default, and a retrospective with lessons when work closes.
-- **Reviewer battery.** Changes with known defects measure how many a reviewer catches and how often it is wrong. A minimum
-  rate per tier can be set by a person and is unset by default.
-- The dashboard and TUI have a Feedback tab. Every client answers questions, disputes and limit stops in Needs You, and VS Code
-  shows findings as problems on their line.
-- Changing a vessel saves its default pipeline, which 1.8.0 did not.
-- The Harbor app lists wakes, counts what waits for you and notifies. The Proxy relays signed webhooks (`webhookRelay`,
-  `webhooksPerMinute`). Plans of the onboarding service carry limits for standing orders, wakes, triggers and the vault.
-- A waiting wake says why it waits, and the manual landing check no longer erases a mission's completion time.
-- VS Code: command titles, settings, notifications and prompts appear in every shipped language, and two commands open the
-  changelog and the Discord server. The TUI can bring a retired employee back.
+- **An organization in each tenant.** It starts with an executive, Ask Armada, and the built-in staff. An employee has a
+  prompt, duties, a manager, a captain preference and limits; every change is a numbered revision that you can roll back.
+  See `docs/EMPLOYEES.md`, `docs/DUTIES.md` and `docs/ORGANIZATIONS.md`.
+- **Executives.** Create one from a template or blank, talk to it in conversations, and share a conversation with the members
+  of its office. A message sent while it answers waits for the next turn. See `docs/EXECUTIVES.md`.
+- **Authority.** You grant an employee what it may do without asking, narrowed to fleets, vessels or pipelines, with an
+  expiry. Anything else becomes a proposal that a person answers. See `docs/AUTHORITY.md`.
+- **Needs You.** One list of everything that waits for a person, with Approve, Deny, Approve and allow from now on, or
+  Snooze. Answer in any client, over REST, WebSocket, MCP or the SDKs, or from the command line.
+- **Managers assign work.** A manager gives a direct report a question, an objective, a mission or a voyage, and sees the
+  task to its end (`armada a2a tasks`). Employees can hire below themselves and retune their reports, within their authority.
+  See `docs/AGENT_TASKS.md`, `docs/HIRING.md` and `docs/RETUNING.md`.
+- **A directory, skills, team connections and organization manifests**, with ready-made organizations under
+  `examples/organizations`. See `docs/DIRECTORY.md`, `docs/SKILLS.md` and `docs/ORG_MANIFESTS.md`.
+- **Standing orders and triggers.** An employee wakes on a schedule that backs off while nothing changes, or on a webhook, an
+  Armada event or GitHub. It keeps notes, files reports and briefs, and has an inbox. See `docs/STANDING_ORDERS.md`,
+  `docs/TRIGGERS.md`, `docs/EMPLOYEE_MEMORY.md` and `docs/REPORTS_AND_BRIEFS.md`.
+- **Findings, disputes, consults, messages and escalations.** A reviewer's finding is a record that the author fixes, rejects
+  with a reason or defers. A question nobody below can settle reaches a person with its options. See `docs/FEEDBACK.md`,
+  `docs/CONSULTS_AND_MESSAGES.md` and `docs/ESCALATIONS.md`.
+
+#### Work
+
+- **Plans say who does each slice and why it fits.** A slice too large for its captain is found before dispatch, and you can
+  give a slice to somebody else. See `docs/WORK_BREAKDOWN.md`.
+- **Work without a repository**, in a scratch workspace or none, with stored artifacts. See `docs/WORKSPACES.md` and
+  `docs/ARTIFACTS.md`.
+- **Tool servers** are registered once and granted to employees, and run on the Admiral or on a Harbor. See
+  `docs/TOOL_SERVERS.md`.
+- **Releases.** A release has a dry run, a person's approval of its version, a Publish stage that receives only its registry
+  key, and withdrawal. A crash or a lost link does not publish a version twice. A Harbor or a GitHub workflow can do the
+  publishing. Dependent repositories can be updated after it. See `docs/PUBLISHING.md` and `docs/REGISTRIES.md`.
+- **Outward posts** to issues, pull requests and discussions, with rate limits and a footer that names the agent.
+- **Other agents.** Employees speak A2A: an agent elsewhere can give one a task, an outside agent can be a remote employee of
+  yours, and two Admirals can work for each other. The Proxy relays A2A and signed webhooks. See `docs/A2A_API.md`,
+  `docs/REMOTE_EMPLOYEES.md` and `docs/PEERS.md`.
+
+#### Limits and oversight
+
+- **Lineages.** Work carries the request that started it through everything it causes: `armada lineage show` answers "why did
+  this run". See `docs/LINEAGE.md`.
+- **Loop guards, on by default.** Limits on hops, review rounds, fan-out, messages, wakes and repeated work stop what runs
+  away and tell a person. Work you dispatch yourself does not count. See `docs/GUARDS.md`.
+- **Freezes** hold an employee, a team, a lineage, the tenant or the server, also over a restart, and can stop what runs.
+  See `docs/FREEZES.md`.
+- **Budgets**, none by default (`docs/BUDGETS.md`), and an **audit of every act of an employee** with CSV export, kept for
+  90 days.
+- **Containment.** `armada doctor` and the authority preview say what separates a captain from the Admiral and what that
+  protects. See `docs/CONTAINMENT.md`.
+- **Insights.** Attention, people, feedback, limits, publishing, capacity and cost, with CSV and JSON export and a weekly
+  digest. A value that is not known is said and never shown as zero. See `docs/INSIGHTS.md`.
+- **Reviewer battery.** Changes with planted defects measure how many a reviewer finds and how many clean changes it stops.
+- **Telemetry.** One trace for each piece of work across Harbors and other agents, log lines that name the employee and the
+  lineage, new Grafana dashboards, alert rules and an optional Alertmanager. See `docs/TELEMETRY.md` and `docs/ALERTS.md`.
+- **Notifications** on the phone or at a signed endpoint. Each person chooses what comes at once, what waits for the next
+  brief, and quiet hours. See `docs/NOTIFICATIONS.md`.
+
+#### Secrets and sign-in
+
+- **A vault.** Secrets live in the Admiral, on a Harbor or in another secret manager. You grant one to an employee, a tool
+  server or a workflow profile, a run receives it as a variable or a file, and the value is removed from output, logs, events
+  and traces. See `docs/VAULT.md`.
+- **Sessions and tokens by kind.** `armada login`, `logout` and `whoami`, with one session for the CLI and the TUI.
+  `armada token` manages personal, harness and Harbor credentials. A harness token works on MCP only, and you can lend it
+  kinds of approval. An enrollment code gives an unattended machine its first token.
+
+#### Clients, API and SDKs
+
+- **Every client has the organization:** executives, Needs You, findings, releases, the vault and Insights are in the
+  dashboard, the TUI and the mobile app, and most of them in VS Code and the CLI. The Harbor app shows the work of each
+  employee on that computer and can tell you what waits. A phone never shows a secret or a token.
+- **The setup wizard ends with a first answer** of your executive about the repository you added. It can create captains on
+  an API endpoint.
+- **The mobile app works with a 1.x Admiral** for sign-in, approvals, missions, voyages and notifications, and says what needs
+  2.0.
+- **`/openapi.json` is OpenAPI 3.1** with a schema for every request and answer, and nearly every route has a WebSocket
+  command. [ERRORS.md](docs/ERRORS.md) and [CLI_REFERENCE.md](docs/CLI_REFERENCE.md) list every error code and command.
+- **Safe retries.** Calls that create something take an `Idempotency-Key` header, or `idempotencyKey` over MCP.
+- **Tool lists stay inside a token budget.** A caller sees the MCP tools it may use and is likely to need; `find_tools`
+  searches and calls the rest. A model whose context window cannot hold its prompt and tools is refused before it starts.
+- **TypeScript and Python clients** in `sdk/typescript` and `sdk/python`. Neither is in a public registry yet. See
+  `docs/SDKS.md`.
+
+#### Hosting
+
+- **Hosted mode** (`hostedMode`, off by default) prepares an Admiral for unrelated tenants: captains run on Harbors only,
+  requests are limited for each tenant, and outbound addresses are checked. See `docs/HOSTED_MODE.md`.
+- **Tenant administration.** Create a tenant with its owner in one call, suspend it, limit it, export its data or delete it
+  with everything it holds.
+- **An onboarding service and portal** (`jchristn77/armada-onboarding`) for sign-up, invitations, subscriptions through
+  Stripe, support cases and account deletion. See `docs/ONBOARDING.md`.
+- **Kubernetes** manifests in `k8s/`, `k3s/` and `minikube/`, and `scripts/common/smoke-deployment.sh`, which checks a
+  deployment. See `docs/KUBERNETES.md`.
 
 ### Changed
 
-- **Repository URLs are checked.** A vessel `RepoUrl` that starts with `-` or contains whitespace or control characters
-  is refused with `400`, and every git command passes `--` before URLs and branches (the dock bootstrap passes git
-  arguments as a list), in every mode.
-- **Version 2.0.0.** The development tree is at 2.0.0. The plans for this release are `AGENTS_PLAN.md` and
-  `SAAS_PLATFORM_PLAN.md`. The work first planned as 1.8.0 was never tagged and ships in this release.
-- **Breaking: client contract 2.0.** `GET /api/v1/status/health` reports `ContractVersion` `2.0`. The VS Code extension
-  2.0.0 works with a 2.x Admiral only, and the 1.x extension works with a 1.x Admiral only. Each names the side to
-  update.
-- **Breaking: removed routes answer `Removed`.** A removed REST route still answers `410`, now with the `Error` code
-  `Removed` (it was `NotFound`) and the replacement, the release and an upgrade link in `Data`. Removed WebSocket
-  commands answer `command.error` with the code `Removed`, and removed CLI commands print the replacement and exit
-  non-zero. The public surface is now recorded in `docs/api-surface-2.0.json`, and the 1.0 file is frozen.
-- **Breaking: WebSocket commands follow REST.** Deletes answer `204` with no data, invalid input is `BadRequest` (many
-  cases were `InvalidArgument`), a new captain belongs to the caller, and tenant admins may run `stop_all` and
-  `process_merge_queue`. `delete_vessel` also removes the vessel's missions.
-- **Breaking: Harbor protocol 2.0.** The Admiral and the Harbor refuse a 1.x partner and say what to install. A refused
-  Harbor shows the reason and retries after 10 seconds, doubling to 5 minutes.
-- **Remote access.** The Admiral itself now refuses what the Proxy blocks, such as stopping the server or restoring a
-  backup, also as a WebSocket command on a relayed socket.
-- **The upgrade to 2.0 takes a checked backup.** On SQLite the Admiral copies the database, checks the copy and never
-  deletes it. On PostgreSQL it starts only after you confirm a backup for exactly the target schema version. See
-  `docs/UPGRADING.md`.
-- **Persona names match in any case.** A persona called `judge` now gets the Judge's output contract, which it lacked
-  before.
-- **Mux endpoints without a host** answer `503` with the standard error body.
-- **Breaking: prompt templates are named `employee.*`** (they were `persona.*`), with the placeholders
-  `{MissionEmployee}`, `{EmployeePrompt}` and the new `{Duty}`. The upgrade renames yours, and `armada doctor` lists
-  placeholders that nothing fills.
-- **Breaking: personas are employees on every surface.** REST, MCP, WebSocket, the CLI, the terminal UI and the .NET
-  client say employee and duty. The persona routes, tools, commands, fields and `client.Personas` are gone, and each
-  answers with a notice that names its replacement. `docs/UPGRADING.md` lists them all.
-- **Employee docs.** `docs/EMPLOYEES.md` and `docs/EMPLOYEES_GUIDE.md` replace the two persona documents, and
-  `docs/DUTIES.md` lists the duties and how to add one.
-- **Breaking: a captain has `AllowedDuties`** in place of `AllowedPersonas`. `PreferredPersona` is gone; an employee's
-  priorities say who it prefers.
-- **Breaking: moving work to a stronger captain is called tier-up** in settings, events, fields and the metric
-  `armada_stage_tier_ups_total`. It was called escalation. The upgrade moves your settings and keeps a copy of the old file.
-- **Deciding who runs a stage** has one order: the assignment on the mission or voyage, then the employee the stage names,
-  then the built-in employee for the stage's duty. The routing explanation shows which one applied.
-- **Track records belong to an employee.** Scorecards, stage speed and stage outcomes filter by `employee` and `duty`.
-- **Breaking: the metric label `persona` is now `duty`.** See `docs/UPGRADING.md` for your own dashboards.
-- **Breaking: the VS Code extension needs a 2.x Admiral.** For 1.x, keep extension 1.8.0.
-- **Fixed: `armada voyage create --employee`** was dropped, and `--json` on `mission create` and `voyage create` did nothing.
-- **Breaking: page numbers are gone.** `PageNumber`, `PageSize` and `TotalPages` left REST, MCP, the WebSocket, the CLI and
-  every client. Use `maxResults` with `skip` or `continuationToken`; an old name answers with a notice and runs nothing. Most
-  lists of a 1.x client therefore fail, a 1.x list that sends no page number shows 10 records at most, and the 1.x mobile app
-  cannot sign in by email. See `docs/UPGRADING.md`.
-- **Removed MCP tools name their replacement**, over HTTP and stdio, with Voltaic 2.7.0 (from 2.4.0).
-- **Breaking: the TypeScript client pages with one `PageParams` argument** (`maxResults`, `skip`, `continuationToken`), and
-  replies no longer carry page numbers. `listCliPermissionRequests` returns the page, not an array.
-- **Work for an employee nobody has is refused.** In 1.x a misspelled persona ran with no check on its result. An employee
-  on a prompt template that does not exist is refused too.
-- **Fixed: finished voyages showed 0 complete** in the dashboard and the mobile app.
-- **Each mission and Ask turn has its own run token**, accepted on MCP only. It overrides any other credential on the request
-  and stops working when its run ends. A mission acts as its employee and no longer as the person who owns it.
-- **Ask turns are stored.** A turn waits for a slot on its captain and says why. One that a restart cut off is marked
-  Interrupted and never run again.
-- **Protected branches hold in every landing mode** and in Manage Branches. A vessel that protects its branches refuses a
-  local merge or a push to them, and release branches land through the merge queue when that setting is on.
-- **Breaking: every caller signs in or has a token.** Tokens are stored as hashes with an encrypted copy, and a session is a
-  row that signing out ends. Everyone signs in again after the upgrade. See `docs/UPGRADING.md`.
-- **Breaking: a Harbor connects with its own credential.** The access key of 1.x is refused. Create the new one with
-  `armada token create --kind harbor --harbor <id>`.
-- **A mission keeps its employee and duty once it has started.** Changing either then answers `409`.
-- **Lists say when they are cut short**, in the CLI, the TUI and every client, and the mission list filters by `employee`.
-- **Fixed: parallel slices that change the same line.** A conflict found early failed the voyage. The merge queue now sends
-  the later slice back for rework.
-- **`armada mcp install` writes a token of its own for each harness**, which you can list and revoke. `armada mcp stdio`
-  passes calls to the running Admiral and no longer opens the database.
-- **Every captain launch is isolated.** A captain never sees the Armada entry of the person whose machine it runs on. The setting
-  `isolateCaptainLaunch` is gone.
-- **An unanswered command prompt no longer denies the command.** The run stops with its work kept, and your answer starts it
-  again. Runs dispatched with Approve are still approved by the clock.
-- **Renamed settings.** `permissions.askDefaultPolicy` is `turnDefaultPolicy`, and `promptTimeoutSeconds` is
-  `promptParkSeconds`.
-- **Fixed: `retry-landing` answered `409` after it had opened a pull request or queued the work.** It now answers `200`.
-- **Fixed: cancelling work was refused at an employee's parallel limit.**
-- **Fixed: a captain with a runtime login went to the wrong Harbor** and was refused. It now waits for its login's Harbor.
-- **Fixed: a Claude Code permission prompt ended after 300 seconds** whatever the setting said.
-- **Fixed: screens that hid why a call failed.** The TUI shows the server's reason.
-- **Fixed: searches with a space** in the dashboard, the mobile app and VS Code. The space was sent as a plus sign.
-
-### Security
-
-- **The Proxy no longer relays server restart, rebuild or rollback**, and a relayed Ask quick action or approval can no longer
-  stop the server or restore a backup.
-- **Some acts need a signed-in person.** Creating users and credentials, changing another person's password, email or
-  role, granting authority, restoring a backup and most approvals are refused to every token.
-- **Your password again for the acts that matter.** Creating, replacing or showing a token, and changing users, need fresh
-  proof that you are present. From the CLI and the TUI every act that only a person may do needs it.
-- **The dashboard, the mobile app, VS Code and the Harbor app ask for your password** when an act needs it, and then repeat the
-  act. They also sign in with a one-time code.
-- **The onboarding service's credential reaches only the calls the portal makes.**
-- **An administrator account changed from outside its tenant waits 24 hours** in hosted mode before it can show or lend a token,
-  and the tenant is told.
-- **A new password ends your other sessions.**
-- **VS Code no longer reads the Admiral's `settings.json`.** Sign in, or enter a personal token.
-- **No known password and no known token.** A new installation makes its first password. An upgrade retires
-  `admin@armada` with `password` and the token `default`, and prints a one-time sign-in code.
-- **A new data directory is readable by its owner only.** Run `armada doctor` to check an older one.
-- **Text from outside is marked.** Issues, pull requests, logs and tool output reach a prompt as data between
-  `[UNTRUSTED ...]` marks. See `docs/UNTRUSTED_CONTENT.md`.
-- **Passwords are never set through the Proxy**, a new account's first one included.
-- **Harbors pair.** A Harbor that links with a personal token is refused; pair it from the Harbor app.
-- **Relayed traffic cannot show or write a secret, or register a peer.** A peer asks questions only: a request that names a
-  vessel is refused.
-- **The security review records what 2.0.0 fixed** (`docs/SECURITY_REVIEW.md`, F-57 to F-64): the five ways to act as an
-  administrator with no identity, tokens stored in the clear, the employee principal and the acts only a person may do.
+- **Personas are employees on every surface (breaking).** Pipelines, missions, captains and project profiles name an employee
+  or a duty. A captain has `AllowedDuties` in place of `AllowedPersonas`. Prompt templates are named `employee.*`, with the
+  placeholders `{MissionEmployee}`, `{EmployeePrompt}` and `{Duty}`; the upgrade renames yours.
+- **Ask threads are conversations (breaking)**, under `/api/v1/conversations`, with new tool, event and setting names. Planning
+  and refinement sessions became archived conversations, and stored signals became events.
+- **Lists page with `maxResults` and `skip` or `continuationToken` (breaking).** A list that only grows continues from its last
+  row, so nothing repeats or goes missing while rows arrive. See `docs/ENUMERATION.md`.
+- **What a list cannot read is refused (breaking).** An unknown filter answers `UnknownFilter`, and an unknown status, date or
+  order answers `FilterValueInvalid`. 1.x ignored it or returned an empty list.
+- **More requests are checked (breaking).** A mission on its own refuses the fields of a voyage and needs a title or a
+  description. A stage for an employee or a duty that nobody has is refused instead of running without a check.
+  `POST /api/v1/blackbox/storage/migrate` needs `To`. A vessel's `RepoUrl` may not start with `-` or hold spaces.
+- **Removed names say so (breaking).** A removed route answers `410`, and a removed tool, command or argument an error, with
+  the code `Removed` and the replacement. Clients send `X-Armada-Contract`, and another major version is refused with `422`.
+- **WebSocket commands run through their REST route (breaking)**, with the same checks, codes and answers.
+- **A mission acts as its employee (breaking).** Its run token reads its work and submits its result. It can no longer do what
+  its owner may do, such as dispatch or cancel, unless its employee has the authority.
+- **An unanswered command prompt no longer denies the command.** The run stops with the status `WaitingForApproval`, and the
+  answer starts it again. Whether a run may use the shell follows the policy of its employee, then its captain, then the
+  server.
+- **Every captain launch is isolated.** A captain never reads the Armada entry or the own settings of the person whose computer
+  it runs on.
+- **`armada mcp stdio` passes calls to the running Admiral** and no longer opens the database.
+- **Moving work to a stronger captain is called tier-up (breaking)** in settings, events, fields and metrics. Escalation now
+  means an employee that asks its manager or a person.
+- **Protected branches hold in every landing mode.** A local merge or a push to one is refused, and release branches land
+  through the merge queue where that setting is on.
+- **`retry-landing` answers `200`** after it opened a pull request or queued the work. It answered `409`.
+- **A turn in a conversation takes a slot of its captain** and waits for one as a mission does.
+- **New directories and addresses.** The dashboard's Settings > Credentials is Settings > Access, `/ask` opens Executives, and
+  the addresses that 1.x only redirected, such as `/fleets`, are gone. See `docs/DASHBOARD_NAVIGATION.md`.
 
 ### Removed
 
-- **The Ask routes, tools, events and settings, and `AskClient`.** `docs/SDK_MIGRATION_2.0.md` names what replaces each.
-- **The auto-approve switches of captains and vessels**, and `permissions.timeoutDecision`. The upgrade turns each switch into
-  a policy or a rule and lists it in the upgrade report.
-- **`mcp.missionScopedTokens`.** Every mission has a run token.
-- **Breaking: the API key.** `apiKey`, `X-Api-Key` and `sessionTokenEncryptionKey` are gone, and so are MCP calls without a
-  token (`mcp.allowUnauthenticatedLoopback`) and `allowDefaultCredentialsOnNetwork`.
-- **Breaking: `stop_all`, `POST /api/v1/captains/stop-all` and `armada captain stop-all`.** Freeze the tenant with cancel.
-- **Breaking: the MCP tool `restore`.** A person restores with `POST /api/v1/restore`.
-- **The old page addresses of 1.x** in the dashboard and the mobile app. `/personas`, `/planning` and `/signals` still
-  redirect. The dashboard's Not Found page links to the navigation map.
-- **The legacy dashboard.** The Admiral no longer falls back to the old built-in pages. With no dashboard build it answers
-  `/dashboard` with `503` and a page that says how to build one.
-- **Upgrades from before 1.7.0.** The Admiral refuses such a database at startup. Upgrade to 1.7.0 first.
-- **`configDirectory` in Mux captain options**, with MCP `muxConfigDirectory` and CLI `--mux-config-dir`. Use a runtime
-  login.
-- **`Voyage.CaptainOverridesJson`, `Voyage.AutoPush` and `Voyage.AutoCreatePullRequests`**, the settings
-  `idleCaptainTimeoutSeconds` and `requireAuthForShutdown`, and the template `agent.launch_prompt`.
-- **Notices left from 1.3.0.** The 13 whole-list routes answer `404` instead of `410`. An Architect plan that still
-  writes `dependsOn` is no longer rejected: the field is ignored, so its missions lose that order. Write `parent`
-  instead.
+Every name is in [REMOVED_IN_2.0.md](docs/REMOVED_IN_2.0.md). These have no one-to-one replacement:
+
+- **The API key** and calls without a credential: `apiKey`, `X-Api-Key`, `sessionTokenEncryptionKey`,
+  `mcp.allowUnauthenticatedLoopback` and `allowDefaultCredentialsOnNetwork`.
+- **The auto-approve switches** of captains, vessels and conversations, and `permissions.timeoutDecision`.
+- **`stop_all`** and `armada captain stop-all`. Freeze the tenant: `armada freeze tenant --cancel --reason "..."`.
+- **`PreferredPersona`.** Put the captain in the employee's captain priorities. The upgrade report lists each one.
+- **The MCP tool `restore`.** A signed-in person restores with `POST /api/v1/restore`.
+- **The setting `escalationRules`.** Use a trigger on the event, or a notification endpoint.
+- **`configDirectory` in Mux captain options.** The upgrade makes a runtime login of it.
+- **Settings with nothing left to choose:** `idleCaptainTimeoutSeconds`, `requireAuthForShutdown`, `isolateCaptainLaunch` and
+  `mcp.missionScopedTokens`.
+- **The legacy dashboard.** Without a dashboard build the Admiral answers `/dashboard` with `503` and says how to build one.
+- **`dependsOn` in an Architect plan** is ignored. Write `parent`, or the missions lose their order.
+
+### Deprecated
+
+Nothing. What 1.x had deprecated is removed.
+
+### Fixed
+
+- A deployment approved twice at once could run twice, and one whose call was cut off stayed Running. The second call is now
+  refused, and the cut-off one ends as Failed.
+- Cancelling a mission at the moment it started could report a cancel that did not happen.
+- A captain with a runtime login could be sent to a Harbor without that login. It now waits for its login's Harbor.
+- A Claude Code permission prompt ended after 300 seconds whatever the setting said.
+- Two parallel slices that change the same line failed the voyage when the conflict was found early. The later slice now goes
+  back for rework.
+- Searches with a space found nothing in the dashboard, the mobile app and VS Code.
+- A PostgreSQL migration stopped after 30 seconds, so a large table could not be upgraded.
+- A captain launch that failed could leave its configuration file behind.
+- An Admiral that reconnected to the Proxy could be shown as offline.
+- The MCP port of a local Admiral answers to `localhost`, `127.0.0.1` and `::1`.
+- The TUI shows the reason the server gave for a failed call, and commands, lists and refusals say what to do next.
+- Text that was English only in the dashboard, the TUI, the mobile app and VS Code is translated, and numbers follow the
+  language.
+
+### Security
+
+The details of each are in [SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md).
+
+- **No known password or token.** A new installation makes its first password. An upgrade retires the default ones and prints
+  a one-time sign-in code.
+- **Every caller needs a credential**, MCP on the same computer included. Tokens are stored as hashes with a copy encrypted
+  under a key that is not in the database, and a session ends when you sign out or set a new password.
+- **Some acts need a signed-in person** and are refused to every token: creating users and credentials, changing another
+  person's password or role, granting authority, restoring a backup, choosing where a secret is sent, and approvals that were
+  not lent. Creating or showing a token, and the like, also asks for your password again.
+- **A run is refused what its employee may not do**, and what the person behind it may not do, whoever owns the mission.
+- **A record of another tenant cannot be named** in a request. It answers the same `404` as one that does not exist. Records
+  that were already linked across tenants stay linked until someone edits them.
+- **A created mission starts empty.** Fields that only a run writes are not taken from the request.
+- **Secrets leave `settings.json`,** model endpoints and vessels, and are kept encrypted in the vault. Copies of the old file and
+  the backup of the upgrade still hold them: `armada doctor` lists the ones it finds.
+- **Text from outside is marked as data** before an agent reads it: issues, pull requests, logs, tool output and the answers of
+  other agents. See `docs/UNTRUSTED_CONTENT.md`.
+- **Requests to addresses that callers choose are checked.** Loopback, metadata and private addresses are refused unless an
+  administrator allows a private network, and the check is repeated when the connection is made.
+- **Traffic through the Proxy is refused more.** It cannot restart or rebuild the server, restore a backup, set a password, show
+  or write a secret, or register a peer. The Admiral enforces this itself.
+- **The policy `Refuse` holds for Mux captains too**, whatever approval policy the captain sets.
+- **A new data directory is readable by its owner only.** `armada doctor` checks an older one.
+- **VS Code no longer reads the Admiral's `settings.json`.**
 
 ## v1.7.0 (2026-12-03)
 
