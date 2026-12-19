@@ -179,7 +179,7 @@ IMPLEMENTED_API = {
         "abandonPublishIntent", "createRegistry", "createSecretReference", "deleteRegistry", "enumerateSecretGrants", "enumerateSecretUses",
         "getPropagation", "getRegistry", "getReleaseAudit", "grantSecret", "listToolchains", "openDependentUpdates", "previewRelease",
         "previewSecretGrant", "probeRegistry", "probeToolchains", "revokeSecretGrant", "startRelease", "updateRegistry")},
-    # Pages of AG-8.30 that were not built when this was written; confirm them when v2-dash8 is merged.
+    # A vessel's release settings and Ready To Publish, a fleet's dependencies, and the outward posts of Activity (AG-8.30).
     **{name: "view:armadaNav" for name in (
         "getVesselReleaseSettings", "updateVesselReleaseSettings", "getVesselRemoteProtection", "listFleetDependencies",
         "scanFleetDependencies", "listOutwardPosts")},
