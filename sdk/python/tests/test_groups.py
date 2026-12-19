@@ -271,7 +271,7 @@ def test_retrospective(client: ArmadaClient, vessel: Vessel) -> None:
     retrospective = get_lineages_by_id_retrospective.sync(mission.lineage_id, client=client)
     assert isinstance(retrospective, LineageRetrospective)
     assert (retrospective.final, retrospective.missions) == (False, 1)
-    assert retrospective.findings.recorded is False
+    assert (retrospective.findings.recorded, retrospective.findings.total) == (True, 0)
 
 
 def test_employee_authority(client: ArmadaClient) -> None:

@@ -135,6 +135,14 @@
     },
     {
       "kind": "route",
+      "key": "/consults/:id",
+      "status": "planned",
+      "tui": "",
+      "workstream": "",
+      "notes": ""
+    },
+    {
+      "kind": "route",
       "key": "/conversations/:conversationId",
       "status": "implemented",
       "tui": "AskScreen",
@@ -199,6 +207,14 @@
     },
     {
       "kind": "route",
+      "key": "/escalations/:id",
+      "status": "planned",
+      "tui": "",
+      "workstream": "",
+      "notes": ""
+    },
+    {
+      "kind": "route",
       "key": "/evaluations",
       "status": "implemented",
       "tui": "Router",
@@ -244,6 +260,14 @@
       "tui": "ExecutiveCreateScreen",
       "workstream": "AG-2.38",
       "notes": "template, starting point or single permissions, places and captains, with a live preview and a confirmation"
+    },
+    {
+      "kind": "route",
+      "key": "/findings/:id",
+      "status": "planned",
+      "tui": "",
+      "workstream": "",
+      "notes": ""
     },
     {
       "kind": "route",
@@ -300,6 +324,14 @@
       "tui": "MergeEntryScreen",
       "workstream": "W3.10",
       "notes": "fields, landing preview, test output, actions"
+    },
+    {
+      "kind": "route",
+      "key": "/message-threads/:id",
+      "status": "planned",
+      "tui": "",
+      "workstream": "",
+      "notes": ""
     },
     {
       "kind": "route",
@@ -892,6 +924,14 @@
       "tui": "BlackBoxScreen",
       "workstream": "BB",
       "notes": "Black Box tab: server filters (vessel, triage, resolution, phase, fingerprint), paging, fingerprints view (F), recovery stats (R), row pin, JSON, delete; Go g b"
+    },
+    {
+      "kind": "tab",
+      "key": "MissionsHub:feedback",
+      "status": "planned",
+      "tui": "/missions?tab=feedback",
+      "workstream": "",
+      "notes": "Feedback"
     },
     {
       "kind": "tab",
