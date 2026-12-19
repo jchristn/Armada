@@ -19,7 +19,7 @@ interface FitMarkProps {
 export default function FitMark({ slice, open, onToggle, controls }: FitMarkProps) {
   const { t } = useLocale();
   const word = fitWord(slice.result);
-  const why = fitSentences(slice, t, readableNumber).join(' ');
+  const why = fitSentences(slice, t, readableNumber).join('\n');
   return (
     <button type="button" className="fit-mark" title={why} aria-expanded={open} aria-controls={open ? controls : undefined} onClick={onToggle}
       aria-label={t('Slice {{slice}}: {{fit}}. Show why.', { slice: slice.slice, fit: t(word.text) })}>

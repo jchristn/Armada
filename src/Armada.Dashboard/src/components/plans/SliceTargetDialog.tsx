@@ -60,7 +60,7 @@ export default function SliceTargetDialog({ planId, slice, employees, vesselId, 
         </>
       )}>
       {error && <div className="alert alert-error" role="alert">{error}</div>}
-      <p><strong>{t(fitWord(slice.result).text)}.</strong> {fitSentences(slice, t, readableNumber).join(' ')}</p>
+      <div className="plan-slice-now"><strong>{t(fitWord(slice.result).text)}</strong>{fitSentences(slice, t, readableNumber).map((sentence) => <p key={sentence}>{sentence}</p>)}</div>
       <form id="slice-target-form" className="form-stack" onSubmit={(event) => void submit(event)}>
         <label className="form-field">
           <span>{t('Employee')}</span>

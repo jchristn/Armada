@@ -31,15 +31,15 @@ export default function PlanSlices({ report, onChange, captainName }: PlanSlices
     { key: 'who', label: t('Who does it'), interactive: true, cellTitle: (row) => t(SLICE_CHOICE_TEXT[row.chosenBy] ?? ''), render: (row) => (
       <><EmployeeRef name={row.employeeName} id={row.employeeId} duty={row.duty} empty={t('Nobody yet')} />{row.chosenBy !== 'Planner' && <div className="text-dim">{t(SLICE_CHOICE_TEXT[row.chosenBy] ?? '')}</div>}</>
     ) },
+    { key: 'fit', label: t('Fit'), required: true, interactive: true, render: (row) => <FitMark slice={row} open={isOpen(row)} controls={`${id}-${row.slice}`} onToggle={() => setToggled((current) => ({ ...current, [row.slice]: !isOpen(row) }))} /> },
     { key: 'captain', label: t('On what'), headerTitle: t('The captain the slice may run on, and its lowest tier.'), render: (row) => (
       <>{row.captainTarget ? describeCaptainTarget(row.captainTarget, t, { captainName }) : t('Any captain of the employee')}<div className="text-dim">{row.tier ? `${t('{{tier}} tier', { tier: t(row.tier) })}${row.tierFromEnvelope ? `, ${t('the lowest that fits')}` : ''}` : t('Any tier')}</div></>
     ) },
     { key: 'size', label: t('Expected size'), render: (row) => sizeWords(row.estimate, t, readableNumber) || <span className="text-dim">{t('No estimate')}</span> },
     { key: 'verifier', label: t('Who checks it'), render: (row) => row.verifier ?? <span className="text-dim">{t('The pipeline\'s own check')}</span> },
-    { key: 'fit', label: t('Fit'), required: true, interactive: true, render: (row) => <FitMark slice={row} open={isOpen(row)} controls={`${id}-${row.slice}`} onToggle={() => setToggled((current) => ({ ...current, [row.slice]: !isOpen(row) }))} /> },
     ...(onChange ? [{
       key: 'actions', label: t('Actions'), fixed: true, interactive: true, className: 'text-right',
-      render: (row: SliceFit) => <button type="button" className="btn btn-sm" onClick={() => onChange(row)} aria-label={t('Change who does slice {{slice}}', { slice: row.slice })}>{t('Change')}</button>,
+      render: (row: SliceFit) => <button type="button" className="btn btn-sm" onClick={() => onChange(row)} aria-label={t('Change who does slice {{slice}}', { slice: row.slice })}>{t('Change...')}</button>,
     }] : []),
   ];
 

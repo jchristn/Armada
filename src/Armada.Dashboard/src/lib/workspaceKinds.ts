@@ -41,7 +41,7 @@ export function buildFreeDispatch(draft: FreeDispatchDraft): DispatchRequest {
     ...(draft.persistent && draft.employee ? { persistent: true } : {}),
   };
   return {
-    title: draft.title.trim() || task.split('\n')[0].substring(0, 80), description: task, priority: draft.priority, workspaceKind: draft.kind,
+    title: draft.title.trim() || task.split('\n')[0].substring(0, 80).trim(), description: task, priority: draft.priority, workspaceKind: draft.kind,
     ...(draft.mode && draft.mode !== 'Implementation' ? { mode: draft.mode } : {}),
     ...(draft.employee ? { employee: draft.employee } : {}), ...(draft.employee && draft.duty ? { duty: draft.duty } : {}),
     ...(draft.kind === 'Scratch' && Object.keys(workspace).length > 0 ? { workspace } : {}),

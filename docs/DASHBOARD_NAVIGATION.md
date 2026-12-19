@@ -111,7 +111,7 @@ Two addresses take filters, so that a number in a brief or a push opens what it 
 The page of a Plan stage shows its plan as a table with one row for each slice: who does it, on what captain and at
 which lowest tier, the expected size, who checks it, and a fit mark. Hovering the mark says why it fits or not; pressing
 it keeps the explanation on the page, and a slice that stops the plan is open from the start. While the plan waits for
-review an administrator can press Change on a row. The fit is checked again on saving.
+review an administrator can press Change... on a row. The fit is checked again on saving.
 
 The Definition group of an employee's page says how large a task the employee may get: the limits a person set beside
 what its finished work shows, with how many pieces of work that rests on, and Use this to take the measured limit. Below
