@@ -5,10 +5,11 @@ import { useLocale } from '../context/LocaleContext';
 
 /**
  * Shown instead of the dashboard after a sign-in with a one-time code to an account that has no password yet. The
- * Admiral lets that session do nothing else until it sets one.
+ * Admiral lets that session do nothing else until it sets one. Also shown after the first sign-in with the password
+ * that Armada made, which may stay: the file that held it is gone, so this is the moment to replace it.
  */
 export default function PasswordChangeRequired() {
-  const { refresh, logout } = useAuth();
+  const { refresh, logout, generatedPassword, passwordSettled } = useAuth();
   const { t } = useLocale();
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -28,8 +29,9 @@ export default function PasswordChangeRequired() {
     }
     setBusy(true);
     try {
-      await changePassword({ NewPassword: next });
+      await changePassword(generatedPassword ? { CurrentPassword: generatedPassword, NewPassword: next } : { NewPassword: next });
       await refresh();
+      passwordSettled();
     } catch (err) {
       setError(apiErrorMessage(err, t('The password could not be saved.')));
     } finally {
@@ -42,7 +44,9 @@ export default function PasswordChangeRequired() {
       <div className="login-card">
         <h1>{t('Choose a password')}</h1>
         <p className="password-change-explainer">
-          {t('This account has no password yet. Choose one to continue. You sign in with it from now on.')}
+          {generatedPassword
+            ? t('You signed in with a password that Armada made. It is stored nowhere any more, so nobody can look it up for you. Choose your own now, or keep the one you have written down.')
+            : t('This account has no password yet. Choose one to continue. You sign in with it from now on.')}
         </p>
         {error && <div className="login-error" role="alert">{error}</div>}
         <form onSubmit={handleSubmit}>
@@ -57,6 +61,7 @@ export default function PasswordChangeRequired() {
           <button type="submit" disabled={busy}>{busy ? t('Saving...') : t('Save')}</button>
         </form>
         <div className="login-actions">
+          {generatedPassword && <button type="button" className="link-btn" onClick={passwordSettled}>{t('Keep the password I used')}</button>}
           <button type="button" className="link-btn" onClick={logout} title={t('End this session and return to the sign-in screen without changing anything.')}>{t('Sign out')}</button>
         </div>
       </div>

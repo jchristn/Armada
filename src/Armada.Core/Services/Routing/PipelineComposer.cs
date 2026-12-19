@@ -46,6 +46,13 @@ namespace Armada.Core.Services.Routing
             if (request == null) throw new ArgumentNullException(nameof(request));
             CollectionBounds.Validate(request);
             Pipeline pipeline = Build(caller, request);
+            foreach (PipelineStage stage in pipeline.Stages.Where(s => s.Duty == null))
+            {
+                // An employee with a name of its own brings its duty. Judged as General, its stage would be refused.
+                Employee? employee = await EmployeeScopeLookup.ReadAsync(_Database, caller.TenantId, EmployeeScopeLookup.IsId(stage.EmployeeId) ? stage.EmployeeId : stage.EmployeeName, caller.UserId, token).ConfigureAwait(false);
+                if (employee != null) stage.Duty = StageEmployeeResolver.DutyOf(employee.Name, employee);
+            }
+
             string? targetError = await new CaptainReferenceValidator(_Database).CheckStagesAsync(caller.IsAdmin ? null : caller.TenantId, pipeline.Stages, token).ConfigureAwait(false);
             if (targetError != null) throw new ArgumentException(targetError, nameof(request));
             List<PipelineCompositionFinding> findings = await PipelineCompositionPolicy.CheckAsync(_Employees, pipeline.Stages, caller.TenantId, caller.UserId, caller.EmployeeId, token).ConfigureAwait(false);

@@ -60,12 +60,13 @@ namespace Armada.Helm.Commands
                 }
 
                 options.Token = result.Token;
-                if (result.PasswordChangeRequired && !await SetPasswordAsync(client, cancellationToken).ConfigureAwait(false))
+                if (result.PasswordChangeRequired && !await SetPasswordAsync(client, null, cancellationToken).ConfigureAwait(false))
                 {
                     await client.Auth.SignOutAsync(cancellationToken).ConfigureAwait(false);
                     return 1;
                 }
 
+                if (result.GeneratedPassword && !IsJsonMode(settings)) await SetPasswordAsync(client, request.Password, cancellationToken).ConfigureAwait(false);
                 string store = await HelmSessions.SaveAsync(target, result.Token!, cancellationToken).ConfigureAwait(false);
                 WhoAmIResult? me = await client.Auth.WhoamiAsync(cancellationToken).ConfigureAwait(false);
                 if (IsJsonMode(settings))
@@ -108,12 +109,15 @@ namespace Armada.Helm.Commands
             return password == null ? null : new AuthenticateRequest { Email = email, TenantId = tenant, Password = password };
         }
 
-        private static async Task<bool> SetPasswordAsync(ArmadaClient client, CancellationToken token)
+        private static async Task<bool> SetPasswordAsync(ArmadaClient client, string? current, CancellationToken token)
         {
-            AnsiConsole.MarkupLine("This account has no password yet. Choose one, at least " + PasswordChangeRequest.MinimumLength + " characters.");
+            AnsiConsole.MarkupLine(current == null
+                ? "This account has no password yet. Choose one, at least " + PasswordChangeRequest.MinimumLength + " characters."
+                : "You signed in with a password that Armada made. It is stored nowhere any more. Choose your own, at least " + PasswordChangeRequest.MinimumLength + " characters, or press Enter to keep it.");
             for (int attempt = 0; attempt < 3; attempt++)
             {
                 string? first = HelmSecretInput.Read("New password:");
+                if (current != null && String.IsNullOrEmpty(first)) return true;
                 string? second = first == null ? null : HelmSecretInput.Read("Again:");
                 if (first == null || second == null) return false;
                 if (!String.Equals(first, second, StringComparison.Ordinal))
@@ -124,7 +128,7 @@ namespace Armada.Helm.Commands
 
                 try
                 {
-                    await client.Auth.ChangePasswordAsync(new PasswordChangeRequest { NewPassword = first }, token).ConfigureAwait(false);
+                    await client.Auth.ChangePasswordAsync(new PasswordChangeRequest { CurrentPassword = current, NewPassword = first }, token).ConfigureAwait(false);
                     return true;
                 }
                 catch (ArmadaApiException ex)

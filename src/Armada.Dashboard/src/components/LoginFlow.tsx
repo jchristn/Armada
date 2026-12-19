@@ -82,7 +82,7 @@ export default function LoginFlow() {
     try {
       const result = await authenticate({ email, password, tenantId: selectedTenant.id, locale, client: 'Dashboard' });
       if (!result.success || !result.token) throw new SignInRefusedError();
-      await login(result.token);
+      await login(result.token, result.generatedPassword ? password : undefined);
     } catch (err) {
       setError(err instanceof ApiError && err.status === 429
         ? t('Too many failed sign-in attempts. Wait a few minutes and try again.')

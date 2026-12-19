@@ -28,6 +28,12 @@ namespace Armada.Core.Models
         public bool PasswordChangeRequired { get; set; } = false;
 
         /// <summary>
+        /// True on the first sign-in with the password that the Admiral made for itself (2.0.0). The file that held it is
+        /// gone now, so a client offers to choose another one while the person still has it.
+        /// </summary>
+        public bool GeneratedPassword { get; set; } = false;
+
+        /// <summary>
         /// On a <c>403</c> sign-in (2.0.0): the password was right but the account's tenant is <c>Suspended</c> or
         /// <c>PendingDeletion</c>. Null otherwise.
         /// </summary>

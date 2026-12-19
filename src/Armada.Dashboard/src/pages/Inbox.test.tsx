@@ -248,6 +248,33 @@ describe('Needs You landing failures (A4)', () => {
   });
 });
 
+describe('Needs You errors', () => {
+  const open = () => render(<MemoryRouter initialEntries={['/inbox']}><Routes><Route path="*" element={<Inbox />} /></Routes></MemoryRouter>);
+
+  it('keeps what a failed retry says after the list is read again, and sends it once', async () => {
+    vi.mocked(getInbox).mockResolvedValue([{ ...item('landing_failed', 'Landing failed: Append line', '/missions/msn_9', 'Critical'), entityId: 'msn_9' }]);
+    let refuse: (err: Error) => void = () => {};
+    vi.mocked(retryMissionLanding).mockClear().mockReturnValue(new Promise((_resolve, reject) => { refuse = reject; }) as never);
+    open();
+    await userEvent.click(await screen.findByRole('button', { name: 'Retry Landing' }));
+    expect(screen.getByRole('button', { name: 'Landing...' })).toBeDisabled();
+    const reads = vi.mocked(getInbox).mock.calls.length;
+    await act(async () => { refuse(new Error('dirty')); });
+    await waitFor(() => expect(vi.mocked(getInbox).mock.calls.length).toBeGreaterThan(reads));
+    expect(await screen.findByRole('button', { name: 'Retry Landing' })).toBeEnabled();
+    expect(screen.getByText('Landing failed.')).toBeInTheDocument();
+  });
+
+  it('does not say that nothing waits when the list could not be read', async () => {
+    vi.mocked(getInbox).mockRejectedValueOnce(new Error('down')).mockResolvedValue([]);
+    open();
+    expect(await screen.findByText('Failed to load inbox.')).toBeInTheDocument();
+    expect(screen.queryByText('You are all caught up.')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('You are all caught up.')).toBeInTheDocument();
+  });
+});
+
 describe('Needs You failure rows: black box actions', () => {
   function renderInbox() {
     render(

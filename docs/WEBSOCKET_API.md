@@ -53,6 +53,7 @@ If the selected deployment disconnects or the tunnel drops, the proxy closes the
   - [employee.changed](#employeechanged)
   - [lineage.changed and freeze.changed](#lineagechanged-and-freezechanged)
   - [employee.retuned and trial.changed](#employeeretuned-and-trialchanged)
+  - [Records that clients show](#records-that-clients-show)
   - [employee.hired](#employeehired)
   - [task.changed](#taskchanged)
   - [plan.fit](#planfit)
@@ -737,6 +738,25 @@ trial or shadow run, or writes a project override; `trial.changed` when a trial 
 
 A retune is also stored as an `employee.retuned` record in the events list, with the employee that retuned (or none for a
 person), the revision, the executive above the employee and the lineage ([TELEMETRY.md](TELEMETRY.md)).
+
+### Records that clients show
+
+Broadcast (2.0.0) to the tenant when a record of these kinds is created, changed or removed. The event names the record and
+holds nothing of it, so a client that shows it reads it again with its own rights.
+
+| Event | Record | `data.id` |
+|-------|--------|-----------|
+| `propagation.changed` | The updates a release opened in other repositories | `pgn_` |
+| `outward.changed` | A post where strangers read | `owp_` |
+| `budget.changed` | A budget | `bdg_` |
+| `authority.changed` | What an employee may do without asking; `data.employeeId` is the employee | `aui_` |
+| `registry.changed` | A package registry, its key state included | `reg_` |
+
+```json
+{ "type": "authority.changed", "data": { "id": "aui_abc123", "employeeId": "emp_abc123" }, "timestamp": "2026-12-19T09:00:00Z" }
+```
+
+---
 
 ### employee.hired
 
@@ -1487,13 +1507,14 @@ event is about.
 
 <!-- BEGIN GENERATED: events (scripts/common/generate-api-surface.sh) -->
 
-108 events.
+113 events.
 
 | Event | Fields of `data` |
 |---|---|
 | `account.changed_from_outside` | `ArmadaEvent` |
 | `approval-needed` | `entityType`, `entityId`, `missionId`, `title`, `status`, `vesselId`, `voyageId`, `reviewRequestedUtc` |
 | `artifact.created` | `ArmadaEvent` |
+| `authority.changed` | `id`, `employeeId` |
 | `blackbox.analyzed` | `BlackBoxAnalyzedPayload` |
 | `blackbox.capture_failed` | `BlackBoxCaptureFailedPayload` |
 | `blackbox.captured` | `BlackBoxCapturedPayload` |
@@ -1502,6 +1523,7 @@ event is about.
 | `blackbox.recovery_run` | `BlackBoxRecoveryRunPayload` |
 | `blackbox.resolved` | `BlackBoxResolvedPayload` |
 | `blackbox.storage_fallback` | `BlackBoxStorageFallbackPayload` |
+| `budget.changed` | `id`, `employeeId` |
 | `captain-selection.changed` | `missionId`, `voyageId`, `decisionId`, `outcome` |
 | `captain.batch_deleted` | [Generic](#generic-events) |
 | `captain.changed` | `id`, `name`, `state`, `loginId` |
@@ -1574,9 +1596,12 @@ event is about.
 | `mission.waiting_long` | [Generic](#generic-events) |
 | `mission.work_produced` | [Generic](#generic-events) |
 | `objective.changed` | `Objective` |
+| `outward.changed` | `id`, `employeeId` |
 | `peer.changed` | `id`, `change`, `peerState`, `agentState` |
 | `plan.fit` | `ArmadaEvent` |
+| `propagation.changed` | `id`, `employeeId` |
 | `proposal.changed` | `conversationId`, `proposal` |
+| `registry.changed` | `id`, `employeeId` |
 | `release.approval` | `id`, `entityType`, `message`, `vesselId`, `employeeId`, `missionId`, `lineageId` |
 | `release.intent` | `id`, `entityType`, `message`, `vesselId`, `employeeId`, `missionId`, `lineageId` |
 | `release.progress` | `id`, `entityType`, `message`, `vesselId`, `employeeId`, `missionId`, `lineageId` |

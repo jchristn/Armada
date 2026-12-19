@@ -1,5 +1,6 @@
 import Breadcrumbs from '../components/shared/Breadcrumbs';
-import RunApprovalFields, { DEFAULT_RUN_APPROVALS } from '../components/shared/RunApprovalFields';
+import type { RunApprovalOptions } from 'armada-ai-client/types/models';
+import RunApprovalFields from '../components/shared/RunApprovalFields';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { listVessels, listPipelines, listCaptains, createVoyage } from 'armada-ai-client';
@@ -41,7 +42,7 @@ export default function VoyageCreate() {
   const [description, setDescription] = useState('');
   const [vesselId, setVesselId] = useState('');
   const [landingMode, setLandingMode] = useState('');
-  const [approvalOptions, setApprovalOptions] = useState({ ...DEFAULT_RUN_APPROVALS });
+  const [approvalOptions, setApprovalOptions] = useState<RunApprovalOptions | null>(null);
   const [selectedPlaybooks, setSelectedPlaybooks] = useState<SelectedPlaybook[]>([]);
 
   // Mission rows
@@ -88,7 +89,7 @@ export default function VoyageCreate() {
     try {
       // The voyage-wide choice runs every step of every mission (the Dispatch page's "all steps" assignment).
       const captainAssignments = voyageWideAssignments(voyageTarget);
-      const voyage = await createVoyage({ ...buildVoyageCreateRequest(form), approvalOptions, ...(captainAssignments ? { captainAssignments } : {}) });
+      const voyage = await createVoyage({ ...buildVoyageCreateRequest(form), ...(approvalOptions ? { approvalOptions } : {}), ...(captainAssignments ? { captainAssignments } : {}) });
 
       pushToast('success', t('Voyage "{{title}}" created.', { title: title.trim() }));
       navigate(`/voyages/${voyage.id}`, { state: { dispatchWarnings: dispatchWarningsFrom(voyage) } });

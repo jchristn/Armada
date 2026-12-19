@@ -31145,6 +31145,17 @@
         "generic": false
       },
       {
+        "type": "authority.changed",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "id",
+          "employeeId"
+        ],
+        "generic": false
+      },
+      {
         "type": "blackbox.analyzed",
         "scope": "tenant",
         "hasMessage": true,
@@ -31266,6 +31277,17 @@
           "from",
           "to",
           "error"
+        ],
+        "generic": false
+      },
+      {
+        "type": "budget.changed",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "id",
+          "employeeId"
         ],
         "generic": false
       },
@@ -32312,6 +32334,17 @@
         "generic": false
       },
       {
+        "type": "outward.changed",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "id",
+          "employeeId"
+        ],
+        "generic": false
+      },
+      {
         "type": "peer.changed",
         "scope": "tenant",
         "hasMessage": false,
@@ -32333,6 +32366,17 @@
         "generic": false
       },
       {
+        "type": "propagation.changed",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "id",
+          "employeeId"
+        ],
+        "generic": false
+      },
+      {
         "type": "proposal.changed",
         "scope": "user",
         "hasMessage": false,
@@ -32340,6 +32384,17 @@
         "fields": [
           "conversationId",
           "proposal"
+        ],
+        "generic": false
+      },
+      {
+        "type": "registry.changed",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "id",
+          "employeeId"
         ],
         "generic": false
       },

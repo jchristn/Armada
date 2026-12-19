@@ -72,6 +72,8 @@ namespace Test.Shared.Suites.E2E
             AssertTrue(session.Success, "the shown password signs in");
             AssertFalse(session.PasswordChangeRequired, "it is nobody else's, so it may stay");
             AssertFalse(File.Exists(notice), "the notice is gone after the sign-in");
+            AssertTrue(session.GeneratedPassword, "a client is told to offer another password, because this one is written nowhere any more");
+            AssertFalse((await CredentialApi.SignInAsync(client, password).ConfigureAwait(false)).GeneratedPassword, "once");
 
             server.Stop();
             await server.StartAgainAsync().ConfigureAwait(false);

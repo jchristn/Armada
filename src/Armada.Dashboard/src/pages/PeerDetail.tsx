@@ -27,6 +27,7 @@ export default function PeerDetail() {
   const userName = useUserNames();
   const [peer, setPeer] = useState<A2APeer | null>(null);
   const [employees, setEmployees] = useState<Employee[] | null>(null);
+  const [employeesError, setEmployeesError] = useState('');
   const [problem, setProblem] = useState<'missing' | string | null>(null);
   const [editing, setEditing] = useState(false);
   const [asking, setAsking] = useState<'suspend' | 'remove' | null>(null);
@@ -39,7 +40,8 @@ export default function PeerDetail() {
     } catch (err: unknown) {
       setProblem(err instanceof ApiError && err.status === 404 ? 'missing' : apiErrorMessage(err, t('The peer could not be read.')));
     }
-    listAll(enumerateEmployees, { excludeRetired: true }).then((page) => setEmployees(page.objects)).catch(() => undefined);
+    listAll(enumerateEmployees, { excludeRetired: true }).then((page) => { setEmployees(page.objects); setEmployeesError(''); })
+      .catch((err: unknown) => setEmployeesError(apiErrorMessage(err, t('The employees could not be read.'))));
   }, [id, t]);
   useEffect(() => { setPeer(null); void load(); }, [load]);
   useLiveRefresh(['peer.', 'employee.'], () => void load());
@@ -90,7 +92,7 @@ export default function PeerDetail() {
       </div>
       <section className="card" aria-labelledby="peer-reach">
         <h3 id="peer-reach">{t('Who it can reach')}</h3>
-        {peer.state !== 'Active' ? <p>{t(PEER_STATE_TEXT[peer.state] ?? '')}</p> : employees === null ? <LoadingState /> : <PeerScopeText scope={peer} employees={employees} />}
+        {peer.state !== 'Active' ? <p>{t(PEER_STATE_TEXT[peer.state] ?? '')}</p> : employees === null ? (employeesError ? <ErrorState message={employeesError} onRetry={() => void load()} /> : <LoadingState />) : <PeerScopeText scope={peer} employees={employees} />}
         {peer.state === 'Active' && peer.duties.length > 0 && <p>{t('It also reaches every employee you expose later that has one of these duties:')} <DutyBadges duties={peer.duties} /></p>}
       </section>
       {editing && <PeerFormDialog peer={peer} employees={employees ?? []} onClose={() => setEditing(false)} onSaved={(saved) => { setEditing(false); setPeer(saved); pushToast('success', t('{{name}} is saved.', { name: saved.name })); }} />}
