@@ -161,8 +161,11 @@ namespace Armada.Tui.Screens.Organization
             {
                 if (page == null) return;
                 string? chosen = sender.Value;
-                sender.Options = Senders(now.ChatSender, page.Objects);
-                sender.SetValue(chosen ?? "");
+                modal.Form.Fill(() =>
+                {
+                    sender.Options = Senders(now.ChatSender, page.Objects);
+                    sender.SetValue(chosen ?? "");
+                });
             });
             return modal;
         }
