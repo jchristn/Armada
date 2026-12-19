@@ -614,6 +614,46 @@ namespace Test.Shared.Suites.Services
                 AssertNull(VesselAdmission.EvaluateSnapshots(next, vessel, snapshots), "an unlanded rescue does not hold the vessel's only voyage slot");
             }));
 
+            cases.Add(CaseAsync("failure_without_a_vessel_does_not_stop_recovery", "A failed mission without a vessel is not rescued and does not keep another failed mission from its rescue", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                MissionRecoveryCoordinator coordinator = new MissionRecoveryCoordinator(CreateLogging(), testDb.Driver, new ArmadaSettings { MaxMissionRecoveryAttempts = 2 });
+                Mission scratch = new Mission("No repository", "Write a note.") { WorkspaceKind = WorkspaceKindEnum.Scratch, Status = MissionStatusEnum.Failed, FailureKind = MissionFailureKindEnum.Crash, FailureReason = "Agent process exited with code 1" };
+                scratch = await testDb.Driver.Missions.CreateAsync(scratch).ConfigureAwait(false);
+                await coordinator.MaintainAsync().ConfigureAwait(false);
+                Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
+                await CreateFailedMissionAsync(testDb, vessel.Id, MissionFailureKindEnum.Crash, "Agent process exited with code 1").ConfigureAwait(false);
+                await coordinator.MaintainAsync().ConfigureAwait(false);
+                await coordinator.MaintainAsync().ConfigureAwait(false);
+                AssertEqual(1, (await testDb.Driver.Missions.EnumerateByVesselAsync(vessel.Id).ConfigureAwait(false)).Count(m => m.IsRescue), "the mission with a repository is rescued");
+                AssertFalse((await ReadRecoveryIncidentsAsync(new IncidentService(testDb.Driver)).ConfigureAwait(false)).Any(i => i.MissionId == scratch.Id), "a rescue lands code, so there is nothing to rescue without a repository");
+            }));
+
+            foreach (MissionStatusEnum settled in new[] { MissionStatusEnum.Complete, MissionStatusEnum.InProgress })
+            {
+                cases.Add(CaseAsync("original_" + settled.ToString().ToLowerInvariant() + "_gets_no_second_rescue", "A mission that was restarted and is " + settled + " gets no further rescue", TestTags.Negative, async () =>
+                {
+                    using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                    MissionRecoveryCoordinator coordinator = new MissionRecoveryCoordinator(CreateLogging(), testDb.Driver, new ArmadaSettings { MaxMissionRecoveryAttempts = 3 });
+                    IncidentService incidents = new IncidentService(testDb.Driver);
+                    Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
+                    Mission original = await CreateFailedMissionAsync(testDb, vessel.Id, MissionFailureKindEnum.Crash, "Agent process exited with code 1").ConfigureAwait(false);
+                    await coordinator.MaintainAsync().ConfigureAwait(false);
+                    Incident incident = (await ReadRecoveryIncidentsAsync(incidents).ConfigureAwait(false))[0];
+                    await FailMissionAsync(testDb, incident.RescueMissionIds[0], MissionFailureKindEnum.Crash, "Agent process exited with code 1").ConfigureAwait(false);
+                    original = (await testDb.Driver.Missions.ReadAsync(original.Id).ConfigureAwait(false))!;
+                    original.Status = settled;
+                    original.FailureReason = null;
+                    original.FailureKind = null;
+                    await testDb.Driver.Missions.UpdateAsync(original).ConfigureAwait(false);
+
+                    await coordinator.MaintainAsync().ConfigureAwait(false);
+                    incident = (await ReadRecoveryIncidentsAsync(incidents).ConfigureAwait(false))[0];
+                    AssertEqual(1, incident.RescueMissionIds.Count, "the same work is not built a second time");
+                    AssertEqual(settled == MissionStatusEnum.Complete ? IncidentStatusEnum.Closed : IncidentStatusEnum.Open, incident.Status);
+                }));
+            }
+
             return new TestSuiteDescriptor(
                 suiteId: "Services.MissionRecoveryCoordinator",
                 displayName: "Mission Recovery Coordinator",

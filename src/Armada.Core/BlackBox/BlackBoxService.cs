@@ -439,10 +439,15 @@ namespace Armada.Core.BlackBox
         /// <inheritdoc />
         public async Task<BlackBoxEntry> PinAsync(AuthContext caller, string entryId, bool pinned, CancellationToken token = default)
         {
-            BlackBoxEntry entry = await ReadVisibleAsync(caller, entryId, token).ConfigureAwait(false);
-            entry.Pinned = pinned;
-            entry.ExpiresUtc = await ExpiryAsync(entry, token).ConfigureAwait(false);
-            await _Database.BlackBoxEntries.UpdatePinnedAsync(entry.Id, pinned, entry.ExpiresUtc, token).ConfigureAwait(false);
+            BlackBoxEntry entry;
+            // Not while garbage collection deletes it: a pin is answered only when the entry stays.
+            using (await _Gc.EntryLocks.AcquireAsync(entryId, token).ConfigureAwait(false))
+            {
+                entry = await ReadVisibleAsync(caller, entryId, token).ConfigureAwait(false);
+                entry.Pinned = pinned;
+                entry.ExpiresUtc = await ExpiryAsync(entry, token).ConfigureAwait(false);
+                await _Database.BlackBoxEntries.UpdatePinnedAsync(entry.Id, pinned, entry.ExpiresUtc, token).ConfigureAwait(false);
+            }
             return (await _Database.BlackBoxEntries.ReadAsync(entry.Id, null, false, token).ConfigureAwait(false)) ?? entry;
         }
 
@@ -526,7 +531,8 @@ namespace Armada.Core.BlackBox
                     }
                     BlackBoxEntryDeleteResult deleted = await _Gc.DeleteEntryAsync(entry, "Purge", token).ConfigureAwait(false);
                     if (deleted.Deleted) { result.Deleted++; result.BytesFreed += deleted.BytesFreed; }
-                    else result.Pending++;
+                    else if (deleted.Pending) result.Pending++;
+                    else result.SkippedPinned++;
                 }
                 if (request.DryRun) skip += batchSize;
             }

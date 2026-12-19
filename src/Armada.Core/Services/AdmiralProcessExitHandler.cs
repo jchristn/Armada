@@ -149,6 +149,7 @@ namespace Armada.Core.Services
             if (MissionStateMachine.IsTerminalOrPostWork(mission.Status))
             {
                 _Logging.Debug(_Header + "mission " + missionId + " already in terminal/post-work state " + mission.Status + ", skipping process exit handling");
+                if (mission.Status == MissionStatusEnum.Cancelled || mission.Status == MissionStatusEnum.Failed) await RecordSpentTokensAsync(captain, mission, token).ConfigureAwait(false);
                 return;
             }
 
@@ -207,6 +208,9 @@ namespace Armada.Core.Services
             {
                 _Logging.Debug(_Header + "could not record the endpoint outcome for captain " + captain.Id + ": " + ex.Message);
             }
+
+            // A completion records the tokens of its run with its output; a run that failed or was stopped spent them too.
+            if (exitCode != 0) await RecordSpentTokensAsync(captain, mission, token).ConfigureAwait(false);
 
             if (exitCode == 0)
             {
@@ -422,14 +426,28 @@ namespace Armada.Core.Services
                 }
 
                 MissionStatusEnum observedStatus = mission.Status;
-                DateTime observedVersion = mission.LastUpdateUtc;
-                mission.FailureReason = failureReason;
-                mission.FailureKind = missionFailureKind ?? FailureKindMapper.FromRuntimeExit(runtimeFailureKind, exitCode);
-                mission.ProcessId = null;
-                mission.CompletedUtc = DateTime.UtcNow;
-                MissionTransitionRequest exitFailure = new MissionTransitionRequest { To = MissionStatusEnum.Failed, ExpectedLastUpdateUtc = observedVersion };
-                exitFailure.AllowedFrom.Add(observedStatus);
-                missionFailed = await _Admiral.Transitions.TryTransitionAsync(mission, exitFailure, token).ConfigureAwait(false);
+                int? observedProcess = mission.ProcessId;
+                for (int attempt = 1; attempt <= 3 && !missionFailed; attempt++)
+                {
+                    if (attempt > 1)
+                    {
+                        // An edit made while the exit was handled must not leave the mission running with no process.
+                        Mission? edited = await _Database.Missions.ReadAsync(missionId, token).ConfigureAwait(false);
+                        if (edited == null || !IsSameStoppedRun(edited, mission, observedStatus, observedProcess)) break;
+                        edited.AgentOutput = mission.AgentOutput;
+                        mission = edited;
+                    }
+
+                    DateTime observedVersion = mission.LastUpdateUtc;
+                    mission.FailureReason = failureReason;
+                    mission.FailureKind = missionFailureKind ?? FailureKindMapper.FromRuntimeExit(runtimeFailureKind, exitCode);
+                    mission.ProcessId = null;
+                    mission.CompletedUtc = DateTime.UtcNow;
+                    MissionTransitionRequest exitFailure = new MissionTransitionRequest { To = MissionStatusEnum.Failed, ExpectedLastUpdateUtc = observedVersion };
+                    exitFailure.AllowedFrom.Add(observedStatus);
+                    missionFailed = await _Admiral.Transitions.TryTransitionAsync(mission, exitFailure, token).ConfigureAwait(false);
+                }
+
                 if (!missionFailed)
                 {
                     _Logging.Warn(_Header + "mission " + missionId + " left " + observedStatus + " before its failed process exit was recorded -- keeping the newer state");
@@ -573,19 +591,7 @@ namespace Armada.Core.Services
         // released. Nothing is spent.
         internal async Task HoldFrozenAsync(Captain captain, Mission mission, FreezeHold hold, WorkRecoveryVerdict verdict, CancellationToken token)
         {
-            Dock? dock = String.IsNullOrEmpty(mission.DockId) ? null : await _Database.Docks.ReadAsync(mission.DockId, token).ConfigureAwait(false);
-            if (dock != null && dock.Active && !String.IsNullOrEmpty(dock.WorktreePath))
-            {
-                try
-                {
-                    await _Missions.CommitDockWorkAsync(mission, captain, dock, token).ConfigureAwait(false);
-                }
-                catch (Exception ex) when (ex is InvalidOperationException || ex is IOException || ex is TimeoutException)
-                {
-                    _Logging.Warn(_Header + "could not commit frozen mission " + mission.Id + "'s work before giving its dock back: " + ex.Message);
-                }
-            }
-
+            await KeepDockWorkAsync(captain, mission, "before its freeze takes its dock", token).ConfigureAwait(false);
             MissionStatusEnum heldFrom = mission.Status;
             await _Admiral.Recovery.ReclaimDockAsync(captain, mission, token).ConfigureAwait(false);
             await _Captains.ReleaseAsync(captain, token).ConfigureAwait(false);
@@ -598,6 +604,52 @@ namespace Armada.Core.Services
                 + (mission.BranchName ?? "(none)") + " and it waits until the freeze is released (" + verdict.Row.Name + ")");
             await _Admiral.EmitEventAsync(verdict.Row.EventType!, "Mission held by freeze " + hold.FreezeId + " after it stopped: " + mission.Title,
                 entityType: "mission", entityId: mission.Id, missionId: mission.Id, vesselId: mission.VesselId, voyageId: mission.VoyageId, token: token).ConfigureAwait(false);
+        }
+
+        // Commits what the captain had written to the mission's branch, before its dock goes.
+        // Taking the telemetry forgets it, so a run is counted once whichever path handles its end.
+        private async Task RecordSpentTokensAsync(Captain captain, Mission mission, CancellationToken token)
+        {
+            ChatTurnTelemetryRecorder? reported = _Missions.OnTakeMissionTelemetry?.Invoke(mission.Id);
+            if (reported == null || (!reported.InputTokens.HasValue && !reported.OutputTokens.HasValue)) return;
+            await TokenUsageCapture.CaptureAsync(
+                _Database, _Logging, "mission",
+                model: reported.Model ?? captain.Model,
+                runtime: captain.Runtime.ToString(),
+                tenantId: mission.TenantId,
+                userId: null,
+                vesselId: String.IsNullOrEmpty(mission.VesselId) ? null : mission.VesselId,
+                captainId: captain.Id,
+                sourceId: mission.Id,
+                inputTokens: reported.InputTokens ?? 0,
+                outputTokens: reported.OutputTokens ?? 0,
+                cachedTokens: reported.CachedTokens,
+                inputText: null,
+                outputText: null,
+                token: token,
+                harborId: mission.AssignedHarborId).ConfigureAwait(false);
+        }
+
+        private async Task KeepDockWorkAsync(Captain captain, Mission mission, string when, CancellationToken token)
+        {
+            Dock? dock = String.IsNullOrEmpty(mission.DockId) ? null : await _Database.Docks.ReadAsync(mission.DockId, token).ConfigureAwait(false);
+            if (dock == null || !dock.Active || String.IsNullOrEmpty(dock.WorktreePath)) return;
+            try
+            {
+                await _Missions.CommitDockWorkAsync(mission, captain, dock, token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is InvalidOperationException || ex is IOException || ex is TimeoutException)
+            {
+                _Logging.Warn(_Header + "could not commit mission " + mission.Id + "'s work " + when + ": " + ex.Message);
+            }
+        }
+
+        // Whether the stored mission is still the run that this exit ended: an edit moved its version, nothing else.
+        private static bool IsSameStoppedRun(Mission stored, Mission handled, MissionStatusEnum status, int? processId)
+        {
+            return stored.Status == status && stored.ProcessId == processId && stored.StartedUtc == handled.StartedUtc
+                && String.Equals(stored.CaptainId, handled.CaptainId, StringComparison.Ordinal)
+                && String.Equals(stored.DockId, handled.DockId, StringComparison.Ordinal);
         }
 
         internal async Task<bool> TryResumeInPlaceAsync(Captain captain, Mission mission, string failureReason, CancellationToken token, TimeSpan delay = default, RecoveryCauseEnum? cause = null)
@@ -653,6 +705,18 @@ namespace Armada.Core.Services
             {
                 _Logging.Info(_Header + "mission " + mission.Id + " already has agent process " + latest.ProcessId.Value + "; not resuming again (" + failureReason + ")");
                 return true;
+            }
+
+            if (latest.LastUpdateUtc != mission.LastUpdateUtc && IsSameStoppedRun(latest, mission, mission.Status, mission.ProcessId))
+            {
+                // Someone edited the mission while its stop was handled: resume the edited one, with what this stop counted.
+                latest.ModelTimeoutRecoveries = mission.ModelTimeoutRecoveries;
+                latest.ProcessExitRecoveries = mission.ProcessExitRecoveries;
+                latest.AdmiralRestartRecoveries = mission.AdmiralRestartRecoveries;
+                latest.HostLostRecoveries = mission.HostLostRecoveries;
+                latest.NoOpRedispatchAttempts = mission.NoOpRedispatchAttempts;
+                latest.RemoteUnavailableRecoveries = mission.RemoteUnavailableRecoveries;
+                mission = latest;
             }
 
             Dock? dock = String.IsNullOrEmpty(mission.DockId) ? null : await _Database.Docks.ReadAsync(mission.DockId!, token).ConfigureAwait(false);
@@ -798,6 +862,7 @@ namespace Armada.Core.Services
             if (login == null || !RuntimeLoginLaunchFailure.IsSignedOut(login.Status)) return false;
 
             MissionStatusEnum observedStatus = mission.Status;
+            await KeepDockWorkAsync(captain, mission, "before giving its dock back", token).ConfigureAwait(false);
             await _Admiral.Recovery.ReclaimDockAsync(captain, mission, token).ConfigureAwait(false);
             await _Captains.ReleaseAsync(captain, token).ConfigureAwait(false);
 

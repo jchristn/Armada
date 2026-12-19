@@ -71,12 +71,14 @@ namespace Armada.Onboarding.Services
             {
                 AdmiralUser? user = await gateway.GetUserAsync(userId, userToken, token).ConfigureAwait(false);
                 if (user == null || !String.Equals(user.TenantId, session.TenantId, StringComparison.Ordinal)) throw OnboardingException.NotFound("No such user.");
+                bool wasAdmin = user.IsTenantAdmin;
                 AdmiralUserUpdate update = AccountService.ToUpdate(user);
                 if (request.Active.HasValue) update.Active = request.Active.Value;
                 if (request.IsTenantAdmin.HasValue) update.IsTenantAdmin = request.IsTenantAdmin.Value;
                 AdmiralUser updated = await gateway.UpdateUserAsync(userId, update, userToken, token).ConfigureAwait(false);
                 await _Context.Audit.WriteAsync(session.AccountId, actor, "admiral.user.update", userId + " active " + updated.Active + " tenant admin " + updated.IsTenantAdmin, token).ConfigureAwait(false);
-                if (!updated.Active) await _Context.Database.Sessions.DeleteByUserAsync(session.TenantId!, userId, token).ConfigureAwait(false);
+                // A session keeps the rights it was opened with, so losing one ends it.
+                if (!updated.Active || (wasAdmin && !updated.IsTenantAdmin)) await _Context.Database.Sessions.DeleteByUserAsync(session.TenantId!, userId, token).ConfigureAwait(false);
                 return ToPortal(updated);
             }
             catch (AdmiralGatewayException e)
@@ -186,6 +188,9 @@ namespace Armada.Onboarding.Services
         {
             ArgumentNullException.ThrowIfNull(request);
             string password = InputRules.NewPassword(request.Password);
+            // Checked before the invitation is used up.
+            string? firstName = InputRules.Optional(request.FirstName, "FirstName", 64);
+            string? lastName = InputRules.Optional(request.LastName, "LastName", 64);
             Invitation invitation = await OpenInvitationAsync(request.Token, token).ConfigureAwait(false);
             Account? account = await _Context.Database.Accounts.ReadAsync(invitation.AccountId, token).ConfigureAwait(false);
             if (account == null || account.State != AccountStateEnum.Active) throw OnboardingException.Gone("This tenant is not accepting new users right now.");
@@ -201,8 +206,8 @@ namespace Armada.Onboarding.Services
                     TenantId = invitation.TenantId,
                     Email = invitation.Email,
                     Password = password,
-                    FirstName = InputRules.Optional(request.FirstName, "FirstName", 64) ?? invitation.FirstName,
-                    LastName = InputRules.Optional(request.LastName, "LastName", 64) ?? invitation.LastName,
+                    FirstName = firstName ?? invitation.FirstName,
+                    LastName = lastName ?? invitation.LastName,
                     IsTenantAdmin = invitation.IsTenantAdmin,
                     Active = true
                 }, token).ConfigureAwait(false);

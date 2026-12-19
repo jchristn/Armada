@@ -65,7 +65,7 @@ namespace Armada.Core.Services
         /// <summary>
         /// How long after a Harbor stops listing a started job (in its handshake or a heartbeat) the manager waits for the
         /// job's exit (which the Harbor may still be replaying from its outbox) before it reports the job to its listener as
-        /// failed. Minimum zero; defaults to 20 seconds.
+        /// failed. Each message of the job starts the wait again. Minimum zero; defaults to 20 seconds.
         /// </summary>
         public TimeSpan VanishedJobGrace
         {
@@ -407,6 +407,11 @@ namespace Armada.Core.Services
                     return;
                 }
             }
+
+            // A job that the Harbor no longer lists is still reporting: its exit comes after the output that is replayed
+            // now, so the wait for it starts again.
+            if (referencedJob != null && _VanishedSince.TryGetValue(referencedJob, out DateTime since))
+                _VanishedSince.TryUpdate(referencedJob, _Clock(), since);
 
             // Pending host operations are authorized by the requested Harbor, not by knowing a correlation ID.
             string? referencedRequest = message switch
@@ -1417,14 +1422,21 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Number of jobs a linked Harbor currently reports running, or 0 when it is not linked.
+        /// Number of jobs a linked Harbor has: those it reports running and those sent to it since, or 0 when it is not
+        /// linked.
         /// </summary>
         /// <param name="harborId">Harbor identifier.</param>
         /// <returns>In-flight job count.</returns>
         public int InFlightJobs(string harborId)
         {
             if (!String.IsNullOrWhiteSpace(harborId) && _Connections.TryGetValue(harborId, out HarborConnection? connection))
-                return connection!.InFlightJobs;
+            {
+                HashSet<string> jobs = new HashSet<string>(connection!.LiveJobIds(), StringComparer.Ordinal);
+                foreach (KeyValuePair<string, string> owner in _JobOwners)
+                    if (String.Equals(owner.Value, harborId, StringComparison.Ordinal)) jobs.Add(owner.Key);
+                return jobs.Count;
+            }
+
             return 0;
         }
 

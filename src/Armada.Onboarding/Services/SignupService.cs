@@ -124,10 +124,9 @@ namespace Armada.Onboarding.Services
             PendingSignup? signup = await _Context.Database.PendingSignups.ReadLatestOpenByEmailAsync(normalized, token).ConfigureAwait(false);
             if (signup == null) return;
             string verificationToken = TokenGenerator.NewToken(32);
-            signup.VerificationTokenHash = SecretHasher.Sha256(verificationToken);
             signup.ExpiresUtc = _Context.Now.AddHours(_Context.Settings.VerificationTokenHours);
-            signup.LastUpdateUtc = _Context.Now;
-            await _Context.Database.PendingSignups.UpdateAsync(signup, token).ConfigureAwait(false);
+            // The person may have used the first link meanwhile; then there is nothing left to verify.
+            if (!await _Context.Database.PendingSignups.TryRenewLinkAsync(signup.Id, SecretHasher.Sha256(verificationToken), signup.ExpiresUtc, _Context.Now, token).ConfigureAwait(false)) return;
             await _Context.SendEmailAsync(_Context.Templates.SignupVerify(signup.Email, signup.FirstName, verificationToken, signup.ExpiresUtc), token).ConfigureAwait(false);
         }
 
@@ -155,9 +154,7 @@ namespace Armada.Onboarding.Services
 
             if (signup.VerifiedUtc == null)
             {
-                signup.VerifiedUtc = _Context.Now;
-                signup.LastUpdateUtc = _Context.Now;
-                await _Context.Database.PendingSignups.UpdateAsync(signup, token).ConfigureAwait(false);
+                await _Context.Database.PendingSignups.SetVerifiedAsync(signup.Id, _Context.Now, token).ConfigureAwait(false);
             }
 
             string? password = _Context.Protector.Unprotect(signup.PasswordEncrypted);

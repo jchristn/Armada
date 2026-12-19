@@ -519,7 +519,13 @@ namespace Armada.Core.Services.Releases
             ReleaseRepository repository = await _Git.RefreshAsync(vessel, run.HarborId, run.TenantId, token).ConfigureAwait(false);
             VesselReleaseSettings settings = await _Proposer.SettingsAsync(vessel, repository, run.BaseCommit, token).ConfigureAwait(false);
             ReleaseProposal proposal = await _Proposer.ProposeAsync(vessel, settings, repository, token).ConfigureAwait(false);
-            if (proposal.CommitHash != run.BaseCommit || proposal.ChangeSetHash != run.ChangeSetHash) Adopt(run, proposal);
+            if (proposal.CommitHash != run.BaseCommit || proposal.ChangeSetHash != run.ChangeSetHash)
+            {
+                // More landed while the release was prepared: the notes must describe the set that is asked for.
+                Adopt(run, proposal);
+                await NotesAsync(run, proposal, null, token).ConfigureAwait(false);
+            }
+
             ReleaseApproval? open = (await _Database.ReleaseApprovals.EnumerateByReleaseAsync(run.ReleaseId, token).ConfigureAwait(false)).FirstOrDefault(a => a.Kind == ReleaseApprovalKindEnum.Version && a.State == ReleaseApprovalStateEnum.Open);
             if (open != null) await _Approvals.TryCloseAsync(open, ReleaseApprovalStateEnum.Closed, null, null, null, "The question for the version is asked again.", token).ConfigureAwait(false);
             await AskAsync(run, vessel, settings, proposal, "", token).ConfigureAwait(false);

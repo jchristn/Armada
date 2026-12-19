@@ -136,6 +136,15 @@ namespace Armada.Onboarding.Services
             }
             catch (PaymentProviderException e)
             {
+                // The provider answers a repeated key with the refusal it gave before, so a refusal ends this key. Any other
+                // failure keeps it: that request may have arrived.
+                if (e.UserFacing)
+                {
+                    Subscription refused = await RequireSubscriptionAsync(account, token).ConfigureAwait(false);
+                    refused.LastUpdateUtc = _Context.Now;
+                    await _Context.Database.Subscriptions.UpdateAsync(refused, token).ConfigureAwait(false);
+                }
+
                 throw OnboardingException.BadRequest(e.UserFacing ? e.Message : "The payment provider refused the change. Try again or contact support.");
             }
 
@@ -446,18 +455,30 @@ namespace Armada.Onboarding.Services
                     break;
             }
 
-            if (account.SubscriptionStatus != subscription.Status)
-            {
-                account.SubscriptionStatus = subscription.Status;
-                account.LastUpdateUtc = now;
-                await _Context.Database.Accounts.UpdateAsync(account, token).ConfigureAwait(false);
-            }
+            // Read from the subscription, never stored with the account: nothing here writes over an account that staff or
+            // its owner changed meanwhile.
+            account.SubscriptionStatus = subscription.Status;
 
             if (changed)
             {
                 subscription.LastUpdateUtc = now;
                 await _Context.Database.Subscriptions.UpdateAsync(subscription, token).ConfigureAwait(false);
             }
+        }
+
+        /// <summary>
+        /// Why an account's subscription keeps it suspended, or null when it does not.
+        /// </summary>
+        /// <param name="subscription">Subscription, or null.</param>
+        /// <param name="now">Now.</param>
+        /// <param name="graceDays">Days a past due account stays active.</param>
+        /// <returns>Reason or null.</returns>
+        public static string? SuspensionReason(Subscription? subscription, DateTime now, int graceDays)
+        {
+            if (subscription == null) return null;
+            if (subscription.Status == SubscriptionStatusEnum.Canceled) return _CanceledReason;
+            bool unpaid = subscription.Status == SubscriptionStatusEnum.PastDue || subscription.Status == SubscriptionStatusEnum.Unpaid;
+            return unpaid && subscription.PastDueSinceUtc.HasValue && now >= subscription.PastDueSinceUtc.Value.AddDays(graceDays) ? _PaymentReason : null;
         }
 
         /// <summary>
@@ -468,8 +489,12 @@ namespace Armada.Onboarding.Services
         public async Task<int> RunDunningAsync(CancellationToken token = default)
         {
             int count = 0;
-            foreach (Subscription subscription in await _Context.Database.Subscriptions.ListAsync(token).ConfigureAwait(false))
+            foreach (Subscription listed in await _Context.Database.Subscriptions.ListAsync(token).ConfigureAwait(false))
             {
+                if (listed.Status != SubscriptionStatusEnum.PastDue && listed.Status != SubscriptionStatusEnum.Unpaid) continue;
+                // The pass takes a while, and the customer may have paid since the list was read.
+                Subscription? subscription = await _Context.Database.Subscriptions.ReadByAccountAsync(listed.AccountId, token).ConfigureAwait(false);
+                if (subscription == null) continue;
                 if (subscription.Status != SubscriptionStatusEnum.PastDue && subscription.Status != SubscriptionStatusEnum.Unpaid) continue;
                 Account? account = await _Context.Database.Accounts.ReadAsync(subscription.AccountId, token).ConfigureAwait(false);
                 if (account == null) continue;
@@ -496,10 +521,12 @@ namespace Armada.Onboarding.Services
         public async Task<ReconciliationReport> ReconcileAsync(CancellationToken token = default)
         {
             ReconciliationReport report = new ReconciliationReport();
-            foreach (Account account in await _Context.Database.Accounts.ListAllAsync(token).ConfigureAwait(false))
+            foreach (Account listed in await _Context.Database.Accounts.ListAllAsync(token).ConfigureAwait(false))
             {
                 token.ThrowIfCancellationRequested();
-                if (account.State == AccountStateEnum.Deleted) continue;
+                // The pass takes a while, and the account may have been suspended or deleted since the list was read.
+                Account? account = await _Context.Database.Accounts.ReadAsync(listed.Id, token).ConfigureAwait(false);
+                if (account == null || account.State == AccountStateEnum.Deleted) continue;
                 report.Checked++;
                 try
                 {

@@ -94,6 +94,7 @@ namespace Test.Shared.Suites.Services
                 Case("probe_python", "PyPI: each file is told apart by its hash, and another version of the package is not this one", ProbePythonAsync),
                 Case("probe_nuget_folder", "A folder feed: the digest is of the content, whichever way the package is spelled", ProbeFolderAsync),
                 Case("probe_image", "Container registry: the digest is of the served bytes, with a Bearer challenge or without", ProbeImageAsync),
+                Case("private_package_is_asked_with_the_key", "A private package that answers 404 to anybody without the key is asked again with it, and only a clear answer replaces the absence", PrivatePackageAsync),
                 Case("no_answer_is_no_absence", "A registry that is down, refuses or answers nonsense never reads as absent", NoAnswerAsync)
             };
             return new TestSuiteDescriptor(SuiteId, "Registry kinds", cases);
@@ -238,6 +239,29 @@ namespace Test.Shared.Suites.Services
             List<string> taken = host.Taken.Where(t => t.StartsWith("manifest", StringComparison.Ordinal)).ToList();
             AssertEqual("manifest acme/widgets 1.2.0", taken.Last(), "the tag points at the index after every image is there");
             AssertEqual(3, taken.Count);
+        }
+
+        private static async Task PrivatePackageAsync()
+        {
+            using ReleaseWorld world = await ReleaseWorld.CreateAsync().ConfigureAwait(false);
+            world.Host.Key = StandingReleaseKeys.Canary;
+            world.Host.HiddenFromAnonymous = true;
+            world.Host.SeedNpm("widgets", "1.2.0", ReleaseFiles.Npm("widgets", "1.2.0"));
+            PackageRegistry registry = await world.RegistryAsync(RegistryKindEnum.Npm, "widgets").ConfigureAwait(false);
+            AssertEqual(RegistryVersionStateEnum.Absent, (await world.Now.Registries.ProbeAsync(registry, "widgets", "1.2.0", "run_a").ConfigureAwait(false)).State, "without a key there is nothing else to ask");
+
+            registry.SecretId = (await world.Db.VaultSecrets.CreateAsync(new Secret { TenantId = EmployeeFixture.TenantA, Name = "npm-key" }, null).ConfigureAwait(false)).Id;
+            RegistryProbeResult there = await world.Now.Registries.ProbeAsync(registry, "widgets", "1.2.0", "run_a").ConfigureAwait(false);
+            AssertEqual(RegistryVersionStateEnum.Present, there.State, there.Message);
+            AssertTrue(there.UsedCredential, "the key told it");
+            RegistryProbeResult free = await world.Now.Registries.ProbeAsync(registry, "widgets", "1.3.0", "run_a").ConfigureAwait(false);
+            AssertEqual(RegistryVersionStateEnum.Absent, free.State, free.Message);
+
+            // Down for whoever has the key: the answer without it stands, with what it said.
+            world.Host.Down = true;
+            RegistryProbeResult unclear = await world.Now.Registries.ProbeAsync(registry, "widgets", "1.2.0", "run_a").ConfigureAwait(false);
+            AssertEqual(RegistryVersionStateEnum.Absent, unclear.State, unclear.Message);
+            AssertFalse(unclear.UsedCredential, "the answer is the one without the key");
         }
 
         private static async Task NoAnswerAsync()
