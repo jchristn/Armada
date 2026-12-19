@@ -97,6 +97,7 @@ At startup Armada makes sure that each tenant has these. They are tenant-wide, a
 | Recorder | `Record` | `employee.recorder` |
 | (none) | `Manage`, `Converse` | Give either duty to an employee of yours; it then runs turns of its own ([AGENT_TASKS.md](AGENT_TASKS.md)) |
 | (none) | `Research`, `Triage` | Give either duty to an employee of yours; it submits a report or a triage decision ([DUTIES.md](DUTIES.md)) |
+| (none) | `Release` | Give it to the employee that publishes; it runs the release pipeline ([PUBLISHING.md](PUBLISHING.md)) |
 
 When an employee of yours already has one of the names, the built-in one is created as `<name> (built-in)`. Work that gives
 the name `TestEngineer` still reaches Test Engineer.

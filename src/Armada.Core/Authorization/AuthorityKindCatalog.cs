@@ -140,7 +140,12 @@ namespace Armada.Core.Authorization
                 },
                 Row(AuthorityKindEnum.Land, "merge finished work", _Places, AuthorityScopeKindEnum.LandingMode),
                 Row(AuthorityKindEnum.OpenPullRequest, "open and update pull requests", _Places),
-                Row(AuthorityKindEnum.Publish, "publish a release with a granted secret", new[] { AuthorityScopeKindEnum.Registry, AuthorityScopeKindEnum.Vessel }),
+                // Publishing cannot be undone, so a grant names its registries. The vessel narrows it further.
+                new AuthorityKindDefinition
+                {
+                    Kind = AuthorityKindEnum.Publish, Text = "publish a release with a granted secret", RequiredScopes = new[] { AuthorityScopeKindEnum.Registry },
+                    Scopes = new[] { AuthorityScopeKindEnum.Registry, AuthorityScopeKindEnum.Vessel }
+                },
                 new AuthorityKindDefinition
                 {
                     Kind = AuthorityKindEnum.PostOutward, Text = "post where outsiders read", HasOutwardLimits = true,

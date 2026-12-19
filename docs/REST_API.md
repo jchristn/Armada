@@ -9856,7 +9856,7 @@ change only those. An employee the caller may not see, another tenant's included
 | `OwnerUserId` | Person a root answers to, by default the caller. Not allowed with a manager |
 | `Scope` | `TenantWide` or `UserSpecific`. A caller who is no admin gets `UserSpecific` |
 | `Shared` | Whether every manager may give it work. Admins only |
-| `Duties` | `General`, `Plan`, `Specify`, `Build`, `Test`, `Lint`, `ReviewUsability`, `Judge`, `Record`, `Manage`, `Converse`, `Research`, `Triage`. None gives `General`. `Manage` and `Converse` run as turns, not stages |
+| `Duties` | `General`, `Plan`, `Specify`, `Build`, `Test`, `Lint`, `ReviewUsability`, `Judge`, `Record`, `Manage`, `Converse`, `Research`, `Triage`, `Release`. None gives `General`. `Manage` and `Converse` run as turns, not stages |
 | `PromptTemplateName` | Prompt template. On create, the default is the template of the first duty |
 | `DefaultCaptainId` | Preferred captain. On update, null clears it |
 | `CaptainPriorities`, `Ladder` | Captain matchers, described below, at most 256 each. `Ladder` runs from the lowest rung up. An empty list clears |

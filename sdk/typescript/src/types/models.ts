@@ -3536,7 +3536,7 @@ export type EmployeePriorityExhaustion = 'Wait' | 'UseEligibleCaptain';
 
 // ---- Employees and the organization (2.0.0) ----
 
-export type Duty = 'General' | 'Plan' | 'Specify' | 'Build' | 'Test' | 'Lint' | 'ReviewUsability' | 'Judge' | 'Record' | 'Manage' | 'Converse' | 'Research' | 'Triage';
+export type Duty = 'General' | 'Plan' | 'Specify' | 'Build' | 'Test' | 'Lint' | 'ReviewUsability' | 'Judge' | 'Record' | 'Manage' | 'Converse' | 'Research' | 'Triage' | 'Release';
 export type EmployeeStatus = 'Active' | 'Frozen' | 'Retired';
 export type EmployeeRevisionOrigin = 'Person' | 'PersonDirected' | 'SelfInitiated' | 'Manifest' | 'Upgrade';
 
@@ -6754,7 +6754,18 @@ export interface StageTriageSubmission {
   summary: string;
 }
 
-/** The typed body of a stage submission: exactly one of plan, verdict, result, report or triage is set. */
+/** What a Release stage submits (Armada.Core.Models.StageReleaseSubmission, 2.0.0). */
+export interface StageReleaseSubmission {
+  version: string;
+  versionReason?: string | null;
+  artifacts: { fileName: string; sha256: string; registry?: string | null; url?: string | null }[];
+  tag?: string | null;
+  notes?: string | null;
+  evidence: string[];
+  summary: string;
+}
+
+/** The typed body of a stage submission: exactly one of plan, verdict, result, report, triage or release is set. */
 export interface StageSubmissionEnvelope {
   kind: string;
   plan?: unknown;
@@ -6762,6 +6773,7 @@ export interface StageSubmissionEnvelope {
   result?: StageResultSubmission | null;
   report?: StageReportSubmission | null;
   triage?: StageTriageSubmission | null;
+  release?: StageReleaseSubmission | null;
 }
 
 /** A plan, verdict, or result a captain submitted (GET /api/v1/missions/{id}/submissions), newest first. */
@@ -7715,7 +7727,7 @@ export interface EmployeeTemplate {
   description: string | null;
   category: string | null;
   duties: Duty[];
-  /** Duties the role names that this version does not have yet (Research, Triage, Release). */
+  /** Duties the role names that this version does not have yet. */
   plannedDuties: string[];
   instructions: string | null;
   promptTemplateName: string | null;

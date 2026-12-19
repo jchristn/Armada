@@ -78,7 +78,7 @@ as `armada_*_total` series:
 | `armada_vessel_import_items_total`      | Vessel import items processed; label `outcome` (Created, SkippedExisting, SkippedNotSelected, Failed) |
 
 The `duty` label says what the employee does in the stage: `Plan`, `Specify`, `Build`, `Test`, `Lint`, `ReviewUsability`,
-`Judge`, `Record`, `Research`, `Triage`, or `General` for an employee with no other duty. A task's attribution carries `Manage` or `Converse` for
+`Judge`, `Record`, `Research`, `Triage`, `Release`, or `General` for an employee with no other duty. A task's attribution carries `Manage` or `Converse` for
 work an employee does in its own turns. It replaced the `persona` label in 2.0.0; see
 [UPGRADING.md](UPGRADING.md#the-persona-metric-label-is-now-duty). The stage metrics label the model by name. A model name
 longer than 64 characters or containing whitespace is reported as `Other`. No employee name and no mission, captain,

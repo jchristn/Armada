@@ -327,7 +327,7 @@ namespace Armada.Core.Services.Push
         /// <param name="key">Key.</param>
         public void OnKeyExpiry(string tenantId, RegistryKeyStatus? key)
         {
-            if (!key == null || !RegistryKeyMessages.NeedsPush(key)) return;
+            if (key == null || !RegistryKeyMessages.NeedsPush(key)) return;
             Enqueue(FromKeyExpiry(tenantId, key));
         }
 

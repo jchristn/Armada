@@ -32,6 +32,7 @@ export const DUTY_TEXT: Record<Duty, string> = keys({
   Converse: 'talks with people',
   Research: 'answers a question with a report and its sources',
   Triage: 'sorts incoming items and says who should take them',
+  Release: 'prepares releases and publishes verified packages',
 });
 
 /** Navigation tooltips. */
@@ -80,7 +81,7 @@ export const EMPLOYEE_TEXT = keys({
   dutyExplanation: DUTY_EXPLANATION,
   duty: 'Duty',
   dutyHint: 'The kind of work it may be given. Add more duties when you edit the employee.',
-  dutiesHint: 'JSON array of duties: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse, Research, Triage. A duty is a kind of work the employee may be given.',
+  dutiesHint: 'JSON array of duties: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse, Research, Triage, Release. A duty is a kind of work the employee may be given.',
   manager: 'Manager',
   managerHint: 'The employee it reports to. With none, it answers to a person.',
   noManager: 'None (answers to a person)',

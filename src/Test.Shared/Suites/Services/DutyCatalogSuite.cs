@@ -372,6 +372,18 @@ namespace Test.Shared.Suites.Services
                 Submits = StageSubmissionKindEnum.Triage,
                 Template = "employee.triager",
                 Workspaces = "None,Scratch"
+            },
+            new DutyExpectation
+            {
+                Duty = DutyEnum.Release,
+                EmployeeName = "Release Captain",
+                ContractSha256 = "b8c39e5dc9222e4e465399841436cde56edd4ce1640232fff19c499a62c813e0",
+                RoleSummarySha256 = "ROLE",
+                FallbackPromptSha256 = "FALLBACK",
+                OwnTools = "armada_submit_release,claim_publish_intent,check_published,publish_package,propose_version",
+                Submits = StageSubmissionKindEnum.Release,
+                Template = "employee.release_captain",
+                Workspaces = "Scratch,Dock"
             }
         };
 
