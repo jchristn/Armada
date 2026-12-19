@@ -232,6 +232,9 @@ export interface TenantEntitlements {
   MaxArtifactStorageBytes?: number | null;
   MaxScratchStorageBytes?: number | null;
   MaxToolServers?: number | null;
+  MaxStandingOrders?: number | null;
+  MaxWakesPerDay?: number | null;
+  MaxTriggers?: number | null;
   LastUpdateUtc?: string | null;
 }
 

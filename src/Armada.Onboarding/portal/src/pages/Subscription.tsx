@@ -109,6 +109,10 @@ export function Subscription() {
         </div>
         <dl className="details">
           <dt>Missions at once</dt><dd>{limitText(e?.MaxConcurrentMissions)}</dd>
+          <dt>Standing orders</dt><dd>{limitText(e?.MaxStandingOrders)}</dd>
+          <dt>Wakes per day</dt><dd>{limitText(e?.MaxWakesPerDay)}</dd>
+          <dt>Triggers</dt><dd>{limitText(e?.MaxTriggers)}</dd>
+          <dt>Tool servers</dt><dd>{limitText(e?.MaxToolServers)}</dd>
           <dt>History kept</dt><dd>{limitText(e?.RetentionDays, ' days')}</dd>
           {u && <><dt>Missions, last 30 days</dt><dd>{formatNumber(u.MissionsInRange)}</dd></>}
           {u && <><dt>Tokens, last 30 days</dt><dd>{formatNumber(u.InputTokensInRange)} in, {formatNumber(u.OutputTokensInRange)} out</dd></>}
@@ -136,6 +140,10 @@ export function Subscription() {
                       <li>Employees: {limitText(plan.Entitlements.MaxEmployees)}</li>
                       <li>Executives: {limitText(plan.Entitlements.MaxExecutives)}</li>
                       <li>Missions at once: {limitText(plan.Entitlements.MaxConcurrentMissions)}</li>
+                      <li>Standing orders: {limitText(plan.Entitlements.MaxStandingOrders)}</li>
+                      <li>Wakes per day: {limitText(plan.Entitlements.MaxWakesPerDay)}</li>
+                      <li>Triggers: {limitText(plan.Entitlements.MaxTriggers)}</li>
+                      <li>Tool servers: {limitText(plan.Entitlements.MaxToolServers)}</li>
                     </ul>
                   )}
                   {isCurrent

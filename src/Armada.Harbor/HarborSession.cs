@@ -50,6 +50,11 @@ namespace Armada.Harbor
         public HarborPersonSession Person { get; }
 
         /// <summary>
+        /// What waits for the signed-in person.
+        /// </summary>
+        public HarborNeedsYouMonitor NeedsYou { get; }
+
+        /// <summary>
         /// The Admiral's REST base URL derived from the link URL, or null when the link URL is invalid.
         /// </summary>
         public string? RestBaseUrl
@@ -87,6 +92,8 @@ namespace Armada.Harbor
             Window.StateChanged += (sender, args) => RaiseChanged();
             Person = new HarborPersonSession(() => RestBaseUrl, token => Dispatcher.UIThread.InvokeAsync(() => HarborSignInDialog.AskPasswordAsync(Window)), "Armada.Harbor/" + HarborDiagnostics.Version());
             Person.Changed += (sender, args) => RaiseChanged();
+            NeedsYou = new HarborNeedsYouMonitor(() => Person.CreateClient());
+            NeedsYou.Changed += (sender, args) => RaiseChanged();
             Logins = new HarborLoginMonitor(this);
         }
 

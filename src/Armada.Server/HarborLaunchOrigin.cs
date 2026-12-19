@@ -1,6 +1,8 @@
 namespace Armada.Server
 {
     using System;
+    using System.Collections.Generic;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
     using SyslogLogging;
@@ -67,7 +69,17 @@ namespace Armada.Server
             await DescribeEmployeeAsync(database, display, run.EmployeeId, executive, logging, token).ConfigureAwait(false);
             try
             {
-                if (run.TurnId != null) runtime.RevisionId = (await database.Turns.ReadAsync(run.TurnId, token).ConfigureAwait(false))?.RevisionId;
+                Turn? turn = run.TurnId == null ? null : await database.Turns.ReadAsync(run.TurnId, token).ConfigureAwait(false);
+                if (turn != null) runtime.RevisionId = turn.RevisionId;
+                if (turn?.InboxItemId != null)
+                {
+                    Wake? wake = (await database.Wakes.EnumerateByInboxItemsAsync(new List<string> { turn.InboxItemId }, token).ConfigureAwait(false)).FirstOrDefault();
+                    if (wake != null)
+                    {
+                        runtime.JobKind = HarborJobKindEnum.Wake;
+                        display.OrderTitle = (await database.StandingOrders.ReadAsync(wake.StandingOrderId, token).ConfigureAwait(false))?.Definition.Title;
+                    }
+                }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

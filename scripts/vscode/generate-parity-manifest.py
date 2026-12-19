@@ -236,6 +236,7 @@ IMPLEMENTED_SURFACES = {
     ("tui", "route:/tool-servers"): "view:armadaNav",
     ("harbor", "menu:Changelog"): "command:armada.changelog",
     ("harbor", "menu:Community"): "command:armada.community",
+    ("harbor", "menu:NeedsYou"): "view:armadaNeedsYou",
     ("route", "/standing-orders/:id"): "command:armada.order.open",
     ("route", "/wakes/:id"): "command:armada.wake.open",
     ("route", "/triggers/:id"): "view:armadaNav",

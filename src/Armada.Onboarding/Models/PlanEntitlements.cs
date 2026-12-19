@@ -61,6 +61,21 @@ namespace Armada.Onboarding.Models
         public int? MaxToolServers { get; set; } = null;
 
         /// <summary>
+        /// Most standing orders in force at once; null is no limit.
+        /// </summary>
+        public int? MaxStandingOrders { get; set; } = null;
+
+        /// <summary>
+        /// Most wakes in a day; null is no limit.
+        /// </summary>
+        public int? MaxWakesPerDay { get; set; } = null;
+
+        /// <summary>
+        /// Most triggers; null is no limit.
+        /// </summary>
+        public int? MaxTriggers { get; set; } = null;
+
+        /// <summary>
         /// Copy these limits.
         /// </summary>
         /// <returns>A new instance.</returns>
@@ -78,7 +93,10 @@ namespace Armada.Onboarding.Models
                 RetentionDays = RetentionDays,
                 MaxArtifactStorageBytes = MaxArtifactStorageBytes,
                 MaxScratchStorageBytes = MaxScratchStorageBytes,
-                MaxToolServers = MaxToolServers
+                MaxToolServers = MaxToolServers,
+                MaxStandingOrders = MaxStandingOrders,
+                MaxWakesPerDay = MaxWakesPerDay,
+                MaxTriggers = MaxTriggers
             };
         }
     }

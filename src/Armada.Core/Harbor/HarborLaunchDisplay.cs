@@ -104,6 +104,11 @@ namespace Armada.Core.Harbor
         public string? AskQuestion { get; set; } = null;
 
         /// <summary>
+        /// Title of the standing order a wake runs for.
+        /// </summary>
+        public string? OrderTitle { get; set; } = null;
+
+        /// <summary>
         /// Where the job works: Dock, Scratch or None (AG-6.7). Null from an older Admiral, or for a job that is no mission.
         /// </summary>
         public string? WorkspaceKind { get; set; } = null;
@@ -137,6 +142,7 @@ namespace Armada.Core.Harbor
                 BranchName = BranchName,
                 ConversationId = ConversationId,
                 AskQuestion = AskQuestion,
+                OrderTitle = OrderTitle,
                 WorkspaceKind = WorkspaceKind
             };
         }
@@ -164,6 +170,7 @@ namespace Armada.Core.Harbor
                 && String.IsNullOrWhiteSpace(BranchName)
                 && String.IsNullOrWhiteSpace(ConversationId)
                 && String.IsNullOrWhiteSpace(AskQuestion)
+                && String.IsNullOrWhiteSpace(OrderTitle)
                 && String.IsNullOrWhiteSpace(WorkspaceKind);
         }
 

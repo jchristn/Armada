@@ -22,6 +22,7 @@ namespace Armada.Harbor
         private readonly Dictionary<NativeMenuItem, HarborMenuCommandEnum> _Commands = new Dictionary<NativeMenuItem, HarborMenuCommandEnum>();
         private readonly List<NativeMenuItem> _StatusItems = new List<NativeMenuItem>();
         private readonly List<NativeMenuItem> _WarningItems = new List<NativeMenuItem>();
+        private readonly List<NativeMenuItem> _NeedsYouItems = new List<NativeMenuItem>();
 
         #endregion
 
@@ -83,6 +84,7 @@ namespace Armada.Harbor
                 _CommandItems.Remove(item);
                 _StatusItems.Remove(item);
                 _WarningItems.Remove(item);
+                _NeedsYouItems.Remove(item);
                 Release(item.Menu);
             }
         }
@@ -110,6 +112,12 @@ namespace Armada.Harbor
             foreach (NativeMenuItem item in _StatusItems)
             {
                 if (!String.Equals(item.Header, status, StringComparison.Ordinal)) item.Header = status;
+            }
+
+            string needsYou = _Host.NeedsYouLine;
+            foreach (NativeMenuItem item in _NeedsYouItems)
+            {
+                if (!String.Equals(item.Header, needsYou, StringComparison.Ordinal)) item.Header = needsYou;
             }
 
             string? warning = _Host.WarningLine;
@@ -166,6 +174,12 @@ namespace Armada.Harbor
                     {
                         item.ToggleType = MenuItemToggleType.Radio;
                         item.IsChecked = _Host.IsChecked(entry.Command.Value);
+                    }
+
+                    if (entry.IsNeedsYouLine)
+                    {
+                        item.Header = _Host.NeedsYouLine;
+                        _NeedsYouItems.Add(item);
                     }
 
                     menu.Items.Add(item);
