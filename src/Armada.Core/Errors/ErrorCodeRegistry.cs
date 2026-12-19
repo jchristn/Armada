@@ -192,7 +192,7 @@ namespace Armada.Core.Errors
             Refusal("AuthorityNotHeld", "A trigger may name only authority its employee holds.", "Grant the authority to the employee first, or leave it out."),
             Planned("NoLine", ErrorCodeKindEnum.Refusal, "The caller has no line to the employee it addressed.", "Go through the common manager the answer names.", "AG-7.5"),
             Planned("DisputeDecided", ErrorCodeKindEnum.Refusal, "A manager already decided the finding.", "Follow the decision.", "AG-7.6"),
-            Planned("ReleaseBlocked", ErrorCodeKindEnum.Refusal, "A release precondition does not hold. The answer names the condition.", "Fix the condition named, or ask the person who can.", "AG-8.38"),
+            Refusal("ReleaseBlocked", "A release precondition does not hold. The answer names the condition.", "Fix the condition named, or ask the person who can."),
             Wait("WaitingForApprover", "The person who asked could not do the act, so it waits for somebody who can.", "Ask one of the approvers the proposal names."),
             Wait("NoCaptainInAllowedSet", "No captain the employee is allowed to use can take the work.", "Restart the mission with a captain you choose, or dispatch it again after widening the allowed captains."),
             Wait("LoginSignedOut", "The login of every captain that could run the work is signed out, expired or unreachable.", "Sign the login in again, or verify it."),

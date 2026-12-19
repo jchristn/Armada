@@ -65,6 +65,11 @@ namespace Armada.Core.Models
         /// </summary>
         public LandingModeEnum? LandingMode { get; set; } = null;
 
+        /// <summary>
+        /// Where its missions stand, or null to open a lineage for them (AG-8.16).
+        /// </summary>
+        public LineagePosition? Lineage { get; set; } = null;
+
         #endregion
 
         #region Private-Members

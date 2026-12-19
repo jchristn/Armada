@@ -7,6 +7,7 @@ namespace Armada.Runtimes
     using Armada.Core.Harbor;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Secrets;
     using Armada.Runtimes.Interfaces;
 
     /// <summary>
@@ -128,6 +129,16 @@ namespace Armada.Runtimes
         /// The executive (emp_) whose organization the job works for, or null; sent with the name in <see cref="Display"/>.
         /// </summary>
         public string? ExecutiveId { get; set; } = null;
+
+        /// <summary>
+        /// The secrets the launch carries to the Harbor (AG-8.5), or null. Cleared when it is sent.
+        /// </summary>
+        public IReadOnlyList<HarborSecret>? Secrets { get; set; } = null;
+
+        /// <summary>
+        /// Raised once when the Harbor said what it handed to the run and what it could not.
+        /// </summary>
+        public event Action<HarborSecretReport>? OnSecretsReported;
 
         /// <summary>
         /// Whether a mission runs with its runtime's structured output (Claude Code, Codex, Mux; see
@@ -336,6 +347,13 @@ namespace Armada.Runtimes
                 sent.StreamingMode = sent.ResolveStreaming(endpoint.Provider, harborStreams) ? InferenceStreamingModeEnum.On : InferenceStreamingModeEnum.Off;
             }
 
+            if (Secrets != null && Secrets.Count > 0)
+            {
+                if (!_Manager.Supports(_HarborId, HarborCapabilityFlags.SecretDelivery)) throw new InvalidOperationException("Harbor " + _HarborId + " cannot be given secrets. Update it.");
+                request.Secrets = new List<HarborSecret>(Secrets);
+                Secrets = null;
+            }
+
             await _Manager.LaunchAsync(_HarborId, request, this, token).ConfigureAwait(false);
 
             using (CancellationTokenSource waitCts = CancellationTokenSource.CreateLinkedTokenSource(token))
@@ -417,6 +435,20 @@ namespace Armada.Runtimes
                 return;
             }
 
+            if (stream == HarborOutputStreamEnum.Secrets)
+            {
+                try
+                {
+                    HarborSecretReport? report = System.Text.Json.JsonSerializer.Deserialize<HarborSecretReport>(data);
+                    if (report != null) OnSecretsReported?.Invoke(report);
+                }
+                catch (System.Text.Json.JsonException) { WriteLog("[warning] Harbor sent an invalid secret report."); }
+                return;
+            }
+
+            // The Harbor removed what it delivered. What the Admiral sent is removed here once more.
+            data = DeliveredSecrets.Redact(data);
+
             if (stream == HarborOutputStreamEnum.FinalMessage)
             {
                 // The runtime's final-message artifact, captured on the Harbor: write it where a local run would have,
@@ -467,6 +499,7 @@ namespace Armada.Runtimes
         void IHarborJobListener.OnActivity(RuntimeActivity activity)
         {
             if (activity == null) return;
+            DeliveredSecretActivity.Redact(activity);
 
             // The raw events are decoded here, which reports the same activity; the Harbor's copy would repeat it.
             lock (_DecoderLock)
@@ -580,19 +613,20 @@ namespace Armada.Runtimes
         {
             foreach (RuntimeActivity activity in decoded.Activities)
             {
+                DeliveredSecretActivity.Redact(activity);
                 WriteLog("> " + activity.Summary);
                 try { OnActivity?.Invoke(_ProcessId, activity); }
                 catch { }
             }
 
-            foreach (string line in decoded.TranscriptLines)
+            foreach (string line in decoded.TranscriptLines.Select(l => DeliveredSecrets.Redact(l)))
             {
                 WriteLog("[stderr] " + line);
                 try { OnOutputReceived?.Invoke(_ProcessId, line); }
                 catch { }
             }
 
-            foreach (string line in decoded.OutputLines)
+            foreach (string line in decoded.OutputLines.Select(l => DeliveredSecrets.Redact(l)))
             {
                 WriteLog(line);
                 try { OnOutputReceived?.Invoke(_ProcessId, line); }

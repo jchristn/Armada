@@ -76,7 +76,7 @@ Each employee:
 | `manager` | The manager's name, in this file or already in the organization. |
 | `shared` | `true` when every manager may give it work. |
 | `retired` | `true` retires the employee. |
-| `duties` | `General`, `Plan`, `Specify`, `Build`, `Test`, `Lint`, `ReviewUsability`, `Judge`, `Record`, `Manage`, `Converse`. |
+| `duties` | `General`, `Plan`, `Specify`, `Build`, `Test`, `Lint`, `ReviewUsability`, `Judge`, `Record`, `Manage`, `Converse`, `Research`, `Triage`, `Release`. |
 | `promptTemplate` | The prompt template it uses. Without one a new employee uses the template of its first duty. |
 | `instructions` | The text of its own prompt template. With no `promptTemplate` the template is `custom.<name>`. The templates that ship with Armada are never changed from a manifest. |
 | `routing` | `defaultCaptain`, `selectionStrategy`, `priorityAvailability`, `priorityExhaustion`, `captainPriorities`, `ladder`, `firstResponseTimeoutMs`, `stageBudgetMinutes`, `overrunAction`, as in [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md). A matcher has `captain`, `login`, `runtime`, `model`, `endpoint` and `minimumTier`. |

@@ -7,6 +7,7 @@ namespace Armada.Core.ApiSurface
     using System.Text.Json;
     using System.Text.Json.Nodes;
     using Armada.Core.Enums;
+    using Armada.Core.Settings;
 
     /// <summary>
     /// Finds the settings an earlier release read and this one does not, in a settings file.
@@ -43,6 +44,19 @@ namespace Armada.Core.ApiSurface
             }
 
             return found.OrderBy(e => e.Name, StringComparer.Ordinal).ToList();
+        }
+
+        /// <summary>
+        /// Whether an entry is a secret that moved into the vault (AG-8.3). Unlike the other removed settings, a value that is
+        /// still in the file is read: the next start moves it.
+        /// </summary>
+        /// <param name="entry">Entry of the removal list.</param>
+        /// <returns>True for such a secret.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the entry is null.</exception>
+        public static bool IsSecret(RetiredSurfaceEntry entry)
+        {
+            ArgumentNullException.ThrowIfNull(entry);
+            return entry.Kind == RetiredSurfaceKindEnum.Setting && SettingsSecretSlot.All.Any(slot => String.Equals(slot.Path, entry.Name, StringComparison.OrdinalIgnoreCase));
         }
 
         private static bool Holds(JsonObject file, string[] path)

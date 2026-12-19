@@ -25,6 +25,7 @@ _WIRE_NAMES = camel_names(
     "Scopes",
     "Delegable",
     "TrialRequired",
+    "AfterUntrusted",
     "State",
     "CreatedUtc",
     "TenantId",
@@ -33,6 +34,7 @@ _WIRE_NAMES = camel_names(
     "DepthLimit",
     "RetuneLimit",
     "RetunePeriodHours",
+    "RatePerHour",
     "GrantedByUserId",
     "GrantedByEmployeeId",
     "SourceItemId",
@@ -56,6 +58,7 @@ class AuthorityItem:
         scopes (list[AuthorityScope]):
         delegable (bool):
         trial_required (bool):
+        after_untrusted (bool):
         state (AuthorityItemStateEnum):
         created_utc (datetime.datetime):
         tenant_id (None | str | Unset):
@@ -64,6 +67,7 @@ class AuthorityItem:
         depth_limit (int | None | Unset):
         retune_limit (int | None | Unset):
         retune_period_hours (int | None | Unset):
+        rate_per_hour (int | None | Unset):
         granted_by_user_id (None | str | Unset):
         granted_by_employee_id (None | str | Unset):
         source_item_id (None | str | Unset):
@@ -82,6 +86,7 @@ class AuthorityItem:
     scopes: list[AuthorityScope]
     delegable: bool
     trial_required: bool
+    after_untrusted: bool
     state: AuthorityItemStateEnum
     created_utc: datetime.datetime
     tenant_id: None | str | Unset = UNSET
@@ -90,6 +95,7 @@ class AuthorityItem:
     depth_limit: int | None | Unset = UNSET
     retune_limit: int | None | Unset = UNSET
     retune_period_hours: int | None | Unset = UNSET
+    rate_per_hour: int | None | Unset = UNSET
     granted_by_user_id: None | str | Unset = UNSET
     granted_by_employee_id: None | str | Unset = UNSET
     source_item_id: None | str | Unset = UNSET
@@ -117,6 +123,8 @@ class AuthorityItem:
         delegable = self.delegable
 
         trial_required = self.trial_required
+
+        after_untrusted = self.after_untrusted
 
         state = self.state.value
 
@@ -157,6 +165,12 @@ class AuthorityItem:
             retune_period_hours = UNSET
         else:
             retune_period_hours = self.retune_period_hours
+
+        rate_per_hour: int | None | Unset
+        if isinstance(self.rate_per_hour, Unset):
+            rate_per_hour = UNSET
+        else:
+            rate_per_hour = self.rate_per_hour
 
         granted_by_user_id: None | str | Unset
         if isinstance(self.granted_by_user_id, Unset):
@@ -236,6 +250,7 @@ class AuthorityItem:
                 "Scopes": scopes,
                 "Delegable": delegable,
                 "TrialRequired": trial_required,
+                "AfterUntrusted": after_untrusted,
                 "State": state,
                 "CreatedUtc": created_utc,
             }
@@ -252,6 +267,8 @@ class AuthorityItem:
             field_dict["RetuneLimit"] = retune_limit
         if retune_period_hours is not UNSET:
             field_dict["RetunePeriodHours"] = retune_period_hours
+        if rate_per_hour is not UNSET:
+            field_dict["RatePerHour"] = rate_per_hour
         if granted_by_user_id is not UNSET:
             field_dict["GrantedByUserId"] = granted_by_user_id
         if granted_by_employee_id is not UNSET:
@@ -296,6 +313,8 @@ class AuthorityItem:
         delegable = d.pop("Delegable")
 
         trial_required = d.pop("TrialRequired")
+
+        after_untrusted = d.pop("AfterUntrusted")
 
         state = AuthorityItemStateEnum(d.pop("State"))
 
@@ -354,6 +373,15 @@ class AuthorityItem:
             return cast(int | None | Unset, data)
 
         retune_period_hours = _parse_retune_period_hours(d.pop("RetunePeriodHours", UNSET))
+
+        def _parse_rate_per_hour(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        rate_per_hour = _parse_rate_per_hour(d.pop("RatePerHour", UNSET))
 
         def _parse_granted_by_user_id(data: object) -> None | str | Unset:
             if data is None:
@@ -484,6 +512,7 @@ class AuthorityItem:
             scopes=scopes,
             delegable=delegable,
             trial_required=trial_required,
+            after_untrusted=after_untrusted,
             state=state,
             created_utc=created_utc,
             tenant_id=tenant_id,
@@ -492,6 +521,7 @@ class AuthorityItem:
             depth_limit=depth_limit,
             retune_limit=retune_limit,
             retune_period_hours=retune_period_hours,
+            rate_per_hour=rate_per_hour,
             granted_by_user_id=granted_by_user_id,
             granted_by_employee_id=granted_by_employee_id,
             source_item_id=source_item_id,

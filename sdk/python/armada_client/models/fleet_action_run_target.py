@@ -31,6 +31,7 @@ _WIRE_NAMES = camel_names(
     "OutputText",
     "ErrorText",
     "VoyageId",
+    "LineageId",
     "StartedUtc",
     "CompletedUtc",
     "DurationMs",
@@ -58,6 +59,7 @@ class FleetActionRunTarget:
         output_text (None | str | Unset):
         error_text (None | str | Unset):
         voyage_id (None | str | Unset):
+        lineage_id (None | str | Unset):
         started_utc (datetime.datetime | None | Unset):
         completed_utc (datetime.datetime | None | Unset):
         duration_ms (int | None | Unset):
@@ -80,6 +82,7 @@ class FleetActionRunTarget:
     output_text: None | str | Unset = UNSET
     error_text: None | str | Unset = UNSET
     voyage_id: None | str | Unset = UNSET
+    lineage_id: None | str | Unset = UNSET
     started_utc: datetime.datetime | None | Unset = UNSET
     completed_utc: datetime.datetime | None | Unset = UNSET
     duration_ms: int | None | Unset = UNSET
@@ -160,6 +163,12 @@ class FleetActionRunTarget:
         else:
             voyage_id = self.voyage_id
 
+        lineage_id: None | str | Unset
+        if isinstance(self.lineage_id, Unset):
+            lineage_id = UNSET
+        else:
+            lineage_id = self.lineage_id
+
         started_utc: None | str | Unset
         if isinstance(self.started_utc, Unset):
             started_utc = UNSET
@@ -215,6 +224,8 @@ class FleetActionRunTarget:
             field_dict["ErrorText"] = error_text
         if voyage_id is not UNSET:
             field_dict["VoyageId"] = voyage_id
+        if lineage_id is not UNSET:
+            field_dict["LineageId"] = lineage_id
         if started_utc is not UNSET:
             field_dict["StartedUtc"] = started_utc
         if completed_utc is not UNSET:
@@ -331,6 +342,15 @@ class FleetActionRunTarget:
 
         voyage_id = _parse_voyage_id(d.pop("VoyageId", UNSET))
 
+        def _parse_lineage_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        lineage_id = _parse_lineage_id(d.pop("LineageId", UNSET))
+
         def _parse_started_utc(data: object) -> datetime.datetime | None | Unset:
             if data is None:
                 return data
@@ -392,6 +412,7 @@ class FleetActionRunTarget:
             output_text=output_text,
             error_text=error_text,
             voyage_id=voyage_id,
+            lineage_id=lineage_id,
             started_utc=started_utc,
             completed_utc=completed_utc,
             duration_ms=duration_ms,

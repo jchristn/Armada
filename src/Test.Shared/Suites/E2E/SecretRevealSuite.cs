@@ -184,7 +184,7 @@ namespace Test.Shared.Suites.E2E
             Secret secret = await CreateAsync(server, client, "moved").ConfigureAwait(false);
             Secret row = (await server.Server!.Database.VaultSecrets.ReadByIdAsync(secret.Id, ct).ConfigureAwait(false))!;
             row.EncryptedValue = "v1.0000000000000000.AAAA";
-            await server.Server.Database.VaultSecrets.UpdateAsync(row, ct).ConfigureAwait(false);
+            await server.Server.Database.VaultSecrets.UpdateAsync(row, new SecretValueChange(), ct).ConfigureAwait(false);
             HttpResponseMessage response = await RevealAsync(client, secret.Id, "why", server.Admin.Session, server.Admin.Elevation).ConfigureAwait(false);
             await CredentialApi.AssertRefusedAsync(ActRefusal.NotRevealable, 409, response, "another key").ConfigureAwait(false);
             AssertEqual(0L, (await RevealsAsync(client, server.Admin.Session).ConfigureAwait(false)).TotalRecords, "nothing recorded");
@@ -275,7 +275,7 @@ namespace Test.Shared.Suites.E2E
             {
                 await mcp.InitializeAsync(ct).ConfigureAwait(false);
                 List<string> tools = (await mcp.ListToolsAsync(ct).ConfigureAwait(false)).Select(t => t.Name).ToList();
-                AssertFalse(tools.Any(t => t.Contains("reveal", StringComparison.OrdinalIgnoreCase) || t.Contains("secret", StringComparison.OrdinalIgnoreCase)), "no tool writes or reveals a secret");
+                AssertFalse(tools.Any(t => t.Contains("reveal", StringComparison.OrdinalIgnoreCase) || (t.Contains("secret", StringComparison.OrdinalIgnoreCase) && !t.Contains("grant", StringComparison.Ordinal))), "no tool writes or reveals a secret");
                 string listed = await mcp.CallToolAsync("enumerate", "{\"entityType\":\"secrets\",\"maxResults\":10}", ct).ConfigureAwait(false);
                 AssertContains(secret.Id, listed, "enumerate lists secrets");
                 AssertFalse(listed.Contains(Value, StringComparison.Ordinal), "without values");

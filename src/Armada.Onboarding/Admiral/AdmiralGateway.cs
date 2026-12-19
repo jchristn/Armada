@@ -236,6 +236,8 @@ namespace Armada.Onboarding.Admiral
                     MaxArtifactStorageBytes = entitlements.MaxArtifactStorageBytes,
                     MaxScratchStorageBytes = entitlements.MaxScratchStorageBytes,
                     MaxToolServers = entitlements.MaxToolServers,
+                    MaxSecrets = entitlements.MaxSecrets,
+                    MaxRegistries = entitlements.MaxRegistries,
                     MaxStandingOrders = entitlements.MaxStandingOrders,
                     MaxWakesPerDay = entitlements.MaxWakesPerDay,
                     MaxTriggers = entitlements.MaxTriggers
@@ -260,6 +262,8 @@ namespace Armada.Onboarding.Admiral
                     MaxArtifactStorageBytes = saved.MaxArtifactStorageBytes,
                     MaxScratchStorageBytes = saved.MaxScratchStorageBytes,
                     MaxToolServers = saved.MaxToolServers,
+                    MaxSecrets = saved.MaxSecrets,
+                    MaxRegistries = saved.MaxRegistries,
                     MaxStandingOrders = saved.MaxStandingOrders,
                     MaxWakesPerDay = saved.MaxWakesPerDay,
                     MaxTriggers = saved.MaxTriggers,

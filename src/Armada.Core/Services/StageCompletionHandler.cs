@@ -863,10 +863,13 @@ namespace Armada.Core.Services
                 ProtectedPathGlobs = vessel.ProtectedPathPatterns ?? new List<string>(),
                 PrivateIdentifiers = vessel.PrivateIdentifierDenylist ?? new List<string>(),
             };
-            if (!policy.HasAnyRule()) return false;
+            List<BoundaryFinding> findings = await new Armada.Core.Services.Releases.VersionDiffGuard(_Database).ScanAsync(mission, token).ConfigureAwait(false);
+            if (policy.HasAnyRule())
+            {
+                DiffChangeSummary changes = await ResolveDiffChangeSummaryAsync(mission, vessel, dock, token).ConfigureAwait(false);
+                findings.AddRange(DockBoundaryScanner.Scan(mission.DiffSnapshot, changes.ChangedPaths, policy));
+            }
 
-            DiffChangeSummary changes = await ResolveDiffChangeSummaryAsync(mission, vessel, dock, token).ConfigureAwait(false);
-            List<BoundaryFinding> findings = DockBoundaryScanner.Scan(mission.DiffSnapshot, changes.ChangedPaths, policy);
             if (findings.Count == 0) return false;
 
             if (dock != null)

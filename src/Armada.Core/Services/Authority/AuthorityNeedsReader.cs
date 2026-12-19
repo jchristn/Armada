@@ -10,6 +10,7 @@ namespace Armada.Core.Services.Authority
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Publishing;
     using Armada.Core.Settings;
 
     /// <summary>
@@ -97,6 +98,13 @@ namespace Armada.Core.Services.Authority
 
                 // A public repository is covered only by an item that names its visibility (AG-6.16).
                 if (String.Equals(args.Visibility, RepositoryVisibilityEnum.Public.ToString(), StringComparison.OrdinalIgnoreCase)) demand.Named.Add(AuthorityScopeKindEnum.Visibility);
+                return needs;
+            }
+
+            if (requirement.Authority.Value == AuthorityKindEnum.PostOutward)
+            {
+                // What cannot be read names no channel, and then only an item for every channel could cover it: nothing does.
+                if (!await AddChannelAsync(demand, act.Json, tenantId, token).ConfigureAwait(false)) needs.Demands.Clear();
                 return needs;
             }
 
@@ -290,6 +298,27 @@ namespace Armada.Core.Services.Authority
             if (chain.Any(e => String.Equals(e.Id, selfId, StringComparison.Ordinal))) return AuthorityTargetEnum.Below;
             List<Employee> above = await _Database.Employees.EnumerateChainAsync(tenantId, selfId, token).ConfigureAwait(false);
             return above.Any(e => String.Equals(e.Id, target.Id, StringComparison.Ordinal)) ? AuthorityTargetEnum.OwnDefinition : AuthorityTargetEnum.Outside;
+        }
+
+        // The channel a post goes to, read from the vessel's repository exactly as the post service reads it.
+        private async Task<bool> AddChannelAsync(AuthorityDemand demand, string? json, string tenantId, CancellationToken token)
+        {
+            OutwardPostRequest? request;
+            try
+            {
+                request = String.IsNullOrWhiteSpace(json) ? null : JsonSerializer.Deserialize<OutwardPostRequest>(json, _Json);
+            }
+            catch (JsonException)
+            {
+                return false;
+            }
+
+            if (request?.Kind == null || String.IsNullOrEmpty(request.VesselId)) return false;
+            Vessel? vessel = await _Database.Vessels.ReadAsync(tenantId, request.VesselId, token).ConfigureAwait(false);
+            string? channel = vessel == null ? null : OutwardChannels.Of(vessel, request.Kind.Value);
+            if (channel == null) return false;
+            demand.With(AuthorityScopeKindEnum.Channel, channel).With(AuthorityScopeKindEnum.Channel, OutwardChannels.RepositoryOf(channel));
+            return true;
         }
 
         private async Task<bool> MergesPullRequestsAsync(string? missionId, string tenantId, CancellationToken token)

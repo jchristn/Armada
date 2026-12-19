@@ -5169,33 +5169,43 @@ the commit, writes the notes and opens update work in every repository of the fl
 built the encrypted store. Iteration 8 adds grants, delivery to a process, redaction, registries and the release
 pipeline.
 
-- [ ] **AG-8.1** The vault, completed. A secret can live in the Admiral's database, as Phase 4 built, or only on a
+- [x] **AG-8.1** The vault, completed. A secret can live in the Admiral's database, as Phase 4 built, or only on a
   Harbor's host, encrypted with a key in that host's OS keychain, where the Admiral keeps its name, kind, host and
   expiry and never receives the value. Such a secret is revealed on its own host, by the Harbor app to the person at
   that machine, and never through the Admiral (AG-4.2). Kinds: registry key, token, password, file, key pair.
   Replacing a value keeps the history of when and by whom, never the old value. The master key can be rotated. A
   database backup holds ciphertext and not the master key, and the docs say what that means for a restore. AG-8.22
-  says where a hosted tenant's secrets live. Evidence:
-- [ ] **AG-8.2** Secret providers. One interface resolves a reference on the host that will use it. Stored reads
-  the vault. Host names an environment variable or a file that already exists on the host, which makes today's
-  ambient arrangement explicit and listable. External asks AWS Secrets Manager, Azure Key Vault, HashiCorp Vault or
+  says where a hosted tenant's secrets live. Evidence: `Services.Vault`, `E2E.VaultPlacement`. Merged 2026-12-18. On
+  the join with Phases 5 and 6: SQLite 581 of 587 targeted cases, the six failures fixed and rerun; PostgreSQL 119
+  of 119; upgrade from 1.7.0 10 of 10 on both databases; registries are local, with no real key.
+- [x] **AG-8.2** Secret providers. One interface resolves a reference on the host that will use it. Stored reads the
+  vault. Host names an environment variable or a file that already exists on the host, which makes today's ambient
+  arrangement explicit and listable. External asks AWS Secrets Manager, Azure Key Vault, HashiCorp Vault or
   1Password, the providers `WorkflowInputReferenceProviderEnum` already names, with that host's own sign-in. Leased
-  runs a command or a token exchange that mints a credential for one run, valid for at most an hour and revoked
-  at the end where the issuer allows. Evidence:
-- [ ] **AG-8.3** Secrets Armada already stores, as Joel answered AG-0.14 (D9). The upgrade encrypts
+  runs a command or a token exchange that mints a credential for one run, valid for at most an hour and revoked at
+  the end where the issuer allows. Evidence: `Services.SecretProviders`; no real secret manager or keychain was
+  used. Merged 2026-12-18. On the join with Phases 5 and 6: SQLite 581 of 587 targeted cases, the six failures fixed
+  and rerun; PostgreSQL 119 of 119; upgrade from 1.7.0 10 of 10 on both databases; registries are local, with no
+  real key.
+- [x] **AG-8.3** Secrets Armada already stores, as Joel answered AG-0.14 (D9). The upgrade encrypts
   `ModelEndpoint.ApiKey` and `Vessel.GitHubTokenOverride` with the vault key and moves `gitHubToken`, the black box
   storage keys, `push.expoAccessToken` and the `remoteControl` secrets out of `settings.json` into the vault,
-  leaving references. Reads keep masking them. The database password and the master key stay outside, and
-  `armada doctor` checks who can read them. The session token key went with the tokens it encrypted (AG-2.1,
-  AG-2.6). Bearer tokens have been found by hash, with an encrypted copy, since AG-2.6, and an admin can reveal any
-  of the moved secrets (AG-4.2). Evidence:
-- [ ] **AG-8.4** Secret grants. `secret_grants` (`sgr_`): one secret, one grantee (an employee, a tool server
+  leaving references. Reads keep masking them. The database password and the master key stay outside, and `armada
+  doctor` checks who can read them. The session token key went with the tokens it encrypted (AG-2.1, AG-2.6). Bearer
+  tokens have been found by hash, with an encrypted copy, since AG-2.6, and an admin can reveal any of the moved
+  secrets (AG-4.2). Evidence: `Services.SettingsSecrets`, `Database.VaultUpgrade`: the upgrade moves a planted
+  vessel token. Merged 2026-12-18. On the join with Phases 5 and 6: SQLite 581 of 587 targeted cases, the six
+  failures fixed and rerun; PostgreSQL 119 of 119; upgrade from 1.7.0 10 of 10 on both databases; registries are
+  local, with no real key.
+- [x] **AG-8.4** Secret grants. `secret_grants` (`sgr_`): one secret, one grantee (an employee, a tool server
   granted to an employee, or a vessel's workflow profile for the checks people start themselves), a scope (vessels,
   registries, duties), a delivery mode (an environment variable name, a file, or brokered), an expiry, whether it
   may be passed down, and the person who granted it. Only a person creates a grant. A manager may pass a delegable
   grant to an employee inside its subtree with the same or a narrower scope. A grant to a remote employee is
   refused. `preview_secret_grant` lists the runs that would receive the value, and every listing states the
-  containment level in a sentence. Evidence:
+  containment level in a sentence. Evidence: `Services.SecretGrants`. Merged 2026-12-18. On the join with Phases 5
+  and 6: SQLite 581 of 587 targeted cases, the six failures fixed and rerun; PostgreSQL 119 of 119; upgrade from
+  1.7.0 10 of 10 on both databases; registries are local, with no real key.
 - [ ] **AG-8.5** Delivery at launch. `SecretDeliveryPlanner` is the one place that decides what a process is handed,
   as `RuntimeLoginEnvironmentPlanner` is for logins. For a mission whose employee, duty, vessel and registry match a
   grant, it sets the variable or writes the file (owner-only, in a directory private to the run and outside the
@@ -5206,14 +5216,16 @@ pipeline.
   value is never written into a prompt, an instruction file, a handoff, a memory or a message. A Harbor-held secret
   is resolved on its Harbor. A stored secret is sent to a Harbor only when the grant names that Harbor.
   `secret_uses` records each delivery: the grant, the run, the host and the time. Evidence:
-- [ ] **AG-8.6** Workflow input references that resolve. `WorkflowProfile.RequiredSecrets` and `RequiredInputs`
-  stop being presence checks, and the stored list is named for what it holds (inputs, of which file and
-  directory paths remain plain inputs). `CheckRunService` receives the resolved values for the references a
-  check declares, when the profile or the employee running the stage holds a grant, and `VesselReadinessService`
-  asks the provider whether each reference exists on the host that would run it. A run started with a command
-  override receives no secret, and a retry reruns its profile's command instead of passing the command back as
-  an override. A check that declares nothing still inherits the host's environment, because a process started by
-  an account can read what that account can read, and the readiness page says so. Evidence:
+- [x] **AG-8.6** Workflow input references that resolve. `WorkflowProfile.RequiredSecrets` and `RequiredInputs` stop
+  being presence checks, and the stored list is named for what it holds (inputs, of which file and directory paths
+  remain plain inputs). `CheckRunService` receives the resolved values for the references a check declares, when the
+  profile or the employee running the stage holds a grant, and `VesselReadinessService` asks the provider whether
+  each reference exists on the host that would run it. A run started with a command override receives no secret, and
+  a retry reruns its profile's command instead of passing the command back as an override. A check that declares
+  nothing still inherits the host's environment, because a process started by an account can read what that account
+  can read, and the readiness page says so. Evidence: `Services.WorkflowProfileCheckRunService`. Merged 2026-12-18.
+  On the join with Phases 5 and 6: SQLite 581 of 587 targeted cases, the six failures fixed and rerun; PostgreSQL
+  119 of 119; upgrade from 1.7.0 10 of 10 on both databases; registries are local, with no real key.
 - [ ] **AG-8.7** Redaction by value. Every value delivered to a run is registered for that run, together with each
   line of a value that has several and with its base64, URL-encoded and JSON-escaped forms. The redactor removes
   them by exact match from captain output, logs, events, WebSocket broadcasts, check-run output (which closes O-13),
@@ -5221,13 +5233,16 @@ pipeline.
   Harbor uploads, and it keeps an overlap between chunks of output so a value split across two is still caught. The
   pattern rules in `SecretRedactor` stay as a second layer. A value shorter than eight characters cannot be matched
   safely and is refused as a secret. R8 reports this item's test. Evidence:
-- [ ] **AG-8.8** Containment, the third level. AG-2.10 built the first two. The Separate host level puts the
+- [x] **AG-8.8** Containment, the third level. AG-2.10 built the first two. The Separate host level puts the
   employees that hold secrets or wide authority on a Harbor of their own: another machine, a VM, a container or a
   further OS account. A Harbor can be marked as a publishing host, and placement sends a mission that will receive a
   secret only to the Harbor that holds it. The grant form, the Vault page and `armada doctor` state the level in the
   words of [Containment](#containment), and warn when a granted secret sits where other `Bypass` captains run.
-  `docs/CONTAINMENT.md` gains the recipe for a publishing Harbor. Evidence:
-- [ ] **AG-8.9** Registries and key expiry. `registries` (`reg_`): kind (NuGet, npm, PyPI, an OCI registry such as
+  `docs/CONTAINMENT.md` gains the recipe for a publishing Harbor. Evidence: `Services.SecretDeliveryPlanner`; no
+  second computer was used. Merged 2026-12-18. On the join with Phases 5 and 6: SQLite 581 of 587 targeted cases,
+  the six failures fixed and rerun; PostgreSQL 119 of 119; upgrade from 1.7.0 10 of 10 on both databases; registries
+  are local, with no real key.
+- [x] **AG-8.9** Registries and key expiry. `registries` (`reg_`): kind (NuGet, npm, PyPI, an OCI registry such as
   Docker Hub, GitHub Releases, the VS Code Marketplace and Open VSX), URL, the secret it uses, and the packages each
   vessel publishes there. Each kind has a probe that answers "is this version published" and carries its rules as
   code (`RegistryKindRules`): whether a deleted version can ever be published again (never on NuGet, npm or PyPI,
@@ -5241,7 +5256,9 @@ pipeline.
   form with the secret selected, on the dashboard or in the Harbor app. A phone shows the item and says where to
   finish, because a phone never takes a secret. Replacing the value keeps every grant. One key scoped to all of an
   owner's packages keeps it to one act a month, and each rotation is counted as human attention. An authentication
-  failure during a publish marks the key as suspect. Evidence:
+  failure during a publish marks the key as suspect. Evidence: `Services.RegistryKindRules`. Merged 2026-12-18. On
+  the join with Phases 5 and 6: SQLite 581 of 587 targeted cases, the six failures fixed and rerun; PostgreSQL 119
+  of 119; upgrade from 1.7.0 10 of 10 on both databases; registries are local, with no real key.
 - [ ] **AG-8.10** The Release duty and pipeline. `DutyCatalog` gains Release with the contract
   `armada_submit_release` (version, artifacts with hashes, registries and URLs, tag, notes, verification evidence).
   The built-in `Release` pipeline: Prepare (what changed since the last tag, a proposed version with reasons, the
@@ -5250,7 +5267,7 @@ pipeline.
   Verify (an independent Judge: the artifact, the version locations, the changelog, nothing secret in the package),
   Publish, Confirm, Tag and notes, Propagate. It writes the `Release` and `Deployment` records that `ReleaseService`
   keeps today and runs runbook steps as check runs. Evidence:
-- [ ] **AG-8.11** Release approval, per the answer to AG-0.12. Approving the version is the one human step before a
+- [x] **AG-8.11** Release approval, per the answer to AG-0.12. Approving the version is the one human step before a
   publish that cannot be undone, so the card says all of it. A `release_approval` item shows the proposed number,
   the patch, minor and major alternatives with the reason each would apply, the changes since the last release
   grouped as breaking, features and fixes, the commit, the packages and the registries they go to (the
@@ -5261,7 +5278,9 @@ pipeline.
   stale and is asked again. A stage check compares every version location in the diff with the approved number.
   Outside a release, a mission whose diff changes a version location raises a blocking finding unless its objective
   carries an approved version, so the rule in `VERSIONING.md` is checked by code as well as written down. Version
-  locations are configured per vessel, with a detector that suggests them. Evidence:
+  locations are configured per vessel, with a detector that suggests them. Evidence: `E2E.ReleasePipeline`. Merged
+  2026-12-18. On the join with Phases 5 and 6: SQLite 581 of 587 targeted cases, the six failures fixed and rerun;
+  PostgreSQL 119 of 119; upgrade from 1.7.0 10 of 10 on both databases; registries are local, with no real key.
 - [ ] **AG-8.12** Two keys, and a narrow Publish stage. The employee that publishes did not verify, and the one that
   verified did not build. The Publish stage is the only one handed the key, and it is given little else: the
   verified artifacts, copied by hash into an empty workspace with no source tree and no build script a builder could
@@ -5273,7 +5292,7 @@ pipeline.
   what else the key could touch. Brokered delivery enforces the same conditions inside the `publish_package` tool,
   for those who want the agent never to see the key, and it is the only mode in which Armada itself ties the bytes,
   the version and a single push together. Evidence:
-- [ ] **AG-8.13** Publish once. Before any push the Release employee claims a publish intent: a row in
+- [x] **AG-8.13** Publish once. Before any push the Release employee claims a publish intent: a row in
   `publish_intents` (`pin_`), unique for the registry, the package and the version, so two lineages cannot both push
   and a retry knows what already happened. Its states are Intent, Pushed, Confirmed, Abandoned, Burned (the version
   was deleted at a registry that never lets it be published again) and Partial (part of a publish with several parts
@@ -5284,92 +5303,129 @@ pipeline.
   built is recorded as `already_published` and the pipeline moves on to Confirm, and an existing version with
   another digest stops the release and asks a person. `RecoveryDecisionTable` gains rows for the Release duty: a
   Publish stage that stopped without a result is never relaunched blind. It reads the intent, probes, then resumes
-  from Confirm or publishes. Tag pushes follow the same rule. Evidence:
-- [ ] **AG-8.14** Dry run. `preview_release` and `armada release start --dry-run` show the proposal, the changes,
+  from Confirm or publishes. Tag pushes follow the same rule. Evidence: `Services.PublishIntents`, five crash points
+  in `E2E.ReleasePipeline`. Merged 2026-12-18. On the join with Phases 5 and 6: SQLite 581 of 587 targeted cases,
+  the six failures fixed and rerun; PostgreSQL 119 of 119; upgrade from 1.7.0 10 of 10 on both databases; registries
+  are local, with no real key.
+- [x] **AG-8.14** Dry run. `preview_release` and `armada release start --dry-run` show the proposal, the changes,
   the commands that would run, the packages and registries, the secrets that would be delivered by name, the
   containment level and the dependents that would be updated. A dry-run pipeline runs through Verify and packaging
   and stops before the push, using the registry tool's own dry run where it has one. Evidence:
-- [ ] **AG-8.15** Confirmation and withdrawal. Confirm polls the registry with backoff until the version is listed
+  `Client.ContractPublishing`. Merged 2026-12-18. On the join with Phases 5 and 6: SQLite 581 of 587 targeted cases,
+  the six failures fixed and rerun; PostgreSQL 119 of 119; upgrade from 1.7.0 10 of 10 on both databases; registries
+  are local, with no real key.
+- [x] **AG-8.15** Confirmation and withdrawal. Confirm polls the registry with backoff until the version is listed
   (indexing can take minutes), compares the version and the digest the registry reports with what was approved and
   built, installs the package into a scratch workspace and runs the vessel's smoke command. Withdrawal uses the
   registry's own act (unlist, deprecate, yank, delete a tag), is proposed by the Release employee with its reason,
-  and is always approved by a person. `Publish` authority never covers it. Evidence:
-- [ ] **AG-8.16** Dependent updates. `fleet_dependencies` is computed from the manifests in each vessel (project
+  and is always approved by a person. `Publish` authority never covers it. Evidence: `E2E.ReleasePipeline`, with a
+  lost answer and a withdrawal. Merged 2026-12-18. On the join with Phases 5 and 6: SQLite 581 of 587 targeted
+  cases, the six failures fixed and rerun; PostgreSQL 119 of 119; upgrade from 1.7.0 10 of 10 on both databases;
+  registries are local, with no real key.
+- [x] **AG-8.16** Dependent updates. `fleet_dependencies` is computed from the manifests in each vessel (project
   files, `package.json`, Python requirements, Dockerfile base images) and maps each published package to the vessels
   that use it. A release opens one propagation (`propagations`, `pgn_`): the dependents in topological order, in
   batches under the fan-out width through fleet actions, each update a lineage whose cause is the release, so the
   whole propagation is counted on one root. A cycle between repositories is reported on the propagation and its
   members are left for a person. A dependent's own release needs its own release approval, so a propagation cannot
   run through the fleet unattended. The record is called a propagation because cascade already names the black box's
-  graph of which failure took a voyage's other missions down. Evidence:
-- [ ] **AG-8.17** Toolchain probes. The Mux-only tool probe becomes a general one: each host reports the versions
-  of the tools publishing relies on (`dotnet`, `node` and `npm`, `docker` with buildx, `git`, `gh`, `python` and
-  `twine`), placement requires the ones a vessel's release commands name, and `armada doctor` lists what is
-  missing. Evidence:
-- [ ] **AG-8.18** Outward posts. Under `PostOutward` an employee comments on issues and pull requests, publishes
+  graph of which failure took a voyage's other missions down. Evidence: `Services.Propagations`. Merged 2026-12-18.
+  On the join with Phases 5 and 6: SQLite 581 of 587 targeted cases, the six failures fixed and rerun; PostgreSQL
+  119 of 119; upgrade from 1.7.0 10 of 10 on both databases; registries are local, with no real key.
+- [x] **AG-8.17** Toolchain probes. The Mux-only tool probe becomes a general one: each host reports the versions of
+  the tools publishing relies on (`dotnet`, `node` and `npm`, `docker` with buildx, `git`, `gh`, `python` and
+  `twine`), placement requires the ones a vessel's release commands name, and `armada doctor` lists what is missing.
+  Evidence: `v2-fleet8`. Merged 2026-12-18. On the join with Phases 5 and 6: SQLite 581 of 587 targeted cases, the
+  six failures fixed and rerun; PostgreSQL 119 of 119; upgrade from 1.7.0 10 of 10 on both databases; registries are
+  local, with no real key.
+- [x] **AG-8.18** Outward posts. Under `PostOutward` an employee comments on issues and pull requests, publishes
   release notes and replies in discussions, on the channels its authority names. A run that has read untrusted
   content needs approval for an outward post unless the authority item allows it. Every post passes the redactor, is
   recorded (where, a hash, the link) and counts against a rate per channel. Posts carry a footer saying an agent
   wrote them, on unless a person turns it off. A support desk reads little else, so a person can give its
   `PostOutward` item that allowance for named channels with a rate, and the form says what it permits. Evidence:
-- [ ] **AG-8.19** Release branches and tags. Landing enforcement arrived with AG-2.18. A release adds two checks.
+  `Services.OutwardPosts`, and `E2E.SecretsCanary` on a started server. Merged 2026-12-18. On the join with Phases 5
+  and 6: SQLite 581 of 587 targeted cases, the six failures fixed and rerun; PostgreSQL 119 of 119; upgrade from
+  1.7.0 10 of 10 on both databases; registries are local, with no real key.
+- [x] **AG-8.19** Release branches and tags. Landing enforcement arrived with AG-2.18. A release adds two checks.
   `RequireMergeQueueForReleaseBranches` is enforced for the Tag stage as it is for a landing. Before a vessel is
   marked ready to publish, Armada reads the remote's protection through the GitHub API and reports a release branch
   or a tag pattern that anyone with push access could move. The docs state what remains: a `Bypass` captain can push
-  with the host's git credentials, and the remote's own protection is the stop for that. Evidence:
-- [ ] **AG-8.20** CI as an option. A vessel says whether releases are published by the agent or by a workflow. With
+  with the host's git credentials, and the remote's own protection is the stop for that. Evidence: `v2-fleet8`.
+  Merged 2026-12-18. On the join with Phases 5 and 6: SQLite 581 of 587 targeted cases, the six failures fixed and
+  rerun; PostgreSQL 119 of 119; upgrade from 1.7.0 10 of 10 on both databases; registries are local, with no real
+  key.
+- [x] **AG-8.20** CI as an option. A vessel says whether releases are published by the agent or by a workflow. With
   a workflow, the Release employee starts it or pushes the tag that starts it, follows it through GitHub events
   (AG-5.7), and records, confirms and propagates as it does for its own push. Where the workflow publishes on a tag,
   pushing the tag is the publish: the push needs `Publish` authority, and the route is offered only when the remote
   protects the tag pattern (AG-8.19). Where a registry supports trusted publishing from a workflow, as NuGet does,
   that route stores no key at all, and `docs/PUBLISHING.md` sets it beside the rotation flow so a person can choose.
-  Evidence:
-- [ ] **AG-8.21** Audit. Each release has an exportable record: who approved the version, which employees built,
-  verified and published, under which grant, on which host, with which hashes, to which URLs, and every outward
-  post made for it. Evidence:
+  Evidence: `Services.ReleaseWorkflows`, `E2E.Triggers`: the delivery claims success, GitHub says failure, and the
+  release fails. Merged 2026-12-18. On the join with Phases 5 and 6: SQLite 581 of 587 targeted cases, the six
+  failures fixed and rerun; PostgreSQL 119 of 119; upgrade from 1.7.0 10 of 10 on both databases; registries are
+  local, with no real key.
+- [x] **AG-8.21** Audit. Each release has an exportable record: who approved the version, which employees built,
+  verified and published, under which grant, on which host, with which hashes, to which URLs, and every outward post
+  made for it. Evidence: `v2-fleet8`. Merged 2026-12-18. On the join with Phases 5 and 6: SQLite 581 of 587 targeted
+  cases, the six failures fixed and rerun; PostgreSQL 119 of 119; upgrade from 1.7.0 10 of 10 on both databases;
+  registries are local, with no real key.
 - [ ] **AG-8.22** Hosted mode. A secret a run is handed lives only on the tenant's Harbor, and the Admiral keeps a
   reference. A secret the Admiral itself uses (an A2A signing key, a webhook secret, a notification endpoint's
   credential) stays in the Admiral's vault and is never delivered to a process. Every Publish stage and every
   registry probe that needs a credential runs on the tenant's Harbor. Entitlements gain `MaxSecrets` and
   `MaxRegistries`, null meaning unlimited, and releases appear in the tenant's usage. Buildable now (AG-0.20).
   Evidence:
-- [ ] **AG-8.23** Removals in this iteration. Presence-only secret references and the legacy `env:`, `file:` and
+- [x] **AG-8.23** Removals in this iteration. Presence-only secret references and the legacy `env:`, `file:` and
   `dir:` strings go (AG-8.6). Plain-text storage of the secrets in AG-8.3 goes, and with it their keys in
   `settings.json`. What these removals drop from the database joins the removal list of the upgrade (AG-1.6).
-  Evidence:
+  Evidence: `Database.SchemaRemoval`. Merged 2026-12-18. On the join with Phases 5 and 6: SQLite 581 of 587 targeted
+  cases, the six failures fixed and rerun; PostgreSQL 119 of 119; upgrade from 1.7.0 10 of 10 on both databases;
+  registries are local, with no real key.
 
 ### Iteration 8 surfaces
 
-- [ ] **AG-8.24** REST and WebSocket. `/api/v1/secrets` extended (host, kind, expiry, replace);
+- [x] **AG-8.24** REST and WebSocket. `/api/v1/secrets` extended (host, kind, expiry, replace);
   `/api/v1/secret-grants` with `/preview`; `/api/v1/secret-uses`; `/api/v1/registries` with probe;
   `/api/v1/releases/preview`, `/releases/{id}/withdraw` and `/releases/{id}/audit`; `/api/v1/release-approvals`;
   `/api/v1/publish-intents` (read, and abandon for one that has pushed nothing); `/api/v1/propagations`;
   `/api/v1/fleets/{id}/dependencies`; `/api/v1/outward-posts`; `/api/v1/toolchains`. Events `release.approval`,
   `secret.expiring` and release progress. The secret write routes are marked person-only, and the reveal route keeps
-  the rule of AG-4.2. Evidence:
+  the rule of AG-4.2. Evidence: `E2E.OpenApi`, `E2E.ApiContract`. Merged 2026-12-18. On the join with Phases 5 and
+  6: SQLite 581 of 587 targeted cases, the six failures fixed and rerun; PostgreSQL 119 of 119; upgrade from 1.7.0
+  10 of 10 on both databases; registries are local, with no real key.
 - [ ] **AG-8.25** WebSocket commands. A command for every route of AG-8.24, by the rule of AG-1.21: the extended
   secret commands, grants with their preview, secret uses, registries with probe, release preview, withdrawal and
   audit, release approvals, publish intents, propagations, fleet dependencies, outward posts and toolchains.
   Approving a version stays a person's act, so its command answers a session and refuses every token.
   `E2E.WebSocketParity` covers the iteration, and `docs/WEBSOCKET_API.md` gains its commands beside the events of
   AG-8.24. Evidence:
-- [ ] **AG-8.26** MCP. For a Release employee: `preview_release`, `propose_version`, `check_published`,
+- [x] **AG-8.26** MCP. For a Release employee: `preview_release`, `propose_version`, `check_published`,
   `claim_publish_intent`, `publish_package`, `armada_submit_release`, `post_outward`, `open_dependent_updates`,
   `propose_withdrawal`. For a manager passing a delegable grant down: `grant_secret`, `preview_secret_grant` and
   `revoke_secret_grant`. For a person's harness: `add_registry`, `update_registry`, `remove_registry` and
   `probe_registry`. Writing a secret, creating a first grant and approving a release are a person's acts and have no
   tool. The `enumerate` types `secret_grants`, `secret_uses`, `registries`, `publish_intents`, `propagations` and
   `outward_posts`. No tool returns a secret value, and each tool's description says so. Evidence:
-- [ ] **AG-8.27** SDKs, Postman, surface file. `SecretsClient` extended, `SecretGrantsClient`, `RegistriesClient`,
+  `E2E.McpTenantIsolation`. Merged 2026-12-18. On the join with Phases 5 and 6: SQLite 581 of 587 targeted cases,
+  the six failures fixed and rerun; PostgreSQL 119 of 119; upgrade from 1.7.0 10 of 10 on both databases; registries
+  are local, with no real key.
+- [x] **AG-8.27** SDKs, Postman, surface file. `SecretsClient` extended, `SecretGrantsClient`, `RegistriesClient`,
   `ReleasesClient` extended (preview, publish intents, propagations, outward posts, withdrawal and audit),
   `ReleaseApprovalsClient`, dependencies on `FleetsClient` and toolchains on `HarborsClient`. Postman folders Vault,
   Registries and Releases. No example in any folder contains a real-looking key. Surface file regenerated. The
   TypeScript package gains the same clients, and the Python package is regenerated with tests for them. Evidence:
-- [ ] **AG-8.28** CLI. `armada secret add|replace|list|remove|grant|revoke|uses|reveal|reveals` (the value read from
-  standard input or a prompt, never an argument), `armada registry add|update|remove|list|probe`,
-  `armada release list|start [--dry-run]|status|approve|withdraw|audit`, `armada deps show`,
-  `armada toolchain list`. `armada doctor` reports a secret inside its expiry window, a granted secret on a host
-  other `Bypass` captains share, and a tool a vessel's release commands name and its host lacks. Evidence:
+  `Client.ContractPublishing`, `Client.ContractVault`; TypeScript 364 of 364. Merged 2026-12-18. On the join with
+  Phases 5 and 6: SQLite 581 of 587 targeted cases, the six failures fixed and rerun; PostgreSQL 119 of 119; upgrade
+  from 1.7.0 10 of 10 on both databases; registries are local, with no real key.
+- [x] **AG-8.28** CLI. `armada secret add|replace|list|remove|grant|revoke|uses|reveal|reveals` (the value read from
+  standard input or a prompt, never an argument), `armada registry add|update|remove|list|probe`, `armada release
+  list|start [--dry-run]|status|approve|withdraw|audit`, `armada deps show`, `armada toolchain list`. `armada
+  doctor` reports a secret inside its expiry window, a granted secret on a host other `Bypass` captains share, and a
+  tool a vessel's release commands name and its host lacks. Evidence: `E2E.OpenApi` and the Helm suites of the
+  branches. Merged 2026-12-18. On the join with Phases 5 and 6: SQLite 581 of 587 targeted cases, the six failures
+  fixed and rerun; PostgreSQL 119 of 119; upgrade from 1.7.0 10 of 10 on both databases; registries are local, with
+  no real key.
 - [ ] **AG-8.29** TUI. A Vault screen (names, hosts, expiry, grants, last use), a Releases screen that shows the
   pipeline's stages as they pass, and the release approval in Needs You. Parity. Evidence:
 - [ ] **AG-8.30** Dashboard. Settings > Vault: secrets by name, kind, host, expiry, last use and last reveal; a form
@@ -5395,14 +5451,19 @@ pipeline.
   only to the Harbor a grant names, under the 2.0 protocol version. The Admiral refuses the secret write routes and
   both reveal routes on relayed traffic (AG-1.32), so a value never crosses the relay. The onboarding portal tells
   hosted tenants that their secrets stay on their Harbor. Evidence:
-- [ ] **AG-8.34** Telemetry. `armada.vault.*` and `armada.publish.*`; spans for delivery, publish and confirm that
+- [x] **AG-8.34** Telemetry. `armada.vault.*` and `armada.publish.*`; spans for delivery, publish and confirm that
   carry names and never values; the Publishing Grafana dashboard; the key expiry alert rule. Releases, deliveries
-  and outward posts write the attribution columns. Evidence:
-- [ ] **AG-8.35** Docs. `docs/VAULT.md` (secrets, providers, grants, delivery, redaction, backups),
+  and outward posts write the attribution columns. Evidence: `v2-vault8`, `v2-release8`. Merged 2026-12-18. On the
+  join with Phases 5 and 6: SQLite 581 of 587 targeted cases, the six failures fixed and rerun; PostgreSQL 119 of
+  119; upgrade from 1.7.0 10 of 10 on both databases; registries are local, with no real key.
+- [x] **AG-8.35** Docs. `docs/VAULT.md` (secrets, providers, grants, delivery, redaction, backups),
   `docs/PUBLISHING.md` (the pipeline from start to finish, with a NuGet example and a container image example),
   `docs/REGISTRIES.md`, `docs/CONTAINMENT.md`; `docs/RELEASING.md`, `docs/DELIVERY_OPERATIONS.md`,
   `docs/HARBOR_PROTOCOL.md` and `docs/RUNTIME_LOGINS.md` updated; security review entries for the vault and for
   delivery; settings in `docs/OPERATIONS.md`; changelog under Added, Changed, Removed and Security. Evidence:
+  `Docs.`. Merged 2026-12-18. On the join with Phases 5 and 6: SQLite 581 of 587 targeted cases, the six failures
+  fixed and rerun; PostgreSQL 119 of 119; upgrade from 1.7.0 10 of 10 on both databases; registries are local, with
+  no real key.
 - [ ] **AG-8.36** Tests. `Services.Vault` (key sources, rotation, no list or read returns a value),
   `Services.SecretGrants`, `Services.SecretDeliveryPlanner` (a table of who is handed what),
   `Services.RedactionByValue` (every stream, every encoding), `E2E.SecretsCanary`, `Services.ReleasePreconditions`,
@@ -6306,3 +6367,4 @@ Build, test and measurement results go here, newest last, with the item they bel
 | 2026-12-18 | AG-4.37 | The scripted part of the exit, with a scripted captain | Interop checklist 34 of 34, CLI interop 13 steps, Postman 54 requests with none failed. Open: real captains with a remote review stage, an approval on a phone, a person timing R16, a published HTTPS address |
 | 2026-12-18 | AG-5, AG-6 | Server side and clients joined and merged | Open: AG-5.13 (tokens saved not measured), AG-5.27, AG-6.10, AG-6.17 and AG-6.28 (no tool servers on a Harbor yet), AG-6.12 (capacity with three executives not measured), the passes and the exits |
 | 2026-12-18 | AG-11 | Joel, 2026-12-18: targeted tests only | After a merge the suites of conflicting and changed areas run; no full run is repeated |
+| 2026-12-18 | AG-8 | The server side of Phase 8 joined and merged | Open: AG-8.5 (Codex, Cursor, Pi and Mux get no tool-server secrets), AG-8.7 (a value only a Harbor holds is not removed by value from posts or MCP), AG-8.10 (no built-in Release pipeline or employee), AG-8.12 (a publish mission still receives other environment grants, a CLI's own allow rules can bypass the prompt), AG-8.22 (releases of hosted tenants are refused), AG-8.25 (grant events are not sent), AG-8.29 to 8.33 and 8.36 to 8.39 |

@@ -3,6 +3,7 @@ namespace Armada.Runtimes
     using System.Diagnostics;
     using System.Text;
     using Armada.Core.Models;
+    using Armada.Core.Services.Secrets;
     using Armada.Core.Services;
     using Armada.Runtimes.Interfaces;
     using Armada.Runtimes.Logins;
@@ -11,7 +12,7 @@ namespace Armada.Runtimes
     /// <summary>
     /// Base implementation for agent runtimes with common process management.
     /// </summary>
-    public abstract class BaseAgentRuntime : IAgentRuntime, IRawStdoutSource, IRuntimeLoginAware
+    public abstract class BaseAgentRuntime : IAgentRuntime, IRawStdoutSource, IRuntimeLoginAware, ISecretReceiver
     {
         #region Public-Members
 
@@ -148,6 +149,9 @@ namespace Armada.Runtimes
         /// use <see cref="McpHost"/> and the port passed to <see cref="StartAsync"/>.
         /// </summary>
         public string? McpUrl { get; set; } = null;
+
+        /// <inheritdoc />
+        public SecretRunMaterial? SecretMaterial { get; set; } = null;
 
         /// <summary>
         /// Tool servers of this run (AG-6.10), written into its MCP configuration beside Armada's entry.
@@ -356,6 +360,7 @@ namespace Armada.Runtimes
                     }
 
                     File.WriteAllText(absolutePath, file.Contents);
+                    if (!OperatingSystem.IsWindows() && !file.RelativeToWorkingDirectory) File.SetUnixFileMode(absolutePath, UnixFileMode.UserRead | UnixFileMode.UserWrite);
                 }
 
                 AppendLaunchArguments(args, isolationPlan.ExtraArguments);
@@ -383,8 +388,8 @@ namespace Armada.Runtimes
                 CreateNoWindow = true
             };
 
-            startInfo.Environment.Remove(FirstCredentialService.InitialAdminPasswordEnvironmentVariable);
-            startInfo.Environment.Remove(FirstCredentialService.EnrollmentCodeEnvironmentVariable);
+            // Armada's own variables configure the Admiral and stay with it. What this run needs of them is set below.
+            LaunchEnvironment.Strip(startInfo.Environment);
 
             // A bound login never inherits the host's credentials: strip them before anything else is applied.
             loginPlan.StripInherited(startInfo.Environment);
@@ -410,6 +415,14 @@ namespace Armada.Runtimes
             }
 
             ApplyEnvironment(startInfo, captain);
+
+            // The granted secrets of this run, for this process alone (AG-8.5). What follows still wins.
+            SecretRunMaterial? secrets = SecretMaterial;
+            SecretMaterial = null;
+            if (secrets != null)
+            {
+                foreach (KeyValuePair<string, string> kvp in secrets.Environment) startInfo.Environment[kvp.Key] = kvp.Value;
+            }
 
             // Apply isolation environment overrides last so a scoped HOME/CODEX_HOME/MUX_CONFIG_DIR wins
             // over any inherited or runtime-default value.
@@ -473,20 +486,22 @@ namespace Armada.Runtimes
             int launchedPid = 0;
             TaskCompletionSource<bool> readersStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
+            // Every line loses the delivered values before anything else sees it, so no log, event, handoff or upload gets one.
             process.OutputDataReceived += (sender, e) =>
             {
-                if (!String.IsNullOrEmpty(e.Data))
+                string? line = DeliveredSecrets.Redact(e.Data);
+                if (!String.IsNullOrEmpty(line))
                 {
-                    try { OnRawStdoutReceived?.Invoke(launchedPid, e.Data); }
+                    try { OnRawStdoutReceived?.Invoke(launchedPid, line); }
                     catch { }
                 }
 
-                if (!String.IsNullOrEmpty(e.Data) && decoder != null)
+                if (!String.IsNullOrEmpty(line) && decoder != null)
                 {
-                    _Logging.Debug(_Header + "[stdout] " + e.Data);
-                    RaiseProviderErrorIfAny(launchedPid, e.Data, true);
+                    _Logging.Debug(_Header + "[stdout] " + line);
+                    RaiseProviderErrorIfAny(launchedPid, line, true);
                     Armada.Core.Services.MissionStreamDecodeResult decoded;
-                    lock (decoderLock) decoded = decoder.Decode(e.Data, DateTime.UtcNow);
+                    lock (decoderLock) decoded = decoder.Decode(line, DateTime.UtcNow);
                     if (decoded.Structured)
                     {
                         RaiseDecoded(launchedPid, decoded, logWriter);
@@ -495,44 +510,45 @@ namespace Armada.Runtimes
 
                     // Plain text in a structured stream (a CLI warning): handled as text-mode output below, without
                     // parsing it for a provider error a second time.
-                    RaisePlainStdout(launchedPid, e.Data, logWriter);
+                    RaisePlainStdout(launchedPid, line, logWriter);
                     return;
                 }
 
-                if (!String.IsNullOrEmpty(e.Data))
+                if (!String.IsNullOrEmpty(line))
                 {
-                    _Logging.Debug(_Header + "[stdout] " + e.Data);
-                    try { logWriter?.WriteLine(e.Data); }
+                    _Logging.Debug(_Header + "[stdout] " + line);
+                    try { logWriter?.WriteLine(line); }
                     catch (ObjectDisposedException) { }
 
-                    try { OnOutputReceived?.Invoke(launchedPid, e.Data); }
+                    try { OnOutputReceived?.Invoke(launchedPid, line); }
                     catch { }
 
                     // stdout-only consumers (chat, planning) rely on this to exclude stderr banners.
-                    try { OnStdoutReceived?.Invoke(launchedPid, e.Data); }
+                    try { OnStdoutReceived?.Invoke(launchedPid, line); }
                     catch { }
 
-                    RaiseProviderErrorIfAny(launchedPid, e.Data, true);
+                    RaiseProviderErrorIfAny(launchedPid, line, true);
                 }
             };
 
             process.ErrorDataReceived += (sender, e) =>
             {
-                if (!String.IsNullOrEmpty(e.Data))
+                string? line = DeliveredSecrets.Redact(e.Data);
+                if (!String.IsNullOrEmpty(line))
                 {
-                    _Logging.Debug(_Header + "[stderr] " + e.Data);
-                    try { logWriter?.WriteLine("[stderr] " + e.Data); }
+                    _Logging.Debug(_Header + "[stderr] " + line);
+                    try { logWriter?.WriteLine("[stderr] " + line); }
                     catch (ObjectDisposedException) { }
 
                     // Treat stderr as runtime output for heartbeat/progress/output capture.
                     // Some agent CLIs emit useful diagnostics or status lines on stderr.
-                    try { OnOutputReceived?.Invoke(launchedPid, e.Data); }
+                    try { OnOutputReceived?.Invoke(launchedPid, line); }
                     catch { }
 
-                    try { OnStderrReceived?.Invoke(launchedPid, e.Data); }
+                    try { OnStderrReceived?.Invoke(launchedPid, line); }
                     catch { }
 
-                    RaiseProviderErrorIfAny(launchedPid, e.Data, false);
+                    RaiseProviderErrorIfAny(launchedPid, line, false);
                 }
             };
 
@@ -585,6 +601,16 @@ namespace Armada.Runtimes
                     try { logWriter?.WriteLine("[" + DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss") + "] " + exitNote); }
                     catch (ObjectDisposedException) { }
                     logWriter?.Dispose();
+
+                    // A CLI that writes its final message itself wrote it as it was.
+                    DeliveredSecretFiles.Redact(finalMessageFilePath);
+
+                    // The files of the run's secrets go with the process, and its leases end.
+                    if (secrets != null)
+                    {
+                        try { await secrets.DisposeAsync().ConfigureAwait(false); }
+                        catch (Exception ex) { _Logging.Warn(_Header + "could not remove the secrets of process " + processId + ": " + ex.Message); }
+                    }
 
                     // Launch files written into the working directory (pi's .pi/mcp.json) go before the exit is reported, so
                     // the dock's git status is clean when completion and landing look at it.
@@ -1049,6 +1075,7 @@ namespace Armada.Runtimes
         {
             foreach (RuntimeActivity activity in decoded.Activities)
             {
+                DeliveredSecretActivity.Redact(activity);
                 try { logWriter?.WriteLine("> " + activity.Summary); }
                 catch (ObjectDisposedException) { }
 
@@ -1058,12 +1085,12 @@ namespace Armada.Runtimes
 
             foreach (string line in decoded.TranscriptLines)
             {
-                RaiseTranscriptLine(processId, line, logWriter);
+                RaiseTranscriptLine(processId, DeliveredSecrets.Redact(line), logWriter);
             }
 
             foreach (string line in decoded.OutputLines)
             {
-                RaisePlainStdout(processId, line, logWriter);
+                RaisePlainStdout(processId, DeliveredSecrets.Redact(line), logWriter);
             }
         }
 

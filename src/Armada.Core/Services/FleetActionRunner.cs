@@ -1167,8 +1167,10 @@ namespace Armada.Core.Services
             string voyageId;
             try
             {
+                Lineage? lineage = target.LineageId == null ? null : await _Database.Lineages.ReadAsync(target.LineageId, token).ConfigureAwait(false);
                 FleetActionMissionDispatch dispatch = new FleetActionMissionDispatch(vessel)
                 {
+                    Lineage = lineage == null ? null : new LineagePosition { LineageId = lineage.Id, Hop = lineage.OriginHop, Depth = lineage.OriginDepth },
                     Title = title,
                     Prompt = prompt,
                     PipelineId = validation.ResolvedPipelineId ?? pipelineId,

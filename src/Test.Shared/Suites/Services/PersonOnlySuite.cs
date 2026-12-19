@@ -30,7 +30,7 @@ namespace Test.Shared.Suites.Services
         private static readonly string[] _Bodies =
         {
             "{}", "{\"Decision\":\"AllowOnce\"}", "{\"Decision\":\"AllowForConversation\"}", "{\"Decision\":\"AllowAndRemember\"}", "{\"Policy\":\"Bypass\"}", "{\"CliPermissionPolicy\":\"Bypass\"}", "{\"OwnerUserId\":\"usr_x\"}",
-            "{\"Version\":\"2.0.0\"}", "{\"Action\":\"Allow\"}", "{\"Option\":\"approve\"}", "{\"Option\":\"approve_and_allow\"}", "{\"Option\":\"allow_once\"}", "{\"Option\":\"allow_for_conversation\"}", "{\"Option\":\"allow_and_remember\"}", "{\"Permissions\":{}}", "{\"RemoteControl\":{}}", "{\"StartingPoint\":\"Dispatch\"}", "{\"GrantAuthority\":true}"
+            "{\"Version\":\"2.0.0\"}", "{\"Action\":\"Allow\"}", "{\"Option\":\"approve\"}", "{\"Option\":\"approve_and_allow\"}", "{\"Option\":\"allow_once\"}", "{\"Option\":\"allow_for_conversation\"}", "{\"Option\":\"allow_and_remember\"}", "{\"Permissions\":{}}", "{\"RemoteControl\":{}}", "{\"StartingPoint\":\"Dispatch\"}", "{\"GrantAuthority\":true}", "{\"State\":\"Shipped\"}"
         };
 
         // What can produce a session, a password or a credential. A route, tool or command that changes one of these, or whose

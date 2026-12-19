@@ -600,7 +600,7 @@ namespace Armada.Core.Services
         {
             return Lineages.AttachAsync(new LineageAttachment
             {
-                Caller = caller, TenantId = voyage.TenantId, UserId = voyage.UserId, Missions = missions,
+                Caller = caller, TenantId = voyage.TenantId, UserId = voyage.UserId, Missions = missions, Voyage = request.Lineage,
                 ObjectiveId = String.IsNullOrWhiteSpace(request.ObjectiveId) ? null : request.ObjectiveId!.Trim()
             }, token);
         }

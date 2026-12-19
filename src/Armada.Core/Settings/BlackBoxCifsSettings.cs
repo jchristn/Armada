@@ -53,6 +53,11 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
+        /// The vault secret that holds <see cref="Password"/>, by name or id. The value itself is never written to the settings file.
+        /// </summary>
+        public string? PasswordSecret { get; set; } = null;
+
+        /// <summary>
         /// SMB port (1 to 65535, default 445).
         /// </summary>
         public int Port

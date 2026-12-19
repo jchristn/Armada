@@ -67,6 +67,11 @@ namespace Armada.Server.Routes
         public Armada.Core.Services.ToolServerService? ToolServers { get; set; } = null;
 
         /// <summary>
+        /// Knows the tools of each host, for the doctor; null leaves the row out.
+        /// </summary>
+        public Armada.Core.Services.Publishing.ToolchainService? Toolchains { get; set; } = null;
+
+        /// <summary>
         /// Triggers, for the doctor's line on those that need a person (AG-5.7), or null.
         /// </summary>
         public Armada.Core.Services.Triggers.TriggerService? Triggers { get; set; } = null;
@@ -88,6 +93,11 @@ namespace Armada.Server.Routes
 
         /// <summary>Shared live policy/settings coordinator, also used by MCP updates.</summary>
         public UsageSelectionConfigurationService? UsageSelectionConfiguration { get; set; }
+
+        /// <summary>
+        /// Keeps the secrets of the settings in the vault (AG-8.3). Null leaves them in the settings file.
+        /// </summary>
+        public Armada.Core.Services.Secrets.SettingsSecretService? SettingsSecrets { get; set; } = null;
 
 
         /// <summary>
@@ -448,7 +458,7 @@ namespace Armada.Server.Routes
                 // 16. Who can approve with a token, who can read the master key, and executives no captain can run.
                 try
                 {
-                    results.AddRange(await new AccessChecks(_database, _settings, Containment, ToolServers).InspectAsync(ctx, req.Http.Token).ConfigureAwait(false));
+                    results.AddRange(await new AccessChecks(_database, _settings, Containment, ToolServers, Toolchains).InspectAsync(ctx, req.Http.Token).ConfigureAwait(false));
                 }
                 catch (Exception ex) when (!(ex is OperationCanceledException))
                 {
@@ -977,6 +987,7 @@ namespace Armada.Server.Routes
                         incomingPush.ExpoAccessToken = _settings.Push.ExpoAccessToken;
                     else if (String.IsNullOrWhiteSpace(incomingPush.ExpoAccessToken))
                         incomingPush.ExpoAccessToken = null;
+                    SettingsSecretSlot.KeepReferences(incomingPush, _settings.Push);
                     _settings.Push = incomingPush;
                 }
 
@@ -989,7 +1000,34 @@ namespace Armada.Server.Routes
                         incoming.EnrollmentToken = _settings.RemoteControl.EnrollmentToken;
                     if (incoming.Password == RedactedSecret)
                         incoming.Password = _settings.RemoteControl.Password;
+                    SettingsSecretSlot.KeepReferences(incoming, _settings.RemoteControl);
                     _settings.RemoteControl = incoming;
+                }
+
+                if (SettingsSecrets != null && (body.BlackBox != null || body.Push != null || body.RemoteControl != null))
+                {
+                    // The vault has the value before the file is written without it.
+                    string? problem = null;
+                    try
+                    {
+                        await SettingsSecrets.StoreChangedAsync(req.CancellationToken).ConfigureAwait(false);
+                    }
+                    catch (Exception refused) when (refused is ArgumentException || refused is InvalidOperationException)
+                    {
+                        problem = refused.Message;
+                    }
+                    catch (Armada.Core.Security.MasterKeyUnavailableException unavailable)
+                    {
+                        problem = unavailable.Message;
+                    }
+
+                    if (problem != null)
+                    {
+                        // What could not be stored is still written to the file, so nothing is lost.
+                        await _settings.SaveAsync().ConfigureAwait(false);
+                        req.Http.Response.StatusCode = 400;
+                        return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "A secret of the settings was not stored in the vault: " + problem };
+                    }
                 }
 
                 if (body.UsageSelection != null)
@@ -1149,6 +1187,7 @@ namespace Armada.Server.Routes
             copy.MaxPerUserPerMinute = source.MaxPerUserPerMinute;
             copy.DedupeWindowSeconds = source.DedupeWindowSeconds;
             copy.MaxDevicesPerUser = source.MaxDevicesPerUser;
+            copy.ExpoAccessTokenSecret = source.ExpoAccessTokenSecret;
             copy.ExpoAccessToken = String.IsNullOrEmpty(source.ExpoAccessToken) ? null : RedactedSecret;
             return copy;
         }

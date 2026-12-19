@@ -170,6 +170,7 @@ namespace Test.Shared.Infrastructure
                 candidate.RuntimeToolDiscoverySource = new RecordingRuntimeToolDiscoverySource();
                 candidate.PushTransport = new RecordingPushTransport();
                 candidate.PricingHttpHandler = PricingHttpHandler;
+                candidate.GitHubHttpHandler = new StubHttpHandler();
                 try
                 {
                     await candidate.StartAsync().ConfigureAwait(false);

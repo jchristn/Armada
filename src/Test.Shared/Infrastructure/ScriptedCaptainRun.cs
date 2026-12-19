@@ -43,6 +43,11 @@ namespace Test.Shared.Infrastructure
         public int LaunchNumber { get; }
 
         /// <summary>
+        /// The variables the launch was given.
+        /// </summary>
+        public Dictionary<string, string> Environment { get; set; } = new Dictionary<string, string>();
+
+        /// <summary>
         /// Canceled when the Admiral stops the launch.
         /// </summary>
         public CancellationToken Token { get; }

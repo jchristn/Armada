@@ -15,7 +15,9 @@ _WIRE_NAMES = camel_names(
     "AccountName",
     "Container",
     "AccessKey",
+    "AccessKeySecret",
     "ConnectionString",
+    "ConnectionStringSecret",
     "Endpoint",
 )
 
@@ -27,14 +29,18 @@ class BlackBoxAzureBlobSettings:
         account_name (None | str | Unset):
         container (None | str | Unset):
         access_key (None | str | Unset):
+        access_key_secret (None | str | Unset):
         connection_string (None | str | Unset):
+        connection_string_secret (None | str | Unset):
         endpoint (None | str | Unset):
     """
 
     account_name: None | str | Unset = UNSET
     container: None | str | Unset = UNSET
     access_key: None | str | Unset = UNSET
+    access_key_secret: None | str | Unset = UNSET
     connection_string: None | str | Unset = UNSET
+    connection_string_secret: None | str | Unset = UNSET
     endpoint: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -57,11 +63,23 @@ class BlackBoxAzureBlobSettings:
         else:
             access_key = self.access_key
 
+        access_key_secret: None | str | Unset
+        if isinstance(self.access_key_secret, Unset):
+            access_key_secret = UNSET
+        else:
+            access_key_secret = self.access_key_secret
+
         connection_string: None | str | Unset
         if isinstance(self.connection_string, Unset):
             connection_string = UNSET
         else:
             connection_string = self.connection_string
+
+        connection_string_secret: None | str | Unset
+        if isinstance(self.connection_string_secret, Unset):
+            connection_string_secret = UNSET
+        else:
+            connection_string_secret = self.connection_string_secret
 
         endpoint: None | str | Unset
         if isinstance(self.endpoint, Unset):
@@ -78,8 +96,12 @@ class BlackBoxAzureBlobSettings:
             field_dict["Container"] = container
         if access_key is not UNSET:
             field_dict["AccessKey"] = access_key
+        if access_key_secret is not UNSET:
+            field_dict["AccessKeySecret"] = access_key_secret
         if connection_string is not UNSET:
             field_dict["ConnectionString"] = connection_string
+        if connection_string_secret is not UNSET:
+            field_dict["ConnectionStringSecret"] = connection_string_secret
         if endpoint is not UNSET:
             field_dict["Endpoint"] = endpoint
 
@@ -116,6 +138,15 @@ class BlackBoxAzureBlobSettings:
 
         access_key = _parse_access_key(d.pop("AccessKey", UNSET))
 
+        def _parse_access_key_secret(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        access_key_secret = _parse_access_key_secret(d.pop("AccessKeySecret", UNSET))
+
         def _parse_connection_string(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -124,6 +155,15 @@ class BlackBoxAzureBlobSettings:
             return cast(None | str | Unset, data)
 
         connection_string = _parse_connection_string(d.pop("ConnectionString", UNSET))
+
+        def _parse_connection_string_secret(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        connection_string_secret = _parse_connection_string_secret(d.pop("ConnectionStringSecret", UNSET))
 
         def _parse_endpoint(data: object) -> None | str | Unset:
             if data is None:
@@ -138,7 +178,9 @@ class BlackBoxAzureBlobSettings:
             account_name=account_name,
             container=container,
             access_key=access_key,
+            access_key_secret=access_key_secret,
             connection_string=connection_string,
+            connection_string_secret=connection_string_secret,
             endpoint=endpoint,
         )
 

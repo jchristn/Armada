@@ -48,7 +48,9 @@ def sync(
 ) -> Harbor:
     """[Experimental] Update a Harbor
 
-     Updates operator-editable fields (name, capacity, enabled). Runtime state is managed by the link.
+     Updates operator-editable fields (name, capacity, enabled, and whether it is a publishing host,
+    which work that receives no secret stays away from; only a person changes that). Runtime state is
+    managed by the link.
 
     Args:
         id (str): Harbor ID (hbr_ prefix)
@@ -73,7 +75,9 @@ async def asyncio(
 ) -> Harbor:
     """[Experimental] Update a Harbor
 
-     Updates operator-editable fields (name, capacity, enabled). Runtime state is managed by the link.
+     Updates operator-editable fields (name, capacity, enabled, and whether it is a publishing host,
+    which work that receives no secret stays away from; only a person changes that). Runtime state is
+    managed by the link.
 
     Args:
         id (str): Harbor ID (hbr_ prefix)

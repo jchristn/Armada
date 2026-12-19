@@ -231,7 +231,12 @@ namespace Armada.Core.Services
             existing.TimeoutMs = endpoint.TimeoutMs;
             existing.Enabled = endpoint.Enabled;
             if (endpoint.InferenceOptionsSpecified) existing.InferenceOptions = endpoint.InferenceOptions;
-            if (endpoint.ApiKeySpecified) existing.ApiKey = endpoint.ApiKey;
+            if (endpoint.ApiKeySpecified)
+            {
+                existing.ApiKey = endpoint.ApiKey;
+                if (String.IsNullOrWhiteSpace(endpoint.ApiKey)) existing.ApiKeySecretId = null;
+            }
+
             existing.AuthType = endpoint.AuthType;
             existing.AuthUsername = endpoint.AuthUsername;
             existing.AuthHeaderName = endpoint.AuthHeaderName;

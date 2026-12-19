@@ -1,0 +1,239 @@
+namespace Test.Shared.Suites.E2E
+{
+    using System;
+    using System.Collections.Generic;
+    using System.IO;
+    using System.Linq;
+    using System.Threading.Tasks;
+    using Armada.Client;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+    using Armada.Core.Services;
+    using Armada.Core.Services.Secrets;
+    using Test.Shared.Infrastructure;
+    using Touchstone.Core;
+    using static Test.Shared.Infrastructure.Asserts;
+
+    /// <summary>
+    /// AG-8.10 to AG-8.15: a release from the version card to the tag against a NuGet folder feed, an npm registry, a Python index
+    /// and a container registry on loopback. The Admiral is stopped at every point where a push could be repeated.
+    /// </summary>
+    public sealed class ReleasePipelineSuite : IArmadaTestSuite
+    {
+        private const string SuiteId = "E2E.ReleasePipeline";
+
+        /// <inheritdoc />
+        public TestSuiteDescriptor Build()
+        {
+            List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>
+            {
+                Case("four_registries", "One approval publishes a NuGet package, an npm package, two Python files and an image once each, then the tag", TestTags.Positive, FourRegistriesAsync),
+                Case("dry_run", "A dry run builds and verifies, and pushes no package, no tag and claims no version", TestTags.Positive, DryRunAsync),
+                Case("stale", "An approval goes stale when more lands before it is answered, and a new one is asked", TestTags.Negative, StaleAsync),
+                Case("lost_answer", "A registry that takes a package and breaks the connection is asked, and not pushed to again", TestTags.Negative, LostAnswerAsync),
+                Case("taken", "A version that somebody else published stops the release before a push", TestTags.Negative, TakenAsync),
+                Case("withdraw", "A withdrawal happens after a person approves it and not before, and the version stays burned", TestTags.Negative, WithdrawAsync)
+            };
+            foreach (string point in new[] { CrashPointNames.PublishMissionRecorded, CrashPointNames.PublishPushStarted, CrashPointNames.PublishPushed, CrashPointNames.PublishPartPushed, CrashPointNames.ReleaseTagPushed })
+                cases.Add(Case("crash_" + point.Replace('.', '_').Replace('-', '_'), "An Admiral that stops at " + point + " publishes every version once after it starts again", TestTags.Negative, rig => CrashAsync(rig, point)));
+            cases.Add(Case("crash_agent", "An Admiral that stops while the agent may run its command, and one that stops after the push, publish once", TestTags.Negative, AgentCrashAsync));
+            return new TestSuiteDescriptor(SuiteId, "The release pipeline", cases);
+        }
+
+        private static async Task FourRegistriesAsync(ReleaseRig rig)
+        {
+            AssertTrue(rig.Server.Server!.Components!.Publishing!.Posts.Redactor is SecretTextRedactor, "posts are redacted by value on a real Admiral");
+            foreach (RegistryKindEnum kind in new[] { RegistryKindEnum.NuGet, RegistryKindEnum.Npm, RegistryKindEnum.PyPi, RegistryKindEnum.Oci }) await rig.RegistryAsync(kind, kind == RegistryKindEnum.Oci).ConfigureAwait(false);
+            ReleasePreview preview = (await rig.Admin.Releases.PreviewAsync(new ReleaseStartRequest { VesselId = rig.Repository.Vessel.Id, EmployeeId = rig.Publisher.Id }).ConfigureAwait(false))!;
+            AssertEqual(4, preview.Packages.Count);
+            AssertFalse(JsonHelper.Serialize(preview).Contains(ReleaseRig.Canary, StringComparison.Ordinal), "a preview shows no key");
+            string release = await rig.ReleaseAsync().ConfigureAwait(false);
+            ReleaseRun ended = await rig.RestAsync(release).ConfigureAwait(false);
+            AssertEqual("Completed 1.1.0", ended.State + " " + ended.ApprovedVersion, Story(rig, ended));
+            AssertOnce(rig);
+            AssertEqual(1, Directory.GetFiles(rig.Feed, "*.nupkg", SearchOption.AllDirectories).Length);
+            AssertEqual(ended.ReleaseCommit, rig.GitAtRemote("rev-parse", "v1.1.0^{commit}"));
+            AssertTrue((await rig.IntentsAsync(release).ConfigureAwait(false)).All(i => i.State == PublishIntentStateEnum.Confirmed), "all confirmed");
+            Release stored = (await rig.Admin.Releases.GetAsync(release).ConfigureAwait(false))!;
+            AssertEqual("Shipped 1.1.0 v1.1.0", stored.Status + " " + stored.Version + " " + stored.TagName);
+            AssertFalse(JsonHelper.Serialize((await rig.Admin.Releases.GetAuditAsync(release).ConfigureAwait(false))!).Contains(ReleaseRig.Canary, StringComparison.Ordinal), "the audit shows no key");
+            List<ArmadaEvent> events = await rig.Server.Server.Database.Events.EnumerateRecentAsync(500).ConfigureAwait(false);
+            AssertFalse(JsonHelper.Serialize(events).Contains(ReleaseRig.Canary, StringComparison.Ordinal), "and no event does");
+
+            PackageRegistry files = new PackageRegistry { Name = "files", Kind = RegistryKindEnum.GitHubReleases, Url = "http://127.0.0.1:9/" };
+            files.Packages.Add(new RegistryPackage { VesselId = rig.Repository.Vessel.Id, Package = "acme/files", ArtifactPattern = "*.zip" });
+            await rig.Admin.Registries.CreateAsync(files).ConfigureAwait(false);
+            preview = (await rig.Admin.Releases.PreviewAsync(new ReleaseStartRequest { VesselId = rig.Repository.Vessel.Id, EmployeeId = rig.Publisher.Id }).ConfigureAwait(false))!;
+            AssertEqual(5, preview.Packages.Count, "files of a GitHub release, which no vessel depends on, are shown as well");
+        }
+
+        private static async Task DryRunAsync(ReleaseRig rig)
+        {
+            foreach (RegistryKindEnum kind in new[] { RegistryKindEnum.NuGet, RegistryKindEnum.Npm, RegistryKindEnum.PyPi, RegistryKindEnum.Oci }) await rig.RegistryAsync(kind).ConfigureAwait(false);
+            string release = await rig.ReleaseAsync(true).ConfigureAwait(false);
+            ReleaseRun ended = await rig.RestAsync(release).ConfigureAwait(false);
+            AssertEqual("Completed", ended.State.ToString(), Story(rig, ended));
+            AssertEqual("", String.Join(", ", rig.Host.Taken));
+            AssertEqual(0, Directory.GetFiles(rig.Feed, "*", SearchOption.AllDirectories).Length);
+            AssertEqual("v1.0.0", rig.GitAtRemote("tag"));
+            AssertEqual(0, (await rig.IntentsAsync(release).ConfigureAwait(false)).Count);
+            AssertEqual("0", rig.GitAtRemote("rev-list", "--count", "main", "--grep", "1.1.0"), "the branch is as it was");
+        }
+
+        private static async Task StaleAsync(ReleaseRig rig)
+        {
+            await rig.RegistryAsync(RegistryKindEnum.Npm).ConfigureAwait(false);
+            ReleaseRun run = (await rig.Admin.Releases.StartAsync(new ReleaseStartRequest { VesselId = rig.Repository.Vessel.Id, EmployeeId = rig.Publisher.Id }).ConfigureAwait(false))!;
+            run = await rig.UntilAsync(run.ReleaseId, r => r.State == ReleaseRunStateEnum.WaitingForPerson).ConfigureAwait(false);
+            string first = run.ApprovalId!;
+            rig.Commit(new Dictionary<string, string> { ["breaking.txt"] = "x" }, "feat!: remove an option");
+            string? refused = null;
+            try { await rig.Admin.ReleaseApprovals.ApproveAsync(first).ConfigureAwait(false); }
+            catch (ArmadaApiException e) { refused = e.Message; }
+            run = await rig.UntilAsync(run.ReleaseId, r => r.State == ReleaseRunStateEnum.WaitingForPerson && r.ApprovalId != null && r.ApprovalId != first).ConfigureAwait(false);
+            AssertEqual("Stale", (await rig.Admin.ReleaseApprovals.GetAsync(first).ConfigureAwait(false))!.State.ToString(), refused);
+            AssertEqual("2.0.0", run.ProposedVersion, "the new change breaks callers");
+            AssertEqual("", String.Join(", ", rig.Host.Taken));
+        }
+
+        private static async Task LostAnswerAsync(ReleaseRig rig)
+        {
+            await rig.RegistryAsync(RegistryKindEnum.Npm).ConfigureAwait(false);
+            await rig.RegistryAsync(RegistryKindEnum.Oci, brokered: true).ConfigureAwait(false);
+            rig.Host.OnPush = what => what.EndsWith(" 1.1.0", StringComparison.Ordinal) ? RegistryPushReactionEnum.TakeAndHangUp : RegistryPushReactionEnum.Take;
+            string release = await rig.ReleaseAsync().ConfigureAwait(false);
+            ReleaseRun ended = await rig.RestAsync(release).ConfigureAwait(false);
+            if (ended.State != ReleaseRunStateEnum.Completed)
+            {
+                rig.Host.OnPush = null;
+                await rig.Admin.Releases.RetryAsync(release).ConfigureAwait(false);
+                ended = await rig.RestAsync(release).ConfigureAwait(false);
+            }
+
+            AssertEqual("Completed", ended.State.ToString(), Story(rig, ended));
+            AssertOnce(rig);
+        }
+
+        private static async Task TakenAsync(ReleaseRig rig)
+        {
+            await rig.RegistryAsync(RegistryKindEnum.Npm).ConfigureAwait(false);
+            rig.Host.SeedNpm("release-rig", "1.1.0", new byte[] { 1, 2, 3 });
+            string release = await rig.ReleaseAsync().ConfigureAwait(false);
+            ReleaseRun ended = await rig.RestAsync(release).ConfigureAwait(false);
+            AssertTrue(ended.State != ReleaseRunStateEnum.Completed && ended.State != ReleaseRunStateEnum.Running, Story(rig, ended));
+            AssertEqual("", String.Join(", ", rig.Host.Taken), "nothing is pushed over it");
+            AssertEqual("v1.0.0", rig.GitAtRemote("tag"));
+        }
+
+        private static async Task WithdrawAsync(ReleaseRig rig)
+        {
+            PackageRegistry registry = await rig.RegistryAsync(RegistryKindEnum.Npm).ConfigureAwait(false);
+            string release = await rig.ReleaseAsync().ConfigureAwait(false);
+            ReleaseRun ended = await rig.RestAsync(release).ConfigureAwait(false);
+            AssertEqual("Completed", ended.State.ToString(), Story(rig, ended));
+            RegistryProbeRequest published = new RegistryProbeRequest { Package = "release-rig", Version = "1.1.0" };
+            ReleaseApproval card = (await rig.Admin.Releases.WithdrawAsync(release, new ReleaseWithdrawRequest { Reason = "It does not start." }).ConfigureAwait(false))!;
+            AssertEqual("Withdrawal Open", card.Kind + " " + card.State);
+            for (int i = 0; i < 3; i++) await rig.Server.Server!.Components.Releases!.SweepAsync().ConfigureAwait(false);
+            AssertEqual("Present", (await rig.Admin.Registries.ProbeAsync(registry.Id, published).ConfigureAwait(false))!.State.ToString(), "nothing is withdrawn before a person said so");
+            card = (await rig.Admin.ReleaseApprovals.ApproveAsync(card.Id).ConfigureAwait(false))!;
+            AssertEqual("Approved", card.State.ToString());
+            AssertEqual("Withdrawn", (await rig.Admin.Registries.ProbeAsync(registry.Id, published).ConfigureAwait(false))!.State.ToString(), (await rig.ReadAsync(release).ConfigureAwait(false)).Message);
+            AssertEqual(1, rig.Host.Count("npm release-rig"));
+        }
+
+        private static async Task CrashAsync(ReleaseRig rig, string point)
+        {
+            bool brokered = point == CrashPointNames.PublishPushed || point == CrashPointNames.PublishPartPushed || point == CrashPointNames.PublishPushStarted;
+            await rig.RegistryAsync(RegistryKindEnum.Npm, brokered).ConfigureAwait(false);
+            await rig.RegistryAsync(RegistryKindEnum.Oci, true).ConfigureAwait(false);
+            // Whoever wakes the release, the test or the Admiral, can be the one that stops.
+            using IDisposable crashes = CrashPoints.Install(rig.Crash);
+            string release = await rig.ReleaseAsync().ConfigureAwait(false);
+            // The mission of the Verify stage is recorded the same way, and this is about the one that publishes.
+            if (point == CrashPointNames.PublishMissionRecorded) await rig.UntilAsync(release, r => r.VerifyMissionId != null && r.PublishMissionId == null).ConfigureAwait(false);
+            rig.Crash.Point = point;
+            await WaitForCrashAsync(rig, release).ConfigureAwait(false);
+            await rig.RestartAsync().ConfigureAwait(false);
+            await FinishAsync(rig, release).ConfigureAwait(false);
+        }
+
+        private static async Task AgentCrashAsync(ReleaseRig rig)
+        {
+            await rig.RegistryAsync(RegistryKindEnum.Npm).ConfigureAwait(false);
+            await rig.RegistryAsync(RegistryKindEnum.PyPi).ConfigureAwait(false);
+            bool stop = true;
+            TaskCompletionSource stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            rig.BeforePublish = async run =>
+            {
+                if (!stop) return;
+                stop = false;
+                // Every push of this registry is done, and nobody hears of it.
+                foreach (string script in System.Text.RegularExpressions.Regex.Matches(await rig.BriefAsync(run).ConfigureAwait(false), @"\./publish-\d+\.sh").Select(m => m.Value).Distinct())
+                    if ((await rig.AskAsync(run, script).ConfigureAwait(false)).Allowed) await ReleaseRig.ShellAsync(run, script).ConfigureAwait(false);
+                stopped.TrySetResult();
+                await Task.Delay(System.Threading.Timeout.Infinite, run.Token).ConfigureAwait(false);
+            };
+            string release = await rig.ReleaseAsync().ConfigureAwait(false);
+            Task sweeping = rig.UntilAsync(release, r => stopped.Task.IsCompleted);
+            await stopped.Task.WaitAsync(TimeSpan.FromSeconds(150)).ConfigureAwait(false);
+            await sweeping.ConfigureAwait(false);
+            await rig.RestartAsync().ConfigureAwait(false);
+            await FinishAsync(rig, release).ConfigureAwait(false);
+        }
+
+        private static async Task WaitForCrashAsync(ReleaseRig rig, string release)
+        {
+            DateTime until = DateTime.UtcNow.AddSeconds(150);
+            while (rig.Crash.Fired == 0)
+            {
+                ReleaseRun run = await rig.ReadAsync(release).ConfigureAwait(false);
+                AssertTrue(run.State == ReleaseRunStateEnum.Running, "the point was not reached: " + Story(rig, run));
+                AssertTrue(DateTime.UtcNow < until, "the point was not reached in time: " + Story(rig, run));
+                _ = Task.Run(() => rig.Server.Server!.Components.Releases!.SweepAsync());
+                await Task.Delay(300).ConfigureAwait(false);
+            }
+        }
+
+        // The registries get the time to show what they took, and a person looks when Armada asks for one.
+        private static async Task FinishAsync(ReleaseRig rig, string release)
+        {
+            ReleaseRun ended = await rig.ReadAsync(release).ConfigureAwait(false);
+            for (int attempt = 0; attempt < 4; attempt++)
+            {
+                await rig.LaterAsync(release).ConfigureAwait(false);
+                ended = await rig.RestAsync(release).ConfigureAwait(false);
+                if (ended.State == ReleaseRunStateEnum.Completed) break;
+                await rig.Admin.Releases.RetryAsync(release).ConfigureAwait(false);
+            }
+
+            AssertEqual("Completed", ended.State.ToString(), Story(rig, ended));
+            AssertOnce(rig);
+            AssertEqual(ended.ReleaseCommit, rig.GitAtRemote("rev-parse", "v1.1.0^{commit}"));
+        }
+
+        private static void AssertOnce(ReleaseRig rig)
+        {
+            // A layer or a manifest named by its digest is the same content each time. What names the version is taken once.
+            List<string> twice = rig.Host.Taken.Where(t => !t.Contains("sha256:", StringComparison.Ordinal)).GroupBy(t => t).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+            AssertEqual("", String.Join(", ", twice), "taken twice");
+            AssertEqual("", String.Join(", ", rig.Host.Doubled), "pushed again");
+            AssertTrue(rig.Host.Taken.Count > 0, "something was pushed");
+        }
+
+        private static string Story(ReleaseRig rig, ReleaseRun run)
+        {
+            return run.Stage + " " + run.State + " " + run.BlockedCondition + ": " + run.Message + " | asked: " + String.Join("; ", rig.Asked) + " | taken: " + String.Join("; ", rig.Host.Taken) + " | errors: " + String.Join("; ", rig.Captains.Errors);
+        }
+
+        private static TestCaseDescriptor Case(string caseId, string displayName, string tag, Func<ReleaseRig, Task> body)
+        {
+            return new TestCaseDescriptor(SuiteId, SuiteId + "." + caseId, displayName, async token =>
+            {
+                if (OperatingSystem.IsWindows()) return;
+                using ReleaseRig rig = await ReleaseRig.StartAsync().ConfigureAwait(false);
+                await body(rig).ConfigureAwait(false);
+            }, tags: new List<string> { tag, TestTags.EndToEnd });
+        }
+    }
+}

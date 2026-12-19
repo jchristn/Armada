@@ -41,8 +41,8 @@ namespace Armada.Core.Database
         internal static async Task InsertAsync(BlackBoxSqlDialect sql, DbConnection conn, DbTransaction tx, AuthorityItem item, CancellationToken token)
         {
             await sql.ExecuteAsync(conn, tx,
-                "INSERT INTO employee_authority_items (id, tenant_id, employee_id, kind, delegable, parallel_limit, headcount_limit, depth_limit, retune_limit, retune_period_hours, trial_required, granted_by_user_id, granted_by_employee_id, source_item_id, reason, expires_utc, revoked_utc, revoked_by_user_id, stopped_notice_utc, created_utc) "
-                + "VALUES (@id, @tenant_id, @employee_id, @kind, @delegable, @parallel_limit, @headcount_limit, @depth_limit, @retune_limit, @retune_period_hours, @trial_required, @granted_by_user_id, @granted_by_employee_id, @source_item_id, @reason, @expires_utc, NULL, NULL, NULL, @created_utc);", cmd =>
+                "INSERT INTO employee_authority_items (id, tenant_id, employee_id, kind, delegable, parallel_limit, headcount_limit, depth_limit, retune_limit, retune_period_hours, trial_required, after_untrusted, rate_per_hour, granted_by_user_id, granted_by_employee_id, source_item_id, reason, expires_utc, revoked_utc, revoked_by_user_id, stopped_notice_utc, created_utc) "
+                + "VALUES (@id, @tenant_id, @employee_id, @kind, @delegable, @parallel_limit, @headcount_limit, @depth_limit, @retune_limit, @retune_period_hours, @trial_required, @after_untrusted, @rate_per_hour, @granted_by_user_id, @granted_by_employee_id, @source_item_id, @reason, @expires_utc, NULL, NULL, NULL, @created_utc);", cmd =>
                 {
                     sql.Add(cmd, "@id", item.Id);
                     sql.Add(cmd, "@tenant_id", item.TenantId);
@@ -55,6 +55,8 @@ namespace Armada.Core.Database
                     sql.Add(cmd, "@retune_limit", item.RetuneLimit);
                     sql.Add(cmd, "@retune_period_hours", item.RetunePeriodHours);
                     sql.Add(cmd, "@trial_required", item.TrialRequired ? 1 : 0);
+                    sql.Add(cmd, "@after_untrusted", item.AfterUntrusted ? 1 : 0);
+                    sql.Add(cmd, "@rate_per_hour", item.RatePerHour);
                     sql.Add(cmd, "@granted_by_user_id", item.GrantedByUserId);
                     sql.Add(cmd, "@granted_by_employee_id", item.GrantedByEmployeeId);
                     sql.Add(cmd, "@source_item_id", item.SourceItemId);
@@ -198,6 +200,8 @@ namespace Armada.Core.Database
                 RetuneLimit = BlackBoxSqlDialect.ReadNullableInt(reader["retune_limit"]),
                 RetunePeriodHours = BlackBoxSqlDialect.ReadNullableInt(reader["retune_period_hours"]),
                 TrialRequired = BlackBoxSqlDialect.ReadBool(reader["trial_required"], false),
+                AfterUntrusted = BlackBoxSqlDialect.ReadBool(reader["after_untrusted"], false),
+                RatePerHour = BlackBoxSqlDialect.ReadNullableInt(reader["rate_per_hour"]),
                 GrantedByUserId = BlackBoxSqlDialect.ReadString(reader["granted_by_user_id"]),
                 GrantedByEmployeeId = BlackBoxSqlDialect.ReadString(reader["granted_by_employee_id"]),
                 SourceItemId = BlackBoxSqlDialect.ReadString(reader["source_item_id"]),

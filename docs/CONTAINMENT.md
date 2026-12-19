@@ -8,7 +8,7 @@ account it runs under.
 |---|---|---|
 | Shared account | The Admiral and captains run under one account on one computer | Nothing. Authority, guards and freezes govern and record what agents do through Armada |
 | Separate account | Every captain runs on a Harbor under another account, and only the Admiral's account reads the Admiral's data | The Admiral's data, the master key and people's credentials, so person-only acts, guards and freezes hold. Authority holds for the Harbor as a whole and not between its runs |
-| Separate host | Employees with wide authority run on a Harbor of their own, on another computer or in a virtual machine | A later phase of 2.0 adds it. A Harbor on another computer counts as Separate account today |
+| Separate host | A secret lives and is used only on a Harbor on another computer or in a virtual machine, where no other captain runs | That secret too: no captain elsewhere can read it. It is a level of one secret, and every secret grant states its own |
 
 Shared account is allowed for everything. It is a fair choice for one person on a laptop. Use Separate account before an
 employee may publish, before one may land on a protected branch, and before a standing order reads text from outside without a
@@ -42,6 +42,10 @@ Treat Unknown as Shared account. The doctor adds two warnings when they apply. N
 Two more doctor checks belong with these. **Tokens That Approve** lists every token that was lent an approval
 ([AUTHORITY.md](AUTHORITY.md#lending-an-approval-to-a-harness-token)) and warns while captains run under the account that
 keeps it. **Master Key** names the file of the vault's master key and warns when other accounts can read it.
+
+**Secret Host** names each granted secret that a Harbor holds beside captains that do not receive it, and says which of them
+run every command without asking. A secret is at Separate host when a connected Harbor holds it, that Harbor is on another
+computer than the Admiral, and it is a publishing host or no other captain may run there.
 
 Armada advises and refuses nothing because of a level.
 
@@ -202,6 +206,24 @@ the widest authority that runs beside it. Keep an executive apart from the contr
 4. Give those captains no contributor duty in their allowed duties.
 
 The doctor's Shared Harbor warning goes away when no Harbor is left that both kinds of captain may use.
+
+## Recipe: a publishing Harbor
+
+The key of a package registry can do lasting harm, so keep it on a computer where only the publisher runs.
+
+1. Take another computer or a virtual machine, and set a Harbor up there as [above](#recipe-separate-account), with an account
+   and a Harbor credential of its own.
+2. Mark it as a publishing host: `PUT /api/v1/harbors/{id}` with `{"PublishingHost": true}`, from a signed-in session. Only a
+   person changes that. A publishing host runs only missions that receive a secret there, and work that asks for that Harbor.
+3. Store the key on it and nowhere else. `armada secret add npm-publish --kind RegistryKey --harbor <HarborId>` names it, and
+   `armada-harbor --set-secret npm-publish`, on that computer, takes the value.
+4. Make an employee for publishing, with captains that can run there, and a registry key that can publish one package and
+   nothing more.
+5. Grant the key to that employee: `armada secret grant npm-publish --employee Publisher --vessel my-lib --registry <RegistryId>
+   --variable NPM_TOKEN --preview`, then without `--preview`. The answer says `Separate host`.
+6. `armada doctor` shows **Secret Host** without a warning.
+
+When the Harbor is away, a mission that needs the key waits for it. It never runs elsewhere without the key.
 
 ## Beside containment
 

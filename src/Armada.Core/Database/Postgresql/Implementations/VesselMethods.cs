@@ -51,6 +51,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
         public async Task<Vessel> CreateAsync(Vessel vessel, CancellationToken token = default)
         {
             if (vessel == null) throw new ArgumentNullException(nameof(vessel));
+            await EntitySecrets.StoreTokenAsync(_Driver, vessel, token).ConfigureAwait(false);
             Armada.Core.Services.CollectionBounds.Validate(vessel);
             vessel.LastUpdateUtc = DateTime.UtcNow;
 
@@ -60,8 +61,8 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 using (NpgsqlCommand cmd = new NpgsqlCommand())
                 {
                     cmd.Connection = conn;
-                    cmd.CommandText = @"INSERT INTO vessels (id, tenant_id, user_id, fleet_id, name, repo_url, local_path, working_directory, preferred_harbor_id, required_capabilities, project_context, style_guide, enable_model_context, model_context, github_token_override, landing_mode, branch_cleanup_policy, require_passing_checks_to_land, max_parallel_voyages, max_parallel_missions_per_voyage, default_pipeline_id, default_branch, protected_branch_patterns_json, release_branch_prefix, hotfix_branch_prefix, require_pull_request_for_protected_branches, require_merge_queue_for_release_branches, secret_scan_enabled, protected_path_patterns_json, private_identifier_denylist_json, auto_land_enabled, auto_land_max_files, auto_land_max_lines, auto_land_path_allow_globs_json, auto_land_path_deny_globs_json, definition_of_done_enabled, definition_of_done_build_command, definition_of_done_test_command, test_command, lint_command, audit_command, worker_envelope_json, blackbox_retention_days, serialize_overlapping_missions, definition_of_done_timeout_seconds, active, created_utc, last_update_utc)
-                        VALUES (@id, @tenant_id, @user_id, @fleet_id, @name, @repo_url, @local_path, @working_directory, @preferred_harbor_id, @required_capabilities, @project_context, @style_guide, @enable_model_context, @model_context, @github_token_override, @landing_mode, @branch_cleanup_policy, @require_passing_checks_to_land, @max_parallel_voyages, @max_parallel_missions_per_voyage, @default_pipeline_id, @default_branch, @protected_branch_patterns_json, @release_branch_prefix, @hotfix_branch_prefix, @require_pull_request_for_protected_branches, @require_merge_queue_for_release_branches, @secret_scan_enabled, @protected_path_patterns_json, @private_identifier_denylist_json, @auto_land_enabled, @auto_land_max_files, @auto_land_max_lines, @auto_land_path_allow_globs_json, @auto_land_path_deny_globs_json, @definition_of_done_enabled, @definition_of_done_build_command, @definition_of_done_test_command, @test_command, @lint_command, @audit_command, @worker_envelope_json, @blackbox_retention_days, @serialize_overlapping_missions, @definition_of_done_timeout_seconds, @active, @created_utc, @last_update_utc);";
+                    cmd.CommandText = @"INSERT INTO vessels (id, tenant_id, user_id, fleet_id, name, repo_url, local_path, working_directory, preferred_harbor_id, required_capabilities, project_context, style_guide, enable_model_context, model_context, github_token_secret_id, landing_mode, branch_cleanup_policy, require_passing_checks_to_land, max_parallel_voyages, max_parallel_missions_per_voyage, default_pipeline_id, default_branch, protected_branch_patterns_json, release_branch_prefix, hotfix_branch_prefix, require_pull_request_for_protected_branches, require_merge_queue_for_release_branches, release_publisher, release_workflow, secret_scan_enabled, protected_path_patterns_json, private_identifier_denylist_json, auto_land_enabled, auto_land_max_files, auto_land_max_lines, auto_land_path_allow_globs_json, auto_land_path_deny_globs_json, definition_of_done_enabled, definition_of_done_build_command, definition_of_done_test_command, test_command, lint_command, audit_command, worker_envelope_json, blackbox_retention_days, serialize_overlapping_missions, definition_of_done_timeout_seconds, active, created_utc, last_update_utc)
+                        VALUES (@id, @tenant_id, @user_id, @fleet_id, @name, @repo_url, @local_path, @working_directory, @preferred_harbor_id, @required_capabilities, @project_context, @style_guide, @enable_model_context, @model_context, @github_token_secret_id, @landing_mode, @branch_cleanup_policy, @require_passing_checks_to_land, @max_parallel_voyages, @max_parallel_missions_per_voyage, @default_pipeline_id, @default_branch, @protected_branch_patterns_json, @release_branch_prefix, @hotfix_branch_prefix, @require_pull_request_for_protected_branches, @require_merge_queue_for_release_branches, @release_publisher, @release_workflow, @secret_scan_enabled, @protected_path_patterns_json, @private_identifier_denylist_json, @auto_land_enabled, @auto_land_max_files, @auto_land_max_lines, @auto_land_path_allow_globs_json, @auto_land_path_deny_globs_json, @definition_of_done_enabled, @definition_of_done_build_command, @definition_of_done_test_command, @test_command, @lint_command, @audit_command, @worker_envelope_json, @blackbox_retention_days, @serialize_overlapping_missions, @definition_of_done_timeout_seconds, @active, @created_utc, @last_update_utc);";
                     cmd.Parameters.AddWithValue("@id", vessel.Id);
                     cmd.Parameters.AddWithValue("@tenant_id", (object?)vessel.TenantId ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@user_id", (object?)vessel.UserId ?? DBNull.Value);
@@ -76,7 +77,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     cmd.Parameters.AddWithValue("@style_guide", (object?)vessel.StyleGuide ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@enable_model_context", vessel.EnableModelContext);
                     cmd.Parameters.AddWithValue("@model_context", (object?)vessel.ModelContext ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@github_token_override", (object?)vessel.GitHubTokenOverride ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@github_token_secret_id", (object?)vessel.GitHubTokenSecretId ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@landing_mode", vessel.LandingMode.HasValue ? vessel.LandingMode.Value.ToString() : DBNull.Value);
                     cmd.Parameters.AddWithValue("@branch_cleanup_policy", vessel.BranchCleanupPolicy.HasValue ? vessel.BranchCleanupPolicy.Value.ToString() : DBNull.Value);
                     cmd.Parameters.AddWithValue("@require_passing_checks_to_land", vessel.RequirePassingChecksToLand);
@@ -89,6 +90,8 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     cmd.Parameters.AddWithValue("@hotfix_branch_prefix", vessel.HotfixBranchPrefix);
                     cmd.Parameters.AddWithValue("@require_pull_request_for_protected_branches", vessel.RequirePullRequestForProtectedBranches);
                     cmd.Parameters.AddWithValue("@require_merge_queue_for_release_branches", vessel.RequireMergeQueueForReleaseBranches);
+                    cmd.Parameters.AddWithValue("@release_publisher", vessel.ReleasePublisher.ToString());
+                    cmd.Parameters.AddWithValue("@release_workflow", (object?)vessel.ReleaseWorkflow ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@secret_scan_enabled", vessel.SecretScanEnabled);
                     cmd.Parameters.AddWithValue("@protected_path_patterns_json", JsonSerializer.Serialize(vessel.ProtectedPathPatterns ?? new List<string>()));
                     cmd.Parameters.AddWithValue("@private_identifier_denylist_json", JsonSerializer.Serialize(vessel.PrivateIdentifierDenylist ?? new List<string>()));
@@ -169,6 +172,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
         public async Task<Vessel> UpdateAsync(Vessel vessel, CancellationToken token = default)
         {
             if (vessel == null) throw new ArgumentNullException(nameof(vessel));
+            await EntitySecrets.StoreTokenAsync(_Driver, vessel, token).ConfigureAwait(false);
             Armada.Core.Services.CollectionBounds.Validate(vessel);
             vessel.LastUpdateUtc = DateTime.UtcNow;
 
@@ -185,6 +189,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                         name = @name,
                         repo_url = @repo_url,
                         local_path = @local_path,
+                        default_pipeline_id = @default_pipeline_id,
                         working_directory = @working_directory,
                         preferred_harbor_id = @preferred_harbor_id,
                         required_capabilities = @required_capabilities,
@@ -192,7 +197,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                         style_guide = @style_guide,
                         enable_model_context = @enable_model_context,
                         model_context = @model_context,
-                        github_token_override = @github_token_override,
+                        github_token_secret_id = @github_token_secret_id,
                         landing_mode = @landing_mode,
                         branch_cleanup_policy = @branch_cleanup_policy,
                         require_passing_checks_to_land = @require_passing_checks_to_land,
@@ -204,6 +209,8 @@ namespace Armada.Core.Database.Postgresql.Implementations
                         hotfix_branch_prefix = @hotfix_branch_prefix,
                         require_pull_request_for_protected_branches = @require_pull_request_for_protected_branches,
                         require_merge_queue_for_release_branches = @require_merge_queue_for_release_branches,
+                        release_publisher = @release_publisher,
+                        release_workflow = @release_workflow,
                         secret_scan_enabled = @secret_scan_enabled,
                         protected_path_patterns_json = @protected_path_patterns_json,
                         private_identifier_denylist_json = @private_identifier_denylist_json,
@@ -239,7 +246,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     cmd.Parameters.AddWithValue("@style_guide", (object?)vessel.StyleGuide ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@enable_model_context", vessel.EnableModelContext);
                     cmd.Parameters.AddWithValue("@model_context", (object?)vessel.ModelContext ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@github_token_override", (object?)vessel.GitHubTokenOverride ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@github_token_secret_id", (object?)vessel.GitHubTokenSecretId ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@landing_mode", vessel.LandingMode.HasValue ? vessel.LandingMode.Value.ToString() : DBNull.Value);
                     cmd.Parameters.AddWithValue("@branch_cleanup_policy", vessel.BranchCleanupPolicy.HasValue ? vessel.BranchCleanupPolicy.Value.ToString() : DBNull.Value);
                     cmd.Parameters.AddWithValue("@require_passing_checks_to_land", vessel.RequirePassingChecksToLand);
@@ -252,6 +259,8 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     cmd.Parameters.AddWithValue("@hotfix_branch_prefix", vessel.HotfixBranchPrefix);
                     cmd.Parameters.AddWithValue("@require_pull_request_for_protected_branches", vessel.RequirePullRequestForProtectedBranches);
                     cmd.Parameters.AddWithValue("@require_merge_queue_for_release_branches", vessel.RequireMergeQueueForReleaseBranches);
+                    cmd.Parameters.AddWithValue("@release_publisher", vessel.ReleasePublisher.ToString());
+                    cmd.Parameters.AddWithValue("@release_workflow", (object?)vessel.ReleaseWorkflow ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@secret_scan_enabled", vessel.SecretScanEnabled);
                     cmd.Parameters.AddWithValue("@protected_path_patterns_json", JsonSerializer.Serialize(vessel.ProtectedPathPatterns ?? new List<string>()));
                     cmd.Parameters.AddWithValue("@private_identifier_denylist_json", JsonSerializer.Serialize(vessel.PrivateIdentifierDenylist ?? new List<string>()));
@@ -283,6 +292,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
         public async Task DeleteAsync(string id, CancellationToken token = default)
         {
             if (string.IsNullOrEmpty(id)) throw new ArgumentNullException(nameof(id));
+            string? secretId = (await ReadAsync(id, token).ConfigureAwait(false))?.GitHubTokenSecretId;
 
             using (NpgsqlConnection conn = new NpgsqlConnection(_Settings.GetConnectionString()))
             {
@@ -295,6 +305,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                 }
             }
+            await EntitySecrets.ForgetDeletedAsync(_Driver, secretId, await ExistsAsync(id, token).ConfigureAwait(false), token).ConfigureAwait(false);
         }
 
         /// <inheritdoc />
@@ -452,6 +463,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
         {
             if (string.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
             if (string.IsNullOrEmpty(id)) throw new ArgumentNullException(nameof(id));
+            string? secretId = (await ReadAsync(id, token).ConfigureAwait(false))?.GitHubTokenSecretId;
             using (NpgsqlConnection conn = new NpgsqlConnection(_Settings.GetConnectionString()))
             {
                 await conn.OpenAsync(token).ConfigureAwait(false);
@@ -464,6 +476,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                 }
             }
+            await EntitySecrets.ForgetDeletedAsync(_Driver, secretId, await ExistsAsync(id, token).ConfigureAwait(false), token).ConfigureAwait(false);
         }
 
         /// <inheritdoc />
@@ -642,6 +655,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             if (string.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
             if (string.IsNullOrEmpty(userId)) throw new ArgumentNullException(nameof(userId));
             if (string.IsNullOrEmpty(id)) throw new ArgumentNullException(nameof(id));
+            string? secretId = (await ReadAsync(id, token).ConfigureAwait(false))?.GitHubTokenSecretId;
             using (NpgsqlConnection conn = new NpgsqlConnection(_Settings.GetConnectionString()))
             {
                 await conn.OpenAsync(token).ConfigureAwait(false);
@@ -655,6 +669,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                 }
             }
+            await EntitySecrets.ForgetDeletedAsync(_Driver, secretId, await ExistsAsync(id, token).ConfigureAwait(false), token).ConfigureAwait(false);
         }
 
         /// <inheritdoc />
@@ -759,8 +774,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             vessel.ModelContext = NullableString(reader["model_context"]);
             try
             {
-                vessel.GitHubTokenOverride = NullableString(reader["github_token_override"]);
-                vessel.NormalizeGitHubTokenOverride();
+                vessel.GitHubTokenSecretId = NullableString(reader["github_token_secret_id"]);
             }
             catch { }
             string? landingModeStr = NullableString(reader["landing_mode"]);
@@ -785,6 +799,8 @@ namespace Armada.Core.Database.Postgresql.Implementations
             try { vessel.HotfixBranchPrefix = NullableString(reader["hotfix_branch_prefix"]) ?? "hotfix/"; } catch { vessel.HotfixBranchPrefix = "hotfix/"; }
             try { vessel.RequirePullRequestForProtectedBranches = Convert.ToBoolean(reader["require_pull_request_for_protected_branches"]); } catch { }
             try { vessel.RequireMergeQueueForReleaseBranches = Convert.ToBoolean(reader["require_merge_queue_for_release_branches"]); } catch { }
+            vessel.ReleasePublisher = Enum.TryParse(NullableString(reader["release_publisher"]), out ReleasePublisherEnum publisher) ? publisher : ReleasePublisherEnum.Agent;
+            vessel.ReleaseWorkflow = NullableString(reader["release_workflow"]);
             try { vessel.SecretScanEnabled = Convert.ToBoolean(reader["secret_scan_enabled"]); }
             catch { vessel.SecretScanEnabled = false; }
             try

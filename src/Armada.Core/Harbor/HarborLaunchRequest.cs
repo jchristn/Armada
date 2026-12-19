@@ -230,6 +230,13 @@ namespace Armada.Core.Harbor
         public string? ExecutiveName { get; set; } = null;
 
         /// <summary>
+        /// The secrets this run is handed (AG-8.5), or null for none. Sent only to a Harbor that advertises
+        /// <see cref="HarborCapabilityFlags.SecretDelivery"/>.
+        /// </summary>
+        [Armada.Core.Services.CollectionBound(Armada.Core.Services.CollectionLimits.MaxConfigItems)]
+        public List<HarborSecret>? Secrets { get; set; } = null;
+
+        /// <summary>
         /// The runtime login (rlg_ prefix) the captain runs as on this Harbor, or null to use the Harbor user's default login
         /// (1.5.0 behavior). Sent only to a Harbor that advertises <see cref="HarborCapabilityFlags.RuntimeLogins"/>; added in
         /// 1.6.0 additively, protocol 1.0. Never carries a token or key.

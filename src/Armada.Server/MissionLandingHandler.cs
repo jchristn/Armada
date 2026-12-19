@@ -2,6 +2,7 @@ namespace Armada.Server
 {
     using System.Collections.Concurrent;
     using System.IO;
+    using Armada.Core.Services.Secrets;
     using SyslogLogging;
     using Armada.Core;
     using Armada.Core.BlackBox;
@@ -146,7 +147,7 @@ namespace Armada.Server
                     if (diffVessel != null) baseBranch = diffVessel.DefaultBranch;
                 }
 
-                string diff = await git.DiffAsync(dock.WorktreePath, baseBranch).ConfigureAwait(false);
+                string diff = DeliveredSecrets.Redact(await git.DiffAsync(dock.WorktreePath, baseBranch).ConfigureAwait(false) ?? "");
                 if (!String.IsNullOrEmpty(diff))
                 {
                     // Persist to database so it survives worktree reclamation

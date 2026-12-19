@@ -129,6 +129,8 @@ namespace Armada.Onboarding.Services
                 MaxArtifactStorageBytes = plan.Entitlements.MaxArtifactStorageBytes,
                 MaxScratchStorageBytes = plan.Entitlements.MaxScratchStorageBytes,
                 MaxToolServers = plan.Entitlements.MaxToolServers,
+                MaxSecrets = plan.Entitlements.MaxSecrets,
+                MaxRegistries = plan.Entitlements.MaxRegistries,
                 MaxStandingOrders = plan.Entitlements.MaxStandingOrders,
                 MaxWakesPerDay = plan.Entitlements.MaxWakesPerDay,
                 MaxTriggers = plan.Entitlements.MaxTriggers

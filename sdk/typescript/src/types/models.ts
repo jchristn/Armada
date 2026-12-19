@@ -159,7 +159,7 @@ export interface Reveal {
 }
 
 /** What a secret in the vault is. */
-export type SecretKind = 'Token' | 'Password' | 'SigningKey' | 'WebhookSecret' | 'PeerCredential' | 'Other';
+export type SecretKind = 'Token' | 'Password' | 'SigningKey' | 'WebhookSecret' | 'PeerCredential' | 'RegistryKey' | 'File' | 'KeyPair' | 'Other';
 
 /** Where a mission runs: a git worktree, a plain directory, or nowhere (it answers with text). */
 export type WorkspaceKind = 'Dock' | 'Scratch' | 'None';
@@ -376,8 +376,19 @@ export interface Secret {
   hasValue: boolean;
   /** The last four characters of a value of twelve or more, or null. */
   valuePreview: string | null;
-  /** Where the value lives; `Admiral` in this version. */
+  /** Where the value lives: `Admiral`, `Harbor`, `Host`, `Provider` or `Lease`. Only the first can be revealed through the Admiral. */
   location: string;
+  provider: SecretProvider;
+  /** The Harbor on whose host the value is, or null for the Admiral and its host. */
+  harborId: string | null;
+  /** What the provider looks up. Null for a stored secret. */
+  referenceKey: string | null;
+  referenceField: string | null;
+  lease: SecretLeaseOptions | null;
+  expiresUtc: string | null;
+  expiryStage: SecretExpiryStage;
+  /** Who wrote the value and when, newest first, when one secret is read. Never a value. */
+  valueChanges?: SecretValueChange[] | null;
   createdByUserId: string | null;
   valueSetByUserId: string | null;
   valueSetUtc: string | null;
@@ -393,7 +404,203 @@ export interface SecretWriteRequest {
   name?: string;
   kind?: SecretKind;
   description?: string;
+  /** Only for a secret the Admiral stores, at least 8 characters. */
   value?: string;
+  provider?: SecretProvider;
+  harborId?: string;
+  referenceKey?: string;
+  referenceField?: string;
+  lease?: SecretLeaseOptions;
+  expiresUtc?: string;
+  removeExpiry?: boolean;
+}
+
+/** Where a secret's value comes from. */
+export type SecretProvider =
+  | 'Stored'
+  | 'EnvironmentVariable'
+  | 'FilePath'
+  | 'AwsSecretsManager'
+  | 'AzureKeyVaultSecret'
+  | 'HashiCorpVault'
+  | 'OnePassword'
+  | 'LeaseCommand'
+  | 'LeaseTokenExchange';
+
+/** How close a secret is to its expiry. */
+export type SecretExpiryStage = 'None' | 'Notice' | 'Urgent' | 'Expired';
+
+/** How a leased credential is minted and revoked. */
+export interface SecretLeaseOptions {
+  lifetimeSeconds?: number;
+  arguments?: string[];
+  revokeCommand?: string | null;
+  revokeArguments?: string[];
+  subjectProvider?: SecretProvider;
+  subjectKey?: string | null;
+  audience?: string | null;
+  scope?: string | null;
+  revocationUrl?: string | null;
+}
+
+/** One write of a secret's value: when and by whom, never what. */
+export interface SecretValueChange {
+  changeNumber: number;
+  setByUserId: string | null;
+  harborId: string | null;
+  setUtc: string;
+}
+
+/** What a change of the master key did. */
+export interface MasterKeyChange {
+  secrets: number;
+  tokens: number;
+  unreadable: number;
+  location: string;
+}
+
+export type SecretDeliveryMode = 'EnvironmentVariable' | 'File' | 'Brokered';
+export type SecretGrantScopeKind = 'Vessel' | 'Registry' | 'Duty';
+export type SecretGrantState = 'Active' | 'Expired' | 'Revoked' | 'Ended';
+export type SecretGranteeKind = 'Employee' | 'ToolServer' | 'WorkflowProfile';
+export type SecretRunKind = 'Mission' | 'CheckRun' | 'Turn';
+
+/** Why a run does not receive a granted secret. */
+export type SecretWithheld =
+  | 'Turn'
+  | 'ShadowRun'
+  | 'NoEmployee'
+  | 'EmployeeInactive'
+  | 'RemoteEmployee'
+  | 'GrantEnded'
+  | 'SecretExpired'
+  | 'WrongVessel'
+  | 'WrongRegistry'
+  | 'WrongDuty'
+  | 'WrongHost'
+  | 'HostCannot'
+  | 'CommandOverride'
+  | 'NotDeclared'
+  | 'NotStartedByPerson'
+  | 'Brokered'
+  | 'ReleaseBlocked'
+  | 'VariableTaken'
+  | 'Unavailable';
+
+/** A vessel (or `*`), a registry or a duty that a secret grant is for. */
+export interface SecretGrantScope {
+  kind: SecretGrantScopeKind;
+  value: string;
+}
+
+/** One secret given to one employee, tool server or workflow profile. It names the secret and never holds its value. */
+export interface SecretGrant {
+  id: string;
+  tenantId: string;
+  secretId: string;
+  secretName: string | null;
+  granteeKind: SecretGranteeKind;
+  employeeId: string | null;
+  toolServerId: string | null;
+  workflowProfileId: string | null;
+  granteeName: string | null;
+  scopes: SecretGrantScope[];
+  deliveryMode: SecretDeliveryMode;
+  variableName: string | null;
+  fileName: string | null;
+  /** The Harbor that may receive a value the Admiral keeps. */
+  harborId: string | null;
+  /** What the key itself can do, as the person who granted it wrote it. */
+  keyReach: string | null;
+  expiresUtc: string | null;
+  delegable: boolean;
+  grantedByUserId: string | null;
+  grantedByEmployeeId: string | null;
+  sourceGrantId: string | null;
+  state: SecretGrantState;
+  containment: ContainmentStatement | null;
+  revokedUtc: string | null;
+  revokedByUserId: string | null;
+  revokedByEmployeeId: string | null;
+  lastUsedUtc: string | null;
+  createdUtc: string;
+}
+
+/** A secret grant to make or to preview. Names or ids. */
+export interface SecretGrantRequest {
+  secret: string;
+  employee?: string;
+  toolServer?: string;
+  workflowProfileId?: string;
+  scopes: SecretGrantScope[];
+  deliveryMode?: SecretDeliveryMode;
+  variableName?: string;
+  fileName?: string;
+  harborId?: string;
+  keyReach?: string;
+  expiresUtc?: string;
+  delegable?: boolean;
+  sourceGrantId?: string;
+}
+
+/** An open mission, and why it would not receive the secret. `withheld` is null when it would. */
+export interface SecretGrantRun {
+  missionId: string;
+  title: string;
+  status: string | null;
+  vesselId: string | null;
+  vesselName: string | null;
+  duty: string | null;
+  withheld: SecretWithheld | null;
+  message: string | null;
+}
+
+/** What a secret grant would do. Nothing is stored. */
+export interface SecretGrantPreview {
+  grant: SecretGrant | null;
+  summary: string;
+  refusal: string | null;
+  runs: SecretGrantRun[];
+  receivingRuns: number;
+  later: string;
+  containment: ContainmentStatement | null;
+  warnings: string[];
+  warningKeys: string[];
+}
+
+/** One time a run received a secret. */
+export interface SecretUse {
+  id: string;
+  tenantId: string;
+  grantId: string;
+  secretId: string;
+  secretName: string;
+  runKind: SecretRunKind;
+  runId: string;
+  missionId: string | null;
+  vesselId: string | null;
+  registryId: string | null;
+  harborId: string | null;
+  deliveryMode: SecretDeliveryMode;
+  variableName: string | null;
+  toolServerId: string | null;
+  endedUtc: string | null;
+  createdUtc: string;
+}
+
+export interface SecretGrantQuery extends PageParams {
+  secretId?: string;
+  employeeId?: string;
+  workflowProfileId?: string;
+  grantedByEmployeeId?: string;
+  includeRevoked?: boolean;
+}
+
+export interface SecretUseQuery extends PageParams {
+  secretId?: string;
+  grantId?: string;
+  employeeId?: string;
+  runId?: string;
 }
 
 /** The value of a secret, read back once. */
@@ -604,6 +811,10 @@ export interface Vessel {
   requirePassingChecksToLand: boolean;
   protectedBranchPatterns: string[];
   releaseBranchPrefix: string;
+  /** Who publishes its releases: the agent, or a workflow of the repository. */
+  releasePublisher?: ReleasePublisher;
+  /** File name of the workflow that publishes, such as release.yml. */
+  releaseWorkflow?: string | null;
   hotfixBranchPrefix: string;
   requirePullRequestForProtectedBranches: boolean;
   requireMergeQueueForReleaseBranches: boolean;
@@ -1762,7 +1973,6 @@ export interface WorkflowProfile {
   publishArtifactCommand: string | null;
   releaseVersioningCommand: string | null;
   changelogGenerationCommand: string | null;
-  requiredSecrets: string[];
   requiredInputs: WorkflowInputReference[];
   expectedArtifacts: string[];
   environments: WorkflowEnvironmentProfile[];
@@ -2215,6 +2425,8 @@ export interface InboxItem {
   expiresUtc?: string | null;
   /** model_alert items: the scorecard alert with its suggested actions (Armada.Core.Models.ModelAlert). */
   modelAlert?: ModelAlert | null;
+  /** The key a key_expiry item is about. Never its value. */
+  registryKey?: RegistryKeyStatus | null;
   href: string;
 }
 
@@ -3592,7 +3804,7 @@ export type EmployeePriorityExhaustion = 'Wait' | 'UseEligibleCaptain';
 
 // ---- Employees and the organization (2.0.0) ----
 
-export type Duty = 'General' | 'Plan' | 'Specify' | 'Build' | 'Test' | 'Lint' | 'ReviewUsability' | 'Judge' | 'Record' | 'Manage' | 'Converse' | 'Research' | 'Triage';
+export type Duty = 'General' | 'Plan' | 'Specify' | 'Build' | 'Test' | 'Lint' | 'ReviewUsability' | 'Judge' | 'Record' | 'Manage' | 'Converse' | 'Research' | 'Triage' | 'Release';
 export type EmployeeStatus = 'Active' | 'Frozen' | 'Retired';
 export type EmployeeRevisionOrigin = 'Person' | 'PersonDirected' | 'SelfInitiated' | 'Manifest' | 'Upgrade';
 
@@ -4040,6 +4252,8 @@ export interface Harbor {
   lastConnectedUtc: string | null;
   createdUtc: string;
   lastUpdateUtc: string;
+  /** Runs only missions that name this Harbor or that receive a secret there; absent on older servers. */
+  publishingHost?: boolean;
   /** Capability flags this Admiral expects that the Harbor did not advertise; absent on older servers. */
   missingCapabilities?: string[];
   /** True when the Harbor is missing an expected capability flag and runs earlier behavior for it. */
@@ -5368,6 +5582,10 @@ export interface AuthorityGrantRequest {
   retunePeriodHours?: number | null;
   /** Retune only: every retune under this item must be tried first. */
   trialRequired?: boolean;
+  /** PostOutward only: a run that has read text from strangers may still post without a person reading it first. Needs named channels and a rate. */
+  afterUntrusted?: boolean;
+  /** PostOutward only: most posts an hour on each channel. */
+  ratePerHour?: number | null;
   expiresUtc?: string | null;
   reason?: string | null;
 }
@@ -5390,6 +5608,8 @@ export interface AuthorityItem {
   retuneLimit?: number | null;
   retunePeriodHours?: number | null;
   trialRequired?: boolean;
+  afterUntrusted?: boolean;
+  ratePerHour?: number | null;
   grantedByUserId: string | null;
   grantedByEmployeeId: string | null;
   /** The item it was passed down from. */
@@ -6870,7 +7090,18 @@ export interface StageTriageSubmission {
   summary: string;
 }
 
-/** The typed body of a stage submission: exactly one of plan, verdict, result, report or triage is set. */
+/** What a Release stage submits (Armada.Core.Models.StageReleaseSubmission, 2.0.0). */
+export interface StageReleaseSubmission {
+  version: string;
+  versionReason?: string | null;
+  artifacts: { fileName: string; sha256: string; registry?: string | null; url?: string | null }[];
+  tag?: string | null;
+  notes?: string | null;
+  evidence: string[];
+  summary: string;
+}
+
+/** The typed body of a stage submission: exactly one of plan, verdict, result, report, triage or release is set. */
 export interface StageSubmissionEnvelope {
   kind: string;
   plan?: unknown;
@@ -6878,6 +7109,7 @@ export interface StageSubmissionEnvelope {
   result?: StageResultSubmission | null;
   report?: StageReportSubmission | null;
   triage?: StageTriageSubmission | null;
+  release?: StageReleaseSubmission | null;
 }
 
 /** A plan, verdict, or result a captain submitted (GET /api/v1/missions/{id}/submissions), newest first. */
@@ -8007,7 +8239,7 @@ export interface EmployeeTemplate {
   description: string | null;
   category: string | null;
   duties: Duty[];
-  /** Duties the role names that this version does not have yet (Research, Triage, Release). */
+  /** Duties the role names that this version does not have yet. */
   plannedDuties: string[];
   instructions: string | null;
   promptTemplateName: string | null;
@@ -8957,6 +9189,994 @@ export interface EmployeeTool {
 export interface EmployeeToolRequest { toolName?: string | null; description?: string | null }
 
 export interface EmployeeToolWithdrawal { withdrawn: boolean }
+
+// ==================== Publishing (2.0.0, AG-8.16 to AG-8.21) ====================
+export type PropagationState = 'Open' | 'Completed';
+export type PropagationTargetState = 'Waiting' | 'Running' | 'Updated' | 'Failed' | 'Skipped' | 'LeftForPerson';
+export type PropagationHoldReason = 'Cycle' | 'PropagatesBack' | 'PipelinePublishes';
+export type PackageEcosystem = 'NuGet' | 'Npm' | 'PyPi' | 'ContainerImage';
+export type OutwardPostKind = 'IssueComment' | 'PullRequestComment' | 'ReleaseNotes' | 'DiscussionReply';
+export type OutwardPostState = 'Sending' | 'Posted' | 'Failed' | 'Unconfirmed';
+export type ReleasePublisher = 'Agent' | 'WorkflowDispatch' | 'WorkflowOnTag';
+export type ReleaseWorkflowState = 'Claimed' | 'Started' | 'Running' | 'Succeeded' | 'Failed';
+export type RemoteProtectionState = 'Protected' | 'Unprotected' | 'Unknown';
+export type ReleaseAuditActKind = 'Approval' | 'Build' | 'Verify' | 'Publish' | 'OtherStage' | 'SecretDelivery' | 'RegistryPush' | 'OutwardPost' | 'DependentUpdates';
+
+/** One use of a package by a vessel. With PublisherVesselId set, another vessel of the tenant publishes that package (AG-8.16). */
+export interface FleetDependency {
+  /** Tenant. */
+  tenantId: string;
+  /** The vessel that uses the package. */
+  vesselId: string;
+  /** Name of that vessel, when it was read with the row. */
+  vesselName: string | null;
+  /** Where the package comes from. */
+  ecosystem: PackageEcosystem;
+  /** Name as it is written in the manifest. */
+  packageName: string;
+  /** The version or range the manifest asks for, or null when it names none. */
+  versionSpec: string | null;
+  /** The file that names it, from the root of the repository. */
+  manifestPath: string;
+  /** The vessel that publishes the package, or null when no vessel of the tenant does. */
+  publisherVesselId: string | null;
+  /** Name of that vessel. */
+  publisherVesselName: string | null;
+  /** Whether the two vessels depend on each other, directly or through others. A propagation leaves such a vessel for a person. */
+  inCycle: boolean;
+  /** When the manifest was read. */
+  scannedUtc: string;
+}
+
+/** What a scan of the manifests of a fleet found (AG-8.16). */
+export interface FleetDependencyScanResult {
+  /** The fleet, or null when the whole tenant was scanned. */
+  fleetId: string | null;
+  /** Vessels whose manifests were read. */
+  scanned: number;
+  /** Packages those vessels publish. */
+  packages: number;
+  /** Uses of packages that other vessels of the tenant publish. */
+  dependencies: number;
+  /** Vessels that could not be read, each with the reason. What was known about them before is kept. */
+  unread: string[];
+}
+
+/** One repository of a propagation: a vessel that uses what was released (AG-8.16). */
+export interface PropagationTarget {
+  /** The propagation. */
+  propagationId: string;
+  /** Tenant. */
+  tenantId: string;
+  /** The vessel. */
+  vesselId: string;
+  /** Its name when the propagation opened. */
+  vesselName: string;
+  /** Place in the order, from 0. A repository comes after the ones it depends on. */
+  position: number;
+  /** The batch it belongs to, from 0. A batch starts when the one before it has finished. */
+  batch: number;
+  /** Where it stands. */
+  state: PropagationTargetState;
+  /** Why it was left for a person, or null. */
+  holdReason: PropagationHoldReason | null;
+  /** What happened, or what holds it, in a sentence. */
+  message: string | null;
+  /** What it uses of the release, with the version each manifest asks for. */
+  uses: string;
+  /** The lineage of its update, caused by the release, or null while it has none. */
+  lineageId: string | null;
+  /** The fleet action run that dispatched it, or null. */
+  fleetActionRunId: string | null;
+  /** The voyage of its update, or null. */
+  voyageId: string | null;
+  /** Created. */
+  createdUtc: string;
+  /** Last changed. */
+  lastUpdateUtc: string;
+  /** When it finished, or null. */
+  completedUtc: string | null;
+}
+
+/** The update work that one release opened in the repositories that depend on it (AG-8.16, docs/PUBLISHING.md). Every update is a lineage caused by the release, so all of it counts on one root. A propagation updates and never releases: a dependent's own release needs its own approval. */
+export interface Propagation {
+  /** Unique identifier (prefix: pgn_). */
+  id: string;
+  /** Tenant. */
+  tenantId: string;
+  /** The release. */
+  releaseId: string;
+  /** The vessel that was released. */
+  sourceVesselId: string;
+  /** Its name when the propagation opened. */
+  sourceVesselName: string;
+  /** The version that was released. */
+  version: string | null;
+  /** The packages that were published. */
+  packages: string[];
+  /** Where it stands. */
+  state: PropagationState;
+  /** What it waits for, or how it ended, in a sentence. */
+  message: string | null;
+  /** The lineage of the release. Every update records it as its cause. */
+  causeLineageId: string;
+  /** The root everything is counted on. */
+  rootLineageId: string;
+  /** Agent-to-agent hands between the root and the updates. */
+  hop: number;
+  /** Delegations between the root and the updates. */
+  depth: number;
+  /** Most updates in one batch: the fan-out width when it opened. */
+  batchWidth: number;
+  /** The employee that released, or null. */
+  employeeId: string | null;
+  /** That employee's revision at the time. */
+  revisionId: string | null;
+  /** The root of that employee's tree at the time. */
+  executiveId: string | null;
+  /** The person it runs for, or null. */
+  userId: string | null;
+  /** Repositories in it. */
+  targetCount: number;
+  /** Repositories left for a person. */
+  leftForPersonCount: number;
+  /** The repositories in order. Filled when one propagation is read, and empty in a list. */
+  targets: PropagationTarget[];
+  /** Created. */
+  createdUtc: string;
+  /** Last changed. */
+  lastUpdateUtc: string;
+  /** When it finished, or null. */
+  completedUtc: string | null;
+}
+
+/** A tool that publishing relies on, as one host reports it (AG-8.17). */
+export interface HostToolchain {
+  /** Tenant of the Harbor, or null for the Admiral's own host. */
+  tenantId: string | null;
+  /** The Harbor (hbr_), or admiral. */
+  hostId: string;
+  /** Name of the host. */
+  hostName: string;
+  /** Name of the tool, such as dotnet or docker buildx. */
+  tool: string;
+  /** Whether the host has it. */
+  available: boolean;
+  /** The version it reports, or null. */
+  version: string | null;
+  /** Why the probe found none, or null. */
+  message: string | null;
+  /** When the host was asked. */
+  probedUtc: string;
+}
+
+/** A post that an employee or a person made through Armada where outsiders read (AG-8.18). */
+export interface OutwardPost {
+  /** Unique identifier (prefix: owp_). */
+  id: string;
+  /** Tenant. */
+  tenantId: string;
+  /** What it is. */
+  kind: OutwardPostKind;
+  /** The channel, as an authority names it: github:owner/repository/issues, for example. */
+  channel: string;
+  /** The issue, pull request, discussion or tag in that channel. */
+  target: string;
+  /** The vessel whose token was used. */
+  vesselId: string | null;
+  /** The release it was made for, or null. */
+  releaseId: string | null;
+  /** The text as it was sent: after the redactor and with the footer. */
+  text: string;
+  /** SHA-256 of that text. */
+  textHash: string;
+  /** Whether the redactor took something out. */
+  redacted: boolean;
+  /** What became of it. */
+  state: OutwardPostState;
+  /** Link to the post, or null. */
+  url: string | null;
+  /** Why it failed, or null. */
+  message: string | null;
+  /** The employee that posted, or null for a person. */
+  employeeId: string | null;
+  /** That employee's name. */
+  employeeName: string | null;
+  /** That employee's revision at the time. */
+  revisionId: string | null;
+  /** The root of that employee's tree at the time. */
+  executiveId: string | null;
+  /** The person who posted or approved the post, or null. */
+  userId: string | null;
+  /** The mission it was made in, or null. */
+  missionId: string | null;
+  /** The conversation it was made in, or null. */
+  conversationId: string | null;
+  /** The lineage it belongs to, or null. */
+  lineageId: string | null;
+  /** Whether the run had read text from outside before it posted. */
+  afterUntrusted: boolean;
+  /** When it was sent. */
+  createdUtc: string;
+  /** When the other side answered, or null. */
+  completedUtc: string | null;
+}
+
+/** A release that a workflow of the repository publishes (AG-8.20). */
+export interface ReleaseWorkflow {
+  /** The release. */
+  releaseId: string;
+  /** Tenant. */
+  tenantId: string;
+  /** The vessel. */
+  vesselId: string;
+  /** How the workflow is started. */
+  publisher: ReleasePublisher;
+  /** File name of the workflow, or null for a tag that any workflow may watch. */
+  workflow: string | null;
+  /** The approved version. */
+  version: string;
+  /** The approved commit. */
+  commit: string;
+  /** The tag of the release. */
+  tagName: string;
+  /** The approval it was started under. */
+  approvalId: string;
+  /** Where it stands. */
+  state: ReleaseWorkflowState;
+  /** The run at GitHub, or null until it is found. */
+  runId: number | null;
+  /** Link to the run. */
+  runUrl: string | null;
+  /** What it waits for, or why it failed. */
+  message: string | null;
+  /** The employee that started it, or null. */
+  employeeId: string | null;
+  /** The lineage it belongs to, or null. */
+  lineageId: string | null;
+  /** When it was started. */
+  createdUtc: string;
+  /** Last changed. */
+  lastUpdateUtc: string;
+  /** When the run finished, or null. */
+  completedUtc: string | null;
+}
+
+/** What the remote of a vessel stops, as Armada read it (AG-8.19). Nothing is changed on the remote. */
+export interface RemoteProtection {
+  /** The vessel. */
+  vesselId: string;
+  /** Owner and name of the repository, or null when the remote is not one Armada can ask. */
+  repository: string | null;
+  /** The branch releases are made from. */
+  branch: string;
+  /** Whether a person with push access can move that branch. */
+  branchState: RemoteProtectionState;
+  /** The tags of releases, such as v*. */
+  tagPattern: string;
+  /** Whether a person with push access can move or delete such a tag. */
+  tagState: RemoteProtectionState;
+  /** Whether a person with push access is stopped from pushing a new such tag. It matters where a workflow publishes on a tag. */
+  tagCreationState: RemoteProtectionState;
+  /** Who publishes this vessel's releases. */
+  publisher: ReleasePublisher;
+  /** Whether the remote protects what the vessel's way of publishing relies on. */
+  readyToPublish: boolean;
+  /** What is open or could not be read, one sentence each, with what to do. */
+  findings: string[];
+  /** When it was read. */
+  checkedUtc: string;
+}
+
+/** One act in the record of a release (AG-8.21). */
+export interface ReleaseAuditAct {
+  /** What it was. */
+  kind: ReleaseAuditActKind;
+  /** What happened, in a sentence. */
+  summary: string;
+  /** How it ended, or null. */
+  outcome: string | null;
+  /** The person who did it, or null. */
+  personId: string | null;
+  /** That person's name. */
+  personName: string | null;
+  /** The employee that did it, or null. */
+  employeeId: string | null;
+  /** That employee's name at the time. */
+  employeeName: string | null;
+  /** The employee's revision at the time. */
+  revisionId: string | null;
+  /** The mission, or null. */
+  missionId: string | null;
+  /** The secret grant it used, or null. */
+  grantId: string | null;
+  /** The name of the secret, never its value. */
+  secretName: string | null;
+  /** The host it ran on: a Harbor, or admiral. */
+  hostId: string | null;
+  /** The hash of what was built, pushed or posted, or null. */
+  hash: string | null;
+  /** Where it can be seen, or null. */
+  url: string | null;
+  /** The record behind it: an approval, a publish intent, a post, a propagation. */
+  referenceId: string | null;
+  /** When. */
+  occurredUtc: string;
+}
+
+/** The exportable record of one release: who approved the version, which employees built, verified and published it, under which grant, on which host, with which hashes, to which addresses, and what was posted for it (AG-8.21). It holds names and hashes and never a secret value. */
+export interface ReleaseAudit {
+  /** The release. */
+  releaseId: string;
+  /** Tenant. */
+  tenantId: string | null;
+  /** The vessel. */
+  vesselId: string | null;
+  /** Its name. */
+  vesselName: string | null;
+  /** Title of the release. */
+  title: string | null;
+  /** Version. */
+  version: string | null;
+  /** Tag. */
+  tagName: string | null;
+  /** Where the release stands. */
+  status: ReleaseStatus;
+  /** When it was published, or null. */
+  publishedUtc: string | null;
+  /** What was built. */
+  artifacts: ReleaseArtifact[];
+  /** What was done, in order. */
+  acts: ReleaseAuditAct[];
+  /** What the record cannot say, one sentence each. An approval that was never given is named here. */
+  missing: string[];
+  /** Whether there were more acts than the record keeps. */
+  truncated: boolean;
+  /** When it was put together. */
+  generatedUtc: string;
+}
+
+/** Open the updates of the repositories that use what a release published (AG-8.16). */
+export interface PropagationOpenRequest {
+  /** The release (rel_), which has shipped. */
+  releaseId?: string | null;
+  /** The packages to update to its version, or empty for every package its repository publishes. */
+  packages?: string[];
+}
+
+/** A post where outsiders read (AG-8.18). */
+export interface OutwardPostRequest {
+  /** What it is. */
+  kind?: OutwardPostKind | null;
+  /** The vessel whose repository it goes to. */
+  vesselId?: string | null;
+  /** The number of the issue, pull request or discussion, or the tag of the release. */
+  target?: string | null;
+  /** What it says, in Markdown. */
+  text?: string | null;
+  /** The release it is made for, or null. */
+  releaseId?: string | null;
+}
+
+// Registries and the release pipeline (AG-8.9 to AG-8.15)
+
+export type RegistryKind = 'NuGet' | 'Npm' | 'PyPi' | 'Oci' | 'GitHubReleases' | 'VsCodeMarketplace' | 'OpenVsx';
+
+export type RegistryKeyState = 'Unknown' | 'Good' | 'Suspect';
+
+/** One package that a vessel publishes to a registry (AG-8.9). */
+export interface RegistryPackage {
+  /** The registry. */
+  registryId: string;
+  /** The vessel that publishes the package. */
+  vesselId: string;
+  /** Tenant of both. */
+  tenantId: string;
+  /** Name of the package, as the registry knows it. */
+  package: string;
+  /** Which built files belong to it, as a file name pattern such as `Acme.Widgets.*.nupkg`. */
+  artifactPattern: string;
+  /** The command that pushes it, with `{version}`, `{package}`, `{artifact}` and `{url}`. The key is in the environment variable of the kind. Null uses the command of the kind. */
+  publishCommand?: string | null;
+  /** The command that installs it for Confirm, with the same placeholders. Null uses the command of the kind. */
+  installCommand?: string | null;
+  /** The command that withdraws a version, with the same placeholders. Null uses the act of the kind. */
+  withdrawCommand?: string | null;
+  /** For a container image of several platforms, the platforms separated by commas. Their images are pushed first and the index last. */
+  platforms?: string | null;
+}
+
+export type RegistryKeyWindow = 'None' | 'Fine' | 'Notice' | 'Decision' | 'Expired';
+
+/** How one registry key stands (AG-8.9): when it expires and what that would stop. It names the secret and never holds its value. */
+export interface RegistryKeyStatus {
+  /** The secret (`sec_`). */
+  secretId: string;
+  /** Name of the secret, or null when it was deleted. */
+  secretName?: string | null;
+  /** When the key expires. The date on the secret counts before the one on the registry. */
+  expiresUtc?: string | null;
+  /** When the value was set, which says how long its life is. */
+  issuedUtc: string;
+  /** How close the expiry is. */
+  window: RegistryKeyWindow;
+  /** What the registry said about the key the last time it was used. */
+  state: RegistryKeyState;
+  /** Why it is suspect. */
+  suspectReason?: string | null;
+  /** Page where a person makes a new key, or null. */
+  keyPageUrl?: string | null;
+  /** Every registry that uses this key. */
+  registryIds: string[];
+  /** The releases under way that need it. */
+  blockedReleaseIds: string[];
+}
+
+/** A registry that packages are published to (AG-8.9): what kind it is, where it is, and which secret opens it. */
+export interface PackageRegistry {
+  /** Id (`reg_`). */
+  id: string;
+  /** Tenant. */
+  tenantId: string;
+  /** Name, unique in the tenant. */
+  name: string;
+  /** What kind of registry it is. */
+  kind: RegistryKind;
+  /** Address the packages go to: the v3 index of a NuGet feed or a folder, the root of an npm registry, a Python index or a container registry. */
+  url: string;
+  /** Address a push goes to, when it is not `Url`. A Python index uploads to another address than it serves from. */
+  publishUrl?: string | null;
+  /** Page of the registry where a person makes a new key. Null uses the one known for the kind. */
+  keyPageUrl?: string | null;
+  /** Secret in the vault that holds the key (`sec_`), or null for a registry that takes pushes without one. Never the value. */
+  secretId?: string | null;
+  /** What the key can push to at the registry, as the person entered it: its packages, or an owner. */
+  keyReach?: string | null;
+  /** When the key was made, which says how long its life is. */
+  keyIssuedUtc?: string | null;
+  /** When the key expires, as the person entered it. */
+  keyExpiresUtc?: string | null;
+  /** What the last publish said about the key. */
+  keyState: RegistryKeyState;
+  /** Why the key is suspect. */
+  keySuspectReason?: string | null;
+  /** Whether Armada pushes itself through `publish_package`, so the captain never holds the key. */
+  brokered: boolean;
+  /** Whether releases may publish here. */
+  enabled: boolean;
+  /** When it was added. */
+  createdUtc: string;
+  /** When it last changed. */
+  lastUpdateUtc: string;
+  /** The packages each vessel publishes here. */
+  packages: RegistryPackage[];
+  /** How its key stands, filled when the registry is read. Null for a registry that takes pushes without a key. */
+  key?: RegistryKeyStatus | null;
+}
+
+/** Ask a registry about one version (AG-8.9). */
+export interface RegistryProbeRequest {
+  /** The package. */
+  package: string;
+  /** The version. */
+  version: string;
+}
+
+export type RegistryVersionState = 'Absent' | 'Present' | 'Withdrawn' | 'NeedsCredential' | 'Unreachable';
+
+/** One file, or one platform of a container image, that a registry holds for a version (AG-8.9). */
+export interface RegistryFile {
+  /** Name of the file or of the platform. */
+  name: string;
+  /** Its digest in the form of the kind, or null when the registry reports none. */
+  digest?: string | null;
+}
+
+/** What a registry answered about one version of a package (AG-8.9). */
+export interface RegistryProbeResult {
+  /** The registry. */
+  registryId: string;
+  /** The package. */
+  package: string;
+  /** The version. */
+  version: string;
+  /** The answer. */
+  state: RegistryVersionState;
+  /** Digest of the version, or null when the registry reports none or holds several files. */
+  digest?: string | null;
+  /** The files or platforms of the version, for a kind that has several. */
+  files: RegistryFile[];
+  /** Whether the registry knows the package at all. Null when it did not say. False means this would be its first release. */
+  packageExists?: boolean | null;
+  /** Whether the registry says that it removed this version, where a removed version never returns. */
+  removedForever: boolean;
+  /** Whether the answer needed the key. */
+  usedCredential: boolean;
+  /** What the answer means, for a person. */
+  message: string;
+  /** When the registry was asked. */
+  checkedUtc: string;
+}
+
+export type PublishIntentState = 'Intent' | 'Pushed' | 'Confirmed' | 'Abandoned' | 'Burned' | 'Partial';
+
+export type PublishIntentPartState = 'Waiting' | 'Pushed';
+
+/** One part of a publish that has several (AG-8.13), such as one platform of a container image. */
+export interface PublishIntentPart {
+  /** The intent. */
+  intentId: string;
+  /** Push order, from 0. */
+  ordinal: number;
+  /** The part, for example a platform. */
+  name: string;
+  /** Where it stands. */
+  state: PublishIntentPartState;
+  /** Digest of the part. */
+  digest?: string | null;
+  /** When the registry held it. */
+  pushedUtc?: string | null;
+}
+
+/** The claim on one version of one package at one registry (AG-8.13), made before anything is pushed. One claim stands at a time, so two releases cannot both push. */
+export interface PublishIntent {
+  /** Id (`pin_`). */
+  id: string;
+  /** Tenant. */
+  tenantId: string;
+  /** The registry. */
+  registryId: string;
+  /** The vessel. */
+  vesselId?: string | null;
+  /** The package, as the registry compares names. */
+  package: string;
+  /** The version, as the registry compares versions. */
+  version: string;
+  /** Unique while the claim stands. Null once it is abandoned, which frees the version. */
+  claimKey?: string | null;
+  /** The release that claimed it. */
+  releaseId: string;
+  /** The lineage of that release. */
+  lineageId?: string | null;
+  /** The employee that claimed it. */
+  employeeId?: string | null;
+  /** The Publish mission that last held it. */
+  missionId?: string | null;
+  /** Where it stands. */
+  state: PublishIntentState;
+  /** Whether the registry already held this version with the digest that was built. */
+  alreadyPublished: boolean;
+  /** Digest of what was built, in the form the registry reports. */
+  expectedDigest?: string | null;
+  /** Digest the registry reported last. */
+  registryDigest?: string | null;
+  /** When a push could first have begun: the key was handed over, or Armada started the push itself. */
+  pushStartedUtc?: string | null;
+  /** When it was known to be pushed. */
+  pushedUtc?: string | null;
+  /** When the registry confirmed it. */
+  confirmedUtc?: string | null;
+  /** How often a push was started. */
+  attempts: number;
+  /** Why it was abandoned, burned or stopped. */
+  reason?: string | null;
+  /** When it was claimed. */
+  createdUtc: string;
+  /** When it last changed. */
+  lastUpdateUtc: string;
+  /** The parts of a publish with several, in push order. The index of a container image is last. */
+  parts: PublishIntentPart[];
+  /** Whether the version may have reached the registry. */
+  mayHavePushed: boolean;
+}
+
+/** Give up a publish intent (AG-8.13). */
+export interface PublishIntentAbandonRequest {
+  /** Why. */
+  reason?: string | null;
+}
+
+/** Start the pipeline of a release (AG-8.10), or rehearse one (AG-8.14). */
+export interface ReleaseStartRequest {
+  /** The vessel (`vsl_`). */
+  vesselId: string;
+  /** The employee that prepares and publishes. It holds the Release duty. Null picks the one resolution finds. */
+  employeeId?: string | null;
+  /** Title of the release record. */
+  title?: string | null;
+  /** Whether to stop before the push. */
+  dryRun: boolean;
+}
+
+export type ReleaseStage = 'None' | 'Prepare' | 'ApproveVersion' | 'BuildAndTest' | 'Verify' | 'Publish' | 'Confirm' | 'TagAndNotes' | 'Propagate' | 'Finished';
+
+/** One command a release would run (AG-8.14). */
+export interface ReleaseCommandPreview {
+  /** The stage that runs it. */
+  stage: ReleaseStage;
+  /** What it is. */
+  label: string;
+  /** The command. Keys are named by their variable and never shown. */
+  command: string;
+}
+
+export type ReleaseApprovalLineKind = 'Alternative' | 'Breaking' | 'Feature' | 'Fix' | 'Other' | 'Package' | 'File' | 'Note';
+
+/** One line of a release approval (AG-8.11). */
+export interface ReleaseApprovalLine {
+  /** The approval. */
+  approvalId: string;
+  /** Order on the card. */
+  ordinal: number;
+  /** What the line says. */
+  kind: ReleaseApprovalLineKind;
+  /** The alternative version, the change, the package, the file or the sentence. */
+  label: string;
+  /** The reason of an alternative, the commit of a change, or the registry of a package. */
+  detail?: string | null;
+  /** How far an alternative moves, or the id of the registry. */
+  reference?: string | null;
+}
+
+/** One secret a release would deliver (AG-8.14), by name. */
+export interface ReleaseSecretPreview {
+  /** The registry. */
+  registryId: string;
+  /** Name of the secret. */
+  secretName?: string | null;
+  /** The variable it is delivered in, or null when Armada pushes itself. */
+  variable?: string | null;
+  /** What else the key could touch. */
+  keyReach?: string | null;
+  /** Whether the employee holds a grant for it. */
+  granted: boolean;
+}
+
+export type ReleaseCondition = 'PublishAuthority' | 'ApprovedVersion' | 'VerifyPass' | 'SeparateEmployees' | 'ArtifactHashes' | 'RegistryGrant' | 'PublishIntent' | 'RegistryUsable' | 'PublishingHost' | 'CommandPolicy' | 'NotDryRun';
+
+/** Whether one condition of a publish holds (AG-8.12). */
+export interface ReleaseConditionResult {
+  /** The condition. */
+  condition: ReleaseCondition;
+  /** The registry, for a condition of one registry. */
+  registryId?: string | null;
+  /** Whether it holds. */
+  holds: boolean;
+  /** What holds or what is missing, and who can fix it. */
+  message: string;
+}
+
+/** A repository that a release would update (AG-8.14, AG-8.16). */
+export interface ReleaseDependent {
+  /** The vessel. */
+  vesselId: string;
+  /** Its name. */
+  name: string;
+  /** What it uses, or why it is left for a person. */
+  detail?: string | null;
+}
+
+export type VersionBump = 'Patch' | 'Minor' | 'Major';
+
+/** One change since the last release (AG-8.11). */
+export interface ReleaseChange {
+  /** Breaking, Feature, Fix or Other. */
+  kind: ReleaseApprovalLineKind;
+  /** First line of the commit message. */
+  subject: string;
+  /** The commit. */
+  commitHash: string;
+}
+
+/** The version proposed for a release, with what it rests on (AG-8.11). */
+export interface ReleaseProposal {
+  /** The version released last. */
+  currentVersion?: string | null;
+  /** Its tag. */
+  previousTag?: string | null;
+  /** The version proposed. */
+  version: string;
+  /** How far it moves. */
+  bump: VersionBump;
+  /** Why. */
+  reason: string;
+  /** The commit it was made for. */
+  commitHash: string;
+  /** Hash of the changes. */
+  changeSetHash: string;
+  /** How many changes there are. */
+  totalChanges: number;
+  /** Patch, minor and major, each with the reason it would apply. */
+  alternatives: ReleaseApprovalLine[];
+  /** The changes, newest first. */
+  changes: ReleaseChange[];
+}
+
+/** What a release would do (AG-8.14). It changes nothing. */
+export interface ReleasePreview {
+  /** The vessel. */
+  vesselId: string;
+  /** The release, when one is under way. */
+  releaseId?: string | null;
+  /** The employee that would publish. */
+  employeeId?: string | null;
+  /** The employee that would verify. */
+  verifierEmployeeId?: string | null;
+  /** The tag. */
+  tagName?: string | null;
+  /** Whether a package is published for the first time. */
+  firstRelease: boolean;
+  /** What cannot be undone. */
+  permanenceNote: string;
+  /** What holds against the captain that gets the key. */
+  containment: string;
+  /** Whether nothing is missing. */
+  ready: boolean;
+  /** The commands that would run. */
+  commands: ReleaseCommandPreview[];
+  /** The packages and the registries they go to. */
+  packages: ReleaseApprovalLine[];
+  /** The files that would change. */
+  files: ReleaseApprovalLine[];
+  /** The secrets that would be delivered, by name. */
+  secrets: ReleaseSecretPreview[];
+  /** What must hold and whether it does. */
+  conditions: ReleaseConditionResult[];
+  /** The repositories that would get update work. */
+  dependents: ReleaseDependent[];
+  /** The version proposed, or null when the repository could not be read. */
+  proposal?: ReleaseProposal | null;
+}
+
+export type ReleaseRunState = 'Running' | 'WaitingForPerson' | 'Completed' | 'Failed' | 'Cancelled';
+
+/** One file a release publishes (AG-8.10): what was built, its hashes and the registry it goes to. */
+export interface ReleasePackage {
+  /** The release. */
+  releaseId: string;
+  /** Order, which is the order of the pushes. */
+  ordinal: number;
+  /** The registry. */
+  registryId: string;
+  /** The package. */
+  package: string;
+  /** File that was built. */
+  fileName: string;
+  /** The stored file (`atf_`). */
+  artifactId?: string | null;
+  /** SHA-256 of the file. */
+  sha256?: string | null;
+  /** Digest in the form the registry reports. */
+  digest?: string | null;
+  /** Size in bytes. */
+  sizeBytes: number;
+  /** The publish intent. */
+  publishIntentId?: string | null;
+  /** Whether the Judge passed this file. */
+  verified: boolean;
+}
+
+/** The pipeline of one release (AG-8.10): the stage it is in, what it was approved for and what it built. */
+export interface ReleaseRun {
+  /** The release (`rel_`). */
+  releaseId: string;
+  /** Tenant. */
+  tenantId: string;
+  /** The person it runs for. */
+  userId?: string | null;
+  /** The vessel. */
+  vesselId: string;
+  /** The lineage its missions run on. */
+  lineageId?: string | null;
+  /** The employee that prepares and publishes. It holds the Release duty. */
+  employeeId?: string | null;
+  /** The employee that verifies. It is another one. */
+  verifierEmployeeId?: string | null;
+  /** The stage it is in. */
+  stage: ReleaseStage;
+  /** Whether it moves. */
+  state: ReleaseRunState;
+  /** Whether it stops before the push. */
+  dryRun: boolean;
+  /** The branch Armada builds on. */
+  branchName?: string | null;
+  /** The commit the version was approved for. */
+  baseCommit?: string | null;
+  /** The commit that was built, with the approved version in its version locations. */
+  releaseCommit?: string | null;
+  /** The commit the Judge passed. */
+  verifiedCommit?: string | null;
+  /** Hash of the changes since the last release. */
+  changeSetHash?: string | null;
+  /** Tag of the last release. */
+  previousTag?: string | null;
+  /** Version of the last release. */
+  previousVersion?: string | null;
+  /** The version proposed. */
+  proposedVersion?: string | null;
+  /** Why that version. */
+  proposalReason?: string | null;
+  /** The version a person approved. */
+  approvedVersion?: string | null;
+  /** Who approved it. */
+  approvedByUserId?: string | null;
+  /** The approval that is open or was answered. */
+  approvalId?: string | null;
+  /** The Prepare mission. */
+  prepareMissionId?: string | null;
+  /** The Verify mission. */
+  verifyMissionId?: string | null;
+  /** The Publish mission. */
+  publishMissionId?: string | null;
+  /** The registry the Publish mission pushes to. One mission pushes to one registry. */
+  publishRegistryId?: string | null;
+  /** When the present stage was entered. */
+  stageEnteredUtc?: string | null;
+  /** How many Publish missions were started for that registry. */
+  publishAttempts: number;
+  /** Whether a person let the release go on although a registry holds what cannot be told apart. */
+  publishConsent: boolean;
+  /** How often the registries were asked. */
+  confirmAttempts: number;
+  /** When it is looked at again. */
+  nextCheckUtc?: string | null;
+  /** The condition that does not hold. */
+  blockedCondition?: ReleaseCondition | null;
+  /** What stopped it, or what it waits for. */
+  message?: string | null;
+  /** When the tag was pushed. */
+  tagPushedUtc?: string | null;
+  /** When it started. */
+  createdUtc: string;
+  /** When it last changed. */
+  lastUpdateUtc: string;
+  /** When it ended. */
+  completedUtc?: string | null;
+  /** What it builds and where each package goes. */
+  packages: ReleasePackage[];
+}
+
+/** Propose a version for a release that is being prepared (AG-8.26). */
+export interface ReleaseVersionProposalRequest {
+  /** The release (`rel_`). */
+  releaseId: string;
+  /** The version. */
+  version: string;
+  /** Why that version. */
+  reason: string;
+}
+
+/** Go on with a release that stopped (AG-8.10). */
+export interface ReleaseResumeRequest {
+  /** Whether the person accepts what stopped it: a registry that holds what cannot be told apart, or a smoke command that failed after the publish. Without it the stage is tried again. */
+  accept: boolean;
+}
+
+/** Ask to withdraw a published version (AG-8.15). A person approves it. */
+export interface ReleaseWithdrawRequest {
+  /** Why it is withdrawn. */
+  reason: string;
+}
+
+export type ReleaseApprovalKind = 'Version' | 'Withdrawal';
+
+export type ReleaseApprovalState = 'Open' | 'Approved' | 'Rejected' | 'Stale' | 'Closed';
+
+/** What a person approves about a release (AG-8.11, AG-8.15): the version before a publish, or a withdrawal after one. */
+export interface ReleaseApproval {
+  /** Id (`rap_`). */
+  id: string;
+  /** Tenant. */
+  tenantId: string;
+  /** The release. */
+  releaseId: string;
+  /** The vessel. */
+  vesselId?: string | null;
+  /** The lineage the approval is bound to. */
+  lineageId?: string | null;
+  /** What is asked. */
+  kind: ReleaseApprovalKind;
+  /** Where it stands. */
+  state: ReleaseApprovalState;
+  /** The version released last. */
+  currentVersion?: string | null;
+  /** The version proposed, or the published version to withdraw. */
+  proposedVersion?: string | null;
+  /** How far the proposed version moves. */
+  proposedBump?: VersionBump | null;
+  /** Why that version, or why the withdrawal. */
+  reason?: string | null;
+  /** The commit the approval is bound to. */
+  commitHash?: string | null;
+  /** Hash of the changes the approval is bound to. */
+  changeSetHash?: string | null;
+  /** Whether a package is published for the first time. */
+  firstRelease: boolean;
+  /** What cannot be undone, for the registries of this release. */
+  permanenceNote?: string | null;
+  /** The person it was asked for. */
+  requestedByUserId?: string | null;
+  /** The employee that proposed it. */
+  requestedByEmployeeId?: string | null;
+  /** The version the person picked or typed. */
+  approvedVersion?: string | null;
+  /** The person who answered. */
+  answeredByUserId?: string | null;
+  /** When it was answered. */
+  answeredUtc?: string | null;
+  /** What the person wrote. */
+  comment?: string | null;
+  /** When it was asked. */
+  createdUtc: string;
+  /** When it last changed. */
+  lastUpdateUtc: string;
+  /** The alternatives, the changes, the packages, the files and the notes. */
+  lines: ReleaseApprovalLine[];
+}
+
+/** One place where a repository writes its version (AG-8.11). */
+export interface VersionLocation {
+  /** The vessel. */
+  vesselId: string;
+  /** Order. */
+  ordinal: number;
+  /** File, relative to the repository. */
+  path: string;
+  /** Regular expression whose first group is the version. */
+  pattern: string;
+  /** What the place is. */
+  description?: string | null;
+}
+
+/** How a vessel is released (AG-8.10, AG-8.11): its tag, its smoke command and where its version is written. */
+export interface VesselReleaseSettings {
+  /** The vessel. */
+  vesselId: string;
+  /** Tenant. */
+  tenantId: string;
+  /** How a tag is made from a version. */
+  tagPattern: string;
+  /** Command that Confirm runs in the directory the package was installed into, with `{version}`. */
+  smokeCommand?: string | null;
+  /** Changelog that Verify reads, relative to the repository. */
+  changelogPath?: string | null;
+  /** Whether a mission outside a release that changes a version location is stopped. */
+  guardVersions: boolean;
+  /** When it last changed. */
+  lastUpdateUtc: string;
+  /** Where the version is written. */
+  locations: VersionLocation[];
+}
+
+/** A version that a person lets the work of one objective write (AG-8.11). */
+export interface ObjectiveVersionApproval {
+  /** The objective. */
+  objectiveId: string;
+  /** Tenant. */
+  tenantId: string;
+  /** The version its work may write. */
+  version: string;
+  /** The person who approved it. */
+  approvedByUserId: string;
+  /** When. */
+  approvedUtc: string;
+}
+
+/** The version a person lets the work of an objective write. */
+export interface ObjectiveVersionRequest {
+  /** The version, such as 1.4.0. */
+  version: string;
+}
+
+/** A person's answer to a release approval (AG-8.11, AG-8.15). */
+export interface ReleaseAnswerRequest {
+  /** Whether it is approved. */
+  approve: boolean;
+  /** The version picked or typed. Null takes the proposed one. Ignored for a withdrawal. */
+  version?: string | null;
+  /** What the person wants to say. */
+  comment?: string | null;
+}
 
 // ==================== Inboxes, desks, reports and notifications (2.0.0, AG-5.3 to AG-5.12) ====================
 

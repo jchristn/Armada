@@ -57,9 +57,9 @@ def sync(
      Tenant admins. Name (letters, digits, '-' and '_', without "armada"), Transport Stdio (Command,
     Arguments, Environment) or Http (Url, checked by the outbound address policy, and Headers),
     AllowedTools (empty for all), Hosts (admiral and Harbor ids) and the EffectClass a person assigns:
-    ReadOnly, Writes or Outward. Environment and Headers name vault secrets; a server that needs one is
-    registered and granted but not launched before AG-8.4. A hosted Admiral runs no stdio server itself.
-    An employee's call becomes a proposal.
+    ReadOnly, Writes or Outward. Environment and Headers name vault secrets; a server that needs one
+    receives it only when a person grants the secret to it with a secret grant. A hosted Admiral runs no
+    stdio server itself. An employee's call becomes a proposal.
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
@@ -89,9 +89,9 @@ async def asyncio(
      Tenant admins. Name (letters, digits, '-' and '_', without "armada"), Transport Stdio (Command,
     Arguments, Environment) or Http (Url, checked by the outbound address policy, and Headers),
     AllowedTools (empty for all), Hosts (admiral and Harbor ids) and the EffectClass a person assigns:
-    ReadOnly, Writes or Outward. Environment and Headers name vault secrets; a server that needs one is
-    registered and granted but not launched before AG-8.4. A hosted Admiral runs no stdio server itself.
-    An employee's call becomes a proposal.
+    ReadOnly, Writes or Outward. Environment and Headers name vault secrets; a server that needs one
+    receives it only when a person grants the secret to it with a secret grant. A hosted Admiral runs no
+    stdio server itself. An employee's call becomes a proposal.
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the

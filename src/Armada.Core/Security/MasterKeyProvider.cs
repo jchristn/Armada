@@ -2,6 +2,7 @@ namespace Armada.Core.Security
 {
     using System;
     using System.IO;
+    using System.Linq;
     using System.Security.Cryptography;
     using System.Threading;
     using System.Threading.Tasks;
@@ -24,9 +25,16 @@ namespace Armada.Core.Security
         public const string StoreService = "armada-admiral";
 
         /// <summary>
+        /// Service name a Harbor's key has in the credential store.
+        /// </summary>
+        public const string HarborStoreService = "armada-harbor";
+
+        /// <summary>
         /// Length of the key in bytes.
         /// </summary>
         public const int KeyBytes = 32;
+
+        private const string _NextSuffix = ".next";
 
         /// <inheritdoc />
         public string Location
@@ -44,6 +52,8 @@ namespace Armada.Core.Security
         private readonly string _MarkerPath;
         private readonly SemaphoreSlim _Lock = new SemaphoreSlim(1, 1);
         private volatile byte[]? _Key = null;
+        private volatile byte[]? _Next = null;
+        private bool _InFile = false;
         private string _Location;
 
         #endregion
@@ -80,8 +90,22 @@ namespace Armada.Core.Security
             if (settings == null) throw new ArgumentNullException(nameof(settings));
             string dataDirectory = Path.GetFullPath(settings.DataDirectory);
             string file = settings.Vault.MasterKeyFile ?? Path.Combine(dataDirectory, "master.key");
-            ICredentialStore? store = ResolveSource(settings) == MasterKeySourceEnum.CredentialStore ? PlatformStore() : null;
+            ICredentialStore? store = ResolveSource(settings) == MasterKeySourceEnum.CredentialStore ? PlatformStore(StoreService) : null;
             return new MasterKeyProvider(store, "master-key:" + dataDirectory, file);
+        }
+
+        /// <summary>
+        /// The key of the secrets a Harbor holds (AG-8.33). It is another key than the Admiral's, also on the same computer.
+        /// </summary>
+        /// <param name="directory">The directory of the Harbor's secrets.</param>
+        /// <param name="useCredentialStore">Whether this computer's credential store keeps it, when there is one.</param>
+        /// <returns>The provider.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="directory"/> is null or empty.</exception>
+        public static MasterKeyProvider ForHarbor(string directory, bool useCredentialStore)
+        {
+            if (String.IsNullOrWhiteSpace(directory)) throw new ArgumentNullException(nameof(directory));
+            string full = Path.GetFullPath(directory);
+            return new MasterKeyProvider(useCredentialStore ? PlatformStore(HarborStoreService) : null, "held-secrets:" + full, Path.Combine(full, "held.key"));
         }
 
         /// <summary>
@@ -108,15 +132,62 @@ namespace Armada.Core.Security
         /// <inheritdoc />
         public async Task<byte[]> GetKeyAsync(CancellationToken token = default)
         {
-            byte[]? key = _Key;
-            if (key != null) return key;
+            await LoadAsync(token).ConfigureAwait(false);
+            return _Next ?? _Key!;
+        }
+
+        /// <inheritdoc />
+        public async Task<byte[]?> FindKeyAsync(string fingerprint, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(fingerprint)) throw new ArgumentNullException(nameof(fingerprint));
+            await LoadAsync(token).ConfigureAwait(false);
+            byte[]? next = _Next;
+            if (next != null && String.Equals(Fingerprint(next), fingerprint, StringComparison.Ordinal)) return next;
+            byte[] key = _Key!;
+            return String.Equals(Fingerprint(key), fingerprint, StringComparison.Ordinal) ? key : null;
+        }
+
+        /// <inheritdoc />
+        public async Task<bool> IsChangingAsync(CancellationToken token = default)
+        {
+            await LoadAsync(token).ConfigureAwait(false);
+            return _Next != null;
+        }
+
+        /// <inheritdoc />
+        public async Task BeginChangeAsync(CancellationToken token = default)
+        {
+            await LoadAsync(token).ConfigureAwait(false);
             await _Lock.WaitAsync(token).ConfigureAwait(false);
             try
             {
-                if (_Key != null) return _Key;
-                key = await ReadAsync(token).ConfigureAwait(false) ?? await CreateAsync(token).ConfigureAwait(false);
-                _Key = key;
-                return key;
+                if (_Next != null) return;
+                if (_InFile) RequireWritable(_FilePath);
+                byte[] next = RandomNumberGenerator.GetBytes(KeyBytes);
+                await WriteKeyAsync(_FilePath + _NextSuffix, _Account + _NextSuffix, next, token).ConfigureAwait(false);
+                // The marker names both keys before anything is written with the new one, so a lost key is always noticed.
+                WriteMarker(Fingerprint(_Key!) + "\n" + Fingerprint(next));
+                _Next = next;
+            }
+            finally
+            {
+                _Lock.Release();
+            }
+        }
+
+        /// <inheritdoc />
+        public async Task FinishChangeAsync(CancellationToken token = default)
+        {
+            await LoadAsync(token).ConfigureAwait(false);
+            await _Lock.WaitAsync(token).ConfigureAwait(false);
+            try
+            {
+                if (_Next == null) return;
+                await WriteKeyAsync(_FilePath, _Account, _Next, token).ConfigureAwait(false);
+                WriteMarker(Fingerprint(_Next));
+                _Key = _Next;
+                _Next = null;
+                await RemoveNextAsync(token).ConfigureAwait(false);
             }
             finally
             {
@@ -141,6 +212,115 @@ namespace Armada.Core.Security
 
         #region Private-Methods
 
+        private async Task LoadAsync(CancellationToken token)
+        {
+            if (_Key != null) return;
+            await _Lock.WaitAsync(token).ConfigureAwait(false);
+            try
+            {
+                if (_Key != null) return;
+                byte[] key = await ReadAsync(token).ConfigureAwait(false) ?? await CreateAsync(token).ConfigureAwait(false);
+                _Next = await ReadNextAsync(key, token).ConfigureAwait(false);
+                _Key = key;
+            }
+            finally
+            {
+                _Lock.Release();
+            }
+        }
+
+        private async Task<byte[]?> ReadNextAsync(byte[] key, CancellationToken token)
+        {
+            string[] marked = (ReadText(_MarkerPath) ?? String.Empty).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            string? value = _InFile ? ReadText(_FilePath + _NextSuffix) : await _Store!.GetAsync(_Account + _NextSuffix, token).ConfigureAwait(false);
+            string current = Fingerprint(key);
+            if (String.IsNullOrWhiteSpace(value))
+            {
+                if (marked.Length > 1 && !String.Equals(marked[^1], current, StringComparison.Ordinal))
+                    throw new MasterKeyUnavailableException("The Admiral was changing its master key when it stopped, and the new key is missing from " + _Location + ". Values may already be encrypted under it, so restore it (see " + _MarkerPath + ").");
+                if (marked.Length > 1) WriteMarker(current);
+                return null;
+            }
+
+            byte[] next = Parse(value);
+            string found = Fingerprint(next);
+            if (marked.Length > 1 && String.Equals(marked[^1], found, StringComparison.Ordinal) && !String.Equals(found, current, StringComparison.Ordinal)) return next;
+
+            // The change was finished but for this copy, or it stopped before anything was written with the new key.
+            WriteMarker(current);
+            await RemoveNextAsync(token).ConfigureAwait(false);
+            return null;
+        }
+
+        private async Task WriteKeyAsync(string path, string account, byte[] key, CancellationToken token)
+        {
+            string value = Convert.ToBase64String(key);
+            if (_InFile)
+            {
+                try
+                {
+                    string temp = path + ".tmp-" + Guid.NewGuid().ToString("N");
+                    WriteOwnerOnly(temp, value, false);
+                    File.Move(temp, path, true);
+                    return;
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    throw new MasterKeyUnavailableException("The Admiral cannot write its master key to " + path + ": " + ex.Message, ex);
+                }
+            }
+
+            bool stored = await _Store!.SetAsync(account, value, token).ConfigureAwait(false) && String.Equals(await _Store.GetAsync(account, token).ConfigureAwait(false), value, StringComparison.Ordinal);
+            if (!stored) throw new MasterKeyUnavailableException("The Admiral cannot write its master key to " + _Location + ". Unlock the credential store and try again.");
+        }
+
+        private async Task RemoveNextAsync(CancellationToken token)
+        {
+            if (!_InFile)
+            {
+                await _Store!.DeleteAsync(_Account + _NextSuffix, token).ConfigureAwait(false);
+                return;
+            }
+
+            try
+            {
+                File.Delete(_FilePath + _NextSuffix);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                // Read at the next start, found to be no longer needed, and deleted then.
+            }
+        }
+
+        private void WriteMarker(string fingerprints)
+        {
+            try
+            {
+                string temp = _MarkerPath + ".tmp-" + Guid.NewGuid().ToString("N");
+                WriteOwnerOnly(temp, fingerprints, false);
+                File.Move(temp, _MarkerPath, true);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                throw new MasterKeyUnavailableException("The Admiral cannot write " + _MarkerPath + ": " + ex.Message, ex);
+            }
+        }
+
+        private static void RequireWritable(string path)
+        {
+            try
+            {
+                using (FileStream stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite))
+                {
+                    stream.ReadByte();
+                }
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                throw new MasterKeyUnavailableException("The master key in " + path + " cannot be changed here, because the file is read-only to the Admiral. Whoever mounts the key changes it.", ex);
+            }
+        }
+
         private async Task<byte[]?> ReadAsync(CancellationToken token)
         {
             string? expected = ReadText(_MarkerPath)?.Trim();
@@ -151,6 +331,7 @@ namespace Armada.Core.Security
             {
                 RestrictToOwner(_FilePath);
                 _Location = _FilePath;
+                _InFile = true;
             }
             else if (_Store != null)
             {
@@ -168,7 +349,7 @@ namespace Armada.Core.Security
             byte[] key = Parse(value!);
             string found = Fingerprint(key);
             if (String.IsNullOrEmpty(expected)) WriteOwnerOnly(_MarkerPath, found, true);
-            else if (!String.Equals(expected, found, StringComparison.Ordinal))
+            else if (!expected.Split('\n', StringSplitOptions.TrimEntries).Contains(found, StringComparer.Ordinal))
                 throw new MasterKeyUnavailableException("The master key in " + _Location + " is not the one this installation was created with (see " + _MarkerPath + "). Restore the right key.");
             return key;
         }
@@ -199,6 +380,7 @@ namespace Armada.Core.Security
                 }
 
                 _Location = _FilePath;
+                _InFile = true;
             }
 
             WriteOwnerOnly(_MarkerPath, Fingerprint(key), true);
@@ -261,13 +443,13 @@ namespace Armada.Core.Security
             }
         }
 
-        private static ICredentialStore? PlatformStore()
+        private static ICredentialStore? PlatformStore(string service)
         {
-            MacKeychainCredentialStore mac = new MacKeychainCredentialStore { Service = StoreService };
+            MacKeychainCredentialStore mac = new MacKeychainCredentialStore { Service = service };
             if (mac.IsAvailable) return mac;
-            WindowsCredentialStore windows = new WindowsCredentialStore { Prefix = StoreService + ":" };
+            WindowsCredentialStore windows = new WindowsCredentialStore { Prefix = service + ":" };
             if (windows.IsAvailable) return windows;
-            SecretToolCredentialStore secretTool = new SecretToolCredentialStore { Service = StoreService };
+            SecretToolCredentialStore secretTool = new SecretToolCredentialStore { Service = service };
             return secretTool.IsAvailable ? secretTool : null;
         }
 

@@ -3874,6 +3874,158 @@
    "auth": "Authenticated"
   },
   {
+   "method": "get",
+   "path": "/api/v1/fleets/{id}/dependencies",
+   "summary": "List a fleet's dependencies",
+   "tag": "Publishing",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/fleets/{id}/dependencies/enumerate",
+   "summary": "Enumerate a fleet's dependencies",
+   "tag": "Publishing",
+   "requestType": "EnumerationQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/fleets/{id}/dependencies/scan",
+   "summary": "Scan a fleet's manifests",
+   "tag": "Publishing",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/outward-posts",
+   "summary": "List outward posts",
+   "tag": "Publishing",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/outward-posts",
+   "summary": "Post where outsiders read",
+   "tag": "Publishing",
+   "requestType": "OutwardPostRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/outward-posts/enumerate",
+   "summary": "Enumerate outward posts",
+   "tag": "Publishing",
+   "requestType": "EnumerationQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/outward-posts/{id}",
+   "summary": "Get an outward post",
+   "tag": "Publishing",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/propagations",
+   "summary": "List propagations",
+   "tag": "Publishing",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/propagations",
+   "summary": "Open dependent updates",
+   "tag": "Publishing",
+   "requestType": "PropagationOpenRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/propagations/enumerate",
+   "summary": "Enumerate propagations",
+   "tag": "Publishing",
+   "requestType": "EnumerationQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/propagations/{id}",
+   "summary": "Get a propagation",
+   "tag": "Publishing",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/propagations/{id}/settle",
+   "summary": "Settle what was left",
+   "tag": "Publishing",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/releases/{id}/audit",
+   "summary": "Get a release's audit record",
+   "tag": "Publishing",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/releases/{id}/workflow",
+   "summary": "Get a release's workflow",
+   "tag": "Publishing",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/releases/{id}/workflow",
+   "summary": "Start a release's workflow",
+   "tag": "Publishing",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/toolchains",
+   "summary": "List toolchains",
+   "tag": "Publishing",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/toolchains/enumerate",
+   "summary": "Enumerate toolchains",
+   "tag": "Publishing",
+   "requestType": "EnumerationQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/toolchains/probe",
+   "summary": "Probe toolchains",
+   "tag": "Publishing",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/vessels/{id}/remote-protection",
+   "summary": "Read a vessel's remote protection",
+   "tag": "Publishing",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
    "method": "post",
    "path": "/api/v1/push/devices",
    "summary": "Register or refresh a push device",
@@ -3915,6 +4067,158 @@
   },
   {
    "method": "get",
+   "path": "/api/v1/registries",
+   "summary": "List registries",
+   "tag": "Registries",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/registries",
+   "summary": "Add a registry",
+   "tag": "Registries",
+   "requestType": "PackageRegistry",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/registries/enumerate",
+   "summary": "Enumerate registries",
+   "tag": "Registries",
+   "requestType": "EnumerationQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "delete",
+   "path": "/api/v1/registries/{id}",
+   "summary": "Remove a registry",
+   "tag": "Registries",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/registries/{id}",
+   "summary": "Get a registry",
+   "tag": "Registries",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/registries/{id}",
+   "summary": "Update a registry",
+   "tag": "Registries",
+   "requestType": "PackageRegistry",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/registries/{id}/probe",
+   "summary": "Ask a registry about a version",
+   "tag": "Registries",
+   "requestType": "RegistryProbeRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/objectives/{id}/versions",
+   "summary": "List the versions an objective may write",
+   "tag": "Releases",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/objectives/{id}/versions",
+   "summary": "Let an objective write a version",
+   "tag": "Releases",
+   "requestType": "ObjectiveVersionRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "delete",
+   "path": "/api/v1/objectives/{id}/versions/{version}",
+   "summary": "Take back a version of an objective",
+   "tag": "Releases",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/publish-intents",
+   "summary": "List publish intents",
+   "tag": "Releases",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/publish-intents/enumerate",
+   "summary": "Enumerate publish intents",
+   "tag": "Releases",
+   "requestType": "EnumerationQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/publish-intents/{id}",
+   "summary": "Get a publish intent",
+   "tag": "Releases",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/publish-intents/{id}/abandon",
+   "summary": "Give up a publish intent",
+   "tag": "Releases",
+   "requestType": "PublishIntentAbandonRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/release-approvals",
+   "summary": "List release approvals",
+   "tag": "Releases",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/release-approvals/enumerate",
+   "summary": "Enumerate release approvals",
+   "tag": "Releases",
+   "requestType": "EnumerationQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/release-approvals/{id}",
+   "summary": "Get a release approval",
+   "tag": "Releases",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/release-approvals/{id}/approve",
+   "summary": "Approve a release",
+   "tag": "Releases",
+   "requestType": "ReleaseAnswerRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/release-approvals/{id}/reject",
+   "summary": "Reject a release",
+   "tag": "Releases",
+   "requestType": "ReleaseAnswerRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
    "path": "/api/v1/releases",
    "summary": "List releases",
    "tag": "Releases",
@@ -3935,6 +4239,22 @@
    "summary": "Enumerate releases",
    "tag": "Releases",
    "requestType": "ReleaseQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/releases/preview",
+   "summary": "Preview a release",
+   "tag": "Releases",
+   "requestType": "ReleaseStartRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/releases/start",
+   "summary": "Start a release",
+   "tag": "Releases",
+   "requestType": "ReleaseStartRequest",
    "auth": "Authenticated"
   },
   {
@@ -3963,6 +4283,14 @@
   },
   {
    "method": "post",
+   "path": "/api/v1/releases/{id}/cancel",
+   "summary": "Cancel a release",
+   "tag": "Releases",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
    "path": "/api/v1/releases/{id}/github/pull-requests/enumerate",
    "summary": "Enumerate a release's GitHub pull requests",
    "tag": "Releases",
@@ -3975,6 +4303,54 @@
    "summary": "Refresh a release",
    "tag": "Releases",
    "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/releases/{id}/retry",
+   "summary": "Retry a release",
+   "tag": "Releases",
+   "requestType": "ReleaseResumeRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/releases/{id}/run",
+   "summary": "Get how a release stands",
+   "tag": "Releases",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/releases/{id}/version",
+   "summary": "Propose the version of a release",
+   "tag": "Releases",
+   "requestType": "ReleaseVersionProposalRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/releases/{id}/withdraw",
+   "summary": "Propose to withdraw a release",
+   "tag": "Releases",
+   "requestType": "ReleaseWithdrawRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/vessels/{id}/release-settings",
+   "summary": "Get how a vessel is released",
+   "tag": "Releases",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/vessels/{id}/release-settings",
+   "summary": "Update how a vessel is released",
+   "tag": "Releases",
+   "requestType": "VesselReleaseSettings",
    "auth": "TenantAdmin"
   },
   {
@@ -4520,6 +4896,14 @@
    "tag": "Secrets",
    "requestType": "RevealRequest",
    "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/vault/rotate-key",
+   "summary": "Change the master key",
+   "tag": "Secrets",
+   "requestType": "",
+   "auth": "AdminOnly"
   },
   {
    "method": "post",
@@ -5463,6 +5847,70 @@
    "summary": "Update user (admin only)",
    "tag": "Users",
    "requestType": "UserUpsertRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/secret-grants",
+   "summary": "List secret grants",
+   "tag": "Vault",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/secret-grants",
+   "summary": "Grant a secret",
+   "tag": "Vault",
+   "requestType": "SecretGrantRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/secret-grants/enumerate",
+   "summary": "Enumerate secret grants",
+   "tag": "Vault",
+   "requestType": "SecretGrantQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/secret-grants/preview",
+   "summary": "Preview a secret grant",
+   "tag": "Vault",
+   "requestType": "SecretGrantRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "delete",
+   "path": "/api/v1/secret-grants/{id}",
+   "summary": "Revoke a secret grant",
+   "tag": "Vault",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/secret-grants/{id}",
+   "summary": "Get a secret grant",
+   "tag": "Vault",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/secret-uses",
+   "summary": "List secret uses",
+   "tag": "Vault",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/secret-uses/enumerate",
+   "summary": "Enumerate secret uses",
+   "tag": "Vault",
+   "requestType": "SecretUseQuery",
    "auth": "Authenticated"
   },
   {

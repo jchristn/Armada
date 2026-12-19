@@ -23,6 +23,7 @@ _WIRE_NAMES = camel_names(
     "OwnerUserId",
     "TokenId",
     "ScopedByUserId",
+    "HarborId",
     "Client",
     "Address",
 )
@@ -42,6 +43,7 @@ class Reveal:
         owner_user_id (None | str | Unset):
         token_id (None | str | Unset):
         scoped_by_user_id (None | str | Unset):
+        harbor_id (None | str | Unset):
         client (None | str | Unset):
         address (None | str | Unset):
     """
@@ -56,6 +58,7 @@ class Reveal:
     owner_user_id: None | str | Unset = UNSET
     token_id: None | str | Unset = UNSET
     scoped_by_user_id: None | str | Unset = UNSET
+    harbor_id: None | str | Unset = UNSET
     client: None | str | Unset = UNSET
     address: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -93,6 +96,12 @@ class Reveal:
         else:
             scoped_by_user_id = self.scoped_by_user_id
 
+        harbor_id: None | str | Unset
+        if isinstance(self.harbor_id, Unset):
+            harbor_id = UNSET
+        else:
+            harbor_id = self.harbor_id
+
         client: None | str | Unset
         if isinstance(self.client, Unset):
             client = UNSET
@@ -124,6 +133,8 @@ class Reveal:
             field_dict["TokenId"] = token_id
         if scoped_by_user_id is not UNSET:
             field_dict["ScopedByUserId"] = scoped_by_user_id
+        if harbor_id is not UNSET:
+            field_dict["HarborId"] = harbor_id
         if client is not UNSET:
             field_dict["Client"] = client
         if address is not UNSET:
@@ -175,6 +186,15 @@ class Reveal:
 
         scoped_by_user_id = _parse_scoped_by_user_id(d.pop("ScopedByUserId", UNSET))
 
+        def _parse_harbor_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        harbor_id = _parse_harbor_id(d.pop("HarborId", UNSET))
+
         def _parse_client(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -204,6 +224,7 @@ class Reveal:
             owner_user_id=owner_user_id,
             token_id=token_id,
             scoped_by_user_id=scoped_by_user_id,
+            harbor_id=harbor_id,
             client=client,
             address=address,
         )

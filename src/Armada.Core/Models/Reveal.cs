@@ -68,6 +68,11 @@ namespace Armada.Core.Models
         public string? ScopedByUserId { get; set; } = null;
 
         /// <summary>
+        /// The Harbor that showed the value to a person at that computer (hbr_), or null when the Admiral revealed it.
+        /// </summary>
+        public string? HarborId { get; set; } = null;
+
+        /// <summary>
         /// The client the call came from, or null when it did not say.
         /// </summary>
         public string? Client { get; set; } = null;

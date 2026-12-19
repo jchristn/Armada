@@ -165,7 +165,7 @@ namespace Test.Shared.Suites.Services
                     string written = await File.ReadAllTextAsync(tempFile).ConfigureAwait(false);
                     AssertContains("\"advertisedMcpBaseUrl\": \"http://localhost:" + Constants.DefaultMcpPort + "/mcp\"", written, "derived MCP URL is written");
                     AssertContains("\"heartbeatTimeoutSeconds\": 45", written, "a missing nested setting is written with its default");
-                    AssertContains("\"gitHubToken\": null", written, "a null setting is written as null");
+                    AssertContains("\"gitHubTokenSecret\": null", written, "a null setting is written as null");
                     AssertContains("\"requireAuth\": false", written, "a value from the file is kept");
 
                     List<string> backups = Armada.Core.Hosting.SettingsFileStore.ListBackups(tempFile);
@@ -421,25 +421,10 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(Case("resolve_github_token_prefers_vessel_override", "ArmadaSettings ResolveGitHubToken PrefersVesselOverride", TestTags.Positive, () =>
+            cases.Add(Case("resolve_github_token_is_trimmed", "ArmadaSettings ResolveGitHubToken trims the Admiral's own token", TestTags.Positive, () =>
             {
-                ArmadaSettings settings = new ArmadaSettings();
-                settings.GitHubToken = "ghp_global";
-                Vessel vessel = new Vessel("Resolve GitHub", "https://github.com/test/repo");
-                vessel.GitHubTokenOverride = "  ghp_vessel  ";
-
-                string? resolved = settings.ResolveGitHubToken(vessel);
-                AssertEqual("ghp_vessel", resolved);
-            }));
-
-            cases.Add(Case("resolve_github_token_falls_back_to_global", "ArmadaSettings ResolveGitHubToken FallsBackToGlobal", TestTags.Positive, () =>
-            {
-                ArmadaSettings settings = new ArmadaSettings();
-                settings.GitHubToken = "  ghp_global  ";
-                Vessel vessel = new Vessel("Resolve GitHub", "https://github.com/test/repo");
-
-                string? resolved = settings.ResolveGitHubToken(vessel);
-                AssertEqual("ghp_global", resolved);
+                AssertEqual("ghp_global", new ArmadaSettings { GitHubToken = "  ghp_global  " }.ResolveGitHubToken());
+                AssertNull(new ArmadaSettings().ResolveGitHubToken(), "none");
             }));
 
             cases.Add(Case("telemetry_defaults_are_correct", "ArmadaSettings Telemetry DefaultsAreCorrect", TestTags.Positive, () =>

@@ -33,6 +33,8 @@ _WIRE_NAMES = camel_names(
     "MaxArtifactStorageBytes",
     "MaxScratchStorageBytes",
     "MaxToolServers",
+    "MaxSecrets",
+    "MaxRegistries",
 )
 
 
@@ -60,6 +62,8 @@ class TenantEntitlements:
         max_artifact_storage_bytes (int | None | Unset):
         max_scratch_storage_bytes (int | None | Unset):
         max_tool_servers (int | None | Unset):
+        max_secrets (int | None | Unset):
+        max_registries (int | None | Unset):
     """
 
     tenant_id: str
@@ -82,6 +86,8 @@ class TenantEntitlements:
     max_artifact_storage_bytes: int | None | Unset = UNSET
     max_scratch_storage_bytes: int | None | Unset = UNSET
     max_tool_servers: int | None | Unset = UNSET
+    max_secrets: int | None | Unset = UNSET
+    max_registries: int | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -197,6 +203,18 @@ class TenantEntitlements:
         else:
             max_tool_servers = self.max_tool_servers
 
+        max_secrets: int | None | Unset
+        if isinstance(self.max_secrets, Unset):
+            max_secrets = UNSET
+        else:
+            max_secrets = self.max_secrets
+
+        max_registries: int | None | Unset
+        if isinstance(self.max_registries, Unset):
+            max_registries = UNSET
+        else:
+            max_registries = self.max_registries
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -241,6 +259,10 @@ class TenantEntitlements:
             field_dict["MaxScratchStorageBytes"] = max_scratch_storage_bytes
         if max_tool_servers is not UNSET:
             field_dict["MaxToolServers"] = max_tool_servers
+        if max_secrets is not UNSET:
+            field_dict["MaxSecrets"] = max_secrets
+        if max_registries is not UNSET:
+            field_dict["MaxRegistries"] = max_registries
 
         return field_dict
 
@@ -413,6 +435,24 @@ class TenantEntitlements:
 
         max_tool_servers = _parse_max_tool_servers(d.pop("MaxToolServers", UNSET))
 
+        def _parse_max_secrets(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        max_secrets = _parse_max_secrets(d.pop("MaxSecrets", UNSET))
+
+        def _parse_max_registries(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        max_registries = _parse_max_registries(d.pop("MaxRegistries", UNSET))
+
         tenant_entitlements = cls(
             tenant_id=tenant_id,
             last_update_utc=last_update_utc,
@@ -434,6 +474,8 @@ class TenantEntitlements:
             max_artifact_storage_bytes=max_artifact_storage_bytes,
             max_scratch_storage_bytes=max_scratch_storage_bytes,
             max_tool_servers=max_tool_servers,
+            max_secrets=max_secrets,
+            max_registries=max_registries,
         )
 
         tenant_entitlements.additional_properties = d

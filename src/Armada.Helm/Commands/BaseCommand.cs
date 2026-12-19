@@ -575,14 +575,17 @@ namespace Armada.Helm.Commands
         /// </summary>
         /// <typeparam name="T">Row type.</typeparam>
         /// <param name="path">Route path.</param>
+        /// <param name="query">Filters, or null for none. Its paging is set here.</param>
         /// <returns>All rows, or null when the first page could not be read.</returns>
-        protected async Task<List<T>?> EnumerateAllAsync<T>(string path)
+        protected async Task<List<T>?> EnumerateAllAsync<T>(string path, PagedQuery? query = null)
         {
             List<T> all = new List<T>();
-            PagedQuery query = new PagedQuery { MaxResults = CollectionLimits.MaxPageSize };
+            object? filters = query;
+            query ??= new PagedQuery();
+            query.MaxResults = CollectionLimits.MaxPageSize;
             for (int read = 0; read < 100; read++)
             {
-                EnumerationResult<T>? page = await PostAsync<EnumerationResult<T>>(path, new { query.MaxResults, query.ContinuationToken }).ConfigureAwait(false);
+                EnumerationResult<T>? page = await PostAsync<EnumerationResult<T>>(path, filters ?? new { query.MaxResults, query.ContinuationToken }).ConfigureAwait(false);
                 if (page == null) return read == 0 ? null : all;
                 all.AddRange(page.Objects);
                 if (!query.MoveNext(page)) break;

@@ -147,6 +147,15 @@ namespace Armada.Core.Services
                 ToolScope = Tools(StageSubmissionKindEnum.Triage),
                 EndsWithCompletionLine = true,
                 WorkspaceKinds = new List<WorkspaceKindEnum> { WorkspaceKindEnum.None, WorkspaceKindEnum.Scratch }.AsReadOnly()
+            },
+            new DutyDefinition(DutyEnum.Release)
+            {
+                FallbackPrompt = "You are an Armada release manager. Prepare releases and publish what another employee verified. A published version cannot be taken back, so run only the release commands you are given, stop when anything differs from what was approved, and never print or store a key.",
+                OutputContract = StageSubmissionKindEnum.Release,
+                ToolScope = Tools(StageSubmissionKindEnum.Release, "claim_publish_intent", "check_published", "publish_package", "propose_version"),
+                EndsWithCompletionLine = true,
+                WorkspaceKinds = new List<WorkspaceKindEnum> { WorkspaceKindEnum.Scratch, WorkspaceKindEnum.Dock }.AsReadOnly(),
+                RecoveryKind = RecoveryDutyKindEnum.Release
             }
         }.AsReadOnly();
 

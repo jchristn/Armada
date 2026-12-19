@@ -63,7 +63,8 @@ namespace Armada.Core.Services
             foreach (Harbor harbor in candidates)
             {
                 if (!harbor.Enabled) continue;
-                if (IsExcluded(request, harbor.Id)) continue;
+                // Work that receives no secret stays away from a publishing host (AG-8.8). What must run there is pinned to it above.
+                if (harbor.PublishingHost || IsExcluded(request, harbor.Id)) continue;
                 if (!isConnected(harbor.Id)) continue;
                 if (!HasCapabilities(harbor, request)) continue;
                 if (inFlight(harbor.Id) >= harbor.MaxConcurrentJobs) continue;
@@ -73,7 +74,7 @@ namespace Armada.Core.Services
             if (eligible.Count == 0)
             {
                 HarborRoutingDecision none = HarborRoutingDecision.None(BuildNoneReason(candidates, isConnected, inFlight, request));
-                none.CapableHarborsAtCapacity = candidates.Any(h => h.Enabled && isConnected(h.Id) && !IsExcluded(request, h.Id) && HasCapabilities(h, request));
+                none.CapableHarborsAtCapacity = candidates.Any(h => h.Enabled && !h.PublishingHost && isConnected(h.Id) && !IsExcluded(request, h.Id) && HasCapabilities(h, request));
                 return none;
             }
 
@@ -159,7 +160,7 @@ namespace Armada.Core.Services
             int connectedCapable = 0;
             foreach (Harbor harbor in candidates)
             {
-                if (!harbor.Enabled || !isConnected(harbor.Id) || IsExcluded(request, harbor.Id)) continue;
+                if (!harbor.Enabled || harbor.PublishingHost || !isConnected(harbor.Id) || IsExcluded(request, harbor.Id)) continue;
                 connected++;
                 if (HasCapabilities(harbor, request)) connectedCapable++;
             }
@@ -173,7 +174,7 @@ namespace Armada.Core.Services
                 if (!String.IsNullOrWhiteSpace(request.RequestedRuntime)) required.Add(request.RequestedRuntime!);
                 if (request.RequiredCapabilities != null)
                     required.AddRange(request.RequiredCapabilities.Where(c => !String.IsNullOrWhiteSpace(c)));
-                List<string> missing = required.Where(name => !candidates.Any(h => h.Enabled && isConnected(h.Id) && !IsExcluded(request, h.Id) && HasCapability(h, name)))
+                List<string> missing = required.Where(name => !candidates.Any(h => h.Enabled && !h.PublishingHost && isConnected(h.Id) && !IsExcluded(request, h.Id) && HasCapability(h, name)))
                     .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
                 if (missing.Count > 0)
                     return "No connected Harbor advertises " + String.Join(", ", missing)

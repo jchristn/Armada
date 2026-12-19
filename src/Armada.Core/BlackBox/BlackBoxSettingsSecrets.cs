@@ -47,6 +47,9 @@ namespace Armada.Core.BlackBox
             if (marker == null) throw new ArgumentNullException(nameof(marker));
             BlackBoxStorageSettings i = incoming.Storage;
             BlackBoxStorageSettings c = current.Storage;
+            SettingsSecretSlot.KeepReferences(i.S3, c.S3);
+            SettingsSecretSlot.KeepReferences(i.AzureBlob, c.AzureBlob);
+            SettingsSecretSlot.KeepReferences(i.Cifs, c.Cifs);
             if (i.S3.AccessKey == marker) i.S3.AccessKey = c.S3.AccessKey;
             if (i.S3.SecretKey == marker) i.S3.SecretKey = c.S3.SecretKey;
             if (i.AzureBlob.AccessKey == marker) i.AzureBlob.AccessKey = c.AzureBlob.AccessKey;

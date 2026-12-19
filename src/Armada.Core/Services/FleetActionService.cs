@@ -299,6 +299,7 @@ namespace Armada.Core.Services
                     VesselId = vessels[i].Id,
                     VesselName = vessels[i].Name,
                     Status = FleetActionTargetStatusEnum.Pending,
+                    LineageId = request.LineageIds.TryGetValue(vessels[i].Id, out string? lineageId) ? lineageId : null,
                     CreatedUtc = created.AddMilliseconds(i),
                     LastUpdateUtc = created
                 };

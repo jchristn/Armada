@@ -30,6 +30,7 @@ namespace Armada.Core.Services
                 servers[entry.Name] = entry.Transport == ToolServerTransportEnum.Http
                     ? new JsonObject { ["type"] = "http", ["url"] = entry.Url }
                     : new JsonObject { ["type"] = "stdio", ["command"] = entry.Command, ["args"] = Array(entry.Arguments) };
+                AddSecrets((JsonObject)servers[entry.Name]!, entry, "env");
                 denied.AddRange(entry.DeniedTools.Select(t => "mcp__" + entry.Name + "__" + t));
             }
 
@@ -76,6 +77,7 @@ namespace Armada.Core.Services
                 JsonObject server = entry.Transport == ToolServerTransportEnum.Http
                     ? new JsonObject { ["httpUrl"] = entry.Url }
                     : new JsonObject { ["command"] = entry.Command, ["args"] = Array(entry.Arguments) };
+                AddSecrets(server, entry, "env");
                 if (entry.AllowedTools.Count > 0) server["includeTools"] = Array(entry.AllowedTools);
                 servers[entry.Name] = server;
                 names.Add(entry.Name);
@@ -134,7 +136,18 @@ namespace Armada.Core.Services
                     command.AddRange(entry.Arguments);
                     mcp[entry.Name] = new JsonObject { ["type"] = "local", ["command"] = Array(command), ["enabled"] = true };
                 }
+
+                AddSecrets((JsonObject)mcp[entry.Name]!, entry, "environment");
             }
+        }
+
+        private static void AddSecrets(JsonObject server, ToolServerLaunchEntry entry, string environmentKey)
+        {
+            Dictionary<string, string> values = entry.Transport == ToolServerTransportEnum.Http ? entry.SecretHeaders : entry.SecretEnvironment;
+            if (values.Count == 0) return;
+            JsonObject held = new JsonObject();
+            foreach (KeyValuePair<string, string> value in values) held[value.Key] = value.Value;
+            server[entry.Transport == ToolServerTransportEnum.Http ? "headers" : environmentKey] = held;
         }
 
         private static JsonArray Array(IEnumerable<string> items)

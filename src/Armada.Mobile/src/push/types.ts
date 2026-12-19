@@ -17,6 +17,8 @@ export const PUSH_CATEGORIES = [
   'MissionTieredUp',
   'RecoveryExhausted',
   'RuntimeLogin',
+  'ReleaseApproval',
+  'KeyExpiry',
   'Brief',
   'WakeAttention',
 ] as const;

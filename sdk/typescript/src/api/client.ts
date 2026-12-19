@@ -1,8 +1,10 @@
 import type { A2ASigningKey, AgentTask, AgentTaskCreateRequest, AgentTaskDetail, AgentTaskQuery, EmployeeTemplate, EmployeeTemplateImportRequest, EmployeeTemplateLibraryEntry, EmployeeTemplateQuery, EmployeeTemplateRequest, Freeze, FreezeDetail, FreezePreview, FreezeQuery, FreezeRequest, HirePreview, HireRequest, HireRequestAnswer, HireRequestQuery, HireRequestRecord, HireResult, Lineage, LineageDetail, LineageQuery } from '../types/models.ts';
 import type { AgentAct, AgentActQuery, AuthorityGrantRequest, AuthorityItem, AuthorityItemQuery, AuthorityPreview, AuthorityPreviewRequest, ExecutiveCreateRequest, ExecutivePreview, ExecutiveTemplateList } from '../types/models.ts';
 import type { AccountNotice, EnrollRequest } from '../types/models.ts';
+import type { FleetDependency, FleetDependencyScanResult, HostToolchain, OutwardPost, OutwardPostRequest, Propagation, PropagationOpenRequest, ReleaseAudit, ReleaseWorkflow, RemoteProtection } from '../types/models.ts';
+import type { ObjectiveVersionApproval, ObjectiveVersionRequest, PackageRegistry, PublishIntent, PublishIntentAbandonRequest, RegistryProbeRequest, RegistryProbeResult, ReleaseAnswerRequest, ReleaseApproval, ReleasePreview, ReleaseResumeRequest, ReleaseRun, ReleaseStartRequest, ReleaseVersionProposalRequest, ReleaseWithdrawRequest, VesselReleaseSettings } from '../types/models.ts';
 import type { EmployeeToolGrant, EmployeeToolGrants, ToolServer, ToolServerProbeResult, ToolServerRequest } from '../types/models.ts';
-import type { OutboundAllowedNetworks, RevealScope, RevealedSecret, Secret, SecretKind, SecretWriteRequest } from '../types/models.ts';
+import type { MasterKeyChange, OutboundAllowedNetworks, RevealScope, RevealedSecret, Secret, SecretGrant, SecretGrantPreview, SecretGrantQuery, SecretGrantRequest, SecretKind, SecretUse, SecretUseQuery, SecretWriteRequest } from '../types/models.ts';
 import type { A2AMessageRequest, A2APeer, A2APeerQuery, A2APeerRegistration, A2APeerRequest, EmployeeTool, EmployeeToolRequest, EmployeeToolWithdrawal, RemoteAnnouncement, RemoteAnnouncementResult, RemoteEmployee, RemoteEmployeeRequest, RemoteHireRequest, A2AStreamUpdate } from '../types/models.ts';
 import type { EmployeeMemoryQuery, MemoryNoteRequest } from '../types/models.ts';
 import type { DeliveryPreferences, Desk, EmployeeInboxItem, EmployeeInboxQuery, NotificationDelivery, NotificationDeliveryQuery, NotificationEndpoint, NotificationEndpointRequest, NotificationEndpointWriteResult, NotificationEventDefinition, NotificationTestResult, Report, ReportQuery } from '../types/models.ts';
@@ -1337,14 +1339,42 @@ export const getSecret = (idOrName: string) => get<Secret>(`/api/v1/secrets/${en
 /** Store a secret. A tenant admin's act from an elevated session. */
 export const createSecret = (name: string, value: string, kind: SecretKind = 'Token', description?: string) =>
   post<Secret>('/api/v1/secrets', { Name: name, Value: value, Kind: kind, ...(description ? { Description: description } : {}) });
+function secretBody(secret: SecretWriteRequest) {
+  const lease = secret.lease;
+  return {
+    ...(secret.name !== undefined ? { Name: secret.name } : {}),
+    ...(secret.kind !== undefined ? { Kind: secret.kind } : {}),
+    ...(secret.description !== undefined ? { Description: secret.description } : {}),
+    ...(secret.value !== undefined ? { Value: secret.value } : {}),
+    ...(secret.provider !== undefined ? { Provider: secret.provider } : {}),
+    ...(secret.harborId !== undefined ? { HarborId: secret.harborId } : {}),
+    ...(secret.referenceKey !== undefined ? { ReferenceKey: secret.referenceKey } : {}),
+    ...(secret.referenceField !== undefined ? { ReferenceField: secret.referenceField } : {}),
+    ...(secret.expiresUtc !== undefined ? { ExpiresUtc: secret.expiresUtc } : {}),
+    ...(secret.removeExpiry !== undefined ? { RemoveExpiry: secret.removeExpiry } : {}),
+    ...(lease !== undefined
+      ? {
+          Lease: {
+            ...(lease.lifetimeSeconds !== undefined ? { LifetimeSeconds: lease.lifetimeSeconds } : {}),
+            Arguments: lease.arguments ?? [],
+            RevokeCommand: lease.revokeCommand ?? null,
+            RevokeArguments: lease.revokeArguments ?? [],
+            ...(lease.subjectProvider !== undefined ? { SubjectProvider: lease.subjectProvider } : {}),
+            SubjectKey: lease.subjectKey ?? null,
+            Audience: lease.audience ?? null,
+            Scope: lease.scope ?? null,
+            RevocationUrl: lease.revocationUrl ?? null,
+          },
+        }
+      : {}),
+  };
+}
+/** Store a secret, or name one that a Harbor holds or a provider answers. A value only for one the Admiral stores. */
+export const createSecretReference = (secret: SecretWriteRequest) => post<Secret>('/api/v1/secrets', secretBody(secret));
 /** Rename, describe or replace the value of a secret; a field left out is kept. */
-export const updateSecret = (idOrName: string, change: SecretWriteRequest) =>
-  put<Secret>(`/api/v1/secrets/${encodeURIComponent(idOrName)}`, {
-    ...(change.name !== undefined ? { Name: change.name } : {}),
-    ...(change.kind !== undefined ? { Kind: change.kind } : {}),
-    ...(change.description !== undefined ? { Description: change.description } : {}),
-    ...(change.value !== undefined ? { Value: change.value } : {}),
-  });
+export const updateSecret = (idOrName: string, change: SecretWriteRequest) => put<Secret>(`/api/v1/secrets/${encodeURIComponent(idOrName)}`, secretBody(change));
+/** Change the master key and encrypt every stored value again under it. A global admin's act from an elevated session. */
+export const rotateMasterKey = () => post<MasterKeyChange>('/api/v1/vault/rotate-key', {});
 /** Delete a secret and every reveal scope that names it. */
 export const deleteSecret = (idOrName: string) => del<void>(`/api/v1/secrets/${encodeURIComponent(idOrName)}`);
 /** Read a secret's value. A person gives a reason; a personal token scoped to the secret may leave it out. */
@@ -1372,7 +1402,107 @@ export const grantToolServer = (employeeId: string, serverIdOrName: string) => p
 /** Take a tool server away from an employee. */
 export const revokeToolServerGrant = (employeeId: string, serverIdOrName: string) => del<void>(`/api/v1/employees/${encodeURIComponent(employeeId)}/tool-grants/${encodeURIComponent(serverIdOrName)}`);
 
+// ==================== Publishing (2.0.0) ====================
+/** One page of the packages that vessels of a fleet use and another vessel publishes. */
+export const listFleetDependencies = (id: string, params?: PageParams) => post<EnumerationResult<FleetDependency>>(`/api/v1/fleets/${encodeURIComponent(id)}/dependencies/enumerate`, pageBody(params));
+/** Read the manifests of a fleet's vessels now. */
+export const scanFleetDependencies = (id: string) => post<FleetDependencyScanResult>(`/api/v1/fleets/${encodeURIComponent(id)}/dependencies/scan`);
+/** One page of the updates that releases opened, or those of one release. */
+export const listPropagations = (params?: PageParams, releaseId?: string) => post<EnumerationResult<Propagation>>(`/api/v1/propagations/enumerate${releaseId ? `?releaseId=${encodeURIComponent(releaseId)}` : ''}`, pageBody(params));
+/** A propagation with its targets. */
+export const getPropagation = (propagationId: string) => get<Propagation>(`/api/v1/propagations/${encodeURIComponent(propagationId)}`);
+/** Say that the repositories a propagation left for a person are taken care of. */
+export const settlePropagation = (propagationId: string) => post<Propagation>(`/api/v1/propagations/${encodeURIComponent(propagationId)}/settle`, {});
+/** Open the updates of the repositories that use a shipped release. Tenant admins. */
+export const openDependentUpdates = (request: PropagationOpenRequest) => post<Propagation>('/api/v1/propagations', request);
+/** One page of the posts made where outsiders read, or those of one release. */
+export const listOutwardPosts = (params?: PageParams, releaseId?: string) => post<EnumerationResult<OutwardPost>>(`/api/v1/outward-posts/enumerate${releaseId ? `?releaseId=${encodeURIComponent(releaseId)}` : ''}`, pageBody(params));
+/** The record of one outward post. */
+export const getOutwardPost = (postId: string) => get<OutwardPost>(`/api/v1/outward-posts/${encodeURIComponent(postId)}`);
+/** Post where outsiders read. The answer's state says whether it was made. Tenant admins. */
+export const postOutward = (request: OutwardPostRequest) => post<OutwardPost>('/api/v1/outward-posts', request);
+
+// Registries and the release pipeline (AG-8.9 to AG-8.15)
+/** One page of the package registries, with their packages and how each key stands. */
+export const listRegistries = (params?: PageParams) => post<EnumerationResult<PackageRegistry>>('/api/v1/registries/enumerate', pageBody(params));
+/** One registry. */
+export const getRegistry = (id: string) => get<PackageRegistry>(`/api/v1/registries/${encodeURIComponent(id)}`);
+/** Add a registry. Tenant admins. The key is named by its secret and never sent here. */
+export const createRegistry = (registry: Partial<PackageRegistry>) => post<PackageRegistry>('/api/v1/registries', registry);
+/** Replace a registry and its packages. Tenant admins. */
+export const updateRegistry = (id: string, registry: Partial<PackageRegistry>) => put<PackageRegistry>(`/api/v1/registries/${encodeURIComponent(id)}`, registry);
+/** Remove a registry from Armada. Tenant admins. What was published stays. */
+export const deleteRegistry = (id: string) => del<void>(`/api/v1/registries/${encodeURIComponent(id)}`);
+/** Ask a registry whether it holds a version of a package. Pushes nothing. */
+export const probeRegistry = (id: string, request: Partial<RegistryProbeRequest> = {}) => post<RegistryProbeResult>(`/api/v1/registries/${encodeURIComponent(id)}/probe`, request);
+/** One page of publish intents: which release holds which version where. */
+export const listPublishIntents = (params?: PageParams, releaseId?: string) => post<EnumerationResult<PublishIntent>>(`/api/v1/publish-intents/enumerate${releaseId ? `?releaseId=${encodeURIComponent(releaseId)}` : ''}`, pageBody(params));
+/** One publish intent with its parts. */
+export const getPublishIntent = (id: string) => get<PublishIntent>(`/api/v1/publish-intents/${encodeURIComponent(id)}`);
+/** Free a version that a stopped release claimed and never pushed. */
+export const abandonPublishIntent = (id: string, request: Partial<PublishIntentAbandonRequest>) => post<PublishIntent>(`/api/v1/publish-intents/${encodeURIComponent(id)}/abandon`, request);
+/** What a release of a vessel would do. Starts nothing. */
+export const previewRelease = (request: Partial<ReleaseStartRequest>) => post<ReleasePreview>('/api/v1/releases/preview', request);
+/** Run the release pipeline for a vessel. A person's act. */
+export const startRelease = (request: Partial<ReleaseStartRequest>) => post<ReleaseRun>('/api/v1/releases/start', request);
+/** How a release that runs in the pipeline stands. */
+export const getReleaseRun = (id: string) => get<ReleaseRun>(`/api/v1/releases/${encodeURIComponent(id)}/run`);
+/** Propose another version while the release waits for its approval. */
+export const proposeReleaseVersion = (id: string, request: Partial<ReleaseVersionProposalRequest>) => post<ReleaseRun>(`/api/v1/releases/${encodeURIComponent(id)}/version`, request);
+/** Go on with a release that stopped. */
+export const retryRelease = (id: string, request: Partial<ReleaseResumeRequest> = {}) => post<ReleaseRun>(`/api/v1/releases/${encodeURIComponent(id)}/retry`, request);
+/** End a release. What is published stays. */
+export const cancelRelease = (id: string) => post<ReleaseRun>(`/api/v1/releases/${encodeURIComponent(id)}/cancel`);
+/** Propose to withdraw a published release. A person decides. */
+export const withdrawRelease = (id: string, request: ReleaseWithdrawRequest) => post<ReleaseApproval>(`/api/v1/releases/${encodeURIComponent(id)}/withdraw`, request);
+/** How a vessel is released. */
+export const getVesselReleaseSettings = (id: string) => get<VesselReleaseSettings>(`/api/v1/vessels/${encodeURIComponent(id)}/release-settings`);
+/** Change how a vessel is released. Tenant admins. */
+export const updateVesselReleaseSettings = (id: string, settings: Partial<VesselReleaseSettings>) => put<VesselReleaseSettings>(`/api/v1/vessels/${encodeURIComponent(id)}/release-settings`, settings);
+/** The versions an objective may write. */
+export const listObjectiveVersions = (id: string) => get<ObjectiveVersionApproval[]>(`/api/v1/objectives/${encodeURIComponent(id)}/versions`);
+/** Let an objective write a version. A person's act from an elevated session. */
+export const approveObjectiveVersion = (id: string, request: ObjectiveVersionRequest) => post<ObjectiveVersionApproval>(`/api/v1/objectives/${encodeURIComponent(id)}/versions`, request);
+/** Take back a version of an objective. */
+export const revokeObjectiveVersion = (id: string, version: string) => del<void>(`/api/v1/objectives/${encodeURIComponent(id)}/versions/${encodeURIComponent(version)}`);
+/** One page of release approvals, newest first. Status filters by state. */
+export const listReleaseApprovals = (params?: PageParams) => post<EnumerationResult<ReleaseApproval>>('/api/v1/release-approvals/enumerate', pageBody(params));
+/** One release approval. */
+export const getReleaseApproval = (id: string) => get<ReleaseApproval>(`/api/v1/release-approvals/${encodeURIComponent(id)}`);
+/** Approve a version or a withdrawal. A person's act from an elevated session; 409 when more landed since. */
+export const approveRelease = (id: string, answer: Partial<ReleaseAnswerRequest> = {}) => post<ReleaseApproval>(`/api/v1/release-approvals/${encodeURIComponent(id)}/approve`, answer);
+/** Say no to a version or a withdrawal. */
+export const rejectRelease = (id: string, answer: Partial<ReleaseAnswerRequest> = {}) => post<ReleaseApproval>(`/api/v1/release-approvals/${encodeURIComponent(id)}/reject`, answer);
+/** The workflow that publishes a release. */
+export const getReleaseWorkflow = (id: string) => get<ReleaseWorkflow>(`/api/v1/releases/${encodeURIComponent(id)}/workflow`);
+/** Start the workflow that publishes an approved release. Tenant admins. */
+export const startReleaseWorkflow = (id: string) => post<ReleaseWorkflow>(`/api/v1/releases/${encodeURIComponent(id)}/workflow`);
+/** Who approved, built, verified and published a release, with every outward post made for it. */
+export const getReleaseAudit = (id: string) => get<ReleaseAudit>(`/api/v1/releases/${encodeURIComponent(id)}/audit`);
+/** One page of the tools on each host and their versions, or those of one host. */
+export const listToolchains = (params?: PageParams, hostId?: string) => post<EnumerationResult<HostToolchain>>(`/api/v1/toolchains/enumerate${hostId ? `?hostId=${encodeURIComponent(hostId)}` : ''}`, pageBody(params));
+/** Ask every connected host for its tools now. Tenant admins. */
+export const probeToolchains = () => post<EnumerationResult<HostToolchain>>('/api/v1/toolchains/probe');
+/** What GitHub protects on a vessel's release branch and tags. */
+export const getVesselRemoteProtection = (id: string) => get<RemoteProtection>(`/api/v1/vessels/${encodeURIComponent(id)}/remote-protection`);
+
 // ==================== Vault: scopes and networks (2.0.0) ====================
+/** One page of secret grants: who may receive which secret, never with a value. */
+export const enumerateSecretGrants = (query?: SecretGrantQuery) => post<EnumerationResult<SecretGrant>>('/api/v1/secret-grants/enumerate', query ?? {});
+/** The first page of secret grants. */
+export const listSecretGrants = (params?: PageParams) => get<EnumerationResult<SecretGrant>>(`/api/v1/secret-grants${buildQuery(params)}`);
+/** One secret grant with its state and how well its value is kept apart. */
+export const getSecretGrant = (id: string) => get<SecretGrant>(`/api/v1/secret-grants/${encodeURIComponent(id)}`);
+/** Grant a secret. A tenant admin's act from an elevated session. */
+export const grantSecret = (request: SecretGrantRequest) => post<SecretGrant>('/api/v1/secret-grants', request);
+/** What a secret grant would do: the open missions that would receive the value, and why the others would not. */
+export const previewSecretGrant = (request: SecretGrantRequest) => post<SecretGrantPreview>('/api/v1/secret-grants/preview', request);
+/** Take a secret grant back. Grants passed down from it end with it. */
+export const revokeSecretGrant = (id: string) => del<SecretGrant>(`/api/v1/secret-grants/${encodeURIComponent(id)}`);
+/** One page of the runs that received a secret. */
+export const enumerateSecretUses = (query?: SecretUseQuery) => post<EnumerationResult<SecretUse>>('/api/v1/secret-uses/enumerate', query ?? {});
+/** The latest runs that received a secret. */
+export const listSecretUses = (params?: PageParams) => get<EnumerationResult<SecretUse>>(`/api/v1/secret-uses${buildQuery(params)}`);
 /** The secrets a personal token may reveal. */
 export const getRevealScope = (credentialId: string) => get<RevealScope>(`/api/v1/credentials/${encodeURIComponent(credentialId)}/reveal-scope`);
 /** Name the secrets a personal token may reveal (ids or names). A tenant admin's act from an elevated session. */
@@ -2581,6 +2711,8 @@ export const grantAuthority = (employeeId: string, body: AuthorityGrantRequest) 
     RetuneLimit: body.retuneLimit ?? null,
     RetunePeriodHours: body.retunePeriodHours ?? null,
     TrialRequired: !!body.trialRequired,
+    AfterUntrusted: !!body.afterUntrusted,
+    RatePerHour: body.ratePerHour ?? null,
     ExpiresUtc: body.expiresUtc ?? null,
     Reason: body.reason ?? null,
   });

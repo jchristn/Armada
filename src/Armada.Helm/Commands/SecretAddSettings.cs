@@ -6,40 +6,47 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for <c>armada secret add</c>.
     /// </summary>
-    public class SecretAddSettings : OutputSettings
+    public class SecretAddSettings : SecretValueSettings
     {
-        /// <summary>
-        /// Name of the secret.
-        /// </summary>
-        [Description("Name: letters, digits, dot, dash and underscore")]
-        [CommandArgument(0, "<NAME>")]
-        public string Name { get; set; } = "";
-
         /// <summary>
         /// Kind.
         /// </summary>
-        [Description("Kind: Token (default), Password, SigningKey, WebhookSecret, PeerCredential or Other")]
+        [Description("Kind: Token (default), Password, RegistryKey, File, KeyPair, SigningKey, WebhookSecret, PeerCredential or Other")]
         [CommandOption("--kind <KIND>")]
         public string? Kind { get; set; }
 
         /// <summary>
-        /// Description.
+        /// The Harbor that holds the value.
         /// </summary>
-        [Description("What the secret is for")]
-        [CommandOption("--description <TEXT>")]
-        public string? Description { get; set; }
+        [Description("Keep the value only on the computer of this Harbor (hbr_). You enter it there, not here")]
+        [CommandOption("--harbor <ID>")]
+        public string? Harbor { get; set; }
 
         /// <summary>
-        /// File to read the value from.
+        /// Where the value comes from.
         /// </summary>
-        [Description("Read the value from this file. Without it the value is read from standard input, or asked for without echo")]
-        [CommandOption("--from-file <PATH>")]
-        public string? FromFile { get; set; }
+        [Description("Where the value comes from: Stored (default), EnvironmentVariable, FilePath, AwsSecretsManager, AzureKeyVaultSecret, HashiCorpVault, OnePassword, LeaseCommand or LeaseTokenExchange")]
+        [CommandOption("--provider <PROVIDER>")]
+        public string? Provider { get; set; }
+
+        /// <summary>
+        /// What the provider looks up.
+        /// </summary>
+        [Description("What the provider looks up: a variable, a path, the name at the secret manager, a program or a token endpoint")]
+        [CommandOption("--key <KEY>")]
+        public string? Key { get; set; }
+
+        /// <summary>
+        /// The field of the provider's answer.
+        /// </summary>
+        [Description("The field of the provider's answer that is the value")]
+        [CommandOption("--field <FIELD>")]
+        public string? Field { get; set; }
 
         /// <summary>
         /// Replace the value of an existing secret instead of creating one.
         /// </summary>
-        [Description("Replace the value of the secret of that name instead of creating one")]
+        [Description("Replace the value of the secret of that name instead of creating one. The same as armada secret replace")]
         [CommandOption("--replace")]
         public bool Replace { get; set; }
     }

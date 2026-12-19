@@ -116,9 +116,11 @@ namespace Armada.Server.Ask
             // A wake brings the pinned notes in its own text, so they are not said twice.
             bool notesInNote = note != null && note.Contains(EmployeeNotesSection.PromptHeading, StringComparison.Ordinal);
             string notes = notesInNote ? "" : await NotesAsync(executive, token).ConfigureAwait(false);
-            return BuildPrompt(conversation, captain, history, note, system, await BuildFocusAsync(conversation).ConfigureAwait(false),
+            string prompt = BuildPrompt(conversation, captain, history, note, system, await BuildFocusAsync(conversation).ConfigureAwait(false),
                 await PersonLocale.PromptLineForAsync(_Database, turn.UserId, token).ConfigureAwait(false),
                 isSystem ? null : own, await OrganizationAsync(executive, token).ConfigureAwait(false) + notes, await SpeakersAsync(history, token).ConfigureAwait(false));
+            await UntrustedInputRecorder.RecordConversationAsync(_Database, _Logging, turn.TenantId, conversation.Id, "prompt", UntrustedInputRecorder.SourcesOf(prompt), token).ConfigureAwait(false);
+            return prompt;
         }
 
         /// <summary>

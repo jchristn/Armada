@@ -733,7 +733,7 @@ namespace Armada.Server
 
                         // AG-6.10: an employee's turn gets its tool servers, and its prompt names each as untrusted.
                         Armada.Core.Models.ToolServerLaunchSet toolServers = await Armada.Core.Services.ToolServerLaunchPlanner.PlanAsync(_Database, options.TenantId, options.EmployeeId,
-                            Armada.Core.Models.ToolServer.AdmiralHost, captain.Runtime, false, token).ConfigureAwait(false);
+                            Armada.Core.Models.ToolServer.AdmiralHost, captain.Runtime, false, token: token).ConfigureAwait(false);
                         scopedRuntime.ToolServers = toolServers.Entries;
                         string toolSection = Armada.Core.Services.ToolServerLaunchPlanner.PromptSection(toolServers.Entries);
                         if (toolSection.Length > 0) prompt += "\n\n" + toolSection;

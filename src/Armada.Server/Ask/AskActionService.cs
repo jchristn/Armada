@@ -411,6 +411,13 @@ namespace Armada.Server.Ask
             string tool = AskToolPolicy.NormalizeToolName(toolName);
             switch (tool)
             {
+                case "post_outward":
+                    string post = Str("text");
+                    return "Post to " + Str("kind") + " " + Str("target") + " of vessel " + Vessel("vesselId") + ", where outsiders read: \"" + (post.Length > 2000 ? post.Substring(0, 2000) + "..." : post) + "\"";
+                case "open_dependent_updates":
+                    return "Open updates in the repositories that use release " + Str("releaseId") + (List("packages").Length > 0 ? " (" + List("packages") + ")" : String.Empty);
+                case "start_release_workflow":
+                    return "Publish release " + Str("releaseId") + " of vessel " + Vessel("vesselId") + " through its workflow";
                 case "register_tool_server":
                     return ToolServer("Register");
                 case "update_tool_server":

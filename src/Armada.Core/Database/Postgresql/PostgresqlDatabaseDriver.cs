@@ -187,11 +187,11 @@ namespace Armada.Core.Database.Postgresql
                 // The end of the upgrade (AG-1.6): verify, then drop what SchemaRemovals lists, all of it or nothing. A
                 // database that a newer build migrated is left alone.
                 if (currentVersion <= migrations[migrations.Count - 1].Version
-                    && (await SchemaClosingPhase.FindPendingAsync(new SchemaStepContext(conn, null, DatabaseTypeEnum.Postgresql), SchemaPlan.Removals, token).ConfigureAwait(false)).Count > 0)
+                    && (await SchemaClosingPhase.FindPendingAsync(new SchemaStepContext(conn, null, DatabaseTypeEnum.Postgresql) { Secrets = Secrets }, SchemaPlan.Removals, token).ConfigureAwait(false)).Count > 0)
                 {
                     using (NpgsqlTransaction tx = await conn.BeginTransactionAsync(token).ConfigureAwait(false))
                     {
-                        List<SchemaRemoval> dropped = await SchemaClosingPhase.RunAsync(new SchemaStepContext(conn, tx, DatabaseTypeEnum.Postgresql), SchemaPlan.Removals, token).ConfigureAwait(false);
+                        List<SchemaRemoval> dropped = await SchemaClosingPhase.RunAsync(new SchemaStepContext(conn, tx, DatabaseTypeEnum.Postgresql) { Secrets = Secrets }, SchemaPlan.Removals, token).ConfigureAwait(false);
                         await tx.CommitAsync(token).ConfigureAwait(false);
                         _Logging.Info(_Header + "upgrade verified, dropped: " + String.Join(", ", dropped.Select(r => r.Label)));
                     }
@@ -290,7 +290,7 @@ namespace Armada.Core.Database.Postgresql
             using (NpgsqlConnection conn = new NpgsqlConnection(_ConnectionString))
             {
                 await conn.OpenAsync(token).ConfigureAwait(false);
-                return await SchemaClosingPhase.FindPendingAsync(new SchemaStepContext(conn, null, DatabaseTypeEnum.Postgresql), SchemaPlan.Removals, token).ConfigureAwait(false);
+                return await SchemaClosingPhase.FindPendingAsync(new SchemaStepContext(conn, null, DatabaseTypeEnum.Postgresql) { Secrets = Secrets }, SchemaPlan.Removals, token).ConfigureAwait(false);
             }
         }
 
@@ -397,6 +397,11 @@ namespace Armada.Core.Database.Postgresql
             EmployeeEnvelopes = new EmployeeEnvelopeMethods(new PostgresqlBlackBoxSqlDialect(this));
             PlanSlices = new PlanSliceMethods(new PostgresqlBlackBoxSqlDialect(this));
             VaultSecrets = new SecretMethods(new PostgresqlBlackBoxSqlDialect(this));
+            Registries = new RegistryMethods(new PostgresqlBlackBoxSqlDialect(this));
+            PublishIntents = new PublishIntentMethods(new PostgresqlBlackBoxSqlDialect(this));
+            ReleaseApprovals = new ReleaseApprovalMethods(new PostgresqlBlackBoxSqlDialect(this));
+            ReleaseRuns = new ReleaseRunMethods(new PostgresqlBlackBoxSqlDialect(this));
+            VesselReleaseSettings = new VesselReleaseSettingsMethods(new PostgresqlBlackBoxSqlDialect(this));
             Triggers = new TriggerMethods(new PostgresqlBlackBoxSqlDialect(this));
             TriggerFires = new TriggerFireMethods(new PostgresqlBlackBoxSqlDialect(this));
             SecretRevealScopes = new SecretRevealScopeMethods(new PostgresqlBlackBoxSqlDialect(this));
@@ -404,6 +409,14 @@ namespace Armada.Core.Database.Postgresql
             Artifacts = new ArtifactMethods(new PostgresqlBlackBoxSqlDialect(this));
             OutboundAllowedNetworks = new OutboundAllowedNetworkMethods(new PostgresqlBlackBoxSqlDialect(this));
             ToolServers = new ToolServerMethods(new PostgresqlBlackBoxSqlDialect(this));
+            SecretGrants = new SecretGrantMethods(new PostgresqlBlackBoxSqlDialect(this));
+            SecretUses = new SecretUseMethods(new PostgresqlBlackBoxSqlDialect(this));
+
+            FleetDependencies = new FleetDependencyMethods(new PostgresqlBlackBoxSqlDialect(this));
+            Propagations = new PropagationMethods(new PostgresqlBlackBoxSqlDialect(this));
+            OutwardPosts = new OutwardPostMethods(new PostgresqlBlackBoxSqlDialect(this));
+            ReleaseWorkflows = new ReleaseWorkflowMethods(new PostgresqlBlackBoxSqlDialect(this));
+            HostToolchains = new HostToolchainMethods(new PostgresqlBlackBoxSqlDialect(this));
             EmployeeToolGrants = new EmployeeToolGrantMethods(new PostgresqlBlackBoxSqlDialect(this));
             ManifestApplies = new ManifestApplyMethods(new PostgresqlBlackBoxSqlDialect(this));
             Organization = new OrganizationReadMethods(new PostgresqlBlackBoxSqlDialect(this));

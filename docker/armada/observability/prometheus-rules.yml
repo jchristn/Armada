@@ -31,3 +31,20 @@ groups:
         annotations:
           summary: "Many A2A requests carry a credential Armada refuses"
           description: "{{ $value | humanize }} requests in 15 minutes came with a wrong, suspended or removed credential. Either a peer still uses an old one, or somebody is guessing. See the Armada A2A dashboard, and the peers and their last use in Armada."
+  - name: armada-publishing
+    rules:
+      - alert: ArmadaSecretExpiresSoon
+        expr: sum by (service,stage) (armada_vault_secrets_expiring{stage=~"Urgent|Expired"}) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "A secret expires within three days, or has expired"
+          description: "{{ $value }} secrets are {{ $labels.stage }}. Releases and runs that need one stop when it expires. Create a new key at its provider and replace the value in the Vault: every grant stays. See the Armada Publishing dashboard."
+      - alert: ArmadaRegistryKeyRefused
+        expr: sum by (service) (increase(armada_publish_keys_suspect_total[1h])) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "A registry refused a key during a release"
+          description: "The release waits for a person. Replace the key of the registry in the Vault, then retry the release."

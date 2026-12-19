@@ -107,7 +107,8 @@ namespace Armada.Core.Services
                 Missions = missions,
                 PipelineId = dispatch.PipelineId,
                 LandingMode = dispatch.LandingMode,
-                ApprovalOptions = dispatch.ApprovalOptions
+                ApprovalOptions = dispatch.ApprovalOptions,
+                Lineage = dispatch.Lineage
             }, token).ConfigureAwait(false);
             return voyage.Id;
         }

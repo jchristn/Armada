@@ -83,6 +83,21 @@ namespace Armada.Core.Services
         /// <summary>The completion notice of ended work is filed; its milestone still counts as to be posted.</summary>
         public const string WorkNoticeFiled = "work.notice-filed";
 
+        /// <summary>A Publish mission is recorded on its release; the mission does not exist yet.</summary>
+        public const string PublishMissionRecorded = "publish.mission-recorded";
+
+        /// <summary>A push was written down as begun; the captain has no key and nothing was pushed.</summary>
+        public const string PublishPushStarted = "publish.push-started";
+
+        /// <summary>A registry took a package; its publish intent does not say so yet.</summary>
+        public const string PublishPushed = "publish.pushed";
+
+        /// <summary>A registry took the images of a container for some platforms; the index is not pushed.</summary>
+        public const string PublishPartPushed = "publish.part-pushed";
+
+        /// <summary>The tag of a release is at the remote; the release does not say so yet.</summary>
+        public const string ReleaseTagPushed = "release.tag-pushed";
+
         /// <summary>A notification delivery is stored as Pending; no request was sent.</summary>
         public const string NotificationDeliveryQueued = "notification.delivery-queued";
 

@@ -315,6 +315,11 @@ namespace Armada.Client
         public SecretsClient Secrets { get; }
 
         /// <summary>
+        /// Grants of secrets to employees, tool servers and workflow profiles, and the record of their use.
+        /// </summary>
+        public SecretGrantsClient SecretGrants { get; }
+
+        /// <summary>
         /// Artifacts: files that are not commits (AG-6.9).
         /// </summary>
         public ArtifactsClient Artifacts { get; }
@@ -323,6 +328,16 @@ namespace Armada.Client
         /// Scratch workspaces of missions without a repository (AG-6.8).
         /// </summary>
         public ScratchWorkspacesClient ScratchWorkspaces { get; }
+
+        /// <summary>
+        /// Package registries and publish intents.
+        /// </summary>
+        public RegistriesClient Registries { get; }
+
+        /// <summary>
+        /// Release approvals.
+        /// </summary>
+        public ReleaseApprovalsClient ReleaseApprovals { get; }
 
         /// <summary>
         /// Tool servers and their grants.
@@ -565,8 +580,11 @@ namespace Armada.Client
             Organization = new OrganizationClient(_Transport);
             Directory = new DirectoryClient(_Transport);
             Secrets = new SecretsClient(_Transport);
+            SecretGrants = new SecretGrantsClient(_Transport);
             Artifacts = new ArtifactsClient(_Transport);
             ScratchWorkspaces = new ScratchWorkspacesClient(_Transport);
+            Registries = new RegistriesClient(_Transport);
+            ReleaseApprovals = new ReleaseApprovalsClient(_Transport);
             ToolServers = new ToolServersClient(_Transport);
             Triggers = new TriggersClient(_Transport);
             AgentCards = new AgentCardsClient(_Transport);

@@ -42,6 +42,28 @@ namespace Armada.Core.Services.Containment
             return State(ContainmentLevelEnum.SeparateAccount, ServerMessages.ContainmentSeparateProtects, new ServerMessage(ServerMessages.ContainmentSeparate));
         }
 
+        /// <summary>
+        /// The statement about a secret that only its own runs can reach.
+        /// </summary>
+        /// <param name="harbor">Name of the publishing Harbor.</param>
+        /// <returns>The statement.</returns>
+        internal static ContainmentStatement SeparateHost(string harbor)
+        {
+            return State(ContainmentLevelEnum.SeparateHost, ServerMessages.ContainmentHostProtects, new ServerMessage(ServerMessages.ContainmentSeparateHost, "harbor", harbor));
+        }
+
+        /// <summary>
+        /// Whether a connected Harbor said that it runs on another computer than the Admiral. One that says nothing counts as no.
+        /// </summary>
+        /// <param name="facts">Facts.</param>
+        /// <param name="harborId">Harbor.</param>
+        /// <returns>True when it does.</returns>
+        internal static bool IsOnAnotherComputer(ContainmentFacts facts, string harborId)
+        {
+            ContainmentHarbor? harbor = facts.Harbors.FirstOrDefault(h => h.Id == harborId);
+            return harbor?.Host != null && harbor.Host.MachineId.Length > 0 && !harbor.Host.InContainer && !facts.Admiral.InContainer && !IsSameComputer(facts, harbor);
+        }
+
         private static StringComparison AccountComparison => OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
         // A container has a computer id of its own, so equal ids there say nothing, and different ones do not either.

@@ -49,7 +49,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Inbox")
                 .WithSummary("Enumerate the needs-you inbox")
-                .WithDescription("One page of the items awaiting operator attention, paged at each source (missions, merge entries, and deployments are paged and counted in the database). Kinds are listed in a fixed urgency order (review, landing_failed, merge_failed, deployment_failed, deployment_approval, proposal, cli_permission, wake_attention, failed, stalled_captain, selection_blocked, card_changed, background_job_failed, model_alert), newest first within a kind; TotalRecords is the exact count. Paging and filters come from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken).")
+                .WithDescription("One page of the items awaiting operator attention, paged at each source (missions, merge entries, and deployments are paged and counted in the database). Kinds are listed in a fixed urgency order (" + String.Join(", ", InboxService.KindOrder) + "), newest first within a kind; TotalRecords is the exact count. Paging and filters come from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken).")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and filters", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<InboxItem>>("One page")));
 

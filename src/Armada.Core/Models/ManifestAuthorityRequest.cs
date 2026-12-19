@@ -57,6 +57,16 @@ namespace Armada.Core.Models
         public bool TrialRequired { get; set; } = false;
 
         /// <summary>
+        /// Whether a run that has read text from outside may still post without asking, for PostOutward.
+        /// </summary>
+        public bool AfterUntrusted { get; set; } = false;
+
+        /// <summary>
+        /// Most posts to one channel in an hour, for PostOutward.
+        /// </summary>
+        public int? RatePerHour { get; set; } = null;
+
+        /// <summary>
         /// Why the employee needs it.
         /// </summary>
         public string? Reason { get; set; } = null;

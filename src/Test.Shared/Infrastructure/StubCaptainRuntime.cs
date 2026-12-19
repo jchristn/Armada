@@ -93,6 +93,13 @@ namespace Test.Shared.Infrastructure
             CancellationTokenSource cts = CancellationTokenSource.CreateLinkedTokenSource(token);
             _Running[processId] = cts;
             string? sessionToken = McpSessionToken;
+            // A real launch adds what the employee was granted to the environment, and a scripted one gets the same.
+            if (SecretMaterial != null && SecretMaterial.Environment.Count > 0)
+            {
+                environment = new Dictionary<string, string>(environment ?? new Dictionary<string, string>());
+                foreach (KeyValuePair<string, string> variable in SecretMaterial.Environment) environment[variable.Key] = variable.Value;
+            }
+
             RaiseProcessStarted(processId);
 
             _ = Task.Run(async () =>
@@ -104,7 +111,7 @@ namespace Test.Shared.Infrastructure
                     // without a mission log is an Ask turn.
                     if (_Behavior.OnLaunch != null && mcpPort > 0 && (!String.IsNullOrEmpty(sessionToken) || !String.IsNullOrEmpty(logFilePath)))
                     {
-                        code = await PlayAsync(processId, workingDirectory, prompt, captain, mcpPort, sessionToken, logFilePath, finalMessageFilePath, cts.Token).ConfigureAwait(false);
+                        code = await PlayAsync(processId, workingDirectory, prompt, environment, captain, mcpPort, sessionToken, logFilePath, finalMessageFilePath, cts.Token).ConfigureAwait(false);
                     }
                     else if (!String.IsNullOrEmpty(sessionToken) && mcpPort > 0 && String.IsNullOrEmpty(logFilePath))
                     {
@@ -197,7 +204,7 @@ namespace Test.Shared.Infrastructure
         private async Task<int> PlayAsync(
             int processId,
             string workingDirectory,
-            string prompt,
+            string prompt, Dictionary<string, string>? environment,
             Captain? captain,
             int mcpPort,
             string? sessionToken,
@@ -209,7 +216,7 @@ namespace Test.Shared.Infrastructure
             string name = captain?.Name ?? "";
             Stopwatch lifetime = Stopwatch.StartNew();
             ScriptedCaptainRun run = new ScriptedCaptainRun(name, isMission, prompt, workingDirectory, _Behavior.NextCaptainLaunch(name),
-                "http://127.0.0.1:" + mcpPort + "/mcp", sessionToken, line => RaiseStdout(processId, line), token);
+                "http://127.0.0.1:" + mcpPort + "/mcp", sessionToken, line => RaiseStdout(processId, line), token) { Environment = environment ?? new Dictionary<string, string>() };
             try
             {
                 await _Behavior.OnLaunch!(run).PlayAsync(run).ConfigureAwait(false);

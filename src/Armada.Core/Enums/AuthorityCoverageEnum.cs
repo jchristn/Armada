@@ -23,6 +23,9 @@ namespace Armada.Core.Enums
         /// <summary>It holds one, and the act would pass its limit or the use cannot be counted.</summary>
         LimitReached,
 
+        /// <summary>It holds one that reaches the act, and the run has read untrusted content, which the item does not allow.</summary>
+        ReadUntrusted,
+
         /// <summary>The item that covered it has expired.</summary>
         Expired,
 

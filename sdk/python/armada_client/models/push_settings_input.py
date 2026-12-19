@@ -15,6 +15,7 @@ T = TypeVar("T", bound="PushSettingsInput")
 _WIRE_NAMES = camel_names(
     "Enabled",
     "ExpoAccessToken",
+    "ExpoAccessTokenSecret",
     "Categories",
     "MaxPerUserPerMinute",
     "DedupeWindowSeconds",
@@ -28,6 +29,7 @@ class PushSettingsInput:
     Attributes:
         enabled (bool | Unset):
         expo_access_token (None | str | Unset):
+        expo_access_token_secret (None | str | Unset):
         categories (list[PushCategoryEnum] | Unset):
         max_per_user_per_minute (int | Unset):
         dedupe_window_seconds (int | Unset):
@@ -36,6 +38,7 @@ class PushSettingsInput:
 
     enabled: bool | Unset = UNSET
     expo_access_token: None | str | Unset = UNSET
+    expo_access_token_secret: None | str | Unset = UNSET
     categories: list[PushCategoryEnum] | Unset = UNSET
     max_per_user_per_minute: int | Unset = UNSET
     dedupe_window_seconds: int | Unset = UNSET
@@ -50,6 +53,12 @@ class PushSettingsInput:
             expo_access_token = UNSET
         else:
             expo_access_token = self.expo_access_token
+
+        expo_access_token_secret: None | str | Unset
+        if isinstance(self.expo_access_token_secret, Unset):
+            expo_access_token_secret = UNSET
+        else:
+            expo_access_token_secret = self.expo_access_token_secret
 
         categories: list[str] | Unset = UNSET
         if not isinstance(self.categories, Unset):
@@ -71,6 +80,8 @@ class PushSettingsInput:
             field_dict["Enabled"] = enabled
         if expo_access_token is not UNSET:
             field_dict["ExpoAccessToken"] = expo_access_token
+        if expo_access_token_secret is not UNSET:
+            field_dict["ExpoAccessTokenSecret"] = expo_access_token_secret
         if categories is not UNSET:
             field_dict["Categories"] = categories
         if max_per_user_per_minute is not UNSET:
@@ -96,6 +107,15 @@ class PushSettingsInput:
 
         expo_access_token = _parse_expo_access_token(d.pop("ExpoAccessToken", UNSET))
 
+        def _parse_expo_access_token_secret(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        expo_access_token_secret = _parse_expo_access_token_secret(d.pop("ExpoAccessTokenSecret", UNSET))
+
         _categories = d.pop("Categories", UNSET)
         categories: list[PushCategoryEnum] | Unset = UNSET
         if _categories is not UNSET:
@@ -114,6 +134,7 @@ class PushSettingsInput:
         push_settings_input = cls(
             enabled=enabled,
             expo_access_token=expo_access_token,
+            expo_access_token_secret=expo_access_token_secret,
             categories=categories,
             max_per_user_per_minute=max_per_user_per_minute,
             dedupe_window_seconds=dedupe_window_seconds,

@@ -842,9 +842,34 @@ namespace Armada.Core
         public static readonly string TeamConnectionIdPrefix = "tcn_";
 
         /// <summary>
+        /// ID prefix for registries (AG-8.9).
+        /// </summary>
+        public static readonly string RegistryIdPrefix = "reg_";
+
+        /// <summary>
+        /// ID prefix for publish intents (AG-8.13).
+        /// </summary>
+        public static readonly string PublishIntentIdPrefix = "pin_";
+
+        /// <summary>
+        /// ID prefix for release approvals (AG-8.11).
+        /// </summary>
+        public static readonly string ReleaseApprovalIdPrefix = "rap_";
+
+        /// <summary>
         /// ID prefix for secrets in the vault (AG-4.1).
         /// </summary>
         public static readonly string SecretIdPrefix = "sec_";
+
+        /// <summary>
+        /// ID prefix for secret grants (AG-8.4).
+        /// </summary>
+        public static readonly string SecretGrantIdPrefix = "sgr_";
+
+        /// <summary>
+        /// ID prefix for uses of a secret: its deliveries to runs (AG-8.5).
+        /// </summary>
+        public static readonly string SecretUseIdPrefix = "sus_";
 
         /// <summary>
         /// ID prefix for registered tool servers (AG-6.10).
@@ -895,6 +920,16 @@ namespace Armada.Core
         /// ID prefix for artifacts (AG-6.9).
         /// </summary>
         public static readonly string ArtifactIdPrefix = "atf_";
+
+        /// <summary>
+        /// ID prefix for propagations, the update work a release opens (AG-8.16).
+        /// </summary>
+        public static readonly string PropagationIdPrefix = "pgn_";
+
+        /// <summary>
+        /// ID prefix for outward posts (AG-8.18).
+        /// </summary>
+        public static readonly string OutwardPostIdPrefix = "owp_";
 
         /// <summary>
         /// ID prefix for reports and briefs (AG-5.10).

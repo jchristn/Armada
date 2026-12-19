@@ -37,6 +37,7 @@ namespace Armada.Core.Services.Authority
                 case AuthorityReasonEnum.NotGranted: return kind + ". One of the approvers can allow it.";
                 case AuthorityReasonEnum.OutOfScope: return kind + ": what you hold does not reach this. One of the approvers can allow it.";
                 case AuthorityReasonEnum.LimitReached: return "Your authority to " + AuthorityKindCatalog.For(decision.MissingKind!.Value).Text + " is at its limit. One of the approvers can allow more.";
+                case AuthorityReasonEnum.ReadUntrusted: return "This run has read text from outside, and your authority to " + AuthorityKindCatalog.For(decision.MissingKind!.Value).Text + " does not cover a post after that. One of the approvers can allow it.";
                 case AuthorityReasonEnum.Expired: return "Your authority to " + AuthorityKindCatalog.For(decision.MissingKind!.Value).Text + " has expired. One of the approvers can grant it again.";
                 case AuthorityReasonEnum.GrantorLostRights: return "Your authority to " + AuthorityKindCatalog.For(decision.MissingKind!.Value).Text + " stopped, because the person who granted it can no longer do it. One of the approvers can grant it again.";
                 default: return "No authority covers " + act.Name + ", so a person approves it each time.";

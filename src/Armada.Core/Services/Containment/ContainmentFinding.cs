@@ -24,6 +24,11 @@ namespace Armada.Core.Services.Containment
         public const string SharedHarborCheck = "Shared Harbor";
 
         /// <summary>
+        /// Name of the line about granted secrets on a host that other captains share.
+        /// </summary>
+        public const string SecretHostCheck = "Secret Host";
+
+        /// <summary>
         /// Name of the check.
         /// </summary>
         public string Name { get; set; } = "";
@@ -47,7 +52,7 @@ namespace Armada.Core.Services.Containment
         {
             List<ContainmentFinding> picked = new List<ContainmentFinding>();
             foreach (ContainmentFinding line in lines ?? new List<ContainmentFinding>())
-                if (line.Name == LevelCheck || line.Name == RecommendationCheck || line.Name == SharedHarborCheck) picked.Add(line);
+                if (line.Name == LevelCheck || line.Name == RecommendationCheck || line.Name == SharedHarborCheck || line.Name == SecretHostCheck) picked.Add(line);
             return picked;
         }
 

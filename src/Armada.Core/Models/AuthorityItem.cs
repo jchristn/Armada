@@ -72,6 +72,17 @@ namespace Armada.Core.Models
         public bool TrialRequired { get; set; } = false;
 
         /// <summary>
+        /// Whether a run that has read text from outside may still use it without asking (AG-8.18). For PostOutward. Off, such a
+        /// post is proposed to a person first.
+        /// </summary>
+        public bool AfterUntrusted { get; set; } = false;
+
+        /// <summary>
+        /// Most posts to one channel in an hour, or null for the server's own limit alone (AG-8.18). For PostOutward.
+        /// </summary>
+        public int? RatePerHour { get; set; } = null;
+
+        /// <summary>
         /// Person whose right the item rests on. An item passed down keeps the person of the item it came from.
         /// </summary>
         public string? GrantedByUserId { get; set; } = null;

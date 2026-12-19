@@ -63,6 +63,18 @@ namespace Armada.Core.Enums
         ToolServers,
 
         /// <summary>
+        /// Secrets in the vault (MaxSecrets).
+        /// </summary>
+        [EnumMember(Value = "Secrets")]
+        Secrets,
+
+        /// <summary>
+        /// Package registries (MaxRegistries).
+        /// </summary>
+        [EnumMember(Value = "Registries")]
+        Registries,
+
+        /// <summary>
         /// Triggers (AG-5.16).
         /// </summary>
         [EnumMember(Value = "Triggers")]

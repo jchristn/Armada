@@ -755,6 +755,68 @@ namespace Armada.Core.Authorization
             Add("PUT", "/api/v1/secrets/{id}", "Secret", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
             Add("DELETE", "/api/v1/secrets/{id}", "Secret", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
             Add("POST", "/api/v1/secrets/{id}/reveal", "Secret", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/vault/rotate-key", "Secret", ResourceOperationEnum.Update, PermissionLevel.AdminOnly);
+
+            // SecretGrantRoutes (AG-8.4, AG-8.5)
+            Add("GET", "/api/v1/secret-grants", "Secret", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/secret-grants/enumerate", "Secret", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/secret-grants", "Secret", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
+            Add("POST", "/api/v1/secret-grants/preview", "Secret", ResourceOperationEnum.Read, PermissionLevel.TenantAdmin);
+            Add("GET", "/api/v1/secret-grants/{id}", "Secret", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("DELETE", "/api/v1/secret-grants/{id}", "Secret", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
+            Add("GET", "/api/v1/secret-uses", "Secret", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/secret-uses/enumerate", "Secret", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+
+            // PublishingRoutes (AG-8.16 to AG-8.21)
+            Add("GET", "/api/v1/fleets/{id}/dependencies", "Fleet", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/fleets/{id}/dependencies/enumerate", "Fleet", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/fleets/{id}/dependencies/scan", "Fleet", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/propagations", "Propagation", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/propagations/enumerate", "Propagation", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/propagations", "Propagation", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
+            Add("POST", "/api/v1/propagations/{id}/settle", "Propagation", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/propagations/{id}", "Propagation", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/toolchains", "Toolchain", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/toolchains/enumerate", "Toolchain", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/toolchains/probe", "Toolchain", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
+            Add("GET", "/api/v1/vessels/{id}/remote-protection", "Vessel", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/outward-posts", "OutwardPost", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/outward-posts/enumerate", "OutwardPost", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/outward-posts", "OutwardPost", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
+            Add("GET", "/api/v1/outward-posts/{id}", "OutwardPost", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/releases/{id}/workflow", "Release", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/releases/{id}/workflow", "Release", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
+            Add("GET", "/api/v1/releases/{id}/audit", "Release", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+
+            // ReleasePipelineRoutes (AG-8.9 to AG-8.15). The services decide who manages a release; approving takes a person.
+            Add("GET", "/api/v1/registries", "Registry", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/registries/enumerate", "Registry", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/registries", "Registry", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
+            Add("GET", "/api/v1/registries/{id}", "Registry", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("PUT", "/api/v1/registries/{id}", "Registry", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
+            Add("DELETE", "/api/v1/registries/{id}", "Registry", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
+            Add("POST", "/api/v1/registries/{id}/probe", "Registry", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/publish-intents", "Release", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/publish-intents/enumerate", "Release", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/publish-intents/{id}", "Release", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/publish-intents/{id}/abandon", "Release", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/releases/preview", "Release", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/releases/start", "Release", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/releases/{id}/run", "Release", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/releases/{id}/version", "Release", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/releases/{id}/retry", "Release", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/releases/{id}/cancel", "Release", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/releases/{id}/withdraw", "Release", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/release-approvals", "Release", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/release-approvals/enumerate", "Release", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/release-approvals/{id}", "Release", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/release-approvals/{id}/approve", "Release", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/release-approvals/{id}/reject", "Release", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/vessels/{id}/release-settings", "Vessel", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("PUT", "/api/v1/vessels/{id}/release-settings", "Vessel", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
+            Add("GET", "/api/v1/objectives/{id}/versions", "Objective", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/objectives/{id}/versions", "Objective", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("DELETE", "/api/v1/objectives/{id}/versions/{version}", "Objective", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
 
             // ToolServerRoutes (AG-6.10)
             Add("GET", "/api/v1/tool-servers", "ToolServer", ResourceOperationEnum.Read, PermissionLevel.Authenticated);

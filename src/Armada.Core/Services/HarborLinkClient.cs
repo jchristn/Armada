@@ -12,6 +12,7 @@ namespace Armada.Core.Services
     using Armada.Core.Harbor;
     using Armada.Core.Models;
     using Armada.Core.Services.Containment;
+    using Armada.Core.Services.Secrets;
     using Armada.Core.Storage;
     using SyslogLogging;
 
@@ -267,6 +268,16 @@ namespace Armada.Core.Services
             _UsageProbe = usageProbe;
         }
 
+        /// <summary>
+        /// The secrets that live only on this computer (AG-8.33). Null reports none and ignores the Admiral's list.
+        /// </summary>
+        public HostSecretStore? HeldSecrets { get; set; }
+
+        /// <summary>
+        /// How often a change of the held secrets, also one made by <c>armada-harbor --set-secret</c>, is looked for.
+        /// </summary>
+        public TimeSpan HeldSecretsInterval { get; set; } = TimeSpan.FromSeconds(5);
+
         #endregion
 
         #region Public-Methods
@@ -338,6 +349,7 @@ namespace Armada.Core.Services
                 Task storage = StorageCollector != null ? Task.Run(() => StorageLoopAsync(sessionCts.Token), sessionCts.Token) : Task.CompletedTask;
                 Task heartbeat = _HeartbeatIntervalMs > 0 ? HeartbeatLoopAsync(sessionCts.Token) : Task.CompletedTask;
 
+                Task heldSecrets = HeldSecrets != null ? Task.Run(() => HeldSecretsLoopAsync(HeldSecrets, sessionCts.Token), sessionCts.Token) : Task.CompletedTask;
                 HarborHandshake handshake = BuildHandshake();
                 _HandshakeJobIds = handshake.LiveJobIds ?? new List<string>();
                 Enqueue(handshake);
@@ -403,6 +415,7 @@ namespace Armada.Core.Services
                     sessionCts.Cancel();
                     try { await heartbeat.ConfigureAwait(false); } catch { }
                     try { await storage.ConfigureAwait(false); } catch (OperationCanceledException) { }
+                    try { await heldSecrets.ConfigureAwait(false); } catch (OperationCanceledException) { }
                     await transport.CloseAsync(CancellationToken.None).ConfigureAwait(false);
                     _SessionLink = null;
                     _Outbound = null;
@@ -580,6 +593,12 @@ namespace Armada.Core.Services
                 return;
             }
 
+            if (message is HarborHeldSecretList heldList)
+            {
+                _ = Task.Run(() => ApplyHeldSecretsAsync(heldList, token));
+                return;
+            }
+
             if (message is HarborRuntimeLoginCleanupRequest cleanup)
             {
                 _ = Task.Run(() => HandleRuntimeLoginCleanupAsync(cleanup, token));
@@ -616,7 +635,8 @@ namespace Armada.Core.Services
                     {
                         Executable = git.Executable,
                         WorkingDirectory = git.WorkingDirectory,
-                        Arguments = git.Arguments
+                        Arguments = git.Arguments,
+                        Secrets = git.Secrets
                     };
                     if (git.TimeoutMs > 0) command.TimeoutMs = git.TimeoutMs;
                     result = await _CommandExecutor.RunAsync(command, token).ConfigureAwait(false);
@@ -1170,7 +1190,8 @@ namespace Armada.Core.Services
 
         private async Task SendMessageAsync(IHarborTransport transport, HarborMessage message, CancellationToken token)
         {
-            string serialized = HarborProtocol.Serialize(message);
+            // Nothing that this Harbor handed to a run goes to the Admiral, in any message (AG-8.7).
+            string serialized = DeliveredSecrets.Redact(HarborProtocol.Serialize(message));
 
             // Time a heartbeat from when it goes to the socket, so output queued ahead of it does not count as link
             // latency.
@@ -1267,6 +1288,41 @@ namespace Armada.Core.Services
                 try { await Task.Delay(TimeSpan.FromMinutes(5), token).ConfigureAwait(false); }
                 catch (OperationCanceledException) { break; }
             }
+        }
+
+        private async Task HeldSecretsLoopAsync(HostSecretStore store, CancellationToken token)
+        {
+            string? sent = null;
+            while (!token.IsCancellationRequested)
+            {
+                try
+                {
+                    if (_Accepted)
+                    {
+                        // The first report of a session asks for the list, also when nothing is held here.
+                        HarborHeldSecretReport report = await store.ReportAsync(token).ConfigureAwait(false);
+                        string text = System.Text.Json.JsonSerializer.Serialize(report);
+                        if (text != sent) Enqueue(report);
+                        sent = text;
+                    }
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested) { break; }
+                catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException) { _Logging.Warn(_Header + "the secrets this computer holds were not reported: " + ex.Message); }
+                try { await Task.Delay(_Accepted ? HeldSecretsInterval : TimeSpan.FromMilliseconds(100), token).ConfigureAwait(false); }
+                catch (OperationCanceledException) { break; }
+            }
+        }
+
+        private async Task ApplyHeldSecretsAsync(HarborHeldSecretList list, CancellationToken token)
+        {
+            HostSecretStore? store = HeldSecrets;
+            if (store == null) return;
+            try
+            {
+                await store.ApplyAsync(list, token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException) { _Logging.Warn(_Header + "the list of secrets for this computer was not stored: " + ex.Message); }
         }
 
         private void ResetHeartbeatTiming()

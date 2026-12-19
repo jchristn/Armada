@@ -1197,7 +1197,7 @@ The tenant's plan limits (2.0.0). Global admins, or a tenant admin of the tenant
 
 **Response:** `200 OK` - `TenantEntitlements`: `TenantId`, `PlanName`, `MaxUsers`, `MaxCaptains`, `MaxHarbors`,
 `MaxVessels`, `MaxEmployees`, `MaxExecutives`, `MaxPeers`, `MaxPeerTasksPerHour`, `MaxConcurrentMissions`, `MaxScratchStorageBytes`,
-`MaxArtifactStorageBytes`, `MaxToolServers`, `RetentionDays`, `LastUpdateUtc`. A null limit is unlimited; a tenant that was
+`MaxArtifactStorageBytes`, `MaxToolServers`, `MaxSecrets`, `MaxRegistries`, `RetentionDays`, `LastUpdateUtc`. A null limit is unlimited; a tenant that was
 never given entitlements returns all nulls.
 
 #### PUT /api/v1/tenants/{id}/entitlements
@@ -1541,12 +1541,19 @@ The vault: see [VAULT.md](VAULT.md) for the rules. No route returns a value exce
 
 | Route | Permission | Notes |
 |---|---|---|
-| `GET /api/v1/secrets`, `POST /api/v1/secrets/enumerate` | Authenticated | The tenant's secrets: `Id` (`sec_`), `Name`, `Kind`, `Description`, `HasValue`, `ValuePreview`, `LastRevealedUtc` |
-| `GET /api/v1/secrets/{id}` | Authenticated | By id or name |
-| `POST /api/v1/secrets` | TenantAdmin, elevated session | `{ "Name", "Kind", "Description", "Value" }`; `201`, `409` for a name in use |
-| `PUT /api/v1/secrets/{id}` | TenantAdmin, elevated session | Rename, describe or replace the value; a field left out is kept |
-| `DELETE /api/v1/secrets/{id}` | TenantAdmin | Also deletes the reveal scopes that name it |
+| `GET /api/v1/secrets`, `POST /api/v1/secrets/enumerate` | Authenticated | The tenant's secrets: `Id` (`sec_`), `Name`, `Kind`, `Description`, `HasValue`, `ValuePreview`, `Location` (`Admiral`, `Harbor`, `Host`, `Provider`, `Lease`), `Provider`, `HarborId`, `ReferenceKey`, `ReferenceField`, `Lease`, `ExpiresUtc`, `ExpiryStage`, `LastRevealedUtc` |
+| `GET /api/v1/secrets/{id}` | Authenticated | By id or name, with `ValueChanges`: who wrote the value and when, newest first, at most 100 |
+| `POST /api/v1/secrets` | TenantAdmin, elevated session | `{ "Name", "Kind", "Description", "Value", "ExpiresUtc" }` for one the Admiral stores (8 to 65,536 characters); `"HarborId"` without a value for one that lives on a Harbor; `"Provider"`, `"ReferenceKey"`, `"ReferenceField"`, `"Lease"` for a reference. `201`, `409` for a name in use, `403` where the value may not live there or `MaxSecrets` is reached |
+| `PUT /api/v1/secrets/{id}` | TenantAdmin, elevated session | Rename, describe, change the reference or expiry (`RemoveExpiry`), or replace the value; a field left out is kept. `Kind`, `Provider` and `HarborId` do not change. `409` for renaming the key of an endpoint or vessel |
+| `DELETE /api/v1/secrets/{id}` | TenantAdmin, elevated session | Also deletes the reveal scopes that name it. `409` for the key of an endpoint or vessel |
+| `POST /api/v1/vault/rotate-key` | AdminOnly, elevated session | Changes the master key and encrypts every stored secret and token again. Answers `Secrets`, `Tokens`, `Unreadable` and `Location`; `409` for a key mounted read-only. See [VAULT.md](VAULT.md#changing-the-master-key) |
 | `POST /api/v1/secrets/{id}/reveal` | Elevated tenant admin session with `Reason`, or a personal token whose scope names it | `200` with `Value` and `RevealId`, `Cache-Control: no-store`; `403` `PersonOnly`, `OutsideRevealScope`, `RevealScopeSuspended`; `409` `NotRevealable` |
+| `GET /api/v1/secret-grants`, `POST /api/v1/secret-grants/enumerate` | Authenticated | Who may use which secret, where and how ([VAULT.md](VAULT.md#giving-a-secret-to-an-employee)), with `State` and `Containment`. The body may name `SecretId`, `EmployeeId`, `WorkflowProfileId`, `GrantedByEmployeeId` and `IncludeRevoked` |
+| `GET /api/v1/secret-grants/{id}` | Authenticated | One grant |
+| `POST /api/v1/secret-grants` | TenantAdmin, elevated session | `{ "Secret", "Employee" or "ToolServer" or "WorkflowProfileId", "Scopes": [{ "Kind": "Vessel", "Value": "vsl_..." }], "DeliveryMode", "VariableName", "FileName", "HarborId", "KeyReach", "ExpiresUtc", "Delegable" }`. `403` `PersonOnly` for a token |
+| `POST /api/v1/secret-grants/preview` | TenantAdmin | The same body. Answers the runs that would receive the value, why the others would not, warnings, and `Refusal` when the grant would be refused. Stores nothing |
+| `DELETE /api/v1/secret-grants/{id}` | TenantAdmin | Takes it back, with the grants passed down from it |
+| `GET /api/v1/secret-uses`, `POST /api/v1/secret-uses/enumerate` | Authenticated | Which run received which secret, when, and when the run ended. The body may name `SecretId`, `GrantId`, `EmployeeId` and `RunId` |
 | `GET /api/v1/credentials/{id}/reveal-scope` | The token's owner or an admin | The secrets a personal token may reveal, `Suspended` per row |
 | `PUT /api/v1/credentials/{id}/reveal-scope` | TenantAdmin, elevated session | `{ "Secrets": ["name-or-id"] }`, at most 100; an empty list takes the right away |
 | `GET /api/v1/outbound/allowed-networks` | TenantAdmin | The private addresses and CIDR ranges the tenant's outbound requests may reach |
@@ -1568,6 +1575,49 @@ and how a sender signs. A write is a person's act (`403 PersonOnly` for a token 
 | `POST /api/v1/triggers/{id}/fires/enumerate` | Authenticated | Its deliveries (`tfr_`), newest first, without payloads; filter `status` (an outcome) |
 | `GET /api/v1/triggers/{id}/fires/{fireId}` | Authenticated | One fire with its payload, wrapped as outside text |
 | `POST /api/v1/triggers/{id}/webhook` | None: the signature is the proof | `202` accepted, `200` `Replayed` or ignored, `401 BadSignature`, `403 TriggerDisabled`, `404`, `413 PayloadTooLarge`, `429 SlowDown` |
+
+---
+
+#### Publishing (2.0.0)
+
+What follows a release, and what it needs: see [PUBLISHING.md](PUBLISHING.md) for the rules. No answer holds a secret value.
+
+| Route | Permission | Notes |
+|---|---|---|
+| `GET /api/v1/fleets/{id}/dependencies`, `POST .../dependencies/enumerate` | Authenticated | One page of what the fleet's vessels use and another vessel publishes |
+| `POST /api/v1/fleets/{id}/dependencies/scan` | Authenticated | Reads the manifests now. `Unread` names vessels that could not be read |
+| `GET /api/v1/propagations`, `POST /api/v1/propagations/enumerate` | Authenticated | One page without targets; filters `status`, `vesselId`, `employeeId`, dates and the query `releaseId` |
+| `GET /api/v1/propagations/{id}` | Authenticated | With its targets and why one was left for a person |
+| `POST /api/v1/propagations` | TenantAdmin | `{ "ReleaseId": "rel_abc123", "Packages": [] }`. `201`; `409` when the release has not shipped |
+| `GET /api/v1/outward-posts`, `POST /api/v1/outward-posts/enumerate` | Authenticated | One page; filters `status`, `vesselId`, `missionId`, `employeeId`, dates and the query `releaseId` |
+| `GET /api/v1/outward-posts/{id}` | Authenticated | One post: the text as it was sent, its hash, its link |
+| `POST /api/v1/outward-posts` | TenantAdmin | `Kind`, `VesselId`, `Target` and `Text` are required. `201` with `State`: `Posted`, `Failed` or `Unconfirmed`. `429` when the channel's rate is used |
+| `GET /api/v1/toolchains`, `POST /api/v1/toolchains/enumerate` | Authenticated | The tools on each host; query `hostId` |
+| `POST /api/v1/toolchains/probe` | TenantAdmin | Asks every connected host now |
+| `GET /api/v1/vessels/{id}/remote-protection` | Authenticated | What GitHub protects on the release branch and tags. `200` also when it could not be read |
+| `POST /api/v1/propagations/{id}/settle` | A person who started it, or an admin | Takes it out of Needs You; `403` for a token |
+| `GET /api/v1/registries`, `POST /api/v1/registries/enumerate`, `GET /api/v1/registries/{id}` | Authenticated | Where packages go ([REGISTRIES.md](REGISTRIES.md)), with `Key`: its stage, never its value |
+| `POST /api/v1/registries`, `PUT` and `DELETE /api/v1/registries/{id}` | TenantAdmin | `Name`, `Kind`, `Url`, `PublishUrl`, `SecretId`, `Brokered`, `KeyReach`, `Packages: [{ "VesselId", "Package", "ArtifactPattern" }]`. `409` over `MaxRegistries` |
+| `POST /api/v1/registries/{id}/probe` | Authenticated | `{ "Package", "Version" }`. What the registry holds now: `State` and `Digest` |
+| `GET`, `PUT /api/v1/vessels/{id}/release-settings` | Authenticated, TenantAdmin | `TagPattern`, `SmokeCommand`, `GuardVersions` and `Locations` |
+| `GET`, `POST /api/v1/objectives/{id}/versions`, `DELETE .../versions/{version}` | Authenticated; a person to change | The versions the work of an objective may write outside a release |
+| `POST /api/v1/releases/preview` | Authenticated | `{ "VesselId", "EmployeeId" }`. Version, packages, commands and what is missing. Changes nothing |
+| `POST /api/v1/releases/start` | A person | The same body with `DryRun` and `Title`. `201` with the `ReleaseRun`; `403` `PersonOnly` for a token |
+| `GET /api/v1/releases/{id}/run` | Authenticated | The stage, its state and message, the commit, the packages with their hashes |
+| `POST /api/v1/releases/{id}/retry`, `/cancel`, `/withdraw` | Whoever started it, or an admin | Go on after it waited for a person; stop it; ask for a withdrawal, with `Reason` |
+| `POST /api/v1/releases/{id}/version` | The release's employee | Proposes another version while it is prepared |
+| `GET /api/v1/release-approvals`, `POST .../enumerate`, `GET /api/v1/release-approvals/{id}` | Authenticated | Versions and withdrawals that people were asked for |
+| `POST /api/v1/release-approvals/{id}/approve`, `/reject` | A person, elevated session | `Version` (to approve another number) and `Comment`. `409` when the commit moved on; a new one is asked |
+| `GET /api/v1/publish-intents`, `POST .../enumerate`, `GET /api/v1/publish-intents/{id}` | Authenticated | The claim of one release on one version, its state and digests |
+| `POST /api/v1/publish-intents/{id}/abandon` | Whoever started the release, or an admin | `Reason` is required. Frees the version; `409` after a push began |
+| `GET /api/v1/releases/{id}/workflow` | Authenticated | The workflow that publishes the release; `404` when none was started |
+| `POST /api/v1/releases/{id}/workflow` | TenantAdmin | Starts it. `409` says what is missing: the approval, the commit, or the remote's protection |
+| `GET /api/v1/releases/{id}/audit` | Authenticated | The release's record |
+
+```bash
+curl -X POST http://localhost:7890/api/v1/outward-posts -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{ "Kind": "IssueComment", "VesselId": "vsl_abc123", "Target": "42", "Text": "Fixed in 2.0.0." }'
+```
 
 ---
 
@@ -7911,6 +7961,8 @@ Delivery runs on a background worker: it never blocks or fails the operation tha
 | `deployment_approval` | `DeploymentApproval` | A deployment enters `PendingApproval` | The owner and the tenant's admins |
 | `failed` | `MissionFailed` | A mission enters `Failed` | The owner; the tenant's admins when the mission has no active owner |
 | `landing_failed` | `LandingFailed` | A mission enters `LandingFailed` | As `failed` |
+| `release_approval` | `ReleaseApproval` | A release or a withdrawal asks for a person | Whoever started it and the tenant's admins |
+| `key_expiry` | `KeyExpiry` | A registry key enters its last three days, expires or is refused, once for each | The tenant's admins |
 | `stalled_captain` | `CaptainStalled` | A captain becomes `Stalled` | As `failed` |
 | `voyage_finished` | `VoyageFinished` | A voyage becomes `Complete` or `Failed` | As `failed` |
 
@@ -9150,6 +9202,9 @@ then `Warning`), then by `Title`. Every item is returned (no category is capped)
 | `merge_failed` | `Critical` | `merge_entry` | Merge queue entry in `Failed` |
 | `deployment_approval` | `Warning` | `deployment` | Deployment pending approval |
 | `deployment_failed` | `Critical` | `deployment` | Deployment `Failed` or `VerificationFailed` |
+| `release_approval` | `Warning` | `release_approval` | [Version or withdrawal](PUBLISHING.md#the-release-pipeline) that waits for a person |
+| `key_expiry` | `Info`, and `Warning` in the last three days, when expired, or when the registry refused it | `secret` | Key of an enabled registry, for tenant admins; `RegistryKey` holds its state. One item for each secret |
+| `propagation_left` | `Warning` | `propagation` | Dependent updates with repositories left for a person, until `POST /api/v1/propagations/{id}/settle` |
 | `proposal` | `Warning` | `proposal` | Pending proposal the caller may approve (`Href` is `/ask/{conversationId}`, or `/missions/{id}` for one of a mission). `MissingKind` names the authority that would have allowed it. A proposal of `request_authority` asks for authority itself: its options are `approve_and_allow` (grant what it asks) and `deny`, with no plain `approve` |
 | `cli_permission` | `Warning` | `cli_permission_request` | Pending, unexpired [CLI permission request](#cli-permissions) the caller may see (`Href` is `/ask/{conversationId}` for a request from the caller's own conversation, otherwise `/server?tab=cli-permissions&request={id}`; the pre-v1.2.0 `/cli-permissions?request={id}` still redirects there) |
 
@@ -9950,7 +10005,7 @@ change only those. An employee the caller may not see, another tenant's included
 | `OwnerUserId` | Person a root answers to, by default the caller. Not allowed with a manager |
 | `Scope` | `TenantWide` or `UserSpecific`. A caller who is no admin gets `UserSpecific` |
 | `Shared` | Whether every manager may give it work. Admins only |
-| `Duties` | `General`, `Plan`, `Specify`, `Build`, `Test`, `Lint`, `ReviewUsability`, `Judge`, `Record`, `Manage`, `Converse`, `Research`, `Triage`. None gives `General`. `Manage` and `Converse` run as turns, not stages |
+| `Duties` | `General`, `Plan`, `Specify`, `Build`, `Test`, `Lint`, `ReviewUsability`, `Judge`, `Record`, `Manage`, `Converse`, `Research`, `Triage`, `Release`. None gives `General`. `Manage` and `Converse` run as turns, not stages |
 | `PromptTemplateName` | Prompt template. On create, the default is the template of the first duty |
 | `DefaultCaptainId` | Preferred captain. On update, null clears it |
 | `CaptainPriorities`, `Ladder` | Captain matchers, described below, at most 256 each. `Ladder` runs from the lowest rung up. An empty list clears |
@@ -10075,7 +10130,7 @@ approval, and a person's act stays a person's. The guide is [AUTHORITY.md](AUTHO
 | POST | `/api/v1/employees/{id}/authority/preview` | `AuthorityPreview`: one line for each kind, the decision on one tool call, `NotCovered`, and `Containment` (what the [level in use](CONTAINMENT.md) protects). Each line has `Grants` with their limits as sentences and catalog keys, `CanBeGranted`, and `CaptainsCanAnyway`: an active captain runs every command without asking, so it can do this act on its own host whatever Armada decides. Writes nothing |
 
 An `AuthorityGrantRequest` has `Kind`, `Scopes`, `Delegable`, `ParallelLimit` (`Dispatch`), `HeadcountLimit` and `DepthLimit`
-(`Hire`), `RetuneLimit`, `RetunePeriodHours` and `TrialRequired` (`Retune`), `ExpiresUtc` and `Reason`. A scope is a `Kind` and a `Value`, where `*` means any: a wide grant is written out, so a kind
+(`Hire`), `RetuneLimit`, `RetunePeriodHours` and `TrialRequired` (`Retune`), `AfterUntrusted` and `RatePerHour` (`PostOutward`), `ExpiresUtc` and `Reason`. A scope is a `Kind` and a `Value`, where `*` means any: a wide grant is written out, so a kind
 that needs a scope is refused without one.
 
 `ParallelLimit` counts the unfinished work the employee asked for: a voyage once, and each mission outside a voyage. Work that is
@@ -10093,7 +10148,8 @@ that needs a scope is refused without one.
 | `ActForTeam` | `Subtree` | Deciding for its team what it may do itself and pass down |
 | `ReadAcross` | `Subtree`, required | Reading another team |
 | `UseToolServer` | | Held through [tool grants](TOOL_SERVERS.md), not granted here |
-| `Publish`, `PostOutward`, `ConsultOutside`, `SetStandingOrders` | | Not in use yet: a grant is refused |
+| `PostOutward` | `Channel`, required | Posts on that channel, such as `github:owner/repo/issues`. `RatePerHour` bounds them; `AfterUntrusted` (needs a rate and a named channel) covers a run that read text from outside |
+| `Publish`, `ConsultOutside`, `SetStandingOrders` | | Not in use yet: a grant is refused |
 
 `State` of an item is `Active`, `Expired`, `Revoked` or `Stopped`. An item never outlives its grantor's rights: it is `Stopped` while
 the person who granted it is gone, inactive or could no longer do the act, and while the item it was passed down from is not

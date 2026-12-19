@@ -50,6 +50,8 @@ namespace Armada.Core.Services
                     return ObjectSchema(typeof(StageReportSubmission), String.Empty, false);
                 case StageSubmissionKindEnum.Triage:
                     return ObjectSchema(typeof(StageTriageSubmission), String.Empty, false);
+                case StageSubmissionKindEnum.Release:
+                    return ObjectSchema(typeof(StageReleaseSubmission), String.Empty, false);
                 default:
                     throw new ArgumentOutOfRangeException(nameof(kind));
             }

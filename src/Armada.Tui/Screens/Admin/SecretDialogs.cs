@@ -68,6 +68,8 @@ namespace Armada.Tui.Screens.Admin
                 case SecretKindEnum.SigningKey: return "Signing key";
                 case SecretKindEnum.WebhookSecret: return "Webhook secret";
                 case SecretKindEnum.PeerCredential: return "Credential of a peer";
+                case SecretKindEnum.RegistryKey: return "Registry key";
+                case SecretKindEnum.KeyPair: return "Key pair";
                 default: return kind.ToString();
             }
         }

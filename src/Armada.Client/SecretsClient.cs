@@ -88,6 +88,35 @@ namespace Armada.Client
         }
 
         /// <summary>
+        /// POST /api/v1/secrets: store a secret, or name one that a Harbor holds or a provider answers. A tenant admin's act from an
+        /// elevated session.
+        /// </summary>
+        /// <param name="secret">The secret. A value only for one the Admiral stores.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The secret, without its value.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when secret is null.</exception>
+        /// <exception cref="ArmadaApiException">Thrown on a non-success response.</exception>
+        [DashboardExport("createSecretReference")]
+        public Task<Secret?> CreateAsync(SecretWriteRequest secret, CancellationToken token = default)
+        {
+            if (secret == null) throw new ArgumentNullException(nameof(secret));
+            return _Transport.PostAsync<Secret>("/api/v1/secrets", secret, null, token);
+        }
+
+        /// <summary>
+        /// POST /api/v1/vault/rotate-key: change the master key and encrypt every stored value again under it. A global admin's act
+        /// from an elevated session. Older database backups need the old key.
+        /// </summary>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>What was encrypted again.</returns>
+        /// <exception cref="ArmadaApiException">Thrown on a non-success response.</exception>
+        [DashboardExport("rotateMasterKey")]
+        public Task<MasterKeyChange?> RotateMasterKeyAsync(CancellationToken token = default)
+        {
+            return _Transport.PostAsync<MasterKeyChange>("/api/v1/vault/rotate-key", null, null, token);
+        }
+
+        /// <summary>
         /// PUT /api/v1/secrets/{id}: rename, describe or replace the value. Null leaves a part as it is.
         /// </summary>
         /// <param name="idOrName">Secret id or name.</param>

@@ -166,7 +166,8 @@ namespace Armada.Server.Routes
                 request.Id = req.Parameters["id"];
                 try
                 {
-                    return await _Harbors.UpdateAsync(ctx, request).ConfigureAwait(false);
+                    bool? publishing = JsonSerializer.Deserialize<HarborPublishingBody>(req.Http.Request.DataAsString, _BodyJsonOptions)?.PublishingHost;
+                    return await _Harbors.UpdateAsync(ctx, request, publishing).ConfigureAwait(false);
                 }
                 catch (KeyNotFoundException ex)
                 {
@@ -187,7 +188,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Harbors")
                 .WithSummary("Update a Harbor")
-                .WithDescription("Updates operator-editable fields (name, capacity, enabled). Runtime state is managed by the link.")
+                .WithDescription("Updates operator-editable fields (name, capacity, enabled, and whether it is a publishing host, which work that receives no secret stays away from; only a person changes that). Runtime state is managed by the link.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Harbor ID (hbr_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<Harbor>("Harbor update request", true))
                 .WithResponse(200, OpenApiJson.For<Harbor>("Updated Harbor"))

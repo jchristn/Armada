@@ -235,6 +235,45 @@ namespace Armada.Core.Services.Localization
         /// <summary>Inbox detail.</summary>
         public const string InboxStalledCaptainDetail = "This captain is stalled and may need recovery or a dock reclaim.";
 
+        /// <summary>Inbox title.</summary>
+        public const string InboxReleaseApproval = "Approve release: {{vessel}} {{version}}";
+
+        /// <summary>Inbox detail.</summary>
+        public const string InboxReleaseApprovalDetail = "Choose the version number. A published version cannot be changed or published again.";
+
+        /// <summary>Inbox title.</summary>
+        public const string InboxReleaseWithdrawal = "Approve withdrawal: {{vessel}} {{version}}";
+
+        /// <summary>Inbox detail.</summary>
+        public const string InboxReleaseWithdrawalDetail = "Withdrawing hides the version from new installs. Whoever has it keeps it.";
+
+        /// <summary>Inbox title.</summary>
+        public const string InboxPropagationLeft = "Update by hand: what uses {{vessel}} {{version}}";
+
+        /// <summary>Which repositories a release left for a person.</summary>
+        public const string InboxPropagationLeftDetail = "Repositories left for you: {{count}} ({{vessels}}). They depend on each other or publish something themselves, so no update was started there.";
+
+        /// <summary>A registry key expires.</summary>
+        public const string InboxKeyExpires = "Registry key {{key}} expires on {{date}}";
+
+        /// <summary>Inbox title.</summary>
+        public const string InboxKeyExpired = "Registry key {{key}} expired on {{date}}";
+
+        /// <summary>Inbox title.</summary>
+        public const string InboxKeyRefused = "A registry refused key {{key}}";
+
+        /// <summary>Inbox detail.</summary>
+        public const string InboxKeyDetail = "Create a new key on the registry's page and replace the value in the Vault. Who may use it stays the same. On a phone, finish this on a computer.";
+
+        /// <summary>Inbox detail.</summary>
+        public const string InboxKeyBlockedDetail = "Releases that wait for this key: {{count}}. Create a new key on the registry's page and replace the value in the Vault. Who may use it stays the same. On a phone, finish this on a computer.";
+
+        /// <summary>Push title.</summary>
+        public const string RegistryKey = "Registry key";
+
+        /// <summary>Push title.</summary>
+        public const string ReleaseApproval = "Release approval";
+
         /// <summary>Inbox detail.</summary>
         public const string InboxDeploymentApprovalDetail = "A deployment is waiting for your approval before it runs.";
 
@@ -373,6 +412,21 @@ namespace Armada.Core.Services.Localization
         /// <summary>Containment advice beside a grant.</summary>
         public const string ContainmentRecommendation = "Run captains under a separate account before you grant this.";
 
+        /// <summary>What the Separate host level protects.</summary>
+        public const string ContainmentHostProtects = "Only a run that is given this secret can reach it: no other captain runs any command it likes on the computer that holds it. That run itself can read the value while it lasts.";
+
+        /// <summary>Containment reason.</summary>
+        public const string ContainmentSeparateHost = "Harbor {{harbor}} is a publishing host on another computer than the Admiral, and the secret is stored there.";
+
+        /// <summary>Containment advice beside a secret grant.</summary>
+        public const string ContainmentSecretRecommendation = "Keep this secret on a publishing Harbor, so that no other captain can read it.";
+
+        /// <summary>Warning beside a secret grant.</summary>
+        public const string ContainmentSecretShared = "On {{host}} these captains run any command they like for other employees, and could read the value while a run has it: {{captains}}.";
+
+        /// <summary>Warning beside a secret grant.</summary>
+        public const string ContainmentSecretSent = "The Admiral keeps this value and sends it to Harbor {{host}} for each run.";
+
         /// <summary>Authority preview: what authority does not cover.</summary>
         public const string AuthorityNotOwnTools = "What the employee's agent does on its computer with tools of its own, such as a shell command or a file write. The command rules of its captain decide that.";
 
@@ -432,6 +486,12 @@ namespace Armada.Core.Services.Localization
 
         /// <summary>Authority limit.</summary>
         public const string AuthorityDepth = "At most {{count}} levels below it.";
+
+        /// <summary>Authority limit.</summary>
+        public const string AuthorityRate = "At most {{count}} posts an hour on each channel.";
+
+        /// <summary>Authority limit.</summary>
+        public const string AuthorityAfterUntrusted = "Also after it has read text from strangers, with no person reading the post first.";
 
         /// <summary>Authority limit.</summary>
         public const string AuthorityExpires = "Until {{time}} UTC.";

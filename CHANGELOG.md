@@ -218,6 +218,14 @@ All notable changes to Armada are documented in this file.
   on a Harbor do not receive tool servers yet.
 - Work for a duty that nobody holds is refused with `NoEmployeeForDuty`, and `RemoteUnavailable` has its own recovery limit.
 - The dashboard, TUI, CLI, mobile app and VS Code show all of this in every shipped language.
+- **A vault for every secret.** Keys live in the Admiral, on a Harbor, in another secret manager or as a lease. A person grants
+  a secret to an employee, tool server or workflow profile, with a preview; a mission receives it as a variable or a file
+  only its owner can read, and delivered values are removed from output, logs, events and traces. See `docs/VAULT.md`.
+- **Releases.** Registries with key-expiry warnings; a release with a dry run, a person's approval of the version, a narrow
+  publish stage, publishing once across crashes, confirmation and withdrawal; updates for dependent repositories; an
+  exportable record. A GitHub workflow can do the publishing. See `docs/PUBLISHING.md`.
+- **Outward posts** to issues, pull requests and discussions, with rates, redaction and a footer that names the agent.
+- Changing a vessel saves its default pipeline, which 1.8.0 did not.
 - VS Code: command titles, settings, notifications and prompts appear in every shipped language, and two commands open the
   changelog and the Discord server. The TUI can bring a retired employee back.
 

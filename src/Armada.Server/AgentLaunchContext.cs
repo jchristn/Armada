@@ -31,5 +31,15 @@ namespace Armada.Server
 
         /// <summary>Where the captain's final message is written.</summary>
         public required string FinalMessageFilePath { get; init; }
+
+        /// <summary>
+        /// The granted secrets of the run, or null.
+        /// </summary>
+        public MissionSecretLaunch? Secrets { get; init; } = null;
+
+        /// <summary>
+        /// Whether this is the Publish stage of a release, which runs its release commands and nothing else (AG-8.12).
+        /// </summary>
+        public bool Publish { get; init; } = false;
     }
 }

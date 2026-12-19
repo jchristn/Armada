@@ -44,6 +44,14 @@ namespace Armada.Core.Enums
         /// <summary>A lineage.</summary>
         Lineage,
 
+        /// <summary>
+        /// The version or the withdrawal of a release.
+        /// </summary>
+        ReleaseApproval,
+
+        /// <summary>The repositories a release left for a person.</summary>
+        Propagation,
+
         /// <summary>A standing order that a wake holds until a person answers, or one a person pauses or resumes.</summary>
         StandingOrder
     }

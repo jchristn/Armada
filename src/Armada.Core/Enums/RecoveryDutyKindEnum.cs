@@ -25,6 +25,12 @@ namespace Armada.Core.Enums
         /// A stage that plans or records: Architect, ProductManager, Recorder.
         /// </summary>
         [EnumMember(Value = "Planning")]
-        Planning
+        Planning,
+
+        /// <summary>
+        /// A stage that prepares or publishes a release. A push cannot be undone, so it is never started again as it was (AG-8.13).
+        /// </summary>
+        [EnumMember(Value = "Release")]
+        Release
     }
 }

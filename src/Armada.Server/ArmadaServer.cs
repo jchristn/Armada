@@ -191,6 +191,11 @@ namespace Armada.Server
         public System.Net.Http.HttpMessageHandler? PricingHttpHandler { get; set; } = null;
 
         /// <summary>
+        /// Answers the release calls to GitHub instead of the network (AG-8.18 to AG-8.20), for tests. Set it before <see cref="StartAsync"/>.
+        /// </summary>
+        public System.Net.Http.HttpMessageHandler? GitHubHttpHandler { get; set; } = null;
+
+        /// <summary>
         /// The Weathertop pricing service, available after <see cref="StartAsync"/>.
         /// </summary>
         public Armada.Core.Services.Pricing.UsagePricingService? UsagePricing => _Components.UsagePricing;
@@ -327,8 +332,6 @@ namespace Armada.Server
                         + " email(s) belong to users in more than one tenant: " + String.Join(", ", duplicates));
             }
 
-            Maintenance.WriteSettingsBack();
-
             // Credentials: the driver got the installation's master key before it migrated.
             _Components.Secrets = _Components.Database.Secrets ?? throw new InvalidOperationException("The database driver has no secret protector.");
             _Components.Credentials = new CredentialService(_Components.Database, _Components.Secrets);
@@ -338,6 +341,8 @@ namespace Armada.Server
                 OnChanged = evt => _Components.WebSocketHub?.BroadcastAccountChangedFromOutside(evt)
             };
             ServerVaultWiring.Wire(_Components);
+            await ServerVaultWiring.StartAsync(_Components).ConfigureAwait(false);
+            Maintenance.WriteSettingsBack();
             _Components.FirstCredential = new FirstCredentialService(_Components.Database, _Components.Logging, _Components.Settings.DataDirectory);
             await Maintenance.EnsureFirstCredentialAsync().ConfigureAwait(false);
 
@@ -606,6 +611,7 @@ namespace Armada.Server
             _Components.RuntimeFactory.ContextDiscovery = contextDiscovery.EnsureAsync;
             _Components.HarborMetricsRecorder.ContextDiscovery = contextDiscovery;
             _Components.StorageInventory = new StorageInventoryService(_Components.Database, _Components.Settings, _Components.HarborConnectionManager.IsConnected);
+            _Components.HarborConnectionManager.HeldSecretsReported = _Components.HeldSecrets.ReportedAsync;
             _Components.HarborConnectionManager.StorageReportReceived = _Components.StorageInventory.Receive;
 
             // Operations that need a vessel's checkout outside a mission (check runs, Workspace, readiness, health, branch
@@ -699,6 +705,7 @@ namespace Armada.Server
             _Components.RuntimeLoginAccess = new RuntimeLoginAccessService(_Components.Database, _Components.RuntimeLogins!, _Components.Settings, _Components.RuntimeLoginOperations, _Components.UsageAccess);
             _Components.UsageCapture.SnapshotCommitted += (snapshot, captainIds) => _Components.WebSocketHub?.BroadcastToTenant(snapshot.TenantId, "usage.snapshot", new { tenantId = snapshot.TenantId, snapshotId = snapshot.Id, hostId = snapshot.HostId, runtime = snapshot.Runtime, provider = snapshot.Provider, captainIds, capturedUtc = snapshot.CapturedUtc, status = snapshot.Status });
             _Components.FleetActionService = new FleetActionService(_Components.Database, _Components.Settings, _Components.FleetActionRunner, fleetActionSeeder, _Components.Logging);
+            _Components.Publishing = new Publishing.ServerPublishing(_Components, GitHubHttpHandler);
             try
             {
                 await fleetActionSeeder.SeedAllTenantsAsync().ConfigureAwait(false);
@@ -749,6 +756,7 @@ namespace Armada.Server
             _Components.AgentLifecycle = new AgentLifecycleHandler(
                 _Components.Logging, _Components.Database, _Components.Settings, _Components.RuntimeFactory, _Components.Admiral, _Components.TemplateService, _Components.PromptTemplateService, null, Events.EmitEventAsync);
             _Components.AgentLifecycle.Transitions = _Components.Transitions;
+            _Components.AgentLifecycle.Toolchains = _Components.Publishing.Toolchains;
             _Components.AgentLifecycle.EmitPayloadEventAsync = (eventType, message, entityType, entityId, captainId, missionId, vesselId, voyageId, payload)
                 => Events.EmitEventCoreAsync(eventType, message, entityType, entityId, captainId, missionId, vesselId, voyageId, null, payload);
 
@@ -793,6 +801,9 @@ namespace Armada.Server
             if (dockService is DockService dockServiceImpl) dockServiceImpl.Hosts = dockHosts;
             if (captainService is CaptainService captainServiceImpl) captainServiceImpl.DockHosts = dockHosts;
             missionService.DockHosts = dockHosts;
+            ServerReleaseWiring.Wire(_Components);
+            ServerSecretGrantWiring.Wire(_Components, missionService);
+            await ServerSecretGrantWiring.StartAsync(_Components).ConfigureAwait(false);
             missionService.ResolveDockPlacementAsync = _Components.AgentLifecycle.Placement.ResolveDockPlacementAsync;
             missionService.ResolveScratchPlacementAsync = _Components.AgentLifecycle.Placement.ResolveScratchPlacementAsync;
             missionService.ResolveUsageDockPlacementAsync = (mission, captain, vessel, host) =>
@@ -1038,6 +1049,7 @@ namespace Armada.Server
             RemoteWiring.Apply(_Components, missionService);
             _Components.A2A = await Armada.Server.A2A.A2AWiring.ApplyAsync(_Components, Routes.AuthenticateRequestAsync).ConfigureAwait(false);
             VesselScaffoldWiring.Apply(_Components);
+            ServerReleaseWiring.Apply(_Components);
             ServerDeskWiring.Apply(_Components);
             WakeWiring.Apply(_Components, missionService.Lineages);
             TriggerWiring.Apply(_Components, missionService.Lineages);

@@ -77,12 +77,16 @@ namespace Armada.Server
                 AccountChanges = _Components.AccountChanges,
                 OnRevealed = reveal => _Components.WebSocketHub?.BroadcastCredentialRevealed(reveal)
             }.Register(_Components.App, authenticate, _Components.AuthorizationService);
-            new SecretRoutes(_Components.Database, _Components.SecretStore, _Components.SecretReveals, _Components.RevealScopes, _Components.Settings, ArmadaServer.JsonOptions)
+            new SecretRoutes(_Components.Database, _Components.SecretStore, _Components.SecretReveals, _Components.RevealScopes, _Components.MasterKeyChange, _Components.Settings, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new SecretGrantRoutes(_Components.SecretGrants, _Components.Settings, ArmadaServer.JsonOptions)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
             new OutboundRoutes(_Components.Database, _Components.OutboundPolicy, _Components.Settings, ArmadaServer.JsonOptions)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
             new ToolServerRoutes(new ToolServers.ToolServerAccess(_Components.ToolServers, _Components.Employees, _Components.Settings), ArmadaServer.JsonOptions)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
+            if (_Components.Releases != null) new ReleasePipelineRoutes(_Components.Releases, _Components.ObjectiveService, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
+            if (_Components.Publishing != null) new PublishingRoutes(_Components.Publishing.Access, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             // Tenants, users
             new TenantRoutes(_Components.Database, ArmadaServer.JsonOptions)
@@ -109,8 +113,10 @@ namespace Armada.Server
                 BlackBox = _Components.BlackBox,
                 Containment = _Components.Containment,
                 ToolServers = _Components.ToolServers,
+                Toolchains = _Components.Publishing?.Toolchains,
                 A2AAddress = new A2AAddressDoctor(new A2APublishedReader(_Components.Database, _Components.Settings, _Components.RemoteTunnel)),
                 UsageSelectionConfiguration = _Components.UsageSelectionConfiguration,
+                SettingsSecrets = _Components.SettingsSecrets,
                 RuntimeLoginsChanged = settings => Armada.Runtimes.Logins.RuntimeLoginHost.Configure(settings, _Components.Settings.DataDirectory),
                 OnWeathertopSettingsChanged = () => _Components.UsagePricing?.Reconfigure(),
                 OnUsageCaptureSettingsChanged = async () =>

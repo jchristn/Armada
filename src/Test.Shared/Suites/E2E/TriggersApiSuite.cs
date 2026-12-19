@@ -36,6 +36,7 @@ namespace Test.Shared.Suites.E2E
                 Case("client_round_trip", "The client creates, reads by name, lists, changes, tests and deletes a trigger; another tenant sees none", TestTags.Positive, ClientAsync),
                 Case("signed_webhook", "A signed delivery answers 202 and is listed as a fire; a replay 200 Replayed; a wrong signature 401 BadSignature", TestTags.Negative, WebhookAsync),
                 Case("github_issue_is_one_objective", "Two deliveries about one issue make one objective; a ping is ignored", TestTags.Positive, GitHubAsync),
+                Case("workflow_run_moves_a_release", "A signed word of GitHub about a workflow run makes the release read it at once; an unsigned one does nothing", TestTags.Negative, WorkflowRunAsync),
                 Case("event_trigger_fires", "An event the Admiral writes fires an Event trigger of its tenant", TestTags.Positive, EventAsync),
                 Case("socket_and_mcp", "The socket commands list and read triggers; the MCP tools refuse a token, which is not a person", TestTags.Negative, SocketAndMcpAsync)
             });
@@ -148,6 +149,47 @@ namespace Test.Shared.Suites.E2E
             AssertEqual(ObjectiveKindEnum.Bug, objectives[0].Kind);
             AssertEqual(Objective.GitHubSourceProvider, objectives[0].SourceProvider);
             AssertEqual(1L, (await client.Triggers.EnumerateFiresAsync("issues", new TriggerEnumerateRequest { Outcome = TriggerFireOutcomeEnum.Ignored }).ConfigureAwait(false))!.TotalRecords, "the ping");
+        }
+
+        private static async Task WorkflowRunAsync(E2EServerFixture fx)
+        {
+            E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "trg-r").ConfigureAwait(false);
+            using ArmadaClient client = await PersonAsync(fx, admin).ConfigureAwait(false);
+            Employee employee = await HireAsync(client, "Releaser").ConfigureAwait(false);
+            string repository = "acme/rel-" + Guid.NewGuid().ToString("N").Substring(0, 8);
+            const string commit = "1111111111111111111111111111111111111111";
+            Vessel vessel = (await client.Vessels.CreateAsync(new Vessel("followed", "https://github.com/" + repository + ".git")).ConfigureAwait(false))!;
+            vessel = (await fx.Server.Database.Vessels.ReadAsync(vessel.Id).ConfigureAwait(false))!;
+            vessel.GitHubTokenOverride = PublishingFixture.Canary;
+            await fx.Server.Database.Vessels.UpdateAsync(vessel).ConfigureAwait(false);
+            ReleaseWorkflow workflow = new ReleaseWorkflow { ReleaseId = "rel_followed_" + Guid.NewGuid().ToString("N").Substring(0, 8), TenantId = admin.TenantId, VesselId = vessel.Id, Workflow = "release.yml", Version = "2.0.0", Commit = commit, TagName = "v2.0.0", ApprovalId = "rla_followed", State = ReleaseWorkflowStateEnum.Started, RunId = 77 };
+            AssertTrue(await fx.Server.Database.ReleaseWorkflows.TryClaimAsync(workflow).ConfigureAwait(false));
+            string run = "/repos/" + repository + "/actions/runs/77";
+            fx.GitHub.Json("GET", run, "{\"id\":77,\"html_url\":\"https://github.example/runs/77\",\"head_sha\":\"" + commit + "\",\"head_branch\":\"main\",\"event\":\"workflow_dispatch\",\"status\":\"completed\",\"conclusion\":\"failure\",\"created_at\":\"2026-12-18T09:00:00Z\"}");
+            TriggerWriteResult created = (await client.Triggers.CreateAsync(new TriggerWriteRequest
+            {
+                Name = "runs", Kind = TriggerKindEnum.GitHub, TargetKind = TriggerTargetKindEnum.Employee, Employee = employee.Id, Filter = repository, EventTypes = new List<string> { "workflow_run" }
+            }).ConfigureAwait(false))!;
+
+            // The delivery claims success. GitHub says failure, and that is what counts.
+            byte[] bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { action = "completed", repository = new { full_name = repository }, workflow_run = new { id = 77, name = "release", status = "completed", conclusion = "success" } }));
+            using HttpClient sender = new HttpClient { BaseAddress = new Uri(fx.BaseUrl), Timeout = TimeSpan.FromSeconds(30) };
+            foreach (bool signed in new[] { false, true })
+            {
+                int before = fx.GitHub.CountFor("GET", run);
+                using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, created.Trigger.WebhookPath) { Content = new ByteArrayContent(bytes) };
+                request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+                request.Headers.Add(TriggerSignature.GitHubHeader, TriggerSignature.SignGitHub(signed ? created.SigningSecret! : "whsec_wrong", bytes));
+                request.Headers.Add(TriggerSignature.GitHubEventHeader, "workflow_run");
+                request.Headers.Add(TriggerSignature.GitHubDeliveryHeader, "r-" + signed);
+                using HttpResponseMessage response = await sender.SendAsync(request).ConfigureAwait(false);
+                AssertEqual(signed ? 202 : 401, (int)response.StatusCode, await response.Content.ReadAsStringAsync().ConfigureAwait(false));
+                if (signed) continue;
+                await Task.Delay(1500).ConfigureAwait(false);
+                AssertEqual(before, fx.GitHub.CountFor("GET", run), "an unsigned delivery asks nothing");
+            }
+
+            AssertTrue(await LiveServerSetup.WaitUntilAsync(async () => (await fx.Server.Database.ReleaseWorkflows.ReadAsync(admin.TenantId, workflow.ReleaseId).ConfigureAwait(false))!.State == ReleaseWorkflowStateEnum.Failed, 15000).ConfigureAwait(false), "read long before the next pass");
         }
 
         private static async Task EventAsync(E2EServerFixture fx)

@@ -107,6 +107,12 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Tenants, users and credentials", "update_credential_reveal_scope", "PUT", "/credentials/{id}/reveal-scope"));
 
             // Vault (AG-4.1 to AG-4.3)
+            list.Add(List("Vault", "list_secret_grants", "/secret-grants/enumerate"));
+            list.Add(Call("Vault", "grant_secret", "POST", "/secret-grants"));
+            list.Add(Call("Vault", "preview_secret_grant", "POST", "/secret-grants/preview"));
+            list.Add(Call("Vault", "get_secret_grant", "GET", "/secret-grants/{id}"));
+            list.Add(Call("Vault", "revoke_secret_grant", "DELETE", "/secret-grants/{id}"));
+            list.Add(List("Vault", "list_secret_uses", "/secret-uses/enumerate"));
             list.Add(List("Tool servers", "list_tool_servers", "/tool-servers/enumerate"));
             list.Add(Call("Tool servers", "register_tool_server", "POST", "/tool-servers"));
             list.Add(Call("Tool servers", "get_tool_server", "GET", "/tool-servers/{id}"));
@@ -122,6 +128,7 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Vault", "update_secret", "PUT", "/secrets/{id}"));
             list.Add(Call("Vault", "delete_secret", "DELETE", "/secrets/{id}"));
             list.Add(Call("Vault", "reveal_secret", "POST", "/secrets/{id}/reveal"));
+            list.Add(Call("Vault", "rotate_master_key", "POST", "/vault/rotate-key"));
             // Triggers (AG-5.7)
             list.Add(List("Triggers", "list_triggers", "/triggers/enumerate"));
             list.Add(Call("Triggers", "create_trigger", "POST", "/triggers"));
@@ -145,6 +152,46 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Fleets", "delete_fleets", "POST", "/fleets/delete/multiple"));
 
             // Vessels
+            list.Add(List("Publishing", "list_fleet_dependencies", "/fleets/{id}/dependencies/enumerate"));
+            list.Add(Call("Publishing", "scan_fleet_dependencies", "POST", "/fleets/{id}/dependencies/scan"));
+            list.Add(List("Publishing", "list_propagations", "/propagations/enumerate"));
+            list.Add(Call("Publishing", "get_propagation", "GET", "/propagations/{id}"));
+            list.Add(Call("Publishing", "settle_propagation", "POST", "/propagations/{id}/settle"));
+            list.Add(Call("Publishing", "open_dependent_updates", "POST", "/propagations"));
+            list.Add(List("Publishing", "list_outward_posts", "/outward-posts/enumerate"));
+            list.Add(Call("Publishing", "get_outward_post", "GET", "/outward-posts/{id}"));
+            list.Add(Call("Publishing", "post_outward", "POST", "/outward-posts"));
+            list.Add(List("Publishing", "list_toolchains", "/toolchains/enumerate"));
+            list.Add(Call("Publishing", "probe_toolchains", "POST", "/toolchains/probe"));
+            list.Add(Call("Publishing", "get_vessel_remote_protection", "GET", "/vessels/{id}/remote-protection"));
+            list.Add(Call("Publishing", "get_release_workflow", "GET", "/releases/{id}/workflow"));
+            list.Add(Call("Publishing", "start_release_workflow", "POST", "/releases/{id}/workflow"));
+            list.Add(Call("Publishing", "get_release_audit", "GET", "/releases/{id}/audit"));
+            list.Add(List("Publishing", "list_registries", "/registries/enumerate"));
+            list.Add(Call("Publishing", "add_registry", "POST", "/registries"));
+            list.Add(Call("Publishing", "get_registry", "GET", "/registries/{id}"));
+            list.Add(Call("Publishing", "update_registry", "PUT", "/registries/{id}"));
+            list.Add(Call("Publishing", "remove_registry", "DELETE", "/registries/{id}"));
+            list.Add(Call("Publishing", "probe_registry", "POST", "/registries/{id}/probe"));
+            list.Add(List("Publishing", "list_publish_intents", "/publish-intents/enumerate"));
+            list.Add(Call("Publishing", "get_publish_intent", "GET", "/publish-intents/{id}"));
+            list.Add(Call("Publishing", "abandon_publish_intent", "POST", "/publish-intents/{id}/abandon"));
+            list.Add(Call("Publishing", "preview_release", "POST", "/releases/preview"));
+            list.Add(Call("Publishing", "start_release", "POST", "/releases/start"));
+            list.Add(Call("Publishing", "get_release_run", "GET", "/releases/{id}/run"));
+            list.Add(Call("Publishing", "propose_version", "POST", "/releases/{id}/version"));
+            list.Add(Call("Publishing", "retry_release", "POST", "/releases/{id}/retry"));
+            list.Add(Call("Publishing", "cancel_release", "POST", "/releases/{id}/cancel"));
+            list.Add(Call("Publishing", "propose_withdrawal", "POST", "/releases/{id}/withdraw"));
+            list.Add(List("Publishing", "list_release_approvals", "/release-approvals/enumerate"));
+            list.Add(Call("Publishing", "get_release_approval", "GET", "/release-approvals/{id}"));
+            list.Add(Call("Publishing", "approve_release", "POST", "/release-approvals/{id}/approve"));
+            list.Add(Call("Publishing", "reject_release", "POST", "/release-approvals/{id}/reject"));
+            list.Add(Call("Publishing", "get_vessel_release_settings", "GET", "/vessels/{id}/release-settings"));
+            list.Add(Call("Publishing", "update_vessel_release_settings", "PUT", "/vessels/{id}/release-settings"));
+            list.Add(Call("Publishing", "list_objective_versions", "GET", "/objectives/{id}/versions"));
+            list.Add(Call("Publishing", "approve_objective_version", "POST", "/objectives/{id}/versions"));
+            list.Add(Call("Publishing", "revoke_objective_version", "DELETE", "/objectives/{id}/versions/{version}"));
             list.Add(List("Vessels", "list_vessels", "/vessels/enumerate"));
             list.Add(Call("Vessels", "get_vessel", "GET", "/vessels/{id}"));
             list.Add(Call("Vessels", "create_vessel", "POST", "/vessels"));
@@ -825,8 +872,14 @@ namespace Armada.Server.WebSocket
                 Type("captain_selection_candidate", "/captain-selection-decisions/{id}/candidates/enumerate", "captain_selection_candidates"),
                 Type("reveals", "/reveals/enumerate", "reveal"),
                 Type("secrets", "/secrets/enumerate", "secret"),
+                Type("secret_grants", "/secret-grants/enumerate", "secret_grant"),
+                Type("secret_uses", "/secret-uses/enumerate", "secret_use"),
                 Type("artifacts", "/artifacts/enumerate", "artifact"),
                 Type("scratch_workspaces", "/scratch-workspaces/enumerate", "scratch_workspace"),
+                Type("propagations", "/propagations/enumerate", "propagation"),
+                Type("outward_posts", "/outward-posts/enumerate", "outward_post"),
+                Type("registries", "/registries/enumerate", "registry"),
+                Type("publish_intents", "/publish-intents/enumerate", "publish_intent"),
                 Type("tool_servers", "/tool-servers/enumerate", "tool_server"),
                 Type("triggers", "/triggers/enumerate", "trigger"),
                 Type("trigger_fires", "/triggers/{id}/fires/enumerate", "trigger_fire"),

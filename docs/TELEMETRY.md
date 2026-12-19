@@ -78,7 +78,7 @@ as `armada_*_total` series:
 | `armada_vessel_import_items_total`      | Vessel import items processed; label `outcome` (Created, SkippedExisting, SkippedNotSelected, Failed) |
 
 The `duty` label says what the employee does in the stage: `Plan`, `Specify`, `Build`, `Test`, `Lint`, `ReviewUsability`,
-`Judge`, `Record`, `Research`, `Triage`, or `General` for an employee with no other duty. A task's attribution carries `Manage` or `Converse` for
+`Judge`, `Record`, `Research`, `Triage`, `Release`, or `General` for an employee with no other duty. A task's attribution carries `Manage` or `Converse` for
 work an employee does in its own turns. It replaced the `persona` label in 2.0.0; see
 [UPGRADING.md](UPGRADING.md#the-persona-metric-label-is-now-duty). The stage metrics label the model by name. A model name
 longer than 64 characters or containing whitespace is reported as `Other`. No employee name and no mission, captain,
@@ -121,6 +121,11 @@ waiting missions). See
 | `armada_missions_active` | gauge | `runtime` | Missions holding captain slots |
 | `armada_captains_slots_in_use` / `armada_captains_slots_total` | gauges | `runtime` | Occupied and configured captain slots (inactive captains count 0) |
 | `armada_vessels_voyage_slots_in_use` / `armada_vessels_voyage_slots_total` | gauges | none | Summed over vessels with a voyage limit |
+| `armada_vault_resolutions_total` | counter | `operation` (`resolve`, `check`), `provider`, `outcome` | Secret references the Admiral resolved or checked, by how it ended (`Available`, `NotFound`, `AccessDenied`, ...). Each also makes a `vault.resolve` or `vault.check` span with the secret's name, its provider and the state, never a value (2.0.0) |
+| `armada_vault_deliveries_total` | counter | `mode`, `run_kind` | Secrets handed to runs. Handing one run its secrets makes a `vault.deliver` span with their names, the run and the Harbor (2.0.0) |
+| `armada_vault_withheld_total` | counter | `reason`, `run_kind` | Granted secrets that a run was not handed (2.0.0) |
+| `armada_vault_grants_total` | counter | `act` (`granted`, `passed_down`, `revoked`) | Acts on secret grants (2.0.0) |
+| `armada_vault_secrets_expiring` | gauge | `stage` (`Notice`, `Urgent`, `Expired`) | Secrets close to their expiry: a quarter of their life left, three days left, or past it (2.0.0) |
 | `armada_vessels_unlimited` | gauge | none | Vessels with no voyage limit |
 
 Wait histograms use buckets of 1, 5, 15, 30, 60, 120, 300, 600, 1800, 3600 and 7200 seconds. Gauges read a snapshot the
@@ -255,6 +260,16 @@ Added in 2.0.0. No id, name, reason or message text is ever a label. A value tha
 | `armada_reveals_total` | counter | `what`, `via`, `outcome` | Attempts to read a stored credential (`what=credential`) or a vault secret (`what=secret`) back |
 | `armada_tools_calls_total` | counter | `source`, `outcome` | Tool calls. `source` is `armada` for Armada's own MCP tools and `tool_server` for a [tool server](TOOL_SERVERS.md) a conversation turn used; `outcome` is `ok` or `error` |
 | `armada_tool_servers_probes_total` | counter | `health` | Probes of tool servers: `healthy`, `unhealthy` or `notprobed` |
+| `armada_publish_propagations_total`, `armada_publish_propagation_targets_total` | counter | `armada_publish_state` (targets) | Propagations opened by releases, and the repositories in them by the state they started in ([PUBLISHING.md](PUBLISHING.md)) |
+| `armada_publish_outward_posts_total` | counter | `armada_publish_kind`, `armada_publish_state` | Outward posts: `Posted`, `Failed` or `Unconfirmed`. Any `Unconfirmed` post needs a look on GitHub |
+| `armada_publish_workflows_total` | counter | `armada_publish_state` | Releases published by a workflow, when started and when ended |
+| `armada_publish_releases_total`, `armada_publish_stages_total` | counter | `state`, `dry_run`; `stage` | Release pipelines that ended, and the stages they entered ([PUBLISHING.md](PUBLISHING.md)) |
+| `armada_publish_blocked_total` | counter | `condition` | Publishes refused, by the condition that did not hold |
+| `armada_publish_intents_total`, `armada_publish_settlements_total` | counter | `kind`, `state`; `settlement` | Claims on a version by the state they reached, and what a registry's answer meant for a push that had stopped |
+| `armada_publish_probes_total`, `armada_publish_confirm_duration_seconds` | counter, histogram | `kind`, `answer`; none | Questions to registries, and the time from a push until the registry serves it with the right digest |
+| `armada_publish_approvals_total` | counter | `kind`, `state` | Version and withdrawal cards answered or closed |
+| `armada_publish_keys_suspect_total` | counter | none | Registry keys a registry refused during a publish |
+| `armada_vault_deliveries_total`, `armada_vault_withheld_total`, `armada_vault_grants_total` | counter | `mode`, `run_kind`; `reason`, `run_kind`; `act` | Secrets handed to runs, granted secrets that were withheld, and grants made, passed down or revoked |
 | `armada_elevations_total` | counter | `client`, `outcome` | Attempts to elevate a session |
 | `armada_attention_items_total`, `armada_attention_wait_seconds` | counter, histogram | `kind`, `outcome` | Items a person answered, and how long they waited |
 | `armada_attention_open` | gauge | `kind` | Items that wait for a person |
@@ -353,6 +368,7 @@ Config files live under `docker/armada/observability/`:
 - `grafana/dashboards/armada-attention.json` -- what waits for a person, answers and decisions with the time they took, elevations and reveals, and turns
 - `grafana/dashboards/armada-guards.json` -- guard trips, freezes and the time to release them, and lineages
 - `grafana/dashboards/armada-a2a.json` -- A2A requests, cards, tasks in and out, refused credentials, push notifications and chains stopped at the hop limit
+- `grafana/dashboards/armada-publishing.json` -- keys close to their expiry, releases and their stages, refused publishes, publish intents and what became of stopped pushes, answers of registries, secrets handed to runs, and outward posts
 - `grafana/dashboards/armada-storage.json` -- file bytes, database allocation and storage collections
 - `grafana/dashboards/armada-runtime-logins.json` -- logins by runtime and status, signed-out or expired logins, verifications by result, login cooldowns, and selections by strategy and by target kind
 
