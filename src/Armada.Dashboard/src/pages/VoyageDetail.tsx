@@ -12,7 +12,7 @@ import {
   listMissions,
   getMissionDiff,
   getMissionLog,
-  createMission,
+  restartMission,
   listVessels,
   listCaptains,
 } from 'armada-ai-client';
@@ -44,7 +44,7 @@ import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
 import { findLandingMode, getVoyageLandingModes } from '../lib/vesselForm';
-import { formatDeliveryMode, isVoyageActive, retryMissionPayload, voyageCaptainAssignments, splitVoyageResponse, voyageProgressFromDetail, VOYAGE_MISSION_PAGE_SIZE } from '../lib/voyageDetail';
+import { formatDeliveryMode, isVoyageActive, voyageCaptainAssignments, splitVoyageResponse, voyageProgressFromDetail, VOYAGE_MISSION_PAGE_SIZE } from '../lib/voyageDetail';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
 
 // ── Main component ──
@@ -216,16 +216,15 @@ export default function VoyageDetail() {
     setConfirm({
       open: true,
       title: t('Retry Failed Missions'),
-      message: t('Retry {{count}} failed mission(s)? New missions will be created with the same parameters.', { count: failedCount }),
+      message: t('Start the failed missions of this voyage again ({{count}})? Each keeps its place, its employee and its settings, and the stages that waited for it come back.', { count: failedCount }),
       danger: false,
       onConfirm: async () => {
         setConfirm(c => ({ ...c, open: false }));
         try {
           // Every failed mission, read explicitly in bounded pages (not only the page the table shows).
           const failed = (await listAll(listMissions, { filters: { voyageId: voyage.id, status: 'Failed' } })).objects || [];
-          for (const m of failed) {
-            await createMission(retryMissionPayload(m));
-          }
+          // A restart reopens the voyage. A new mission in an ended voyage is cancelled as soon as it would start.
+          for (const m of failed) await restartMission(m.id);
           pushToast('success', t('Retried {{count}} failed mission(s).', { count: failed.length }));
           loadVoyage();
         } catch (e: unknown) {
@@ -322,7 +321,7 @@ export default function VoyageDetail() {
           <button className="btn-sm btn-danger" onClick={handleCancel} title={t('Cancel the voyage and its pending and assigned missions. Missions already running are not stopped. The records are kept.')}>{t('Cancel Voyage')}</button>
         )}
         {failedCount > 0 && (
-          <button className="btn-sm" onClick={handleRetryFailed} title={t('Create a new mission for each failed mission, with the same title, description and settings. The failed ones are left as they are.')}>{t('Retry Failed')} ({failedCount})</button>
+          <button className="btn-sm" onClick={handleRetryFailed} title={t('Start each failed mission again, with the stages that waited for it.')}>{t('Retry Failed')} ({failedCount})</button>
         )}
         <button className="btn-sm" onClick={handleViewJson} title={t('Show the raw voyage record and its missions as the API returns them.')}>{t('View JSON')}</button>
         {!isVoyageActive(voyage.status) && (

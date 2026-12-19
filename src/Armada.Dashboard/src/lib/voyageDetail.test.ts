@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Mission, Voyage, VoyageProgress } from 'armada-ai-client/types/models';
-import { formatDeliveryMode, isVoyageActive, voyageCaptainAssignments, retryMissionPayload, splitVoyageResponse, voyageProgress, voyageProgressFromDetail } from './voyageDetail';
+import { formatDeliveryMode, isVoyageActive, voyageCaptainAssignments, splitVoyageResponse, voyageProgress, voyageProgressFromDetail } from './voyageDetail';
 
 describe('voyage detail helpers', () => {
   it('summarizes progress', () => {
@@ -18,11 +18,6 @@ describe('voyage detail helpers', () => {
   it('formats delivery modes', () => {
     expect(formatDeliveryMode('InlineFullContent')).toBe('Inline Full Content');
     expect(formatDeliveryMode('AttachIntoWorktree')).toBe('Attach Into Worktree');
-  });
-
-  it('builds the retry payload', () => {
-    expect(retryMissionPayload({ title: 'T', description: null, vesselId: 'vsl_1', voyageId: 'vyg_1', priority: 5 } as unknown as Mission))
-      .toEqual({ title: 'T', description: undefined, vesselId: 'vsl_1', voyageId: 'vyg_1', priority: 5 });
   });
 
   it('splits the voyage detail (counts, no embedded missions) and a bare voyage', () => {

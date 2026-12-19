@@ -47,17 +47,6 @@ export function formatDeliveryMode(value: string): string {
   return value.replace(/([a-z])([A-Z])/g, '$1 $2').trim();
 }
 
-/** The createMission payload that retries a failed mission with the same parameters. */
-export function retryMissionPayload(m: Pick<Mission, 'title' | 'description' | 'vesselId' | 'voyageId' | 'priority'>): Partial<Mission> {
-  return {
-    title: m.title,
-    description: m.description || undefined,
-    vesselId: m.vesselId || undefined,
-    voyageId: m.voyageId || undefined,
-    priority: m.priority,
-  } as Partial<Mission>;
-}
-
 /** getVoyage answers the voyage with its mission counts (VoyageProgress); a bare voyage has no counts. */
 export interface VoyageResponseParts {
   voyage: Voyage;

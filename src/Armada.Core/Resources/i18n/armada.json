@@ -18870,7 +18870,9 @@
         "Limit how long an approval may wait": "Limitar cuánto puede esperar una aprobación",
         "Without a limit a request waits for you, and its work is kept.": "Sin límite, la solicitud te espera y su trabajo se conserva.",
         "A review that nobody answers in time is denied, and the work ends there.": "Una revisión que nadie responde a tiempo se deniega y el trabajo termina ahí.",
-        "This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.": "Esta etapa no entregó ningún plan que Armada pudiera aceptar. Elige «Falta trabajo» y di qué falta, o recházala."
+        "This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.": "Esta etapa no entregó ningún plan que Armada pudiera aceptar. Elige «Falta trabajo» y di qué falta, o recházala.",
+        "Start the failed missions of this voyage again ({{count}})? Each keeps its place, its employee and its settings, and the stages that waited for it come back.": "¿Iniciar de nuevo las misiones fallidas de este viaje ({{count}})? Cada una conserva su lugar, su empleado y su configuración, y vuelven las etapas que la esperaban.",
+        "Start each failed mission again, with the stages that waited for it.": "Inicia de nuevo cada misión fallida, con las etapas que la esperaban."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -37213,7 +37215,9 @@
         "Limit how long an approval may wait": "限制批准可以等待的时间",
         "Without a limit a request waits for you, and its work is kept.": "不设限制时，请求会等待你，其工作会保留。",
         "A review that nobody answers in time is denied, and the work ends there.": "无人及时答复的评审会被拒绝，工作到此结束。",
-        "This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.": "此阶段没有交出 Armada 能接受的计划。请选择“需要继续修改”并说明缺少什么，或者拒绝它。"
+        "This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.": "此阶段没有交出 Armada 能接受的计划。请选择“需要继续修改”并说明缺少什么，或者拒绝它。",
+        "Start the failed missions of this voyage again ({{count}})? Each keeps its place, its employee and its settings, and the stages that waited for it come back.": "要重新开始此航程中失败的任务吗（{{count}}）？每个任务保留其位置、员工和设置，等待它的阶段也会恢复。",
+        "Start each failed mission again, with the stages that waited for it.": "重新开始每个失败的任务，以及等待它的阶段。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -55527,7 +55531,9 @@
         "Limit how long an approval may wait": "限制批准可以等待的時間",
         "Without a limit a request waits for you, and its work is kept.": "不設限制時，請求會等待你，其工作會保留。",
         "A review that nobody answers in time is denied, and the work ends there.": "無人及時答覆的審查會被拒絕，工作到此結束。",
-        "This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.": "此階段沒有交出 Armada 能接受的計劃。請選擇「需要繼續修改」並說明缺少什麼，或者拒絕它。"
+        "This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.": "此階段沒有交出 Armada 能接受的計劃。請選擇「需要繼續修改」並說明缺少什麼，或者拒絕它。",
+        "Start the failed missions of this voyage again ({{count}})? Each keeps its place, its employee and its settings, and the stages that waited for it come back.": "要重新開始此航程中失敗的任務嗎（{{count}}）？每個任務保留其位置、員工和設定，等待它的階段也會恢復。",
+        "Start each failed mission again, with the stages that waited for it.": "重新開始每個失敗的任務，以及等待它的階段。"
       },
       "sections": {}
     },
@@ -73822,7 +73828,9 @@
         "Limit how long an approval may wait": "限制批准可以等幾耐",
         "Without a limit a request waits for you, and its work is kept.": "唔設限制嘅話，請求會等你，佢嘅工作會保留。",
         "A review that nobody answers in time is denied, and the work ends there.": "冇人及時回覆嘅審查會被拒絕，工作就此結束。",
-        "This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.": "呢個階段冇交出 Armada 接受到嘅計劃。請揀「仲要再改」並講明欠咗乜，或者拒絕佢。"
+        "This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.": "呢個階段冇交出 Armada 接受到嘅計劃。請揀「仲要再改」並講明欠咗乜，或者拒絕佢。",
+        "Start the failed missions of this voyage again ({{count}})? Each keeps its place, its employee and its settings, and the stages that waited for it come back.": "要重新開始呢個航程入面失敗嘅任務（{{count}}）？每個任務保留佢嘅位置、員工同設定，等緊佢嘅階段都會返嚟。",
+        "Start each failed mission again, with the stages that waited for it.": "重新開始每個失敗嘅任務，同埋等緊佢嘅階段。"
       },
       "sections": {}
     },
@@ -92124,7 +92132,9 @@
         "Limit how long an approval may wait": "承認を待てる時間を制限する",
         "Without a limit a request waits for you, and its work is kept.": "制限がなければ、リクエストはあなたを待ち、作業は保持されます。",
         "A review that nobody answers in time is denied, and the work ends there.": "時間内に誰も答えないレビューは却下され、作業はそこで終わります。",
-        "This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.": "この段階は Armada が受け付けられる計画を提出しませんでした。「追加作業が必要」を選んで足りない点を書くか、却下してください。"
+        "This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.": "この段階は Armada が受け付けられる計画を提出しませんでした。「追加作業が必要」を選んで足りない点を書くか、却下してください。",
+        "Start the failed missions of this voyage again ({{count}})? Each keeps its place, its employee and its settings, and the stages that waited for it come back.": "この航海の失敗したミッション（{{count}}）をもう一度開始しますか？それぞれの位置、従業員、設定はそのままで、待っていた段階も戻ります。",
+        "Start each failed mission again, with the stages that waited for it.": "失敗した各ミッションを、待っていた段階とともにもう一度開始します。"
       },
       "sections": {}
     },
@@ -110423,7 +110433,9 @@
         "Limit how long an approval may wait": "Begrenzen, wie lange eine Genehmigung warten darf",
         "Without a limit a request waits for you, and its work is kept.": "Ohne Grenze wartet eine Anfrage auf Sie, und ihre Arbeit bleibt erhalten.",
         "A review that nobody answers in time is denied, and the work ends there.": "Eine Prüfung, die niemand rechtzeitig beantwortet, wird abgelehnt, und die Arbeit endet dort.",
-        "This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.": "Diese Stufe hat keinen Plan abgegeben, den Armada annehmen konnte. Wählen Sie „Nacharbeit nötig“ und schreiben Sie, was fehlt, oder lehnen Sie ab."
+        "This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.": "Diese Stufe hat keinen Plan abgegeben, den Armada annehmen konnte. Wählen Sie „Nacharbeit nötig“ und schreiben Sie, was fehlt, oder lehnen Sie ab.",
+        "Start the failed missions of this voyage again ({{count}})? Each keeps its place, its employee and its settings, and the stages that waited for it come back.": "Die fehlgeschlagenen Missionen dieser Voyage erneut starten ({{count}})? Jede behält ihren Platz, ihren Mitarbeiter und ihre Einstellungen, und die Stufen, die auf sie warteten, kommen zurück.",
+        "Start each failed mission again, with the stages that waited for it.": "Startet jede fehlgeschlagene Mission erneut, mit den Stufen, die auf sie warteten."
       },
       "sections": {}
     },
@@ -128720,7 +128732,9 @@
         "Limit how long an approval may wait": "Limiter le temps d'attente d'une approbation",
         "Without a limit a request waits for you, and its work is kept.": "Sans limite, une demande vous attend et son travail est conservé.",
         "A review that nobody answers in time is denied, and the work ends there.": "Une revue à laquelle personne ne répond à temps est refusée, et le travail s'arrête là.",
-        "This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.": "Cette étape n'a remis aucun plan qu'Armada puisse accepter. Choisissez « Travail à compléter » et dites ce qui manque, ou refusez-la."
+        "This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.": "Cette étape n'a remis aucun plan qu'Armada puisse accepter. Choisissez « Travail à compléter » et dites ce qui manque, ou refusez-la.",
+        "Start the failed missions of this voyage again ({{count}})? Each keeps its place, its employee and its settings, and the stages that waited for it come back.": "Relancer les missions échouées de ce voyage ({{count}}) ? Chacune garde sa place, son employé et ses paramètres, et les étapes qui l'attendaient reviennent.",
+        "Start each failed mission again, with the stages that waited for it.": "Relance chaque mission échouée, avec les étapes qui l'attendaient."
       },
       "sections": {}
     },
@@ -147017,7 +147031,9 @@
         "Limit how long an approval may wait": "Limita quanto può attendere un'approvazione",
         "Without a limit a request waits for you, and its work is kept.": "Senza limite una richiesta ti attende e il suo lavoro viene conservato.",
         "A review that nobody answers in time is denied, and the work ends there.": "Una revisione a cui nessuno risponde in tempo viene negata e il lavoro finisce lì.",
-        "This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.": "Questa fase non ha consegnato alcun piano che Armada potesse accettare. Scegli «Serve altro lavoro» e indica cosa manca, oppure rifiutala."
+        "This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.": "Questa fase non ha consegnato alcun piano che Armada potesse accettare. Scegli «Serve altro lavoro» e indica cosa manca, oppure rifiutala.",
+        "Start the failed missions of this voyage again ({{count}})? Each keeps its place, its employee and its settings, and the stages that waited for it come back.": "Riavviare le missioni non riuscite di questo viaggio ({{count}})? Ognuna mantiene il suo posto, il suo dipendente e le sue impostazioni, e tornano le fasi che la aspettavano.",
+        "Start each failed mission again, with the stages that waited for it.": "Riavvia ogni missione non riuscita, con le fasi che la aspettavano."
       },
       "sections": {}
     }

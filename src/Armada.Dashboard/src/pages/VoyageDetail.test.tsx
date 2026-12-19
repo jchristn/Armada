@@ -26,7 +26,6 @@ vi.mock('armada-ai-client', () => ({
   listMissions: vi.fn(),
   getMissionDiff: vi.fn(),
   getMissionLog: vi.fn(),
-  createMission: vi.fn(),
   listVessels: vi.fn(),
   listCaptains: vi.fn(),
   getVoyageBlackBoxCascade: vi.fn(),
@@ -210,6 +209,20 @@ describe('VoyageDetail missions table', () => {
     expect(left).toHaveTextContent('2 missions go on');
     expect(within(left).getByRole('link', { name: 'Add request logging' })).toHaveAttribute('href', '/missions/msn_1');
     expect(left).toHaveTextContent('And one more.');
+  });
+
+  it('starts the failed missions again instead of adding new ones to an ended voyage', async () => {
+    const failed = mission('Failed');
+    vi.mocked(getVoyage).mockResolvedValue(detailOf(voyage('Failed'), [failed]) as never);
+    vi.mocked(listMissions).mockResolvedValue(missionsPage([failed]) as never);
+    render(
+      <MemoryRouter initialEntries={['/voyages/vyg_1']}>
+        <Routes><Route path="/voyages/:id" element={<VoyageDetail />} /></Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry Failed (1)' }));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Yes' }));
+    await waitFor(() => expect(vi.mocked(restartMission)).toHaveBeenCalledWith(failed.id));
   });
 
   it('reads the missions one server page at a time and takes progress from the server counts', async () => {
