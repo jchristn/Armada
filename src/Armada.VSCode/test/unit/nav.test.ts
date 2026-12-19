@@ -73,7 +73,7 @@ describe('the Manage tree', () => {
       assert.deepStrictEqual(items(nav, row.el), []);
     }
     const organization = items(nav, roots[6].el);
-    assert.deepStrictEqual(organization.map((r) => [r.item.label, r.item.command?.arguments?.[0]]), [['Org Chart', '/organization?tab=chart'], ['Employees', '/organization?tab=employees'], ['Directory', '/organization?tab=directory'], ['Templates', '/organization?tab=templates'], ['Peers', '/organization?tab=peers']]);
+    assert.deepStrictEqual(organization.map((r) => [r.item.label, r.item.command?.arguments?.[0]]), [['Org Chart', '/organization?tab=chart'], ['Employees', '/organization?tab=employees'], ['Directory', '/organization?tab=directory'], ['Templates', '/organization?tab=templates'], ['Standing Orders', '/organization?tab=orders'], ['Peers', '/organization?tab=peers']]);
     const configuration = items(nav, roots[10].el);
     assert.strictEqual(configuration[0].item.label, 'Workflow Profiles');
     assert.ok(!configuration.some((r) => r.item.label === 'Personas'), 'employees live under Organization');
