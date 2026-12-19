@@ -803,6 +803,7 @@ if TYPE_CHECKING:
     from .harbor_capability import HarborCapability
     from .harbor_capability_input import HarborCapabilityInput
     from .harbor_connection_status_enum import HarborConnectionStatusEnum
+    from .harbor_employee_metrics import HarborEmployeeMetrics
     from .harbor_input import HarborInput
     from .harbor_job_bucket import HarborJobBucket
     from .harbor_job_kind_enum import HarborJobKindEnum
@@ -2678,6 +2679,7 @@ _MODULES = {
     "HarborCapability": ".harbor_capability",
     "HarborCapabilityInput": ".harbor_capability_input",
     "HarborConnectionStatusEnum": ".harbor_connection_status_enum",
+    "HarborEmployeeMetrics": ".harbor_employee_metrics",
     "HarborInput": ".harbor_input",
     "HarborJobBucket": ".harbor_job_bucket",
     "HarborJobKindEnum": ".harbor_job_kind_enum",
@@ -4542,6 +4544,7 @@ __all__ = (
     "HarborCapability",
     "HarborCapabilityInput",
     "HarborConnectionStatusEnum",
+    "HarborEmployeeMetrics",
     "HarborInput",
     "HarborJobBucket",
     "HarborJobKindEnum",

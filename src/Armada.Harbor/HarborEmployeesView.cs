@@ -226,7 +226,7 @@ namespace Armada.Harbor
             AutomationProperties.SetName(grid, "Seats, tokens and launch speed by employee");
             _Table.Children.Add(HarborUi.WideTable(grid));
             if (metrics.Tokens.EstimatedCount > 0)
-                _Table.Children.Add(HarborUi.Note("Some token counts are estimates: " + HarborActivityView.Number(metrics.Tokens.EstimatedCount) + " of " + HarborActivityView.Number(metrics.Tokens.RecordCount) + " runs reported none."));
+                _Table.Children.Add(HarborUi.Note("Some token counts are estimates: " + HarborActivityView.Number(metrics.Tokens.EstimatedCount) + " of " + HarborActivityView.Number(metrics.Tokens.RecordCount) + " records."));
         }
 
         #endregion
