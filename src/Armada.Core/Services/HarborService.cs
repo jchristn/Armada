@@ -224,11 +224,20 @@ namespace Armada.Core.Services
             if (auth == null) throw new ArgumentNullException(nameof(auth));
             if (String.IsNullOrWhiteSpace(id)) throw new ArgumentNullException(nameof(id));
 
-            Harbor? existing = await _Database.Harbors.ReadAsync(id, token).ConfigureAwait(false);
-            if (existing == null || !IsVisible(auth, existing)) throw new KeyNotFoundException("Harbor not found: " + id);
+            // Under the same lock as handshakes and heartbeats, so none of them writes capability rows of a Harbor being deleted.
+            await _Writes.WaitAsync(token).ConfigureAwait(false);
+            try
+            {
+                Harbor? existing = await _Database.Harbors.ReadAsync(id, token).ConfigureAwait(false);
+                if (existing == null || !IsVisible(auth, existing)) throw new KeyNotFoundException("Harbor not found: " + id);
 
-            _Logging.Info(_Header + "deleting harbor " + id);
-            await _Database.Harbors.DeleteAsync(id, token).ConfigureAwait(false);
+                _Logging.Info(_Header + "deleting harbor " + id);
+                await _Database.Harbors.DeleteAsync(id, token).ConfigureAwait(false);
+            }
+            finally
+            {
+                _Writes.Release();
+            }
 
             // Its metrics go with it.
             await _Database.HarborJobs.DeleteByHarborAsync(id, token).ConfigureAwait(false);

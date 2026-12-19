@@ -119,6 +119,19 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(WorkRecoveryActionEnum.Relaunch, owner.Decide(worker, RecoveryCauseEnum.AdmiralRestart).Action, "a restart still relaunches it");
             }));
 
+            cases.Add(Case("lost_landing_past_its_runs_lists_every_cause", "A landing held for using up its runs lists every recovery the mission spent, the no-op ones included", () =>
+            {
+                ArmadaSettings settings = new ArmadaSettings();
+                UnlandedWorkRecovery owner = new UnlandedWorkRecovery(settings);
+                Mission mission = new Mission("lost landing") { Status = MissionStatusEnum.WorkProduced, WorkspaceKind = WorkspaceKindEnum.Dock };
+                UnlandedWorkRecovery.Spend(mission, RecoveryCauseEnum.NoOp);
+                UnlandedWorkRecovery.Spend(mission, RecoveryCauseEnum.AdmiralRestart);
+                WorkRecoveryVerdict verdict = owner.DecideLostLanding(mission, LandingModeEnum.MergeAndPush, settings.MergeQueueRequeueLimit);
+                AssertEqual(WorkRecoveryActionEnum.HoldForPerson, verdict.Action);
+                AssertContains("No-op completions: 1 of", verdict.Reason ?? "");
+                AssertContains("Admiral restarts: 1 of", verdict.Reason ?? "");
+            }));
+
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Recovery allowance per cause", cases: cases);
         }
 

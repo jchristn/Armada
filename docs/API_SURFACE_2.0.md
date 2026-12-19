@@ -1550,12 +1550,12 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada chat connection remove` | `<CONNECTION>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada chat connection show` | `<CONNECTION>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada chat connection update` | `<CONNECTION>*` | `--app-id`, `--app-token-file`, `--bot-token-file`, `--client-secret-file`, `--delivery`, `--enabled`, `--json`, `--name`, `--profile`, `--replace-credentials`, `--secret-expires`, `--server`, `--tenant-id`, `--token`, `--verbose` |
-| `armada chat link add` | `<CHANNEL>*` `<CONNECTION>*` | `--employee`, `--json`, `--kind`, `--lineage`, `--listen`, `--outside-people`, `--outsiders-may-wake`, `--person`, `--profile`, `--server`, `--show`, `--token`, `--verbose` |
+| `armada chat link add` | `<CHANNEL>*` `<CONNECTION>*` | `--answer-kind`, `--employee`, `--json`, `--kind`, `--lineage`, `--listen`, `--outside-people`, `--outsiders-may-wake`, `--person`, `--profile`, `--server`, `--show`, `--token`, `--verbose` |
 | `armada chat link list` |  | `--connection`, `--continuation-token`, `--employee`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada chat link remove` | `<LINK>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada chat link show` | `<LINK>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada chat link test` | `<LINK>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
-| `armada chat link update` | `<LINK>*` | `--employee`, `--enabled`, `--json`, `--lineage`, `--listen`, `--outside-people`, `--outsiders-may-wake`, `--person`, `--profile`, `--server`, `--show`, `--token`, `--verbose` |
+| `armada chat link update` | `<LINK>*` | `--answer-kind`, `--employee`, `--enabled`, `--json`, `--lineage`, `--listen`, `--outside-people`, `--outsiders-may-wake`, `--person`, `--profile`, `--server`, `--show`, `--token`, `--verbose` |
 | `armada chat manifest` | `<SERVICE>*` | `--address`, `--app-id`, `--connection`, `--force\|-f`, `--json`, `--name`, `--output\|-o`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada chat person link` | `<CONNECTION>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada chat person list` |  | `--connection`, `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |

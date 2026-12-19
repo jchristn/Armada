@@ -70,6 +70,8 @@ namespace Armada.Harbor
             Button cancel = new Button { Content = "Cancel", IsCancel = true };
             cancel.Click += (sender, args) => Close();
             _Submit = new Button { Content = person != null ? "Sign in" : "Continue", IsDefault = true };
+            // The step that goes on is the primary action, as on the dashboard (and Enter presses it).
+            _Submit.Classes.Add("accent");
             _Submit.Click += (sender, args) => _ = SubmitAsync();
             buttons.Children.Add(cancel);
             buttons.Children.Add(_Submit);

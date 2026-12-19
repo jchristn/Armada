@@ -42,6 +42,12 @@ describe('Dashboard breadcrumbs', () => {
     expect(document.querySelector('.breadcrumb [style], .breadcrumb .mono')).toBeNull();
   });
 
+  it('keeps a name from the data out of the page translator (an employee called "Judge")', () => {
+    render(<MemoryRouter><Breadcrumbs items={[{ label: 'Employees', to: '/employees' }, { label: 'Judge', literal: true }]} /></MemoryRouter>);
+    expect(screen.getByText('Judge')).toHaveAttribute('data-i18n-skip', 'true');
+    expect(screen.getByRole('link', { name: 'Employees' })).not.toHaveAttribute('data-i18n-skip');
+  });
+
   it('omits an empty trail', () => {
     render(<MemoryRouter><Breadcrumbs items={[]} /></MemoryRouter>);
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument();

@@ -78,7 +78,9 @@ namespace Armada.Tui.Screens.Organization
                 choices.Channels.Count == 0 ? "No channel is linked to talk to an executive. Link one first." : null);
             SelectField<string> sender = fields.Choose("Only from this person (optional)", now.ChatSender ?? "", Senders(now.ChatSender, Array.Empty<UserMaster>()));
             InputField words = fields.Line("Only with one of these words (optional)", now.Kind == TriggerKindEnum.Chat ? now.Filter : "", "With commas between them, such as: outage, server down");
-            SelectField<string> target = fields.Choose("What should it do?", now.TargetKind.ToString(), fields.Options<TriggerTargetKindEnum>(TriggerText.Target));
+            List<SelectOption<string>> targets = fields.Options<TriggerTargetKindEnum>(TriggerText.Target);
+            SelectField<string> target = fields.Choose("What should it do?", now.TargetKind.ToString(), targets);
+            bool targetsForChat = false;
             SelectField<string> intake = fields.Choose("With each delivery", (now.IntakeAction ?? TriggerIntakeActionEnum.CreateObjective).ToString(), fields.Options<TriggerIntakeActionEnum>(TriggerText.Intake));
             SelectField<string> order = fields.Choose("Standing order", now.StandingOrderId, choices.Orders.Select(o => new SelectOption<string>(o.Id, o.Definition.Title, o.EmployeeName ?? "")));
             SelectField<string> employee = fields.Choose("Employee", now.EmployeeId, choices.Employees.Select(e => new SelectOption<string>(e.Id, e.Name, e.Title ?? "")), "The work runs as this employee.");
@@ -94,6 +96,15 @@ namespace Armada.Tui.Screens.Organization
             TriggerTargetKindEnum Target() => Enum.Parse<TriggerTargetKindEnum>(target.Value ?? nameof(TriggerTargetKindEnum.Employee));
             void Follow()
             {
+                // A message dispatches no pipeline by itself, so a chat trigger does not offer one.
+                if (targetsForChat != (Kind() == TriggerKindEnum.Chat))
+                {
+                    targetsForChat = !targetsForChat;
+                    string was = target.Value ?? nameof(TriggerTargetKindEnum.Employee);
+                    target.Options = targetsForChat ? targets.Where(o => o.Value != nameof(TriggerTargetKindEnum.Pipeline)).ToList() : targets;
+                    target.SetValue(targetsForChat && was == nameof(TriggerTargetKindEnum.Pipeline) ? nameof(TriggerTargetKindEnum.Employee) : was);
+                }
+
                 deliveries.Visible = Kind() == TriggerKindEnum.GitHub;
                 repository.Visible = Kind() == TriggerKindEnum.GitHub;
                 events.Visible = Kind() == TriggerKindEnum.Event;
@@ -161,8 +172,11 @@ namespace Armada.Tui.Screens.Organization
             {
                 if (page == null) return;
                 string? chosen = sender.Value;
-                sender.Options = Senders(now.ChatSender, page.Objects);
-                sender.SetValue(chosen ?? "");
+                modal.Form.Fill(() =>
+                {
+                    sender.Options = Senders(now.ChatSender, page.Objects);
+                    sender.SetValue(chosen ?? "");
+                });
             });
             return modal;
         }

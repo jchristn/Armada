@@ -58,6 +58,7 @@ namespace Armada.Core.BlackBox
         private static readonly string[] _Order = new string[] { "Header", "Summary", "Resilience", "Identity", "Where", "How", "Timeline", "Why", "Conflict", "Workspace", "Scope", "Configuration", "Prevention", "Improvements", "Recovery", "Attempts", "Evidence", "Related", "Footer", "Answer" };
         private static readonly string[] _DropOrder = new string[] { "Evidence", "Related", "Attempts", "Configuration", "Timeline", "Workspace", "Scope" };
         private static readonly Regex _AbsolutePath = new Regex(@"(?:[A-Za-z]:\\|/)(?:Users|home|private|tmp|var|opt|srv|mnt|Volumes)[^\s'""`)\]]*", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+        private static readonly Regex _UntrustedBlock = new Regex(@"\[UNTRUSTED (?<id>[0-9a-f]{12})(?: \| [^\]\n]*)?\][\s\S]*?\[/UNTRUSTED \k<id>\]", RegexOptions.Compiled | RegexOptions.CultureInvariant);
         // Room for the marks that repair a cut block.
         private const int _BoundaryBytes = 160;
         private readonly BlackBoxRedactor _Redactor;
@@ -129,6 +130,43 @@ namespace Armada.Core.BlackBox
         #endregion
 
         #region Private-Methods
+
+        // Rule text (Summary, Why, Resilience, proposed changes, recovery steps) can carry raw failure text through its
+        // placeholders. Every place that raw text shows outside an untrusted block is wrapped, so the agent that reads the
+        // brief treats it as data wherever it appears.
+        private static string MarkRawText(string text, BlackBoxRecord r)
+        {
+            List<string> variants = new List<string>();
+            foreach (string raw in BlackBoxRulePlaceholders.RawTextValues(r))
+            {
+                foreach (string v in new[] { raw, raw.Replace("`", "'", StringComparison.Ordinal) })
+                {
+                    string trimmed = v.TrimEnd('.').Trim();
+                    if (trimmed.Length >= 4 && !variants.Contains(trimmed, StringComparer.Ordinal)) variants.Add(trimmed);
+                }
+            }
+            if (variants.Count == 0) return text;
+            variants.Sort((a, b) => b.Length.CompareTo(a.Length));
+
+            StringBuilder result = new StringBuilder();
+            int position = 0;
+            foreach (Match block in _UntrustedBlock.Matches(text))
+            {
+                result.Append(MarkOutside(text.Substring(position, block.Index - position), variants));
+                result.Append(block.Value);
+                position = block.Index + block.Length;
+            }
+            result.Append(MarkOutside(text.Substring(position), variants));
+            return result.ToString();
+        }
+
+        private static string MarkOutside(string segment, List<string> variants)
+        {
+            if (segment.Length == 0) return segment;
+            // Whole occurrences only: a value is not marked inside a longer word or id.
+            string pattern = String.Join("|", variants.Select(v => @"(?<![A-Za-z0-9_])" + Regex.Escape(v) + @"(?![A-Za-z0-9_])"));
+            return Regex.Replace(segment, pattern, m => UntrustedContent.WrapInline(UntrustedSourceEnum.BlackBoxEvidence, m.Value), RegexOptions.CultureInvariant);
+        }
 
         private static string Evidence(string text)
         {
@@ -518,7 +556,7 @@ namespace Armada.Core.BlackBox
             {
                 if (sections.TryGetValue(name, out StringBuilder? part)) assembled.Append(part);
             }
-            string text = assembled.ToString();
+            string text = MarkRawText(assembled.ToString(), r);
             text = _Redactor.Redact(text) ?? String.Empty;
             if (redactHosts) text = _AbsolutePath.Replace(text, "{path}");
             return NoDashes(text);

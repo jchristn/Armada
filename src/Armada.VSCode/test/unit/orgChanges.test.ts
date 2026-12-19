@@ -231,6 +231,9 @@ describe('the organization view: provenance and advice', () => {
     assert.match(tooltip, /Advice:\n- Engineer has done no work in 30 days\\. Retire it or give it work\\./);
     const byPerson = employeeItem({ employee: { ...(node as { employee: object }).employee, createdByEmployeeId: null, createdByUserId: 'usr_1' }, depth: 0, reports: [] } as never);
     assert.match((byPerson.tooltip as { value: string }).value, /Created by a person/);
+    // As the Org Chart's dot (AG-13.2): advice colors the icon, no advice leaves it plain.
+    assert.strictEqual((item.iconPath as { color?: { id: string } }).color?.id, 'list.warningForeground');
+    assert.strictEqual((byPerson.iconPath as { color?: unknown }).color, undefined);
   });
 });
 

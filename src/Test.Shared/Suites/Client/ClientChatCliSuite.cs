@@ -98,6 +98,17 @@ namespace Test.Shared.Suites.Client
             AssertEqual("Ava", sent.Employee, "employee");
             AssertEqual(ChatPostersEnum.NamedPeople, sent.Posters, "named people");
             AssertEqual("usr_admin", String.Join(",", sent.UserIds!), "the person by email");
+            AssertTrue(sent.AnswerKinds == null, "an office answers no cards");
+            string path = "/api/v1/chat/links/" + TuiChatFixtures.Direct;
+            HelmCliRun answers = await server.RunAsync("chat-link-answers", "chat", "link", "update", TuiChatFixtures.Direct, "--answer-kind", "failed,landing_failed", "--answer-kind", "failed").ConfigureAwait(false);
+            AssertEqual(0, answers.ExitCode, answers.StandardError + answers.Output);
+            AssertEqual("failed,landing_failed", String.Join(",", stub.LastBody<ChatLinkRequest>("PUT", path).AnswerKinds!), "the kinds, once each");
+            AssertContains("Answered only in Armada", answers.Output.Replace("\n", ""));
+            await server.RunAsync("chat-link-answers-none", "chat", "link", "update", TuiChatFixtures.Direct, "--answer-kind", "none").ConfigureAwait(false);
+            AssertEqual(0, stub.LastBody<ChatLinkRequest>("PUT", path).AnswerKinds!.Count, "none lets nobody answer from chat");
+            await server.RunAsync("chat-link-show-only", "chat", "link", "update", TuiChatFixtures.Direct, "--show", "Full").ConfigureAwait(false);
+            AssertTrue(stub.LastBody<ChatLinkRequest>("PUT", path).AnswerKinds == null, "left out, the kinds are kept");
+            AssertContains("Answered in chat: nothing, only in Armada", await server.FitsAsync("chat-link-show-answers", "chat", "link", "show", TuiChatFixtures.Direct).ConfigureAwait(false));
             AssertContains("Sent", await server.FitsAsync("chat-test", "chat", "link", "test", TuiChatFixtures.Office).ConfigureAwait(false));
             HelmCliRun refused = await server.RunAsync("chat-test-refused", "chat", "link", "test", TuiChatFixtures.Direct).ConfigureAwait(false);
             AssertEqual(1, refused.ExitCode, "not delivered is a failure");

@@ -36,6 +36,8 @@ interface Page {
   ready: boolean;
   /** Where to go once the page is ready. */
   pendingNavigate?: { path: string; state?: unknown };
+  /** The display language the page was loaded in. */
+  locale?: string;
 }
 
 /** Headers the host sets itself, never copied from the page. */
@@ -143,6 +145,16 @@ export class DashboardPages implements vscode.Disposable {
     this.broadcast({ type: 'reload' });
   }
 
+  /**
+   * Loads an open page again, on the route it shows, when it was loaded in another display language than the one now
+   * in use (armada.language changed), so it does not keep its old language until it is reopened.
+   */
+  public relabel(): void {
+    for (const page of this._Pages) {
+      if (page.locale !== activeLocale()) this.render(page);
+    }
+  }
+
   /** What the pages have done so far. */
   public get stats(): DashboardPageStats {
     return { statuses: { ...this._Stats.statuses }, failures: [...this._Stats.failures], locations: [...this._Stats.locations], errors: [...this._Stats.errors], snapshots: [...this._Stats.snapshots] };
@@ -207,7 +219,8 @@ export class DashboardPages implements vscode.Disposable {
     const nonce = crypto.randomBytes(16).toString('base64');
     const script = webview.asWebviewUri(vscode.Uri.joinPath(this._ExtensionUri, 'dist', 'webview', 'dashboard.js'));
     const style = webview.asWebviewUri(vscode.Uri.joinPath(this._ExtensionUri, 'dist', 'webview', 'dashboard.css'));
-    const init: DashboardInit = { path: page.path, state: page.state, dashboardUrl: this._Connection.active?.dashboardUrl ?? '', connected: this.live };
+    page.locale = activeLocale();
+    const init: DashboardInit = { path: page.path, state: page.state, dashboardUrl: this._Connection.active?.dashboardUrl ?? '', connected: this.live, locale: page.locale };
     const csp = [
       "default-src 'none'",
       `script-src 'nonce-${nonce}' ${webview.cspSource}`,

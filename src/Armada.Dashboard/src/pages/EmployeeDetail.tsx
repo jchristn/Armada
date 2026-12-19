@@ -148,7 +148,7 @@ export default function EmployeeDetail() {
     }
   }
 
-  const breadcrumb = [{ label: t('Employees'), to: EMPLOYEES }, { label: employee?.name ?? id }];
+  const breadcrumb = [{ label: t('Employees'), to: EMPLOYEES }, { label: employee?.name ?? id, literal: true }];
   if (!employee) {
     return (
       <div>
@@ -180,7 +180,7 @@ export default function EmployeeDetail() {
   ];
   return (
     <div>
-      <PageHeader breadcrumb={breadcrumb} title={employee.name} subtitle={jobTitle(employee) ?? undefined}
+      <PageHeader breadcrumb={breadcrumb} title={<span data-i18n-skip="true">{employee.name}</span>} subtitle={jobTitle(employee) ?? undefined}
         actions={(
           <>
             {!retired && isRemote(employee) && <button type="button" className="btn btn-sm" onClick={() => setSending(true)} title={t('Send the agent behind this employee a task. Its answer comes back as the result.')}>{t('Send a task')}</button>}

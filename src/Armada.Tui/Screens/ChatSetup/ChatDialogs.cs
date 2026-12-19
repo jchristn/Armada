@@ -281,6 +281,8 @@ namespace Armada.Tui.Screens.ChatSetup
             MultiSelectField<string> people = fields.ChooseMany("People", now.UserIds, now.UserIds.Select(id => new SelectOption<string>(id, _Context.Names.Person(id) ?? id)));
             ToggleField outside = fields.Toggle("People from outside the organization read this channel", now.HasOutsidePeople, "They can read everything that is posted here.");
             ToggleField strangers = fields.Toggle("People who have not linked an account may wake it", now.OutsidersMayWake, "It reads what they write as information, never as an order.");
+            MultiSelectField<string> answers = fields.ChooseMany("Answered in chat", now.AnswerKinds, ChatWords.AnswerKinds.Select(k => new SelectOption<string>(k.Key, _Context.Loc.T(k.Value[0]),
+                _Context.Loc.T("Buttons: {{answers}}", LocalizationArgs.Of("answers", _Context.Loc.T(k.Value[1]))))), ChatWords.AnswerKindsHint);
 
             void Follow()
             {
@@ -289,6 +291,7 @@ namespace Armada.Tui.Screens.ChatSetup
                 lineage.Visible = chosen == nameof(ChatLinkKindEnum.Lineage);
                 listen.Visible = chosen == nameof(ChatLinkKindEnum.Office) && now.ChannelId != ChatLink.Direct;
                 strangers.Visible = listen.Visible;
+                answers.Visible = chosen == nameof(ChatLinkKindEnum.NeedsYou);
                 people.Visible = posters.Value == nameof(ChatPostersEnum.NamedPeople);
             }
 
@@ -308,7 +311,8 @@ namespace Armada.Tui.Screens.ChatSetup
                     Posters = Enum.Parse<ChatPostersEnum>(posters.Value ?? nameof(ChatPostersEnum.LinkedPeople)),
                     UserIds = people.Visible ? people.Values.ToList() : null,
                     HasOutsidePeople = outside.Value,
-                    OutsidersMayWake = strangers.Visible ? strangers.Value : null
+                    OutsidersMayWake = strangers.Visible ? strangers.Value : null,
+                    AnswerKinds = answers.Visible ? answers.Values.ToList() : null
                 };
                 if (employee.Visible && request.Employee == null) return "Choose an employee.";
                 if (lineage.Visible && request.LineageId == null) return "Enter the ID of the lineage.";
@@ -349,15 +353,22 @@ namespace Armada.Tui.Screens.ChatSetup
                 if (!open) return;
                 // Before the list arrives the stored employee is not a choice yet, so the field may have let it go.
                 string? chosen = String.IsNullOrEmpty(employee.Value) ? now.EmployeeId : employee.Value;
-                employee.Options = everyone.OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase).Select(e => new SelectOption<string>(e.Id, e.Name)).ToList();
-                employee.SetValue(chosen ?? "");
+                // The stored employee arriving is not an edit: the form opens without unsaved changes.
+                modal.Form.Fill(() =>
+                {
+                    employee.Options = everyone.OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase).Select(e => new SelectOption<string>(e.Id, e.Name)).ToList();
+                    employee.SetValue(chosen ?? "");
+                });
             });
             ScreenOps.Quiet(_Context, () => ArmadaPaging.ReadWholeAsync(new PagedQuery(), _Context.Client.Users.ListAsync), page =>
             {
                 if (!open || page == null) return;
                 List<string> chosen = people.Values.ToList();
-                people.Options = page.Objects.OrderBy(u => u.Email, StringComparer.OrdinalIgnoreCase).Select(u => new SelectOption<string>(u.Id, u.Email)).ToList();
-                people.SetValues(chosen, false);
+                modal.Form.Fill(() =>
+                {
+                    people.Options = page.Objects.OrderBy(u => u.Email, StringComparer.OrdinalIgnoreCase).Select(u => new SelectOption<string>(u.Id, u.Email)).ToList();
+                    people.SetValues(chosen, false);
+                });
             });
             return modal;
         }
