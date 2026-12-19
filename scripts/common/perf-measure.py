@@ -50,6 +50,22 @@ ENDPOINTS = [
     ("captains bound to a login", "POST", "/api/v1/runtime-logins/{runtimeLoginId}/captains/enumerate", {"MaxResults": 25}),
 ]
 
+# Measured when the run seeds employees (--employees), so that the executive is there.
+ORGANIZATION = [
+    ("org tree, first page", "GET", "/api/v1/organization/tree", None),
+    ("org tree, 50 executives", "GET", "/api/v1/organization/tree?maxResults=50", None),
+    ("org subtree", "GET", "/api/v1/organization/tree/{executiveId}", None),
+    ("directory by duty", "POST", "/api/v1/employees/enumerate", {"MaxResults": 25, "Duty": "Judge"}),
+    ("employee by name", "GET", "/api/v1/employees/by-name/Perf%20Employee%200123", None),
+    ("directory first page", "POST", "/api/v1/employees/enumerate", {"MaxResults": 25}),
+    ("executives first page", "POST", "/api/v1/executives/enumerate", {"MaxResults": 25}),
+    ("executive desk", "GET", "/api/v1/employees/{executiveId}/desk", None),
+    ("employee inbox", "POST", "/api/v1/employees/{executiveId}/inbox/enumerate", {"MaxResults": 25}),
+    ("needs you", "POST", "/api/v1/inbox/enumerate", {"MaxResults": 25}),
+    ("standing orders", "POST", "/api/v1/standing-orders/enumerate", {"MaxResults": 25}),
+    ("insights: organization", "GET", "/api/v1/insights/organization", None),
+]
+
 
 def percentile(values, pct):
     ordered = sorted(values)
@@ -78,7 +94,7 @@ def main():
     headers = {"Authorization": "Bearer " + token, "Content-Type": "application/json", "Connection": "keep-alive"}
     rows = []
     failed = False
-    for name, method, path, body in ENDPOINTS:
+    for name, method, path, body in ENDPOINTS + (ORGANIZATION if "executiveId" in ids else []):
         try:
             path = path.format(**ids)
         except KeyError:

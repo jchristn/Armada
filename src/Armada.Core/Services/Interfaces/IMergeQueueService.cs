@@ -23,6 +23,13 @@ namespace Armada.Core.Services.Interfaces
         Task ProcessQueueAsync(CancellationToken token = default);
 
         /// <summary>
+        /// Process the queued entries of one tenant.
+        /// </summary>
+        /// <param name="tenantId">Tenant, or null for every tenant.</param>
+        /// <param name="token">Cancellation token.</param>
+        Task ProcessQueueAsync(string? tenantId, CancellationToken token = default);
+
+        /// <summary>
         /// Cancel a queued entry.
         /// </summary>
         /// <param name="entryId">Merge entry identifier.</param>

@@ -82,6 +82,11 @@ namespace Armada.Server.Ask
         }
 
         /// <summary>
+        /// The arguments each tool takes, so that a place is read only from an argument the tool reads too. Null checks none.
+        /// </summary>
+        public McpToolCallAdapter? Arguments { get; set; } = null;
+
+        /// <summary>
         /// Called after work is linked to a conversation (new or refreshed tracked item), so the work tracker can snapshot it.
         /// </summary>
         public Func<TrackedWork, Task>? OnWorkLinked { get; set; } = null;
@@ -541,7 +546,9 @@ namespace Armada.Server.Ask
             string argumentsText = args.HasValue ? args.Value.GetRawText() : "{}";
             if (AskToolPolicy.IsReadOnly(name)) return await ReadAsync(conversation, name, args, argumentsText, handler).ConfigureAwait(false);
 
-            AuthorityDecision decision = await _Authority.EvaluateAsync(caller, AuthorityAct.ForTool(name, argumentsText), McpToolHelpers.CallToken).ConfigureAwait(false);
+            AuthorityAct act = AuthorityAct.ForTool(name, argumentsText);
+            act.NamesUndeclared = Arguments != null && Arguments.NamesUndeclared(name, args);
+            AuthorityDecision decision = await _Authority.EvaluateAsync(caller, act, McpToolHelpers.CallToken).ConfigureAwait(false);
 
             // The check in front of the handler writes the refusal, with what is missing and who could approve it.
             if (decision.Outcome == AuthorityOutcomeEnum.Refused || decision.Outcome == AuthorityOutcomeEnum.NeedsApproval && conversation == null && !decision.Directs)
