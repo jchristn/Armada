@@ -208,7 +208,8 @@ namespace Armada.Tui.Screens.Publishing
 
         private void ShowRegistries(ReleaseRun run)
         {
-            if (run.Packages.Count == 0 && _Load.Intents.Count == 0) return;
+            List<PublishIntent> reserved = _Load.Intents.Where(i => i.State == PublishIntentStateEnum.Intent && !i.PushStartedUtc.HasValue && (run.State == ReleaseRunStateEnum.Failed || run.State == ReleaseRunStateEnum.Cancelled)).ToList();
+            if (run.Packages.Count == 0 && reserved.Count == 0) return;
             View.Section("Packages");
             foreach (ReleasePackage package in run.Packages)
             {
@@ -220,7 +221,7 @@ namespace Armada.Tui.Screens.Publishing
                 if (!String.IsNullOrEmpty(package.FileName)) View.Row("", package.FileName + "  " + EntityUi.Bytes(package.SizeBytes) + "  SHA-256 " + (package.Sha256 ?? "-") + (package.Verified ? "  " + T("Verified") : ""), t => t.Muted);
             }
 
-            foreach (PublishIntent left in _Load.Intents.Where(i => i.State == PublishIntentStateEnum.Intent && !i.PushStartedUtc.HasValue && (run.State == ReleaseRunStateEnum.Failed || run.State == ReleaseRunStateEnum.Cancelled)))
+            foreach (PublishIntent left in reserved)
             {
                 PublishIntent intent = left;
                 View.Link("Number still reserved", intent.Package + " " + intent.Version + "  (Enter: " + T("give it up") + ")", () => _Dialogs.Abandon(intent, Refresh));

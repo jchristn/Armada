@@ -1193,9 +1193,9 @@
       "kind": "tab",
       "key": "ServerHub:vault",
       "status": "implemented",
-      "tui": "VaultScreen",
-      "workstream": "AG-4.27",
-      "notes": "Vault"
+      "tui": "VaultSectionsScreen",
+      "workstream": "AG-4.27, AG-8.29",
+      "notes": "Vault: secrets, who may use them, and where they were used"
     },
     {
       "kind": "tab",

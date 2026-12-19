@@ -236,7 +236,7 @@ namespace Armada.Tui.Screens.Delivery
                         Editor.Form.MarkClean();
                     }
                 };
-                AddPanel("edit", "Release", Editor.Form.View);
+                AddPanel("edit", "Edit", Editor.Form.View);
             }
 
             if (IsCreateMode) return;
@@ -344,7 +344,7 @@ namespace Armada.Tui.Screens.Delivery
             Overview.Row("Created", EntityUi.Date(Context, r.CreatedUtc));
             Overview.Row("Last Updated", EntityUi.When(Context, r.LastUpdateUtc));
             Overview.Row("Published", EntityUi.Date(Context, r.PublishedUtc));
-            Overview.Section("Release");
+            Overview.Section("Details");
             Overview.Row("Status", EntityUi.Badge(Context, r.Status.ToString()), t => StatusBadge.Style(r.Status, t));
             Overview.Link("Vessel", EntityLookups.Name(vessels, r.VesselId), !String.IsNullOrEmpty(r.VesselId) ? () => Context.Navigate("/vessels/" + r.VesselId) : (Action?)null);
             Overview.Link("Workflow Profile", !String.IsNullOrEmpty(r.WorkflowProfileId) ? EntityLookups.Name(profiles, r.WorkflowProfileId) : T("Resolved default workflow profile"),

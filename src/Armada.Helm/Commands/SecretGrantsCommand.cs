@@ -10,7 +10,9 @@ namespace Armada.Helm.Commands
     using Spectre.Console;
     using Spectre.Console.Cli;
     using Armada.Core.Models;
+    using Armada.Helm.Infrastructure;
     using Armada.Helm.Rendering;
+    using Armada.Tui.Screens.Publishing;
 
     /// <summary>
     /// List who may use which secret, where and how.
@@ -29,11 +31,13 @@ namespace Armada.Helm.Commands
             }
 
             Table table = TableRenderer.CreateTable("Secret grants (" + grants.Count + ")", null);
-            foreach (string column in new[] { "Secret", "Receives it", "Where", "As", "State", "Ends", "Id" }) table.AddColumn(column);
+            EntityNames names = await ReadNamesAsync(grants.SelectMany(g => g.Scopes.Select(s => (string?)s.Value))).ConfigureAwait(false);
+            table.AddColumn(ListNotes.NamedColumn("Secret and grant", grants.Select(g => g.Id)));
+            foreach (string column in new[] { "Receives it", "For", "State" }) table.AddColumn(column);
             foreach (SecretGrant grant in grants)
-                table.AddRow(Markup.Escape(grant.SecretName ?? grant.SecretId), Markup.Escape(grant.GranteeName ?? ""), Markup.Escape(String.Join(", ", grant.Scopes.Select(s => s.Kind + " " + s.Value))),
-                    Markup.Escape(grant.DeliveryMode + (grant.VariableName == null ? "" : " " + grant.VariableName)), grant.State.ToString(),
-                    grant.ExpiresUtc?.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "-", Markup.Escape(grant.Id));
+                table.AddRow(ListNotes.Named(grant.SecretName ?? grant.SecretId, grant.Id), Markup.Escape((grant.GranteeName ?? "-") + "\n" + OrganizationWords.English.T(SecretText.Delivery(grant.DeliveryMode)) + (grant.VariableName == null ? "" : ": " + grant.VariableName)),
+                    Markup.Escape(SecretText.Scopes(OrganizationWords.English, grant.Scopes, names.ById, names.ById)),
+                    Markup.Escape(SecretText.State(grant.State)) + (grant.ExpiresUtc == null ? "" : "\nuntil " + grant.ExpiresUtc.Value.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
             AnsiConsole.Write(table);
             foreach (string protects in grants.Select(g => g.Containment?.Protects).OfType<string>().Distinct(StringComparer.Ordinal)) AnsiConsole.MarkupLine("[dim]" + Markup.Escape(protects) + "[/]");
             return 0;

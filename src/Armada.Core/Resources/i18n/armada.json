@@ -16869,7 +16869,14 @@
         "Posted": "Publicado",
         "Unconfirmed": "Sin confirmar",
         "VaultSecret": "Secreto de la Bóveda",
-        "Converse": "Conversar"
+        "Converse": "Conversar",
+        "In a circle": "En círculo",
+        "Add a Package": "Añadir un paquete",
+        "Add a package": "Añadir un paquete",
+        "Add a registry": "Añadir un registro",
+        "Changelog (optional)": "Registro de cambios (opcional)",
+        "Choose a secret.": "Elige un secreto.",
+        "Uses package": "Usa el paquete"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -33185,7 +33192,14 @@
         "Posted": "已发出",
         "Unconfirmed": "未确认",
         "VaultSecret": "保险库密钥",
-        "Converse": "对话"
+        "Converse": "对话",
+        "In a circle": "循环依赖",
+        "Add a Package": "添加包",
+        "Add a package": "添加包",
+        "Add a registry": "添加软件包仓库",
+        "Changelog (optional)": "更新日志（可选）",
+        "Choose a secret.": "请选择密钥。",
+        "Uses package": "使用的包"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -49472,7 +49486,14 @@
         "Posted": "已發出",
         "Unconfirmed": "未確認",
         "VaultSecret": "保險庫密鑰",
-        "Converse": "對話"
+        "Converse": "對話",
+        "In a circle": "循環依賴",
+        "Add a Package": "新增套件",
+        "Add a package": "新增套件",
+        "Add a registry": "新增套件儲存庫",
+        "Changelog (optional)": "更新日誌（可選）",
+        "Choose a secret.": "請選擇密鑰。",
+        "Uses package": "使用的套件"
       },
       "sections": {}
     },
@@ -65738,7 +65759,14 @@
         "Posted": "已發出",
         "Unconfirmed": "未確認",
         "VaultSecret": "保險庫密鑰",
-        "Converse": "對話"
+        "Converse": "對話",
+        "In a circle": "循環依賴",
+        "Add a Package": "新增套件",
+        "Add a package": "新增套件",
+        "Add a registry": "新增套件儲存庫",
+        "Changelog (optional)": "更新日誌（可選）",
+        "Choose a secret.": "揀一個密鑰。",
+        "Uses package": "使用嘅套件"
       },
       "sections": {}
     },
@@ -82011,7 +82039,14 @@
         "Posted": "投稿済み",
         "Unconfirmed": "未確認",
         "VaultSecret": "保管庫のシークレット",
-        "Converse": "会話"
+        "Converse": "会話",
+        "In a circle": "循環",
+        "Add a Package": "パッケージを追加",
+        "Add a package": "パッケージを追加",
+        "Add a registry": "レジストリを追加",
+        "Changelog (optional)": "変更履歴 (任意)",
+        "Choose a secret.": "シークレットを選択してください。",
+        "Uses package": "使用するパッケージ"
       },
       "sections": {}
     },
@@ -98226,7 +98261,7 @@
         "To publish at": "Zum Veröffentlichen auf",
         "to publish at {{registries}}": "zum Veröffentlichen auf {{registries}}",
         "Tools on each host": "Werkzeuge auf jedem Host",
-        "Try this stage again?": "Diese Stage erneut versuchen?",
+        "Try this stage again?": "Diese Stufe erneut versuchen?",
         "Type {{version}} in the last field to confirm.": "Geben Sie zur Bestätigung {{version}} in das letzte Feld ein.",
         "Type the version": "Version eintippen",
         "Unchanged files": "Unveränderte Dateien",
@@ -98279,7 +98314,14 @@
         "Posted": "Gepostet",
         "Unconfirmed": "Unbestätigt",
         "VaultSecret": "Geheimnis im Tresor",
-        "Converse": "Gespräche führen"
+        "Converse": "Gespräche führen",
+        "In a circle": "Im Kreis",
+        "Add a Package": "Paket hinzufügen",
+        "Add a package": "Paket hinzufügen",
+        "Add a registry": "Registry hinzufügen",
+        "Changelog (optional)": "Änderungsprotokoll (optional)",
+        "Choose a secret.": "Wählen Sie ein Geheimnis.",
+        "Uses package": "Verwendet Paket"
       },
       "sections": {}
     },
@@ -114547,7 +114589,14 @@
         "Posted": "Posté",
         "Unconfirmed": "Non confirmé",
         "VaultSecret": "Secret du Coffre",
-        "Converse": "Converser"
+        "Converse": "Converser",
+        "In a circle": "En boucle",
+        "Add a Package": "Ajouter un paquet",
+        "Add a package": "Ajouter un paquet",
+        "Add a registry": "Ajouter un registre",
+        "Changelog (optional)": "Journal des modifications (facultatif)",
+        "Choose a secret.": "Choisissez un secret.",
+        "Uses package": "Utilise le paquet"
       },
       "sections": {}
     },
@@ -130815,7 +130864,14 @@
         "Posted": "Postato",
         "Unconfirmed": "Non confermato",
         "VaultSecret": "Segreto della Cassaforte",
-        "Converse": "Conversare"
+        "Converse": "Conversare",
+        "In a circle": "In cerchio",
+        "Add a Package": "Aggiungi un pacchetto",
+        "Add a package": "Aggiungi un pacchetto",
+        "Add a registry": "Aggiungi un registro",
+        "Changelog (optional)": "Registro delle modifiche (facoltativo)",
+        "Choose a secret.": "Scegli un segreto.",
+        "Uses package": "Usa il pacchetto"
       },
       "sections": {}
     }

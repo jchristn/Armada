@@ -45,7 +45,7 @@ namespace Armada.Tui.Screens.Publishing
             Grid.MultiSelect = false;
             Grid.EmptyText = "No vessel of this fleet uses what another one publishes. Press s to read their package files.";
             Grid.AddColumn(new GridColumn<FleetDependency>("vessel", "Vessel", d => d.VesselName ?? d.VesselId) { Weight = 2, MinWidth = 12, Primary = true, Style = (d, t) => t.Link });
-            Grid.AddColumn(new GridColumn<FleetDependency>("uses", "Uses", d => d.PackageName + (String.IsNullOrEmpty(d.VersionSpec) ? "" : " " + d.VersionSpec)) { Weight = 3, MinWidth = 14 });
+            Grid.AddColumn(new GridColumn<FleetDependency>("uses", "Uses package", d => d.PackageName + (String.IsNullOrEmpty(d.VersionSpec) ? "" : " " + d.VersionSpec)) { Weight = 3, MinWidth = 14 });
             Grid.AddColumn(new GridColumn<FleetDependency>("from", "Published by", d => d.PublisherVesselName ?? d.PublisherVesselId ?? "-") { Weight = 2, MinWidth = 12 });
             Grid.AddColumn(new GridColumn<FleetDependency>("circle", "In a circle", d => context.Loc.T(d.InCycle ? "Yes" : "No")) { Width = 11, Style = (d, t) => d.InCycle ? t.Warning : t.Muted });
             Grid.AddColumn(new GridColumn<FleetDependency>("file", "File", d => d.ManifestPath) { Weight = 2, MinWidth = 10, DefaultVisible = false });

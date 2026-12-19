@@ -41,7 +41,8 @@ namespace Test.Shared.Suites.Tui
                 host.SettleRequests();
                 AssertTrue(!(host.App.Modals.Top is FormModal), "a value kept elsewhere is neither shown nor replaced here");
                 host.Press("esc");
-                host.Tui.Context.Navigate("/vault?secret=sec_key");
+                // The address the Admiral and the dashboard use for an expiring key.
+                host.Tui.Context.Navigate("/server?tab=vault&secret=sec_key");
                 AssertTrue(host.WaitForText("Who may use it"), "details of the secret in the address\n" + host.Screen());
                 TuiCase.Contains(host.Screen(), "nuget-push-key", "that one");
                 foreach (string id in new[] { "sec_key", "sec_far" }) AssertEqual(0, stub.CountFor("POST", "/api/v1/secrets/" + id + "/reveal"), "no value was read");

@@ -2,6 +2,7 @@ namespace Armada.Helm.Commands
 {
     using System;
     using System.ComponentModel;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Enums;
@@ -33,9 +34,10 @@ namespace Armada.Helm.Commands
             }
 
             Table table = TableRenderer.CreateTable("Releases (" + releases.Objects.Count + ")", null);
-            foreach (string column in new[] { "Id", "Title", "Version", "Status", "Created" }) table.AddColumn(column);
+            table.AddColumn(ListNotes.NamedColumn("Release", releases.Objects.Select(r => r.Id)));
+            foreach (string column in new[] { "Version", "Status", "Created" }) table.AddColumn(column);
             foreach (Release release in releases.Objects)
-                table.AddRow(release.Id, Markup.Escape(release.Title ?? "-"), Markup.Escape(release.Version ?? "-"), release.Status.ToString(), release.CreatedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm"));
+                table.AddRow(ListNotes.Named(release.Title, release.Id), Markup.Escape(release.Version ?? "-"), Markup.Escape(OrganizationWords.Say(release.Status)), ListNotes.When(release.CreatedUtc));
             AnsiConsole.Write(table);
             return 0;
         }

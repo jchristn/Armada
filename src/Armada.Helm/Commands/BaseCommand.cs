@@ -757,6 +757,8 @@ namespace Armada.Helm.Commands
                 await KeepAsync(names, async () => (await GetAllAsync<Vessel>("/api/v1/vessels").ConfigureAwait(false)).Objects, (Vessel v) => v.Id, v => v.Name).ConfigureAwait(false);
             if (Has(wanted, Constants.FleetIdPrefix))
                 await KeepAsync(names, async () => (await GetAllAsync<Fleet>("/api/v1/fleets").ConfigureAwait(false)).Objects, (Fleet f) => f.Id, f => f.Name).ConfigureAwait(false);
+            if (Has(wanted, Constants.RegistryIdPrefix))
+                await KeepAsync(names, async () => await EnumerateAllAsync<PackageRegistry>("/api/v1/registries/enumerate").ConfigureAwait(false), (PackageRegistry r) => r.Id, r => r.Name).ConfigureAwait(false);
             if (Has(wanted, Constants.CaptainIdPrefix))
                 await KeepAsync(names, async () => (await GetAllAsync<Captain>("/api/v1/captains").ConfigureAwait(false)).Objects, (Captain c) => c.Id, c => c.Name).ConfigureAwait(false);
             return names;
