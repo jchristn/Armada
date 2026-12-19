@@ -14,7 +14,8 @@ export interface ConfirmDialogProps {
   title: string;
   message: string;
   confirmLabel: string;
-  cancelLabel: string;
+  /** Left out, the dialog only tells something and has one button. */
+  cancelLabel?: string;
   onConfirm: () => void;
   onCancel: () => void;
   /** Styles the confirm button as destructive. */
@@ -67,7 +68,7 @@ function DialogCard({
         />
       ) : null}
       <View style={styles.actions}>
-        <Button label={cancelLabel} onPress={onCancel} variant="ghost" testID={testID ? `${testID}-cancel` : undefined} />
+        {cancelLabel ? <Button label={cancelLabel} onPress={onCancel} variant="ghost" testID={testID ? `${testID}-cancel` : undefined} /> : null}
         <Button
           label={confirmLabel}
           onPress={onConfirm}

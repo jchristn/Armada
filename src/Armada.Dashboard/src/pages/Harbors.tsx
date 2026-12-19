@@ -225,7 +225,7 @@ export default function Harbors() {
           id={`harbor-${harbor.id}`}
           items={[
             { label: 'Details', title: 'Show this Harbor\'s platform, capabilities and activity charts.', onClick: () => setDetail({ open: true, harbor }) },
-            ...(canManage ? [{ label: 'Duplicate', title: 'Edit a new copy before saving.', onClick: () => openDuplicate(harbor) }] : []),
+            ...(canManage ? [{ label: 'Duplicate|verb', title: 'Edit a new copy before saving.', onClick: () => openDuplicate(harbor) }] : []),
               ...(canManage ? [{ label: 'Edit', title: 'Change this Harbor\'s name, capacity and whether it gets new missions.', onClick: () => openEdit(harbor) }] : []),
             ...(canManage ? [{ label: harbor.enabled ? 'Disable' : 'Enable', title: harbor.enabled ? 'Stop sending new missions to this Harbor. Running work and existing docks are kept.' : 'Let this Harbor receive new missions again.', onClick: () => handleToggle(harbor) }] : []),
             { label: 'View JSON', title: 'Show this Harbor\'s full record as JSON, as the API returns it.', onClick: () => setJsonData({ open: true, title: harbor.name, data: harbor }) },

@@ -6,7 +6,7 @@
 
 import * as crypto from 'crypto';
 import * as vscode from 'vscode';
-import { ApiError, downloadArtifact, enumerateArtifacts, explainAssignment, getArtifact, getCaptain, getCaptainLog, getCaptainSelection, getMergeEntry, getMission, getMissionLog, getPlanFit, getReport, getStandingOrder, getVoyage, getWake, listMissionSummaries } from 'armada-ai-client';
+import { ApiError, downloadArtifact, enumerateArtifacts, enumerateFindings, explainAssignment, getArtifact, getCaptain, getCaptainLog, getCaptainSelection, getMergeEntry, getMission, getMissionLog, getPlanFit, getReport, getStandingOrder, getVoyage, getWake, listMissionSummaries } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import type { Mission, MissionAssignmentExplanation, MissionSummary } from 'armada-ai-client/types/models';
 import { activeLocale, t } from '../../i18n';
@@ -23,7 +23,7 @@ import { ACTIVE_MISSION_STATUSES, OpsDomain, OpsStore } from './opsStore';
 import { loadInsightsPage } from '../insights/insightPages';
 import { loadLineagePage } from '../insights/lineagePage';
 import { artifactPage } from '../artifacts/artifactFiles';
-import { artifactSections, assignmentSections, answerSections, planSections } from './workSections';
+import { artifactSections, findingSections, assignmentSections, answerSections, planSections } from './workSections';
 
 /** The kinds of detail page that the dashboard has too, so a setting may open the dashboard's. */
 type EntityKind = 'mission' | 'voyage' | 'captain' | 'merge';
@@ -38,6 +38,9 @@ const LOG_TAIL_LINES = 60;
 
 /** Artifacts listed on a mission's page, newest first. */
 const MISSION_ARTIFACTS = 50;
+
+/** Findings a mission page names; the dashboard lists all of them. */
+const MISSION_FINDINGS = 20;
 
 /** The error as a value the page says, or undefined when there is nothing to read (no plan yet, an Admiral without the route). */
 function unlessAbsent(err: unknown): Error | undefined {
@@ -199,9 +202,10 @@ export class DetailPanelManager implements vscode.Disposable {
         await this.readLoginNames([decision?.selectedLoginId]);
         const selection = selectionSection(decision, (id) => this._LoginNames.get(id));
         // The plan, the assignment and the artifacts (2.0.0): each is left out when the Admiral does not answer it.
-        const [plan, artifacts, assignment] = await Promise.all([
+        const [plan, artifacts, findings, assignment] = await Promise.all([
           mission.duty === 'Plan' ? getPlanFit(page.id).catch(unlessAbsent) : undefined,
           enumerateArtifacts({ missionId: page.id, maxResults: MISSION_ARTIFACTS }).catch(unlessAbsent),
+          enumerateFindings({ missionId: page.id, maxResults: MISSION_FINDINGS }).catch(unlessAbsent),
           this.assignmentOf(page, mission),
         ]);
         const planLogins = (plan instanceof Error ? [] : plan?.slices ?? []).map((slice) => slice.captainTarget?.loginId);
@@ -210,6 +214,7 @@ export class DetailPanelManager implements vscode.Disposable {
           ...(usesRepository(mission) ? [] : answerSections(mission.agentOutput)),
           ...planSections(plan, (id) => this._Store.captainName(id) || undefined, (id) => this._LoginNames.get(id)),
           ...assignmentSections(assignment, selection, decision),
+          ...findingSections(findings),
           ...artifactSections(artifacts, !usesRepository(mission)),
         ]);
       }

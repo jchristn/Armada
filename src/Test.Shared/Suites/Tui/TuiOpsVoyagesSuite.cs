@@ -62,7 +62,7 @@ namespace Test.Shared.Suites.Tui
                     host.Press("space").Press("down").Press("space");
                     TuiCase.Contains(host.Screen(), "Cancel Selected (2)", "bulk button");
                     host.Press("X");
-                    TuiCase.Contains(host.Screen(), "Cancel 2 selected voyage(s)?", "bulk text");
+                    TuiCase.Contains(host.Screen(), "Cancel 2 selected voyage(s)? Missions that wait", "bulk text");
                     host.Press("y");
                     AssertTrue(host.PumpUntil(() => stub.CountFor("DELETE", "/api/v1/voyages/vyg_b") == 1), "bulk cancel");
                     AssertTrue(host.PumpUntil(() => host.Tui.Context.Notifications.ActiveToasts().Any(t => t.Severity == NotificationSeverityEnum.Success && t.Text.Contains("Cancelled 2 voyages."))), "bulk toast");
@@ -79,6 +79,22 @@ namespace Test.Shared.Suites.Tui
                 string text = VoyageRemainderText.Of(loc, new VoyageCancelResult { ContinuingMissions = 3, Continuing = new List<ContinuingMission> { new ContinuingMission { Id = "msn_1", Title = "Wire the gate" }, new ContinuingMission { Id = "msn_2" } }, NotCancelledMissions = 1, FirstNotCancelledReason = "It is landing." })!;
                 AssertStartsWith("3 missions go on", text);
                 foreach (string part in new[] { "\n- Wire the gate\n- msn_2\nAnd one more.", "One waiting mission could not be cancelled. Try again. It is landing." }) AssertContains(part, text);
+                string several = VoyageRemainderText.Of(loc, new VoyageCancelResult { ContinuingMissions = 1, Continuing = new List<ContinuingMission> { new ContinuingMission { Id = "msn_1", Title = "Wire the gate" } } }, null, new VoyageCancelResult { ContinuingMissions = 1, Continuing = new List<ContinuingMission> { new ContinuingMission { Id = "msn_3", Title = "Sweep the docs" } } })!;
+                AssertStartsWith("2 missions go on", several);
+                AssertContains("\n- Wire the gate\n- Sweep the docs", several);
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "bulk_cancel_names_what_goes_on", "A bulk cancel names the missions that go on", () =>
+            {
+                StubHttpHandler stub = Stub();
+                stub.Json("DELETE", "/api/v1/voyages/vyg_g", "{\"ContinuingMissions\":1,\"Continuing\":[{\"Id\":\"msn_1\",\"Title\":\"Wire the gate\",\"Status\":\"InProgress\"}]}");
+                stub.Json("DELETE", "/api/v1/voyages/vyg_b", "{\"ContinuingMissions\":1,\"Continuing\":[{\"Id\":\"msn_2\",\"Title\":\"Sweep the docs\",\"Status\":\"Review\"}]}");
+                using TuiTestHost host = TuiEntityFixtures.Open(stub, "/missions?tab=voyages");
+                AssertTrue(host.WaitForText("Billing cleanup"), "list");
+                host.Press("home").Press("space").Press("down").Press("space").Press("X").Press("y");
+                AssertTrue(host.WaitForText("Sweep the docs"), "named: " + host.Screen());
+                TuiCase.Contains(host.Screen(), "- Wire the gate", "first voyage");
+                TuiCase.Contains(host.Screen(), "2 missions go on", "count");
             }));
 
             cases.Add(TuiCase.Sync(Suite, "detail", "Voyage detail shows configuration, progress, assignments, missions; retries failed; deletes", () =>

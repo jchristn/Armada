@@ -175,7 +175,7 @@ export default function FleetActionsTable({ startRunOnMount, onRunFlowStarted }:
           items={[
             { label: 'Run', onClick: () => setRunFlow({ stage: 'pick', actionId: a.id, vesselIds: [] }), disabled: !isTenantAdmin },
             { label: 'Edit', onClick: () => openEdit(a), disabled: !isTenantAdmin },
-            { label: 'Duplicate', onClick: () => openDuplicate(a), disabled: !isTenantAdmin },
+            { label: 'Duplicate|verb', onClick: () => openDuplicate(a), disabled: !isTenantAdmin },
             { label: 'View JSON', onClick: () => setJson(a) },
             { label: 'Delete', danger: true, onClick: () => setConfirmDelete(a), disabled: !isTenantAdmin },
           ]}

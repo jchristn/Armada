@@ -59,7 +59,7 @@ export default function OrderList({ employee }: { employee?: Employee }) {
       key: 'actions', label: t('Actions'), fixed: true, interactive: true, className: 'text-right',
       render: (row) => (
         <ActionMenu id={`order-${row.id}`} items={[
-          { label: 'Open', onClick: () => navigate(standingOrderHref(row.id)) },
+          { label: 'Open|verb', onClick: () => navigate(standingOrderHref(row.id)) },
           { label: 'Edit', onClick: () => setEditing(row) },
           ...(row.state === 'Active' ? [{ label: 'Wake now', title: 'Wake the employee for this order without waiting for its schedule.', onClick: () => actions.wake(row) }, { label: 'Pause', title: 'Stop its wakes until you resume it.', onClick: () => actions.pause(row) }] : []),
           ...(row.state === 'Draft' ? [{ label: 'Start', title: 'Put it on its schedule.', onClick: () => void actions.resume(row) }] : []),

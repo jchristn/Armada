@@ -6,7 +6,7 @@ import { ArtifactFileSystem, artifactIdOf, artifactPage, artifactUri, registerAr
 import { renderDetailContent } from '../../src/surfaces/ops/detailHtml';
 import { missionPage } from '../../src/surfaces/ops/detailPages';
 import { OpsStore } from '../../src/surfaces/ops/opsStore';
-import { answerSections, artifactSections, assignmentSections, planSections } from '../../src/surfaces/ops/workSections';
+import { answerSections, artifactSections, assignmentSections, findingSections, planSections } from '../../src/surfaces/ops/workSections';
 import { MockFetch, page, useMock } from '../fakes/fetch';
 import { fake } from '../fakes/vscode';
 
@@ -63,6 +63,15 @@ describe('a plan and an assignment on the mission page', () => {
     const html = renderDetailContent({ title: 'x', actions: [], sections: answerSections('It is **42**. <script>\n[ARMADA:RESULT] COMPLETE') } as never);
     assert.ok(html.includes('<strong>42</strong>') && html.includes('Answer') && !html.includes('<script>') && !html.includes('ARMADA'));
     assert.deepStrictEqual(answerSections(null), []);
+  });
+
+  it('names what reviewers found, with what became of it, and opens it', () => {
+    const finding = { id: 'fnd_1', state: 'Closed', severity: 'Blocking', scenario: 'The call can hang.', file: 'http.cs', line: 12, authorEmployeeName: 'Judge', disposition: 'Fixed', disputeUpheld: null };
+    const html = renderDetailContent({ title: 'x', actions: [], sections: findingSections({ objects: [finding], totalRecords: 1 } as never) } as never);
+    for (const part of ['Findings (1)', 'The call can hang.', 'Judge', 'http.cs', 'Fixed', 'armada.findings.open" data-args="[&quot;fnd_1&quot;]"']) assert.ok(html.includes(part), part);
+    assert.deepStrictEqual(findingSections({ objects: [], totalRecords: 0 } as never), []);
+    assert.deepStrictEqual(findingSections(undefined), []);
+    assert.match(renderDetailContent({ title: 'x', actions: [], sections: findingSections(new Error('no answer')) } as never), /could not be read\. no answer/);
   });
 
   it('leaves the repository out of work that has none, and lists its artifacts', () => {

@@ -56,7 +56,7 @@ export function confirmOpenExternalUrl(value: unknown, t: LocaleState['t']): boo
     t('This link leaves Armada and opens in your browser:\n{{url}}', { url }),
     [
       { text: t('Cancel'), style: 'cancel' },
-      { text: t('Open'), onPress: () => { void openExternalUrl(url); } },
+      { text: t('Open|verb'), onPress: () => { void openExternalUrl(url); } },
     ],
   );
   return true;

@@ -322,7 +322,7 @@ namespace Armada.Tui.Screens.Operations
                 if (History != null && History.Objects.Count > 0)
                 {
                     hints.Add(new KeyHint("Up/Down", "Select"));
-                    hints.Add(new KeyHint("o", "Open"));
+                    hints.Add(new KeyHint("o", "Open|verb"));
                 }
             }
 
@@ -576,7 +576,7 @@ namespace Armada.Tui.Screens.Operations
             if (View == MissionSelectionViewEnum.History)
             {
                 parts.Add("f " + _Screen.Tr("usageSelection.historyFilter"));
-                if (History != null && History.Objects.Count > 0) parts.Add("Enter " + _Screen.Tr("Open"));
+                if (History != null && History.Objects.Count > 0) parts.Add("Enter " + _Screen.Tr("Open|verb"));
             }
 
             parts.Add("j JSON");

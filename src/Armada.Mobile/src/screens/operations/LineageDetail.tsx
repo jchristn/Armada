@@ -89,7 +89,7 @@ export function LineageDetail({ id, embedded }: OperationsDetailProps) {
       ) : null}
       <FieldCard>
         <Field label={t('Executive')} value={lineage.rootEmployeeId ? names[lineage.rootEmployeeId] ?? lineage.rootEmployeeId : t('None, a person sent it directly')} onPress={lineage.rootEmployeeId ? () => go(`/employees/${encodeURIComponent(lineage.rootEmployeeId!)}`) : undefined} />
-        <Field label={t('Work so far')} value={t('{{missions}} missions, {{turns}} answers, {{lineages}} lineages', { missions: rootTotals.missions, turns: rootTotals.turns, lineages: rootTotals.lineages })} />
+        <Field label={t('Work so far')} value={[t('{count, plural, one {# mission} other {# missions}}', { count: rootTotals.missions }), t('{count, plural, one {# answer} other {# answers}}', { count: rootTotals.turns }), t('{count, plural, one {# lineage} other {# lineages}}', { count: rootTotals.lineages })].join(', ')} />
         {lineage.causedByLineageId ? <Field label={t('Caused by')} value={lineage.causedByLineageId} onPress={() => go(lineageHref(lineage.causedByLineageId!))} /> : null}
         <Field label={t('Last activity')} value={formatDateTime(lineage.lastActivityUtc)} />
       </FieldCard>

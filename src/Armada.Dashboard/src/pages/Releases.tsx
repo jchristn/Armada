@@ -268,8 +268,8 @@ export default function Releases() {
         <ActionMenu
           id={`release-${release.id}`}
           items={[
-            { label: 'Open', title: 'Open the release detail page with its notes, linked work, artifacts, and deployments.', onClick: () => navigate(`/releases/${release.id}`) },
-            ...(canManage ? [{ label: 'Duplicate', title: 'Edit a new copy before saving.', onClick: () => openDuplicate(release) }] : []),
+            { label: 'Open|verb', title: 'Open the release detail page with its notes, linked work, artifacts, and deployments.', onClick: () => navigate(`/releases/${release.id}`) },
+            ...(canManage ? [{ label: 'Duplicate|verb', title: 'Edit a new copy before saving.', onClick: () => openDuplicate(release) }] : []),
               ...(canManage ? [{ label: 'Edit', title: 'Change the release\'s version, status, notes, and linked work.', onClick: () => openEdit(release) }] : []),
             { label: 'View JSON', title: 'Show the raw release record as returned by the API.', onClick: () => setJsonData({ open: true, title: release.title, data: release }) },
             ...(canManage ? [{ label: 'Delete', title: 'Delete this release record. Linked work, checks, and artifacts on disk are kept. Cannot be undone.', danger: true as const, onClick: () => handleDelete(release) }] : []),

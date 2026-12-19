@@ -201,7 +201,7 @@ export function EmployeeDetailView({ id, embedded, initialTab, onTabChange, onRe
       <ActionBar>
         {editable ? <Button label={t('Edit')} icon="create-outline" style={resourceStyles.action} onPress={() => setEditing(true)} testID="employee-edit" /> : null}
         {retired && canEdit(viewer, p) ? <Button label={t('Bring back')} icon="arrow-undo-outline" style={resourceStyles.action} onPress={() => restore(p)} accessibilityHint={t('Let this employee take work again, under the manager it had. You confirm first.')} testID="employee-restore" /> : null}
-        <Button label={t('Duplicate')} variant="secondary" style={resourceStyles.action} onPress={() => void duplicate()} />
+        <Button label={t('Duplicate|verb')} variant="secondary" style={resourceStyles.action} onPress={() => void duplicate()} />
         <Button label={t('View JSON')} variant="ghost" style={resourceStyles.action} onPress={() => setJsonOpen(true)} />
         {editable && !p.isBuiltIn ? <Button label={t('Retire')} variant="danger" style={resourceStyles.action} onPress={() => retire(p)} testID="employee-retire" /> : null}
       </ActionBar>

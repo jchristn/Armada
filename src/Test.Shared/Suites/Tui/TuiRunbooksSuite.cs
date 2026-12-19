@@ -163,7 +163,7 @@ namespace Test.Shared.Suites.Tui
                     TuiCase.Contains(frame, "Release checklist", "title");
                     TuiCase.Contains(frame, "Execution Progress", "panel tab");
                     TuiCase.Contains(frame, "[ ] Freeze merges", "step checklist");
-                    foreach (string a in new[] { "Start Execution", "Save Execution", "Mark Completed", "Cancel Execution", "Duplicate", "Delete" })
+                    foreach (string a in new[] { "Start Execution", "Save Execution", "Mark Completed", "Cancel Execution", "Duplicate|verb", "Delete" })
                         AssertTrue(screen.VisibleActions().Contains(a), "action " + a);
                     screen.StepChecklist.ToggleCurrent();
                     TuiCase.Contains(host.Screen(), "[x] Freeze merges", "toggled");

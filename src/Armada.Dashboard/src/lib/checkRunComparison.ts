@@ -1,4 +1,5 @@
 import type { CheckRun, CheckRunCoverageMetric } from 'armada-ai-client/types/models';
+import { fixed } from './numbers';
 
 export type CheckRunComparisonScope = 'same-branch' | 'same-profile' | 'same-environment' | 'same-check-type';
 
@@ -134,7 +135,7 @@ export function formatSignedCountDelta(value: number | null, label: string): str
 
 export function formatSignedPercentageDelta(value: number | null, label?: string): string | null {
   if (value == null || Math.abs(value) < 0.01) return null;
-  const formatted = `${value > 0 ? '+' : ''}${value.toFixed(Math.abs(value) % 1 < 0.01 ? 0 : 2)}%`;
+  const formatted = `${value > 0 ? '+' : ''}${fixed(value, Math.abs(value) % 1 < 0.01 ? 0 : 2)}%`;
   return label ? `${label} ${formatted}` : formatted;
 }
 
@@ -144,8 +145,8 @@ export function formatSignedDurationDelta(durationMs: number | null): string | n
   const text = absolute < 1000
     ? `${Math.round(absolute)} ms`
     : absolute >= 60_000
-      ? `${(absolute / 60_000).toFixed(absolute % 60_000 === 0 ? 0 : 2)} min`
-      : `${(absolute / 1000).toFixed(absolute % 1000 === 0 ? 0 : 2)} s`;
+      ? `${fixed(absolute / 60_000, absolute % 60_000 === 0 ? 0 : 2)} min`
+      : `${fixed(absolute / 1000, absolute % 1000 === 0 ? 0 : 2)} s`;
   return `${durationMs > 0 ? '+' : '-'}${text}`;
 }
 

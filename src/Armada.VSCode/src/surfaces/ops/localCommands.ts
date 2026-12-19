@@ -55,8 +55,8 @@ export function watchNeedsYou(store: OpsStore, enabled: () => boolean): vscode.D
       return;
     }
     for (const item of fresh) {
-      void vscode.window.showWarningMessage(`Armada: ${inboxTitle(item)}`, t('Open')).then((choice) => {
-        if (choice === t('Open')) void vscode.commands.executeCommand('armada.inbox.open', item);
+      void vscode.window.showWarningMessage(`Armada: ${inboxTitle(item)}`, t('Open|verb')).then((choice) => {
+        if (choice === t('Open|verb')) void vscode.commands.executeCommand('armada.inbox.open', item);
       });
     }
   });

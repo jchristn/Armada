@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { RequestHistorySummaryBucket, RequestHistorySummaryResult } from 'armada-ai-client/types/models';
 import { normalizeSummaryBuckets, type ActivityRangeId } from '../../lib/requestHistory';
+import { fixed } from '../../lib/numbers';
 
 /*
  * The API request chart: requests per time bucket over a range, split into successes and failures, with a tooltip per
@@ -149,7 +150,7 @@ export default function RequestHistoryChart({
             <span>{t('{{count}} total', { count: tooltip.bucket.totalCount })}</span>
             <span>{t('{{count}} success', { count: tooltip.bucket.successCount })}</span>
             <span>{t('{{count}} failed', { count: tooltip.bucket.failureCount })}</span>
-            <span>{t('{{ms}} ms avg', { ms: tooltip.bucket.averageDurationMs.toFixed(2) })}</span>
+            <span>{t('{{ms}} ms avg', { ms: fixed(tooltip.bucket.averageDurationMs, 2) })}</span>
           </div>,
           document.body,
         )}

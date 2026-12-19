@@ -31,7 +31,7 @@ import { useNameLookups } from '../../data/useNameLookups';
 import { useQuery } from '../../data/useQuery';
 import { opensHere } from '../../contract/legacy/server';
 import { useLocale } from '../../i18n/LocaleContext';
-import { voyageRemainder } from './voyageRemainder';
+import { tellRemainder } from './voyageRemainder';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { useTheme } from '../../theme/ThemeContext';
 import { spacing } from '../../theme/typography';
@@ -153,8 +153,9 @@ export function VoyageDetail({ id, embedded }: OperationsDetailProps) {
     danger: true,
     onConfirm: async () => {
       try {
-        const left = voyageRemainder(t, await cancelVoyage(voyage.id));
-        pushToast('warning', [t('Voyage "{{title}}" cancelled.', { title: voyage.title || voyage.id }), left].filter(Boolean).join('\n'));
+        const result = await cancelVoyage(voyage.id);
+        pushToast('warning', t('Voyage "{{title}}" cancelled.', { title: voyage.title || voyage.id }));
+        tellRemainder(t, confirm, result);
         void query.reload();
       } catch (e) {
         setError(t('Cancel failed: {{message}}', { message: message(e) }));

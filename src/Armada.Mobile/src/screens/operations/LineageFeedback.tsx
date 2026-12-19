@@ -104,6 +104,40 @@ function FindingSheet({ finding, dispute, decidedBy, onClose }: { finding: Findi
   );
 }
 
+function FindingsCard({ found, total, onOpen, testID }: { found: Finding[]; total: number | null; onOpen: (finding: Finding) => void; testID: string }) {
+  const { t, formatRelativeTime } = useLocale();
+  const unsettled = found.filter(isUnsettledFinding).length;
+  return (
+    <FieldCard title={t('Findings')} testID={`${testID}-findings`}>
+      <View style={styles.head}>
+        <Icon name="search-circle" color="success" size={20} />
+        <AppText variant="label">
+          {total === null ? t('Loading...') : total === 0 ? t('The reviewers raised nothing here.') : unsettled === 0 && total <= PAGE ? t('{{count}} in all. Every one is settled.', { count: total }) : t('{{count}} in all, {{open}} not settled yet.', { count: total, open: unsettled })}
+        </AppText>
+      </View>
+      {found.map((finding) => (
+        <ResourceRow key={finding.id} title={findingTitle(finding)} subtitle={[finding.authorEmployeeName, findingPlace(finding)].filter(Boolean).join(', ')} badge={{ label: findingOutcome(t, finding), tone: findingTone(finding) }} meta={formatRelativeTime(finding.createdUtc)} onPress={() => onOpen(finding)} testID={`${testID}-finding-${finding.id}`} />
+      ))}
+      {total !== null && total > found.length ? <AppText variant="caption" muted style={styles.note}>{t('and {{count}} more', { count: total - found.length })}</AppText> : null}
+    </FieldCard>
+  );
+}
+
+/** What reviewers found in one mission and what became of it. Without any it takes no room. */
+export function MissionFindings({ missionId }: { missionId: string }) {
+  const { t } = useLocale();
+  const [open, setOpen] = useState<Finding | null>(null);
+  const findings = useLoad(() => enumerateFindings({ missionId, maxResults: PAGE }), [missionId], { live: FEEDBACK_EVENT_PREFIXES, fallbackError: t('The findings could not be read.') });
+  const found = findings.data?.objects ?? [];
+  if (found.length === 0) return null;
+  return (
+    <>
+      <FindingsCard found={found} total={findings.data?.totalRecords ?? found.length} onOpen={setOpen} testID="mission" />
+      {open ? <FindingSheet finding={open} dispute={null} decidedBy={null} onClose={() => setOpen(null)} /> : null}
+    </>
+  );
+}
+
 /**
  * What reviewers found in this work and what became of it, then what was argued and who decided, then what employees
  * asked. Each kind has its own heading with its icon. A part with nothing in it is left out, except the findings.
@@ -124,7 +158,6 @@ export function LineageFeedback({ lineageId }: { lineageId: string }) {
   const inbox = (id: string) => router.push(`/inbox?item=${encodeURIComponent(id)}` as Href);
   const error = findings.error || disputes.error || escalations.error;
 
-  const unsettled = found.filter(isUnsettledFinding).length;
   const total = findings.data?.totalRecords ?? found.length;
   const disputeOf = (finding: Finding) => argued.find((one) => one.id === finding.id) ?? null;
 
@@ -138,18 +171,7 @@ export function LineageFeedback({ lineageId }: { lineageId: string }) {
   return (
     <View testID="lineage-feedback">
       {error ? <AppText color="danger" accessibilityRole="alert" style={styles.note}>{error}</AppText> : null}
-      <FieldCard title={t('Findings')} testID="lineage-findings">
-        <View style={styles.head}>
-          <Icon name="search-circle" color="success" size={20} />
-          <AppText variant="label">
-            {!findings.data ? t('Loading...') : total === 0 ? t('The reviewers raised nothing here.') : unsettled === 0 && total <= PAGE ? t('{{count}} in all. Every one is settled.', { count: total }) : t('{{count}} in all, {{open}} not settled yet.', { count: total, open: unsettled })}
-          </AppText>
-        </View>
-        {found.map((finding) => (
-          <ResourceRow key={finding.id} title={findingTitle(finding)} subtitle={[finding.authorEmployeeName, findingPlace(finding)].filter(Boolean).join(', ')} badge={{ label: findingOutcome(t, finding), tone: findingTone(finding) }} meta={formatRelativeTime(finding.createdUtc)} onPress={() => setOpen(finding)} testID={`lineage-finding-${finding.id}`} />
-        ))}
-        {total > found.length ? <AppText variant="caption" muted style={styles.note}>{t('and {{count}} more', { count: total - found.length })}</AppText> : null}
-      </FieldCard>
+      <FindingsCard found={found} total={findings.data ? total : null} onOpen={setOpen} testID="lineage" />
       {argued.length > 0 ? (
         <FieldCard title={t('Disputes')} testID="lineage-disputes">
           <PartHead icon="dispute" text={t('{{done}} of {{count}} decided', { done: argued.filter((one) => one.decision).length, count: argued.length })} />

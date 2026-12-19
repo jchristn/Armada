@@ -114,7 +114,7 @@ namespace Armada.Tui.Screens.Organization
                     {
                         ScreenOps.Toast(_Context, NotificationSeverityEnum.Success, "{{name}} is open to: {{who}}.", LocalizationArgs.Of("name", employee.Name, "who", _Context.Loc.T(ExposureText.Name(chosen))));
                         changed?.Invoke();
-                    }, "Who can reach it could not be changed."), raises ? "Open" : "Close");
+                    }, "Who can reach it could not be changed."), raises ? "Open|verb" : "Close");
             });
             return modal;
         }

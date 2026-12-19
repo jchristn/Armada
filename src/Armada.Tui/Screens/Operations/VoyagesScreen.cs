@@ -169,30 +169,33 @@ namespace Armada.Tui.Screens.Operations
         {
             List<string> ids = Grid.Marked.ToList();
             if (ids.Count == 0) return;
-            Confirm("Cancel Selected Voyages", Tr("Cancel {{count}} selected voyage(s)?", LocalizationArgs.Of("count", ids.Count)), () =>
+            Confirm("Cancel Selected Voyages", Tr("Cancel {{count}} selected voyage(s)?", LocalizationArgs.Of("count", ids.Count)) + " " + Tr("Missions that wait are cancelled. Missions that already run go on."), () =>
             {
                 Grid.ClearMarks();
                 Call(async (c, t) =>
                 {
-                    int failed = 0;
+                    List<VoyageCancelResult?> results = new List<VoyageCancelResult?>();
                     foreach (string id in ids)
                     {
-                        try { await c.Voyages.CancelAsync(id, t).ConfigureAwait(false); }
-                        catch (Armada.Client.ArmadaApiException) { failed++; }
+                        try { results.Add(await c.Voyages.CancelAsync(id, t).ConfigureAwait(false)); }
+                        catch (Armada.Client.ArmadaApiException) { }
                     }
 
-                    return failed;
-                }, failed =>
+                    return results;
+                }, results =>
                 {
-                    int success = ids.Count - failed;
+                    int success = results?.Count ?? 0;
+                    int failed = ids.Count - success;
+                    string? left = VoyageRemainderText.Of(Context.Loc, (results ?? new List<VoyageCancelResult?>()).ToArray());
                     if (success > 0)
                     {
-                        Toast(failed > 0 ? NotificationSeverityEnum.Warning : NotificationSeverityEnum.Success, failed > 0
+                        Toast(failed > 0 || left != null ? NotificationSeverityEnum.Warning : NotificationSeverityEnum.Success, failed > 0
                             ? Tr("Cancelled {{success}} voyages. {{failed}} failed.", LocalizationArgs.Of("success", success, "failed", failed))
                             : Tr("Cancelled {{success}} voyages.", LocalizationArgs.Of("success", success)));
                     }
 
                     if (failed > 0) ShowMessage(Tr("Cancelled {{success}} voyages, {{failed}} failed.", LocalizationArgs.Of("success", success, "failed", failed)));
+                    if (left != null) ScreenOps.ShowText(Context, "Cancelled, but not everything stopped", left);
                     Refresh();
                 }, "Cancel failed.");
             }, "Cancel Voyages");

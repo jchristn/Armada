@@ -120,7 +120,7 @@ export function FleetActionsTab() {
           const swipe: SwipeAction[] = [];
           if (isTenantAdmin) {
             swipe.push({ key: 'run', label: t('Run'), icon: 'play-outline', onPress: () => setRunFlow({ stage: 'pick', actionId: item.id, vesselIds: [] }) });
-            swipe.push({ key: 'duplicate', label: t('Duplicate'), icon: 'copy-outline', onPress: () => setForm({ open: true, mode: 'create', source: item }) });
+            swipe.push({ key: 'duplicate', label: t('Duplicate|verb'), icon: 'copy-outline', onPress: () => setForm({ open: true, mode: 'create', source: item }) });
           }
           swipe.push({ key: 'json', label: t('View JSON'), icon: 'code-slash-outline', onPress: () => setJson(item) });
           if (isTenantAdmin) swipe.push({ key: 'delete', label: t('Delete'), icon: 'trash-outline', tone: 'danger', onPress: () => setConfirmDelete(item) });

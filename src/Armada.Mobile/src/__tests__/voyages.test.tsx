@@ -116,6 +116,22 @@ describe('VoyagesList', () => {
     expect(api.cancelVoyage).toHaveBeenCalledTimes(3);
   });
 
+  it('names the missions that go on after a bulk cancel, in a dialog with one button', async () => {
+    const answer = (id: string, title: string) => ({ voyage: voyage(id, 'G', { status: 'Cancelled' }), cancelledMissions: 0, notCancelledMissions: 0, firstNotCancelledReason: null, continuingMissions: 1, continuing: [{ id: `msn_${id}`, title, status: 'InProgress' }] });
+    api.cancelVoyage.mockImplementation(async (id) => answer(id, id === 'vyg_1' ? 'Wire the gate' : 'Sweep the docs') as never);
+    await renderScreen(<VoyagesList onSelect={jest.fn()} />);
+    await screen.findByText('Gateway hardening');
+    await fireEvent(screen.getByTestId('voyage-row-vyg_1'), 'longPress');
+    await fireEvent.press(screen.getByTestId('voyage-row-vyg_2'));
+    await fireEvent.press(screen.getByTestId('voyages-bulk-cancel'));
+    expect(screen.getByText(/Missions that already run go on\./)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('voyages-confirm-confirm'));
+    expect(await screen.findByText(/^2 missions go on[\s\S]*- Wire the gate\s- Sweep the docs$/)).toBeTruthy();
+    expect(screen.queryByTestId('voyages-confirm-cancel')).toBeNull();
+    await fireEvent.press(screen.getByTestId('voyages-confirm-confirm'));
+    expect(screen.queryByText('Cancelled, but not everything stopped')).toBeNull();
+  });
+
   it('deletes multiple voyages after confirmation and retains failed selections', async () => {
     api.purgeVoyage.mockImplementation(async (id) => { if (id === 'vyg_1') throw new Error('Active voyage'); });
     await renderScreen(<VoyagesList onSelect={jest.fn()} />);

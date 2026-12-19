@@ -312,7 +312,7 @@ export default function PipelineDetail() {
             <ActionMenu id={`pipeline-${pipeline.name}`} items={[
               { label: 'View JSON', title: 'Show this pipeline\'s full record as JSON, as the API returns it.', onClick: () => setJsonData({ open: true, title: t('Pipeline: {{name}}', { name: pipeline.name }), data: pipeline }) },
               { label: 'Edit', title: 'Change this pipeline\'s description and stages.', onClick: openEdit },
-              { label: 'Duplicate', title: 'Create a copy of this pipeline under a new name, with the same stages, then open it.', onClick: () => void handleDuplicate() },
+              { label: 'Duplicate|verb', title: 'Create a copy of this pipeline under a new name, with the same stages, then open it.', onClick: () => void handleDuplicate() },
               { label: 'Delete', danger: true, title: pipeline.isBuiltIn ? 'Built-in pipelines ship with Armada and cannot be deleted.' : 'Permanently delete this pipeline. Vessels, fleets and dispatches that name it can no longer use it. You confirm first.', onClick: handleDelete, disabled: pipeline.isBuiltIn },
             ]} />
           </>
@@ -368,7 +368,7 @@ export default function PipelineDetail() {
                   </button>
                   <span style={{ width: '0.75rem', flexShrink: 0 }} />
                   <button type="button" className="btn btn-sm" onClick={() => moveStage(i, -1)} disabled={i === 0} title={t('Move this stage one place earlier in the run order.')} style={{ padding: '0.15rem 0.4rem', fontSize: '0.75rem' }}>{'\u25B2'}</button>
-                  <button type="button" className="btn btn-sm" onClick={() => duplicateStage(i)} title={t('Copy this stage immediately after it. Save the pipeline to apply the change.')}>{t('Duplicate')}</button>
+                  <button type="button" className="btn btn-sm" onClick={() => duplicateStage(i)} title={t('Copy this stage immediately after it. Save the pipeline to apply the change.')}>{t('Duplicate|verb')}</button>
                   <button type="button" className="btn btn-sm" onClick={() => moveStage(i, 1)} disabled={i === form.stages.length - 1} title={t('Move this stage one place later in the run order.')} style={{ padding: '0.15rem 0.4rem', fontSize: '0.75rem' }}>{'\u25BC'}</button>
                   <span style={{ width: '0.5rem', flexShrink: 0 }} />
                   <button type="button" className="btn btn-sm btn-danger" onClick={() => removeStage(i)} title={t('Remove this stage from the pipeline. Nothing changes until you save.')} style={{ flexShrink: 0 }}>X</button>
@@ -495,7 +495,7 @@ export default function PipelineDetail() {
             columns={[
               { key: 'actions', label: t('Actions'), fixed: true, interactive: true, render: stage => canManage ? <ActionMenu id={`pipeline-stage-${stage.id}`} items={[
                 { label: 'Edit target', title: 'Choose who runs this stage: a captain, a login, or a runtime, and whether it waits for a match.', onClick: () => setStageTargetEdit({ source: 'table', stageId: stage.id }) },
-                { label: 'Duplicate', title: 'Copy this stage into the pipeline editor. Review and save to apply it.', onClick: () => { openEdit(); duplicateStage(pipeline.stages.findIndex(item => item.id === stage.id)); } },
+                { label: 'Duplicate|verb', title: 'Copy this stage into the pipeline editor. Review and save to apply it.', onClick: () => { openEdit(); duplicateStage(pipeline.stages.findIndex(item => item.id === stage.id)); } },
               ]} /> : null },
               { key: 'order', label: t('Order'), required: true, headerTitle: t('Run order. Stage 1 runs first; each later stage waits for the one before it.'), cellClassName: 'cell-nowrap', render: (stage) => stage.order },
               { key: 'employee', label: t('Employee Name'), required: true, headerTitle: t('The employee (role) this stage\'s mission is given, which decides its instructions and which captains can take it.'), cellClassName: 'cell-ident', render: (stage) => <EmployeeRef name={stage.employeeName} id={stage.employeeId} duty={stage.duty} /> },
@@ -508,7 +508,7 @@ export default function PipelineDetail() {
                 render: (stage) => stage.isOptional ? <span className="tag info" title={t('Marked optional. This is reserved and has no effect today: the stage still runs.')}>{t('Yes')}</span> : <span className="tag" title={t('Not marked optional.')}>{t('No')}</span>,
               },
               {
-                key: 'review', label: t('Review'), headerTitle: t('Required means the pipeline pauses after this stage until a person approves its work in Review.'), cellClassName: 'cell-nowrap',
+                key: 'review', label: t('Review|noun'), headerTitle: t('Required means the pipeline pauses after this stage until a person approves its work in Review.'), cellClassName: 'cell-nowrap',
                 render: (stage) => stage.requiresReview ? <span className="tag warning" title={t('Review gate: the pipeline pauses after this stage until a person approves its work.')}>{t('Required')}</span> : <span className="text-dim">{t('None')}</span>,
               },
               {

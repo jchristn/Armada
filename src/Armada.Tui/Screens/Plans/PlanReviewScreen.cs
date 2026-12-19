@@ -30,7 +30,7 @@ namespace Armada.Tui.Screens.Plans
         /// <inheritdoc />
         public override string EntityLabel
         {
-            get { return "Plan"; }
+            get { return "Plan|work"; }
         }
 
         /// <summary>

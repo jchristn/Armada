@@ -112,7 +112,7 @@ export function PlaybooksTab() {
             onPress={() => selection.open(p.id)}
             actions={[
               ...(editable ? [{ key: 'edit', label: t('Edit'), icon: 'create-outline' as const, onPress: () => setEditing(p) }] : []),
-              { key: 'duplicate', label: t('Duplicate'), icon: 'copy-outline' as const, onPress: () => void duplicate(p) },
+              { key: 'duplicate', label: t('Duplicate|verb'), icon: 'copy-outline' as const, onPress: () => void duplicate(p) },
               ...(editable ? [{ key: 'delete', label: t('Delete'), icon: 'trash-outline' as const, tone: 'danger' as const, onPress: () => remove(p) }] : []),
             ]}
           />

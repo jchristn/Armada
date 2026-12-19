@@ -98,10 +98,10 @@ export function MergeEntryDetail({ id, embedded }: OperationsDetailProps) {
         <EntityStatusBadge status={entry.status} testID="merge-entry-status" />
       </View>
       <DetailActions>
-        <Button label={t('Process')} icon="play-outline" onPress={() => ask({
+        <Button label={t('Process|verb')} icon="play-outline" onPress={() => ask({
           title: t('Process Entry'),
           message: t('Process merge entry for branch "{{branchName}}"?', { branchName: entry.branchName }),
-          confirmLabel: t('Process'),
+          confirmLabel: t('Process|verb'),
           onConfirm: () => act(() => processMergeEntry(entry.id), t('Merge entry {{id}} processing started.', { id: entry.id }), 'success', t('Process failed.')),
         })} testID="merge-entry-process" />
         <Button label={t('Cancel')} variant="secondary" icon="stop-circle-outline" onPress={() => ask({

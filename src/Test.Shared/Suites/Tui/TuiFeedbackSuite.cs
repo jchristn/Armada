@@ -35,7 +35,8 @@ namespace Test.Shared.Suites.Tui
                 TuiCase.Sync(Suite, "limit_is_changed_and_taken_back", "A limit is changed, and taken back where it was set", Limits),
                 TuiCase.Sync(Suite, "budget_is_set_changed_and_cleared", "A budget is set, changed and cleared", Budgets),
                 TuiCase.Sync(Suite, "needs_you_answers", "Needs You answers a question, a dispute and a frozen lineage where they stand", NeedsYou),
-                TuiCase.Sync(Suite, "lineage_tells_its_feedback", "A lineage shows its counters, why it is frozen, its findings and who decided", Lineage)
+                TuiCase.Sync(Suite, "lineage_tells_its_feedback", "A lineage shows its counters, why it is frozen, its findings and who decided", Lineage),
+                TuiCase.Sync(Suite, "mission_names_its_findings", "A mission page names what reviewers found in it and opens it", MissionFindings)
             });
         }
 
@@ -52,6 +53,19 @@ namespace Test.Shared.Suites.Tui
                 host.Tui.Context.Navigate(pair[0]);
                 AssertTrue(host.WaitForText(pair[1]), pair[0] + "\n" + host.Screen());
             }
+        }
+
+        private static void MissionFindings()
+        {
+            StubHttpHandler stub = TuiFeedbackFixtures.Server();
+            stub.Json("GET", "/api/v1/missions/msn_1", "{\"Id\":\"msn_1\",\"Title\":\"Wire the gate\",\"Status\":\"Complete\",\"VesselId\":\"vsl_demo\",\"LineageId\":\"lin_1\",\"CreatedUtc\":\"2026-12-01T09:00:00Z\",\"LastUpdateUtc\":\"2026-12-01T09:00:00Z\"}");
+            using TuiTestHost host = TuiCase.SignedIn(160, 60, "/missions/msn_1", stub);
+            AssertTrue(host.WaitForText("What reviewers found"), host.Screen());
+            AssertEqual("msn_1", stub.LastBody<FindingEnumerateRequest>("POST", "/api/v1/findings/enumerate").MissionId, "this mission's findings");
+            TuiCase.Contains(host.Screen(), "Press F to open them.", "how to open them");
+            host.Press("F");
+            AssertTrue(host.PumpUntil(() => host.Tui.Context.Router.Current!.Path.Contains("/missions")), "the findings of its lineage");
+            AssertTrue(host.PumpUntil(() => stub.LastBody<FindingEnumerateRequest>("POST", "/api/v1/findings/enumerate").LineageId == "lin_1"), "asked by lineage");
         }
 
         private static void Lists()

@@ -183,7 +183,7 @@ export default function PlaybookDetail() {
             )}
             {!createMode && canManage && (
               <button className="btn btn-sm" disabled={saving} onClick={() => void handleDuplicate()} title={t('Create a copy of this playbook under a new file name, then open it. Unsaved edits here are not copied.')}>
-                {t('Duplicate')}
+                {t('Duplicate|verb')}
               </button>
             )}
             {!createMode && canManage && (

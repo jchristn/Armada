@@ -128,7 +128,7 @@ export default function BatteryPacks() {
     { key: 'size', label: t('Size'), required: true, cellClassName: 'text-dim cell-nowrap', render: (file) => `${file.size} B` },
     {
       key: 'actions', label: t('Actions'), fixed: true, interactive: true, className: 'text-right',
-      render: (file) => <button type="button" className="btn btn-sm" disabled={busy} onClick={() => openFile(file)}>{t('Open')}</button>,
+      render: (file) => <button type="button" className="btn btn-sm" disabled={busy} onClick={() => openFile(file)}>{t('Open|verb')}</button>,
     },
   ];
 

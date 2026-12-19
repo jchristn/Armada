@@ -171,7 +171,7 @@ namespace Armada.Tui.Screens.Operations
             OpsScreenAction compare = Action("compare", "Compare with another attempt", ChooseComparison, "D", () => Brief.Entry != null);
             compare.Panel = "diff";
             PanelAction("timeline", "timeline-open", "Open timeline entity", () => OpenEntity(Timeline.Current?.EntityId), null, () => EntityRouteOf(Timeline.Current?.EntityId) != null);
-            PanelHint("timeline", "Enter", "Open");
+            PanelHint("timeline", "Enter", "Open|verb");
             PanelHint("timeline", "< >", "Page");
             PanelHint("nearby", "Enter", "Open mission");
             PanelHint("nearby", "< >", "Page");

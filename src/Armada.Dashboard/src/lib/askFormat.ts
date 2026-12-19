@@ -1,5 +1,6 @@
 import type { ConversationToolCall } from 'armada-ai-client/types/models';
 import type { ToolEvent } from './toolEvents';
+import { fixed } from './numbers';
 
 // Display helpers for Ask Armada transcripts and approval cards, shared by the dashboard and the mobile app so
 // both show the same arguments, previews, and durations.
@@ -28,14 +29,14 @@ export function toolResultPreview(raw: string): string {
 export function formatToolMs(ms: number | null | undefined): string {
   if (ms == null) return '';
   if (ms < 1000) return `${Math.round(ms)}ms`;
-  return `${(ms / 1000).toFixed(ms < 10000 ? 2 : 1)}s`;
+  return `${fixed(ms / 1000, ms < 10000 ? 2 : 1)}s`;
 }
 
 /** Duration of a captain turn shown on its reply (ms below a second, then seconds with one or no decimals). */
 export function formatTurnDuration(ms: number | null | undefined): string {
   if (ms == null) return '';
   if (ms < 1000) return `${Math.round(ms)}ms`;
-  return `${(ms / 1000).toFixed(ms < 10000 ? 1 : 0)}s`;
+  return `${fixed(ms / 1000, ms < 10000 ? 1 : 0)}s`;
 }
 
 /** Persisted tool calls in the shape the tool chips render. */

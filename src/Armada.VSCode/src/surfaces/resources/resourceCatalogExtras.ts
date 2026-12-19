@@ -202,7 +202,7 @@ function extendCatalogFirst(specs: ResourceSpec[]): void {
     ],
     actions: [
       { label: 'Evaluate (Quick)', confirm: (r) => tf('Run a quick evaluation of "{{name}}"?', { name: str(r, 'name') }), run: (r) => api.evaluateModelEndpoint(id(r), 'Quick') },
-      { label: 'Duplicate', run: (r) => api.duplicateModelEndpoint(id(r), { name: `${str(r, 'name')} (copy)` }) },
+      { label: 'Duplicate|verb', run: (r) => api.duplicateModelEndpoint(id(r), { name: `${str(r, 'name')} (copy)` }) },
     ],
   });
   add('cliPermissionRule', {

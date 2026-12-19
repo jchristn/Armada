@@ -101,7 +101,7 @@ export function PromptTemplatesTab() {
           selected={selection.selected === x.name}
           onPress={() => selection.open(x.name)}
           actions={[
-            { key: 'duplicate', label: t('Duplicate'), icon: 'copy-outline', onPress: () => void duplicate(x) },
+            { key: 'duplicate', label: t('Duplicate|verb'), icon: 'copy-outline', onPress: () => void duplicate(x) },
             ...(x.isBuiltIn && canEdit(viewer, x) ? [{ key: 'reset', label: t('Reset to Default'), icon: 'refresh-outline' as const, tone: 'danger' as const, onPress: () => reset(x) }] : []),
           ]}
         />

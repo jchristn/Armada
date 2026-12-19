@@ -270,7 +270,7 @@ export function CaptainsTab() {
             <MenuItem icon="open-outline" label={t('View Detail')} onPress={() => { const c = menuFor; setMenuFor(null); router.push(`/captains/${c.id}` as Href); }} />
             <MenuItem icon="stats-chart-outline" label={t('View Usage')} onPress={() => { const c = menuFor; setMenuFor(null); selection.open(c.id); }} />
             <MenuItem icon="create-outline" label={t('Edit')} onPress={() => { const c = menuFor; setMenuFor(null); setForm({ open: true, captain: c }); }} />
-            <MenuItem icon="copy-outline" label={t('Duplicate')} onPress={() => { const c = menuFor; setMenuFor(null); void actions.duplicate(c).then((created) => { if (created) { void resource.reload(); selection.open(created.id); } }); }} />
+            <MenuItem icon="copy-outline" label={t('Duplicate|verb')} onPress={() => { const c = menuFor; setMenuFor(null); void actions.duplicate(c).then((created) => { if (created) { void resource.reload(); selection.open(created.id); } }); }} />
             <MenuItem icon="notifications-outline" label={t('View Notifications')} onPress={() => { setMenuFor(null); router.push('/inbox' as Href); }} />
             <MenuItem icon="stop-circle-outline" label={t('Stop')} onPress={() => { const c = menuFor; setMenuFor(null); actions.request('stop', c); }} />
             <MenuItem icon="return-down-back-outline" label={t('Recall')} onPress={() => { const c = menuFor; setMenuFor(null); actions.request('recall', c); }} />

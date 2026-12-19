@@ -168,7 +168,7 @@ namespace Armada.Tui.Screens.Feedback
             Overview.Section("Where it belongs");
             Overview.Row("About", T(FeedbackText.Subject(finding.SubjectKind)));
             Link("Mission", null, finding.SubjectMissionId, "/missions/");
-            if (finding.AuthorMissionId != finding.SubjectMissionId) Link("Review", null, finding.AuthorMissionId, "/missions/");
+            if (finding.AuthorMissionId != finding.SubjectMissionId) Link("Review|noun", null, finding.AuthorMissionId, "/missions/");
             Link("Voyage", null, finding.VoyageId, "/voyages/");
             Link("Lineage", null, finding.LineageId, "/lineages/");
             Overview.Row("Created", EntityUi.Date(Context, finding.CreatedUtc));

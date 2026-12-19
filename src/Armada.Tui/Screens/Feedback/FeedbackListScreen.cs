@@ -118,7 +118,7 @@ namespace Armada.Tui.Screens.Feedback
         /// <inheritdoc />
         protected override IEnumerable<ActionMenuItem> RowMenu(T row)
         {
-            List<ActionMenuItem> items = new List<ActionMenuItem> { new ActionMenuItem("Open", () => OnActivate(row), "Enter") };
+            List<ActionMenuItem> items = new List<ActionMenuItem> { new ActionMenuItem("Open|verb", () => OnActivate(row), "Enter") };
             string? lineage = LineageOf(row);
             if (!String.IsNullOrEmpty(lineage)) items.Add(new ActionMenuItem("Open Lineage", () => Context.Navigate("/lineages/" + Uri.EscapeDataString(lineage))));
             items.AddRange(base.RowMenu(row));

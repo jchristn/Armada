@@ -3,6 +3,8 @@
  * (e.g. RequestHistory, ApiExplorer); centralized here so they stay consistent.
  */
 
+import { fixed } from './numbers';
+
 /** Format a byte count as a human-readable size (e.g. "0 B", "12 KB", "3.4 MB"). */
 export function formatBytes(bytes: number): string {
   if (!bytes) return '0 B';
@@ -13,7 +15,7 @@ export function formatBytes(bytes: number): string {
     value /= 1024;
     unit += 1;
   }
-  return `${value.toFixed(value >= 10 || unit === 0 ? 0 : 1)} ${units[unit]}`;
+  return `${fixed(value, value >= 10 || unit === 0 ? 0 : 1)} ${units[unit]}`;
 }
 
 /** Safely parse a JSON string, returning the fallback on null/empty/invalid input. */

@@ -127,7 +127,7 @@ namespace Armada.Tui.Screens.Organization
         {
             List<ActionMenuItem> items = new List<ActionMenuItem>
             {
-                new ActionMenuItem("Open", () => OnActivate(row), "Enter"),
+                new ActionMenuItem("Open|verb", () => OnActivate(row), "Enter"),
                 new ActionMenuItem("Open the standing order", () => Context.Navigate(TabLinks.StandingOrder(row.StandingOrderId)))
             };
             items.AddRange(base.RowMenu(row));

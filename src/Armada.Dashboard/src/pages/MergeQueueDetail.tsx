@@ -167,7 +167,7 @@ export default function MergeQueueDetail() {
 
   const actionItems = [
     { label: 'View JSON', title: 'Show the raw merge entry record as the API returns it.', onClick: () => setJsonData({ open: true, title: t('Merge Entry: {{id}}', { id: entry.id }), data: entry }) },
-    { label: 'Process', title: 'Merge, test and land this entry now instead of waiting for the next automatic pass.', onClick: handleProcess },
+    { label: 'Process|verb', title: 'Merge, test and land this entry now instead of waiting for the next automatic pass.', onClick: handleProcess },
     { label: 'Cancel', title: 'Take this entry out of the queue without merging it. The record is kept.', onClick: handleCancel },
     ...(entry.missionId ? [
       { label: 'Mission Diff', title: 'Show the code changes made by the mission this entry merges.', onClick: handleMissionDiff },

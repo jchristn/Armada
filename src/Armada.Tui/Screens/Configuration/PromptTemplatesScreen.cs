@@ -148,8 +148,8 @@ namespace Armada.Tui.Screens.Configuration
         protected override List<ActionMenuItem> RowActions(PromptTemplate row)
         {
             List<ActionMenuItem> items = new List<ActionMenuItem>();
-            items.Add(new ActionMenuItem(CanEdit(row) ? "Edit" : "Open", () => Open(row), "Enter"));
-            items.Add(new ActionMenuItem("Duplicate", () => PromptTemplateActions.Duplicate(Context, row)));
+            items.Add(new ActionMenuItem(CanEdit(row) ? "Edit" : "Open|verb", () => Open(row), "Enter"));
+            items.Add(new ActionMenuItem("Duplicate|verb", () => PromptTemplateActions.Duplicate(Context, row)));
             items.Add(new ActionMenuItem("View JSON", () => EntityUi.ShowJson(Context, T("Template") + ": " + row.Name, row), "j"));
             items.Add(new ActionMenuItem("Copy ID", () => Context.Clipboard.Copy(row.Id, "ID"), "y"));
             if (row.IsBuiltIn && CanEdit(row))

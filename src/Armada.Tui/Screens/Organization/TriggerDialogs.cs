@@ -143,7 +143,7 @@ namespace Armada.Tui.Screens.Organization
             _Context.Modals.Show(modal, result =>
             {
                 if (!(result is bool ok) || !ok) return;
-                _Context.Confirm(trigger == null ? "Create this trigger?" : "Change this trigger?", Summary(Kind(), request, choices), () => Save(trigger, request, saved), trigger == null ? "Create" : "Change");
+                _Context.Confirm(trigger == null ? "Create this trigger?" : "Change this trigger?", Summary(Kind(), request, choices), () => Save(trigger, request, saved), trigger == null ? "Create" : "Change|verb");
             });
             return modal;
         }

@@ -783,7 +783,7 @@ namespace Armada.Tui.Screens.Build
             int stepIndex = Step == "source" || Step == "discovering" ? 0 : Step == "review" ? 1 : Step == "results" ? 2 : -1;
             if (stepIndex >= 0)
             {
-                string[] steps = new string[] { "Source", "Review", "Results" };
+                string[] steps = new string[] { "Source", "Review|noun", "Results" };
                 int sx = 0;
                 for (int i = 0; i < steps.Length; i++)
                 {

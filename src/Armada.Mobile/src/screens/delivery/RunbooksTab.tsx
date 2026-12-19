@@ -148,7 +148,7 @@ export function RunbooksTab() {
             selected={selection.selected === r.id}
             onPress={() => selection.open(r.id)}
             actions={[
-              { key: 'duplicate', label: t('Duplicate'), icon: 'copy-outline', onPress: () => void duplicate(r) },
+              { key: 'duplicate', label: t('Duplicate|verb'), icon: 'copy-outline', onPress: () => void duplicate(r) },
               { key: 'json', label: t('View JSON'), icon: 'code-outline', onPress: () => setJson(r) },
               ...(canEditScoped(viewer, r) ? [{ key: 'delete', label: t('Delete'), icon: 'trash-outline' as const, tone: 'danger' as const, onPress: () => remove(r) }] : []),
             ]}

@@ -147,7 +147,7 @@ namespace Armada.Tui.Screens.Build
             RowActions.Add(new OpsAction<Vessel>("context", "Build Context", v => BuildContextForm.Open(this, v, updated => Refresh()), "B", v => !BuildContextForm.IsRefine(v)));
             RowActions.Add(new OpsAction<Vessel>("refine-context", "Refine Context", v => BuildContextForm.Open(this, v, updated => Refresh()), "B", BuildContextForm.IsRefine));
             RowActions.Add(new OpsAction<Vessel>("edit", "Edit", v => VesselForm.Open(this, v, Fleets, Pipelines, x => Refresh()), "e"));
-            RowActions.Add(new OpsAction<Vessel>("duplicate", "Duplicate", Duplicate, "u"));
+            RowActions.Add(new OpsAction<Vessel>("duplicate", "Duplicate|verb", Duplicate, "u"));
             RowActions.Add(new OpsAction<Vessel>("json", "View JSON", v => ShowJson(Context.Loc.T("Vessel") + ": " + v.Name, v), "j"));
             RowActions.Add(new OpsAction<Vessel>("copy-id", "Copy ID", v => Copy(v.Id, "Vessel ID"), "y"));
             RowActions.Add(new OpsAction<Vessel>("copy-url", "Copy URL", v => Copy(v.RepoUrl, "URL"), "Y", v => !String.IsNullOrEmpty(v.RepoUrl)));

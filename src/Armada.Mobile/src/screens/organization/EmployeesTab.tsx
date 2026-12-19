@@ -107,7 +107,7 @@ export function EmployeesTab() {
             onPress={() => selection.open(p.id)}
             actions={[
               ...(editable ? [{ key: 'edit', label: t('Edit'), icon: 'create-outline' as const, onPress: () => setEditing(p) }] : []),
-              { key: 'duplicate', label: t('Duplicate'), icon: 'copy-outline' as const, onPress: () => void duplicate(p) },
+              { key: 'duplicate', label: t('Duplicate|verb'), icon: 'copy-outline' as const, onPress: () => void duplicate(p) },
               { key: 'prompt', label: t('Edit Backing Prompt'), icon: 'document-text-outline' as const, onPress: () => router.push(`/prompt-templates/${encodeURIComponent(p.promptTemplateName)}` as Href) },
               ...(p.status === 'Retired' && canEdit(viewer, p) ? [{ key: 'restore', label: t('Bring back'), icon: 'arrow-undo-outline' as const, onPress: () => restore(p) }] : []),
               ...(!p.isBuiltIn && editable ? [{ key: 'retire', label: t('Retire'), icon: 'archive-outline' as const, tone: 'danger' as const, onPress: () => retire(p) }] : []),

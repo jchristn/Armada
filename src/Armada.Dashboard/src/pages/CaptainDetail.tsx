@@ -351,7 +351,7 @@ export default function CaptainDetail() {
     if (!captain) return [];
     const items: { label: string; danger?: boolean; title?: string; onClick: () => void }[] = [
       { label: 'Edit', title: 'Change this captain\'s name, runtime, model, tier, permissions, employees and instructions.', onClick: openEdit },
-      { label: 'Duplicate', title: 'Create a new idle captain with a copy of this one\'s name, runtime, model, instructions, employees and runtime options, then open it.', onClick: () => void handleDuplicate() },
+      { label: 'Duplicate|verb', title: 'Create a new idle captain with a copy of this one\'s name, runtime, model, instructions, employees and runtime options, then open it.', onClick: () => void handleDuplicate() },
       { label: 'View Tools', title: 'Show the MCP servers and tools this captain\'s runtime can reach, checked live where Armada can.', onClick: () => void handleViewTools() },
       { label: 'View Log', title: 'Show this captain\'s agent output log below the details.', onClick: handleViewLog },
       { label: 'View JSON', title: 'Show this captain\'s full record as JSON, as the API returns it.', onClick: () => setJsonData({ open: true, title: t('Captain: {{name}}', { name: captain.name }), data: captain }) },
@@ -771,8 +771,8 @@ export default function CaptainDetail() {
                 render: (m) => formatRelativeTime(m.completedUtc || m.createdUtc),
               },
               { key: 'actions', label: t('Actions'), fixed: true, interactive: true, className: 'text-right', render: m => <ActionMenu id={`captain-mission-${m.id}`} items={[
-                { label: 'Open', onClick: () => navigate(`/missions/${m.id}`) },
-                { label: 'Duplicate', onClick: () => navigate(`/missions?duplicate=${encodeURIComponent(m.id)}`) },
+                { label: 'Open|verb', onClick: () => navigate(`/missions/${m.id}`) },
+                { label: 'Duplicate|verb', onClick: () => navigate(`/missions?duplicate=${encodeURIComponent(m.id)}`) },
               ]} /> },
             ]}
           />

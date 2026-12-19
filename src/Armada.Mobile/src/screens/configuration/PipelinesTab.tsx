@@ -112,7 +112,7 @@ export function PipelinesTab() {
             onPress={() => selection.open(p.name)}
             actions={[
               ...(editable ? [{ key: 'edit', label: t('Edit'), icon: 'create-outline' as const, onPress: () => setEditing(p) }] : []),
-              { key: 'duplicate', label: t('Duplicate'), icon: 'copy-outline' as const, onPress: () => void duplicate(p) },
+              { key: 'duplicate', label: t('Duplicate|verb'), icon: 'copy-outline' as const, onPress: () => void duplicate(p) },
               ...(!p.isBuiltIn && editable ? [{ key: 'delete', label: t('Delete'), icon: 'trash-outline' as const, tone: 'danger' as const, onPress: () => remove(p) }] : []),
             ]}
           />

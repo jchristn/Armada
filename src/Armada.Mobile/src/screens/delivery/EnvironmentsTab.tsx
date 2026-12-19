@@ -124,7 +124,7 @@ export function EnvironmentsTab() {
           onPress={() => selection.open(e.id)}
           actions={canManage ? [
             { key: 'edit', label: t('Edit'), icon: 'create-outline', onPress: () => setEditing(e) },
-            { key: 'duplicate', label: t('Duplicate'), icon: 'copy-outline', onPress: () => void duplicate(e) },
+            { key: 'duplicate', label: t('Duplicate|verb'), icon: 'copy-outline', onPress: () => void duplicate(e) },
             { key: 'delete', label: t('Delete'), icon: 'trash-outline', tone: 'danger', onPress: () => remove(e) },
           ] : []}
         />

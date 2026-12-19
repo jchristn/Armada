@@ -125,7 +125,7 @@ export function PromptTemplateDetailView({ name, embedded, onChanged }: PromptTe
       <ActionBar>
         {editable ? <Button label={t('Edit')} icon="create-outline" style={resourceStyles.action} onPress={() => setEditing(true)} testID="template-edit" /> : null}
         {x.isBuiltIn && editable ? <Button label={t('Reset to Default')} variant="secondary" style={resourceStyles.action} onPress={reset} testID="template-reset" /> : null}
-        <Button label={t('Duplicate')} variant="secondary" style={resourceStyles.action} onPress={() => void duplicate()} />
+        <Button label={t('Duplicate|verb')} variant="secondary" style={resourceStyles.action} onPress={() => void duplicate()} />
         <Button label={t('View JSON')} variant="ghost" style={resourceStyles.action} onPress={() => setJsonOpen(true)} />
       </ActionBar>
       <FieldCard>

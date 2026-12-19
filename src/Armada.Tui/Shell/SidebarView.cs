@@ -64,7 +64,7 @@ namespace Armada.Tui.Shell
         /// <inheritdoc />
         public IReadOnlyList<KeyHint>? GetKeyHints()
         {
-            return new List<KeyHint> { new KeyHint("Enter", "Open"), new KeyHint("Left/Right", "Collapse/expand") };
+            return new List<KeyHint> { new KeyHint("Enter", "Open|verb"), new KeyHint("Left/Right", "Collapse/expand") };
         }
 
         /// <summary>

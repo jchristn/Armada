@@ -389,8 +389,8 @@ export default function Objectives() {
         <ActionMenu
           id={`backlog-${objective.id}`}
           items={[
-            { label: 'Open', title: 'Open the backlog item to edit it, refine it with a captain, plan or dispatch it.', onClick: () => navigate(`/backlog/${objective.id}`) },
-            ...(canManage ? [{ label: 'Duplicate', title: 'Create a copy of this item with the same details and open the copy.', onClick: () => void handleDuplicate(objective) }] : []),
+            { label: 'Open|verb', title: 'Open the backlog item to edit it, refine it with a captain, plan or dispatch it.', onClick: () => navigate(`/backlog/${objective.id}`) },
+            ...(canManage ? [{ label: 'Duplicate|verb', title: 'Create a copy of this item with the same details and open the copy.', onClick: () => void handleDuplicate(objective) }] : []),
             { label: 'View JSON', title: 'Show the raw backlog item record as the API returns it.', onClick: () => setJsonData({ open: true, title: objective.title, data: objective }) },
             ...(canManage ? [
               { label: 'Move Up', title: 'Move this item one place up the backlog (toward rank 1).', onClick: () => void handleMoveRank(objective.id, -1) },

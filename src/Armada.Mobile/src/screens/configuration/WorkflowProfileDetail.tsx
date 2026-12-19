@@ -148,7 +148,7 @@ export function WorkflowProfileDetailView({ id, embedded, onDeleted, onChanged }
         {canManage ? <Button label={t('Edit')} icon="create-outline" style={resourceStyles.action} onPress={() => setEditing(true)} testID="workflow-edit" /> : null}
         <Button label={validating ? t('Validating...') : t('Validate')} variant="secondary" busy={validating} style={resourceStyles.action} onPress={() => void validate()} testID="workflow-validate" />
         <Button label={t('Preview for vessel')} variant="secondary" style={resourceStyles.action} onPress={() => setPreviewOpen(true)} testID="workflow-preview" />
-        {canManage ? <Button label={t('Duplicate')} variant="ghost" style={resourceStyles.action} onPress={() => void duplicate()} /> : null}
+        {canManage ? <Button label={t('Duplicate|verb')} variant="ghost" style={resourceStyles.action} onPress={() => void duplicate()} /> : null}
         <Button label={t('View JSON')} variant="ghost" style={resourceStyles.action} onPress={() => setJsonOpen(true)} />
         {canManage ? <Button label={t('Delete')} variant="danger" style={resourceStyles.action} onPress={remove} /> : null}
       </ActionBar>

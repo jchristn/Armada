@@ -199,8 +199,8 @@ namespace Armada.Tui.Screens.Operations
                 ScreenActions.Add(pill);
             }
 
-            RowActions.Add(new OpsAction<Objective>("open", "Open", o => OpenRow(o), "o"));
-            RowActions.Add(new OpsAction<Objective>("duplicate", "Duplicate", Duplicate, "u", o => CanManage));
+            RowActions.Add(new OpsAction<Objective>("open", "Open|verb", o => OpenRow(o), "o"));
+            RowActions.Add(new OpsAction<Objective>("duplicate", "Duplicate|verb", Duplicate, "u", o => CanManage));
             RowActions.Add(new OpsAction<Objective>("json", "View JSON", o => ShowJson(o.Title, o), "j"));
             RowActions.Add(new OpsAction<Objective>("move-up", "Move Up", o => MoveRank(o, -1), "alt+up", o => CanManage));
             RowActions.Add(new OpsAction<Objective>("move-down", "Move Down", o => MoveRank(o, 1), "alt+down", o => CanManage));

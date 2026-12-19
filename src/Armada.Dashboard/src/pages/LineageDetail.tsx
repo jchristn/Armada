@@ -82,7 +82,7 @@ export default function LineageDetail() {
   }
 
   function describe(step: LineageStep): ReactNode {
-    if (step.kind === 'started') return <><strong>{t('Started')}</strong> <span>{t(ROOT_KIND_TEXT[lineage.rootKind] ?? lineage.rootKind)}{lineage.people.length > 0 && `: ${lineage.people.map((entry) => person(entry.userId)).join(', ')}`}</span>{start && <Link to={start}>{t('Open')}</Link>}</>;
+    if (step.kind === 'started') return <><strong>{t('Started')}</strong> <span>{t(ROOT_KIND_TEXT[lineage.rootKind] ?? lineage.rootKind)}{lineage.people.length > 0 && `: ${lineage.people.map((entry) => person(entry.userId)).join(', ')}`}</span>{start && <Link to={start}>{t('Open|verb')}</Link>}</>;
     if (step.kind === 'closed') return <><strong>{t('Closed')}</strong>{lineage.closedByUserId && <span>{t('By {{who}}', { who: person(lineage.closedByUserId) })}</span>}</>;
     if (step.kind === 'mission') {
       const { mission } = step;

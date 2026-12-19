@@ -92,9 +92,7 @@ namespace Armada.Tui.Screens.Activity
             {
                 string id = finding.Id;
                 bool disputed = finding.State == FindingStateEnum.Disputed || finding.DisputeUpheld.HasValue;
-                string outcome = disputed && finding.DisputeUpheld.HasValue ? finding.DisputeUpheld.Value ? "The finding stands" : "The finding is dropped"
-                    : finding.Disposition == null || finding.State == FindingStateEnum.Disputed ? FeedbackText.State(finding.State) : FeedbackText.Disposition(finding.Disposition);
-                view.Link(context.Loc.T(outcome), (disputed ? FeedbackText.DisputeSign : FeedbackText.FindingSign) + " " + LongText.Start(finding.Scenario, 160), () => context.Navigate(FeedbackLinks.Finding(id)));
+                view.Link(context.Loc.T(FeedbackText.Outcome(finding)), (disputed ? FeedbackText.DisputeSign : FeedbackText.FindingSign) + " " + LongText.Start(finding.Scenario, 160), () => context.Navigate(FeedbackLinks.Finding(id)));
             }
 
             if (findings.TotalRecords > findings.Objects.Count)

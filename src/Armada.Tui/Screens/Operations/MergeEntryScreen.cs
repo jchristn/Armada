@@ -76,7 +76,7 @@ namespace Armada.Tui.Screens.Operations
             Action("diff", "Diff", () => Ops.ViewDiff(Entry!.MissionId!, Tr("Diff: Mission {{id}}...", LocalizationArgs.Of("id", Short(Entry!.MissionId!)))), "d", HasMission, true);
             Action("log", "Log", () => Ops.ViewLog(Entry!.MissionId!, Tr("Log: Mission {{id}}...", LocalizationArgs.Of("id", Short(Entry!.MissionId!)))), "l", HasMission, true);
             Action("json", "View JSON", () => ShowJson(Tr("Merge Entry: {{id}}", LocalizationArgs.Of("id", EntryId)), Entry), "j", () => Entry != null);
-            Action("process", "Process", Process, "p", () => Entry != null);
+            Action("process", "Process|verb", Process, "p", () => Entry != null);
             Action("cancel", "Cancel", Cancel, "x", () => Entry != null);
             Action("mission-diff", "Mission Diff", () => RunAction("diff"), null, HasMission);
             Action("mission-log", "Mission Log", () => RunAction("log"), null, HasMission);
@@ -172,7 +172,7 @@ namespace Armada.Tui.Screens.Operations
                     Toast(NotificationSeverityEnum.Success, Tr("Merge entry {{id}} processing started.", LocalizationArgs.Of("id", EntryId)));
                     Load();
                 }, null, ex => ShowMessage(FailureText.Of(Context.Loc, "Process failed.", ex)));
-            }, "Process");
+            }, "Process|verb");
         }
 
         private void Cancel()

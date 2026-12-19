@@ -195,7 +195,7 @@ export function missionPage(mission: Mission, store: OpsStore, logTail: string |
   sections.push(...work);
   if (mission.failureReason) sections.push({ kind: 'text', title: humanize(mission.failureKind) || 'Failure', text: mission.failureReason, tone: 'error' });
   sections.push(...attemptSections(history));
-  if (mission.status === 'Review' && mission.reviewComment) sections.push({ kind: 'text', title: 'Review', text: mission.reviewComment });
+  if (mission.status === 'Review' && mission.reviewComment) sections.push({ kind: 'text', title: 'Review|noun', text: mission.reviewComment });
   if (mission.description) sections.push({ kind: 'text', title: 'Brief', text: mission.description });
   if (logTail !== undefined) sections.push({ kind: 'pre', title: 'Live log', note: 'last lines, updating', text: logTail || t('(no output yet)') });
   return { title: mission.title || mission.id, status: { label: humanize(mission.status), tone: statusTone(mission.status) }, subtitle: mission.id, actions, sections };

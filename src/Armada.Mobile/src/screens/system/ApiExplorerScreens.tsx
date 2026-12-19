@@ -41,6 +41,7 @@ import { errorText, useLoad } from '../../resource/useLoad';
 import { useTheme } from '../../theme/ThemeContext';
 import { spacing } from '../../theme/typography';
 import { buildExplorerRequest, explorerAuthHeaders, loadExplorerSpec, replayToValues, revealsValue, sendExplorerRequest, serverUrl, type ExplorerValues } from './ApiExplorerLogic';
+import { fixed } from '@dashboard/lib/numbers';
 
 /** The live OpenAPI document and its operations, loaded with the session token (and proxy headers). */
 function useExplorerSpec() {
@@ -311,7 +312,7 @@ function OperationView({ operation, spec, embedded, prefill }: { operation: Expl
               <View style={resourceStyles.row}>
                 <StatusBadge label={`${response.status} ${response.statusText}`.trim()} tone={response.ok ? 'success' : 'failed'} />
                 <AppText variant="caption" muted>{response.contentType || 'n/a'}</AppText>
-                <AppText variant="caption" muted>{`${response.durationMs.toFixed(2)} ms`}</AppText>
+                <AppText variant="caption" muted>{`${fixed(response.durationMs, 2)} ms`}</AppText>
                 <AppText variant="caption" muted>{formatBytes(response.sizeBytes)}</AppText>
               </View>
               <View style={styles.tabs}>

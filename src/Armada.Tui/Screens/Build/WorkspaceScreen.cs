@@ -132,7 +132,7 @@ namespace Armada.Tui.Screens.Build
             get
             {
                 List<KeyValuePair<string, string>> hints = new List<KeyValuePair<string, string>>();
-                hints.Add(new KeyValuePair<string, string>("Enter", "Open"));
+                hints.Add(new KeyValuePair<string, string>("Enter", "Open|verb"));
                 hints.Add(new KeyValuePair<string, string>("Space", "Select"));
                 hints.Add(new KeyValuePair<string, string>("D", "Dispatch"));
                 hints.Add(new KeyValuePair<string, string>("Tab", "Tree/Editor"));
@@ -182,7 +182,7 @@ namespace Armada.Tui.Screens.Build
             Act("save", "Save", Save, "ctrl+s", () => ActiveFile != null && ActiveFile.IsEditable && IsDirty(ActivePath!));
             Act("refresh", "Refresh", () => RefreshWorkspace(null), null);
             Act("run-check", "Run Check", RunCheck, "k", () => CurrentVessel != null);
-            Act("plan", "Plan", Plan, "P", () => CurrentVessel != null && ActionablePaths().Count > 0);
+            Act("plan", "Plan|verb", Plan, "P", () => CurrentVessel != null && ActionablePaths().Count > 0);
             Act("dispatch", "Dispatch", Dispatch, "D", () => CurrentVessel != null && ActionablePaths().Count > 0);
             Act("context", "Context", OpenContext, "C", () => CurrentVessel != null);
             Act("diff", "Review Diff", ReviewDiff, "d", () => CurrentVessel != null);
@@ -476,7 +476,7 @@ namespace Armada.Tui.Screens.Build
             string status = "[" + (String.IsNullOrEmpty(s?.BranchName) ? Tr("No branch") : s!.BranchName) + "]  [" + Tr(s != null && s.IsDirty ? "Dirty working tree" : "Clean working tree") + "]  ["
                 + (s?.ActiveMissionCount ?? 0) + " " + Tr("active mission(s)") + "]  [" + (s?.CommitsAhead ?? 0) + " " + Tr("ahead") + " / " + (s?.CommitsBehind ?? 0) + " " + Tr("behind") + "]";
             SurfaceText.Draw(surface, 0, y++, status, s != null && s.IsDirty ? Theme.Warning : Theme.Info, width);
-            string keys = "Ctrl+S " + Tr("Save") + "  k " + Tr("Run Check") + "  P " + Tr("Plan") + "  D " + Tr("Dispatch") + "  C " + Tr("Context") + "  d " + Tr("Review Diff") + "  t " + Tr("Terminal") + "  F " + Tr("Search files") + "  V " + Tr("Switch vessel") + "  F5 " + Tr("Refresh");
+            string keys = "Ctrl+S " + Tr("Save") + "  k " + Tr("Run Check") + "  P " + Tr("Plan|verb") + "  D " + Tr("Dispatch") + "  C " + Tr("Context") + "  d " + Tr("Review Diff") + "  t " + Tr("Terminal") + "  F " + Tr("Search files") + "  V " + Tr("Switch vessel") + "  F5 " + Tr("Refresh");
             SurfaceText.Draw(surface, 0, y++, keys, Theme.Muted, width);
             string readiness = Tr("Readiness") + ": [" + Tr(OpsReadiness.Label(Readiness)) + "]";
             if (_LoadingReadiness) readiness += "  " + Tr("Checking readiness...");

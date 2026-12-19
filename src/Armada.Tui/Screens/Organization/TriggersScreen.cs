@@ -108,7 +108,7 @@ namespace Armada.Tui.Screens.Organization
         /// <inheritdoc />
         protected override IEnumerable<ActionMenuItem> RowMenu(Trigger row)
         {
-            List<ActionMenuItem> items = new List<ActionMenuItem> { new ActionMenuItem("Open", () => OnActivate(row), "Enter") };
+            List<ActionMenuItem> items = new List<ActionMenuItem> { new ActionMenuItem("Open|verb", () => OnActivate(row), "Enter") };
             if (PeersScreen.CanManage(Context))
             {
                 items.Add(new ActionMenuItem("Edit", () => new TriggerDialogs(Context).Open(row, _ => Refresh()), "e"));

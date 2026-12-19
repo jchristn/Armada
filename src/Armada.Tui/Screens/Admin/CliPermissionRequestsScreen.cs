@@ -96,7 +96,7 @@ namespace Armada.Tui.Screens.Admin
                 }
 
                 hints.Add(new KeyValuePair<string, string>("Enter", "Details"));
-                if (row != null && RouteOf(row) != null) hints.Add(new KeyValuePair<string, string>("o", "Open"));
+                if (row != null && RouteOf(row) != null) hints.Add(new KeyValuePair<string, string>("o", "Open|verb"));
                 hints.Add(new KeyValuePair<string, string>("j", "JSON"));
                 return hints;
             }
@@ -351,7 +351,7 @@ namespace Armada.Tui.Screens.Admin
 
             items.Add(new ActionMenuItem("Details", () => OnActivate(row), "Enter"));
             string? route = RouteOf(row);
-            if (route != null) items.Add(new ActionMenuItem("Open", () => Context.Navigate(route), "o"));
+            if (route != null) items.Add(new ActionMenuItem("Open|verb", () => Context.Navigate(route), "o"));
             items.Add(new ActionMenuItem("View JSON", () => ScreenOps.ShowJson(Context, JsonTitle(row), row), "j"));
             return items;
         }

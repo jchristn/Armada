@@ -125,7 +125,7 @@ export function EnvironmentDetailView({ id, embedded, onDeleted, onChanged }: En
         {e.vesselId ? <Button label={t('Open Workspace')} variant="secondary" style={resourceStyles.action} onPress={() => router.push(`/workspace/${e.vesselId}` as Href)} /> : null}
         <Button label={t('View JSON')} variant="ghost" style={resourceStyles.action} onPress={() => setJsonOpen(true)} />
         {canManage ? <Button label={t('Edit')} variant="secondary" icon="create-outline" style={resourceStyles.action} onPress={() => setEditing(true)} testID="environment-edit" /> : null}
-        {canManage ? <Button label={t('Duplicate')} variant="ghost" style={resourceStyles.action} busy={busy} onPress={() => void duplicate()} /> : null}
+        {canManage ? <Button label={t('Duplicate|verb')} variant="ghost" style={resourceStyles.action} busy={busy} onPress={() => void duplicate()} /> : null}
         {canManage ? <Button label={t('Delete')} variant="danger" style={resourceStyles.action} onPress={remove} testID="environment-delete" /> : null}
       </ActionBar>
 

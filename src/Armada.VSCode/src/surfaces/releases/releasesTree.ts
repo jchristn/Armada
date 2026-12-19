@@ -75,7 +75,7 @@ export function releaseItem(release: Release): vscode.TreeItem {
   item.description = [release.version, t(release.status), relative(release.lastUpdateUtc)].filter(Boolean).join(' \u00b7 ');
   item.iconPath = toneIcon('tag', release.status === 'Shipped' ? 'success' : release.status === 'Failed' ? 'failed' : 'skipped');
   item.tooltip = new vscode.MarkdownString([`**${escapeMarkdown(release.title)}** \u00b7 ${escapeMarkdown(t(release.status))}`, escapeMarkdown(release.summary ?? '')].filter(Boolean).join('\n\n'));
-  item.command = { command: 'armada.release.open', title: t('Open'), arguments: [release.id] };
+  item.command = { command: 'armada.release.open', title: t('Open|verb'), arguments: [release.id] };
   item.contextValue = 'armadaRelease';
   return item;
 }

@@ -392,7 +392,7 @@ namespace Armada.Tui.Screens.Operations
             SurfaceText.FillRow(surface, 0, 0, width, Theme.Header);
             string head = Tr("Needs You") + "  (" + Tr("{{count}} waiting", LocalizationArgs.Of("count", items.Count)) + ")" + (DecisionsOnly ? "  " + Tr("Decisions only") : "");
             SurfaceText.Draw(surface, 1, 0, head, Theme.HeaderAccent, width - 2);
-            string right = "F5 " + Tr("Refresh") + "  Enter " + Tr("Open");
+            string right = "F5 " + Tr("Refresh") + "  Enter " + Tr("Open|verb");
             int x = Math.Max(TextCells.Width(head) + 3, width - TextCells.Width(right) - 1);
             if (x + TextCells.Width(right) <= width) SurfaceText.Draw(surface, x, 0, right, Theme.Header.WithForeground(Theme.Muted.Foreground), width);
             int unread = Context.Notifications.UnreadCount;
@@ -502,7 +502,7 @@ namespace Armada.Tui.Screens.Operations
                 if (y == bottom - 1 && lines.Count > rows - 1)
                 {
                     // More than fits: say so, with the key that shows the rest.
-                    SurfaceText.Draw(surface, 1, y, "... " + (item.Kind == ApprovalKindEnum.Proposal ? "x " + Tr("Details") : "Enter " + Tr("Open")), Theme.Accent, width - 2);
+                    SurfaceText.Draw(surface, 1, y, "... " + (item.Kind == ApprovalKindEnum.Proposal ? "x " + Tr("Details") : "Enter " + Tr("Open|verb")), Theme.Accent, width - 2);
                     return;
                 }
 

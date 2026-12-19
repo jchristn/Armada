@@ -96,6 +96,22 @@ namespace Test.Shared.Suites.Tui
                 AssertEqual("one", PluralRules.Select("fr", 0), "fr zero is one");
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "word_with_two_uses", "A word that is an action here and a state there has a translation for each", () =>
+            {
+                LocalizationService loc = new LocalizationService();
+                AssertEqual("Open", loc.T("Open|verb"), "English shows the word");
+                I18nCatalog catalog = Catalog();
+                catalog.Locales["de"].Phrases["Open"] = "Offen";
+                catalog.Locales["de"].Phrases["Open|verb"] = "\u00d6ffnen";
+                loc.SetCatalog(catalog);
+                loc.SetLocale("de");
+                AssertEqual("\u00d6ffnen", loc.T("Open|verb"), "action");
+                AssertEqual("Offen", loc.T("Open"), "state");
+                loc.SetLocale("ja");
+                AssertEqual("Open", loc.T("Open|verb"), "a locale without it shows the word");
+                AssertEqual("a|verb", loc.T("a|verb"), "other text stays");
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "cjk_shell", "A CJK locale renders the shell with translated, aligned labels", () =>
             {
                 StubHttpHandler stub = TuiFixtures.SignedInServer();

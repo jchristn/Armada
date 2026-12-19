@@ -256,6 +256,9 @@ namespace Armada.Core.Database
             Action<DbCommand> bind = cmd => _Sql.Add(cmd, "@lineage", summary.LineageId);
             summary.ActsBeyondRelease = await _Sql.ScalarLongAsync("SELECT COUNT(*) FROM attention_events WHERE counts_as_attention = 1 AND NOT (item_kind = 'ReleaseApproval' AND act_class = 'Answer') AND lineage_id IN " + reach + ";", bind, token).ConfigureAwait(false);
             summary.Landed = await _Sql.ScalarLongAsync("SELECT COUNT(*) FROM " + RollupSources.LandedChange + " WHERE f.lineage_id IN " + reach + " AND " + String.Format(CultureInfo.InvariantCulture, RollupSources.LandedWhere, _Sql.False) + ";", bind, token).ConfigureAwait(false);
+            // An executive that only answered took part too, and has no mission here.
+            summary.Employees = await _Sql.ScalarLongAsync("SELECT COUNT(*) FROM (SELECT employee_id FROM missions WHERE employee_id IS NOT NULL AND lineage_id IN " + reach
+                + " UNION SELECT employee_id FROM turns WHERE employee_id IS NOT NULL AND lineage_id IN " + reach + ") AS took_part;", bind, token).ConfigureAwait(false);
             if (!summary.IsRoot) return;
             summary.HighestHop = await _Sql.ScalarLongAsync("SELECT MAX(highest_hop) FROM lineages WHERE root_lineage_id = @lineage;", bind, token).ConfigureAwait(false);
             summary.GreatestDepth = await _Sql.ScalarLongAsync("SELECT MAX(greatest_depth) FROM lineages WHERE root_lineage_id = @lineage;", bind, token).ConfigureAwait(false);

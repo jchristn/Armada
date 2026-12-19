@@ -417,7 +417,7 @@ namespace Armada.Tui.Screens.Operations
             Action("planning", "Plan This", StartPlanning, "P", () => loaded() && PrimaryVesselId().Length > 0, true);
             Action("dispatch", "Open In Dispatch", OpenInDispatch, "D", () => loaded() && PrimaryVesselId().Length > 0, true);
             Action("release", "Draft Release", DraftRelease, "R", () => loaded() && PrimaryVesselId().Length > 0, true);
-            Action("duplicate", "Duplicate", Duplicate, "u", () => loaded() && CanManage, true);
+            Action("duplicate", "Duplicate|verb", Duplicate, "u", () => loaded() && CanManage, true);
             Action("delete", "Delete", Delete, "del", () => loaded() && CanManage, true, true);
         }
 
