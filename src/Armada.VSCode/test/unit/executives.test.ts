@@ -147,11 +147,11 @@ describe('needs you and the status bar', () => {
     assert.strictEqual(inboxTier(item('review', 1)), 'Decision', 'an Admiral before 2.0 sends no tier');
     const tree = new NeedsYouTreeProvider(store);
     const roots = tree.getChildren();
-    assert.deepStrictEqual(roots.map((r) => (r.kind === 'group' || r.kind === 'message' ? r.label : r.kind)), ['Waiting for your answer (10)', 'Problems to fix (20)', 'Show more (6 left)']);
+    assert.deepStrictEqual(roots.map((r) => (r.kind === 'group' || r.kind === 'message' ? r.label : r.kind)), ['Waiting for your approval (10)', 'Needs intervention (20)', 'Show more (6 left)']);
     const more = roots[2];
     assert.ok(more.kind === 'message' && more.command === NEEDS_YOU_MORE_COMMAND);
     tree.showMore();
-    assert.deepStrictEqual(tree.getChildren().map((r) => (r.kind === 'group' || r.kind === 'message' ? r.label : r.kind)), ['Waiting for your answer (10)', 'Problems to fix (20)', 'Good to know (1)']);
+    assert.deepStrictEqual(tree.getChildren().map((r) => (r.kind === 'group' || r.kind === 'message' ? r.label : r.kind)), ['Waiting for your approval (10)', 'Needs intervention (20)', 'Good to know (1)']);
     const proposal = tree.getTreeItem(tree.getChildren(roots[0])[0]) as unknown as { contextValue: string };
     assert.match(proposal.contextValue, /armadaInbox\.proposal\b/);
     assert.match(proposal.contextValue, /armadaInbox\.answerable\b/);

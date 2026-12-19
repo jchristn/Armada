@@ -237,28 +237,28 @@ describe('approvals center', () => {
   it('groups requests, problems and notices with counts, and filters by what an item wants', async () => {
     api.getInbox.mockResolvedValue([LANDING_ITEM, REVIEW_ITEM, DEPLOY_ITEM, STALLED_ITEM, item({ kind: 'voyage_finished', tier: 'Notice', entityId: 'vyg_1', title: 'Voyage finished' })]);
     await renderApprovals('/inbox');
-    await waitFor(() => expect(screen.getByText('Waiting for your answer (2)')).toBeTruthy());
-    expect(screen.getByText('Problems to fix (2)')).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('Waiting for your approval (2)')).toBeTruthy());
+    expect(screen.getByText('Needs intervention (2)')).toBeTruthy();
     expect(screen.getByText('Good to know (1)')).toBeTruthy();
     expect(screen.getByText('Deploy to production: Release 2.3')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('inbox-show-problems'));
-    expect(screen.queryByText(/Waiting for your answer/)).toBeNull();
-    expect(screen.getByText('Problems to fix (2)')).toBeTruthy();
+    expect(screen.queryByText(/Waiting for your approval/)).toBeNull();
+    expect(screen.getByText('Needs intervention (2)')).toBeTruthy();
   });
 
   it('the old /approvals address opens Needs You with only the requests', async () => {
     api.getInbox.mockResolvedValue([LANDING_ITEM, REVIEW_ITEM]);
     const { getPathname } = await renderApprovals('/approvals');
     await waitFor(() => expect(getPathname()).toBe('/inbox'));
-    await waitFor(() => expect(screen.getByText('Waiting for your answer (1)')).toBeTruthy());
-    expect(screen.queryByText(/Problems to fix/)).toBeNull();
+    await waitFor(() => expect(screen.getByText('Waiting for your approval (1)')).toBeTruthy());
+    expect(screen.queryByText(/Needs intervention/)).toBeNull();
   });
 
   it('filters by the executive that asks', async () => {
     api.getInbox.mockResolvedValue([{ ...ASK_ITEM, id: 'prp_1', executiveId: 'emp_1' }, { ...CLI_ITEM, id: 'cpr_1', executiveId: 'emp_2' }]);
     api.getInboxItem.mockRejectedValue(new client.ApiError('gone', 404, null));
     await renderApprovals('/inbox?executive=emp_2');
-    await waitFor(() => expect(screen.getByText('Waiting for your answer (1)')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Waiting for your approval (1)')).toBeTruthy());
     expect(screen.getByTestId('cli-allow-cpr_1')).toBeTruthy();
   });
 

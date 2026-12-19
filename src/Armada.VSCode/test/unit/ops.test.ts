@@ -100,7 +100,7 @@ describe('ops trees', () => {
     assert.strictEqual(item.iconPath.id, 'sync~spin');
     const recent = tree.getTreeItem(roots[3]) as unknown as { collapsibleState: TreeItemCollapsibleState };
     assert.strictEqual(recent.collapsibleState, TreeItemCollapsibleState.Collapsed, 'finished work starts collapsed');
-    assert.deepStrictEqual(tree.badge(), { value: 1, tooltip: '1 active mission' });
+    assert.strictEqual(tree.badge(), undefined, 'the number on the Armada icon is only what waits for a person');
     store.missionTotal = 120;
     const last = tree.getChildren().at(-1);
     assert.ok(last?.kind === 'message' && last.label === `Showing ${store.missions.length} of 120`, 'a tree built from the newest missions says so');
@@ -116,7 +116,7 @@ describe('ops trees', () => {
     const needs = new NeedsYouTreeProvider(live, () => NOW);
     await live.refresh('inbox');
     const [group] = needs.getChildren();
-    assert.ok(group.kind === 'group' && group.label === 'Waiting for your answer (1)', 'a review waits for an answer');
+    assert.ok(group.kind === 'group' && group.label === 'Waiting for your approval (1)', 'a review waits for an answer');
     const [first] = needs.getChildren(group);
     const item = needs.getTreeItem(first) as unknown as { label: string; contextValue: string };
     assert.strictEqual(item.label, 'Review Mission msn_b');

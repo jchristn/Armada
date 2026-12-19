@@ -309,7 +309,7 @@ namespace Armada.Harbor
                 TokenTypeSplit split = TokenTypeSplit.From(row.InputTokens, row.OutputTokens, row.CachedTokens);
                 AddRow(grid, new string[]
                 {
-                    row.Runtime + " / " + row.Model,
+                    Armada.Runtimes.Logins.RuntimeLoginLocalInventory.RuntimeNameOf(row.Runtime) + " / " + row.Model,
                     ChartFormat.Tokens(split.UncachedInput),
                     ChartFormat.Tokens(split.CachedInput),
                     ChartFormat.Tokens(split.Output),
@@ -338,7 +338,7 @@ namespace Armada.Harbor
             {
                 int row = AddRow(grid, new string[]
                 {
-                    speed.Runtime,
+                    Armada.Runtimes.Logins.RuntimeLoginLocalInventory.RuntimeNameOf(speed.Runtime),
                     Number(speed.JobCount),
                     ChartFormat.Duration(speed.FirstOutputMedianMs),
                     ChartFormat.Duration(speed.FirstOutputP95Ms),

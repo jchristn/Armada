@@ -132,19 +132,22 @@ export default function EmbeddedShell() {
 
   return (
     <div className="vscode-shell">
-      <div className="vscode-toolbar" role="toolbar" aria-label={t('Page navigation')}>
-        <button className="vscode-icon-btn" onClick={() => navigate(-1)} title={t('Back')} aria-label={t('Back')}>&#x2190;</button>
-        <button className="vscode-icon-btn" onClick={() => navigate(1)} title={t('Forward')} aria-label={t('Forward')}>&#x2192;</button>
-        <button className="vscode-icon-btn" onClick={() => setRevision((r) => r + 1)} title={t('Reload this page')} aria-label={t('Reload')}>&#x21bb;</button>
-        <Link className="vscode-icon-btn" to="/" title={t('Armada Overview')} aria-label={t('Armada Overview')}>&#x2302;</Link>
-        <div className="vscode-toolbar-crumbs"><DashboardBreadcrumbs /></div>
-        <span className="vscode-live" title={connected ? t('Live: pages update as things change.') : t('Offline: pages may be stale until the connection returns.')}>
-          <span className={`status-dot ${connected ? 'connected' : 'disconnected'}`} />
-          {connected ? t('Live') : t('Offline')}
-        </span>
-        <button className="vscode-icon-btn" onClick={() => post({ type: 'openPage', path })} title={t('Open this page in another tab')} aria-label={t('Open in another tab')}>&#x29c9;</button>
-        <button className="vscode-icon-btn" onClick={() => post({ type: 'openInBrowser', path })} title={t('Open this page in the browser dashboard')} aria-label={t('Open in browser')}>&#x2197;</button>
-      </div>
+      <header>
+        <h1 className="sr-only">Armada</h1>
+        <div className="vscode-toolbar" role="toolbar" aria-label={t('Page navigation')}>
+          <button className="vscode-icon-btn" onClick={() => navigate(-1)} title={t('Back')} aria-label={t('Back')}>&#x2190;</button>
+          <button className="vscode-icon-btn" onClick={() => navigate(1)} title={t('Forward')} aria-label={t('Forward')}>&#x2192;</button>
+          <button className="vscode-icon-btn" onClick={() => setRevision((r) => r + 1)} title={t('Reload this page')} aria-label={t('Reload')}>&#x21bb;</button>
+          <Link className="vscode-icon-btn" to="/" title={t('Armada Overview')} aria-label={t('Armada Overview')}>&#x2302;</Link>
+          <div className="vscode-toolbar-crumbs"><DashboardBreadcrumbs /></div>
+          <span className="vscode-live" title={connected ? t('Live: pages update as things change.') : t('Offline: pages may be stale until the connection returns.')}>
+            <span className={`status-dot ${connected ? 'connected' : 'disconnected'}`} />
+            {connected ? t('Live') : t('Offline')}
+          </span>
+          <button className="vscode-icon-btn" onClick={() => post({ type: 'openPage', path })} title={t('Open this page in another tab')} aria-label={t('Open in another tab')}>&#x29c9;</button>
+          <button className="vscode-icon-btn" onClick={() => post({ type: 'openInBrowser', path })} title={t('Open this page in the browser dashboard')} aria-label={t('Open in browser')}>&#x2197;</button>
+        </div>
+      </header>
       <main className="main vscode-main" id="main-content" tabIndex={-1}>
         <div className="view">
           <PageErrorBoundary resetKey={`${path}#${revision}`} t={t}>
