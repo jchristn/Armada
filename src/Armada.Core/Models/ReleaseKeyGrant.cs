@@ -11,6 +11,11 @@ namespace Armada.Core.Models
         public string? Problem { get; set; } = null;
 
         /// <summary>
+        /// Whether the only problem is that the key expired. The grant itself is in order then.
+        /// </summary>
+        public bool KeyExpired { get; set; } = false;
+
+        /// <summary>
         /// The grant.
         /// </summary>
         public string? GrantId { get; set; } = null;

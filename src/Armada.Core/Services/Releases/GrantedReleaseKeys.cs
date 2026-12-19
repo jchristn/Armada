@@ -60,7 +60,7 @@ namespace Armada.Core.Services.Releases
             if (delivery == null)
             {
                 SecretWithheld? withheld = plan.Withheld.FirstOrDefault(w => w.SecretId == registry.SecretId);
-                if (withheld?.Reason == SecretWithheldEnum.SecretExpired) return new ReleaseKeyGrant { Problem = withheld.Message.TrimEnd('.') + ". Replace its value in the vault; its grants stay." };
+                if (withheld?.Reason == SecretWithheldEnum.SecretExpired) return new ReleaseKeyGrant { KeyExpired = true, Problem = withheld.Message.TrimEnd('.') + ". Replace its value in the vault; its grants stay." };
                 return new ReleaseKeyGrant { Problem = "The employee has no secret grant that reaches registry " + registry.Name + " for this vessel" + (withheld == null ? "" : ": " + withheld.Message.TrimEnd('.')) + ". A person grants it." };
             }
 

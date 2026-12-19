@@ -113,7 +113,9 @@ namespace Armada.Core.Services.Releases
                 await NameAsync(run.EmployeeId, token).ConfigureAwait(false) + " does not hold Publish for registry " + registry.Name + " and this vessel. A person grants it on the employee's Authority page.");
             string? usable = await RegistryProblemAsync(registry, token).ConfigureAwait(false);
             Add(results, ReleaseConditionEnum.RegistryUsable, registry, usable == null, registry.Name + " can be used.", usable);
-            string? grant = registry.SecretId == null ? null : Keys == null ? "This Admiral delivers no secrets." : (await Keys.FindGrantAsync(run, registry, run.EmployeeId, token).ConfigureAwait(false)).Problem;
+            ReleaseKeyGrant? found = registry.SecretId == null || Keys == null ? null : await Keys.FindGrantAsync(run, registry, run.EmployeeId, token).ConfigureAwait(false);
+            // An expired key is the registry's problem, named above. Granting it again would not help.
+            string? grant = registry.SecretId == null || found?.KeyExpired == true && usable != null ? null : Keys == null ? "This Admiral delivers no secrets." : found?.Problem;
             Add(results, ReleaseConditionEnum.RegistryGrant, registry, grant == null, registry.SecretId == null ? registry.Name + " takes a push without a key." : "A secret grant of the employee reaches " + registry.Name + ".", grant);
             return results;
         }

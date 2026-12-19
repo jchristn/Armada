@@ -21,6 +21,11 @@ namespace Test.Shared.Infrastructure
         public string? Problem { get; set; } = null;
 
         /// <summary>
+        /// Whether the problem is only that the key expired.
+        /// </summary>
+        public bool KeyExpired { get; set; } = false;
+
+        /// <summary>
         /// How often the value was read.
         /// </summary>
         public int Reads { get; private set; } = 0;
@@ -28,7 +33,7 @@ namespace Test.Shared.Infrastructure
         /// <inheritdoc/>
         public Task<ReleaseKeyGrant> FindGrantAsync(ReleaseRun run, PackageRegistry registry, string employeeId, CancellationToken token = default)
         {
-            return Task.FromResult(Problem == null ? new ReleaseKeyGrant { GrantId = "sgr_test", SecretName = "key", Brokered = true } : new ReleaseKeyGrant { Problem = Problem });
+            return Task.FromResult(Problem == null ? new ReleaseKeyGrant { GrantId = "sgr_test", SecretName = "key", Brokered = true } : new ReleaseKeyGrant { Problem = Problem, KeyExpired = KeyExpired });
         }
 
         /// <inheritdoc/>

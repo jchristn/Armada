@@ -71,6 +71,7 @@ namespace Test.Shared.Suites.Services
             AssertContains("Builder", preview.Findings.Single().Message);
             AssertFalse(preview.Stored, "a preview stores nothing");
 
+            await SeedAsync(fx).ConfigureAwait(false);
             PipelineComposeRequest unknown = Request(DutyEnum.Build, DutyEnum.Judge);
             unknown.Stages[1].EmployeeName = "Strict Reviewer";
             preview = await new PipelineComposer(fx.Db).PreviewAsync(fx.Admin, unknown).ConfigureAwait(false);
