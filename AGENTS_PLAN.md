@@ -1132,7 +1132,7 @@ concept, the reason is nearly always that the act is a person's and MCP carries 
 | Executive | `/executives`, `/executives/{id}/members` | `whoami`; `executives`. Creating one and naming its members are a person's acts | `armada executive` | `ExecutivesClient` | | `emp_` |
 | Conversation and turn | `/conversations` | `create_conversation`, `send_conversation_message`, `cancel_turn`; `conversations` | `armada executive say`, `armada employee say` | `ConversationsClient` | `conversation.*`, `turn.changed` | `ath_` (kept), `trn_` |
 | Needs You and proposals | `/inbox`, `/inbox/{id}/answer` | `answer_inbox_item`, `snooze_inbox_item`; `proposals` | `armada inbox` | `InboxClient` | `proposal.*` | `aap_` (kept) |
-| Authority | `/employees/{id}/authority` | `grant_authority`, `revoke_authority`, `preview_authority`, `request_authority`, `act_for_team` | `armada authority` | `AuthorityClient` | | `aui_` |
+| Authority | `/employees/{id}/authority` | `grant_authority`, `revoke_authority`, `preview_authority`, `request_authority`, `act_for_team` | `armada authority` | `AuthorityClient` | `authority.changed` | `aui_` |
 | Command policy of an employee | `/employees/{id}/cli-permission-policy` | `set_employee_cli_permission_policy` | | `CliPermissionsClient` | | |
 | Sessions, personal tokens, harness tokens and Harbor credentials | `/credentials`, `/credentials/{id}/reveal` | none. Creating a credential, revealing one and lending it a permission are a person's acts | `armada login`, `armada token` | `CredentialsClient` | `credential.revealed` | `crd_` (kept) |
 | Reveal record | `/reveals` | `reveals` | `armada token reveals`, `armada secret reveals` | `CredentialsClient`, `SecretsClient` | `credential.revealed`, `secret.revealed` | `rvl_` |
@@ -1162,12 +1162,12 @@ concept, the reason is nearly always that the act is a person's and MCP carries 
 | Finding and dispute | `/findings`, `/disputes` | `file_finding`, `dispose_finding`, `verify_finding`, `decide_dispute`; `findings`, `disputes` | `armada finding`, `armada dispute` | `FindingsClient`, `DisputesClient` | `finding.changed`, `dispute.changed` | `fnd_` |
 | Consult and message | `/consults`, `/messages` | `consult_employee`, `get_consult`, `send_message`; `consults`, `message_threads` | `armada consult`, `armada message` | `ConsultsClient`, `MessagesClient` | | `cns_`, `mth_`, `emg_` |
 | Escalation | `/escalations` | `escalate`, `answer_escalation`; `escalations` | `armada escalation` | `EscalationsClient` | `escalation.changed` | `esc_` |
-| Guard and budget | `/guards`, `/budgets` | `explain_guard`; `guard_events`, `budgets`. Changing either is a person's act | `armada guard`, `armada budget` | `GuardsClient`, `BudgetsClient` | `guard.tripped` | `gev_`, `bdg_` |
+| Guard and budget | `/guards`, `/budgets` | `explain_guard`; `guard_events`, `budgets`. Changing either is a person's act | `armada guard`, `armada budget` | `GuardsClient`, `BudgetsClient` | `guard.tripped`, `budget.changed` | `gev_`, `bdg_` |
 | Secret and grant | `/secrets`, `/secrets/{id}/reveal`, `/secret-grants` | `grant_secret`, `preview_secret_grant`, `revoke_secret_grant`; `secrets`, `secret_grants`, `secret_uses`. Writing a value is a person's act, and no tool reveals one | `armada secret` | `SecretsClient`, `SecretGrantsClient` | `secret.expiring`, `secret.revealed` | `sec_`, `sgr_` |
-| Registry | `/registries` | `check_published`, `add_registry`, `update_registry`, `remove_registry`, `probe_registry`; `registries` | `armada registry` | `RegistriesClient` | | `reg_` |
+| Registry | `/registries` | `check_published`, `add_registry`, `update_registry`, `remove_registry`, `probe_registry`; `registries` | `armada registry` | `RegistriesClient` | `registry.changed` | `reg_` |
 | Release | `/releases`, `/release-approvals`, `/publish-intents` | `preview_release`, `propose_version`, `claim_publish_intent`, `publish_package`, `armada_submit_release`, `propose_withdrawal`; `publish_intents`. Approving is a person's act | `armada release` | `ReleasesClient`, `ReleaseApprovalsClient` | `release.approval` | `rel_` (kept), `pin_` |
-| Dependent updates | `/fleets/{id}/dependencies`, `/propagations` | `open_dependent_updates`; `propagations` | `armada deps` | `FleetsClient`, `ReleasesClient` | | `pgn_` |
-| Outward post | `/outward-posts` | `post_outward`; `outward_posts` | | `ReleasesClient` | | `owp_` |
+| Dependent updates | `/fleets/{id}/dependencies`, `/propagations` | `open_dependent_updates`; `propagations` | `armada deps` | `FleetsClient`, `ReleasesClient` | `propagation.changed` | `pgn_` |
+| Outward post | `/outward-posts` | `post_outward`; `outward_posts` | | `ReleasesClient` | `outward.changed` | `owp_` |
 | Insights | `/insights/*` | `get_insights`, `get_team_performance`, `compare_revisions`, `get_lineage_summary`, `get_attention_summary` | `armada insights`, `armada usage` | `InsightsClient` | | |
 
 A preview has one shape everywhere. Over REST it is `POST` to the act's route with `/preview` added. Over MCP it is

@@ -768,7 +768,7 @@ describe('AskArmada commands', () => {
     vi.mocked(api.createConversation).mockResolvedValue({ ...threads[2], id: 'ath_9' } as Conversation);
     renderAt('/executives/emp_1');
     expect(await screen.findByRole('option', { name: 'Any free captain' })).toBeInTheDocument();
-    type(screen.getByRole('combobox', { name: 'Message' }) as HTMLTextAreaElement, 'How is it going?');
+    type(screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement, 'How is it going?');
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     await waitFor(() => expect(api.createConversation).toHaveBeenCalledWith({ employeeId: 'emp_1', captainId: null }));
   });

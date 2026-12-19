@@ -308,7 +308,7 @@ describe('Mission detail', () => {
   });
 
   it('resolves a review gate with each verdict', async () => {
-    api.getMission.mockResolvedValue(mission({ status: 'Review', requiresReview: true }));
+    api.getMission.mockResolvedValue(mission({ status: 'Review', requiresReview: true, reviewRequestedUtc: '2026-12-19T10:00:00Z' }));
     api.approveMissionReview.mockResolvedValue({} as never);
     api.denyMissionReview.mockResolvedValue({} as never);
     await renderScreen(<MissionDetail id="msn_1" />);
@@ -316,11 +316,11 @@ describe('Mission detail', () => {
     expect(screen.getByTestId('mission-review-conditional')).toBeDisabled();
     await fireEvent.changeText(screen.getByTestId('mission-review-comment'), 'Tighten the tests');
     await fireEvent.press(screen.getByTestId('mission-review-morework'));
-    await waitFor(() => expect(api.denyMissionReview).toHaveBeenCalledWith('msn_1', { comment: 'Tighten the tests', action: 'RetryStage' }));
+    await waitFor(() => expect(api.denyMissionReview).toHaveBeenCalledWith('msn_1', { comment: 'Tighten the tests', action: 'RetryStage', seenReviewUtc: '2026-12-19T10:00:00Z' }));
 
     await fireEvent.press(screen.getByTestId('mission-action-review'));
     await fireEvent.press(screen.getByTestId('mission-review-approve'));
-    await waitFor(() => expect(api.approveMissionReview).toHaveBeenCalledWith('msn_1', { comment: undefined }));
+    await waitFor(() => expect(api.approveMissionReview).toHaveBeenCalledWith('msn_1', { comment: undefined, seenReviewUtc: '2026-12-19T10:00:00Z' }));
   });
 
   it('opens the diff, log, and instructions tabs', async () => {
