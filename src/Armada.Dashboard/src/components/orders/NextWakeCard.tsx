@@ -83,7 +83,7 @@ export default function NextWakeCard({ employee }: { employee: Pick<Employee, 'i
           )}
         </>
       )}
-      {adding && <ScheduleWakeDialog employee={employee} onClose={() => setAdding(false)} onScheduled={(wake) => { setAdding(false); pushToast('success', t('It wakes {{when}}.', { when: formatDateTime(wake.dueUtc) })); reload(); }} />}
+      {adding && <ScheduleWakeDialog employee={employee} onClose={() => setAdding(false)} onScheduled={(wake) => { setAdding(false); pushToast('success', t('It wakes {{when}}.', { when: formatRelativeTime(wake.dueUtc) })); reload(); }} />}
       {orders.dialogs}
       {dialogs}
     </section>

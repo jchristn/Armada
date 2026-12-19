@@ -30,7 +30,7 @@ function WakeRow({ wake }: { wake: Wake }) {
 /** Wakes, newest first. Quiet ones that follow each other are one line that opens, so a calm night shows without crowding out the rest. */
 export function WakeRows({ wakes, emptyText }: { wakes: Wake[]; emptyText: string }) {
   const { t, formatRelativeTime } = useLocale();
-  if (wakes.length === 0) return <AppText muted style={resourceStyles.pad}>{emptyText}</AppText>;
+  if (wakes.length === 0) return <AppText muted style={resourceStyles.panel}>{emptyText}</AppText>;
   return (
     <>
       {foldQuiet(wakes).map((run) => (run.wake

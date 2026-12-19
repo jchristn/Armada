@@ -23,8 +23,8 @@ namespace Armada.Tui.Screens.Organization
         {
             ArgumentNullException.ThrowIfNull(grid);
             ArgumentNullException.ThrowIfNull(context);
-            grid.AddColumn(new GridColumn<Wake>("when", "When", w => w.State == WakeStateEnum.Waiting ? WakeText.Until(context, w.DueUtc) : ScreenOps.Relative(context, w.StartedUtc ?? w.CreatedUtc)) { Width = 12, Style = (w, t) => t.Muted });
-            grid.AddColumn(new GridColumn<Wake>("outcome", "Found", w => context.Loc.T(w.State == WakeStateEnum.Waiting ? "Waiting" : WakeText.Outcome(w.Outcome)))
+            grid.AddColumn(new GridColumn<Wake>("when", "When", w => w.State == WakeStateEnum.Waiting ? WakeText.Until(context, w.DueUtc) : ScreenOps.Relative(context, w.StartedUtc ?? (OneTimeWakeText.Cancelled(w) ? w.EndedUtc : w.CreatedUtc))) { Width = 12, Style = (w, t) => t.Muted });
+            grid.AddColumn(new GridColumn<Wake>("outcome", "Found", w => context.Loc.T(OneTimeWakeText.Outcome(w)))
             {
                 Width = 15,
                 Style = (w, t) => w.State == WakeStateEnum.Waiting || WakeText.Status(w.Outcome).Length == 0 ? t.Muted : StatusBadge.Style(WakeText.Status(w.Outcome), t)

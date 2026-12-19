@@ -13,7 +13,7 @@ import { errorText } from '../../resource/useLoad';
 
 /** Wake an employee once, after a delay, with a note that says what for. Mounted only while open. */
 export function ScheduleWakeSheet({ employee, onClose, onScheduled }: { employee: Pick<Employee, 'id' | 'name'>; onClose: () => void; onScheduled: () => void }) {
-  const { t, formatDateTime } = useLocale();
+  const { t, formatRelativeTime } = useLocale();
   const { pushToast } = useNotifications();
   const [form, setForm] = useState(oneTimeWakeForm);
   const [busy, setBusy] = useState(false);
@@ -24,7 +24,7 @@ export function ScheduleWakeSheet({ employee, onClose, onScheduled }: { employee
     setError('');
     try {
       const wake = await scheduleWake(oneTimeWakeBody(form, employee.id));
-      pushToast('success', t('It wakes {{when}}.', { when: formatDateTime(wake.dueUtc) }));
+      pushToast('success', t('It wakes {{when}}.', { when: formatRelativeTime(wake.dueUtc) }));
       onScheduled();
     } catch (err: unknown) {
       // The sheet stays open, so the note is not lost.
