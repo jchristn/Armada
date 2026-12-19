@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import datetime
 from collections.abc import Mapping
-from typing import Any, TypeVar, cast
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
@@ -10,6 +10,10 @@ from attrs import field as _attrs_field
 from ..models.chat_post_state_enum import ChatPostStateEnum
 from ..types import UNSET, Unset
 from ..wire import camel_names, utc_text
+
+if TYPE_CHECKING:
+    from ..models.chat_mention import ChatMention
+
 
 T = TypeVar("T", bound="ChatPost")
 
@@ -19,6 +23,7 @@ _WIRE_NAMES = camel_names(
     "ConnectionId",
     "ChannelId",
     "Text",
+    "Mentions",
     "State",
     "Attempts",
     "NextAttemptUtc",
@@ -26,6 +31,7 @@ _WIRE_NAMES = camel_names(
     "LinkId",
     "ThreadId",
     "SourceKey",
+    "ThreadPostId",
     "EmployeeId",
     "AuthorName",
     "LineageId",
@@ -46,6 +52,7 @@ class ChatPost:
         connection_id (str):
         channel_id (str):
         text (str):
+        mentions (list[ChatMention]):
         state (ChatPostStateEnum):
         attempts (int):
         next_attempt_utc (datetime.datetime):
@@ -53,6 +60,7 @@ class ChatPost:
         link_id (None | str | Unset):
         thread_id (None | str | Unset):
         source_key (None | str | Unset):
+        thread_post_id (None | str | Unset):
         employee_id (None | str | Unset):
         author_name (None | str | Unset):
         lineage_id (None | str | Unset):
@@ -68,6 +76,7 @@ class ChatPost:
     connection_id: str
     channel_id: str
     text: str
+    mentions: list[ChatMention]
     state: ChatPostStateEnum
     attempts: int
     next_attempt_utc: datetime.datetime
@@ -75,6 +84,7 @@ class ChatPost:
     link_id: None | str | Unset = UNSET
     thread_id: None | str | Unset = UNSET
     source_key: None | str | Unset = UNSET
+    thread_post_id: None | str | Unset = UNSET
     employee_id: None | str | Unset = UNSET
     author_name: None | str | Unset = UNSET
     lineage_id: None | str | Unset = UNSET
@@ -95,6 +105,11 @@ class ChatPost:
         channel_id = self.channel_id
 
         text = self.text
+
+        mentions = []
+        for mentions_item_data in self.mentions:
+            mentions_item = mentions_item_data.to_dict()
+            mentions.append(mentions_item)
 
         state = self.state.value
 
@@ -121,6 +136,12 @@ class ChatPost:
             source_key = UNSET
         else:
             source_key = self.source_key
+
+        thread_post_id: None | str | Unset
+        if isinstance(self.thread_post_id, Unset):
+            thread_post_id = UNSET
+        else:
+            thread_post_id = self.thread_post_id
 
         employee_id: None | str | Unset
         if isinstance(self.employee_id, Unset):
@@ -181,6 +202,7 @@ class ChatPost:
                 "ConnectionId": connection_id,
                 "ChannelId": channel_id,
                 "Text": text,
+                "Mentions": mentions,
                 "State": state,
                 "Attempts": attempts,
                 "NextAttemptUtc": next_attempt_utc,
@@ -193,6 +215,8 @@ class ChatPost:
             field_dict["ThreadId"] = thread_id
         if source_key is not UNSET:
             field_dict["SourceKey"] = source_key
+        if thread_post_id is not UNSET:
+            field_dict["ThreadPostId"] = thread_post_id
         if employee_id is not UNSET:
             field_dict["EmployeeId"] = employee_id
         if author_name is not UNSET:
@@ -214,6 +238,8 @@ class ChatPost:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.chat_mention import ChatMention  # noqa: PLC0415
+
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
         id = d.pop("Id")
 
@@ -224,6 +250,13 @@ class ChatPost:
         channel_id = d.pop("ChannelId")
 
         text = d.pop("Text")
+
+        mentions = []
+        _mentions = d.pop("Mentions")
+        for mentions_item_data in _mentions:
+            mentions_item = ChatMention.from_dict(mentions_item_data)
+
+            mentions.append(mentions_item)
 
         state = ChatPostStateEnum(d.pop("State"))
 
@@ -259,6 +292,15 @@ class ChatPost:
             return cast(None | str | Unset, data)
 
         source_key = _parse_source_key(d.pop("SourceKey", UNSET))
+
+        def _parse_thread_post_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        thread_post_id = _parse_thread_post_id(d.pop("ThreadPostId", UNSET))
 
         def _parse_employee_id(data: object) -> None | str | Unset:
             if data is None:
@@ -346,6 +388,7 @@ class ChatPost:
             connection_id=connection_id,
             channel_id=channel_id,
             text=text,
+            mentions=mentions,
             state=state,
             attempts=attempts,
             next_attempt_utc=next_attempt_utc,
@@ -353,6 +396,7 @@ class ChatPost:
             link_id=link_id,
             thread_id=thread_id,
             source_key=source_key,
+            thread_post_id=thread_post_id,
             employee_id=employee_id,
             author_name=author_name,
             lineage_id=lineage_id,

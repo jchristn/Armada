@@ -328,6 +328,7 @@ if TYPE_CHECKING:
     from .chat_link_kind_enum import ChatLinkKindEnum
     from .chat_link_request import ChatLinkRequest
     from .chat_listen_enum import ChatListenEnum
+    from .chat_mention import ChatMention
     from .chat_message_source import ChatMessageSource
     from .chat_missing_permission import ChatMissingPermission
     from .chat_person import ChatPerson
@@ -2248,6 +2249,7 @@ _MODULES = {
     "ChatLinkKindEnum": ".chat_link_kind_enum",
     "ChatLinkRequest": ".chat_link_request",
     "ChatListenEnum": ".chat_listen_enum",
+    "ChatMention": ".chat_mention",
     "ChatMessageSource": ".chat_message_source",
     "ChatMissingPermission": ".chat_missing_permission",
     "ChatPerson": ".chat_person",
@@ -4155,6 +4157,7 @@ __all__ = (
     "ChatLinkKindEnum",
     "ChatLinkRequest",
     "ChatListenEnum",
+    "ChatMention",
     "ChatMessageSource",
     "ChatMissingPermission",
     "ChatPerson",
