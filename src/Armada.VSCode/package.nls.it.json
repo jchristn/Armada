@@ -226,5 +226,20 @@
   "welcome.armadaReports.connecting": "Connessione all'Ammiraglio di Armada...",
   "welcome.armadaReports.connect": "Connettiti a un Ammiraglio Armada per leggere che cosa riferiscono i tuoi dirigenti.\n[Connetti](command:armada.connect)",
   "welcome.armadaStandingOrders.connecting": "Connessione all'Ammiraglio di Armada...",
-  "welcome.armadaStandingOrders.connect": "Connettiti a un Ammiraglio Armada per vedere di che cosa si occupano da soli i tuoi dipendenti.\n[Connetti](command:armada.connect)"
+  "welcome.armadaStandingOrders.connect": "Connettiti a un Ammiraglio Armada per vedere di che cosa si occupano da soli i tuoi dipendenti.\n[Connetti](command:armada.connect)",
+  "command.armada.releases.refresh": "Aggiorna versioni",
+  "command.armada.releases.more": "Carica altre versioni",
+  "command.armada.release.open": "Apri release...",
+  "command.armada.release.review": "Rivedi numero di versione...",
+  "command.armada.release.approve": "Approva versione",
+  "command.armada.release.reject": "Nega versione",
+  "command.armada.release.retry": "Riprova versione...",
+  "command.armada.release.accept": "Continua comunque la versione...",
+  "command.armada.release.cancel": "Ferma versione...",
+  "command.armada.release.withdraw": "Ritira versione...",
+  "command.armada.release.settle": "Chiudi i repository lasciati a una persona",
+  "view.armadaReleases.name": "Release",
+  "view.armadaReleases.contextualTitle": "Armada: Release",
+  "welcome.armadaReleases.connecting": "Connessione all'Ammiraglio di Armada...",
+  "welcome.armadaReleases.connect": "Connettiti a un Armada Admiral per vedere a che punto sono le tue versioni.\n[Connetti](command:armada.connect)"
 }

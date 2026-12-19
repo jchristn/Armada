@@ -226,5 +226,20 @@
   "welcome.armadaReports.connecting": "Conectando al Almirante de Armada...",
   "welcome.armadaReports.connect": "Conéctate a un Almirante de Armada para leer lo que informan tus ejecutivos.\n[Conectar](command:armada.connect)",
   "welcome.armadaStandingOrders.connecting": "Conectando al Almirante de Armada...",
-  "welcome.armadaStandingOrders.connect": "Conéctate a un Almirante de Armada para ver lo que tus empleados atienden por su cuenta.\n[Conectar](command:armada.connect)"
+  "welcome.armadaStandingOrders.connect": "Conéctate a un Almirante de Armada para ver lo que tus empleados atienden por su cuenta.\n[Conectar](command:armada.connect)",
+  "command.armada.releases.refresh": "Actualizar versiones",
+  "command.armada.releases.more": "Cargar más versiones",
+  "command.armada.release.open": "Abrir versión...",
+  "command.armada.release.review": "Revisar número de versión...",
+  "command.armada.release.approve": "Aprobar versión",
+  "command.armada.release.reject": "Denegar versión",
+  "command.armada.release.retry": "Reintentar versión...",
+  "command.armada.release.accept": "Continuar la versión de todos modos...",
+  "command.armada.release.cancel": "Detener versión...",
+  "command.armada.release.withdraw": "Retirar versión...",
+  "command.armada.release.settle": "Cerrar los repositorios que quedaron para una persona",
+  "view.armadaReleases.name": "Versiones",
+  "view.armadaReleases.contextualTitle": "Armada: Versiones",
+  "welcome.armadaReleases.connecting": "Conectando al Almirante de Armada...",
+  "welcome.armadaReleases.connect": "Conéctate a un Armada Admiral para ver cómo van tus versiones.\n[Conectar](command:armada.connect)"
 }

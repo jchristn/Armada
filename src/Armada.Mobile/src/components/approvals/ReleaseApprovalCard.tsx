@@ -57,17 +57,18 @@ function Lines({ title, lines, more = 0, testID }: { title: string; lines: Relea
 /** One version to pick. */
 function VersionOption({ label, detail, mark, selected, onPress, testID }: { label: string; detail?: string; mark?: string | null; selected: boolean; onPress: () => void; testID: string }) {
   const { colors } = useTheme();
+  const shown = mark ? `${label} (${mark})` : label;
   return (
     <Pressable
       testID={testID}
       accessibilityRole="radio"
-      accessibilityLabel={[label, mark, detail].filter(Boolean).join('. ')}
+      accessibilityLabel={[shown, detail].filter(Boolean).join('. ')}
       accessibilityState={{ checked: selected }}
       onPress={onPress}
       style={[styles.option, { borderColor: selected ? colors.primary : colors.border, backgroundColor: colors.surface }]}
     >
       <View style={styles.optionText}>
-        <AppText variant="label">{mark ? `${label} (${mark})` : label}</AppText>
+        <AppText variant="label">{shown}</AppText>
         {detail ? <AppText variant="caption" muted>{detail}</AppText> : null}
       </View>
       {selected ? <Icon name="checkmark" color="primary" /> : null}
