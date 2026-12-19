@@ -42146,6 +42146,14 @@
         },
         {
           "kind": "option",
+          "name": "shared",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "token",
           "short": null,
           "valueKind": "scalar",
@@ -43468,6 +43476,14 @@
           "short": null,
           "valueKind": "scalar",
           "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "shared",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
           "required": false
         },
         {

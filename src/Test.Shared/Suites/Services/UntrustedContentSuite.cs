@@ -67,6 +67,8 @@ namespace Test.Shared.Suites.Services
             ["Armada.Server/VesselContextService.cs"] = "The vessel's own context and the operator's notes.",
             ["Armada.Server/Ask/AskTurnCoordinator.cs"] = "The prompt of ExecutiveTurnBuilder.",
             ["Armada.Server/Ask/ExecutiveTurnBuilder.cs"] = "The conversation and the organization; reports of finished work come from AskWorkOutcomeFormatter.",
+            ["Armada.Server/ModelWindowReader.cs"] = "Counts the tokens of a finished prompt; sends nothing to a model.",
+            ["Armada.Core/Services/Localization/ServerMessages.cs"] = "Fixed messages that people read.",
             ["Armada.Runtimes/PiRuntime.cs"] = "Writes a finished prompt to a file.",
             ["Armada.Runtimes/ApiAgentRuntime.cs"] = "Fixed rules and the working directory."
         };
