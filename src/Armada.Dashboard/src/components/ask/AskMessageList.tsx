@@ -1,6 +1,8 @@
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import type { Proposal, ConversationMessage, TrackedWork, TrackedWorkSnapshot, CliPermissionRequest, CliPermissionResolution } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
+import { FREEZES_PATH } from '../../lib/freezes';
 import Markdown from '../shared/Markdown';
 import ChatToolChips from '../shared/ChatToolChips';
 import AskMessageView from './AskMessageView';
@@ -218,7 +220,7 @@ const AskMessageList = forwardRef<AskMessageListHandle, AskMessageListProps>(fun
         </article>
       )}
 
-      {showWaiting && <div key={waitingText} className="text-dim ask-thinking ask-waiting" role="status">{waitDetail || waitingText || t('Thinking...')}</div>}
+      {showWaiting && <div key={waitingText} className="text-dim ask-thinking ask-waiting" role="status">{waitDetail || waitingText || t('Thinking...')}{waitDetail?.startsWith('Frozen: ') && <> <Link to={FREEZES_PATH}>{t('See freezes')}</Link></>}</div>}
       {turnError && !turnActive && (
         <div className="ask-msg ask-msg-error" role="alert">
           <div className="ask-msg-error-text">{t('The captain turn failed: {{reason}}', { reason: turnError })}</div>

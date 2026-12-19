@@ -19579,7 +19579,13 @@
         "Stage \"{{stage}}\" is past its {{minutes}} min budget and still running ({{elapsed}} so far).": "La etapa «{{stage}}» superó su presupuesto de {{minutes}} min y sigue en ejecución ({{elapsed}} hasta ahora).",
         "{{holder}} decides a dispute: {{subject}}": "{{holder}} decide una disputa: {{subject}}",
         "{{author}} and {{addressee}} disagree, and the work waits for {{holder}}. You do not have to act, but you can decide it yourself.": "{{author}} y {{addressee}} no están de acuerdo, y el trabajo espera a {{holder}}. No tienes que hacer nada, pero puedes decidirlo tú.",
-        "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.": "El correo o la contraseña no son correctos. Comprueba ambos e inténtalo de nuevo. Si olvidaste la contraseña, un administrador puede establecer una nueva."
+        "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.": "El correo o la contraseña no son correctos. Comprueba ambos e inténtalo de nuevo. Si olvidaste la contraseña, un administrador puede establecer una nueva.",
+        "It may use as much again before it is stopped. To give it another limit or to end it, answer it in Needs You.": "Puede usar otro tanto antes de detenerse. Para darle otro límite o terminarlo, responde en «Requiere tu atención».",
+        "Hold the work back until a person releases it.": "Retener el trabajo hasta que una persona lo libere.",
+        "Write a reason first.": "Escribe primero un motivo.",
+        "It is frozen, so it answers when the freeze is released.": "Está congelado, así que responde cuando se libere la congelación.",
+        "Stage \"{{stage}}\" is frozen until a person releases the freeze.": "La etapa «{{stage}}» está congelada hasta que una persona libere la congelación.",
+        "Stage \"{{stage}}\" is frozen: {{reason}}.": "La etapa «{{stage}}» está congelada: {{reason}}."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -38701,7 +38707,13 @@
         "Stage \"{{stage}}\" is past its {{minutes}} min budget and still running ({{elapsed}} so far).": "阶段“{{stage}}”已超出 {{minutes}} 分钟预算，仍在运行（已用 {{elapsed}}）。",
         "{{holder}} decides a dispute: {{subject}}": "{{holder}} 正在裁决争议：{{subject}}",
         "{{author}} and {{addressee}} disagree, and the work waits for {{holder}}. You do not have to act, but you can decide it yourself.": "{{author}} 与 {{addressee}} 意见不一，工作正在等待 {{holder}}。您无需处理，但也可以自行决定。",
-        "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.": "电子邮件或密码不正确。请检查两者后重试。如果忘记了密码，管理员可以为您设置新密码。"
+        "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.": "电子邮件或密码不正确。请检查两者后重试。如果忘记了密码，管理员可以为您设置新密码。",
+        "It may use as much again before it is stopped. To give it another limit or to end it, answer it in Needs You.": "它可以再使用同样的数量，之后才会停止。要设置其他限制或结束它，请在“待你处理”中回复。",
+        "Hold the work back until a person releases it.": "暂停工作，直到有人解除冻结。",
+        "Write a reason first.": "请先填写原因。",
+        "It is frozen, so it answers when the freeze is released.": "它已冻结，因此会在解除冻结后回答。",
+        "Stage \"{{stage}}\" is frozen until a person releases the freeze.": "阶段“{{stage}}”已冻结，直到有人解除冻结。",
+        "Stage \"{{stage}}\" is frozen: {{reason}}.": "阶段“{{stage}}”已冻结：{{reason}}。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -57801,7 +57813,13 @@
         "Stage \"{{stage}}\" is past its {{minutes}} min budget and still running ({{elapsed}} so far).": "階段「{{stage}}」已超出 {{minutes}} 分鐘預算，仍在執行（已用 {{elapsed}}）。",
         "{{holder}} decides a dispute: {{subject}}": "{{holder}} 正在裁決爭議：{{subject}}",
         "{{author}} and {{addressee}} disagree, and the work waits for {{holder}}. You do not have to act, but you can decide it yourself.": "{{author}} 與 {{addressee}} 意見不一，工作正在等待 {{holder}}。您無需處理，但也可以自行決定。",
-        "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.": "電子郵件或密碼不正確。請檢查兩者後再試。如果忘記了密碼，管理員可以為您設定新密碼。"
+        "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.": "電子郵件或密碼不正確。請檢查兩者後再試。如果忘記了密碼，管理員可以為您設定新密碼。",
+        "It may use as much again before it is stopped. To give it another limit or to end it, answer it in Needs You.": "它可以再使用同樣的數量，之後才會停止。要設定其他限制或結束它，請在「待你處理」中回覆。",
+        "Hold the work back until a person releases it.": "暫停工作，直到有人解除凍結。",
+        "Write a reason first.": "請先填寫原因。",
+        "It is frozen, so it answers when the freeze is released.": "它已凍結，因此會在解除凍結後回答。",
+        "Stage \"{{stage}}\" is frozen until a person releases the freeze.": "階段「{{stage}}」已凍結，直到有人解除凍結。",
+        "Stage \"{{stage}}\" is frozen: {{reason}}.": "階段「{{stage}}」已凍結：{{reason}}。"
       },
       "sections": {}
     },
@@ -76886,7 +76904,13 @@
         "Stage \"{{stage}}\" is past its {{minutes}} min budget and still running ({{elapsed}} so far).": "階段「{{stage}}」超咗 {{minutes}} 分鐘預算，仲運行緊（用咗 {{elapsed}}）。",
         "{{holder}} decides a dispute: {{subject}}": "{{holder}} 裁決緊爭議：{{subject}}",
         "{{author}} and {{addressee}} disagree, and the work waits for {{holder}}. You do not have to act, but you can decide it yourself.": "{{author}} 同 {{addressee}} 意見唔一致，工作等緊 {{holder}}。你唔使處理，但都可以自己決定。",
-        "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.": "電郵或者密碼唔啱。請檢查兩樣再試過。如果唔記得密碼，管理員可以幫你設定新密碼。"
+        "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.": "電郵或者密碼唔啱。請檢查兩樣再試過。如果唔記得密碼，管理員可以幫你設定新密碼。",
+        "It may use as much again before it is stopped. To give it another limit or to end it, answer it in Needs You.": "佢可以再用同樣嘅數量，之後先會停。想改限制或者結束佢，請喺「等你處理」度回覆。",
+        "Hold the work back until a person releases it.": "暫停工作，直至有人解除凍結。",
+        "Write a reason first.": "請先寫原因。",
+        "It is frozen, so it answers when the freeze is released.": "佢已凍結，所以解除凍結之後先會答。",
+        "Stage \"{{stage}}\" is frozen until a person releases the freeze.": "階段「{{stage}}」已凍結，直至有人解除凍結。",
+        "Stage \"{{stage}}\" is frozen: {{reason}}.": "階段「{{stage}}」已凍結：{{reason}}。"
       },
       "sections": {}
     },
@@ -95977,7 +96001,13 @@
         "Stage \"{{stage}}\" is past its {{minutes}} min budget and still running ({{elapsed}} so far).": "ステージ「{{stage}}」は {{minutes}} 分の予算を超えてまだ実行中です（経過 {{elapsed}}）。",
         "{{holder}} decides a dispute: {{subject}}": "{{holder}} が争点を判断します: {{subject}}",
         "{{author}} and {{addressee}} disagree, and the work waits for {{holder}}. You do not have to act, but you can decide it yourself.": "{{author}} と {{addressee}} の意見が分かれており、作業は {{holder}} を待っています。対応は不要ですが、自分で決定することもできます。",
-        "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.": "メールアドレスまたはパスワードが正しくありません。両方を確認して、もう一度お試しください。パスワードを忘れた場合は、管理者が新しいものを設定できます。"
+        "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.": "メールアドレスまたはパスワードが正しくありません。両方を確認して、もう一度お試しください。パスワードを忘れた場合は、管理者が新しいものを設定できます。",
+        "It may use as much again before it is stopped. To give it another limit or to end it, answer it in Needs You.": "止められるまでに同じ量をもう一度使えます。別の上限にする、または終了するには、「要対応」で回答してください。",
+        "Hold the work back until a person releases it.": "人が解除するまで作業を止めておきます。",
+        "Write a reason first.": "先に理由を書いてください。",
+        "It is frozen, so it answers when the freeze is released.": "凍結されているため、凍結が解除されてから答えます。",
+        "Stage \"{{stage}}\" is frozen until a person releases the freeze.": "ステージ「{{stage}}」は、人が凍結を解除するまで凍結中です。",
+        "Stage \"{{stage}}\" is frozen: {{reason}}.": "ステージ「{{stage}}」は凍結中です：{{reason}}。"
       },
       "sections": {}
     },
@@ -115064,7 +115094,13 @@
         "Stage \"{{stage}}\" is past its {{minutes}} min budget and still running ({{elapsed}} so far).": "Die Stage „{{stage}}“ hat ihr Budget von {{minutes}} Min. überschritten und läuft noch (bisher {{elapsed}}).",
         "{{holder}} decides a dispute: {{subject}}": "{{holder}} entscheidet einen Streitfall: {{subject}}",
         "{{author}} and {{addressee}} disagree, and the work waits for {{holder}}. You do not have to act, but you can decide it yourself.": "{{author}} und {{addressee}} sind sich uneinig, und die Arbeit wartet auf {{holder}}. Sie müssen nichts tun, können aber selbst entscheiden.",
-        "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.": "Die E-Mail-Adresse oder das Passwort stimmt nicht. Prüfen Sie beides und versuchen Sie es erneut. Wenn Sie das Passwort vergessen haben, kann ein Administrator ein neues festlegen."
+        "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.": "Die E-Mail-Adresse oder das Passwort stimmt nicht. Prüfen Sie beides und versuchen Sie es erneut. Wenn Sie das Passwort vergessen haben, kann ein Administrator ein neues festlegen.",
+        "It may use as much again before it is stopped. To give it another limit or to end it, answer it in Needs You.": "Sie darf noch einmal so viel verbrauchen, bevor sie angehalten wird. Ein anderes Limit oder das Ende legen Sie unter „Braucht Sie“ fest.",
+        "Hold the work back until a person releases it.": "Die Arbeit zurückhalten, bis eine Person sie freigibt.",
+        "Write a reason first.": "Schreiben Sie zuerst einen Grund.",
+        "It is frozen, so it answers when the freeze is released.": "Er ist eingefroren und antwortet, sobald das Einfrieren aufgehoben ist.",
+        "Stage \"{{stage}}\" is frozen until a person releases the freeze.": "Die Stage „{{stage}}“ ist eingefroren, bis eine Person das Einfrieren aufhebt.",
+        "Stage \"{{stage}}\" is frozen: {{reason}}.": "Die Stage „{{stage}}“ ist eingefroren: {{reason}}."
       },
       "sections": {}
     },
@@ -134149,7 +134185,13 @@
         "Stage \"{{stage}}\" is past its {{minutes}} min budget and still running ({{elapsed}} so far).": "L'étape « {{stage}} » a dépassé son budget de {{minutes}} min et tourne encore ({{elapsed}} jusqu'ici).",
         "{{holder}} decides a dispute: {{subject}}": "{{holder}} tranche un litige : {{subject}}",
         "{{author}} and {{addressee}} disagree, and the work waits for {{holder}}. You do not have to act, but you can decide it yourself.": "{{author}} et {{addressee}} sont en désaccord, et le travail attend {{holder}}. Vous n'avez rien à faire, mais vous pouvez trancher vous-même.",
-        "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.": "L'adresse e-mail ou le mot de passe est incorrect. Vérifiez les deux et réessayez. Si vous avez oublié le mot de passe, un administrateur peut en définir un nouveau."
+        "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.": "L'adresse e-mail ou le mot de passe est incorrect. Vérifiez les deux et réessayez. Si vous avez oublié le mot de passe, un administrateur peut en définir un nouveau.",
+        "It may use as much again before it is stopped. To give it another limit or to end it, answer it in Needs You.": "Il peut consommer encore autant avant d'être arrêté. Pour lui donner une autre limite ou y mettre fin, répondez dans « À votre attention ».",
+        "Hold the work back until a person releases it.": "Retenir le travail jusqu'à ce qu'une personne le libère.",
+        "Write a reason first.": "Indiquez d'abord un motif.",
+        "It is frozen, so it answers when the freeze is released.": "Il est gelé, il répondra donc quand le gel sera levé.",
+        "Stage \"{{stage}}\" is frozen until a person releases the freeze.": "L'étape « {{stage}} » est gelée jusqu'à ce qu'une personne lève le gel.",
+        "Stage \"{{stage}}\" is frozen: {{reason}}.": "L'étape « {{stage}} » est gelée : {{reason}}."
       },
       "sections": {}
     },
@@ -153234,7 +153276,13 @@
         "Stage \"{{stage}}\" is past its {{minutes}} min budget and still running ({{elapsed}} so far).": "La fase «{{stage}}» ha superato il budget di {{minutes}} min ed è ancora in esecuzione ({{elapsed}} finora).",
         "{{holder}} decides a dispute: {{subject}}": "{{holder}} decide una disputa: {{subject}}",
         "{{author}} and {{addressee}} disagree, and the work waits for {{holder}}. You do not have to act, but you can decide it yourself.": "{{author}} e {{addressee}} non sono d'accordo, e il lavoro attende {{holder}}. Non devi fare nulla, ma puoi decidere tu.",
-        "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.": "L'e-mail o la password non sono corretti. Controlla entrambe e riprova. Se hai dimenticato la password, un amministratore può impostarne una nuova."
+        "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.": "L'e-mail o la password non sono corretti. Controlla entrambe e riprova. Se hai dimenticato la password, un amministratore può impostarne una nuova.",
+        "It may use as much again before it is stopped. To give it another limit or to end it, answer it in Needs You.": "Può usare ancora altrettanto prima di essere fermato. Per dargli un altro limite o terminarlo, rispondi in «Richiede la tua attenzione».",
+        "Hold the work back until a person releases it.": "Trattenere il lavoro finché una persona non lo rilascia.",
+        "Write a reason first.": "Scrivi prima un motivo.",
+        "It is frozen, so it answers when the freeze is released.": "È congelato, quindi risponde quando il congelamento viene rilasciato.",
+        "Stage \"{{stage}}\" is frozen until a person releases the freeze.": "La fase «{{stage}}» è congelata finché una persona non rilascia il congelamento.",
+        "Stage \"{{stage}}\" is frozen: {{reason}}.": "La fase «{{stage}}» è congelata: {{reason}}."
       },
       "sections": {}
     }

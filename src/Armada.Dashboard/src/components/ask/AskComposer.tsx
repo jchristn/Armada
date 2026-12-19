@@ -306,7 +306,7 @@ const AskComposer = forwardRef<AskComposerHandle, AskComposerProps>(function Ask
         )}
       </form>
       <div id="ask-composer-hint" className="ask-composer-hint text-dim" role="status" aria-live="polite">
-        {hint ? t(hint.text, hint.params) : null}
+        {hint ? t(hint.text, hint.params) : noCaptain && input.trim() && pending.kind === 'text' ? t('Choose a captain in the header before sending a message.') : null}
       </div>
       <div className="ask-composer-foot">
         <label className="ask-stream-toggle" title={t('Ask the captain to include its reasoning with each reply, shown collapsed above it. Applies to messages you send from now on; remembered in this browser.')}>

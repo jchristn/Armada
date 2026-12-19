@@ -36,6 +36,8 @@ namespace Armada.Core.Services
                 case MissionAssignmentBlockerReasonEnum.LoginSignedOut:
                 case MissionAssignmentBlockerReasonEnum.AllowanceExhausted:
                     return VoyageBlockerReasonEnum.NoEligibleCaptain;
+                case MissionAssignmentBlockerReasonEnum.Frozen:
+                    return VoyageBlockerReasonEnum.Frozen;
                 case MissionAssignmentBlockerReasonEnum.LaunchFailing:
                     return VoyageBlockerReasonEnum.BackingOff;
                 case MissionAssignmentBlockerReasonEnum.VesselMissing:

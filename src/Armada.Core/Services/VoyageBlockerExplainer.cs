@@ -250,6 +250,8 @@ namespace Armada.Core.Services
                         : Because(ServerMessages.StageAfterEarlier, ServerMessages.StageAfterEarlierWhy, stage, why));
                 case VoyageBlockerReasonEnum.NoEligibleCaptain:
                     return blocker.Say(Because(ServerMessages.StageNoCaptain, ServerMessages.StageNoCaptainWhy, stage, why));
+                case VoyageBlockerReasonEnum.Frozen:
+                    return blocker.Say(Because(ServerMessages.StageFrozen, ServerMessages.StageFrozenWhy, stage, why));
                 case VoyageBlockerReasonEnum.BackingOff:
                     return blocker.Say(Because(ServerMessages.StageBacksOff, ServerMessages.StageBacksOffWhy, stage, why));
                 case VoyageBlockerReasonEnum.PausedForPerson:

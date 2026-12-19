@@ -742,6 +742,12 @@ namespace Armada.Core.Services.Localization
         /// <summary>Why a voyage is not finished: a waiting stage needs a person, with the stored reason.</summary>
         public const string StageNeedsPersonWhy = "Stage \"{{stage}}\" needs a person: {{reason}}.";
 
+        /// <summary>Why a voyage is not finished: a freeze holds a stage.</summary>
+        public const string StageFrozen = "Stage \"{{stage}}\" is frozen until a person releases the freeze.";
+
+        /// <summary>Why a voyage is not finished: a freeze holds a stage, with the stored reason.</summary>
+        public const string StageFrozenWhy = "Stage \"{{stage}}\" is frozen: {{reason}}.";
+
         /// <summary>Why a voyage is not finished: a stage waits for capacity.</summary>
         public const string StageWaitsForCapacity = "Stage \"{{stage}}\" is waiting for capacity.";
 

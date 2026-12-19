@@ -1545,7 +1545,7 @@ export interface VoyageProgress {
 
 /** Why a stage keeps its voyage from finishing (R17-6.1). */
 export type VoyageBlockerReason =
-  | 'WaitingForCapacity' | 'WaitingOnDependency' | 'HeldForReview' | 'WaitingForApproval' | 'AwaitingAnswer' | 'AwaitingAmendment' | 'AwaitingLanding' | 'LandingInProgress' | 'LandingFailed'
+  | 'WaitingForCapacity' | 'Frozen' | 'WaitingOnDependency' | 'HeldForReview' | 'WaitingForApproval' | 'AwaitingAnswer' | 'AwaitingAmendment' | 'AwaitingLanding' | 'LandingInProgress' | 'LandingFailed'
   | 'BackingOff' | 'OverBudget' | 'PausedForPerson' | 'RecoveryPending' | 'NoEligibleCaptain' | 'Unknown';
 
 /** A suggested action for a voyage blocker; each names an existing mission endpoint. */
@@ -8744,6 +8744,8 @@ export interface Freeze {
   releasedByUserId: string | null;
   releasedFrom: string | null;
   releaseReason: string | null;
+  /** For a lineage, the title of the first work in it, for the people who may open it. */
+  subjectTitle: string | null;
   /** In a list, on active freezes the caller may look into. */
   heldCount: number | null;
   runningCount: number | null;

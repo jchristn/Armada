@@ -59,6 +59,8 @@ namespace Armada.Helm.Commands
             rows.Add(new Markup($"[dodgerblue1]Title:[/]       [bold]{Markup.Escape(mission.Title)}[/]"));
             rows.Add(new Markup($"[dodgerblue1]Description:[/] {Markup.Escape(mission.Description ?? "-")}"));
             rows.Add(new Markup($"[dodgerblue1]Status:[/]      [{statusColor}]{mission.Status}[/]"));
+            if (mission.Status == MissionStatusEnum.Pending && !String.IsNullOrWhiteSpace(mission.AssignmentBlocker?.Summary))
+                rows.Add(new Markup($"[dodgerblue1]Waits:[/]       {Markup.Escape(mission.AssignmentBlocker.Summary)}"));
             rows.Add(new Markup($"[dodgerblue1]Priority:[/]    {mission.Priority}"));
             rows.Add(new Markup($"[dodgerblue1]Voyage:[/]      {Markup.Escape(mission.VoyageId ?? "-")}"));
             rows.Add(repository ? new Markup($"[dodgerblue1]Vessel:[/]      {Markup.Escape(mission.VesselId ?? "-")}")

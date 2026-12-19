@@ -119,6 +119,7 @@ namespace Armada.Helm.Commands
                 }
             }
 
+            await WriteFreezeNoticeAsync().ConfigureAwait(false);
             if (!string.IsNullOrEmpty(settings.LogFile))
             {
                 AnsiConsole.MarkupLine($"  Waiting for completion (logging to [bold]{Markup.Escape(settings.LogFile)}[/])...");
@@ -161,7 +162,16 @@ namespace Armada.Helm.Commands
                 AnsiConsole.MarkupLine("[green]Dispatched[/] [bold]" + Markup.Escape(result.Mission.Id) + "[/] (" + workspace.ToString().ToLowerInvariant() + " workspace) " + Markup.Escape(task));
             }
 
+            await WriteFreezeNoticeAsync().ConfigureAwait(false);
             return 0;
+        }
+
+        // Work that was accepted during a freeze of everything starts nothing, which "Dispatched" alone does not say.
+        private async Task WriteFreezeNoticeAsync()
+        {
+            EnumerationResult<Freeze>? page = await PostAsync<EnumerationResult<Freeze>>("/api/v1/freezes/enumerate", new FreezeEnumerateRequest { Status = FreezeStateEnum.Active.ToString() }).ConfigureAwait(false);
+            Freeze? freeze = page?.Objects.FirstOrDefault(f => f.Scope == FreezeScopeEnum.Server || f.Scope == FreezeScopeEnum.Tenant);
+            if (freeze != null) AnsiConsole.MarkupLine("  [gold1]It does not start yet: all work is frozen (" + Markup.Escape(freeze.Reason) + ").[/] It starts when somebody runs [green]armada unfreeze " + Markup.Escape(freeze.Id) + "[/].");
         }
 
         private async Task<string?> ResolveVesselIdAsync(GoSettings settings)

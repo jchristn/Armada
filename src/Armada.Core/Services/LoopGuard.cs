@@ -432,6 +432,30 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// After a person let a frozen lineage go on as it is: when it had used more than one more allowance covers, because a lot
+        /// of work was added at once or the limit was lowered, give it a limit of what it used and as much again. It would
+        /// freeze again at its next step otherwise.
+        /// </summary>
+        /// <param name="freeze">The freeze that was released.</param>
+        /// <param name="userId">The person.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="ArgumentNullException">freeze is null.</exception>
+        internal async Task AllowAsMuchAgainAsync(Freeze freeze, string? userId, CancellationToken token)
+        {
+            ArgumentNullException.ThrowIfNull(freeze);
+            if (freeze.PlacedBy != FreezePlacerEnum.Guard || freeze.Scope != FreezeScopeEnum.Lineage || (freeze.Guard != GuardEnum.LineageWork && freeze.Guard != GuardEnum.LineageAge)) return;
+            Lineage? root = await _Database.Lineages.ReadAsync(freeze.ScopeId!, token).ConfigureAwait(false);
+            if (root == null) return;
+            string setting = SettingFor(freeze.Guard.Value, root);
+            GuardLimitInForce limit = (await Policy.ReadAsync(root.TenantId, root.RootEmployeeId, root.RootLineageId, token).ConfigureAwait(false)).Single(l => l.Setting == setting);
+            if (!limit.Enabled) return;
+            long needed = await SmallestExtensionAsync(freeze, token).ConfigureAwait(false);
+            if (await AllowanceAsync(freeze.Guard.Value, root.RootLineageId, limit, DateTime.MinValue, token).ConfigureAwait(false) >= needed) return;
+            await ExtendAsync(freeze, Math.Min(needed - 1 + limit.Limit, Int32.MaxValue), userId, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
         /// What a guard that froze a lineage counts in it now, and the limit it stopped at.
         /// </summary>
         /// <param name="freeze">The freeze.</param>
@@ -499,7 +523,7 @@ namespace Armada.Core.Services
                 {
                     long limit = await AllowanceAsync(GuardEnum.LineageWork, lineage.RootLineageId, work, DateTime.MinValue, token).ConfigureAwait(false);
                     if (totals.Work > limit)
-                        await FreezeAsync(GuardEnum.LineageWork, lineage, limit, totals.Work, "The lineage has used " + totals.Work + " turns and missions and its limit is " + limit + ". Extend it, or close it and cancel its work.", token).ConfigureAwait(false);
+                        await FreezeAsync(GuardEnum.LineageWork, lineage, limit, totals.Work, "This work caused " + totals.Work + " missions and answers, and its limit is " + limit + ". A person decides whether it goes on or ends.", token).ConfigureAwait(false);
                 }
             }
 
@@ -538,7 +562,7 @@ namespace Armada.Core.Services
                 if (!days.Enabled || age < days.Limit) continue;
                 long limit = await AllowanceAsync(GuardEnum.LineageAge, root.Id, days, DateTime.MinValue, token).ConfigureAwait(false);
                 if (age < limit) continue;
-                if (await FreezeAsync(GuardEnum.LineageAge, root, limit, age, "The lineage has been open for " + age + " days and its limit is " + limit + ". Extend it, or close it.", token).ConfigureAwait(false)) frozen++;
+                if (await FreezeAsync(GuardEnum.LineageAge, root, limit, age, "This work has been open for " + age + " days, and its limit is " + limit + ". A person decides whether it goes on or ends.", token).ConfigureAwait(false)) frozen++;
             }
             return frozen;
         }

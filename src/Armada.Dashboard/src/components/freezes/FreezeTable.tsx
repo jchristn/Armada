@@ -49,7 +49,7 @@ export default function FreezeTable({ initialState = '', tableKey }: FreezeTable
   const columns: DataTableColumn<Freeze>[] = [
     {
       key: 'scope', label: t('Frozen'), required: true, cellClassName: 'cell-ident',
-      render: (row) => { const href = freezeSubjectHref(row); return <>{t(FREEZE_SCOPE_TEXT[row.scope])}{href && <div><Link to={href} onClick={(e) => e.stopPropagation()}>{employeeName(row.scopeId) ?? t('Open|verb')}</Link></div>}</>; },
+      render: (row) => { const href = freezeSubjectHref(row); return <>{t(FREEZE_SCOPE_TEXT[row.scope])}{href && <div><Link to={href} onClick={(e) => e.stopPropagation()}>{employeeName(row.scopeId) ?? row.subjectTitle ?? t('Open|verb')}</Link></div>}</>; },
     },
     { key: 'reason', label: t('Why'), required: true, render: (row) => row.reason },
     { key: 'who', label: t('Who'), render: placer },
