@@ -100,9 +100,10 @@ window, and the API runtime compacts old tool output from 80 percent of it. Thir
 cannot hold the mission's prompt in 75 percent of its size is not picked at all, and the mission waits with
 `context_too_small` instead of failing halfway through.
 
-API captains also see only the Armada tools their stage needs. A Judge gets five tools, about 835 schema tokens, where
-the full catalog is about 62,000 tokens; the rest stays reachable through `armada_discover_mcp_tools`. On a 32K window
-that difference is most of the budget.
+A captain on any runtime, Mux included, is sent only the Armada tools its work needs: at most 6,000 schema tokens for a
+mission, 7,300 for a manager's turn and 14,500 for an executive's, where the full catalog is about 110,000. The rest stays
+reachable through [`find_tools`](MCP_API.md#tool-lists-and-find_tools). An executive therefore needs a window of at least 32K,
+and work that does not fit in a known window is refused before it starts, with the window it needs.
 
 ## Streaming and timeouts
 

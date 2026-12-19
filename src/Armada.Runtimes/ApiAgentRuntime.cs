@@ -705,6 +705,22 @@ namespace Armada.Runtimes
                         await mcpClient.InitializeAsync(token).ConfigureAwait(false);
                         List<McpRemoteTool> remoteTools = await mcpClient.ListToolsAsync(token).ConfigureAwait(false);
 
+                        // An Admiral that keeps its list inside a budget offers find_tools for the rest, so nothing is deferred
+                        // here, and the tools that the policy or the duty names are fetched by name. An endpoint with an
+                        // allowlist gets no search, which could call what the list leaves out.
+                        bool searchable = remoteTools.Any(t => t.Name == ToolOffers.FindTool);
+                        if (searchable)
+                        {
+                            HashSet<string> listed = remoteTools.Select(t => t.Name).ToHashSet(StringComparer.Ordinal);
+                            foreach (string name in ((IEnumerable<string>?)settings.AllowedTools ?? (IEnumerable<string>?)toolScope ?? Array.Empty<string>()).Where(n => !listed.Contains(n) && !builtInNames.Contains(n)))
+                            {
+                                McpRemoteTool? fetched = await FetchToolAsync(mcpClient, name, token).ConfigureAwait(false);
+                                if (fetched != null) remoteTools.Add(fetched);
+                            }
+
+                            if (settings.AllowedTools != null) remoteTools.RemoveAll(t => ToolOffers.IsReach(t.Name));
+                        }
+
                         List<PolyToolDefinition> remoteDefinitions = new List<PolyToolDefinition>();
                         foreach (McpRemoteTool remote in remoteTools)
                         {
@@ -729,7 +745,8 @@ namespace Armada.Runtimes
                             : remoteDefinitions.Where(t => toolScope.Contains(t.Name)).ToList();
                         List<PolyToolDefinition> unscoped = toolScope == null ? new List<PolyToolDefinition>()
                             : remoteDefinitions.Where(t => !toolScope.Contains(t.Name)).ToList();
-                        if (settings.AllowedTools == null && toolScope != null && unscoped.Count > 0 && discoveryNameFree)
+                        if (searchable) tools.AddRange(remoteDefinitions);
+                        else if (settings.AllowedTools == null && toolScope != null && unscoped.Count > 0 && discoveryNameFree)
                         {
                             tools.AddRange(scoped);
                             deferredCatalog = new DeferredMcpToolCatalog(unscoped, tools);
@@ -968,6 +985,16 @@ namespace Armada.Runtimes
             }
 
             return definitions;
+        }
+
+        private static async Task<McpRemoteTool?> FetchToolAsync(McpToolClient client, string name, CancellationToken token)
+        {
+            McpToolCallResult answer = await client.CallToolResultAsync(ToolOffers.FindTool, JsonSerializer.Serialize(new { query = name }), token).ConfigureAwait(false);
+            if (answer.IsError) return null;
+            ToolSearchMatch? match;
+            try { match = JsonSerializer.Deserialize<ToolSearchResult>(answer.Text)?.Tools.FirstOrDefault(t => t.Name == name); }
+            catch (JsonException) { return null; }
+            return match == null ? null : new McpRemoteTool { Name = match.Name, Description = match.Description ?? String.Empty, InputSchemaJson = match.InputSchema == null ? "{}" : JsonSerializer.Serialize(match.InputSchema) };
         }
 
         private static Dictionary<string, object> SchemaToDictionary(object schema)

@@ -8,6 +8,7 @@ namespace Armada.Core.Services
     using System.Text.RegularExpressions;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Ask;
 
     /// <summary>
     /// Matches CLI permission rules against a tool call with Claude Code's documented semantics, on typed input:
@@ -183,6 +184,9 @@ namespace Armada.Core.Services
             if (pattern == null || String.IsNullOrEmpty(toolName)) return false;
             string ruleTool = pattern.ToolName;
             if (ruleTool == CliPermissionRulePattern.EveryTool) return true;
+            // Each harness spells the Admiral's tools its own way, and a rule about one holds in all of them.
+            ruleTool = ArmadaSpelling(ruleTool);
+            toolName = ArmadaSpelling(toolName);
             if (ruleTool.StartsWith("mcp__", StringComparison.Ordinal))
             {
                 if (ruleTool.EndsWith("__*", StringComparison.Ordinal))
@@ -508,6 +512,12 @@ namespace Armada.Core.Services
         {
             if (normalizedPath.StartsWith("/", StringComparison.Ordinal)) return true;
             return normalizedPath.Length > 2 && normalizedPath[1] == ':' && normalizedPath[2] == '/';
+        }
+
+        private static string ArmadaSpelling(string toolName)
+        {
+            string name = FoundToolCall.WithoutPrefix(toolName);
+            return name.Length == toolName.Trim().Length ? toolName : AskToolPolicy.ClaudeToolPrefix + name;
         }
 
         private static Regex GlobToRegex(string glob, bool pathSemantics)

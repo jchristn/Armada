@@ -12,12 +12,12 @@ namespace Armada.Server.Mcp
         /// <summary>
         /// Schema of skip.
         /// </summary>
-        public static object Skip { get; } = new { type = "integer", description = "Records to pass over from the start of the list (default 0). Not with continuationToken." };
+        public static object Skip { get; } = new { type = "integer", description = "Records to pass over. Not with continuationToken" };
 
         /// <summary>
         /// Schema of continuationToken.
         /// </summary>
-        public static object ContinuationToken { get; } = new { type = "string", description = "ContinuationToken of the previous reply, to read the page after it. Keep every filter and the order the same." };
+        public static object ContinuationToken { get; } = new { type = "string", description = "ContinuationToken of the previous reply, with the same filters and order" };
 
         #endregion
 
@@ -31,7 +31,7 @@ namespace Armada.Server.Mcp
         /// <returns>The schema.</returns>
         public static object MaxResults(int defaultPageSize = CollectionLimits.DefaultPageSize, int maxPageSize = CollectionLimits.MaxPageSize)
         {
-            return new { type = "integer", description = "Most records to return (default " + defaultPageSize + ", at most " + maxPageSize + "; a larger number gets that)." };
+            return new { type = "integer", description = "Page size (default " + defaultPageSize + ", at most " + maxPageSize + ")" };
         }
 
         #endregion

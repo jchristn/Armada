@@ -19,7 +19,7 @@ namespace Armada.Server.Mcp.Tools
         /// <summary>
         /// What find_employees says about itself; the directory section of every employee prompt points here.
         /// </summary>
-        public const string FindEmployeesDescription = "Search the directory: find employees by duty, skill, tag or words, across your whole organization, the shared employees and the teams connected to yours. Each match says how to reach it: Direct (your manager, your reports, a connected team or a shared employee: give it work or ask it), or ThroughManager (ask the common manager named in via). Use it before you guess who owns something or give work to anyone; read one's Agent Card with get_agent_card.";
+        public const string FindEmployeesDescription = "Find employees by duty, skill, tag or words, in your organization, among shared employees and in connected teams. Each match says how to reach it: Direct (give it work or ask it) or ThroughManager (ask the manager named in via). Use it before you guess who owns something; get_agent_card reads one's card.";
 
         #endregion
 

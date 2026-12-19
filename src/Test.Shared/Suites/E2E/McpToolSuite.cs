@@ -272,7 +272,7 @@ namespace Test.Shared.Suites.E2E
                     // tools/list is paginated (100 per page); the client follows nextCursor so a tool on a later page
                     // is not reported missing when the catalog grows.
                     await client.InitializeAsync().ConfigureAwait(false);
-                    foreach (Armada.Runtimes.Mcp.McpRemoteTool tool in await client.ListToolsAsync().ConfigureAwait(false))
+                    foreach (Armada.Runtimes.Mcp.McpRemoteTool tool in await client.ListEveryToolAsync().ConfigureAwait(false))
                         toolNames.Add(tool.Name);
                 }
 

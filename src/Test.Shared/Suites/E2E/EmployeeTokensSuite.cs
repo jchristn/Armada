@@ -107,7 +107,7 @@ namespace Test.Shared.Suites.E2E
                 AssertTrue(shown.Contains("mission_status"), "it is shown what it may call");
                 using McpToolClient person = new McpToolClient(_Server!.McpUrl + "/mcp", null, new Dictionary<string, string> { ["Authorization"] = "Bearer " + _Owner!.BearerToken }, null, 60);
                 await person.InitializeAsync().ConfigureAwait(false);
-                List<McpRemoteTool> tools = await person.ListToolsAsync().ConfigureAwait(false);
+                List<McpRemoteTool> tools = await person.ListEveryToolAsync().ConfigureAwait(false);
                 AssertEqual("", String.Join(", ", open.Where(name => McpToolAuthorizationRegistry.GetOrDefault(name).ActionClass == null)), "tools McpRunScope names that the server does not have");
                 AssertTrue(tools.Count > 100, "the full catalog, got " + tools.Count);
                 List<string> failures = new List<string>();

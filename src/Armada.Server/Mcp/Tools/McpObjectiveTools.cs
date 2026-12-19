@@ -66,7 +66,7 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "get_objective",
-                "Inspect one objective including linked repositories, conversations, voyages, releases, deployments, incidents, and acceptance criteria.",
+                "Read one objective with its acceptance criteria and everything linked to it.",
                 new
                 {
                     type = "object",

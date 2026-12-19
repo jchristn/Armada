@@ -25,6 +25,12 @@ namespace Armada.Core.Enums
         /// The Harbor chosen for the turn could not start the captain (its reason is in the error message).
         /// </summary>
         [EnumMember(Value = "HarborLaunchFailed")]
-        HarborLaunchFailed
+        HarborLaunchFailed,
+
+        /// <summary>
+        /// The prompt and the tools do not fit in the context window of the captain's model.
+        /// </summary>
+        [EnumMember(Value = "ContextWindowTooSmall")]
+        ContextWindowTooSmall
     }
 }

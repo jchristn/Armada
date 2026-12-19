@@ -14,8 +14,7 @@ namespace Armada.Server.Mcp
 
     /// <summary>
     /// Offers employees as tools on the Admiral's MCP server (AG-4.15). Voltaic registers tools once for every caller, so the
-    /// tools of each caller are added to its own <c>tools/list</c> answer, wrapped the way <see cref="McpToolListFilter"/>
-    /// wraps it, and their calls arrive through <see cref="McpHttpServer.UnknownToolHandler"/>.
+    /// tools of each caller are added to its own list by <see cref="McpToolCatalog"/>, and their calls arrive through <see cref="McpHttpServer.UnknownToolHandler"/>.
     /// </summary>
     public static class McpEmployeeToolHost
     {
@@ -28,13 +27,12 @@ namespace Armada.Server.Mcp
         #region Public-Methods
 
         /// <summary>
-        /// Install on the Admiral's MCP server, after the tool list filter and the unknown tool handler.
+        /// Answer the calls on the Admiral's MCP server, after the unknown tool handler.
         /// </summary>
         /// <param name="server">Server, before it starts to listen.</param>
         /// <param name="tools">Employee tool service.</param>
-        /// <returns>False when the library's tools/list method could not be read; calls still work then.</returns>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        public static bool Install(McpHttpServer server, EmployeeToolService tools)
+        public static void Install(McpHttpServer server, EmployeeToolService tools)
         {
             ArgumentNullException.ThrowIfNull(server);
             ArgumentNullException.ThrowIfNull(tools);
@@ -45,19 +43,20 @@ namespace Armada.Server.Mcp
                 if (answered != null) return answered;
                 return unknown == null ? null : await unknown(call, token).ConfigureAwait(false);
             };
+        }
 
-            Func<RpcParameters, CancellationToken, Task<object>>? original = VoltaicMethodTable.Find(server, McpToolListFilter.ToolsListMethod);
-            if (original == null) return false;
-            server.RegisterMethod(McpToolListFilter.ToolsListMethod, async (RpcParameters? parameters, CancellationToken token) =>
-            {
-                object answer = await original(parameters!, token).ConfigureAwait(false);
-                // On the last page only: a client that follows the cursor reads every page and would list them once for each.
-                if (answer is not McpListToolsResult list || !String.IsNullOrEmpty(list.NextCursor)) return answer;
-                List<EmployeeToolOffer> offers = await tools.ListForAsync(McpToolHelpers.ResolveCallerContext(), token).ConfigureAwait(false);
-                foreach (EmployeeToolOffer offer in offers) list.Tools.Add(Definition(offer));
-                return list;
-            });
-            return true;
+        /// <summary>
+        /// The employees a caller may ask, as tools of its own list.
+        /// </summary>
+        /// <param name="tools">Employee tool service.</param>
+        /// <param name="caller">Caller.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The tools.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when tools or caller is null.</exception>
+        public static async Task<List<ToolDefinition>> ListAsync(EmployeeToolService tools, AuthContext caller, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(tools);
+            return (await tools.ListForAsync(caller, token).ConfigureAwait(false)).Select(Definition).ToList();
         }
 
         #endregion

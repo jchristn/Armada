@@ -22,13 +22,13 @@ namespace Armada.Server.Mcp.Tools
                 description = description,
                 properties = new
                 {
-                    kind = new { type = "string", @enum = Enum.GetNames<CaptainTargetKindEnum>(), description = "Captain (captainId), Login (loginId: any captain on that login) or Runtime (runtime, optional model: any captain of that runtime)" },
-                    captainId = new { type = "string", description = "Captain ID for kind Captain" },
-                    loginId = new { type = "string", description = "Runtime login ID for kind Login" },
-                    runtime = new { type = "string", @enum = Enum.GetNames<AgentRuntimeEnum>(), description = "Runtime for kind Runtime" },
-                    model = new { type = "string", description = "Optional exact model for kind Runtime" },
-                    strategy = new { type = "string", @enum = Enum.GetNames<CaptainSelectionStrategyEnum>(), description = "Selection strategy; MostRemainingAllowance is Lowest usage per login, MostUsedAllowance is Drain one login first. Omit for the server setting" },
-                    strict = new { type = "boolean", description = "Wait for a matching captain instead of falling back (default false)" }
+                    kind = new { type = "string", @enum = Enum.GetNames<CaptainTargetKindEnum>(), description = "Captain (captainId), Login (any captain on loginId) or Runtime (any captain of runtime, and of model when given)" },
+                    captainId = new { type = "string" },
+                    loginId = new { type = "string" },
+                    runtime = new { type = "string", @enum = Enum.GetNames<AgentRuntimeEnum>() },
+                    model = new { type = "string" },
+                    strategy = new { type = "string", @enum = Enum.GetNames<CaptainSelectionStrategyEnum>(), description = "MostRemainingAllowance is lowest usage, MostUsedAllowance drains one login first. Omit for the server setting" },
+                    strict = new { type = "boolean", description = "Wait for a match instead of falling back" }
                 },
                 required = new[] { "kind" }
             };
