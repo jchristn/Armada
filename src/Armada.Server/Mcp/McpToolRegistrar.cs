@@ -6,6 +6,7 @@ namespace Armada.Server.Mcp
     using System.Threading.Tasks;
     using Armada.Core.Services.Secrets;
     using Armada.Server;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -114,6 +115,7 @@ namespace Armada.Server.Mcp
         /// <param name="toolServers">Tool server acts, or null: those tools then answer unavailable.</param>
         /// <param name="scaffolds">New repositories (AG-6.16). Null creates one from the settings.</param>
         /// <param name="secretGrants">Secret grants, or null: those tools then answer unavailable.</param>
+        /// <param name="publishing">Dependent updates, outward posts and release workflows, or null: those tools then answer unavailable.</param>
         public static void RegisterAll(
             RegisterToolDelegate register,
             DatabaseDriver database,
@@ -179,10 +181,11 @@ namespace Armada.Server.Mcp
             ScratchWorkspaceService? scratchWorkspaces = null,
             Armada.Server.ToolServers.ToolServerAccess? toolServers = null,
             Armada.Core.Services.Scaffolding.VesselScaffoldService? scaffolds = null,
-            Armada.Core.Services.Secrets.SecretGrantService? secretGrants = null)
+            Armada.Core.Services.Secrets.SecretGrantService? secretGrants = null,
+            Armada.Server.Publishing.PublishingAccess? publishing = null)
         {
             if (register == null) throw new ArgumentNullException(nameof(register));
-            register = McpUntrustedOutput.Decorate(McpDeliveredSecrets.Decorate(MapToolExceptions(MarkExperimental(register))));
+            register = McpUntrustedOutput.Decorate(McpDeliveredSecrets.Decorate(MapToolExceptions(MarkExperimental(register))), (tool, sources) => RecordUntrustedAsync(database, logging, tool, sources));
             employees ??= new EmployeeService(database, new OrganizationTreeService(database));
             McpStatusTools.Register(register, admiral, onStop);
             LineageContext guardContext = (missionService as MissionService)?.Lineages ?? new LineageContext(database, settings ?? new ArmadaSettings(), logging ?? new SyslogLogging.LoggingModule());
@@ -197,7 +200,7 @@ namespace Armada.Server.Mcp
             treeOperations ??= new TreeOperationService(database, employees, settings);
             trials ??= new TrialService(database, employees, settings ?? new ArmadaSettings());
             retunes ??= new RetuneService(database, employees, settings ?? new ArmadaSettings()) { Trials = trials };
-            McpEnumerateTools.Register(register, database, mergeQueue, logging != null ? new InboxService(database, logging, settings) : null, cliPermissionService, blackBox, missionService == null || settings == null ? null : new CaptainSelectionAccessService(database, missionService, settings), runtimeLogins, employees, freezes, lineages, agentAudit, askThreads, agentTasks, trials, employeeTemplates, hiring, artifacts, scratchWorkspaces, secretGrants);
+            McpEnumerateTools.Register(register, database, mergeQueue, logging != null ? new InboxService(database, logging, settings) : null, cliPermissionService, blackBox, missionService == null || settings == null ? null : new CaptainSelectionAccessService(database, missionService, settings), runtimeLogins, employees, freezes, lineages, agentAudit, askThreads, agentTasks, trials, employeeTemplates, hiring, artifacts, scratchWorkspaces, secretGrants, publishing);
             McpEmployeeTools.Register(register, employees, treeOperations);
             McpHiringTools.Register(register, hiring);
             McpOrganizationChangeTools.Register(register, treeOperations, retunes, trials);
@@ -230,6 +233,7 @@ namespace Armada.Server.Mcp
             McpRuntimeLoginTools.Register(register, runtimeLogins);
             McpToolServerTools.Register(register, toolServers);
             McpSecretGrantTools.Register(register, secretGrants);
+            McpPublishingTools.Register(register, publishing);
             McpSignalTools.Register(register, database);
             McpEventTools.Register(register, database, emitEvent);
             McpPapercutTools.Register(register, database);
@@ -512,6 +516,23 @@ namespace Armada.Server.Mcp
                 if (replacement != null) effective = Armada.Core.ApiSurface.DeprecatedSurface.Mark(effective, replacement);
                 register(name, effective, inputSchema, handler);
             };
+        }
+
+        // What the run behind a call has read decides whether it may post outside without asking (AG-8.18). Once is enough.
+        private static async Task RecordUntrustedAsync(DatabaseDriver database, LoggingModule? logging, string tool, List<string> sources)
+        {
+            AuthContext caller = McpToolHelpers.ResolveCallerContext();
+            LoggingModule log = logging ?? new LoggingModule();
+            if (String.IsNullOrEmpty(caller.MissionId))
+            {
+                await Armada.Core.Services.Untrusted.UntrustedInputRecorder.RecordConversationAsync(database, log, caller.TenantId, caller.ConversationId!, tool, sources).ConfigureAwait(false);
+                return;
+            }
+
+            EnumerationQuery before = new EnumerationQuery(1) { MissionId = caller.MissionId, EventType = Armada.Core.Services.Untrusted.UntrustedInputRecorder.EventType };
+            if ((await database.Events.EnumerateAsync(caller.TenantId ?? Constants.DefaultTenantId, before).ConfigureAwait(false)).TotalRecords > 0) return;
+            Mission run = new Mission { Id = caller.MissionId, TenantId = caller.TenantId, UserId = caller.UserId, EmployeeId = caller.EmployeeId };
+            await Armada.Core.Services.Untrusted.UntrustedInputRecorder.RecordAsync(database, log, run, tool, sources).ConfigureAwait(false);
         }
     }
 }

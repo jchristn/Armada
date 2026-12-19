@@ -62,6 +62,11 @@ namespace Armada.Server.Routes
         public Armada.Core.Services.ToolServerService? ToolServers { get; set; } = null;
 
         /// <summary>
+        /// Knows the tools of each host, for the doctor; null leaves the row out.
+        /// </summary>
+        public Armada.Core.Services.Publishing.ToolchainService? Toolchains { get; set; } = null;
+
+        /// <summary>
         /// Called after a settings update replaced <c>RuntimeLogins</c>, so the host can rebuild its login planner and
         /// Antigravity probe. Null does nothing.
         /// </summary>
@@ -443,7 +448,7 @@ namespace Armada.Server.Routes
                 // 16. Who can approve with a token, who can read the master key, and executives no captain can run.
                 try
                 {
-                    results.AddRange(await new AccessChecks(_database, _settings, Containment, ToolServers).InspectAsync(ctx, req.Http.Token).ConfigureAwait(false));
+                    results.AddRange(await new AccessChecks(_database, _settings, Containment, ToolServers, Toolchains).InspectAsync(ctx, req.Http.Token).ConfigureAwait(false));
                 }
                 catch (Exception ex) when (!(ex is OperationCanceledException))
                 {

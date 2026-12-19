@@ -1066,6 +1066,27 @@ namespace Armada.Helm
                     .WithDescription("Take a tool server away from an employee");
             });
 
+            config.AddBranch("deps", deps =>
+            {
+                deps.SetDescription("Show what the vessels of a fleet use from each other");
+                deps.AddCommand<DepsShowCommand>("show")
+                    .WithDescription("Show which vessels of a fleet use what another vessel publishes");
+            });
+
+            config.AddBranch("toolchain", toolchains =>
+            {
+                toolchains.SetDescription("Show the tools publishing relies on");
+                toolchains.AddCommand<ToolchainListCommand>("list")
+                    .WithDescription("List the tools publishing relies on and their versions on each host");
+            });
+
+            config.AddBranch("release", releases =>
+            {
+                releases.SetDescription("Work with releases");
+                releases.AddCommand<ReleaseAuditCommand>("audit")
+                    .WithDescription("Show or export who approved, built, verified and published a release");
+            });
+
             config.AddBranch("secret", secrets =>
             {
                 secrets.SetDescription("Manage the vault: secrets the Admiral keeps encrypted");

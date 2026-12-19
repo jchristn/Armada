@@ -143,6 +143,20 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Fleets", "delete_fleets", "POST", "/fleets/delete/multiple"));
 
             // Vessels
+            list.Add(List("Publishing", "list_fleet_dependencies", "/fleets/{id}/dependencies/enumerate"));
+            list.Add(Call("Publishing", "scan_fleet_dependencies", "POST", "/fleets/{id}/dependencies/scan"));
+            list.Add(List("Publishing", "list_propagations", "/propagations/enumerate"));
+            list.Add(Call("Publishing", "get_propagation", "GET", "/propagations/{id}"));
+            list.Add(Call("Publishing", "open_dependent_updates", "POST", "/propagations"));
+            list.Add(List("Publishing", "list_outward_posts", "/outward-posts/enumerate"));
+            list.Add(Call("Publishing", "get_outward_post", "GET", "/outward-posts/{id}"));
+            list.Add(Call("Publishing", "post_outward", "POST", "/outward-posts"));
+            list.Add(List("Publishing", "list_toolchains", "/toolchains/enumerate"));
+            list.Add(Call("Publishing", "probe_toolchains", "POST", "/toolchains/probe"));
+            list.Add(Call("Publishing", "get_vessel_remote_protection", "GET", "/vessels/{id}/remote-protection"));
+            list.Add(Call("Publishing", "get_release_workflow", "GET", "/releases/{id}/workflow"));
+            list.Add(Call("Publishing", "start_release_workflow", "POST", "/releases/{id}/workflow"));
+            list.Add(Call("Publishing", "get_release_audit", "GET", "/releases/{id}/audit"));
             list.Add(List("Vessels", "list_vessels", "/vessels/enumerate"));
             list.Add(Call("Vessels", "get_vessel", "GET", "/vessels/{id}"));
             list.Add(Call("Vessels", "create_vessel", "POST", "/vessels"));
@@ -794,6 +808,8 @@ namespace Armada.Server.WebSocket
                 Type("secret_uses", "/secret-uses/enumerate", "secret_use"),
                 Type("artifacts", "/artifacts/enumerate", "artifact"),
                 Type("scratch_workspaces", "/scratch-workspaces/enumerate", "scratch_workspace"),
+                Type("propagations", "/propagations/enumerate", "propagation"),
+                Type("outward_posts", "/outward-posts/enumerate", "outward_post"),
                 Type("tool_servers", "/tool-servers/enumerate", "tool_server"),
                 Type("blackbox", "/blackbox/enumerate", "black_box", "blackbox_entries")
             };

@@ -72,6 +72,20 @@ namespace Armada.Helm.Commands
         public bool TrialRequired { get; set; } = false;
 
         /// <summary>
+        /// Whether a run that has read text from outside may still post without asking (PostOutward).
+        /// </summary>
+        [Description("PostOutward only: a run that has read text from strangers may still post, with no person reading the post first. Needs named channels and --rate")]
+        [CommandOption("--after-untrusted")]
+        public bool AfterUntrusted { get; set; } = false;
+
+        /// <summary>
+        /// Most posts to one channel in an hour (PostOutward).
+        /// </summary>
+        [Description("PostOutward only: most posts an hour on each channel")]
+        [CommandOption("--rate")]
+        public int? Rate { get; set; } = null;
+
+        /// <summary>
         /// Days until it ends.
         /// </summary>
         [Description("Days until it ends (default: it does not)")]

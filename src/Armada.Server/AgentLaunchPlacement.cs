@@ -79,7 +79,7 @@ namespace Armada.Server
             Dock? branchDock = await FindLatestBranchDockAsync(mission, vessel).ConfigureAwait(false);
             if (DockHostResolver.IsHarborDock(branchDock)) request.BranchHarborId = branchDock!.HarborId;
             else if (branchDock != null) request.BranchOnAdmiral = true;
-            return await PlaceSecretAsync(mission, request, default).ConfigureAwait(false) ?? await ResolveDockPlacementAsync(request).ConfigureAwait(false);
+            return await PlaceSecretAsync(mission, request, default).ConfigureAwait(false) ?? await ResolveFitPlacementAsync(request, mission).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -181,6 +181,12 @@ namespace Armada.Server
 
             HarborDockClient client = new HarborDockClient(harbors);
             List<string> refusals = new List<string>();
+            foreach (KeyValuePair<string, string> unfit in request.UnfitHosts.Where(h => h.Key != Armada.Core.Services.Publishing.ToolchainService.AdmiralHostId))
+            {
+                context.ExcludedHarborIds.Add(unfit.Key);
+                refusals.Add(unfit.Value);
+            }
+
             string? olderHarborId = null;
             CaptainLaunchDecision decision;
             while (true)
@@ -284,7 +290,7 @@ namespace Armada.Server
             request.RequiredCredentialHostId = credentialHostId;
             request.CredentialHostIsAdmiral = credentialHostId == localHostId;
             token.ThrowIfCancellationRequested();
-            DockPlacement result = await PlaceSecretAsync(mission, request, token).ConfigureAwait(false) ?? await ResolveDockPlacementAsync(request).ConfigureAwait(false);
+            DockPlacement result = await PlaceSecretAsync(mission, request, token).ConfigureAwait(false) ?? await ResolveFitPlacementAsync(request, mission).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
             return result;
         }
@@ -303,6 +309,16 @@ namespace Armada.Server
             if (request.Captain.LaunchHarborId != null && request.Captain.LaunchHarborId != requirement.HarborId) return DockPlacement.WaitFor(only + ", but captain " + request.Captain.Name + " runs on Harbor " + request.Captain.LaunchHarborId);
             request.RequestedHarborId = requirement.HarborId;
             return null;
+        }
+
+        // Work of the Release duty goes only to a host that has the tools the vessel's release commands name (AG-8.17).
+        private async Task<DockPlacement> ResolveFitPlacementAsync(DockPlacementRequest request, Mission mission)
+        {
+            if (_Handler.Toolchains != null && Armada.Core.Services.Publishing.PropagationService.IsRelease(mission.Duty))
+                request.UnfitHosts = await _Handler.Toolchains.UnfitHostsAsync(request.Vessel).ConfigureAwait(false);
+            DockPlacement placement = await ResolveDockPlacementAsync(request).ConfigureAwait(false);
+            if (placement.Wait || !request.UnfitHosts.TryGetValue(placement.HarborId ?? Armada.Core.Services.Publishing.ToolchainService.AdmiralHostId, out string? lacks)) return placement;
+            return DockPlacement.WaitFor(lacks);
         }
 
         internal static bool IsAdmiralLocalRepository(Vessel vessel)

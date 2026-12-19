@@ -94,6 +94,7 @@ namespace Armada.Server.Routes
 
                 // Fleets, vessels, captains and docks
                 Pair("/fleets", query, With(_Owner, _Dates)),
+                Pair("/fleets/{id}/dependencies", query),
                 Pair("/vessels", query, With(_Owner, _Dates, "fleetId")),
                 Post("/vessels/{id}/branches/enumerate", query),
                 Pair("/vessels/{id}/cleanup/resources", query, "status"),
@@ -187,6 +188,9 @@ namespace Armada.Server.Routes
                 // Delivery
                 Pair("/objectives", typeof(ObjectiveQuery), "*", "@tenantId", "@userId"),
                 Pair("/check-runs", typeof(CheckRunQuery), "*", "@tenantId", "@userId"),
+                Pair("/propagations", query, With(_Dates, "status", "vesselId", "employee", "?releaseId")),
+                Pair("/outward-posts", query, With(_Dates, "status", "vesselId", "missionId", "employee", "?releaseId")),
+                Pair("/toolchains", query, "?hostId"),
                 Pair("/releases", typeof(ReleaseQuery), "*", "@tenantId", "@userId"),
                 Post("/releases/{id}/github/pull-requests/enumerate", query),
                 Pair("/environments", typeof(DeploymentEnvironmentQuery), "*", "@tenantId", "@userId"),

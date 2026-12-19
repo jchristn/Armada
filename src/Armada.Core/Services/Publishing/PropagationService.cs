@@ -137,6 +137,16 @@ namespace Armada.Core.Services.Publishing
         }
 
         /// <summary>
+        /// Whether a duty is the Release duty. By name, because the duty arrives with the Release pipeline (AG-8.10).
+        /// </summary>
+        /// <param name="duty">Duty, or null.</param>
+        /// <returns>True when it is.</returns>
+        public static bool IsRelease(DutyEnum? duty)
+        {
+            return String.Equals(duty?.ToString(), "Release", StringComparison.Ordinal);
+        }
+
+        /// <summary>
         /// One page of propagations, without their targets.
         /// </summary>
         /// <param name="tenantId">Tenant, or null for every tenant.</param>
@@ -429,10 +439,9 @@ namespace Armada.Core.Services.Publishing
 
             foreach (PipelineStage stage in pipeline?.Stages ?? new List<PipelineStage>())
             {
-                // By name: the Release duty arrives with the Release pipeline (AG-8.11).
                 List<DutyEnum> duties = stage.Duty != null ? new List<DutyEnum> { stage.Duty.Value }
                     : String.IsNullOrEmpty(stage.EmployeeName) ? new List<DutyEnum>() : (await _Database.Employees.ReadByNameAsync(tenantId, stage.EmployeeName, token).ConfigureAwait(false))?.Duties ?? new List<DutyEnum>();
-                if (duties.Any(d => String.Equals(d.ToString(), "Release", StringComparison.Ordinal))) return true;
+                if (duties.Any(d => IsRelease(d))) return true;
             }
 
             return false;

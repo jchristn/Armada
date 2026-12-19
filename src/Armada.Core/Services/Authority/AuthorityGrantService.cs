@@ -11,6 +11,7 @@ namespace Armada.Core.Services.Authority
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Localization;
+    using Armada.Core.Services.Publishing;
 
     /// <summary>
     /// Lists, grants, revokes and previews the authority of employees. Whether the caller may reach it at all is decided by
@@ -346,6 +347,8 @@ namespace Armada.Core.Services.Authority
                 RetuneLimit = request.RetuneLimit,
                 RetunePeriodHours = request.RetuneLimit.HasValue ? request.RetunePeriodHours ?? 24 : request.RetunePeriodHours,
                 TrialRequired = request.TrialRequired,
+                AfterUntrusted = request.AfterUntrusted,
+                RatePerHour = request.RatePerHour,
                 Reason = String.IsNullOrWhiteSpace(request.Reason) ? null : request.Reason.Trim(),
                 ExpiresUtc = expires
             };
@@ -369,9 +372,12 @@ namespace Armada.Core.Services.Authority
             if ((request.HeadcountLimit.HasValue || request.DepthLimit.HasValue) && !kind.HasTreeLimits) return kind.Kind + " takes no HeadcountLimit or DepthLimit.";
             if ((request.RetuneLimit.HasValue || request.RetunePeriodHours.HasValue || request.TrialRequired) && kind.Kind != AuthorityKindEnum.Retune)
                 return kind.Kind + " takes no RetuneLimit, RetunePeriodHours or TrialRequired.";
+            if ((request.AfterUntrusted || request.RatePerHour.HasValue) && !kind.HasOutwardLimits) return kind.Kind + " takes no AfterUntrusted or RatePerHour.";
+            if (request.AfterUntrusted && !request.RatePerHour.HasValue) return "AfterUntrusted lets text written by strangers lead to a public post without a person reading it. Send RatePerHour with it.";
+            if (request.AfterUntrusted && request.Scopes.Any(s => s?.Value == AuthorityScope.Any)) return "AfterUntrusted is given for named channels only. Name them instead of *.";
             if (request.RetunePeriodHours.HasValue && !request.RetuneLimit.HasValue) return "RetunePeriodHours counts RetuneLimit: send both.";
             if (request.RetunePeriodHours > 24 * 365) return "RetunePeriodHours must be at most 8760.";
-            return request.ParallelLimit < 1 || request.HeadcountLimit < 1 || request.DepthLimit < 1 || request.RetuneLimit < 1 || request.RetunePeriodHours < 1
+            return request.ParallelLimit < 1 || request.HeadcountLimit < 1 || request.DepthLimit < 1 || request.RetuneLimit < 1 || request.RetunePeriodHours < 1 || request.RatePerHour < 1
                 ? "A limit must be 1 or more. Leave it out for no limit." : null;
         }
 
@@ -401,6 +407,7 @@ namespace Armada.Core.Services.Authority
                 case AuthorityScopeKindEnum.Runtime: return NameOf<AgentRuntimeEnum>(value);
                 case AuthorityScopeKindEnum.LandingMode: return NameOf<LandingModeEnum>(value);
                 case AuthorityScopeKindEnum.RetuneClass: return NameOf<RetuneClassEnum>(value);
+                case AuthorityScopeKindEnum.Channel: return OutwardChannels.Normalize(value);
                 default: return value.Length <= 450 ? value : null;
             }
         }
@@ -424,6 +431,8 @@ namespace Armada.Core.Services.Authority
             if (item.ParallelLimit.HasValue) text += ", with at most " + item.ParallelLimit.Value + " running at once";
             if (item.HeadcountLimit.HasValue) text += ", up to " + item.HeadcountLimit.Value + " employees below it";
             if (item.DepthLimit.HasValue) text += ", up to " + item.DepthLimit.Value + (item.DepthLimit.Value == 1 ? " level down" : " levels down");
+            if (item.RatePerHour.HasValue) text += ", with at most " + item.RatePerHour.Value + (item.RatePerHour.Value == 1 ? " post" : " posts") + " an hour on each channel";
+            if (item.AfterUntrusted) text += ", also after it has read text from strangers, with no person reading the post first";
             if (item.ExpiresUtc.HasValue) text += ", until " + item.ExpiresUtc.Value.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC";
             if (item.Delegable) text += ", and may pass it down";
             return text;
@@ -449,6 +458,8 @@ namespace Armada.Core.Services.Authority
             if (item.ParallelLimit.HasValue) limits.Add(new ServerMessage(ServerMessages.AuthorityParallel, "count", item.ParallelLimit.Value.ToString(CultureInfo.InvariantCulture)));
             if (item.HeadcountLimit.HasValue) limits.Add(new ServerMessage(ServerMessages.AuthorityHeadcount, "count", item.HeadcountLimit.Value.ToString(CultureInfo.InvariantCulture)));
             if (item.DepthLimit.HasValue) limits.Add(new ServerMessage(ServerMessages.AuthorityDepth, "count", item.DepthLimit.Value.ToString(CultureInfo.InvariantCulture)));
+            if (item.RatePerHour.HasValue) limits.Add(new ServerMessage(ServerMessages.AuthorityRate, "count", item.RatePerHour.Value.ToString(CultureInfo.InvariantCulture)));
+            if (item.AfterUntrusted) limits.Add(new ServerMessage(ServerMessages.AuthorityAfterUntrusted));
             if (item.ExpiresUtc.HasValue) limits.Add(new ServerMessage(ServerMessages.AuthorityExpires, "time", item.ExpiresUtc.Value.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)));
             if (item.Delegable) limits.Add(new ServerMessage(ServerMessages.AuthorityDelegable));
             return limits.Select(l => new AuthorityPreviewLimit(l)).ToList();

@@ -59,6 +59,12 @@ namespace Armada.Core.Services
         /// </summary>
         public string? RequestedHarborId { get; set; } = null;
 
+        /// <summary>
+        /// Hosts that cannot do this work, by host id, with the reason (AG-8.17). "admiral" is the Admiral's own host. Work that
+        /// only such a host could take waits.
+        /// </summary>
+        public System.Collections.Generic.Dictionary<string, string> UnfitHosts { get; set; } = new System.Collections.Generic.Dictionary<string, string>(StringComparer.Ordinal);
+
         /// <summary>Credential host whose verified usage authorized this admission. Null keeps existing placement.</summary>
         public string? RequiredCredentialHostId { get; set; }
 

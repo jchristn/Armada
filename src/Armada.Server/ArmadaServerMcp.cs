@@ -375,7 +375,8 @@ namespace Armada.Server
                 _Components.ScratchWorkspaces,
                 _Components.ToolServers == null ? null : new ToolServers.ToolServerAccess(_Components.ToolServers, _Components.Employees, _Components.Settings),
                 _Components.VesselScaffolds,
-                _Components.SecretGrants);
+                _Components.SecretGrants,
+                _Components.Publishing?.Access);
         }
 
         /// <summary>

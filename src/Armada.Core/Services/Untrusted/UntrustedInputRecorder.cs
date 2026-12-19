@@ -22,6 +22,16 @@ namespace Armada.Core.Services.Untrusted
         /// </summary>
         public const string EventType = "mission.untrusted_input";
 
+        /// <summary>
+        /// Event type of a conversation that read untrusted input (AG-8.18).
+        /// </summary>
+        public const string ConversationEventType = "conversation.untrusted_input";
+
+        /// <summary>
+        /// Entity type of those events. It holds nothing else, so one read by entity answers whether a conversation has any.
+        /// </summary>
+        public const string ConversationEntity = "conversation_untrusted_input";
+
         private const string _Header = "[UntrustedInputRecorder] ";
         private static readonly Regex _Label = new Regex(@"\[UNTRUSTED [^|\]]+\| (?<label>[^:\]]+)", RegexOptions.Compiled);
 
@@ -34,6 +44,42 @@ namespace Armada.Core.Services.Untrusted
         {
             if (String.IsNullOrEmpty(text)) return new List<string>();
             return _Label.Matches(text).Select(m => m.Groups["label"].Value.Trim()).Where(l => l.Length > 0).Distinct(StringComparer.Ordinal).ToList();
+        }
+
+        /// <summary>
+        /// Record once that a conversation was given untrusted input: in the prompt of a turn or in what a tool answered.
+        /// Never fails the turn.
+        /// </summary>
+        /// <param name="database">Database.</param>
+        /// <param name="logging">Logging.</param>
+        /// <param name="tenantId">Tenant.</param>
+        /// <param name="conversationId">Conversation.</param>
+        /// <param name="where">Where it was given: <c>prompt</c> or the tool.</param>
+        /// <param name="sources">What it is.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when database or logging is null.</exception>
+        public static async Task RecordConversationAsync(DatabaseDriver database, LoggingModule logging, string? tenantId, string conversationId, string where, IReadOnlyCollection<string> sources, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(database);
+            ArgumentNullException.ThrowIfNull(logging);
+            if (sources == null || sources.Count == 0 || String.IsNullOrEmpty(conversationId)) return;
+            string tenant = String.IsNullOrEmpty(tenantId) ? Constants.DefaultTenantId : tenantId;
+            try
+            {
+                if ((await database.Events.EnumerateByEntityAsync(tenant, ConversationEntity, conversationId, 1, token).ConfigureAwait(false)).Count > 0) return;
+                await database.Events.CreateAsync(new ArmadaEvent(ConversationEventType, "Read untrusted input (" + where + "): " + String.Join(", ", sources.Take(20)))
+                {
+                    TenantId = tenant,
+                    EntityType = ConversationEntity,
+                    EntityId = conversationId,
+                    Payload = JsonSerializer.Serialize(new UntrustedInputPayload { Where = where, Sources = sources.Take(100).ToList() })
+                }, token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+            {
+                logging.Warn(_Header + "could not record untrusted input of conversation " + conversationId + ": " + ex.Message);
+            }
         }
 
         /// <summary>

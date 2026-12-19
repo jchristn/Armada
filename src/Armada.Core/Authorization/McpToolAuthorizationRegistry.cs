@@ -343,6 +343,9 @@ namespace Armada.Core.Authorization
             Add("get_agent_card", "AgentCard", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("update_agent_card", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Retune);
             // Tool servers (AG-6.10): no authority kind covers these, so an employee's call becomes a proposal.
+            Add("post_outward", "OutwardPost", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin, ToolActionClassEnum.Act, authority: AuthorityKindEnum.PostOutward);
+            Add("open_dependent_updates", "Propagation", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Dispatch);
+            Add("start_release_workflow", "Release", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Publish);
             Add("register_tool_server", "ToolServer", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin, ToolActionClassEnum.Administer);
             Add("update_tool_server", "ToolServer", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin, ToolActionClassEnum.Administer);
             Add("remove_tool_server", "ToolServer", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin, ToolActionClassEnum.Administer);

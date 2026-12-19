@@ -1203,6 +1203,15 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
+        /// Posts where outsiders read (2.0.0, AG-8.18): the rate per channel and the footer. Never null; setting null restores the defaults.
+        /// </summary>
+        public OutwardSettings Outward
+        {
+            get => _Outward;
+            set => _Outward = value ?? new OutwardSettings();
+        }
+
+        /// <summary>
         /// The A2A server (2.0.0, AG-4.4), written as "a2a" in settings.json. Never null; setting null restores the defaults.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("a2a")]
@@ -1605,6 +1614,7 @@ namespace Armada.Core.Settings
         private McpSettings _Mcp = new McpSettings();
         private LoginRateLimitSettings _LoginRateLimit = new LoginRateLimitSettings();
         private AccessSettings _Access = new AccessSettings();
+        private OutwardSettings _Outward = new OutwardSettings();
         private A2ASettings _A2A = new A2ASettings();
         private VaultSettings _Vault = new VaultSettings();
         private ScratchSettings _Scratch = new ScratchSettings();

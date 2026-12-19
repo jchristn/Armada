@@ -21,6 +21,11 @@ namespace Armada.Core.Services
         public const string ToolServers = "Tool Servers";
 
         /// <summary>
+        /// Hosts that lack a tool which the release commands of a vessel name (AG-8.17).
+        /// </summary>
+        public const string Toolchains = "Toolchains";
+
+        /// <summary>
         /// Who can read the master key and the database password.
         /// </summary>
         public const string KeyReaders = "Master Key";

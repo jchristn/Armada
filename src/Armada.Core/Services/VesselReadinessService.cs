@@ -899,7 +899,7 @@ namespace Armada.Core.Services
             }
         }
 
-        private static IEnumerable<string> ExtractPrimaryDependencies(string command)
+        internal static IEnumerable<string> ExtractPrimaryDependencies(string command)
         {
             if (String.IsNullOrWhiteSpace(command))
                 yield break;

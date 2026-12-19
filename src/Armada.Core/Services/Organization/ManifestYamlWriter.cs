@@ -104,6 +104,8 @@ namespace Armada.Core.Services.Organization
                     Number(sb, inner, "retuneLimit", request.RetuneLimit);
                     Number(sb, inner, "retunePeriodHours", request.RetunePeriodHours);
                     if (request.TrialRequired) Scalar(sb, inner, "trialRequired", "true", false);
+                    if (request.AfterUntrusted) Scalar(sb, inner, "afterUntrusted", "true", false);
+                    Number(sb, inner, "ratePerHour", request.RatePerHour);
                     Scalar(sb, inner, "reason", request.Reason);
                 }
             }

@@ -2647,7 +2647,6 @@ namespace Armada.Core.Database.Postgresql.Queries
                 Armada.Core.Database.SecretUsesSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
                 Armada.Core.Database.PublishingHostSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
                 Armada.Core.Database.CheckRunOverrideSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
-                Armada.Core.Database.WorkflowInputsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
                 Armada.Core.Database.RegistriesSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
                 Armada.Core.Database.PublishIntentsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
                 Armada.Core.Database.ReleaseApprovalsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),

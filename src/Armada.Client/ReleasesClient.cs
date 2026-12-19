@@ -138,6 +138,125 @@ namespace Armada.Client
             return _Transport.PostAsync<EnumerationResult<GitHubPullRequestDetail>>($"/api/v1/releases/{ArmadaQueryString.Escape(id)}/github/pull-requests/enumerate", query ?? new EnumerationQuery(), null, token);
         }
 
+        /// <summary>
+        /// POST /api/v1/propagations/enumerate: one page of the updates that releases opened, or those of one release.
+        /// </summary>
+        /// <param name="releaseId">Only those of one release, or null for all.</param>
+        /// <param name="query">Paging, or null for the first page.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("listPropagations")]
+        public Task<EnumerationResult<Propagation>?> ListPropagationsAsync(string? releaseId = null, EnumerationQuery? query = null, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<EnumerationResult<Propagation>>("/api/v1/propagations/enumerate" + (releaseId == null ? "" : "?releaseId=" + ArmadaQueryString.Escape(releaseId)), query ?? new EnumerationQuery(), null, token);
+        }
+
+        /// <summary>
+        /// GET /api/v1/propagations/{propagationId}: a propagation with its targets.
+        /// </summary>
+        /// <param name="propagationId">Propagation id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("getPropagation")]
+        public Task<Propagation?> GetPropagationAsync(string propagationId, CancellationToken token = default)
+        {
+            return _Transport.GetAsync<Propagation>($"/api/v1/propagations/{ArmadaQueryString.Escape(propagationId)}", null, token);
+        }
+
+        /// <summary>
+        /// POST /api/v1/propagations: open the updates of the repositories that use a shipped release. Tenant admins.
+        /// </summary>
+        /// <param name="request">The release, and its packages.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("openDependentUpdates")]
+        public Task<Propagation?> OpenDependentUpdatesAsync(PropagationOpenRequest request, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<Propagation>("/api/v1/propagations", request, null, token);
+        }
+
+        /// <summary>
+        /// POST /api/v1/outward-posts/enumerate: one page of the posts made where outsiders read, or those of one release.
+        /// </summary>
+        /// <param name="releaseId">Only those of one release, or null for all.</param>
+        /// <param name="query">Paging, or null for the first page.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("listOutwardPosts")]
+        public Task<EnumerationResult<OutwardPost>?> ListOutwardPostsAsync(string? releaseId = null, EnumerationQuery? query = null, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<EnumerationResult<OutwardPost>>("/api/v1/outward-posts/enumerate" + (releaseId == null ? "" : "?releaseId=" + ArmadaQueryString.Escape(releaseId)), query ?? new EnumerationQuery(), null, token);
+        }
+
+        /// <summary>
+        /// GET /api/v1/outward-posts/{postId}: the record of one outward post.
+        /// </summary>
+        /// <param name="postId">Post id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("getOutwardPost")]
+        public Task<OutwardPost?> GetOutwardPostAsync(string postId, CancellationToken token = default)
+        {
+            return _Transport.GetAsync<OutwardPost>($"/api/v1/outward-posts/{ArmadaQueryString.Escape(postId)}", null, token);
+        }
+
+        /// <summary>
+        /// POST /api/v1/outward-posts: post where outsiders read. The answer's state says whether it was made. Tenant admins.
+        /// </summary>
+        /// <param name="request">What and where.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("postOutward")]
+        public Task<OutwardPost?> PostOutwardAsync(OutwardPostRequest request, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<OutwardPost>("/api/v1/outward-posts", request, null, token);
+        }
+
+        /// <summary>
+        /// GET /api/v1/releases/{id}/workflow: the workflow that publishes a release.
+        /// </summary>
+        /// <param name="id">Release id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("getReleaseWorkflow")]
+        public Task<ReleaseWorkflow?> GetWorkflowAsync(string id, CancellationToken token = default)
+        {
+            return _Transport.GetAsync<ReleaseWorkflow>($"/api/v1/releases/{ArmadaQueryString.Escape(id)}/workflow", null, token);
+        }
+
+        /// <summary>
+        /// POST /api/v1/releases/{id}/workflow: start the workflow that publishes an approved release. Tenant admins.
+        /// </summary>
+        /// <param name="id">Release id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("startReleaseWorkflow")]
+        public Task<ReleaseWorkflow?> StartWorkflowAsync(string id, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<ReleaseWorkflow>($"/api/v1/releases/{ArmadaQueryString.Escape(id)}/workflow", null, null, token);
+        }
+
+        /// <summary>
+        /// GET /api/v1/releases/{id}/audit: who approved, built, verified and published a release, with every outward post made for it.
+        /// </summary>
+        /// <param name="id">Release id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("getReleaseAudit")]
+        public Task<ReleaseAudit?> GetAuditAsync(string id, CancellationToken token = default)
+        {
+            return _Transport.GetAsync<ReleaseAudit>($"/api/v1/releases/{ArmadaQueryString.Escape(id)}/audit", null, token);
+        }
+
         #endregion
     }
 }

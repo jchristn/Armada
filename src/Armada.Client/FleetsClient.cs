@@ -124,6 +124,33 @@ namespace Armada.Client
             return _Transport.PostAsync<BatchDeleteResult>("/api/v1/fleets/delete/multiple", new { Ids = ids }, null, token);
         }
 
+        /// <summary>
+        /// POST /api/v1/fleets/{id}/dependencies/enumerate: one page of the packages that vessels of a fleet use and another vessel publishes.
+        /// </summary>
+        /// <param name="id">Fleet id.</param>
+        /// <param name="query">Paging, or null for the first page.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("listFleetDependencies")]
+        public Task<EnumerationResult<FleetDependency>?> ListDependenciesAsync(string id, EnumerationQuery? query = null, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<EnumerationResult<FleetDependency>>($"/api/v1/fleets/{ArmadaQueryString.Escape(id)}/dependencies/enumerate", query ?? new EnumerationQuery(), null, token);
+        }
+
+        /// <summary>
+        /// POST /api/v1/fleets/{id}/dependencies/scan: read the manifests of a fleet's vessels now.
+        /// </summary>
+        /// <param name="id">Fleet id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("scanFleetDependencies")]
+        public Task<FleetDependencyScanResult?> ScanDependenciesAsync(string id, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<FleetDependencyScanResult>($"/api/v1/fleets/{ArmadaQueryString.Escape(id)}/dependencies/scan", null, null, token);
+        }
+
         #endregion
     }
 }

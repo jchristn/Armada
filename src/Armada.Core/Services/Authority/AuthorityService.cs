@@ -9,6 +9,7 @@ namespace Armada.Core.Services.Authority
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Publishing;
     using Armada.Core.Settings;
 
     /// <summary>
@@ -56,6 +57,7 @@ namespace Armada.Core.Services.Authority
         private readonly DatabaseDriver _Database;
         private readonly AuthorityItemResolver _Items;
         private readonly AuthorityNeedsReader _Needs;
+        private readonly OutwardLimits _Outward;
 
         #endregion
 
@@ -71,6 +73,7 @@ namespace Armada.Core.Services.Authority
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _Items = new AuthorityItemResolver(database);
             _Needs = new AuthorityNeedsReader(database);
+            _Outward = new OutwardLimits(database);
             Lending = new ApprovalLendingService(database);
         }
 
@@ -236,6 +239,9 @@ namespace Armada.Core.Services.Authority
             if (!String.IsNullOrEmpty(auth.MissionId)) actor.Mission = await _Database.Missions.ReadAsync(actor.TenantId, auth.MissionId, token).ConfigureAwait(false);
             string? employeeId = !String.IsNullOrEmpty(auth.EmployeeId) ? auth.EmployeeId : actor.Mission?.EmployeeId;
             if (!String.IsNullOrEmpty(employeeId)) actor.Employee = await _Database.Employees.ReadAsync(actor.TenantId, employeeId, token).ConfigureAwait(false);
+            actor.MissionId = auth.MissionId;
+            actor.ConversationId = auth.ConversationId;
+            actor.LineageId = auth.LineageId;
             actor.Directs = !String.IsNullOrEmpty(auth.TurnId) || !String.IsNullOrEmpty(auth.ConversationId);
             if (actor.Employee == null || actor.Employee.Status == EmployeeStatusEnum.Retired) return actor;
 
@@ -296,6 +302,9 @@ namespace Armada.Core.Services.Authority
             if (!AuthorityKindCatalog.Reaches(item.Scopes, demand)) return item.State == AuthorityItemStateEnum.Active ? AuthorityCoverageEnum.OutOfScope : AuthorityCoverageEnum.NotGranted;
             switch (item.State)
             {
+                case AuthorityItemStateEnum.Active when item.Kind == AuthorityKindEnum.PostOutward:
+                    if (!await _Outward.IsWithinRateAsync(actor, item, demand, token).ConfigureAwait(false)) return AuthorityCoverageEnum.LimitReached;
+                    return item.AfterUntrusted || !await _Outward.HasReadUntrustedAsync(actor, token).ConfigureAwait(false) ? AuthorityCoverageEnum.Covered : AuthorityCoverageEnum.ReadUntrusted;
                 case AuthorityItemStateEnum.Active: return await IsWithinLimitsAsync(actor, item, demand, token).ConfigureAwait(false) ? AuthorityCoverageEnum.Covered : AuthorityCoverageEnum.LimitReached;
                 case AuthorityItemStateEnum.Expired: return AuthorityCoverageEnum.Expired;
                 case AuthorityItemStateEnum.Stopped: return AuthorityCoverageEnum.GrantorLostRights;
@@ -307,8 +316,9 @@ namespace Armada.Core.Services.Authority
         {
             switch (state)
             {
-                case AuthorityCoverageEnum.Covered: return 5;
-                case AuthorityCoverageEnum.LimitReached: return 4;
+                case AuthorityCoverageEnum.Covered: return 6;
+                case AuthorityCoverageEnum.LimitReached: return 5;
+                case AuthorityCoverageEnum.ReadUntrusted: return 4;
                 case AuthorityCoverageEnum.GrantorLostRights: return 3;
                 case AuthorityCoverageEnum.Expired: return 2;
                 case AuthorityCoverageEnum.OutOfScope: return 1;

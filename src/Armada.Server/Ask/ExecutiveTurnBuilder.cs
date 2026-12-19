@@ -97,9 +97,11 @@ namespace Armada.Server.Ask
             // The built-in executive's template is the system text itself; any other is what the executive adds to it.
             bool isSystem = String.Equals(templateName, EmployeeSeedService.ExecutiveTemplateName, StringComparison.OrdinalIgnoreCase);
             string? system = isSystem ? own : await TemplateAsync(EmployeeSeedService.ExecutiveTemplateName, token).ConfigureAwait(false);
-            return BuildPrompt(conversation, captain, history, note, system, await BuildFocusAsync(conversation).ConfigureAwait(false),
+            string prompt = BuildPrompt(conversation, captain, history, note, system, await BuildFocusAsync(conversation).ConfigureAwait(false),
                 await PersonLocale.PromptLineForAsync(_Database, turn.UserId, token).ConfigureAwait(false),
                 isSystem ? null : own, await OrganizationAsync(executive, token).ConfigureAwait(false), await SpeakersAsync(history, token).ConfigureAwait(false));
+            await UntrustedInputRecorder.RecordConversationAsync(_Database, _Logging, turn.TenantId, conversation.Id, "prompt", UntrustedInputRecorder.SourcesOf(prompt), token).ConfigureAwait(false);
+            return prompt;
         }
 
         /// <summary>

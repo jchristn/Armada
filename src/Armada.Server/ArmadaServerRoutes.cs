@@ -85,6 +85,7 @@ namespace Armada.Server
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
             new ToolServerRoutes(new ToolServers.ToolServerAccess(_Components.ToolServers, _Components.Employees, _Components.Settings), ArmadaServer.JsonOptions)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
+            if (_Components.Publishing != null) new PublishingRoutes(_Components.Publishing.Access, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             // Tenants, users
             new TenantRoutes(_Components.Database, ArmadaServer.JsonOptions)
@@ -110,6 +111,7 @@ namespace Armada.Server
                 BlackBox = _Components.BlackBox,
                 Containment = _Components.Containment,
                 ToolServers = _Components.ToolServers,
+                Toolchains = _Components.Publishing?.Toolchains,
                 UsageSelectionConfiguration = _Components.UsageSelectionConfiguration,
                 SettingsSecrets = _Components.SettingsSecrets,
                 RuntimeLoginsChanged = settings => Armada.Runtimes.Logins.RuntimeLoginHost.Configure(settings, _Components.Settings.DataDirectory),

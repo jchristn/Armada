@@ -71,6 +71,9 @@ namespace Armada.Core.Enums
         /// <summary>The act would pass a limit of the authority item.</summary>
         LimitReached,
 
+        /// <summary>The run has read untrusted content, and the authority item does not allow an outward post after that.</summary>
+        ReadUntrusted,
+
         /// <summary>The authority item that covered the act has expired.</summary>
         Expired,
 

@@ -608,6 +608,11 @@ namespace Armada.Server
         }
 
         /// <summary>
+        /// Knows which hosts have the tools of a release, or null to ask none (AG-8.17).
+        /// </summary>
+        public Armada.Core.Services.Publishing.ToolchainService? Toolchains { get; set; } = null;
+
+        /// <summary>
         /// How long the replay of a Harbor job's recorded exit waits for that Harbor to reconnect after an Admiral restart.
         /// </summary>
         public TimeSpan RecordedExitReplayWait { get; set; } = TimeSpan.FromMinutes(10);

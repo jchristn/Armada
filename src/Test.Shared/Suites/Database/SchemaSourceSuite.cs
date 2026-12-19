@@ -114,7 +114,6 @@ namespace Test.Shared.Suites.Database
             SecretUsesSchema.Definition,
             PublishingHostSchema.Definition,
             CheckRunOverrideSchema.Definition,
-            WorkflowInputsSchema.Definition,
             RegistriesSchema.Definition,
             PublishIntentsSchema.Definition,
             ReleaseApprovalsSchema.Definition,
