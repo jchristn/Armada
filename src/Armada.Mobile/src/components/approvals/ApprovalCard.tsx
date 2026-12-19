@@ -27,7 +27,7 @@ import { ProposalCard } from './ProposalCard';
 import { ReviewSheet, type ReviewVerdict } from './ReviewSheet';
 import { SnoozeButton } from './SnoozeButton';
 
-function severityColor(severity: InboxSeverity): keyof Palette {
+export function severityColor(severity: InboxSeverity): keyof Palette {
   if (severity === 'Critical') return 'danger';
   if (severity === 'Warning') return 'warning';
   return 'border';
@@ -64,13 +64,13 @@ function ItemHeader({ item, openLabel }: { item: InboxItem; openLabel?: string }
 }
 
 /** Snooze for an item that can be put aside; nothing for one that cannot, or on an older Admiral. */
-function ItemSnooze({ item, disabled }: { item: InboxItem; disabled: boolean }) {
+export function ItemSnooze({ item, disabled }: { item: InboxItem; disabled: boolean }) {
   const { t } = useLocale();
   return item.id && !isLegacyServer() ? <SnoozeButton kind={item.kind} itemId={item.id} title={inboxItemTitle(t, item)} disabled={disabled} /> : null;
 }
 
 /** The answer given to an item from this card, and the way to give one. */
-function useItemDecision(item: InboxItem, itemId: string) {
+export function useItemDecision(item: InboxItem, itemId: string) {
   const { t } = useLocale();
   const { decide, decisionFor } = useApprovals();
   const decision = decisionFor(item.kind, itemId);

@@ -2,7 +2,8 @@ import { Stack, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { closeLineage, getLineage } from 'armada-ai-client';
-import { FREEZES_PATH, GUARD_TEXT } from '@dashboard/lib/freezes';
+import { guardLimitText } from '@dashboard/lib/feedbackWords';
+import { FREEZES_PATH } from '@dashboard/lib/freezes';
 import { lineageHref, lineageSteps, ROOT_KIND_TEXT, rootHref, type LineageStep } from '@dashboard/lib/lineages';
 import { useNames } from '../../approvals/names';
 import { useAuth } from '../../auth/AuthContext';
@@ -19,6 +20,7 @@ import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { usePeople } from '../../resource/people';
 import { errorText, useLoad } from '../../resource/useLoad';
+import { LineageCounters, LineageFeedback } from './LineageFeedback';
 import type { OperationsDetailProps } from './listTypes';
 
 /** One piece of work from its start to its last mission, oldest step first (/lineages/:id). */
@@ -63,7 +65,7 @@ export function LineageDetail({ id, embedded }: OperationsDetailProps) {
       const { mission } = step;
       return <ResourceRow key={step.key} title={mission.title || mission.id} subtitle={[t('Mission'), names[mission.employeeId ?? '']].filter(Boolean).join(', ')} badge={{ label: t(mission.status), tone: statusTone(mission.status) }} meta={meta} onPress={() => go(`/missions/${encodeURIComponent(mission.id)}`)} testID={`lineage-mission-${mission.id}`} />;
     }
-    if (step.kind === 'guard') return <ResourceRow key={step.key} title={t(step.event.action === 'Refuse' ? 'Refused by a limit' : 'Frozen by a limit')} subtitle={`${t(GUARD_TEXT[step.event.guard] ?? step.event.guard)} (${step.event.used} / ${step.event.limit})`} meta={meta} />;
+    if (step.kind === 'guard') return <ResourceRow key={step.key} title={t(step.event.action === 'Refuse' ? 'Refused by a limit' : 'Frozen by a limit')} subtitle={`${t(guardLimitText(step.event.guard))} (${step.event.used} / ${step.event.limit})`} meta={meta} />;
     if (step.kind === 'caused') return <ResourceRow key={step.key} title={t('Started more work')} subtitle={step.lineage.id} badge={{ label: t(step.lineage.state), tone: statusTone(step.lineage.state) }} meta={meta} onPress={() => go(lineageHref(step.lineage.id))} />;
     if (step.kind === 'started') return <ResourceRow key={step.key} title={t('Started')} subtitle={started} meta={meta} onPress={start ? () => go(start) : undefined} />;
     return <ResourceRow key={step.key} title={t('Closed')} subtitle={lineage.closedByUserId ? t('By {{who}}', { who: person(lineage.closedByUserId) }) : null} meta={meta} />;
@@ -92,6 +94,8 @@ export function LineageDetail({ id, embedded }: OperationsDetailProps) {
         {lineage.causedByLineageId ? <Field label={t('Caused by')} value={lineage.causedByLineageId} onPress={() => go(lineageHref(lineage.causedByLineageId!))} /> : null}
         <Field label={t('Last activity')} value={formatDateTime(lineage.lastActivityUtc)} />
       </FieldCard>
+      <LineageCounters lineageId={id} state={lineage.state} />
+      <LineageFeedback lineageId={id} />
       <FieldCard title={t('Timeline')}>{lineageSteps(data).map(row)}</FieldCard>
       {lineage.missionCount > data.missions.length ? <AppText muted>{t('Showing {{shown}} of {{total}} missions.', { shown: data.missions.length, total: lineage.missionCount })}</AppText> : null}
       {freezing ? <PlaceFreezeSheet scopes={['Lineage']} scopeId={id} onClose={() => setFreezing(false)} onPlaced={() => { setFreezing(false); pushToast('warning', t('Work is frozen.')); void reload(); }} /> : null}

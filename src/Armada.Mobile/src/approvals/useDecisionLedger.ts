@@ -3,6 +3,7 @@ import { AppState } from 'react-native';
 import { isApiStatus } from 'armada-ai-client';
 import type { InboxItem } from 'armada-ai-client/types/models';
 import { inboxItemTitle } from '@dashboard/lib/deploymentApprovalLabel';
+import { isFeedbackKind } from '@dashboard/lib/feedbackWords';
 import { isApprovalKind } from '@dashboard/lib/inboxKinds';
 import { useLocale } from '../i18n/LocaleContext';
 import { appPathFromLink } from '../navigation/deepLinks';
@@ -167,7 +168,7 @@ export function useDecisionLedger({ enabled, userId, reconnectCount, toast, onSe
     void (async () => {
       for (const item of items) {
         const itemId = item.id ?? item.entityId;
-        if (!itemId || !isApprovalKind(item.kind)) continue;
+        if (!itemId || !(isApprovalKind(item.kind) || isFeedbackKind(item.kind))) continue;
         const key = decisionKey(item.kind, itemId);
         if (hidden.current.delete(key) || known.current.some((decision) => decision.key === key)) continue;
         const state = await readItemState(item.kind, itemId).catch(() => null);

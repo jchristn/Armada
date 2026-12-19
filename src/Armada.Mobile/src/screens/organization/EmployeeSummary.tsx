@@ -1,14 +1,19 @@
 import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { createConversation } from 'armada-ai-client';
 import type { Employee } from 'armada-ai-client/types/models';
+import { LEAVE_MESSAGE_TEXT, TALK_TEXT } from '@dashboard/lib/feedbackWords';
 import { ActionBar, Field, FieldCard } from '../../components/resource/DetailParts';
 import { resourceStyles } from '../../components/resource/styles';
+import { AppText } from '../../components/ui/AppText';
 import { Button } from '../../components/ui/Button';
 import { useLocale } from '../../i18n/LocaleContext';
 import { conversationHref, employeePath } from '../../navigation/hubLinks';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { errorText } from '../../resource/useLoad';
+import { spacing } from '../../theme/typography';
+import { LeaveMessageSheet } from './LeaveMessageSheet';
 
 /** Pure: how many employees are below this one, its direct reports and theirs, from the employees the viewer may see. */
 export function teamSize(employeeId: string, employees: readonly Employee[]): number {
@@ -37,7 +42,7 @@ export interface EmployeeSummaryProps {
 
 /**
  * The phone's summary of an employee, above its Overview: who hired it and when, how large its team is, who can reach it from outside, and a Talk
- * action that opens a conversation with it (any employee the person can see, AG-3.13). A remote employee holds no
+ * action that opens a conversation with it (any employee the person can see, AG-3.13), beside Leave A Message, with when it reads each. A remote employee holds no
  * conversation, so its summary says where to send it a task.
  */
 export function EmployeeSummary({ employee, employees }: EmployeeSummaryProps) {
@@ -45,6 +50,7 @@ export function EmployeeSummary({ employee, employees }: EmployeeSummaryProps) {
   const router = useRouter();
   const { pushToast } = useNotifications();
   const [opening, setOpening] = useState(false);
+  const [writing, setWriting] = useState(false);
   const nameOf = (id: string) => employees.find((e) => e.id === id)?.name ?? id;
   const direct = employees.filter((e) => e.parentEmployeeId === employee.id && e.status !== 'Retired').length;
   const team = teamSize(employee.id, employees);
@@ -85,8 +91,20 @@ export function EmployeeSummary({ employee, employees }: EmployeeSummaryProps) {
       {employee.status !== 'Retired' && employee.runtimeKind !== 'Remote' ? (
         <ActionBar>
           <Button label={t('Talk')} icon="chatbubbles-outline" style={resourceStyles.action} busy={opening} onPress={() => void talk()} accessibilityHint={t('Open a conversation with {{name}}', { name: employee.name })} testID="employee-talk" />
+          {employee.status === 'Active' ? <Button label={t('Leave A Message')} icon="mail-outline" variant="secondary" style={resourceStyles.action} onPress={() => setWriting(true)} accessibilityHint={t(LEAVE_MESSAGE_TEXT)} testID="employee-leave-message" /> : null}
         </ActionBar>
       ) : null}
+      {employee.status === 'Active' && employee.runtimeKind !== 'Remote' ? (
+        <View style={styles.when} testID="employee-summary-when">
+          <AppText variant="caption" muted>{t(TALK_TEXT)}</AppText>
+          <AppText variant="caption" muted>{t(LEAVE_MESSAGE_TEXT)}</AppText>
+        </View>
+      ) : null}
+      {writing ? <LeaveMessageSheet employee={employee} onClose={() => setWriting(false)} /> : null}
     </FieldCard>
   );
 }
+
+const styles = StyleSheet.create({
+  when: { marginHorizontal: spacing.md, marginBottom: spacing.md, gap: 2 },
+});
