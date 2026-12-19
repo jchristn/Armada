@@ -9914,7 +9914,7 @@ textarea.is-masked { -webkit-text-security: disc; }
 .agent-card-tab .card > ol, .report > section > ul, .executive-desk .card > ul:not([class]) { margin: 0 0 0.5rem; padding-inline-start: 1.25rem; }
 .agent-card-tab .card > ol li { margin-bottom: 0.2rem; }
 span.wake-strip { flex-wrap: nowrap; }
-.pinned-notes > p, .delivery-preferences > p { margin: 0 0 0.75rem; }
+section > p.text-dim + .pinned-notes, section > p.text-dim + .table-toolbar { margin-top: 0.6rem; }
 pre.text-diff { margin: 0.35rem 0 0.75rem; padding: 0.6rem 0.75rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .btn-link.truncate-text { text-align: left; }
 .tag.acted, .tag.trusted, .tag.health-healthy, .tag.delivered, .tag.fire-accepted { background: var(--tag-complete-bg); color: var(--tag-complete-fg); }

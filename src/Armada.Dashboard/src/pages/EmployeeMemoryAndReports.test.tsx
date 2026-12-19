@@ -3,11 +3,12 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DeliveryPreferences, Employee, EmployeeInboxItem, Memory, NotificationEndpoint, Report } from 'armada-ai-client/types/models';
 import {
-  createEmployeeNote, createNotificationEndpoint, enumerateEmployeeInbox, enumerateExecutives, enumerateNotificationEndpoints, enumerateReports, getDeliveryPreferences, getEmployee, getReport, listEmployeeMemory, setDeliveryPreferences,
+  createEmployeeNote, createNotificationEndpoint, enumerateEmployeeInbox, enumerateExecutives, enumerateNotificationEndpoints, enumerateReports, getDeliveryPreferences, getEmployee, getEmployeeDesk, getReport, listEmployeeMemory, setDeliveryPreferences,
   testNotificationEndpoint,
 } from 'armada-ai-client';
 import EmployeeIncoming from '../components/employees/EmployeeIncoming';
 import EmployeeNotes from '../components/employees/EmployeeNotes';
+import ExecutiveDesk from '../components/executives/ExecutiveDesk';
 import LatestBriefs, { briefPreview } from '../components/reports/LatestBriefs';
 import ReportsPanel from '../components/reports/ReportsPanel';
 import { translateTemplate } from '../i18n/runtime';
@@ -19,7 +20,8 @@ vi.mock('armada-ai-client', async (importOriginal) => {
   return {
     ...actual,
     createEmployeeNote: vi.fn(), createNotificationEndpoint: vi.fn(), enumerateEmployeeInbox: vi.fn(), enumerateExecutives: vi.fn(), enumerateNotificationEndpoints: vi.fn(), enumerateReports: vi.fn(), getDeliveryPreferences: vi.fn(),
-    getEmployee: vi.fn(), getReport: vi.fn(), listEmployeeMemory: vi.fn(), setDeliveryPreferences: vi.fn(), testNotificationEndpoint: vi.fn(),
+    getEmployee: vi.fn(), getEmployeeDesk: vi.fn(), getInbox: vi.fn(async () => []), enumerateFreezes: vi.fn(async () => none), enumerateLineages: vi.fn(async () => none), enumerateConversations: vi.fn(async () => none), getOrganizationSubtree: vi.fn(async () => ({ employee: { id: 'emp_1', name: 'Quinn', status: 'Active' }, reports: [] })),
+    getReport: vi.fn(), listEmployeeMemory: vi.fn(), setDeliveryPreferences: vi.fn(), testNotificationEndpoint: vi.fn(),
     enumerateSecrets: vi.fn(async () => none), listNotificationEvents: vi.fn(async () => [{ name: 'mission.failed' }]),
     listUsers: vi.fn(async () => ({ ...none, totalRecords: 1, objects: [{ id: 'usr_1', tenantId: 'default', email: 'owner@example.com' }] })),
   };
@@ -159,6 +161,28 @@ describe('reports and briefs', () => {
   it('previews the first paragraph in plain words', () => {
     expect(briefPreview('# Title\n\n- **One** [link](https://x.example)\n- two\n\nthree')).toBe('One link two');
     expect(briefPreview(null)).toBe('');
+  });
+});
+
+describe('the desk of an executive', () => {
+  const desk = {
+    health: 'AtRisk', healthReasons: ['Its latest report (rpt_1) says AtRisk.'], lastBrief: { id: 'rpt_1', text: 'The release is not green', utc: '2026-12-02', state: null },
+    wakes: [{ id: 'wak_1', text: 'The build is green.', utc: '2026-12-02', state: 'Quiet' }],
+  };
+
+  it('says how it goes and why, with the latest brief and wakes', async () => {
+    vi.mocked(getEmployeeDesk).mockResolvedValue(desk as never);
+    show(<ExecutiveDesk executive={person()} />);
+    expect(await screen.findByText('Its latest report says: At risk.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'The release is not green' })).toHaveAttribute('href', '/executives/emp_1?tab=reports&report=rpt_1');
+    expect(screen.getByText('The build is green.')).toBeInTheDocument();
+  });
+
+  it('works without them for a person who may not read them', async () => {
+    vi.mocked(getEmployeeDesk).mockRejectedValue(new Error('forbidden'));
+    show(<ExecutiveDesk executive={person()} />);
+    expect(await screen.findByText('Nothing waits for you here.')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'How it goes' })).not.toBeInTheDocument();
   });
 });
 

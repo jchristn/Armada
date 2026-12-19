@@ -301,6 +301,8 @@ export default function Inbox() {
 
       {!loaded ? (
         <LoadingIndicator compact label={t('Loading...')} />
+      ) : listed.length === 0 && items.length > 0 ? (
+        <div className="playbook-empty-state"><span>{t('Nothing matches this filter.')}</span></div>
       ) : listed.length === 0 ? (
         <div className="playbook-empty-state">
           <strong>{t('You are all caught up.')}</strong>
