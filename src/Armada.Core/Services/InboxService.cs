@@ -477,15 +477,15 @@ namespace Armada.Core.Services
                 {
                     Vessel? vessel = approval.VesselId == null ? null : await _Database.Vessels.ReadAsync(approval.VesselId, token).ConfigureAwait(false);
                     string name = vessel?.Name ?? approval.ReleaseId;
-                    bool withdrawal = approval.Kind == ReleaseApprovalKindEnum.Withdrawal;
-                    string version = (withdrawal ? approval.CurrentVersion : approval.ProposedVersion) ?? "";
+                    bool asksVersion = approval.Kind == ReleaseApprovalKindEnum.Version;
+                    string version = (asksVersion ? approval.ProposedVersion : approval.CurrentVersion) ?? "";
                     items.Add(new InboxItem
                     {
                         WaitingSinceUtc = approval.CreatedUtc,
                         Kind = InboxItemKinds.ReleaseApproval, Severity = InboxSeverityEnum.Warning, EntityName = name, EntityType = "release_approval", EntityId = approval.Id,
                         ExecutiveId = approval.RequestedByEmployeeId, Href = "/releases/" + approval.ReleaseId + "?approval=" + approval.Id
-                    }.Say(new ServerMessage(withdrawal ? ServerMessages.InboxReleaseWithdrawal : ServerMessages.InboxReleaseApproval, "vessel", name, "version", version),
-                        new ServerMessage(withdrawal ? ServerMessages.InboxReleaseWithdrawalDetail : ServerMessages.InboxReleaseApprovalDetail)));
+                    }.Say(new ServerMessage(asksVersion ? ServerMessages.InboxReleaseApproval : approval.Kind == ReleaseApprovalKindEnum.LostPush ? ServerMessages.InboxReleaseLostPush : ServerMessages.InboxReleaseWithdrawal, "vessel", name, "version", version),
+                        new ServerMessage(asksVersion ? ServerMessages.InboxReleaseApprovalDetail : approval.Kind == ReleaseApprovalKindEnum.LostPush ? ServerMessages.InboxReleaseLostPushDetail : ServerMessages.InboxReleaseWithdrawalDetail)));
                 }
 
                 return EnumerationResult<InboxItem>.Create(window, items, page.TotalRecords);

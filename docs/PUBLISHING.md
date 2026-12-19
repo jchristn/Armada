@@ -160,6 +160,17 @@ A release stage that stopped is never simply started again ([RECOVERY.md](RECOVE
 A registry that shows a push later than `SettleMinutes` can be asked to take it a second time. The registry then refuses it, and
 nothing is published twice. Raise the setting for a registry that is slow to show what it took.
 
+### A push that nobody can confirm
+
+When the Harbor of a release is gone, or the registry gives no answer, Armada cannot know whether a push arrived. Once the registry
+had `Publishing.SettleMinutes`, Needs You and the page of the release ask whether the push is lost. Somebody who may approve the
+release answers from an elevated session with a reason, also with `armada release approve rel_... --comment "That computer is gone."`.
+
+Armada asks the registry once more first. If it holds what was built, the release goes on. Otherwise the release ends as failed,
+the act is recorded, and the version counts as possibly published: no release pushes it again. Cancel the release to release
+another version, or retry it to ask the registry once more. When the Harbor comes back, Armada pushes nothing. It confirms the
+version if the registry holds it, and frees it if the Harbor and the registry say that it never arrived.
+
 ### Withdrawal
 
 `armada release withdraw rel_... --reason "..."` asks for a withdrawal. A person approves it, and then Armada unlists, deprecates or

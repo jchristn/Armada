@@ -10851,7 +10851,7 @@ export interface ReleaseWithdrawRequest {
   reason: string;
 }
 
-export type ReleaseApprovalKind = 'Version' | 'Withdrawal';
+export type ReleaseApprovalKind = 'Version' | 'Withdrawal' | 'LostPush';
 
 export type ReleaseApprovalState = 'Open' | 'Approved' | 'Rejected' | 'Stale' | 'Closed';
 

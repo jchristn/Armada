@@ -92,6 +92,7 @@ export function ReleaseApprovalBody({ approvalId, title, path, onChanged }: Rele
   const [choice, setChoice] = useState<string | null>(null);
   const [typed, setTyped] = useState('');
   const [confirming, setConfirming] = useState(false);
+  const [why, setWhy] = useState('');
   const [denying, setDenying] = useState(false);
 
   if (!loaded) {
@@ -106,13 +107,15 @@ export function ReleaseApprovalBody({ approvalId, title, path, onChanged }: Rele
 
   const data = loaded.approval;
   const withdrawal = data.kind === 'Withdrawal';
+  const lost = data.kind === 'LostPush';
+  const asksVersion = !withdrawal && !lost;
   const parts = approvalParts(data);
   const groups = changeGroups(data);
   const places = parts.packages.map((line) => ({ ...line, detail: loaded.registries.find((registry) => registry.id === line.reference)?.name ?? line.detail }));
   const permanent = permanenceTexts(t, data, loaded.registries);
   const picked = choice ?? data.proposedVersion ?? '';
-  const version = withdrawal ? data.currentVersion ?? '' : picked === ANOTHER ? typed.trim() : picked;
-  const valid = withdrawal || versionError(version) === null;
+  const version = !asksVersion ? data.currentVersion ?? '' : picked === ANOTHER ? typed.trim() : picked;
+  const valid = lost ? why.trim() !== '' : withdrawal || versionError(version) === null;
 
   async function answer(done: string, send: () => Promise<unknown>) {
     await decide({ kind: INBOX_KINDS.releaseApproval, itemId: approvalId, title, path, done, send: async () => { await send(); return true; } });
@@ -123,24 +126,25 @@ export function ReleaseApprovalBody({ approvalId, title, path, onChanged }: Rele
 
   function approve() {
     setConfirming(false);
-    const done = withdrawal ? t('Approved. Armada takes {{version}} back.', { version }) : t('Approved. Armada publishes {{version}}.', { version });
+    const done = lost ? t('The push was declared lost. The release ended.') : withdrawal ? t('Approved. Armada takes {{version}} back.', { version }) : t('Approved. Armada publishes {{version}}.', { version });
     void answer(done, () => {
       clearElevation();
-      return approveRelease(approvalId, withdrawal ? {} : { version });
+      return approveRelease(approvalId, lost ? { comment: why.trim() } : withdrawal ? {} : { version });
     });
   }
 
   return (
     <View style={styles.body} testID={`release-approval-${approvalId}`}>
       <View>
-        <AppText variant="heading" accessibilityRole="header">{withdrawal ? t('Withdraw {{version}}', { version }) : data.proposedVersion}</AppText>
-        {withdrawal ? null : <AppText variant="caption" muted>{data.currentVersion ? t('The last release is {{version}}.', { version: data.currentVersion }) : t('This is the first release.')}</AppText>}
+        <AppText variant="heading" accessibilityRole="header">{lost ? `${t('Lost push to decide')}: ${version}` : withdrawal ? t('Withdraw {{version}}', { version }) : data.proposedVersion}</AppText>
+        {!asksVersion ? null : <AppText variant="caption" muted>{data.currentVersion ? t('The last release is {{version}}.', { version: data.currentVersion }) : t('This is the first release.')}</AppText>}
       </View>
       {data.reason ? <AppText>{t(data.reason)}</AppText> : null}
       {data.state !== 'Open' ? (
         <AppText muted testID="release-approval-closed">{data.state === 'Stale' ? t('More work landed, so Armada asks again with the new changes.') : t('This no longer waits for an answer.')}</AppText>
       ) : null}
-      {!withdrawal && data.state === 'Open' ? (
+      {lost && data.state === 'Open' ? <TextField label={t('Why the push is lost')} value={why} onChangeText={setWhy} testID="release-lost-why" /> : null}
+      {asksVersion && data.state === 'Open' ? (
         <View accessibilityRole="radiogroup" accessibilityLabel={t('Version')} style={styles.group}>
           {versionChoices(data).map((line) => (
             <VersionOption
@@ -167,18 +171,18 @@ export function ReleaseApprovalBody({ approvalId, title, path, onChanged }: Rele
           ) : null}
         </View>
       ) : null}
-      <Lines title={withdrawal ? t('Taken back from') : t('Published to')} lines={places} testID="release-packages" />
+      <Lines title={lost ? t('Where it may be published') : withdrawal ? t('Taken back from') : t('Published to')} lines={places} testID="release-packages" />
       {groups.map((group, index) => <Lines key={group.key} title={t(group.text)} lines={group.lines} more={index === groups.length - 1 ? parts.unlisted : 0} testID={`release-changes-${group.key}`} />)}
       <Lines title={t('Files that change')} lines={parts.files.map((line) => ({ ...line, detail: null }))} testID="release-files" />
       {data.firstRelease && parts.packages.length > 0 ? <AppText>{t('The first release takes the names of the packages for good.')}</AppText> : null}
-      {permanent.length > 0 ? <Banner tone="warning" title={t('This cannot be undone')} message={permanent.join('\n')} testID="release-permanence" /> : null}
+      {permanent.length > 0 ? <Banner tone="warning" title={lost ? t('What happens') : t('This cannot be undone')} message={permanent.join('\n')} testID="release-permanence" /> : null}
       <DecisionStatus decision={decision} />
       {data.state === 'Open' ? (
         <View style={styles.actions}>
-          <Button label={t('Deny')} variant="secondary" onPress={() => setDenying(true)} disabled={busy} testID={`release-deny-${approvalId}`} style={styles.noMargin} />
+          {lost ? null : <Button label={t('Deny')} variant="secondary" onPress={() => setDenying(true)} disabled={busy} testID={`release-deny-${approvalId}`} style={styles.noMargin} />}
           <Button
-            label={withdrawal ? t('Withdraw {{version}}', { version }) : valid ? t('Approve {{version}}', { version }) : t('Approve')}
-            variant={withdrawal ? 'danger' : 'primary'}
+            label={lost ? t('Declare the push lost') : withdrawal ? t('Withdraw {{version}}', { version }) : valid ? t('Approve {{version}}', { version }) : t('Approve')}
+            variant={asksVersion ? 'primary' : 'danger'}
             onPress={() => setConfirming(true)}
             disabled={busy || !valid}
             busy={busy}
@@ -189,11 +193,11 @@ export function ReleaseApprovalBody({ approvalId, title, path, onChanged }: Rele
       ) : null}
       <ConfirmDialog
         open={confirming}
-        title={withdrawal ? t('Withdraw {{version}}?', { version }) : t('Publish {{version}}?', { version })}
-        message={`${withdrawal ? t('New installs no longer find it. Whoever has it keeps it.') : t('Nobody can take a published version back.')} ${t('Your phone checks that it is you before anything is sent.')}`}
-        confirmLabel={withdrawal ? t('Withdraw') : t('Approve')}
+        title={lost ? t('Declare the push lost') : withdrawal ? t('Withdraw {{version}}?', { version }) : t('Publish {{version}}?', { version })}
+        message={`${lost ? permanent.join(' ') : withdrawal ? t('New installs no longer find it. Whoever has it keeps it.') : t('Nobody can take a published version back.')} ${t('Your phone checks that it is you before anything is sent.')}`}
+        confirmLabel={lost ? t('Declare the push lost') : withdrawal ? t('Withdraw') : t('Approve')}
         cancelLabel={t('Cancel')}
-        danger={withdrawal}
+        danger={!asksVersion}
         onConfirm={approve}
         onCancel={() => setConfirming(false)}
         testID="release-confirm-approval"

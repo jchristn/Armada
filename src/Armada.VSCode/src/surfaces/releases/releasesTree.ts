@@ -9,6 +9,7 @@ import { approveRelease, cancelRelease, getRelease, getReleaseApproval, getRelea
 import { listAll } from 'armada-ai-client/paging';
 import type { EnumerationResult, PackageRegistry, PageParams, Propagation, PublishIntent, Release, ReleaseRun, ReleaseStage } from 'armada-ai-client/types/models';
 import type { BadgeTone } from '@dashboard/lib/badgeTypes';
+import { lostPushCard } from '@dashboard/lib/lostPush';
 import { openApprovalId, permanenceTexts, stageBadge, versionChoices } from '@dashboard/lib/releaseAnswer';
 import { alternativeText, approvalParts, canWithdraw, RELEASE_RUN_BADGE, RELEASE_STAGE_TEXT, releaseActions, stageStandings, versionError, type StageStanding } from '@dashboard/lib/releases';
 import { t, tf } from '../../i18n';
@@ -48,13 +49,14 @@ export async function readProgress(releaseId: string): Promise<ReleaseProgress |
     if (isApiStatus(err, 404)) return undefined;
     throw err;
   }
-  const [intents, registries, propagations, workflow] = await Promise.all([
+  const [intents, registries, propagations, workflow, lostPush] = await Promise.all([
     listAll((page) => listPublishIntents(page, releaseId)).then((r) => r.objects ?? []),
     readRegistries(),
     listAll((page) => listPropagations(page, releaseId)).then((r) => r.objects ?? [], () => [] as Propagation[]),
     getReleaseWorkflow(releaseId).catch(() => undefined),
+    lostPushCard(run),
   ]);
-  return { run, intents, propagations, workflow, registryNames: new Map(registries.map((registry) => [registry.id, registry.name])) };
+  return { run, intents, propagations, workflow, lostPush: lostPush ?? undefined, registryNames: new Map(registries.map((registry) => [registry.id, registry.name])) };
 }
 
 /** The page of a release. */
@@ -217,13 +219,24 @@ export function registerReleases(tree: ReleasesTreeProvider, hooks: ReleaseHooks
     register('armada.release.review', async (arg) => {
       if (typeof arg === 'string' && arg) return hooks.openApproval(arg);
       const id = await releaseOf(arg, t('Open which release?'));
-      const approval = id ? openApprovalId(await getReleaseRun(id)) : null;
+      const run = id ? await getReleaseRun(id) : null;
+      const approval = run ? openApprovalId(run) ?? (await lostPushCard(run)) : null;
       if (approval) return hooks.openApproval(approval);
       if (id) void vscode.window.showInformationMessage(`Armada: ${t('This no longer waits for an answer.')}`);
     }),
     register('armada.release.approve', async (arg) => {
       if (typeof arg !== 'string' || !arg) return;
       const [approval, registries] = await Promise.all([getReleaseApproval(arg), readRegistries()]);
+      if (approval.kind === 'LostPush') {
+        const comment = await vscode.window.showInputBox({
+          title: t('Declare the push lost'), prompt: permanenceTexts(say, approval, registries).join(' '), placeHolder: t('Why the push is lost'),
+          validateInput: (value) => (value.trim() ? undefined : t('Say why the push is lost.')),
+        });
+        if (!comment?.trim()) return;
+        const closed = await approveRelease(arg, { comment: comment.trim() });
+        await changed(closed.state === 'Closed' ? t('The registry holds the version, so the release goes on.') : t('The push was declared lost. The release ended.'));
+        return;
+      }
       const withdrawal = approval.kind === 'Withdrawal';
       const version = withdrawal ? approval.currentVersion ?? '' : await pickVersion(approval);
       if (version === undefined) return;

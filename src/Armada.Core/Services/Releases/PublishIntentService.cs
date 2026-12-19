@@ -81,7 +81,7 @@ namespace Armada.Core.Services.Releases
             if (held.ReleaseId != run.ReleaseId)
             {
                 string why = held.State == PublishIntentStateEnum.Intent ? "Release " + held.ReleaseId + " holds " + what + ". Cancel that release, or release another version."
-                    : "Release " + held.ReleaseId + " already published " + what + " (" + held.State + "). Release another version.";
+                    : "Release " + held.ReleaseId + (held.IsDeclaredLost ? " may have published " : " already published ") + what + " (" + held.State + "). Release another version.";
                 return new PublishClaim { Held = false, Intent = held, Message = why };
             }
 
@@ -126,8 +126,8 @@ namespace Armada.Core.Services.Releases
         {
             ArgumentNullException.ThrowIfNull(intent);
             ArgumentNullException.ThrowIfNull(registry);
-            if (intent.State == PublishIntentStateEnum.Pushed || intent.State == PublishIntentStateEnum.Confirmed) return true;
-            if (intent.State != PublishIntentStateEnum.Intent && intent.State != PublishIntentStateEnum.Partial) return false;
+            if (intent.State == PublishIntentStateEnum.Confirmed || intent.State == PublishIntentStateEnum.Pushed && !intent.IsDeclaredLost) return true;
+            if (intent.State != PublishIntentStateEnum.Intent && intent.State != PublishIntentStateEnum.Partial && !intent.IsDeclaredLost) return false;
             intent.PushedUtc ??= Now();
             return await MoveAsync(intent, registry, PublishIntentStateEnum.Pushed, "Pushed " + intent.Package + " " + intent.Version + " to " + registry.Name + ".", token).ConfigureAwait(false);
         }
@@ -144,6 +144,60 @@ namespace Armada.Core.Services.Releases
         {
             ArgumentNullException.ThrowIfNull(registry);
             return PublishIntentRules.Decide(registry.Kind, intent, probe, Now(), TimeSpan.FromMinutes(_Settings.Publishing.SettleMinutes), consent).Settlement == PublishSettlementEnum.Publish;
+        }
+
+        /// <summary>
+        /// Whether a registry holds what was built for an intent. Nothing is written.
+        /// </summary>
+        /// <param name="intent">The intent.</param>
+        /// <param name="registry">The registry.</param>
+        /// <param name="probe">The answer.</param>
+        /// <returns>True when it does.</returns>
+        public bool IsThere(PublishIntent intent, PackageRegistry registry, RegistryProbeResult probe)
+        {
+            ArgumentNullException.ThrowIfNull(registry);
+            return PublishIntentRules.Decide(registry.Kind, intent, probe, Now(), TimeSpan.FromMinutes(_Settings.Publishing.SettleMinutes)).Settlement == PublishSettlementEnum.AlreadyPublished;
+        }
+
+        /// <summary>
+        /// Write down that nobody knows whether a push arrived. The version counts as possibly published: its claim stays, and it
+        /// is never pushed again.
+        /// </summary>
+        /// <param name="intent">The intent.</param>
+        /// <param name="registry">The registry.</param>
+        /// <param name="reason">Why a person declared it lost.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>False when the intent moved meanwhile.</returns>
+        public Task<bool> DeclareLostAsync(PublishIntent intent, PackageRegistry registry, string reason, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(intent);
+            ArgumentNullException.ThrowIfNull(registry);
+            if (intent.State != PublishIntentStateEnum.Intent && intent.State != PublishIntentStateEnum.Partial) return Task.FromResult(false);
+            intent.PushedUtc = null;
+            intent.Reason = "It may be published: a person declared its push lost. " + reason;
+            return MoveAsync(intent, registry, PublishIntentStateEnum.Pushed, "The push of " + intent.Package + " " + intent.Version + " to " + registry.Name + " was declared lost: " + reason, token);
+        }
+
+        /// <summary>
+        /// Free a version whose push was declared lost, when its Harbor and its registry say that it never arrived.
+        /// </summary>
+        /// <param name="intent">The intent.</param>
+        /// <param name="registry">The registry.</param>
+        /// <param name="reason">What they said.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>False when the intent moved meanwhile.</returns>
+        public async Task<bool> TryFreeLostAsync(PublishIntent intent, PackageRegistry registry, string reason, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(intent);
+            ArgumentNullException.ThrowIfNull(registry);
+            if (!await _Database.PublishIntents.TryFreeLostAsync(intent.Id, intent.Attempts, reason, token).ConfigureAwait(false)) return false;
+            intent.State = PublishIntentStateEnum.Abandoned;
+            intent.ClaimKey = null;
+            intent.PushStartedUtc = null;
+            intent.Reason = reason;
+            PublishTelemetry.Reached(registry.Kind, PublishIntentStateEnum.Abandoned);
+            await _Events.IntentAsync(intent, reason).ConfigureAwait(false);
+            return true;
         }
 
         /// <summary>

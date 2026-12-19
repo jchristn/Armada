@@ -35,6 +35,7 @@ namespace Armada.Core.Services.Releases
         private readonly string _Header = "[ReleasePipelineService] ";
         private readonly WorkflowProfileService _Profiles;
         private readonly LineageContext _Lineages;
+        private int _Reconciling = 0;
         private readonly ConcurrentDictionary<string, int> _Woken = new ConcurrentDictionary<string, int>(StringComparer.Ordinal);
         private readonly CancellationTokenSource _Stop = new CancellationTokenSource();
 
@@ -229,6 +230,7 @@ namespace Armada.Core.Services.Releases
                 ReleaseRun run = await Parts.Database.ReleaseRuns.ReadAsync(card.ReleaseId, token).ConfigureAwait(false) ?? throw new KeyNotFoundException("The release of this card is gone.");
                 if (card.State == ReleaseApprovalStateEnum.Stale || card.State == ReleaseApprovalStateEnum.Closed && card.Kind == ReleaseApprovalKindEnum.Version && run.ApprovalId != card.Id) throw new ReleaseStaleException("This question was asked again, because what would be released changed.", run.ApprovalId);
                 if (card.State != ReleaseApprovalStateEnum.Open) throw new OrganizationRefusedException("Conflict", "This was answered already (" + card.State + ").");
+                if (card.Kind == ReleaseApprovalKindEnum.LostPush) return await AnswerLostPushAsync(caller, card, run, answer, token).ConfigureAwait(false);
                 return card.Kind == ReleaseApprovalKindEnum.Withdrawal ? await AnswerWithdrawalAsync(caller, card, run, answer, token).ConfigureAwait(false) : await AnswerVersionAsync(caller, card, run, answer, token).ConfigureAwait(false);
             }
         }
@@ -281,8 +283,8 @@ namespace Armada.Core.Services.Releases
                 run = (await Parts.Database.ReleaseRuns.ReadAsync(releaseId, token).ConfigureAwait(false))!;
                 if (run.State == ReleaseRunStateEnum.Completed || run.State == ReleaseRunStateEnum.Cancelled) throw new OrganizationRefusedException("Conflict", "This release ended already (" + run.State + ").");
                 List<PublishIntent> intents = await Parts.Database.PublishIntents.EnumerateByReleaseAsync(releaseId, token).ConfigureAwait(false);
-                PublishIntent? unknown = intents.FirstOrDefault(i => i.PushStartedUtc.HasValue && (i.State == PublishIntentStateEnum.Intent || i.State == PublishIntentStateEnum.Partial));
-                if (unknown != null) throw new OrganizationRefusedException("Conflict", "A push of " + unknown.Package + " " + unknown.Version + " began and the registry has not said yet whether it arrived. Wait for its answer, or retry the release to ask again.");
+                PublishIntent? unknown = intents.FirstOrDefault(LostPushes.IsUnknown);
+                if (unknown != null) throw new OrganizationRefusedException("Conflict", "A push of " + unknown.Package + " " + unknown.Version + " began and the registry has not said yet whether it arrived. Wait for its answer, or retry the release to ask again. If its Harbor is gone for good, answer the question about the lost push in Needs You.");
                 await EndOpenWorkAsync(run, intents, "The release was cancelled.", token).ConfigureAwait(false);
                 List<string> stay = intents.Where(i => i.State != PublishIntentStateEnum.Abandoned && i.State != PublishIntentStateEnum.Burned).Select(i => i.Package + " " + i.Version).ToList();
                 await Conductor.EndAsync(run, ReleaseRunStateEnum.Cancelled, "Cancelled." + (stay.Count == 0 ? " Nothing was published." : " " + String.Join(", ", stay) + " is published and stays. Withdraw it if nobody should install it."), token).ConfigureAwait(false);
@@ -580,7 +582,9 @@ namespace Armada.Core.Services.Releases
             DateTime now = DateTime.UtcNow;
             List<ReleaseRun> due = await Parts.Database.ReleaseRuns.EnumerateDueAsync(now, 100, token).ConfigureAwait(false);
             due.AddRange((await Parts.Database.ReleaseRuns.EnumerateWaitingAsync(null, 500, token).ConfigureAwait(false)).Where(r => r.State == ReleaseRunStateEnum.WaitingForPerson && r.Stage == ReleaseStageEnum.ApproveVersion && (r.NextCheckUtc == null || r.NextCheckUtc <= now)));
-            return due.Select(r => Wake(r.ReleaseId)).ToList();
+            List<Task> started = due.Select(r => Wake(r.ReleaseId)).ToList();
+            if (Interlocked.CompareExchange(ref _Reconciling, 1, 0) == 0) started.Add(ReconcileAsync());
+            return started;
         }
 
         /// <summary>
@@ -701,7 +705,19 @@ namespace Armada.Core.Services.Releases
 
         private async Task EndOpenWorkAsync(ReleaseRun run, List<PublishIntent> intents, string reason, CancellationToken token)
         {
-            foreach (string? mission in new[] { run.PrepareMissionId, run.VerifyMissionId, run.PublishMissionId }) await Parts.Missions.StopAsync(mission, token).ConfigureAwait(false);
+            foreach (string? mission in new[] { run.PrepareMissionId, run.VerifyMissionId, run.PublishMissionId })
+            {
+                try
+                {
+                    await Parts.Missions.StopAsync(mission, token).ConfigureAwait(false);
+                }
+                catch (InvalidOperationException ex) when (run.HarborId != null && !Parts.Hosts.Connected().Contains(run.HarborId))
+                {
+                    // Nobody can stop an agent on a Harbor that is gone. It can push nothing any more, because its release ended.
+                    Parts.Logging.Warn(_Header + "mission " + mission + " of release " + run.ReleaseId + " was not stopped: " + ex.Message);
+                }
+            }
+
             foreach (ReleaseApproval card in (await Parts.Database.ReleaseApprovals.EnumerateByReleaseAsync(run.ReleaseId, token).ConfigureAwait(false)).Where(a => a.State == ReleaseApprovalStateEnum.Open))
                 await Parts.Approvals.TryCloseAsync(card, ReleaseApprovalStateEnum.Closed, null, null, null, reason, token).ConfigureAwait(false);
             foreach (PublishIntent intent in intents.Where(i => i.State == PublishIntentStateEnum.Intent))
@@ -747,6 +763,55 @@ namespace Armada.Core.Services.Releases
             if (!await Parts.Approvals.TryCloseAsync(card, ReleaseApprovalStateEnum.Approved, caller, version, answer.Comment, "Version " + version + " was approved.", token).ConfigureAwait(false)) throw new OrganizationRefusedException("Conflict", "This was answered already.");
             await Conductor.ApproveWithAsync(run, card, CancellationToken.None).ConfigureAwait(false);
             _ = Wake(run.ReleaseId);
+            return card;
+        }
+
+        // Once at a time and beside the releases, because a Harbor or a registry can take long to answer.
+        private async Task ReconcileAsync()
+        {
+            try
+            {
+                await Conductor.LostPushes.ReconcileAsync(Conductor, _Stop.Token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is OperationCanceledException || ex is InvalidOperationException || ex is System.Data.Common.DbException || ex is ObjectDisposedException)
+            {
+                if (!(ex is OperationCanceledException)) Parts.Logging.Warn("[ReleasePipelineService] lost pushes were not looked at: " + ex.Message);
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _Reconciling, 0);
+            }
+        }
+
+        private async Task<ReleaseApproval> AnswerLostPushAsync(AuthContext caller, ReleaseApproval card, ReleaseRun run, ReleaseAnswerRequest answer, CancellationToken token)
+        {
+            if (!answer.Approve) throw new OrganizationRefusedException("Conflict", "Armada waits for the Harbor as long as this is open, so there is nothing to reject. Snooze it to see it later.");
+            if (String.IsNullOrWhiteSpace(answer.Comment)) throw new ArgumentException("Say why the push is lost.", nameof(answer));
+            string reason = answer.Comment.Trim();
+            if (await Conductor.LostPushes.WhyAsync(run, token).ConfigureAwait(false) == null)
+            {
+                await Parts.Approvals.TryCloseAsync(card, ReleaseApprovalStateEnum.Closed, null, null, null, "The question about the lost push is not needed any more.", token).ConfigureAwait(false);
+                _ = Wake(run.ReleaseId);
+                throw new OrganizationRefusedException("Conflict", "Armada can ask about this push again and does so now, so it is not declared lost.");
+            }
+
+            // From the first push that is declared lost on, the release has to end, also when the caller leaves.
+            List<string> lost = await Conductor.LostPushes.DeclareAsync(run, reason, CancellationToken.None).ConfigureAwait(false);
+            if (lost.Count == 0)
+            {
+                if (!await Parts.Approvals.TryCloseAsync(card, ReleaseApprovalStateEnum.Closed, null, null, null, "The registry holds the version, so the push is not lost and the release goes on.", CancellationToken.None).ConfigureAwait(false)) throw new OrganizationRefusedException("Conflict", "This was answered already.");
+                if (run.State != ReleaseRunStateEnum.Running) Conductor.Enter(run, ReleaseStageEnum.Publish);
+                run.NextCheckUtc = null;
+                await Conductor.SaveAsync(run, "The registry holds the version, so the release goes on.", CancellationToken.None).ConfigureAwait(false);
+                _ = Wake(run.ReleaseId);
+                return card;
+            }
+
+            string message = "A person declared the push of " + String.Join(", ", lost) + " lost: " + reason;
+            if (!await Parts.Approvals.TryCloseAsync(card, ReleaseApprovalStateEnum.Approved, caller, null, reason, message, CancellationToken.None).ConfigureAwait(false)) throw new OrganizationRefusedException("Conflict", "This was answered already.");
+            await EndOpenWorkAsync(run, await Parts.Database.PublishIntents.EnumerateByReleaseAsync(run.ReleaseId, CancellationToken.None).ConfigureAwait(false), "The push was declared lost.", CancellationToken.None).ConfigureAwait(false);
+            await Conductor.EndAsync(run, ReleaseRunStateEnum.Failed, message + (message.EndsWith('.') ? "" : ".") + " The version may be published, so it is not pushed again. Cancel this release to release another version, or retry it to ask the registry once more.", CancellationToken.None).ConfigureAwait(false);
+            await SetStatusAsync(run, ReleaseStatusEnum.Failed, CancellationToken.None).ConfigureAwait(false);
             return card;
         }
 

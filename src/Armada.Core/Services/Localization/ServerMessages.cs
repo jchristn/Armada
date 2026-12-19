@@ -248,6 +248,12 @@ namespace Armada.Core.Services.Localization
         public const string InboxReleaseWithdrawalDetail = "Withdrawing hides the version from new installs. Whoever has it keeps it.";
 
         /// <summary>Inbox title.</summary>
+        public const string InboxReleaseLostPush = "Was the push lost? {{vessel}} {{version}}";
+
+        /// <summary>Inbox detail.</summary>
+        public const string InboxReleaseLostPushDetail = "A push of this release began and Armada cannot find out whether it arrived. Declare it lost to end the release, or wait for its Harbor.";
+
+        /// <summary>Inbox title.</summary>
         public const string InboxPropagationLeft = "Update by hand: what uses {{vessel}} {{version}}";
 
         /// <summary>Which repositories a release left for a person.</summary>

@@ -94,7 +94,17 @@ namespace Armada.Core.Services.Releases
             _Events = parts.Events;
             _Keys = parts.Keys;
             _Time = time ?? TimeProvider.System;
+            LostPushes = new LostPushes(parts, time);
         }
+
+        #endregion
+
+        #region Public-Members
+
+        /// <summary>
+        /// The pushes nobody can confirm.
+        /// </summary>
+        public LostPushes LostPushes { get; }
 
         #endregion
 
@@ -332,7 +342,10 @@ namespace Armada.Core.Services.Releases
             while (run.State == ReleaseRunStateEnum.Running)
             {
                 token.ThrowIfCancellationRequested();
-                if (!await StepAsync(run, token).ConfigureAwait(false)) break;
+                bool published = run.Stage == ReleaseStageEnum.Publish;
+                bool more = await StepAsync(run, token).ConfigureAwait(false);
+                if (published) await LostPushes.RefreshAsync(run, token).ConfigureAwait(false);
+                if (!more) break;
             }
         }
 

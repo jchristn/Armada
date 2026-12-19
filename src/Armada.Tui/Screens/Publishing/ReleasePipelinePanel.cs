@@ -84,6 +84,7 @@ namespace Armada.Tui.Screens.Publishing
             ArgumentNullException.ThrowIfNull(add);
             ArgumentNullException.ThrowIfNull(active);
             add("answer", "Approve the Version", () => _Approvals.Ask(Run!.ApprovalId!, Refresh), () => active() && Waits(), "a");
+            add("lost-push", "Declare the Push Lost", () => _Approvals.Ask(_Load.LostPushId!, Refresh), () => active() && _Load.LostPushId != null, "l");
             add("answer-no", "Reject", () => _Approvals.AskReject(Run!.ApprovalId!, Refresh), () => active() && Waits(), "d");
             add("card", "Read All of It", () => _Approvals.Open(Run!.ApprovalId!), () => active() && Run?.ApprovalId != null, "x");
             add("retry", "Try Again", () => _Dialogs.Retry(Run!, Refresh), () => active() && Stopped(), "t");
@@ -274,6 +275,8 @@ namespace Armada.Tui.Screens.Publishing
             load.Workflow = await OptionalAsync(() => client.Releases.GetWorkflowAsync(id, token)).ConfigureAwait(false);
             if (load.Run == null) return load;
             load.Intents = (await OptionalAsync(() => client.Registries.ListIntentsAsync(id, null, token)).ConfigureAwait(false))?.Objects ?? load.Intents;
+            if (load.Run.Stage == ReleaseStageEnum.Publish && load.Run.State != ReleaseRunStateEnum.Completed && load.Run.State != ReleaseRunStateEnum.Cancelled)
+                load.LostPushId = (await OptionalAsync(() => client.ReleaseApprovals.EnumerateAsync(new EnumerationQuery { Status = ReleaseApprovalStateEnum.Open.ToString(), MaxResults = 1000 }, token)).ConfigureAwait(false))?.Objects.FirstOrDefault(a => a.ReleaseId == id && a.Kind == ReleaseApprovalKindEnum.LostPush)?.Id;
             load.Dependents = (await OptionalAsync(() => client.Releases.ListPropagationsAsync(id, null, token)).ConfigureAwait(false))?.Objects ?? load.Dependents;
             await load.Names.ReadAsync(client, token).ConfigureAwait(false);
             return load;
