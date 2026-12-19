@@ -148,6 +148,14 @@ namespace Armada.Core.Services.Interfaces
         bool IsCompletionInFlight(string missionId);
 
         /// <summary>
+        /// Whether this Admiral is assigning or launching a mission right now. Such a mission is Assigned and has no process yet,
+        /// exactly like one that an earlier Admiral left behind, so startup recovery must leave it alone.
+        /// </summary>
+        /// <param name="missionId">Mission identifier.</param>
+        /// <returns>True until its process is recorded or its assignment is undone.</returns>
+        bool IsLaunchInFlight(string missionId);
+
+        /// <summary>
         /// Stop the commands a mission's completion is running for it, such as its Definition-of-Done build and tests,
         /// because the mission was cancelled. The completion then neither fails nor lands the mission. Does nothing
         /// when no such command is running. Thread safe.

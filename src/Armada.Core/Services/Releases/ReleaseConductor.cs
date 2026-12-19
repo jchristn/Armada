@@ -10,6 +10,7 @@ namespace Armada.Core.Services.Releases
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Untrusted;
     using Armada.Core.Settings;
     using SyslogLogging;
 
@@ -438,10 +439,11 @@ namespace Armada.Core.Services.Releases
                 if (submission != null && !String.IsNullOrWhiteSpace(submission.Version) && VersionProblem(run, submission.Version) == null)
                 {
                     run.ProposedVersion = Canonical(submission.Version);
-                    if (!String.IsNullOrWhiteSpace(submission.VersionReason)) run.ProposalReason = submission.VersionReason.Trim();
+                    if (!String.IsNullOrWhiteSpace(submission.VersionReason)) run.ProposalReason = UntrustedContent.Unwrap(submission.VersionReason)!.Trim();
                 }
 
-                if (!String.IsNullOrWhiteSpace(submission?.Notes)) await NotesAsync(run, null, submission.Notes.Trim(), token).ConfigureAwait(false);
+                // People read these, and the notes go out with the tag: without the mark that a remote employee's text has in a prompt.
+                if (!String.IsNullOrWhiteSpace(submission?.Notes)) await NotesAsync(run, null, UntrustedContent.Unwrap(submission.Notes)!.Trim(), token).ConfigureAwait(false);
                 Enter(run, ReleaseStageEnum.ApproveVersion);
                 await SaveAsync(run, submission == null ? "The preparing mission gave no result, so Armada's own proposal stands." : "The release was prepared.", token).ConfigureAwait(false);
                 return true;

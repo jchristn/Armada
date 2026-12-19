@@ -82,25 +82,25 @@ namespace Test.Shared.Suites.Services
             {
                 ToolServerRequest request = Stdio("search");
                 wrong.Value(request);
-                string refused = await RefusedAsync(() => service.CreateAsync(Tenant, request, null, ct), wrong.Key).ConfigureAwait(false);
+                string refused = await RefusedAsync(() => service.CreateAsync(TestPeople.Elevated(), Tenant, request, ct), wrong.Key).ConfigureAwait(false);
                 AssertContains(wrong.Key, refused);
             }
 
-            string address = await RefusedAsync(() => service.CreateAsync(Tenant, Http("meta", "http://169.254.169.254/mcp"), null, ct), "a private address").ConfigureAwait(false);
+            string address = await RefusedAsync(() => service.CreateAsync(TestPeople.Elevated(), Tenant, Http("meta", "http://169.254.169.254/mcp"), ct), "a private address").ConfigureAwait(false);
             AssertContains("the address is private", address);
-            await AssertThrowsAsync<ArgumentException>(() => service.CreateAsync(Tenant, Http("file", "file:///etc/passwd"), null, ct), "not http").ConfigureAwait(false);
+            await AssertThrowsAsync<ArgumentException>(() => service.CreateAsync(TestPeople.Elevated(), Tenant, Http("file", "file:///etc/passwd"), ct), "not http").ConfigureAwait(false);
 
-            ToolServer created = await service.CreateAsync(Tenant, Stdio("search"), "usr_a", ct).ConfigureAwait(false);
+            ToolServer created = await service.CreateAsync(TestPeople.Elevated("usr_a"), Tenant, Stdio("search"), ct).ConfigureAwait(false);
             AssertStartsWith(Constants.ToolServerIdPrefix, created.Id);
             AssertEqual(ToolServerHealthEnum.Unknown, created.Health);
-            await AssertThrowsAsync<DuplicateEntityException>(() => service.CreateAsync(Tenant, Stdio("search"), null, ct), "the same name").ConfigureAwait(false);
+            await AssertThrowsAsync<DuplicateEntityException>(() => service.CreateAsync(TestPeople.Elevated(), Tenant, Stdio("search"), ct), "the same name").ConfigureAwait(false);
             AssertEqual(created.Id, (await service.ReadAsync(Tenant, "search", ct).ConfigureAwait(false))!.Id, "by name");
             AssertNull(await service.ReadAsync("ten_other", created.Id, ct).ConfigureAwait(false), "another tenant");
 
             await vault.CreateAsync(Tenant, "armada-own", SecretKindEnum.SigningKey, SecretValue, null, null, ct).ConfigureAwait(false);
-            AssertContains("never sent", await RefusedAsync(() => service.UpdateAsync(created, new ToolServerRequest { Environment = new List<ToolServerSecretReference> { new ToolServerSecretReference { Name = "KEY", Secret = "armada-own" } } }, ct), "a key Armada signs with").ConfigureAwait(false));
+            AssertContains("never sent", await RefusedAsync(() => service.UpdateAsync(TestPeople.Elevated(), created, new ToolServerRequest { Environment = new List<ToolServerSecretReference> { new ToolServerSecretReference { Name = "KEY", Secret = "armada-own" } } }, ct), "a key Armada signs with").ConfigureAwait(false));
             Secret key = await vault.CreateAsync(Tenant, "key", SecretKindEnum.Token, SecretValue, null, null, ct).ConfigureAwait(false);
-            ToolServer changed = await service.UpdateAsync(created, new ToolServerRequest { Environment = new List<ToolServerSecretReference> { new ToolServerSecretReference { Name = "KEY", Secret = "key" } } }, ct).ConfigureAwait(false);
+            ToolServer changed = await service.UpdateAsync(TestPeople.Elevated(), created, new ToolServerRequest { Environment = new List<ToolServerSecretReference> { new ToolServerSecretReference { Name = "KEY", Secret = "key" } } }, ct).ConfigureAwait(false);
             AssertEqual(key.Id, changed.Environment.Single().Secret, "a name is kept as the secret's id");
             AssertTrue((await service.ReadAsync(Tenant, created.Id, ct).ConfigureAwait(false))!.NeedsSecret);
         }
@@ -110,14 +110,14 @@ namespace Test.Shared.Suites.Services
             using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
             ArmadaSettings settings = new ArmadaSettings { HostedMode = true };
             ToolServerService service = new ToolServerService(db.Driver, settings, null, new StubOutboundPolicy(), null);
-            string refused = await RefusedAsync(() => service.CreateAsync(Tenant, Stdio("search"), null, ct), "stdio on a hosted Admiral").ConfigureAwait(false);
+            string refused = await RefusedAsync(() => service.CreateAsync(TestPeople.Elevated(), Tenant, Stdio("search"), ct), "stdio on a hosted Admiral").ConfigureAwait(false);
             AssertContains("hosted Admiral", refused);
-            AssertNotNull(await service.CreateAsync(Tenant, Http("remote", "https://tools.example.com/mcp"), null, ct).ConfigureAwait(false));
+            AssertNotNull(await service.CreateAsync(TestPeople.Elevated(), Tenant, Http("remote", "https://tools.example.com/mcp"), ct).ConfigureAwait(false));
 
             // MaxToolServers counts what is registered.
             await db.Driver.Tenants.UpsertEntitlementsAsync(new TenantEntitlements { TenantId = Tenant, MaxToolServers = 1 }, ct).ConfigureAwait(false);
             TenantLimitExceededException? full = null;
-            try { await service.CreateAsync(Tenant, Http("second", "https://tools.example.com/two"), null, ct).ConfigureAwait(false); }
+            try { await service.CreateAsync(TestPeople.Elevated(), Tenant, Http("second", "https://tools.example.com/two"), ct).ConfigureAwait(false); }
             catch (TenantLimitExceededException ex) { full = ex; }
             AssertEqual(TenantLimitKindEnum.ToolServers, full?.Kind, "MaxToolServers refuses the second");
 
@@ -138,7 +138,7 @@ namespace Test.Shared.Suites.Services
             ToolServerService service = new ToolServerService(db.Driver, new ArmadaSettings(), vault, null, new AdmiralToolServerProbe(null));
             ToolServerRequest request = Script("search", SecretValue);
             request.AllowedTools = new List<string> { "search", "gone" };
-            ToolServer server = await service.CreateAsync(Tenant, request, null, ct).ConfigureAwait(false);
+            ToolServer server = await service.CreateAsync(TestPeople.Elevated(), Tenant, request, ct).ConfigureAwait(false);
             ToolServerProbeResult result = await service.ProbeAsync(server, ct).ConfigureAwait(false);
             AssertEqual(ToolServerHealthEnum.Healthy, result.Health, result.Message);
             AssertEqual("search,write", String.Join(",", result.Tools));
@@ -156,7 +156,7 @@ namespace Test.Shared.Suites.Services
             SecretStore vault = Vault(db);
             await vault.CreateAsync(Tenant, "key", SecretKindEnum.Token, SecretValue, null, null, ct).ConfigureAwait(false);
             ToolServerService service = new ToolServerService(db.Driver, new ArmadaSettings(), vault, null, new AdmiralToolServerProbe(null));
-            ToolServer server = await service.CreateAsync(Tenant, Script("search", "another-value"), null, ct).ConfigureAwait(false);
+            ToolServer server = await service.CreateAsync(TestPeople.Elevated(), Tenant, Script("search", "another-value"), ct).ConfigureAwait(false);
             ToolServerProbeResult result = await service.ProbeAsync(server, ct).ConfigureAwait(false);
             AssertEqual(ToolServerHealthEnum.Unhealthy, result.Health);
             ToolServer stored = (await service.ReadAsync(Tenant, server.Id, ct).ConfigureAwait(false))!;
@@ -172,11 +172,11 @@ namespace Test.Shared.Suites.Services
             using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
             List<List<string>> pages = new List<List<string>> { new List<string> { "search" }, new List<string> { "post" } };
             ToolServerService service = new ToolServerService(db.Driver, new ArmadaSettings(), null, new StubOutboundPolicy(), new AdmiralToolServerProbe(null, () => new McpStubServerHandler { Pages = pages }));
-            ToolServer server = await service.CreateAsync(Tenant, Http("web", "https://tools.example.com/mcp"), null, ct).ConfigureAwait(false);
+            ToolServer server = await service.CreateAsync(TestPeople.Elevated(), Tenant, Http("web", "https://tools.example.com/mcp"), ct).ConfigureAwait(false);
             ToolServerProbeResult result = await service.ProbeAsync(server, ct).ConfigureAwait(false);
             AssertEqual(ToolServerHealthEnum.Healthy, result.Health, result.Message);
             AssertEqual("post,search", String.Join(",", result.Tools));
-            ToolServer moved = await service.UpdateAsync(server, new ToolServerRequest { Url = "https://other.example.com/mcp" }, ct).ConfigureAwait(false);
+            ToolServer moved = await service.UpdateAsync(TestPeople.Elevated(), server, new ToolServerRequest { Url = "https://other.example.com/mcp" }, ct).ConfigureAwait(false);
             AssertEqual(ToolServerHealthEnum.Unknown, moved.Health, "not yet known");
             AssertEqual(0, moved.ProbedTools.Count);
 
@@ -191,14 +191,14 @@ namespace Test.Shared.Suites.Services
             await vault.CreateAsync(Tenant, "key", SecretKindEnum.Token, SecretValue, null, null, ct).ConfigureAwait(false);
             ToolServerService service = new ToolServerService(db.Driver, new ArmadaSettings(), vault, new StubOutboundPolicy(), null);
             Employee employee = await db.Driver.Employees.CreateAsync(new Employee("Scout", "employee.scout") { TenantId = Tenant }, ct).ConfigureAwait(false);
-            ToolServer read = await service.CreateAsync(Tenant, Http("reader", "https://tools.example.com/mcp"), null, ct).ConfigureAwait(false);
+            ToolServer read = await service.CreateAsync(TestPeople.Elevated(), Tenant, Http("reader", "https://tools.example.com/mcp"), ct).ConfigureAwait(false);
             ToolServerRequest writes = Stdio("writer");
             writes.EffectClass = ToolServerEffectClassEnum.Writes;
-            ToolServer writer = await service.CreateAsync(Tenant, writes, null, ct).ConfigureAwait(false);
+            ToolServer writer = await service.CreateAsync(TestPeople.Elevated(), Tenant, writes, ct).ConfigureAwait(false);
             ToolServerRequest keyed = Stdio("keyed");
             keyed.Environment = new List<ToolServerSecretReference> { new ToolServerSecretReference { Name = "KEY", Secret = "key" } };
-            ToolServer secret = await service.CreateAsync(Tenant, keyed, null, ct).ConfigureAwait(false);
-            ToolServer ungranted = await service.CreateAsync(Tenant, Stdio("ungranted"), null, ct).ConfigureAwait(false);
+            ToolServer secret = await service.CreateAsync(TestPeople.Elevated(), Tenant, keyed, ct).ConfigureAwait(false);
+            ToolServer ungranted = await service.CreateAsync(TestPeople.Elevated(), Tenant, Stdio("ungranted"), ct).ConfigureAwait(false);
             foreach (ToolServer server in new[] { read, writer, secret }) await service.GrantAsync(employee, server, "usr_a", ct).ConfigureAwait(false);
             await service.GrantAsync(employee, read, "usr_a", ct).ConfigureAwait(false);
             AssertEqual(3, (await service.ListGrantsAsync(Tenant, employee.Id, ct).ConfigureAwait(false)).Grants.Count, "granting again changes nothing");
@@ -216,7 +216,7 @@ namespace Test.Shared.Suites.Services
             AssertTrue(harbor.Skipped.All(s => s.Reason == ToolServerLaunchSkipEnum.WrongHost));
             AssertEqual(0, (await PlanAsync(db, employee, ToolServer.AdmiralHost, AgentRuntimeEnum.Antigravity, false).ConfigureAwait(false)).Entries.Count, "a harness that takes none");
 
-            await service.UpdateAsync(read, new ToolServerRequest { AllowedTools = new List<string> { "search" } }, ct).ConfigureAwait(false);
+            await service.UpdateAsync(TestPeople.Elevated(), read, new ToolServerRequest { AllowedTools = new List<string> { "search" } }, ct).ConfigureAwait(false);
             AssertEqual(ToolServerLaunchSkipEnum.HarnessCannot, (await PlanAsync(db, employee, ToolServer.AdmiralHost, AgentRuntimeEnum.Cursor, false).ConfigureAwait(false)).Skipped.Single(s => s.Name == "reader").Reason, "Cursor cannot be kept to a tool list");
             AssertEqual("search", (await PlanAsync(db, employee, ToolServer.AdmiralHost, AgentRuntimeEnum.Codex, false).ConfigureAwait(false)).Entries.Single(e => e.Name == "reader").AllowedTools.Single());
 

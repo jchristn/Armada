@@ -4,6 +4,7 @@ namespace Armada.Server.Routes
     using System.Collections.Generic;
     using System.Text.Json;
     using System.Threading.Tasks;
+    using Armada.Core.Authorization;
     using Armada.Core.Database;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -74,11 +75,11 @@ namespace Armada.Server.Routes
             app.Post("/api/v1/notification-endpoints", req => RouteCalls.HandleAsync(req, authenticate, authz, async ctx =>
             {
                 NotificationEndpointRequest body = RouteCalls.ReadBody<NotificationEndpointRequest>(req, _JsonOptions) ?? throw new ArgumentException("A JSON body with Name, Url and Events is required.");
-                NotificationEndpointWriteResult created = await _Endpoints.CreateAsync(TenantOf(ctx), body, ctx.UserId, req.Http.Token).ConfigureAwait(false);
+                NotificationEndpointWriteResult created = await _Endpoints.CreateAsync(ctx, TenantOf(ctx), body, req.Http.Token).ConfigureAwait(false);
                 req.Http.Response.StatusCode = 201;
                 return created;
             }), api => RouteCalls.Errors(api.WithTag(_Tag).WithSummary("Create a notification endpoint")
-                .WithDescription("An address Armada posts signed JSON events to. Url must be http or https and pass the outbound address policy: a loopback, private or link-local address is refused unless a tenant admin allowed its network (PUT /api/v1/outbound/allowed-networks). Events lists event names (GET /api/v1/notification-endpoints/events) or \"*\". MinSeverity (Info, Warning, Critical) drops the events below it. CooldownSeconds (default 300) logs the same event about the same subject as Suppressed within it. CredentialSecret names a secret of the vault, sent as a bearer token. Armada makes the signing secret and returns it here once: each request carries X-Armada-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of \"<t>.<body>\">, X-Armada-Event and X-Armada-Delivery. Tenant admins only.")
+                .WithDescription("An address Armada posts signed JSON events to. Url must be http or https and pass the outbound address policy: a loopback, private or link-local address is refused unless a tenant admin allowed its network (PUT /api/v1/outbound/allowed-networks). Events lists event names (GET /api/v1/notification-endpoints/events) or \"*\". MinSeverity (Info, Warning, Critical) drops the events below it. CooldownSeconds (default 300) logs the same event about the same subject as Suppressed within it. CredentialSecret names a secret of the vault, sent as a bearer token. Armada makes the signing secret and returns it here once: each request carries X-Armada-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of \"<t>.<body>\">, X-Armada-Event and X-Armada-Delivery. Tenant admins only." + SecretDestinationRule.Note)
                 .WithRequestBody(OpenApiJson.BodyFor<NotificationEndpointRequest>("Name, URL, events, severity, cooldown and credential", true)))
                 .WithResponse(201, OpenApiJson.For<NotificationEndpointWriteResult>("The endpoint and its signing secret, shown once"))
                 .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("An endpoint of that name exists")));
@@ -102,9 +103,9 @@ namespace Armada.Server.Routes
             {
                 NotificationEndpointRequest body = RouteCalls.ReadBody<NotificationEndpointRequest>(req, _JsonOptions) ?? throw new ArgumentException("A JSON body is required.");
                 NotificationEndpoint endpoint = await FindAsync(ctx, req).ConfigureAwait(false);
-                return await _Endpoints.UpdateAsync(endpoint, body, ctx.UserId, req.Http.Token).ConfigureAwait(false);
+                return await _Endpoints.UpdateAsync(ctx, endpoint, body, req.Http.Token).ConfigureAwait(false);
             }), api => RouteCalls.Errors(Id(api.WithTag(_Tag).WithSummary("Change a notification endpoint")
-                .WithDescription("A field left out is kept. CredentialSecret \"\" removes the credential. RotateSecret true makes a new signing secret, returned once; the old one stops signing at once.")
+                .WithDescription("A field left out is kept. CredentialSecret \"\" removes the credential. RotateSecret true makes a new signing secret, returned once; the old one stops signing at once." + SecretDestinationRule.Note)
                 .WithRequestBody(OpenApiJson.BodyFor<NotificationEndpointRequest>("What changes", true))))
                 .WithResponse(200, OpenApiJson.For<NotificationEndpointWriteResult>("The endpoint, and its new signing secret when it was rotated")));
 

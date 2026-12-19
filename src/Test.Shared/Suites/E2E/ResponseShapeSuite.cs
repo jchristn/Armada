@@ -56,6 +56,8 @@ namespace Test.Shared.Suites.E2E
             ["MCP get_mission_submissions"] = StageSubmissionAccessService.MaxSubmissions,
             ["GET /api/v1/evaluation-sets"] = CollectionLimits.MaxPageSize,
             ["GET /api/v1/a2a/signing-keys"] = Armada.Server.A2A.A2ACardSigning.MaxValidKeys,
+            // The catalogue of measures, which is a list in the code.
+            ["GET /api/v1/insights/definitions"] = CollectionLimits.MaxConfigItems,
         };
 
         // Models in Armada.Core.Models that no REST route, MCP tool or WebSocket command returns, with why. They are not

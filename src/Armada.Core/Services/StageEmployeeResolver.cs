@@ -330,9 +330,11 @@ namespace Armada.Core.Services
                 .Where(e => e.Id != dispatcherId && Fits(e, duty, userId)).ToList();
         }
 
+        // A remote employee is sent the diff and the handoff of the stage before it, so it does a stage only when a mission, a
+        // pipeline or a person names it. ConsultOutside is asked for then (RemoteStageRunner), as for any other work sent to it.
         private static bool Fits(Employee employee, DutyEnum duty, string? userId)
         {
-            return employee.Status != EmployeeStatusEnum.Retired && !employee.IsBuiltIn && !employee.HasOffice && employee.Duties.Contains(duty) && EmployeeScopeLookup.Visible(employee, userId);
+            return employee.RuntimeKind != EmployeeRuntimeKindEnum.Remote && employee.Status != EmployeeStatusEnum.Retired && !employee.IsBuiltIn && !employee.HasOffice && employee.Duties.Contains(duty) && EmployeeScopeLookup.Visible(employee, userId);
         }
 
         private static int Levels(Employee employee, string topId, Dictionary<string, Employee> byId)

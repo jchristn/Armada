@@ -2,6 +2,7 @@ namespace Armada.Core.Models
 {
     using System.Collections.Generic;
     using Armada.Core.Enums;
+    using Armada.Core.Services;
 
     /// <summary>
     /// What one Insights value means. A client shows these words, and docs/INSIGHTS.md has the same ones.
@@ -39,6 +40,7 @@ namespace Armada.Core.Models
         public string CountedFrom { get; set; } = "";
 
         /// <summary>What it can be filtered by beside the range. Under any other filter it is unavailable.</summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
         public List<InsightDimensionEnum> Filters { get; set; } = new List<InsightDimensionEnum>();
     }
 }

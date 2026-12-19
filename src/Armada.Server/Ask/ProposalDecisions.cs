@@ -391,6 +391,8 @@ namespace Armada.Server.Ask
             if (!await _Rules.MayApproveAsync(auth, proposal, token).ConfigureAwait(false)) return Fail(proposal, 403, await CannotApproveAsync(auth, proposal, token).ConfigureAwait(false));
             string? relayRefusal = auth.IsRelayed ? RelayedTrafficGuard.RefuseCommand(proposal.ToolName) : null;
             if (relayRefusal != null) return Fail(proposal, 403, relayRefusal);
+            ActRefusal? destination = await SecretDestinationRule.CheckApprovalAsync(_Database, auth, proposal, token).ConfigureAwait(false);
+            if (destination != null) return new AskProposalDecision(proposal, 403, destination.Message) { Code = destination.Code };
             bool asksAuthority = proposal.ToolName == AuthorityDelegation.RequestTool;
             if (asksAuthority)
             {

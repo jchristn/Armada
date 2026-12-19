@@ -43,6 +43,8 @@ anything changes. Tier-up itself is limited by `MaxTierUps` (default 2, 0 to
 5). Model-timeout and host-lost recoveries also stay within the captain's own relaunch allowance (3), and a strict
 captain assignment is never tiered up to another captain.
 
+A stage that the new Admiral itself launches while it is still starting was not interrupted: startup recovery leaves it alone.
+
 A stage under a freeze is not recovered while the freeze holds. When its agent stopped (an Admiral restart or an
 interrupted exit), the recovery owner decides HoldWhileFrozen, whatever allowance is left: Armada commits what the agent did to the mission's branch, gives back the dock and the captain, and
 leaves the mission Pending, where the dispatcher shows it as Frozen. Nothing is spent. Releasing the freeze lets it start

@@ -251,6 +251,13 @@ namespace Armada.Core.Services
 
         #endregion
 
+        #region Internal-Methods
+
+        // Whether this process is assigning or launching the mission.
+        internal bool IsInFlight(string missionId) => _InFlightAssignments.ContainsKey(missionId);
+
+        #endregion
+
         #region Private-Methods
 
         // One admission attempt. Named TryAssignAsync so failure records keep their original origin (CallerMemberName).

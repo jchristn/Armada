@@ -4,6 +4,7 @@ namespace Armada.Server.Routes
     using System.Collections.Generic;
     using System.Text.Json;
     using System.Threading.Tasks;
+    using Armada.Core.Authorization;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -104,13 +105,13 @@ namespace Armada.Server.Routes
                     req.Http.Response.StatusCode = 201;
                     return created;
                 }),
-                api => api.WithTag(_Registries).WithSummary("Add a registry").WithDescription("Tenant admins. Name, Kind (NuGet, Npm, PyPi, Oci, GitHubReleases, VsCodeMarketplace, OpenVsx), Url, SecretId of the key in the vault (or none), when the key ends, and the Packages each vessel publishes there: the name, the file pattern, and the commands where the defaults do not fit. Brokered lets Armada push itself, so no captain gets the key. The address holds no user name and no password.").WithRequestBody(OpenApiJson.BodyFor<PackageRegistry>("The registry", true)).WithResponse(201, OpenApiJson.For<PackageRegistry>("The registry")).WithResponse(400, OpenApiResponseMetadata.BadRequest()));
+                api => api.WithTag(_Registries).WithSummary("Add a registry").WithDescription("Tenant admins. Name, Kind (NuGet, Npm, PyPi, Oci, GitHubReleases, VsCodeMarketplace, OpenVsx), Url, SecretId of the key in the vault (or none), when the key ends, and the Packages each vessel publishes there: the name, the file pattern, and the commands where the defaults do not fit. Brokered lets Armada push itself, so no captain gets the key. The address holds no user name and no password." + SecretDestinationRule.Note).WithRequestBody(OpenApiJson.BodyFor<PackageRegistry>("The registry", true)).WithResponse(201, OpenApiJson.For<PackageRegistry>("The registry")).WithResponse(400, OpenApiResponseMetadata.BadRequest()).WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not allowed, PersonOnly, ElevationRequired or AccountHeld")));
 
             app.Get("/api/v1/registries/{id}", req => authorized(req, async caller => await _Pipeline.Parts.Registries.ReadAsync(caller, RouteParameters.Get(req, "id"), req.Http.Token).ConfigureAwait(false) ?? throw new KeyNotFoundException("Registry not found")),
                 api => api.WithTag(_Registries).WithSummary("Get a registry").WithDescription("A registry, its packages, and how its key stands: when it ends, whether the registry refused it the last time, the page where the registry issues a new one, and the releases it holds up.").WithParameter(Registry()).WithResponse(200, OpenApiJson.For<PackageRegistry>("The registry")).WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Put("/api/v1/registries/{id}", req => authorized(req, async caller => await _Pipeline.Parts.Registries.UpdateAsync(caller, RouteParameters.Get(req, "id"), Read<PackageRegistry>(req), req.Http.Token).ConfigureAwait(false)),
-                api => api.WithTag(_Registries).WithSummary("Update a registry").WithDescription("Tenant admins. Replaces the registry and its packages. Its kind never changes, and its address does not change while a release publishes there. A new value of the key is stored in the vault and keeps every grant; nothing changes here for it but when it ends.").WithParameter(Registry()).WithRequestBody(OpenApiJson.BodyFor<PackageRegistry>("The registry", true)).WithResponse(200, OpenApiJson.For<PackageRegistry>("The registry")).WithResponse(400, OpenApiResponseMetadata.BadRequest()).WithResponse(404, OpenApiResponseMetadata.NotFound()).WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A release publishes there now")));
+                api => api.WithTag(_Registries).WithSummary("Update a registry").WithDescription("Tenant admins. Replaces the registry and its packages. Its kind never changes, and its address does not change while a release publishes there. A new value of the key is stored in the vault and keeps every grant; nothing changes here for it but when it ends." + SecretDestinationRule.Note).WithParameter(Registry()).WithRequestBody(OpenApiJson.BodyFor<PackageRegistry>("The registry", true)).WithResponse(200, OpenApiJson.For<PackageRegistry>("The registry")).WithResponse(400, OpenApiResponseMetadata.BadRequest()).WithResponse(404, OpenApiResponseMetadata.NotFound()).WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not allowed, PersonOnly, ElevationRequired or AccountHeld")).WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A release publishes there now")));
 
             app.Delete("/api/v1/registries/{id}", req => authorized(req, async caller =>
                 {
@@ -118,7 +119,7 @@ namespace Armada.Server.Routes
                     req.Http.Response.StatusCode = 204;
                     return null;
                 }),
-                api => api.WithTag(_Registries).WithSummary("Remove a registry").WithDescription("Tenant admins. Removes it from Armada. What was published stays at the registry, and the publish intents stay as a record.").WithParameter(Registry()).WithResponse(204, OpenApiResponseMetadata.NoContent()).WithResponse(404, OpenApiResponseMetadata.NotFound()).WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A release publishes there now")));
+                api => api.WithTag(_Registries).WithSummary("Remove a registry").WithDescription("Tenant admins. Removes it from Armada. What was published stays at the registry, and the publish intents stay as a record.").WithParameter(Registry()).WithResponse(204, OpenApiResponseMetadata.NoContent()).WithResponse(404, OpenApiResponseMetadata.NotFound()).WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not allowed, PersonOnly, ElevationRequired or AccountHeld")).WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A release publishes there now")));
 
             app.Post("/api/v1/registries/{id}/probe", req => authorized(req, async caller =>
                 {

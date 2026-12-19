@@ -47,25 +47,25 @@ namespace Test.Shared.Suites.Services
         private static async Task FieldsAsync(Rig rig)
         {
             NotificationEndpointRequest Valid() => new NotificationEndpointRequest { Name = "hook", Url = rig.Listener.Url, Events = new List<string> { "*" } };
-            await AssertThrowsAsync<ArgumentException>(() => rig.Endpoints.CreateAsync(Tenant, Change(Valid(), r => r.Name = " "), null), "no name");
-            await AssertThrowsAsync<ArgumentException>(() => rig.Endpoints.CreateAsync(Tenant, Change(Valid(), r => r.Url = "ftp://127.0.0.1/x"), null), "not http");
-            await AssertThrowsAsync<ArgumentException>(() => rig.Endpoints.CreateAsync(Tenant, Change(Valid(), r => r.Url = "http://user:pw@127.0.0.1:" + rig.Listener.Port + "/"), null), "a password in the address");
-            await AssertThrowsAsync<OutboundUrlRefusedException>(() => rig.Endpoints.CreateAsync(Tenant, Change(Valid(), r => r.Url = "http://10.9.9.9/hook"), null), "a private address nobody allowed");
-            await AssertThrowsAsync<ArgumentException>(() => rig.Endpoints.CreateAsync(Tenant, Change(Valid(), r => r.Events = new List<string> { "mission.exploded" }), null), "an unknown event");
-            await AssertThrowsAsync<ArgumentException>(() => rig.Endpoints.CreateAsync(Tenant, Change(Valid(), r => r.CooldownSeconds = 86401), null), "a cooldown too long");
-            await AssertThrowsAsync<ArgumentException>(() => rig.Endpoints.CreateAsync(Tenant, Change(Valid(), r => r.CredentialSecret = "nothing-here"), null), "a credential that is not in the vault");
+            await AssertThrowsAsync<ArgumentException>(() => rig.Endpoints.CreateAsync(TestPeople.Elevated(), Tenant, Change(Valid(), r => r.Name = " ")), "no name");
+            await AssertThrowsAsync<ArgumentException>(() => rig.Endpoints.CreateAsync(TestPeople.Elevated(), Tenant, Change(Valid(), r => r.Url = "ftp://127.0.0.1/x")), "not http");
+            await AssertThrowsAsync<ArgumentException>(() => rig.Endpoints.CreateAsync(TestPeople.Elevated(), Tenant, Change(Valid(), r => r.Url = "http://user:pw@127.0.0.1:" + rig.Listener.Port + "/")), "a password in the address");
+            await AssertThrowsAsync<OutboundUrlRefusedException>(() => rig.Endpoints.CreateAsync(TestPeople.Elevated(), Tenant, Change(Valid(), r => r.Url = "http://10.9.9.9/hook")), "a private address nobody allowed");
+            await AssertThrowsAsync<ArgumentException>(() => rig.Endpoints.CreateAsync(TestPeople.Elevated(), Tenant, Change(Valid(), r => r.Events = new List<string> { "mission.exploded" })), "an unknown event");
+            await AssertThrowsAsync<ArgumentException>(() => rig.Endpoints.CreateAsync(TestPeople.Elevated(), Tenant, Change(Valid(), r => r.CooldownSeconds = 86401)), "a cooldown too long");
+            await AssertThrowsAsync<ArgumentException>(() => rig.Endpoints.CreateAsync(TestPeople.Elevated(), Tenant, Change(Valid(), r => r.CredentialSecret = "nothing-here")), "a credential that is not in the vault");
             Secret own = await rig.Secrets.CreateAsync(Tenant, "armada-own", SecretKindEnum.SigningKey, "own-value-123456", null, null);
-            await AssertThrowsAsync<ArgumentException>(() => rig.Endpoints.CreateAsync(Tenant, Change(Valid(), r => r.CredentialSecret = own.Id), null), "a key Armada signs with is not sent anywhere");
+            await AssertThrowsAsync<ArgumentException>(() => rig.Endpoints.CreateAsync(TestPeople.Elevated(), Tenant, Change(Valid(), r => r.CredentialSecret = own.Id)), "a key Armada signs with is not sent anywhere");
             await rig.Secrets.DeleteAsync(Tenant, own.Id);
             AssertEqual(0, (await rig.Secrets.EnumerateAsync(Tenant, new EnumerationQuery())).Objects.Count, "a refused endpoint leaves no secret behind");
-            await rig.Endpoints.CreateAsync(Tenant, Valid(), null);
-            await AssertThrowsAsync<DuplicateEntityException>(() => rig.Endpoints.CreateAsync(Tenant, Valid(), null), "a second endpoint of that name");
+            await rig.Endpoints.CreateAsync(TestPeople.Elevated(), Tenant, Valid());
+            await AssertThrowsAsync<DuplicateEntityException>(() => rig.Endpoints.CreateAsync(TestPeople.Elevated(), Tenant, Valid()), "a second endpoint of that name");
         }
 
         private static async Task SecretsAsync(Rig rig)
         {
             Secret credential = await rig.Secrets.CreateAsync(Tenant, "pager-token", SecretKindEnum.Token, "token-value-123456", null, "usr_notify");
-            NotificationEndpointWriteResult created = await rig.Endpoints.CreateAsync(Tenant, new NotificationEndpointRequest { Name = "pager", Url = rig.Listener.Url, Events = new List<string> { "freeze.placed" }, CredentialSecret = "pager-token" }, "usr_notify");
+            NotificationEndpointWriteResult created = await rig.Endpoints.CreateAsync(TestPeople.Elevated(), Tenant, new NotificationEndpointRequest { Name = "pager", Url = rig.Listener.Url, Events = new List<string> { "freeze.placed" }, CredentialSecret = "pager-token" });
             AssertStartsWith("nep_", created.Endpoint.Id);
             AssertStartsWith(NotificationSigner.SecretPrefix, created.SigningSecret!);
             AssertEqual(credential.Id, created.Endpoint.CredentialSecretId);
@@ -74,9 +74,9 @@ namespace Test.Shared.Suites.Services
             AssertEqual(created.SigningSecret, await rig.Secrets.ReadValueAsync(signing));
             NotificationEndpoint stored = (await rig.Db.NotificationEndpoints.ReadAsync(Tenant, created.Endpoint.Id))!;
             AssertFalse(System.Text.Json.JsonSerializer.Serialize(stored).Contains(created.SigningSecret!, StringComparison.Ordinal), "the endpoint never carries the secret");
-            NotificationEndpointWriteResult kept = await rig.Endpoints.UpdateAsync(stored, new NotificationEndpointRequest { CooldownSeconds = 60 }, "usr_notify");
+            NotificationEndpointWriteResult kept = await rig.Endpoints.UpdateAsync(TestPeople.Elevated(), stored, new NotificationEndpointRequest { CooldownSeconds = 60 });
             AssertNull(kept.SigningSecret, "a change without rotation returns no secret");
-            NotificationEndpointWriteResult rotated = await rig.Endpoints.UpdateAsync(stored, new NotificationEndpointRequest { RotateSecret = true, CredentialSecret = "" }, "usr_notify");
+            NotificationEndpointWriteResult rotated = await rig.Endpoints.UpdateAsync(TestPeople.Elevated(), stored, new NotificationEndpointRequest { RotateSecret = true, CredentialSecret = "" });
             AssertNotNull(rotated.SigningSecret);
             AssertTrue(rotated.SigningSecret != created.SigningSecret, "a new secret");
             AssertNull(rotated.Endpoint.CredentialSecretId, "an empty credential removes it");
@@ -91,7 +91,7 @@ namespace Test.Shared.Suites.Services
         {
             using MeasurementLog log = new MeasurementLog("armada.notifications.");
             await rig.Secrets.CreateAsync(Tenant, "hook-token", SecretKindEnum.Token, "bearer-value-123456", null, null);
-            NotificationEndpointWriteResult created = await rig.Endpoints.CreateAsync(Tenant, new NotificationEndpointRequest { Name = "hook", Url = rig.Listener.Url, Events = new List<string> { "freeze.placed" }, CredentialSecret = "hook-token" }, null);
+            NotificationEndpointWriteResult created = await rig.Endpoints.CreateAsync(TestPeople.Elevated(), Tenant, new NotificationEndpointRequest { Name = "hook", Url = rig.Listener.Url, Events = new List<string> { "freeze.placed" }, CredentialSecret = "hook-token" });
             AssertEqual(1, await rig.Dispatcher.RaiseAsync(Occurrence(NotificationEventCatalog.FreezePlaced, "frz_1")));
             AssertEqual(1, await rig.Dispatcher.SendDueAsync());
             NotificationRequest request = rig.Listener.Requests.Single();
@@ -115,7 +115,7 @@ namespace Test.Shared.Suites.Services
         private static async Task RetriesAsync(Rig rig)
         {
             rig.Settings.NotificationEndpoints.MaxAttempts = 3;
-            await rig.Endpoints.CreateAsync(Tenant, new NotificationEndpointRequest { Name = "hook", Url = rig.Listener.Url, Events = new List<string> { "*" }, CooldownSeconds = 0 }, null);
+            await rig.Endpoints.CreateAsync(TestPeople.Elevated(), Tenant, new NotificationEndpointRequest { Name = "hook", Url = rig.Listener.Url, Events = new List<string> { "*" }, CooldownSeconds = 0 });
             rig.Listener.Status = 503;
             await rig.Dispatcher.RaiseAsync(Occurrence(NotificationEventCatalog.MissionFailed, "msn_1"));
             await rig.Dispatcher.SendDueAsync();
@@ -147,8 +147,8 @@ namespace Test.Shared.Suites.Services
 
         private static async Task CooldownAsync(Rig rig)
         {
-            NotificationEndpointWriteResult warnings = await rig.Endpoints.CreateAsync(Tenant, new NotificationEndpointRequest { Name = "warnings", Url = rig.Listener.Url, Events = new List<string> { "*" }, MinSeverity = NotificationEventSeverityEnum.Critical, CooldownSeconds = 600 }, null);
-            await rig.Endpoints.CreateAsync(Tenant, new NotificationEndpointRequest { Name = "freezes", Url = rig.Listener.Url, Events = new List<string> { "freeze.placed" }, CooldownSeconds = 600 }, null);
+            NotificationEndpointWriteResult warnings = await rig.Endpoints.CreateAsync(TestPeople.Elevated(), Tenant, new NotificationEndpointRequest { Name = "warnings", Url = rig.Listener.Url, Events = new List<string> { "*" }, MinSeverity = NotificationEventSeverityEnum.Critical, CooldownSeconds = 600 });
+            await rig.Endpoints.CreateAsync(TestPeople.Elevated(), Tenant, new NotificationEndpointRequest { Name = "freezes", Url = rig.Listener.Url, Events = new List<string> { "freeze.placed" }, CooldownSeconds = 600 });
             AssertEqual(0, await rig.Dispatcher.RaiseAsync(Occurrence(NotificationEventCatalog.MissionFailed, "msn_1")), "Warning is below Critical, and the other endpoint does not subscribe");
             AssertEqual(2, await rig.Dispatcher.RaiseAsync(Occurrence(NotificationEventCatalog.FreezePlaced, "frz_1", "freeze:frz_1:1")));
             AssertEqual(0, await rig.Dispatcher.RaiseAsync(Occurrence(NotificationEventCatalog.FreezePlaced, "frz_1", "freeze:frz_1:1")), "the same occurrence is logged once");
@@ -163,7 +163,7 @@ namespace Test.Shared.Suites.Services
 
         private static async Task TestAsync(Rig rig)
         {
-            NotificationEndpointWriteResult created = await rig.Endpoints.CreateAsync(Tenant, new NotificationEndpointRequest { Name = "hook", Url = rig.Listener.Url, Events = new List<string> { "freeze.placed" }, Active = false }, null);
+            NotificationEndpointWriteResult created = await rig.Endpoints.CreateAsync(TestPeople.Elevated(), Tenant, new NotificationEndpointRequest { Name = "hook", Url = rig.Listener.Url, Events = new List<string> { "freeze.placed" }, Active = false });
             NotificationDelivery delivery = await rig.Dispatcher.TestAsync(created.Endpoint, "usr_notify");
             AssertEqual(NotificationDeliveryStateEnum.Delivered, delivery.State, "a test reaches an inactive endpoint too");
             AssertTrue(delivery.IsTest);
@@ -179,7 +179,7 @@ namespace Test.Shared.Suites.Services
 
         private static async Task SendTimePolicyAsync(Rig rig)
         {
-            await rig.Endpoints.CreateAsync(Tenant, new NotificationEndpointRequest { Name = "hook", Url = rig.Listener.Url, Events = new List<string> { "*" } }, null);
+            await rig.Endpoints.CreateAsync(TestPeople.Elevated(), Tenant, new NotificationEndpointRequest { Name = "hook", Url = rig.Listener.Url, Events = new List<string> { "*" } });
             await rig.Db.OutboundAllowedNetworks.ReplaceAsync(Tenant, new List<OutboundAllowedNetwork>());
             rig.Policy.Invalidate(Tenant);
             await rig.Dispatcher.RaiseAsync(Occurrence(NotificationEventCatalog.PoolExhausted, "pool"));

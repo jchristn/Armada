@@ -58,6 +58,17 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public async Task<int> CountDraftsAsync(string peerId, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(peerId)) throw new ArgumentNullException(nameof(peerId));
+            return (int)await _Sql.ScalarLongAsync("SELECT COUNT(*) FROM " + _Table + " a JOIN employees e ON e.id = a.employee_id WHERE a.announced_by_peer_id = @peer AND a.accepted_utc IS NULL AND e.status <> @retired;", cmd =>
+            {
+                _Sql.Add(cmd, "@peer", peerId);
+                _Sql.Add(cmd, "@retired", nameof(EmployeeStatusEnum.Retired));
+            }, token).ConfigureAwait(false);
+        }
+
+        /// <inheritdoc />
         public async Task<RemoteAgent> UpdateAsync(RemoteAgent agent, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(agent);

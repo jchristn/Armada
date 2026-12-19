@@ -30,6 +30,9 @@ its value goes, so only a signed-in tenant admin may, and never a secret that Ar
   plain HTTP anyone on the way could replace both. A signed card under an `http` address is therefore refused, and no setting
   trusts a key for one. An Armada signs the cards of its employees, so to add an employee of a second Armada, put that Admiral
   behind HTTPS first (a reverse proxy or the Armada proxy), also on your own network. An unsigned card works over HTTP.
+- **A credential goes to HTTPS,** or to the address it was given for. When a card names another `http` address, the work fails
+  and the credential is not sent. Naming a credential, and accepting a card that moves its address, needs a tenant admin who
+  has just entered their password.
 - **A changed card** is not used. It is kept aside, the employee is `CardChanged` and takes no work, and
   `GET /api/v1/remote-employees/{id}` shows the change as a list of lines. It is in Needs You (`card_changed`) for the
   employee's owner and administrators until it is accepted. Accepting it is a person's act:
@@ -43,12 +46,15 @@ its value goes, so only a signed-in tenant admin may, and never a secret that Ar
 - **A stage's message** carries what the agent cannot fetch: the title and description, the prior stage's handoff (its
   findings, checks, diff and output, cut to `HandoffBudgetTokens`, with delivered secrets removed) and, for a duty with
   an output contract, the JSON Schema of the answer. A pipeline that gives a stage to a remote employee therefore sends
-  it the code the stage is about.
+  it the code the stage is about. Armada never picks a remote employee by duty, neither the nearest one nor a shared one:
+  it does a stage only when a mission, a pipeline or a person names it.
 - **The chain** goes with each A2A message as `metadata["armada.dev"]`: the task, the lineage, the hop and the duty
   ([A2A_API.md](A2A_API.md#the-chain-a-task-belongs-to)). An agent that asks this Admiral something back within it joins the
   same lineage. Work already handed on more than `Guards.HopLimit` (8) times is not sent, and answers `GuardTripped`.
 - **A remote employee runs on no Harbor**, and no captain or login is chosen for it.
-- **What comes back** is wrapped as untrusted content (source `remote employee`). For a duty with an output contract
+- **What comes back** is wrapped as untrusted content (source `remote employee`), the prose and every free text of a
+  structured result: the reasons and findings of a verdict, and the slices of a plan, which become missions with marked
+  instructions and a title of at most 120 characters. For a duty with an output contract
   (Plan, Specify, Judge and the others), the agent's data part, or a JSON object in its text (the whole text or a
   fenced block, for an agent that answers with text alone), must meet the contract and is stored as the stage's
   submission. A duty with no contract takes the agent's report as the stage's output.
@@ -83,7 +89,7 @@ Authorization: Bearer armada_peer_...
 The first announcement makes a **draft** remote employee, in no tree and taking no work. A person who owns the manager
 (or an admin), or an executive with Hire through `add_remote_employee` with its `employeeId`, accepts it into a tree:
 `armada remote accept <employee> --manager <manager>` or `POST /api/v1/remote-employees/{id}/hire`. Announcing the same
-card URL again renews it. An announcement that is not renewed within its lifetime (60 seconds to 7 days) expires, and
+card URL again renews it. A peer has at most 20 that wait. An announcement that is not renewed within its lifetime (60 seconds to 7 days) expires, and
 the employee is `Unavailable` until the peer announces it again.
 
 ## Employees as MCP tools
