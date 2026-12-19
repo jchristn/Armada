@@ -24,7 +24,7 @@ namespace Test.Shared.Suites.Services
         #region Private-Members
 
         private const string SuiteId = "Services.HarborMissionToken";
-        private const string RecordVariable = "ARMADA_TEST_SHIM_RECORD";
+        private const string RecordVariable = "TEST_SHIM_RECORD";
 
         #endregion
 

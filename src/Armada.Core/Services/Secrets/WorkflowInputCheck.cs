@@ -60,8 +60,9 @@ namespace Armada.Core.Services.Secrets
             switch (input.Provider)
             {
                 case WorkflowInputReferenceProviderEnum.EnvironmentVariable:
+                    if (LaunchEnvironment.IsArmadas(input.Key)) return "Environment variable '" + input.Key + "' is one of Armada's own, which no check inherits. Give it another name.";
                     bool set = harbor == null
-                        ? !LaunchEnvironment.IsArmadas(input.Key) && !String.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(input.Key))
+                        ? !String.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(input.Key))
                         : await ProbeAsync(harbor, "printenv \"$1\" >/dev/null", input.Key, token).ConfigureAwait(false);
                     return set ? null : "Environment variable '" + input.Key + "' is not set for the Armada process" + where + ".";
                 case WorkflowInputReferenceProviderEnum.FilePath:

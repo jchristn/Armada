@@ -371,7 +371,7 @@ namespace Test.Shared.Suites.Services
             cases.Add(Case("launch_strips_inherited_credentials", "A bound launch never inherits a host credential variable; an unbound launch still does", TestTags.Process, async ct =>
             {
                 string root = RuntimeLoginTestKit.NewRoot("armada-login-inherit");
-                string variable = "ARMADA_TEST_INHERITED_SECRET_" + Guid.NewGuid().ToString("N").Substring(0, 8).ToUpperInvariant();
+                string variable = "TEST_INHERITED_SECRET_" + Guid.NewGuid().ToString("N").Substring(0, 8).ToUpperInvariant();
                 try
                 {
                     Environment.SetEnvironmentVariable(variable, "host-secret");

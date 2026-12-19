@@ -110,7 +110,7 @@ namespace Armada.Server.Mcp.Tools
                         includeTestOutput = new { type = "boolean", description = "Include TestOutput on merge queue entries (default false; returns testOutputLength hint when false)" },
                         includePayload = new { type = "boolean", description = "Include full Payload on events (default false; returns payloadLength hint when false)" },
                         includeMessage = new { type = "boolean", description = "Include full Message on signals (default false; returns messageLength hint when false)" },
-                        runId = new { type = "string", description = "Fleet action run ID (far_ prefix); required for fleet_action_run_target" },
+                        runId = new { type = "string", description = "Fleet action run ID (far_ prefix); required for fleet_action_run_target. For secret_uses, a mission or check run ID" },
                         conversationId = new { type = "string", description = "Conversation ID (ath_ prefix): required for conversation_messages, conversation_tool_calls and proposals, a filter for cli_permission_requests" },
                         messageId = new { type = "string", description = "Message whose tool calls to return (conversation_tool_calls only)" },
                         turnId = new { type = "string", description = "Running turn whose tool calls so far to return (conversation_tool_calls only)" },

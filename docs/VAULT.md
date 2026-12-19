@@ -209,7 +209,8 @@ pieces of output, each line of a value with several lines, and its base64, URL, 
 contains a value is refused.
 
 **What it does not find:** a value that a run changed in another way: reversed, split with other text between, compressed or
-encrypted. It also does not read what a run writes to a file of its workspace, a commit, or a website. A captain that has a value
+encrypted. A value that only a Harbor holds is never known to the Admiral, so it is taken out of what that Harbor sends, and
+not out of what a run sends to the Admiral's tools by itself. Armada also does not read what a run writes to a file of its workspace, a commit, or a website. A captain that has a value
 can use it. Give it one with as little reach as the work needs, and see [CONTAINMENT.md](CONTAINMENT.md).
 
 ## What a copy of the data exposes
