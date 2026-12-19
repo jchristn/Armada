@@ -200,9 +200,10 @@ All messages are JSON text frames.
 entities inside them) uses **camelCase** property names with enum values as strings. Client message field names are
 matched **case-insensitively**: `Route`/`route`, `action`, `id`, `data`, and so on are all accepted (the examples use
 `Route` for the route and camelCase for everything else). This differs from the REST API, whose bodies are PascalCase
-(see [REST_API.md](REST_API.md)), and a time may have fewer digits after the second; each transport is consistent within itself, and neither will change casing within 1.0.
+(see [REST_API.md](REST_API.md)). Neither changes its casing within 2.x. A time may have fewer digits after the second than
+over REST.
 
-**Contract.** The endpoints, routes, command actions, and event types in this document are frozen for 1.0 and listed in
+**Contract.** The endpoints, routes, command actions, and event types in this document are frozen for 2.x when 2.0.0 is released and listed in
 [API_SURFACE_2.0.md](API_SURFACE_2.0.md) (compatibility rules: [COMPATIBILITY.md](COMPATIBILITY.md)). New event types,
 payload fields, and command actions may be added in minor releases, so clients must ignore event types and fields they do
 not recognize. The Harbor link endpoint (`Harbor.LinkPath`, default `/v1.0/harbor/connect`) is a separate,
@@ -314,7 +315,7 @@ warnings, a new captain belongs to the caller, and
 
 ## Server-Pushed Events
 
-These events are delivered to the connected clients **entitled to them** (see [Authentication](#authentication)) whenever state changes occur in the Armada system. Clients do not need to request these -- they are pushed automatically to every authenticated socket, whether or not it
+These events are delivered to the connected clients **entitled to them** (see [Authentication](#authentication)) whenever state changes occur in the Armada system. Clients do not need to request these: they are pushed automatically to every authenticated socket, whether or not it
 has sent `subscribe`.
 
 ### status.snapshot
@@ -2874,9 +2875,12 @@ transition out of `Complete`, `Failed`, or `Cancelled`, is rejected.
 
 | From | Allowed To |
 |---|---|
-| `Pending` | `Assigned`, `Cancelled` |
+| `Pending` | `Assigned`, `Blocked`, `Cancelled` |
+| `Blocked` | `Pending`, `Cancelled` |
 | `Assigned` | `InProgress`, `Cancelled` |
 | `InProgress` | `WorkProduced`, `Testing`, `Review`, `Complete`, `Failed`, `Cancelled` |
+| `Verifying` | `InProgress`, `WorkProduced`, `Complete`, `Failed`, `Cancelled` |
+| `WaitingForApproval`, `AwaitingAnswer`, `AwaitingAmendment` | `Cancelled` |
 | `WorkProduced` | `PullRequestOpen`, `Complete`, `LandingFailed`, `Cancelled` |
 | `PullRequestOpen` | `Complete`, `LandingFailed`, `Cancelled` |
 | `Testing` | `Review`, `InProgress`, `Complete`, `Failed` |
@@ -3045,7 +3049,7 @@ recognize.
 | `completedUtc` | string \| null | ISO 8601 completion timestamp |
 | `lastUpdateUtc` | string | ISO 8601 last update timestamp |
 | `autoMergePullRequests` | bool \| null | Override the global auto-merge setting for pull requests opened by the `PullRequest` landing mode |
-| `landingMode` | string \| null | [LandingModeEnum](#landingmodeenum) -- per-voyage landing policy override |
+| `landingMode` | string \| null | [LandingModeEnum](#landingmodeenum) - per-voyage landing policy override |
 | `sourceConversationId` | string \| null | Conversation that dispatched the voyage |
 | `sourceMessageId` | string \| null | Conversation message the voyage was dispatched from |
 
@@ -3062,8 +3066,8 @@ recognize.
 | `defaultBranch` | string | Default branch name (default `"main"`) |
 | `projectContext` | string \| null | Project context describing architecture, key files, and dependencies |
 | `styleGuide` | string \| null | Style guide describing naming conventions, patterns, and library preferences |
-| `landingMode` | string \| null | [LandingModeEnum](#landingmodeenum) -- per-vessel landing policy override |
-| `branchCleanupPolicy` | string \| null | [BranchCleanupPolicyEnum](#branchcleanuppolicyenum) -- per-vessel branch cleanup override |
+| `landingMode` | string \| null | [LandingModeEnum](#landingmodeenum) - per-vessel landing policy override |
+| `branchCleanupPolicy` | string \| null | [BranchCleanupPolicyEnum](#branchcleanuppolicyenum) - per-vessel branch cleanup override |
 | `active` | bool | Whether the vessel is active |
 | `createdUtc` | string | ISO 8601 creation timestamp |
 | `lastUpdateUtc` | string | ISO 8601 last update timestamp |

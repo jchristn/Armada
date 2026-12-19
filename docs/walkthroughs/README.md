@@ -6,7 +6,7 @@ captains; a real model words things differently and may take other steps.
 
 ## Before you start
 
-1. Start the Admiral and sign in. [ONBOARDING.md](../ONBOARDING.md) has the first start, and the dashboard is at `/dashboard` of the Admiral.
+1. Start the Admiral and sign in. The [Quick Start](../../README.md#quick-start) has the first start, and the dashboard is at `/dashboard` of the Admiral.
 
    ```bash
    armada server start

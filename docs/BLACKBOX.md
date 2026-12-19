@@ -22,10 +22,8 @@ The consumer schema (every object, section and field with types and bounds) is i
 [BLACKBOX_SCHEMA.md](BLACKBOX_SCHEMA.md) and the generated JSON Schema in
 [blackbox-record.schema.json](blackbox-record.schema.json). The REST routes, MCP tools, resources and prompts, and
 WebSocket commands and events are in [REST_API.md](REST_API.md), [MCP_API.md](MCP_API.md) and
-[WEBSOCKET_API.md](WEBSOCKET_API.md). The design and phases are in `MISSION_BLACKBOX_PLAN.md`; where the plan and
-the code differ, this document describes the code.
-
-Work that is designed but not done yet is listed in section 14, Open items.
+[WEBSOCKET_API.md](WEBSOCKET_API.md). The
+original design is in `archive/MISSION_BLACKBOX_PLAN.md`; where the two differ, this document describes the code.
 
 ## Contents
 
@@ -47,7 +45,6 @@ Part 1, user guide
 Part 2, developer contract
 
 13. [Developer contract](#13-developer-contract)
-14. [Open items](#14-open-items)
 
 # Part 1: user guide
 
@@ -183,7 +180,7 @@ landing could have handled the failure.
 
 ## 2. What an entry contains
 
-The record answers the questions in plan section 1, each from a named section of `record.json`:
+The record answers these questions, each from a named section of `record.json`:
 
 | Question | Record section |
 |---|---|
@@ -254,7 +251,7 @@ share outside the installation.
 
 Three ways to get a brief:
 
-1. The dashboard black box panel on the mission page: **Copy Markdown** (also on Inbox failure rows, next to **Copy JSON**).
+1. The dashboard black box panel on the mission page: **Copy Markdown** (also on the failure rows of Needs You, next to **Copy JSON**).
 2. A terminal: `curl -s -H "Authorization: Bearer $TOKEN" http://localhost:7890/api/v1/missions/msn_x/blackbox/brief | pbcopy`
    (or `armada blackbox show msn_x --brief | pbcopy`, section 4).
 3. MCP: `get_blackbox {"missionId": "msn_x", "format": "brief"}`.
@@ -269,7 +266,7 @@ Three ways to get a brief:
 | VS Code | The Armada extension (`src/Armada.VSCode`) | Available |
 | Mobile | Mission and voyage detail panel, Black Box tab on the Missions hub, entry screen | Available |
 | REST | `/api/v1/missions/{id}/blackbox`, `/api/v1/voyages/{id}/blackbox`, `/api/v1/blackbox/...` | Available |
-| MCP | 24 tools, 4 resources, 2 prompts | Available |
+| MCP | 33 tools, 4 resources, 2 prompts | Available |
 | WebSocket | Commands `blackbox.get`, `blackbox.brief`, `blackbox.list`; eight `blackbox.*` events | Available |
 | Conversations | Black box read tools without approval; write tools as proposals; `/blackbox`; black box cards | Available |
 
@@ -301,7 +298,7 @@ in `?bbtab=` (for example `/missions?tab=blackbox&bbtab=fingerprints`), since th
 
 **Settings.** The server settings page has a Black Box section: storage target and its credentials (masked), compress,
 key prefix, fallback to the database, a store health check, **Migrate stored entries** with progress, and the retention
-policy. **Inbox** failure rows have Copy Markdown, Copy JSON and Ask an Executive actions, and the Storage page counts black box usage.
+policy. The failure rows of **Needs You** have Copy Markdown, Copy JSON and Ask an Executive actions, and the Storage page counts black box usage.
 
 ### TUI
 
@@ -372,16 +369,15 @@ inside the Armada repository, else into `-o`.
 
 ### VS Code
 
-The extension in `src/Armada.VSCode` (see its [README](../src/Armada.VSCode/README.md)) adds a **Failures**
-view to its Armada view container, and optionally to the Explorer with `armada.failures.showInExplorer` (entries grouped by vessel, filtered to the open repository's vessel by remote URL, with a badge
+The extension in `src/Armada.VSCode` (see its [README](../src/Armada.VSCode/README.md)) adds a **Black Box**
+entry under Missions in its Manage view, and optionally **Armada Failures** in the Explorer with `armada.failures.showInExplorer` (entries grouped by vessel, filtered to the open repository's vessel by remote URL, with a badge
 for open entries), **Copy FIX THIS**, **Open FIX THIS in Editor**, **Send FIX THIS to Chat**, **Run Recovery Path...**
 (dry run, modal confirmation, explicit acknowledgement for data-loss paths), **Resolve Black Box Entry**, **Add
 Note**, **Ask an Executive About This Failure**, an entry view, `BX` decorations on files that conflicted in an open entry and
 `H` decorations on hotspot directories, the Armada resilience section right after the Summary in the entry view (with
 the suspected badge), **Draft Armada Fix Mission** (copies the top proposed change's mission brief and opens the editor
-chat with it), **Show Resilience Gaps** (25 per page, filtered to the open repository's vessel), and live updates over the WebSocket with a polling fallback. It connects to the
-local Admiral from `~/.armada/settings.json` with no prompt, or to a remote one with **Armada: Connect to a Remote
-Admiral...** (the key is kept in VS Code secret storage).
+chat with it), **Show Resilience Gaps** (25 per page, filtered to the open repository's vessel), and live updates over the WebSocket with a polling fallback. **Armada: Connect**
+finds the Admirals this machine knows or takes the address of another.
 
 ### Mobile
 
@@ -395,7 +391,7 @@ kind on the server, paged as you scroll, refreshed on `blackbox.*` events) with 
 
 ### REST, MCP and WebSocket
 
-- REST (tag `BlackBox`, 40 routes): read a mission's current entry `GET /api/v1/missions/{id}/blackbox`, its brief
+- REST (tag `BlackBox`, 54 routes): read a mission's current entry `GET /api/v1/missions/{id}/blackbox`, its brief
   `.../blackbox/brief`, all attempts `.../blackbox/entries`; voyages the same under
   `/api/v1/voyages/{id}/blackbox`; any entry under `/api/v1/blackbox/{id}` (sections, objects with ranged reads,
   `.zip` download, notes, resolve, pin, recovery, recommendation apply, reanalyze, export-fixture, delete); lists and
@@ -404,8 +400,8 @@ kind on the server, paged as you scroll, refreshed on `blackbox.*` events) with 
   `POST .../resilience-gaps/enumerate`); and
   administration (retention, storage, migrate, gc, purge, backfill, bulk delete). See [REST_API.md](REST_API.md).
 - MCP: see section 6 and [MCP_API.md](MCP_API.md).
-- WebSocket: `blackbox.get`, `blackbox.brief` and `blackbox.list` commands (global administrators, like every
-  WebSocket command) and the events `blackbox.captured`, `blackbox.capture_failed`, `blackbox.analyzed`,
+- WebSocket: `blackbox.get`, `blackbox.brief` and `blackbox.list` commands, which answer as their REST routes do,
+  and the events `blackbox.captured`, `blackbox.capture_failed`, `blackbox.analyzed`,
   `blackbox.resolved`, `blackbox.deleted`, `blackbox.storage_fallback`, `blackbox.gc_completed` and
   `blackbox.recovery_run`, delivered to the entry's tenant. See [WEBSOCKET_API.md](WEBSOCKET_API.md).
 - .NET: `Armada.Client` has a method per route on `client.BlackBox` (`BlackBox.GetForMissionAsync`, `BlackBox.GetBriefAsync`,
@@ -514,8 +510,7 @@ A missing or invisible entry or object is the MCP resource-not-found error (`-32
 Errors are typed: `NotFound` with `Code` `BlackBoxNotFound` (also for an entry you cannot see) or
 `BlackBoxObjectMissing`, `Conflict` with `BlackBoxDeleting`, `BlackBoxObjectCorrupt` or `BlackBoxConfirmationRequired`,
 `Unavailable` with `BlackBoxStoreUnavailable`, and `InvalidArgument` (with `Code` `CollectionLimitExceeded` above 1000
-ids). A resource read of a missing entry or object currently returns the generic JSON-RPC error -32603 instead of a
-typed error; use the tools when you need the code.
+ids).
 
 ## 7. Conversations with an executive
 
@@ -524,7 +519,7 @@ The black box read tools (`get_blackbox`, `read_blackbox_section`, `list_blackbo
 `list_blackbox_fingerprints`, `get_blackbox_fingerprint_trend`, `get_blackbox_retention`, `get_blackbox_storage`) are on
 the list of tools that executives call without approval. The write tools
 (`run_blackbox_recovery`, `apply_blackbox_recommendation`, `resolve_blackbox`, `annotate_blackbox` and the rest) stay
-behind the approval gate: Conversation turns them into proposals you approve or reject.
+behind the approval gate: a conversation turns them into proposals you approve or reject.
 
 Ask it:
 
@@ -557,7 +552,7 @@ for admins) run as you: from a conversation they are refused when you lack the r
   to save the opinion as a note (a proposal; the note's `authorKind` is AskArmada). A customized template gets the
   section appended to the turn prompt; an untouched built-in template from before the resilience bias is upgraded in
   place at startup.
-- **Entry points**: "Ask an Executive About This Failure" on the dashboard panel and Inbox, the TUI, VS Code and mobile open
+- **Entry points**: "Ask an Executive About This Failure" on the dashboard panel and in Needs You, the TUI, VS Code and mobile open
   a new conversation with the prompt above in the message box (`/executives?prompt=<text>`, removed from the URL once read).
 
 ## 8. Storage targets
@@ -838,8 +833,8 @@ Metrics on the Admiral's Prometheus endpoint: `armada_blackbox_entries_total{pha
   Azure, Google and Slack tokens, JSON web tokens, and `password=` / `secret=` / `token=` / api key / access key pairs.
   Matches become `[REDACTED]`; the record's `redaction` section lists rule names and counts, never values.
 - **Tenancy.** Entries are tenant-scoped. An entry you cannot see is 404, never 403, so nothing leaks whether another
-  tenant's entry exists. WebSocket commands, like every WebSocket command, need a global administrator.
-- **Host details.** The `user` and `agent` briefs include absolute paths and host names (they are your machines).
+  tenant's entry exists. A WebSocket command follows the same rules, because it calls its REST route.
+- **Host details.** Briefs include absolute paths and host names (they are your machines).
   Anything that leaves the installation (a brief, the maintainer bundle) can be rendered with `redactHosts=true`, which
   strips absolute paths, host names and user names. `export-fixture` also removes tenant and user ids and the
   repository URL.
@@ -869,7 +864,7 @@ Metrics on the Admiral's Prometheus endpoint: `armada_blackbox_entries_total{pha
 
 ## 12. Prevention, forensics and operations
 
-Built on the black box (plan section 13); the developer contract is in section 13.21. Every read is scoped like the
+Built on the black box; the developer contract is in section 13.21. Every read is scoped like the
 entry reads (a user sees their own entries, vessels and voyages) and every MCP tool below is read-only, so an executive
 calls them without a proposal.
 
@@ -912,14 +907,14 @@ calls them without a proposal.
   which the advisor uses to rank equally strong paths.
 
 The maintainer bundle (`POST /api/v1/blackbox/bundle`, `get_blackbox_bundle`), fingerprint trends per Armada version,
-regression fixtures (`export-fixture`) and the Prometheus metrics come from the same plan section.
+regression fixtures (`export-fixture`) and the Prometheus metrics are for people who work on Armada itself.
 
 ### Where the extensions appear in the UIs
 
 | Extension | Dashboard | VS Code | Mobile |
 |---|---|---|---|
 | Overlap and brief lint preview | **Dispatch preview** under the brief on Dispatch, Create Mission, Create Voyage (per mission) and the pipeline run form, refreshed as you type (debounced; overlap preview with a vessel, brief lint without) | **Armada: Preview Mission Overlap** (Command Palette and the Armada Failures title bar): the open repository's vessel by remote URL, then a title and brief; opens the warnings, brief lint, suggested dependency and likely files | Live check on Dispatch, Create Voyage (per mission) and Create Mission |
-| Dispatch warnings (create responses) | **Dispatch warnings** banner on the missions list after Create Mission, and on the voyage page after Dispatch, Create Voyage or a pipeline run | Shown by the preview command | A sheet of the returned warnings before the new mission or voyage opens; a toast after a pipeline run, planning dispatch or Retry Failed |
+| Dispatch warnings (create responses) | **Dispatch warnings** banner on the missions list after Create Mission, and on the voyage page after Dispatch, Create Voyage or a pipeline run | Shown by the preview command | A sheet of the returned warnings before the new mission or voyage opens; a toast after a pipeline run or Retry Failed |
 | Serialize overlapping missions | Vessel **Edit**: **Serialize Overlapping Missions** (with a tooltip); the Reservations card says whether overlaps are chained or warned | | |
 | Reservations | Vessel page **Reservations** card (paged, linked to the reserving missions) | | |
 | Configuration doctor | Vessel page **Black Box doctor** card (window 7, 30, 90 or 365 days, paged, links to the example entry and mission, **Apply...** with a dry run and confirmation where the recommendation has an action) | Entry view: **Recurring on this vessel** (the first five findings, linked to their example entries) | |
@@ -980,7 +975,7 @@ voyage or vessel). `vessel update` reads the vessel and writes it back whole, so
 
 ## 13. Developer contract
 
-Everything below exists on `feature/blackbox` and is covered by tests. Surfaces (REST, MCP, WebSocket commands,
+Everything below is covered by tests. Surfaces (REST, MCP, WebSocket commands,
 clients, UIs) call only `IBlackBoxService`; failure sites call only `IBlackBoxCapture` (through
 `BlackBoxCaptureExtensions`); enrichment and analysis plug in through `IBlackBoxEnricher` and `IBlackBoxAdvisor`; storage
 targets plug in through `IBlackBoxStore` and `BlackBoxStoreFactory`.
@@ -1044,9 +1039,8 @@ TargetTipBefore, TargetTipAfter, WorktreeExisted, CheckoutPath, BranchTip, GitOp
 `BlackBoxVoyageCaptureContext`: Voyage (required), StatusBefore, Step, CaptureMode, Reason, Exception, RootMissionId,
 SettlementRule, HaltReason, Note, CallerMember, CallerFile, CallerLine, Component.
 
-`Component` defaults to the calling file's name, so since 1.5.0 split `MissionService` into services, a mission
-capture names the service that failed it (`MissionLauncher`, `StageCompletionHandler`, `MissionScopeGuard` and so on)
-rather than `MissionService` or a partial file such as `MissionService.Completion`.
+`Component` defaults to the calling file's name, so a mission
+capture names the service that failed it (`MissionLauncher`, `StageCompletionHandler`, `MissionScopeGuard` and so on).
 
 What a capture does: numbers the attempt and supersedes the previous current entry (`CreateCurrentAsync`), builds
 Subject, Status, Site, Mechanism, Classification and Configuration (from the mission, vessel, voyage, captain, dock,
@@ -1058,7 +1052,7 @@ rows (Conflicted, DirtyInCheckout, OutOfScope), sets `missions.last_blackbox_ent
 under `blackBox.captureTimeoutMs` (default 2000); on timeout record.json is rewritten with `truncation.timedOut` and
 the rest is left to enrichment.
 
-Site conventions (every failure write in plan 5.1 is wired; `Services.BlackBoxCaptureSites` checks each step):
+Site conventions (every failure write is wired; `Services.BlackBoxCaptureSites` checks each step):
 
 - Read `StatusBefore` before the mutation; capture only after the row update succeeded (for a compare-and-set write, only
   when it wrote). Pass the rows you hold (`Dock`, `Captain`, `Vessel`, `Voyage`) so the entry keeps ids the site cleared.
@@ -1090,6 +1084,7 @@ Site conventions (every failure write in plan 5.1 is wired; `Services.BlackBoxCa
   or `OperatorStop`.
 
 ### 13.3 Services
+
 ### IBlackBoxCapture
 
 `src/Armada.Core/BlackBox/IBlackBoxCapture.cs`
@@ -1263,6 +1258,7 @@ Exceptions (`Armada.Core.BlackBox`, base `BlackBoxException` with `Code`): `Blac
 (BlackBoxConfirmationRequired, 409, for recovery runs).
 
 ### 13.4 Storage
+
 ### IBlackBoxStore
 
 `src/Armada.Core/BlackBox/Storage/IBlackBoxStore.cs`
@@ -1349,6 +1345,7 @@ Task<BlackBoxStoreHealth> CheckHealthAsync(CancellationToken token = default);
   the database, the other objects are marked missing and the entry state is ObjectMissing.
 
 ### 13.5 Database
+
 ### IBlackBoxEntryMethods (DatabaseDriver.BlackBoxEntries)
 
 `src/Armada.Core/Database/Interfaces/IBlackBoxEntryMethods.cs`
@@ -1480,7 +1477,7 @@ created_utc, started_utc, finished_utc, last_update_utc; index on state and crea
 `BlackBoxMigrationMethodsBase`. Active jobs are Pending or Running, oldest first.
 
 Schema (migration 103, both providers): `blackbox_entries`, `blackbox_objects` (unique `entry_id, name`; `data`
-BLOB), `blackbox_files`, `blackbox_links`, `blackbox_notes`; indexes from the plan (tenant and mission and current,
+BLOB), `blackbox_files`, `blackbox_links`, `blackbox_notes`; indexes (tenant and mission and current,
 voyage, vessel and created, fingerprint and created, expires, resolution and triage, files by tenant, vessel and
 directory); new columns `missions.last_blackbox_entry_id`, `missions.start_commit`, `voyages.last_blackbox_entry_id`,
 `vessels.blackbox_retention_days`. Model properties: `Mission.LastBlackBoxEntryId`, `Mission.StartCommit`,
@@ -1520,10 +1517,9 @@ values from a newer Armada to it):
 - `BlackBoxStorageTargetEnum`: Database, Disk, S3, AzureBlob, GoogleCloud, Cifs, Nfs, Unknown
 - `BlackBoxSubjectTypeEnum`: Mission, Voyage, Unknown
 - `BlackBoxTriageEnum`: Unknown, UserConfig, MissionBrief, Transient, ArmadaDefect, External
-
 - `BlackBoxCascadeReasonEnum`: MissionDeleted, VesselDeleted, TenantDeleted, Unknown
 
-Each `BlackBoxStepEnum` value belongs to one phase (`BlackBoxTaxonomy.PhaseOf`); the table is in the plan, section 5.1.
+Each `BlackBoxStepEnum` value belongs to one phase (`BlackBoxTaxonomy.PhaseOf`); the table is in section 1.
 
 ### 13.8 Settings
 
@@ -1706,7 +1702,7 @@ content; `Services.BlackBoxResilience/every_scope_rule_heals` enforces it.
 | BBX-UNKNOWN-001 | (fallback) | nothing else rendered | none |
 
 Recorded actions name only `BlackBoxActionCommands.SupportedTools`: `retry_landing`, `restart_mission`, `cancel_mission`,
-`unstick_dock`, `repair_dock`, `update_vessel` (which now takes `landingMode`, or `Default` to clear it),
+`unstick_dock`, `repair_dock`, `update_vessel` (which takes `landingMode`, or `Default` to clear it),
 `update_mission`. `cancel_mission` and `unstick_dock` steps are data-loss steps. Each step carries the MCP call, the
 REST request and, where Helm has one, the CLI command.
 
@@ -1837,7 +1833,7 @@ contract on the Database target, both providers, migrating to Disk), `Services.B
 OpenCIFS.Server 0.1.1) and `.Nfs` (in-process OpenNFS.Server 0.2.1, NFSv3), all built from
 `BlackBoxStoreContractSuiteBase`; `Services.BlackBoxStorageTargets` (validation, masking, Disk guards, unreachable and
 misconfigured stores with and without fallback, oversized evidence, doctor, migration validation, failure and restart,
-backup inventory, metrics, settings changes) and `Services.BlackBoxRetention` (plan section 16.5).
+backup inventory, metrics, settings changes) and `Services.BlackBoxRetention`.
 `BlackBoxStorageEmulators` (`Test.Shared/Infrastructure/BlackBoxStorage`) starts each target once per process
 (containers labeled `armada.test=blackbox-storage`, removed at exit) and reports a skip reason when Docker or an
 image is missing, so those suites skip instead of failing; `ARMADA_TEST_NO_DOCKER=1` skips them on purpose and
@@ -1906,7 +1902,7 @@ database-resident objects are read, checked, copied to `{prefix}/{name}` and che
 before switching the entry. A corrupt or unreadable object fails only its entry (`FailedEntries`, `LastError`), which
 stays where it was; the job ends Completed, or Failed when any entry failed. Every step leaves every object readable.
 
-### 13.21 Prevention, forensics and operations (plan 13)
+### 13.21 Prevention, forensics and operations
 
 All in `Armada.Core.BlackBox`, built by `BlackBoxInsights` (`runtime.Insights`: `Analyzer`, `DispatchAdvisor`,
 `Service`, `Successes`, `PathStats`, `Outcomes`, `Runbooks`, `NearbySuccessEnricher`, `Background`). The constructor
@@ -1947,7 +1943,7 @@ Surfaces (REST tag `BlackBox`, every MCP tool read-only and in `AskToolPolicy`'s
 | Cascade graph | `GET /api/v1/voyages/{id}/blackbox/cascade` | `get_voyage_blackbox_cascade` | `BlackBoxInsights.GetVoyageCascadeAsync` |
 | Recovery statistics | `GET /api/v1/blackbox/recovery-stats`, `POST .../recovery-stats/enumerate` | `get_blackbox_recovery_stats` | `BlackBoxInsights.GetRecoveryStatsAsync` |
 
-#### Overlap warnings and chaining (13.1.1)
+#### Overlap warnings and chaining
 
 `MissionOverlapAnalyzer.LoadAsync(vessel, excludeMissionId)` builds a `VesselOverlapContext`: the vessel's tracked files
 (`ListTrackedFilesAsync` on the Admiral's repository through `VesselGitInspector`, cached five minutes; null for a
@@ -1979,7 +1975,7 @@ never stored) and appear on REST `POST /api/v1/missions` and `POST /api/v1/voyag
 advice. `SerializeOverlappingMissions` (migration 105, `vessels.serialize_overlapping_missions`, default true for new vessels since v1.3.0; existing values preserved) is set
 with `PUT /api/v1/vessels/{id}`, `add_vessel` and `update_vessel` (`serializeOverlappingMissions`).
 
-#### Soft directory reservations (13.1.2)
+#### Soft directory reservations
 
 An active mission reserves each directory of its scoped files whose hotspot row has at least
 `blackBox.hotspotReservationThreshold` entries (default 3, 0 turns reservations off). `VesselReservationPage`
@@ -1987,7 +1983,7 @@ An active mission reserves each directory of its scoped files whose hotspot row 
 them by directory then mission id; a page is cut from the computed set with an exact total. A mission touching a
 reserved directory gets a `Reservation` warning, and is chained after the reserving mission when the vessel serializes.
 
-#### Brief linter (13.1.3)
+#### Brief linter
 
 `MissionBriefLinter.Lint(title, description, dependsOnMissionId, tracked, mode)` is pure. Rules: `BRIEF-DEP-001`
 dependency language ("after mission 2 lands", "once X is merged", "depends on", "mission N", a `msn_` id) without
@@ -1997,7 +1993,7 @@ segment the vessel does not have (only with tracked files); `BRIEF-PATH-002` a h
 `~/...`) or a parent-relative `../` path. Every finding has a severity (Warning), message, excerpt (200 characters) and
 suggestion; at most 50. Dispatch runs the same lint; it never blocks.
 
-#### Configuration doctor (13.1.4)
+#### Configuration doctor
 
 `GetDoctorAsync` reads the records of the caller's newest 200 entries on the vessel in the window (`windowDays` 1 to
 365, default 30; outside is `ArgumentOutOfRangeException`, REST 400) and groups their configuration recommendations by
@@ -2006,7 +2002,7 @@ rationale of the newest entry, Count, FirstSeenUtc, LastSeenUtc, ExampleEntryId,
 Most frequent first, then newest. `BlackBoxDoctorPage` adds WindowDays, EntriesInWindow, EntriesScanned and
 ScanTruncated.
 
-#### Attempt diff (13.3.5)
+#### Attempt diff
 
 `DiffAsync` compares two visible entries (the same id twice is `ArgumentException`): subject (captain id, name,
 runtime, model, endpoint, employee, Harbor, branch), status before and after, site (phase, step, host, method, Armada
@@ -2015,7 +2011,7 @@ branch tip, mission commit, commits behind), conflicted file total, and every ef
 100 `BlackBoxDiffField`s. Changed files come from each entry's ChangedByMission rows: only-in-each (200 each, with
 counts) and in-both count; `ChangedFilesKnown` is false when either side has none.
 
-#### Success flight recorder and nearby successes (13.3.6)
+#### Success flight recorder and nearby successes
 
 `BlackBoxSuccessRecorder.RunOnceAsync` reads the newest 200 `mission.completed` events (every landing path records
 one) and `RecordAsync(mission)` writes a `BlackBoxSuccess` (`bbs_` id, migration 106 `blackbox_successes`) for a
@@ -2030,7 +2026,7 @@ files, out-of-scope files and dirty paths) with the successes on the vessel with
 `Related.NearbySuccesses` (ten, most overlap first, then closest in time) and `Related.NearbySuccessTotal`.
 `EnumerateNearbySuccessesAsync` pages the same set (users see their own missions' successes).
 
-#### Combined timeline (13.3.7)
+#### Combined timeline
 
 `GetTimelineAsync` merges `BlackBoxTimelineItem`s (TimestampUtc, Source, Kind, Message, EntityId) from the entry
 (captured, enriched, analyzed, resolved), its notes, the mission row (created, started, finished) and its events (or the
@@ -2041,7 +2037,7 @@ last one before it (`harbor_link_events`). An event appears once. Each source is
 1000 (`Sources` counts with Truncated per source, `Truncated`). Ordered by time, source, entity id and kind in the
 query's order; REST defaults to oldest first when no `order` is given, MCP takes `order`.
 
-#### Voyage cascade graph (13.3.8)
+#### Voyage cascade graph
 
 `GetVoyageCascadeAsync` reads the voyage's first 200 missions (oldest first) and `BuildCascade` (pure) returns
 `BlackBoxCascadeGraph`: nodes (`BlackBoxCascadeNode`: status, failure kind, current entry, dependency, IsRoot), the root
@@ -2050,7 +2046,7 @@ query's order; REST defaults to oldest first when no `order` is given, MCP takes
 dependent Pending or Blocked), DependsOn (otherwise), and Sibling from the root to each other stopped mission without
 a dependency that is not downstream of the root. At most 1000 edges; `Truncated` when either cap applied.
 
-#### Runbook linkage (13.4.9)
+#### Runbook linkage
 
 `BlackBoxRunbookLinker` (`IBlackBoxAnalysisHook`, run by the pipeline after the advisor) links each recovery path to
 the best active runbook the entry's owner can see (200 read): a tag line `blackbox: <tags>` in the runbook's
@@ -2061,7 +2057,7 @@ title containing the rule id, then a title containing the step name. The path ge
 `POST /api/v1/runbooks/{id}/executions`) instead of the path's tool steps. `start_runbook_execution` is in
 `BlackBoxActionCommands.SupportedTools` and is authorized like a direct call (tenant admin).
 
-#### Recovery outcome tracking (13.4.10)
+#### Recovery outcome tracking
 
 `BlackBoxRecoveryOutcomeTracker` (`IBlackBoxRecoveryObserver`, called after every confirmed run) writes a
 `BlackBoxRecoveryOutcome` (`bro_` id, migration 106 `blackbox_recovery_outcomes`): Pending when every step succeeded,
@@ -2091,7 +2087,7 @@ new tools in `E2E.McpTenantIsolation`.
 
 ### 13.22 Conversations
 
-Plan section 10. The pieces, in `Armada.Core.Services.Ask` unless noted:
+The pieces, in `Armada.Core.Services.Ask` unless noted:
 
 - **Policy** (`AskToolPolicy`): every BlackBox tool the MCP authorization registry declares as a Read (the 13 of
   `McpBlackBoxTools.ReadTools` plus `export_blackbox_fixture`) runs without approval; every other black box tool
@@ -2118,10 +2114,6 @@ Plan section 10. The pieces, in `Armada.Core.Services.Ask` unless noted:
 - **Approval**: an approved `run_blackbox_recovery` or `apply_blackbox_recommendation` proposal runs the dry run, then
   confirms it with its token (`DryRunThenConfirmAsync`); `McpBlackBoxTools.CallerAuthorKind` attributes the notes of a conversation to
   AskArmada.
-- **Tests**: `Services.AskBlackBox` (plan 16.8), `Services.PromptTemplateService`, `Tui.Ask`, dashboard
+- **Tests**: `Services.AskBlackBox`, `Services.PromptTemplateService`, `Tui.Ask`, dashboard
   `AskBlackBoxCard.test.tsx`, `askBlackBox.test.ts` and `AskArmada.test.tsx`; the prompt evaluation script has a
   `blackbox` case whose grounding check flags files, commits and missions that are not in the entry.
-
-## 14. Open items
-
-None. The TUI and Helm views and commands for the section 12 extensions are in section 12.

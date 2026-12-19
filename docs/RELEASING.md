@@ -301,7 +301,7 @@ the Developer ID identity from the imported certificate (or `APPLE_SIGNING_IDENT
 and submitted for notarization and stapling when the `APPLE_CERT_*`
 and `APPLE_NOTARY_*` secrets are set. The certificates, App Store Connect key, environment variables, and
 `publisher.json` keys are listed in [BUILDING_INSTALLERS.md](../BUILDING_INSTALLERS.md#macos-signing-and-notarization). Without them, the macOS app is ad-hoc signed (Apple Silicon will not run a
-completely unsigned binary) and is not notarized. Linux `.deb` and `.rpm` packages are not signed in 1.0, and there
+completely unsigned binary) and is not notarized. Linux `.deb` and `.rpm` packages are not signed, and there
 is no apt or yum repository: `publisher.json` reserves `GPG_PRIVATE_KEY` and `REPO_SYNC_CREDENTIALS` (the release
 workflow passes both to the Linux job) for repository signing that is not implemented yet.
 

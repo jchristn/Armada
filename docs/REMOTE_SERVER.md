@@ -4,10 +4,10 @@ This guide covers running the Armada Admiral on one machine (a server, a VM, a c
 using it from others: the dashboard, the terminal UI, the `armada` CLI, MCP clients such as Claude Code, and Harbors
 that run captains on the machines where your code lives.
 
-How this guide was checked: every command and snippet below was run against a throwaway Admiral on a macOS host
-(Armada 1.0.0, temporary `ARMADA_DATA_DIR`, ports 23210/23211 bound to `0.0.0.0` and to the host's LAN address, and a
-loopback Admiral behind Caddy 2.10.2 with an internal TLS certificate), unless it is marked **Not run here**. The
-examples use the default ports 7890/7891 and the placeholder name `armada.example.com`; substitute your own.
+How this guide was checked: what it says about addresses, the reverse proxy and the command line was run against a throwaway
+Admiral on a macOS host (Armada 1.0.0, temporary `ARMADA_DATA_DIR`, ports 23210/23211 bound to `0.0.0.0` and to the host's LAN
+address, and a loopback Admiral behind Caddy 2.10.2 with an internal TLS certificate), unless it is marked **Not run here**. The
+steps for sign-in, tokens and `armada mcp install` were rewritten for 2.0.0. The examples use the default ports 7890/7891 and the placeholder name `armada.example.com`; substitute your own.
 
 Contents:
 
@@ -60,10 +60,9 @@ In the Admiral's `settings.json` (`~/.armada/settings.json`, or `$ARMADA_DATA_DI
 `rest.hostname` applies to both listeners: REST, the dashboard, and the WebSockets on `admiralPort`, and MCP on
 `mcpPort`. The choices:
 
-| `rest.hostname` | Reachable from | MCP `Host` header the listener accepts (tested) |
+| `rest.hostname` | Reachable from | MCP `Host` header the listener accepts |
 |---|---|---|
-| `localhost` (default) | this machine only | `localhost:<port>` only. On macOS the MCP listener for `localhost` bound `[::1]` only, so `127.0.0.1:7891` was refused. |
-| `127.0.0.1` | this machine only | `127.0.0.1:<port>` only (`localhost` gets 404) |
+| `localhost` (default) or `127.0.0.1` | this machine only | `localhost`, `127.0.0.1` and `[::1]`, each with the port |
 | `0.0.0.0`, `*`, or `+` | every interface | any `Host` (tested: the LAN IP, `localhost`, `armada.example.com`, and an arbitrary name all returned 200) |
 | a specific address, for example `192.168.1.20` | that interface only | that address only, with or without the port; `localhost` and other names get 404. The REST listener on that address accepted any `Host`. |
 
@@ -142,8 +141,6 @@ What each part is for (each verified through Caddy with `tls internal` on ports 
   `--mcp-url`.
 - `header_up Host localhost:7891` is required. The MCP listener answers only the `Host` it is bound to; without the
   rewrite the forwarded `Host: armada.example.com:7891` got **404**, with it **200**.
-- Upstream `localhost`, not `127.0.0.1`: on the macOS test host the MCP listener for `localhost` bound only `[::1]`,
-  and `reverse_proxy 127.0.0.1:7891` failed with `connection refused` (502).
 
 The test configuration differed only in the site addresses and `tls internal` (plus `admin off` and
 `skip_install_trust` in the global block, so the test did not touch the machine's trust store). Automatic public
@@ -541,9 +538,10 @@ or `armada profile use local` goes back.
 
 ## 9. CLI command reference for remote targets
 
-Every command was evaluated for whether it can act on a remote Admiral. Summary: 50 commands work remotely through
-REST, 5 are local-only and refuse a remote target, 4 manage local client files (and use the target where it matters),
-and 4 manage profiles.
+Every command that talks to the Admiral works on a remote one. Four commands act on this machine only and refuse a remote
+target: `server start`, `reset`, `config set` and `config init`. The table has the commands of everyday work and what is
+different about them on a remote target. Commands that it leaves out, such as the `employee`, `executive` and `release`
+groups, take the same target options; [CLI_REFERENCE.md](CLI_REFERENCE.md) lists them all.
 
 "How to target" means `--server <url>` with `--token <bearer>`, or `--profile <name>`, or `ARMADA_SERVER_URL` with
 `ARMADA_TOKEN`, or the active profile (section 5).

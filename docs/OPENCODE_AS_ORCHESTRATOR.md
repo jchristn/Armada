@@ -4,9 +4,9 @@ Connect [OpenCode](https://opencode.ai) to Armada's MCP server and use natural l
 
 ## Prerequisites
 
-1. **Armada installed** -- `dotnet tool install -g Armada.Helm`
-2. **OpenCode installed** -- install the `opencode` CLI and confirm it is on your PATH with `opencode --version`. Authenticate at least one provider with `opencode providers login` so runs can reach a model.
-3. **At least one vessel registered** -- a git repository for agents to work in.
+1. **Armada installed** - `dotnet tool install -g Armada.Helm`
+2. **OpenCode installed** - install the `opencode` CLI and confirm it is on your PATH with `opencode --version`. Authenticate at least one provider with `opencode providers login` so runs can reach a model.
+3. **At least one vessel registered** - a git repository for agents to work in.
 
 ## Setup
 
@@ -154,7 +154,7 @@ To orchestrate Armada from within a specific project rather than as a standalone
 
 This project is managed by Armada. When asked to perform large tasks:
 1. Use `enumerate({ entityType: "vessels" })` to find this repository's vessel ID
-2. Decompose work into missions that touch **non-overlapping files** -- never assign the same file to two missions
+2. Decompose work into missions that touch **non-overlapping files** - never assign the same file to two missions
 3. For monolithic/shared files, combine all changes into a single mission, make the dependent mission a child (`key` and `parentKey` in one dispatch), or chain sequential voyages
 4. Use `dispatch` to create a voyage with missions (include explicit file paths in descriptions and `ownedPaths`)
 5. Check `vessel_concurrency` before adding more work; monitor with `voyage_status` and `voyage_tree` until complete
@@ -171,7 +171,7 @@ For the full tool reference and decision-making guidance, see [`INSTRUCTIONS_FOR
 
 ## Appendix: Manual Configuration
 
-**HTTP transport (recommended)** -- the Admiral serves MCP over Streamable HTTP at `http://localhost:7891/mcp` (MCP port 7891; REST is on 7890). Write the `mcp` block directly, because the entry needs the header:
+**HTTP transport (recommended)** - the Admiral serves MCP over Streamable HTTP at `http://localhost:7891/mcp` (MCP port 7891; REST is on 7890). Write the `mcp` block directly, because the entry needs the header:
 
 ```json
 {
@@ -186,7 +186,7 @@ For the full tool reference and decision-making guidance, see [`INSTRUCTIONS_FOR
 }
 ```
 
-**Stdio transport (fallback)** -- OpenCode launches Armada as a subprocess instead of connecting over HTTP. The stdio bridge passes each message to the running Admiral's MCP endpoint, so it offers the same tools as HTTP. It sends the harness token that `armada mcp install` stored, or the one in `ARMADA_TOKEN`. It takes `--server`, `--profile` and `--mcp-url` like every other command. Until 2.0.0 it opened the database itself and needed no credential and no Admiral; now it needs both.
+**Stdio transport (fallback)** - OpenCode launches Armada as a subprocess instead of connecting over HTTP. The stdio bridge passes each message to the running Admiral's MCP endpoint, so it offers the same tools as HTTP. It sends the harness token that `armada mcp install` stored, or the one in `ARMADA_TOKEN`. It takes `--server`, `--profile` and `--mcp-url` like every other command. Until 2.0.0 it opened the database itself and needed no credential and no Admiral; now it needs both.
 
 ```json
 {

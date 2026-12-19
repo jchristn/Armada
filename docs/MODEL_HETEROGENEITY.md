@@ -1,8 +1,7 @@
 # Model Heterogeneity
 
-Status: agreed plan, 2026-10-26. The open questions were answered by the administrator (see
-[Decisions](#decisions)), and work has started on Phase 1 under v1.1.0. Field names and thresholds can still change
-as the work lands.
+Status: design record, agreed on 2026-10-26 (see [Decisions](#decisions)). Most of it was built between 1.1.0 and 1.7.0;
+the status notes in it say what was true when each part landed. How Armada behaves now is in the documents below.
 
 How to make Armada pipelines work when their stages run on different models and runtimes, for example Claude
 planning, Qwen or gpt-oss on Mux doing the work, and Codex judging.
@@ -13,6 +12,7 @@ Related documents:
 - [HYBRID_DEVELOPMENT_RESULTS.md](HYBRID_DEVELOPMENT_RESULTS.md): measured runs of gpt-oss:20b, gpt-oss:120b,
   qwen3-coder:30b and qwen3.8:27b in FullPipeline.
 - [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md): employee captain priorities, tiers and tier-up.
+- [OPEN_MODELS.md](OPEN_MODELS.md): settings for open models in mixed pipelines.
 
 ## Contents
 
@@ -137,7 +137,7 @@ how to find out which ones matter.
 
 #### CLI runtime audit for open-model failure modes
 
-The API endpoint runtime absorbs text tool calls and reasoning leakage itself (RS-7.2, RS-7.6). Mux, OpenCode and pi
+The API endpoint runtime absorbs text tool calls and reasoning leakage itself. Mux, OpenCode and pi
 run the model inside their own CLI, so Armada sees only the CLI's events and final message. Each gap and what was done:
 
 | Gap | Runtime | Status |
@@ -171,7 +171,7 @@ has to run on real models before anyone can say how much each piece moved the co
 | Endpoint probing | `validate_model_endpoint`, health checks, and model probes. A tool-calling probe records whether the model's tool calls and MCP tools work on its profile, and a Speed probe records tokens per second and time to first output. | Probes measure the mechanics, not the quality of the work. |
 | Prompt assembly | One composer for every launch. The prompt variant (Current, Lean or Compact) comes from the voyage override, the captain option, the profile template, then the served context (`PromptVariantResolver`). The whole instructions file plus tool schemas is held to a quarter of a known context window. | Two variants are enough so far; more would need battery evidence. |
 | Output contracts | `StageOutputContract` generates each employee's contract once. Captains can submit typed JSON through `armada_submit_plan`, `armada_submit_verdict` and `armada_submit_result`, checked in the same call. A broken report is reformatted by one tool-less call before the stage is rerun. | Marker text stays as the fallback, so the text parsers remain. |
-| Tool loop | The ApiEndpoint runtime runs tool calls written as text, corrects malformed calls and repeat loops, names unknown tools, stops identical repeated calls, and strips leaked reasoning (RS-7.2 to RS-7.6). | Mux, OpenCode and pi get the reasoning stripping but keep their own tool loops. |
+| Tool loop | The ApiEndpoint runtime runs tool calls written as text, corrects malformed calls and repeat loops, names unknown tools, stops identical repeated calls, and strips leaked reasoning. | Mux, OpenCode and pi get the reasoning stripping but keep their own tool loops. |
 | Failure taxonomy | `FailureKindMapper` maps every source to one `MissionFailureKindEnum`; open-model server errors get a machine type in `RuntimeProviderErrorParser`; an exit Armada cannot explain is `Unclassified`, not `Crash`. | The `Unclassified` share per model is the number to watch in the gate. |
 | Recovery and tier-up | `RecoveryPolicyEngine` picks resume, repair, rework, tier-up or rescue; profiles override the recovery limits; an employee's `Ladder` sets the rungs; the tiered-up captain gets the failure evidence (`TierUpMemoryRenderer`). 1.7.0: one owner (`UnlandedWorkRecovery`) decides from one table, with an allowance per cause, so an Admiral restart no longer spends a slow model's allowance ([RECOVERY.md](RECOVERY.md)). | |
 | Timeouts | Per-profile overrides, and timers scaled by measured speed below `TimeoutScaleReferenceTokensPerSecond` (`TimeoutPolicyResolver`). 1.7.0: a first-response timeout and a stage budget per pipeline stage, employee, captain and server (`StageTimeResolver`), with the observed p50 and p95 shown beside the field; an overrun reroutes, tiers up or holds the stage. | Settings are never changed from the observations; the operator chooses. |
@@ -559,7 +559,6 @@ a `mission.routing_ranked` event. Ranking never crosses a tier, never overrides 
 never overrides the Judge's preference for a captain that did not author the reviewed work. Tier changes stay with
 the administrator: a suggestion arrives in Needs You and changes nothing until someone applies it.
 
-
 - The scorecard is shown beside the evaluation results, and a large gap is flagged ("evaluated: 3 of 3 Worker tasks;
   observed: 5 of 11; re-evaluate").
 - A finding category that recurs for a profile can be turned into a rendering override by the administrator (for
@@ -736,7 +735,7 @@ Measure first, then change handoffs and contracts, then prompts, then add profil
    through `GET /api/v1/missions/{id}/handoff-artifacts`, `GET /api/v1/handoff-artifacts/{id}`, `get_handoff_artifact`
    and `list_handoff_artifacts`. Tests: `Services.HandoffArtifacts`, `Database.HandoffArtifacts`,
    `E2E.HandoffArtifacts`, `Client.Contract.HandoffArtifacts`.
-   Since 1.5.0 (RS-6.9, RS-6.10) the artifact is written once, when the stage completes, in the same write that
+   Since 1.5.0 the artifact is written once, when the stage completes, in the same write that
    prepares the next stage, and keyed by `AttemptId` (migration 137) instead of a match on output and diff lengths; the
    launch only reads it. A stage completed before migration 137 gets an unstored artifact built at launch and logged as
    a legacy handoff. The rendering also covers the chain: the prior stage gets two thirds of the budget and an
@@ -766,7 +765,7 @@ Measure first, then change handoffs and contracts, then prompts, then add profil
    migration 98) holds the latest repair recorded since the attempt started, or null when none was needed. When one
    attempt needs two repairs (a leftover-work commit and a completion-line repair) the outcome keeps the last and each
    repair still has its own event.
-   Since 1.5.0 (RS-6.5, RS-6.6) a plan in a `~~~` fence is parsed directly, and a single plan written as bare JSON or
+   Since 1.5.0 a plan in a `~~~` fence is parsed directly, and a single plan written as bare JSON or
    inside a fence with prose is recovered; two plans are still refused, and wrong types or casing are reported, never
    coerced. Plan errors name the JSON path, line and position. A FAIL or NEEDS_REVISION verdict written in prose under a
    Verdict heading is recovered without the `ARMADA` token; a prose PASS is never recovered and goes to format repair.
@@ -787,7 +786,7 @@ Measure first, then change handoffs and contracts, then prompts, then add profil
    after it exits, so every format turn is a separate call.
    A Judge PASS must also cite evidence: a check it ran or at least one file it inspected. A PASS with neither
    is a format failure with nothing to restate, so it goes straight to the rerun.
-   Since 1.5.0 (RS-6.2, RS-6.3, RS-6.7) a captain can submit its plan, verdict or result as typed JSON through
+   Since 1.5.0 a captain can submit its plan, verdict or result as typed JSON through
    `armada_submit_plan`, `armada_submit_verdict` or `armada_submit_result` (MCP, and native in the API endpoint
    runtime). The call is checked with the same rules as the text and its errors come back in the same turn, so a format
    slip is fixed in the loop instead of by a repair turn or a rerun. The latest submission of an attempt wins over any
