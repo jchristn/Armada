@@ -4,6 +4,7 @@ import { ApiError, apiErrorMessage, closeLineage, getLineage } from 'armada-ai-c
 import type { LineageDetail as Detail } from 'armada-ai-client/types/models';
 import ArtifactsCard from '../components/artifacts/ArtifactsCard';
 import LineageFeedbackSections from '../components/lineages/LineageFeedbackSections';
+import LineageTimelineChart from '../components/lineages/LineageTimelineChart';
 import PlaceFreezeDialog from '../components/freezes/PlaceFreezeDialog';
 import EmployeeRef from '../components/employees/EmployeeRef';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
@@ -115,8 +116,9 @@ export default function LineageDetail() {
         </dl>
       </div>
       <ArtifactsCard of={{ lineageId: lineage.id }} />
+      <LineageTimelineChart lineageId={lineage.id} />
       <LineageFeedbackSections detail={detail} people={starters} />
-      <h3>{t('Timeline')}</h3>
+      <h3>{t('Step by step')}</h3>
       <ol className="lineage-timeline">
         {lineageSteps(detail).map((step) => (
           <li key={step.key} className={`is-${step.kind}`}><time dateTime={step.utc} title={formatDateTime(step.utc)}>{formatRelativeTime(step.utc)}</time><div>{describe(step)}</div></li>

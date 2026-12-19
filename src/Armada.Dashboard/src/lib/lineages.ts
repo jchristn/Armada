@@ -1,4 +1,4 @@
-import type { GuardEvent, Lineage, LineageDetail, LineageMission, LineageRootKind } from 'armada-ai-client/types/models';
+import type { GuardEvent, Lineage, LineageDetail, LineageMission, LineageOutcome, LineageRootKind } from 'armada-ai-client/types/models';
 
 export const LINEAGES_PATH = '/activity?source=lineages';
 
@@ -9,6 +9,11 @@ export function lineageHref(id: string): string {
 /** What started a piece of work, as catalog keys. */
 export const ROOT_KIND_TEXT: Record<LineageRootKind, string> = {
   Person: 'A person asked for it', Objective: 'An objective', Schedule: 'A schedule', Trigger: 'A trigger', Peer: 'Another organization',
+};
+
+/** How a closed piece of work ended, as catalog keys. */
+export const LINEAGE_OUTCOME_TEXT: Record<LineageOutcome, string> = {
+  Landed: 'A change landed', Finished: 'Its missions finished', Failed: 'A mission failed', Talked: 'Answers only, no missions', Stopped: 'It was stopped',
 };
 
 /** The page of what started it, when it has one. */

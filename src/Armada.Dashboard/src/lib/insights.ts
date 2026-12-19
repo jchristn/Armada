@@ -101,6 +101,8 @@ export const INSIGHT_CHARTS = {
   capacityTrend: { view: 'Capacity', table: 'trend', grafana: 'armada-usage', title: 'Seats and waiting over time', help: 'How long captains worked, and how long missions waited for one.' },
   usageWindows: { view: 'Capacity', table: 'allowance', grafana: 'armada-usage', title: 'Usage windows', help: 'How full the windows of each login are now, and when they run out at this rate.' },
   tierRegret: { view: 'Capacity', table: 'tier_regret', matrix: 'R51', grafana: 'armada-captain-selection', title: 'Tier regret', help: 'Slices first sent to a cheaper tier, by how they ended. Many that moved up say that the tier was too low.' },
+  tokensByEmployee: { view: 'Cost', table: 'by_employee', grafana: 'armada-usage', title: 'Tokens by employee', help: 'What each employee used itself.' },
+  tokensByTeam: { view: 'Cost', table: 'by_subtree', grafana: 'armada-usage', title: 'Tokens by team', help: 'A manager with everybody below. A team inside another one counts in both.' },
 } as const satisfies Record<string, InsightChart>;
 
 export type InsightChartKey = keyof typeof INSIGHT_CHARTS;

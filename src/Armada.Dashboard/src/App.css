@@ -10051,3 +10051,16 @@ a.wake-mark:hover { border-color: var(--accent); }
   .interval-chart-scale { font-size: 0.7rem; }
   .label-mapping { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
+
+/* The pages that gain numbers (AG-9.14). */
+.lineage-chart { margin-block: 1rem; }
+.cards.home-organization { grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); }
+.home-organization .card-value { font-size: 1.6rem; }
+.lineage-hop { display: inline-grid; place-items: center; width: 14px; height: 14px; border: 1px solid var(--text); border-radius: 50%; font-size: 0.6rem; font-weight: 600; }
+.home-card { display: block; color: inherit; text-decoration: none; }
+.home-card:hover { text-decoration: none; }
+.home-card-detail { margin-top: 0.35rem; font-size: 0.8rem; color: var(--text-dim); overflow-wrap: anywhere; }
+.revision-effect { display: flex; gap: 0.5rem; margin: 0.5rem 0; font-weight: 600; }
+.revision-against { font-size: 0.8rem; margin: 0; }
+.revision-effect-table { width: 100%; margin-top: 0.75rem; font-size: 0.82rem; }
+.revision-effect-table tbody th { font-weight: 500; text-align: start; text-transform: none; letter-spacing: 0; color: var(--text); }

@@ -16,6 +16,7 @@ import { useAuth } from '../context/AuthContext';
 import type { MissionSummary, Vessel, Captain, Fleet } from 'armada-ai-client/types/models';
 import { useWebSocket } from '../context/WebSocketContext';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
+import OrganizationCards from '../components/home/OrganizationCards';
 import LatestBriefs from '../components/reports/LatestBriefs';
 import PageHeader from '../components/shared/PageHeader';
 import ErrorModal from '../components/shared/ErrorModal';
@@ -336,6 +337,7 @@ export default function Dashboard() {
       )}
 
       <LatestBriefs />
+      <OrganizationCards />
 
       {/* KPI Cards */}
       <div className="cards">

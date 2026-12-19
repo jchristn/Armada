@@ -1,7 +1,10 @@
-import { useMemo } from 'react';
-import type { LineageDetail } from 'armada-ai-client/types/models';
+import { useEffect, useMemo, useState } from 'react';
+import { getLineageSummary } from 'armada-ai-client';
+import type { LineageDetail, LineageSummary } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { buildHands, PERSON_NODE } from '../../lib/hands';
+import { LINEAGE_OUTCOME_TEXT } from '../../lib/lineages';
+import { API_EQUIVALENT_LABEL, formatUsd } from '../../lib/usageCost';
 import { formatDurationMs } from '../../lib/fleetActionLabels';
 import { useEmployeeNames } from '../../lib/useEmployeeNames';
 import { EscalationsTable } from '../feedback/FeedbackTables';
@@ -16,6 +19,9 @@ import { useLineageFeedback } from './useLineageFeedback';
 export default function LineageFeedbackSections({ detail, people }: { detail: LineageDetail; people: string }) {
   const { t, locale } = useLocale();
   const feedback = useLineageFeedback(detail.lineage.id);
+  const [summary, setSummary] = useState<LineageSummary | null>(null);
+  const { id, state, lastActivityUtc } = detail.lineage;
+  useEffect(() => { let current = true; getLineageSummary(id).then((found) => { if (current) setSummary(found); }).catch(() => { if (current) setSummary(null); }); return () => { current = false; }; }, [id, state, lastActivityUtc]);
   const graph = useMemo(() => buildHands(detail, feedback?.sources), [detail, feedback]);
   const employeeName = useEmployeeNames(graph.nodes.map((node) => (node.id === PERSON_NODE ? null : node.id)));
   const hops = feedback?.inForce?.guards.flatMap((guard) => guard.limits).find((limit) => limit.setting === 'hopLimit');
@@ -30,6 +36,12 @@ export default function LineageFeedbackSections({ detail, people }: { detail: Li
     facts.push({ key: 'argued', label: t('Disputes and questions that went up'), value: `${number(took.disputes)} / ${number(took.escalations)}` });
     facts.push({ key: 'trips', label: t('Times a limit stopped it'), value: number(took.guardTrips) });
     facts.push({ key: 'people', label: t('Answers people gave'), value: took.attentionActs > 0 ? t('{{count}}, after a wait of {{time}} in all', { count: number(took.attentionActs), time: formatDurationMs(t, locale, took.attentionWaitedMs) }) : '0' });
+    if (summary) {
+      if (state !== 'Open') facts.unshift({ key: 'outcome', label: t('How it ended'), value: t(LINEAGE_OUTCOME_TEXT[summary.outcome] ?? summary.outcome) });
+      facts.push({ key: 'employees', label: t('Employees who worked on it'), value: number(summary.employees) });
+      if (summary.landed > 0) facts.push({ key: 'landed', label: t('Changes landed'), value: number(summary.landed) });
+      if (summary.costMicros > 0) facts.push({ key: 'cost', label: t(API_EQUIVALENT_LABEL), value: `${formatUsd(summary.costMicros / 1e6)}${summary.unpricedTokens > 0 ? `. ${t('{{count}} tokens have no known price and are left out.', { count: number(summary.unpricedTokens) })}` : ''}` });
+    }
     if (took.tokens > 0) facts.push({ key: 'tokens', label: t('Tokens'), value: number(took.tokens) });
   }
 

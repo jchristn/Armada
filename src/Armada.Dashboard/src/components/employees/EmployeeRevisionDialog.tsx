@@ -7,6 +7,7 @@ import { useEmployeeName } from '../../lib/useEmployeeNames';
 import DialogShell from '../shared/DialogShell';
 import DefinitionDiff from './DefinitionDiff';
 import EmployeeRef from './EmployeeRef';
+import RevisionEffectSection from './RevisionEffectSection';
 import { REVISION_ORIGIN_TEXT } from './revisionText';
 
 interface EmployeeRevisionDialogProps {
@@ -50,6 +51,7 @@ export default function EmployeeRevisionDialog({ shown, names, onClose, onRollBa
           : changes.length === 0 ? <p className="text-dim">{t('Nothing in the definition differs from the revision before it.')}</p>
             : <DefinitionDiff changes={changes} />}
       </section>
+      <RevisionEffectSection revision={revision} />
       <details className="revision-section">
         <summary>{t('The whole definition')}</summary>
         <dl className="revision-definition">
