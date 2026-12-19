@@ -17,7 +17,7 @@ namespace Armada.Core.Models
         public string? Name { get; set; } = null;
 
         /// <summary>
-        /// Webhook, Event or GitHub; required on create and never changed.
+        /// Webhook, Event, GitHub or Chat; required on create and never changed.
         /// </summary>
         public TriggerKindEnum? Kind { get; set; } = null;
 
@@ -69,9 +69,20 @@ namespace Armada.Core.Models
         public List<string>? EventTypes { get; set; } = null;
 
         /// <summary>
-        /// A vessel id (Event) or an owner/name repository (GitHub); an empty string clears it.
+        /// A vessel id (Event) an owner/name repository (GitHub), or words or phrases separated by commas (Chat); an empty string clears it.
         /// </summary>
         public string? Filter { get; set; } = null;
+
+        /// <summary>
+        /// The link of the channel (chl_ prefix) or its name, required for the kind Chat.
+        /// </summary>
+        public string? ChatLinkId { get; set; } = null;
+
+        /// <summary>
+        /// Only messages of this sender (Chat): a person (usr_ prefix) or an account id at the chat service; an empty string
+        /// clears it.
+        /// </summary>
+        public string? ChatSender { get; set; } = null;
 
         /// <summary>
         /// Label mappings of an intake rule.

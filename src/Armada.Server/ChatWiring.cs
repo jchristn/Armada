@@ -8,6 +8,7 @@ namespace Armada.Server
     using Armada.Core.Services;
     using Armada.Core.Services.Chat;
     using Armada.Core.Services.Chat.Teams;
+    using Armada.Core.Services.Triggers;
 
     /// <summary>
     /// Composes Slack and Microsoft Teams (AG-16) into the Admiral: the services, the loop that holds the connections, the
@@ -41,6 +42,7 @@ namespace Armada.Server
             ChatIntake intake = new ChatIntake(components.Database, people, outbox, components.Time, components.Logging) { Freezes = components.FreezeGate, Names = new ChatNames(components.Database, people, components.Time, components.Logging) };
             ChatConnectorFactory services = new ChatConnectorFactory(components.OutboundPolicy, components.Logging);
             ChatHost host = new ChatHost(components.Database, connections, services, intake, outbox, components.Time, components.Logging);
+            intake.Triggers = new ChatTriggers(components.Database, components.TriggerReceiver);
             links.FindChannel = host.LookUpAsync;
             intake.OnStored = host.Wake;
             outbox.OnQueued = host.Wake;

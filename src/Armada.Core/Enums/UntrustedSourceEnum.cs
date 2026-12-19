@@ -52,6 +52,11 @@ namespace Armada.Core.Enums
         WebhookPayload,
 
         /// <summary>A GitHub delivery to a trigger: an issue, pull request, comment, release or workflow run (AG-5.7).</summary>
-        GitHubEvent
+        GitHubEvent,
+
+        /// <summary>
+        /// What somebody wrote in a chat channel that an employee listens to.
+        /// </summary>
+        ChatMessage
     }
 }

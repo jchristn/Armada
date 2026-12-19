@@ -113,9 +113,21 @@ namespace Armada.Core.Models
 
         /// <summary>
         /// For an Event trigger, only events of this vessel; for a GitHub trigger, only deliveries of this repository
-        /// (owner/name). Null takes every one.
+        /// (owner/name); for a Chat trigger, only messages with one of these words or phrases, separated by commas. Null takes
+        /// every one.
         /// </summary>
         public string? Filter { get; set; } = null;
+
+        /// <summary>
+        /// For a Chat trigger, the link of the channel whose messages it takes (chl_ prefix).
+        /// </summary>
+        public string? ChatLinkId { get; set; } = null;
+
+        /// <summary>
+        /// For a Chat trigger, the one sender whose messages it takes: a linked person (usr_ prefix), or the id of an account at
+        /// the chat service. Null takes everybody whom the link allows.
+        /// </summary>
+        public string? ChatSender { get; set; } = null;
 
         /// <summary>
         /// For an intake rule, how labels turn into an objective's kind and priority. The first mapping that matches a label
@@ -135,11 +147,17 @@ namespace Armada.Core.Models
         public bool HasSigningSecret { get; set; } = false;
 
         /// <summary>
-        /// The path a sender posts to, for a Webhook or GitHub trigger; null for an Event trigger.
+        /// Whether deliveries are posted to it, which a signing secret proves. Events and chat messages come from Armada itself.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool TakesDeliveries => Kind == TriggerKindEnum.Webhook || Kind == TriggerKindEnum.GitHub;
+
+        /// <summary>
+        /// The path a sender posts to, for a Webhook or GitHub trigger; null for an Event or a Chat trigger.
         /// </summary>
         public string? WebhookPath
         {
-            get { return Kind == TriggerKindEnum.Event ? null : "/api/v1/triggers/" + Id + "/webhook"; }
+            get { return !TakesDeliveries ? null : "/api/v1/triggers/" + Id + "/webhook"; }
         }
 
         /// <summary>

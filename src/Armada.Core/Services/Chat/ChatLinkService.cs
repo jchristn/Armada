@@ -355,6 +355,8 @@ namespace Armada.Core.Services.Chat
             if (request.Listen != null) link.Listen = request.Listen.Value;
             if (request.Show != null) link.Show = request.Show.Value;
             if (request.HasOutsidePeople != null) link.HasOutsidePeople = request.HasOutsidePeople.Value;
+            if (request.OutsidersMayWake != null) link.OutsidersMayWake = request.OutsidersMayWake.Value;
+            if (link.OutsidersMayWake && (link.Kind != ChatLinkKindEnum.Office || link.ChannelId == ChatLink.Direct)) throw new ArgumentException("OutsidersMayWake is for the channel of an Office.", nameof(request));
             if (request.Enabled != null) link.Enabled = request.Enabled.Value;
             RequireInside(link);
         }

@@ -78,6 +78,12 @@ namespace Armada.Core.Models
         public bool HasOutsidePeople { get; set; } = false;
 
         /// <summary>
+        /// Whether what people who are not linked write wakes the employee of an office. It reads that as information, never as
+        /// an order.
+        /// </summary>
+        public bool OutsidersMayWake { get; set; } = false;
+
+        /// <summary>
         /// False turns it off: the channel is neither read nor posted in.
         /// </summary>
         public bool Enabled { get; set; } = true;

@@ -29,5 +29,15 @@ namespace Armada.Core.Services.Interfaces
         /// <param name="token">Cancellation token.</param>
         /// <returns>The wake, or why it was skipped.</returns>
         Task<TriggerWakeResult> WakeFromTriggerAsync(TriggerWakeRequest request, CancellationToken token = default);
+
+        /// <summary>
+        /// Why an employee cannot be woken at this moment: a freeze, which a spent budget sets too, the wake rate, or the
+        /// tenant's wakes per day. It starts nothing.
+        /// </summary>
+        /// <param name="tenantId">Tenant.</param>
+        /// <param name="employeeId">Employee.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The reason, or null when it can.</returns>
+        Task<string?> WhyAsleepAsync(string tenantId, string employeeId, CancellationToken token = default);
     }
 }

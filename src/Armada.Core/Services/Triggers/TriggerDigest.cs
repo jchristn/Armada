@@ -7,6 +7,7 @@ namespace Armada.Core.Services.Triggers
     using System.Text;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Chat;
     using Armada.Core.Services.Untrusted;
 
     /// <summary>
@@ -55,6 +56,8 @@ namespace Armada.Core.Services.Triggers
                 .Append(fires.Count.ToString(CultureInfo.InvariantCulture)).Append(fires.Count == 1 ? " delivery" : " deliveries");
             if (fires.Count > 0) text.Append(" from ").Append(fires[0].CreatedUtc.ToString("u", CultureInfo.InvariantCulture));
             text.Append(". ").Append(UntrustedContent.EmployeeGuidance).Append('\n');
+
+            if (trigger.Kind == TriggerKindEnum.Chat) text.Append(ChatWakePrompt.Guidance).Append(" An unlinked_message is from somebody who is not linked to Armada.").Append('\n');
 
             foreach (TriggerFire fire in fires.Take(MaxListed))
             {

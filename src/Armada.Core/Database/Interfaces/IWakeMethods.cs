@@ -140,6 +140,15 @@ namespace Armada.Core.Database.Interfaces
         Task<bool> TryAddWaitingAsync(Wake wake, int maxWaiting, CancellationToken token = default);
 
         /// <summary>
+        /// Write a wake for the messages of a channel, unless one for that employee and channel is open. Looks and writes in one
+        /// transaction.
+        /// </summary>
+        /// <param name="wake">The wake, in the state Waiting, with the link as its reference.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>False when one is open.</returns>
+        Task<bool> TryAddListeningAsync(Wake wake, CancellationToken token = default);
+
+        /// <summary>
         /// The one-time wakes of every tenant that wait and have come due, by their time.
         /// </summary>
         /// <param name="nowUtc">Now.</param>

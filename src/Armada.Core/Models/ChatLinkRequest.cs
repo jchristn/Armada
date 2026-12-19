@@ -63,6 +63,11 @@ namespace Armada.Core.Models
         public bool? HasOutsidePeople { get; set; } = null;
 
         /// <summary>
+        /// Whether what people who are not linked write wakes the employee, for the channel of an Office. False is the default.
+        /// </summary>
+        public bool? OutsidersMayWake { get; set; } = null;
+
+        /// <summary>
         /// False turns it off.
         /// </summary>
         public bool? Enabled { get; set; } = null;
