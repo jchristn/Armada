@@ -157,9 +157,9 @@ export function ReleaseDetailView({ id, embedded, approvalId = null, onDeleted, 
       <ActionBar>
         <Button label={t('Deploy')} icon="rocket-outline" style={resourceStyles.action} onPress={() => go(deployLink)} testID="release-deploy" />
         <Button label={t('Run Check')} variant="secondary" style={resourceStyles.action} onPress={() => go(checkLink)} />
+        {canManage ? <Button label={t('Edit')} variant="secondary" icon="create-outline" style={resourceStyles.action} onPress={() => setEditing(true)} testID="release-edit" /> : null}
         <Button label={t('View JSON')} variant="ghost" style={resourceStyles.action} onPress={() => setJsonOpen(true)} />
         {canManage ? <Button label={refreshingDerived ? t('Refreshing...') : t('Refresh Derived Fields')} variant="ghost" busy={refreshingDerived} style={resourceStyles.action} onPress={() => void refreshDerived()} testID="release-refresh" /> : null}
-        {canManage ? <Button label={t('Edit')} variant="secondary" icon="create-outline" style={resourceStyles.action} onPress={() => setEditing(true)} testID="release-edit" /> : null}
       </ActionBar>
 
       <ReleaseProgress releaseId={r.id} title={r.title} approvalId={approvalId} canManage={canManage} />

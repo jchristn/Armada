@@ -83,7 +83,7 @@ export function LineageDetail({ id, embedded }: OperationsDetailProps) {
       ) : null}
       {mayStop && lineage.state !== 'Closed' ? (
         <ActionBar>
-          {lineage.state === 'Open' ? <Button label={t('Freeze')} variant="danger" onPress={() => setFreezing(true)} style={resourceStyles.action} testID="lineage-freeze" /> : null}
+          {lineage.state === 'Open' ? <Button label={t('Freeze')} variant="dangerQuiet" onPress={() => setFreezing(true)} style={resourceStyles.action} testID="lineage-freeze" /> : null}
           <Button label={t('Close')} variant="secondary" onPress={close} accessibilityHint={t('Let nothing new start from this work. What runs now finishes.')} style={resourceStyles.action} testID="lineage-close" />
         </ActionBar>
       ) : null}
