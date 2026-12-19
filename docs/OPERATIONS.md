@@ -710,6 +710,15 @@ repositories on the Admiral instead, set `scaffolding.localRepositoryRoot` to a 
 its error, and its working copy stays in `scaffolds/` under the data directory. See
 [NEW_REPOSITORIES.md](NEW_REPOSITORIES.md).
 
+## Outward posts
+
+An employee with the `PostOutward` authority writes on GitHub ([PUBLISHING.md](PUBLISHING.md#outward-posts)). Two settings apply to all of them:
+
+| Setting | Default | What it does |
+|---|---|---|
+| `Outward.MaxPostsPerHour` | `20` | The most posts an hour to one channel, from everyone together |
+| `Outward.Footer` | `true` | End an employee's post with a line that says an AI agent wrote it |
+
 ## Stage time
 
 Armada 1.7.0 lets you say how long a stage may take and what happens when it runs over. Two limits apply to each

@@ -1554,6 +1554,34 @@ The vault: see [VAULT.md](VAULT.md) for the rules. No route returns a value exce
 
 ---
 
+#### Publishing (2.0.0)
+
+What follows a release, and what it needs: see [PUBLISHING.md](PUBLISHING.md) for the rules. No answer holds a secret value.
+
+| Route | Permission | Notes |
+|---|---|---|
+| `GET /api/v1/fleets/{id}/dependencies`, `POST .../dependencies/enumerate` | Authenticated | One page of what the fleet's vessels use and another vessel publishes |
+| `POST /api/v1/fleets/{id}/dependencies/scan` | Authenticated | Reads the manifests now. `Unread` names vessels that could not be read |
+| `GET /api/v1/propagations`, `POST /api/v1/propagations/enumerate` | Authenticated | One page without targets; filters `status`, `vesselId`, `employeeId`, dates and the query `releaseId` |
+| `GET /api/v1/propagations/{id}` | Authenticated | With its targets and why one was left for a person |
+| `POST /api/v1/propagations` | TenantAdmin | `{ "ReleaseId": "rel_abc123", "Packages": [] }`. `201`; `409` when the release has not shipped |
+| `GET /api/v1/outward-posts`, `POST /api/v1/outward-posts/enumerate` | Authenticated | One page; filters `status`, `vesselId`, `missionId`, `employeeId`, dates and the query `releaseId` |
+| `GET /api/v1/outward-posts/{id}` | Authenticated | One post: the text as it was sent, its hash, its link |
+| `POST /api/v1/outward-posts` | TenantAdmin | `Kind`, `VesselId`, `Target` and `Text` are required. `201` with `State`: `Posted`, `Failed` or `Unconfirmed`. `429` when the channel's rate is used |
+| `GET /api/v1/toolchains`, `POST /api/v1/toolchains/enumerate` | Authenticated | The tools on each host; query `hostId` |
+| `POST /api/v1/toolchains/probe` | TenantAdmin | Asks every connected host now |
+| `GET /api/v1/vessels/{id}/remote-protection` | Authenticated | What GitHub protects on the release branch and tags. `200` also when it could not be read |
+| `GET /api/v1/releases/{id}/workflow` | Authenticated | The workflow that publishes the release; `404` when none was started |
+| `POST /api/v1/releases/{id}/workflow` | TenantAdmin | Starts it. `409` says what is missing: the approval, the commit, or the remote's protection |
+| `GET /api/v1/releases/{id}/audit` | Authenticated | The release's record |
+
+```bash
+curl -X POST http://localhost:7890/api/v1/outward-posts -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{ "Kind": "IssueComment", "VesselId": "vsl_abc123", "Target": "42", "Text": "Fixed in 2.0.0." }'
+```
+
+---
+
 #### Tool servers (2.0.0)
 
 MCP servers that employees may be given: see [TOOL_SERVERS.md](TOOL_SERVERS.md) for the fields and the rules. `{id}` is an id
@@ -9979,7 +10007,7 @@ approval, and a person's act stays a person's. The guide is [AUTHORITY.md](AUTHO
 | POST | `/api/v1/employees/{id}/authority/preview` | `AuthorityPreview`: one line for each kind, the decision on one tool call, `NotCovered`, and `Containment` (what the [level in use](CONTAINMENT.md) protects). Each line has `Grants` with their limits as sentences and catalog keys, `CanBeGranted`, and `CaptainsCanAnyway`: an active captain runs every command without asking, so it can do this act on its own host whatever Armada decides. Writes nothing |
 
 An `AuthorityGrantRequest` has `Kind`, `Scopes`, `Delegable`, `ParallelLimit` (`Dispatch`), `HeadcountLimit` and `DepthLimit`
-(`Hire`), `RetuneLimit`, `RetunePeriodHours` and `TrialRequired` (`Retune`), `ExpiresUtc` and `Reason`. A scope is a `Kind` and a `Value`, where `*` means any: a wide grant is written out, so a kind
+(`Hire`), `RetuneLimit`, `RetunePeriodHours` and `TrialRequired` (`Retune`), `AfterUntrusted` and `RatePerHour` (`PostOutward`), `ExpiresUtc` and `Reason`. A scope is a `Kind` and a `Value`, where `*` means any: a wide grant is written out, so a kind
 that needs a scope is refused without one.
 
 `ParallelLimit` counts the unfinished work the employee asked for: a voyage once, and each mission outside a voyage. Work that is
@@ -9997,7 +10025,8 @@ that needs a scope is refused without one.
 | `ActForTeam` | `Subtree` | Deciding for its team what it may do itself and pass down |
 | `ReadAcross` | `Subtree`, required | Reading another team |
 | `UseToolServer` | | Held through [tool grants](TOOL_SERVERS.md), not granted here |
-| `Publish`, `PostOutward`, `ConsultOutside`, `SetStandingOrders` | | Not in use yet: a grant is refused |
+| `PostOutward` | `Channel`, required | Posts on that channel, such as `github:owner/repo/issues`. `RatePerHour` bounds them; `AfterUntrusted` (needs a rate and a named channel) covers a run that read text from outside |
+| `Publish`, `ConsultOutside`, `SetStandingOrders` | | Not in use yet: a grant is refused |
 
 `State` of an item is `Active`, `Expired`, `Revoked` or `Stopped`. An item never outlives its grantor's rights: it is `Stopped` while
 the person who granted it is gone, inactive or could no longer do the act, and while the item it was passed down from is not

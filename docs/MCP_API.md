@@ -1462,6 +1462,20 @@ as granted, every hire guard with its limit and count, and the outcome. Changes 
 
 ---
 
+## Publishing
+
+Added in 2.0.0. The rules are in [PUBLISHING.md](PUBLISHING.md). An employee's call needs the authority named below and becomes a
+proposal without it. No tool returns a secret value. `enumerate` lists `propagations` and `outward_posts` (filters `status`, `vesselId`,
+`employeeId`, `releaseId`, dates; `outward_posts` also `missionId`).
+
+| Tool | Arguments | Authority |
+|---|---|---|
+| `post_outward` | `kind`, `vesselId`, `target`, `text` (required), `releaseId` | `PostOutward` on the channel |
+| `open_dependent_updates` | `releaseId` (required), `packages` | `Dispatch` for any vessel |
+| `start_release_workflow` | `vesselId`, `releaseId` (required) | `Publish` |
+
+---
+
 ## Tool Servers
 
 Added in 2.0.0. The fields and rules are in [TOOL_SERVERS.md](TOOL_SERVERS.md). Each tool needs a tenant admin; a call from an
