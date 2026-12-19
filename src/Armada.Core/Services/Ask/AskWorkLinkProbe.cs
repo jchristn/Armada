@@ -44,6 +44,11 @@ namespace Armada.Core.Services.Ask
         public AskWorkLinkRef? Batch { get; set; } = null;
 
         /// <summary>
+        /// Nested mission (create_mission result while the mission waits for a captain).
+        /// </summary>
+        public AskWorkLinkRef? Mission { get; set; } = null;
+
+        /// <summary>
         /// Error text when the tool reported a failure.
         /// </summary>
         public string? Error { get; set; } = null;

@@ -85,13 +85,12 @@ namespace Armada.Server
         /// <param name="token">Cancellation token.</param>
         /// <returns>Submissions.</returns>
         /// <exception cref="ArgumentNullException">Thrown when caller is null.</exception>
-        /// <exception cref="UnauthorizedAccessException">Thrown when the caller is not authenticated, is an Ask session, or has no tenant.</exception>
+        /// <exception cref="UnauthorizedAccessException">Thrown when the caller is not authenticated or has no tenant.</exception>
         /// <exception cref="KeyNotFoundException">Thrown when the mission does not exist or is out of scope.</exception>
         public async Task<List<StageSubmission>> ListByMissionAsync(AuthContext caller, string? missionId, CancellationToken token = default)
         {
             if (caller == null) throw new ArgumentNullException(nameof(caller));
             if (!caller.IsAuthenticated) throw new UnauthorizedAccessException("Authentication required.");
-            if (!String.IsNullOrEmpty(caller.ConversationId)) throw new UnauthorizedAccessException("An Ask session cannot read stage submissions.");
             if (!caller.IsAdmin && String.IsNullOrEmpty(caller.TenantId)) throw new UnauthorizedAccessException("A tenant is required.");
             if (String.IsNullOrWhiteSpace(missionId)) throw new KeyNotFoundException("Mission not found.");
             Mission? mission = await _Database.Missions.ReadAsync(missionId.Trim(), token).ConfigureAwait(false);

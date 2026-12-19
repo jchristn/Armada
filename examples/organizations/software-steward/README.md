@@ -37,10 +37,10 @@ armada org apply examples/organizations/software-steward/manifest.yaml --grant-a
 ## What you do after applying it, in order
 
 1. Have a captain. `armada captain list` shows the ones you have; `armada captain add claude-1 --runtime ClaudeCode` adds one. Two let it build and review without waiting.
-2. **Say what matters.**
+2. **Say what matters.** `--shared` lets it keep a note of it.
 
    ```bash
-   armada executive say "Steward" "Look after the importer. It must keep working on the two newest versions of Python." --follow
+   armada executive say "Steward" "Look after the importer. It must keep working on the two newest versions of Python." --shared --follow
    ```
 3. **Whom it hired.** Look at the org chart after a day. `armada employee list` shows them, each with who hired them and why.
 4. **Landing.** Each change waits in Needs You. When you trust it, you can grant it `Land` for one repository.

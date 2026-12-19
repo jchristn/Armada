@@ -27,12 +27,13 @@ namespace Armada.Helm.Commands
         {
             ArgumentNullException.ThrowIfNull(settings);
             if (String.IsNullOrWhiteSpace(settings.Message)) throw new ArgumentException("The message is empty.");
+            if (settings.Shared && !String.IsNullOrWhiteSpace(settings.Conversation)) throw new ArgumentException("--shared is for a new conversation. Leave out --conversation, or share that one in the dashboard.");
             Employee executive = await ReadSpeakerAsync(settings).ConfigureAwait(false);
             string conversationId;
             if (String.IsNullOrWhiteSpace(settings.Conversation))
             {
                 string? vesselId = await ReadVesselIdAsync(settings).ConfigureAwait(false);
-                Conversation? created = await PostAsync<Conversation>("/api/v1/conversations", new ConversationCreateRequest { EmployeeId = executive.Id, VesselId = vesselId }).ConfigureAwait(false);
+                Conversation? created = await PostAsync<Conversation>("/api/v1/conversations", new ConversationCreateRequest { EmployeeId = executive.Id, VesselId = vesselId, Shared = settings.Shared ? true : null }).ConfigureAwait(false);
                 if (created == null) return 1;
                 conversationId = created.Id;
             }

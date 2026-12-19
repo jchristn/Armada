@@ -3,6 +3,7 @@ namespace Armada.Core.Models
     using System;
     using System.Collections.Generic;
     using System.Text.Json.Serialization;
+    using Armada.Core.Enums;
 
     /// <summary>
     /// The outcome of one mission of finished tracked work (see <see cref="AskWorkResult"/>).
@@ -58,6 +59,12 @@ namespace Armada.Core.Models
         /// reports no final message), whitespace-trimmed and capped by the builder; null when none was recorded.
         /// </summary>
         public string? FinalMessage { get; set; } = null;
+
+        /// <summary>
+        /// Set when <see cref="FinalMessage"/> repeats what the mission read outside (Research and Triage), so that a prompt
+        /// marks it; else null.
+        /// </summary>
+        public UntrustedSourceEnum? FinalMessageSource { get; set; } = null;
 
         /// <summary>
         /// Landing outcome (Landed, PullRequestMerged, PullRequestOpen, LandingFailed), or null.
